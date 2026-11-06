@@ -4,11 +4,11 @@ import { document } from '@kestack/web-platform/app/document';
 import { AppLive, router } from '../shared/index.ts';
 import { Layout, Theme } from './components/index.ts';
 import { HomeView } from './pages/home/index.ts';
+import { DuneView } from './pages/dune/index.ts';
 import { KabukiView } from './pages/kabuki/index.ts';
 import { StdToolkitView } from './pages/std-toolkit/index.ts';
 import { WebPlatformView } from './pages/web-platform/index.ts';
 import { NotFound } from './pages/not-found/index.ts';
-import { PlaygroundView } from './playground/index.ts';
 import './styles.css';
 
 /*
@@ -18,7 +18,7 @@ import './styles.css';
  */
 
 const AppView = View.make(AppLive, (self) => {
-  const { Home, Kabuki, StdToolkit, WebPlatform, Playground } = self.children;
+  const { Home, Kabuki, StdToolkit, WebPlatform, Dune } = self.children;
   const { route } = self.props;
   if (
     Kabuki &&
@@ -29,7 +29,7 @@ const AppView = View.make(AppLive, (self) => {
       route.page.page?._tag === 'SnakeRecord')
   )
     return <KabukiView instance={Kabuki} />;
-  if (Playground) return <PlaygroundView instance={Playground} />;
+  if (Dune) return <DuneView instance={Dune} />;
   return (
     <div {...self.root}>
       <Layout>
