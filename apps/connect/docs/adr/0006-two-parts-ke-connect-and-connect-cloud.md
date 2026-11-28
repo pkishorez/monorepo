@@ -24,8 +24,10 @@ keep in sync.
 
 ## Consequences
 
-- `ke-connect` imports only Connect Cloud's contract doors (`/heartbeat`,
-  `/app`), never the App. Those doors must stay free of UI code.
+- ~~`ke-connect` imports only Connect Cloud's contract doors~~: reversed by
+  [ADR 0017](./0017-the-protocols-a-computer-speaks-live-in-ke-connect.md).
+  Connect Cloud imports `ke-connect`'s, and `ke-connect` imports nothing of
+  Connect Cloud.
 - The folder `connect/` is renamed `ke-connect/`. Package names, the
   `Connect` stack and its `connect-cloud-<stage>` and
   `connect-releases-<stage>` resources stay as they are.

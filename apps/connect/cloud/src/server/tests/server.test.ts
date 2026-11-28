@@ -17,7 +17,7 @@ import {
   HeartbeatApi,
   type Report,
   VERSION_HEADER,
-} from '../rpc/heartbeat/contract/index.js';
+} from '@kestack/connect/heartbeat';
 import { APP_PATH } from '../rpc/app/contract/index.js';
 import { connectionsTable, serveOver } from '../index.js';
 
@@ -143,6 +143,7 @@ const reportOf = (id: string, name = 'laptop'): Report => ({
   name,
   key: `key-${id}`,
   version: MIN_CONNECT,
+  statuses: {},
   url: `https://${id}.tunnel.test`,
 });
 

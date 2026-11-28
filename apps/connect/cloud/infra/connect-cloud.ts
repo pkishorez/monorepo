@@ -2,11 +2,11 @@ import { Stage } from 'alchemy';
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import * as Output from 'alchemy/Output';
 import { Effect } from 'effect';
-import { backend, portlessPort } from '@kestack/web-platform/app/alchemy';
+import { Site } from '@kestack/web-platform/app/alchemy';
 import { D1 } from '@kestack/std-toolkit/alchemy';
 import { connectionsTable } from '../src/server/index.ts';
 import { catalog, minConnect, ReleaseFiles } from './catalog.ts';
-import { where } from './stage.ts';
+import { CONNECT, where } from './stage.ts';
 
 export const ConnectCloudDatabase = Cloudflare.D1.Database(
   'ConnectCloudDatabase',
@@ -16,8 +16,7 @@ export const ConnectCloudDatabase = Cloudflare.D1.Database(
   }),
 );
 
-export const ConnectCloud = Cloudflare.Worker(
-  'ConnectCloud',
+export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
   Effect.gen(function* () {
     const at = yield* where;
     const database = yield* ConnectCloudDatabase;
@@ -26,14 +25,10 @@ export const ConnectCloud = Cloudflare.Worker(
       database,
       mode: 'persistent',
     });
-    const domain = at.domain();
     return {
       main: './src/worker.ts',
-      ...backend(at),
-      compatibility: { date: '2025-07-04', flags: ['nodejs_compat'] },
-      ...(domain === undefined ? {} : { domain }),
-      ...(at.dev ? { dev: { port: portlessPort(), strictPort: true } } : {}),
       env: {
+        VITE_AUTH_URL: at.authUrl,
         AUTH_URL: at.authUrl,
         ALLOWED_ORIGINS: at.origins,
         CATALOG: yield* catalog,
@@ -41,6 +36,7 @@ export const ConnectCloud = Cloudflare.Worker(
         DB: ConnectCloudDatabase,
         RELEASE_FILES: ReleaseFiles,
       },
+      assets: { runWorkerFirst: ['/rpc/*', '/auth', '/releases/*'] },
       tag: Output.map(table.snapshot, () => 'connections'),
     };
   }),

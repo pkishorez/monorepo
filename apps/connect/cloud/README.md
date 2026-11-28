@@ -1,34 +1,42 @@
 # @kestack/connect-cloud
 
-Connect Cloud v2 on a Cloudflare Worker: where each Connection reports its Heartbeat, the list of a User's Connections, and which Plugins each one runs
+Connect Cloud on one Cloudflare Worker: the App, where a User reaches their Computers and their Plugins, and the Cloud API, where each Computer reports its Heartbeat and the App lists Computers and turns Plugins on or off
 
 ## Big picture
 
 Connect Cloud is the part of Connect that lives in the cloud. `ke-connect`
-(in [`@kestack/connect`](../ke-connect/package.json)) sends it a Report on
-every Heartbeat and is answered with its Enabled Plugins. Apps, and the web
-portal, call its App API to list a User's Connections, rename or remove
-one, and turn Plugins on or off for each. The words are in
-[CONTEXT.md](CONTEXT.md).
+(in [`@kestack/connect`](../ke-connect/README.md)) sends it a Report on every
+Heartbeat, with each of its Plugins' Status, and is answered with its
+Enabled Plugins. The App, a Kabuki Start app on the Web Platform served by
+the same Worker, lists a User's Computers, turns Plugins on or off for each,
+shows each Plugin's Status Page, and draws each Plugin's own screens, which
+talk to the Computer directly over its tunnel. The words are in
+[CONTEXT.md](CONTEXT.md) and the decisions in [../docs/adr/](../docs/adr/).
 
-It is a rewrite of v1's cloud in [`@kestack/connect`](../ke-connect/README.md),
-with one change of job: v1 told every Connection to run the same Plugins,
-v2 lets each Connection's User choose. It keeps every Connection in one
-std-toolkit table on D1, checks each caller with auth-toolkit, and serves
-Release Files from R2.
+It keeps every Computer in one std-toolkit table on D1, checks each caller
+with auth-toolkit, and serves Release Files from R2. The Heartbeat's
+contract is `ke-connect`'s (`@kestack/connect/heartbeat`), since it is the
+protocol a Computer speaks; Connect Cloud implements it.
 
-The package has four subpaths: `./heartbeat` and `./app` are the two RPC
-contracts, `./server` is `serveOver` and `serve` for a host, and `./client`
-is `CloudClient`, the App API as an App calls it.
+The package has three subpaths: `./app` is the App API's contract,
+`./server` is `serveOver` and `serve` for a host, and `./client` is
+`CloudClient`, the App API as an App calls it. The Worker's own `main`,
+`src/worker.ts`, sends `/rpc/*`, `/auth` and `/releases/*` to the server and
+every other path to the App.
 
 ## Usage
 
 ### Run it
 
-`pnpm dev` runs the Worker on this machine under `alchemy dev`, at the URL
-`portless get connect.kishore` prints for this branch, with a local D1
+`pnpm dev` is fake mode: the App, the Cloud API and every Computer in one
+browser tab, nothing else running. Open the DevTools button, run Sign in's
+**Sign in as…**, then Computers' **Add computer…**; each fake Computer runs
+its Enabled Plugins' real servers in the tab, over IndexedDB.
+
+`pnpm dev:real` runs the Worker on this machine under `alchemy dev`, at the
+URL `portless get connect.kishore` prints for this branch, with a local D1
 and the dev Auth at `auth.kishore.computer`, which must be running.
-`ke-connect`'s `dev:real` reaches it there.
+`pnpm -F connect dev:real` starts it with a real `ke-connect` beside it.
 
 ### Test it
 

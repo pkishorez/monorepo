@@ -2,15 +2,10 @@
   "name": "@kestack/connect-cloud",
   "version": "0.0.0",
   "private": true,
-  "description": "Connect Cloud v2 on a Cloudflare Worker: where each Connection reports its Heartbeat, the list of a User's Connections, and which Plugins each one runs",
+  "description": "Connect Cloud on one Cloudflare Worker: the App, where a User reaches their Computers and their Plugins, and the Cloud API, where each Computer reports its Heartbeat and the App lists Computers and turns Plugins on or off",
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./heartbeat": {
-      "@kestack/source": "./src/server/rpc/heartbeat/contract/index.ts",
-      "types": "./dist/server/rpc/heartbeat/contract/index.d.ts",
-      "default": "./dist/server/rpc/heartbeat/contract/index.js"
-    },
     "./app": {
       "@kestack/source": "./src/server/rpc/app/contract/index.ts",
       "types": "./dist/server/rpc/app/contract/index.d.ts",
@@ -30,25 +25,38 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "deploy": "alchemy deploy",
-    "dev": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force alchemy dev",
+    "dev": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' VITE_MODE=fake portless run --force vp dev",
+    "dev:real": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force alchemy dev",
     "fmt": "vp fmt",
     "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
   },
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/connect": "workspace:*",
+    "@kestack/connect-plugin-todos": "workspace:*",
+    "@kestack/devtools-kabuki": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "effect": "catalog:"
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@kestack/monoverse": "workspace:*",
-    "@kestack/web-platform": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "alchemy": "catalog:",
+    "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

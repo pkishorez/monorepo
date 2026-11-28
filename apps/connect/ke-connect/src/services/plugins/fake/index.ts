@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { Plugins, PluginStartFailed } from '../contract/index.js';
+import { type PluginEvent, Plugins } from '../contract/index.js';
 
 const Running = Schema.Struct({ name: Schema.String, hash: Schema.String });
 
@@ -48,39 +48,59 @@ export const plugins = Fake.make({
       Plugins,
       Plugins.of({
         start: (run) =>
-          Effect.gen(function* () {
-            const hash = run.release.hash.slice(0, 12);
-            const now = yield* SubscriptionRef.get(state);
-            yield* SubscriptionRef.set(state, {
-              ...now,
-              starts: now.starts + 1,
-            });
-            if (now.failing.includes(run.name))
-              return yield* new PluginStartFailed({
-                message: `${run.name} exited before it was ready`,
-                log: [`Error: ${run.name} could not open its database`],
+          Stream.unwrap(
+            Effect.gen(function* () {
+              const hash = run.release.hash.slice(0, 12);
+              const now = yield* SubscriptionRef.get(state);
+              yield* SubscriptionRef.set(state, {
+                ...now,
+                starts: now.starts + 1,
               });
-            yield* Effect.acquireRelease(
-              SubscriptionRef.update(state, (was) => ({
-                ...was,
-                running: [...was.running, { name: run.name, hash }],
-              })),
-              () =>
+              const downloaded = Stream.succeed<PluginEvent>({
+                _tag: 'Downloaded',
+              });
+              if (now.failing.includes(run.name))
+                return Stream.concat(
+                  downloaded,
+                  Stream.succeed<PluginEvent>({
+                    _tag: 'Failed',
+                    why: `${run.name} could not open its database`,
+                    log: [`Error: ${run.name} could not open its database`],
+                  }),
+                );
+              yield* Effect.acquireRelease(
                 SubscriptionRef.update(state, (was) => ({
                   ...was,
-                  running: was.running.filter(
-                    (each) => !(each.name === run.name && each.hash === hash),
-                  ),
+                  running: [...was.running, { name: run.name, hash }],
                 })),
-            );
-            return {
-              exited: SubscriptionRef.changes(state).pipe(
+                () =>
+                  SubscriptionRef.update(state, (was) => ({
+                    ...was,
+                    running: was.running.filter(
+                      (each) => !(each.name === run.name && each.hash === hash),
+                    ),
+                  })),
+              );
+              const exited = SubscriptionRef.changes(state).pipe(
                 Stream.filter((was) => !isRunning(was, run.name, hash)),
-                Stream.runHead,
-                Effect.as({ code: 1, log: [`${run.name} crashed`] }),
-              ),
-            };
-          }),
+                Stream.take(1),
+                Stream.map((): PluginEvent => ({
+                  _tag: 'Failed',
+                  why: `${run.name} exited with 1`,
+                  log: [`${run.name} crashed`],
+                })),
+              );
+              return downloaded.pipe(
+                Stream.concat(
+                  Stream.make<Array<PluginEvent>>(
+                    { _tag: 'Step', step: 'opening its database' },
+                    { _tag: 'Ready' },
+                  ),
+                ),
+                Stream.concat(exited),
+              );
+            }),
+          ),
       }),
     ),
 });

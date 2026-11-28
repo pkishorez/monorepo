@@ -12,8 +12,11 @@ export {
 } from './shape.js';
 export {
   backoffAfter,
+  computerOf,
   controlOf,
+  downloading,
   keyOf,
+  logFileOf,
   nameOfKey,
   pluginInputOf,
   pluginKeys,
@@ -21,5 +24,7 @@ export {
   routesOf,
   runnable,
   samePlugins,
+  sameStatuses,
   socketOf,
+  statusesAfter,
 } from './selectors.js';

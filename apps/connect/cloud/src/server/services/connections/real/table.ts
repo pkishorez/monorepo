@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
+import { PluginStatuses } from '@kestack/connect/heartbeat';
 
 export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
   name: Schema.String,
@@ -16,7 +17,12 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
     Schema.String,
     Schema.Literals(['enabled', 'disabled']),
   ),
-}).build();
+})
+  .evolve('v2', { statuses: PluginStatuses }, (v1) => ({
+    ...v1,
+    statuses: {},
+  }))
+  .build();
 
 export type ConnectionRecord = typeof ConnectionRecord.Type;
 

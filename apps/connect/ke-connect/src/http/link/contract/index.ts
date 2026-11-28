@@ -1,4 +1,5 @@
 export {
+  COMPUTER_PATH,
   HEALTH,
   KEY_EXPIRED,
   KEY_HEADER,
@@ -13,4 +14,5 @@ export {
   pluginPath,
   PROTOCOL,
 } from './link.js';
-export type { PluginAt } from './link.js';
+export { allowsOrigin, DEFAULT_ORIGINS } from './origins.js';
+export type { PluginAt, PluginDoor } from './link.js';

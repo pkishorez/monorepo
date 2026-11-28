@@ -69,8 +69,8 @@ const tree = (node: Node): Record<string, string> =>
     ]),
   );
 
-const short = (name: string, release: number) =>
-  `${name}@${hashOf(name, release)}`;
+const short = (name: string, release: number, restarts = 0) =>
+  `${name}@${hashOf(name, release)}#${restarts}`;
 
 const connected = (origin: string) =>
   Effect.gen(function* () {
@@ -176,6 +176,7 @@ describe('Connect in DevTools, on its Fakes', () => {
             'plugins',
             'server',
             'control',
+            'computer',
             'store',
           ]);
 
@@ -196,7 +197,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('echo', 1)}`]: 'Running',
+            [`Plugin ${short('echo', 1)}`]: 'Ready',
           });
           expect((yield* fakeState('cloud'))?.['last']).toMatchObject({
             url: 'https://fake-1.trycloudflare.com',
@@ -207,8 +208,8 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('echo', 1)}`]: 'Running',
-            [`Plugin ${short('notes', 1)}`]: 'Running',
+            [`Plugin ${short('echo', 1)}`]: 'Ready',
+            [`Plugin ${short('notes', 1)}`]: 'Ready',
           });
 
           yield* run('cloud', 'DisablePlugin', { name: 'echo' });
@@ -216,7 +217,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Running',
+            [`Plugin ${short('notes', 2)}`]: 'Ready',
           });
 
           yield* run('plugins', 'FailStarts', { name: 'notes' });
@@ -224,13 +225,20 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Crashed',
+            [`Plugin ${short('notes', 2)}`]: 'Failed',
           });
           yield* run('plugins', 'FixStarts', { name: 'notes' });
+          yield* Effect.sleep('100 millis');
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Running',
+            [`Plugin ${short('notes', 2)}`]: 'Failed',
+          });
+          yield* run('computer', 'Restart', { plugin: 'notes' });
+          yield* until({
+            Connect: 'SignedIn',
+            Tunnel: 'Active',
+            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
           });
 
           yield* run('cloud', 'EnablePlugin', { name: '../escape' });
@@ -238,7 +246,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Running',
+            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
           });
           yield* run('cloud', 'DisablePlugin', { name: '../escape' });
 
@@ -247,7 +255,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Running',
+            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
           });
           expect((yield* fakeState('cloudflared'))?.['url']).toBe(
             'https://fake-2.trycloudflare.com',
@@ -259,7 +267,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Running',
+            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
           });
           expect(
             Number((yield* fakeState('cloudflared'))?.['opened']),
@@ -273,7 +281,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Running',
+            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
           });
           yield* run('cloud', 'ComeOnline');
 
@@ -284,7 +292,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Running',
+            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
           });
 
           const signedIn = (yield* session
@@ -303,7 +311,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Running',
+            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
           });
           yield* run('cloud', 'RemoveConnection');
           yield* until({ Connect: 'Stopped' });

@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
-import { allowsOrigin } from '@kestack/connect-cloud/app';
+import { allowsOrigin } from '../../../http/link/contract/index.js';
 import {
   HEALTH,
   KEY_HEADER,
@@ -63,8 +63,9 @@ export const corsOf = (
       ? { vary: 'Origin' }
       : {
           'access-control-allow-origin': origin,
-          'access-control-allow-methods': 'POST',
-          'access-control-allow-headers': `content-type, ${KEY_HEADER}`,
+          'access-control-allow-methods': 'GET, POST, DELETE',
+          'access-control-allow-headers': `content-type, accept, mcp-session-id, mcp-protocol-version, last-event-id, ${KEY_HEADER}`,
+          'access-control-expose-headers': 'mcp-session-id',
           'access-control-max-age': '600',
           vary: 'Origin',
         };

@@ -56,7 +56,7 @@ if (!(await answers(AUTH))) {
 }
 
 const cloud = await portless('connect.kishore');
-start('Connect Cloud', '@kestack/connect-cloud', 'dev');
+start('Connect Cloud', '@kestack/connect-cloud', 'dev:real');
 
 while (!(await answers(cloud))) {
   if (running.some((child) => child.exitCode !== null)) process.exit(1);

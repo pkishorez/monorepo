@@ -19,16 +19,36 @@
       "types": "./dist/plugin/index.d.ts",
       "default": "./dist/plugin/index.js"
     },
+    "./plugin/node": {
+      "@kestack/source": "./src/plugin/node.ts",
+      "types": "./dist/plugin/node.d.ts",
+      "default": "./dist/plugin/node.js"
+    },
+    "./plugin/tab": {
+      "@kestack/source": "./src/plugin/tab.ts",
+      "types": "./dist/plugin/tab.d.ts",
+      "default": "./dist/plugin/tab.js"
+    },
     "./link": {
       "@kestack/source": "./src/http/link/contract/index.ts",
       "types": "./dist/http/link/contract/index.d.ts",
       "default": "./dist/http/link/contract/index.js"
+    },
+    "./computer": {
+      "@kestack/source": "./src/server/rpc/computer/contract/index.ts",
+      "types": "./dist/server/rpc/computer/contract/index.d.ts",
+      "default": "./dist/server/rpc/computer/contract/index.js"
+    },
+    "./heartbeat": {
+      "@kestack/source": "./src/server/rpc/heartbeat/contract/index.ts",
+      "types": "./dist/server/rpc/heartbeat/contract/index.d.ts",
+      "default": "./dist/server/rpc/heartbeat/contract/index.js"
     }
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.types.json",
     "dev": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/dev.ts",
-    "dev:real": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' KE_CONNECT_CLOUD=$(portless get connect.kishore) KE_DEVTOOLS=${KE_DEVTOOLS:-http://127.0.0.1:14400} tsx src/dev-real.ts serve dev",
+    "dev:real": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' KE_CONNECT_CLOUD=$(portless get connect.kishore) KE_PLUGIN_SOURCES=$(cd ../plugins && pwd) KE_DEVTOOLS=${KE_DEVTOOLS:-http://127.0.0.1:14400} tsx src/dev-real.ts serve dev",
     "fmt": "vp fmt",
     "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
@@ -36,7 +56,6 @@
   "dependencies": {
     "@effect/platform-node": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
-    "@kestack/connect-cloud": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",

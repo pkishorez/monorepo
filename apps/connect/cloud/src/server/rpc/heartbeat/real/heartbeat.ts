@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
-import { HeartbeatApi } from '../contract/index.js';
+import { HeartbeatApi } from '@kestack/connect/heartbeat';
 import { Catalog } from '../../../services/catalog/contract/index.js';
 import { Connections } from '../../../services/connections/contract/index.js';
 

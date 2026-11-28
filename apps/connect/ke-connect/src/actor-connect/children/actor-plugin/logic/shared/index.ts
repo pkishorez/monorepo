@@ -1,2 +1,2 @@
 export { PluginShape } from './shape.js';
-export { backoffAfter, crashesAfter } from './selectors.js';
+export { statusOf } from './selectors.js';

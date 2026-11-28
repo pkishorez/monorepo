@@ -1,6 +1,6 @@
 import { Context } from 'effect';
 import type { Effect } from 'effect';
-import type { EnabledPlugins } from '../../../rpc/heartbeat/contract/index.js';
+import type { EnabledPlugins } from '@kestack/connect/heartbeat';
 import type { Plugin } from '../../../rpc/app/contract/index.js';
 import type { Choices } from '../../connections/contract/index.js';
 

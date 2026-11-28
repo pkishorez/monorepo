@@ -222,6 +222,190 @@
               }
             ]
           }
+        },
+        {
+          "version": "v2",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "choices",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "union",
+                    "members": [
+                      {
+                        "type": "literal",
+                        "value": "enabled"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "disabled"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "statuses",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "detail",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "maxLength",
+                                  "maxLength": 2000
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "state",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "Downloading"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "Starting"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "Ready"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "Failed"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
         }
       ]
     },

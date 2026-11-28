@@ -1,16 +1,13 @@
 import { Clock, Effect, Layer } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
 import type { Entity } from '@kestack/std-toolkit/core';
-import {
-  SQLite,
-  type SQLiteDriver,
-  type SQLiteTable,
-} from '@kestack/std-toolkit/db/sqlite';
+import type { StdTableService } from '@kestack/std-toolkit/db';
+import { SQLite, type SQLiteDriver } from '@kestack/std-toolkit/db/sqlite';
 import {
   ConnectionRemoved,
   ConnectionTaken,
   type Report,
-} from '../../../rpc/heartbeat/contract/index.js';
+} from '@kestack/connect/heartbeat';
 import { ConnectionNotFound } from '../../../rpc/app/contract/index.js';
 import { Connections, type KeptConnection } from '../contract/index.js';
 import {
@@ -33,6 +30,7 @@ const kept = (record: ConnectionRecord): KeptConnection => ({
   key: record.key,
   lastSeen: record.lastSeen,
   choices: record.choices,
+  statuses: record.statuses,
 });
 
 const everyOwnedBy = (userId: string) =>
@@ -84,6 +82,7 @@ const report = (principal: Principal, input: Report) =>
       url: input.url,
       key: input.key,
       lastSeen,
+      statuses: input.statuses,
     };
     const written =
       existing === null
@@ -165,7 +164,7 @@ const choose = (
     );
   });
 
-type Table = Layer.Success<SQLiteTable<'connections'>['layer']>;
+type Table = StdTableService<'connections'>;
 
 const make = Effect.gen(function* () {
   const table = yield* Effect.context<Table>();
@@ -183,7 +182,8 @@ const make = Effect.gen(function* () {
   });
 });
 
+export const connectionsOver = <E, R>(table: Layer.Layer<Table, E, R>) =>
+  Layer.effect(Connections, make).pipe(Layer.provide(table));
+
 export const connectionsLayer = (driver: SQLiteDriver) =>
-  Layer.effect(Connections, make).pipe(
-    Layer.provide(SQLite.make(connectionsTable, { database: driver }).layer),
-  );
+  connectionsOver(SQLite.make(connectionsTable, { database: driver }).layer);

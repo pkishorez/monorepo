@@ -25,13 +25,35 @@ export type Release = typeof Release.Type;
 export const EnabledPlugins = Schema.Record(Schema.String, Release);
 export type EnabledPlugins = typeof EnabledPlugins.Type;
 
+export const PluginState = Schema.Literals([
+  'Downloading',
+  'Starting',
+  'Ready',
+  'Failed',
+]);
+export type PluginState = typeof PluginState.Type;
+
+export const PluginStatus = Schema.Struct({
+  state: PluginState,
+  detail: Schema.NullOr(Schema.String.check(Schema.isMaxLength(2000))),
+});
+export type PluginStatus = typeof PluginStatus.Type;
+
+export const PluginStatuses = Schema.Record(Schema.String, PluginStatus);
+export type PluginStatuses = typeof PluginStatuses.Type;
+
 export const Report = ESchema.make('Report', {
   id: Bounded(64),
   name: Bounded(64),
   version: Schema.String.check(Schema.isMaxLength(32)),
   url: Schema.NullOr(Address),
   key: Bounded(128),
-}).build();
+})
+  .evolve('v2', { statuses: PluginStatuses }, (v1) => ({
+    ...v1,
+    statuses: {},
+  }))
+  .build();
 export type Report = typeof Report.Type;
 
 export const Answer = ESchema.make('Answer', {

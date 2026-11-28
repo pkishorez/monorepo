@@ -1,42 +1,41 @@
-import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import {
-  backoffAfter,
-  crashesAfter,
-  type PluginShape,
-} from './shared/index.js';
+import type { DataOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import { type PluginShape, statusOf } from './shared/index.js';
+
+type Model = DataOf<typeof PluginShape>['model'];
+type State = DataOf<typeof PluginShape>['state'];
 
 export const init: InitOf<typeof PluginShape> = (input) => ({
-  model: { ...input, crashes: 0, startedAt: null },
-  state: { _tag: 'Starting' },
+  model: { ...input, readyAt: null },
+  state: { _tag: 'Downloading' },
 });
 
-const crashed = (
-  model: Parameters<typeof crashesAfter>[0] & {
-    readonly firstRetryAfter: number;
-  },
-  at: number,
-  log: ReadonlyArray<string>,
-) => {
-  const crashes = crashesAfter(model, at);
-  return {
-    model: { crashes, startedAt: null },
-    state: {
-      _tag: 'Crashed',
-      retryAt: at + backoffAfter(crashes, model.firstRetryAfter),
-      log,
-    } as const,
-  };
-};
+const moved = (model: Model, state: State) => ({
+  state,
+  emit: {
+    _tag: 'StatusChanged',
+    name: model.name,
+    status: statusOf(state),
+  } as const,
+});
 
 export const updates: UpdatesOf<typeof PluginShape> = {
-  PluginStarted: (_, { state, at }) =>
-    state._tag === 'Starting'
-      ? { model: { startedAt: at }, state: { _tag: 'Running' } }
+  PluginDownloaded: (_, { model, state }) =>
+    state._tag === 'Downloading'
+      ? moved(model, { _tag: 'Starting', step: null })
       : {},
-  PluginStartFailed: ({ log }, { model, state, at }) =>
-    state._tag === 'Starting' ? crashed(model, at, log) : {},
-  PluginExited: ({ log }, { model, state, at }) =>
-    state._tag === 'Crashed' ? {} : crashed(model, at, log),
-  BackoffEnded: (_, { state }) =>
-    state._tag === 'Crashed' ? { state: { _tag: 'Starting' } } : {},
+  PluginStep: ({ step }, { model, state }) =>
+    state._tag === 'Downloading' || state._tag === 'Starting'
+      ? moved(model, { _tag: 'Starting', step })
+      : {},
+  PluginReady: (_, { model, state, at }) =>
+    state._tag === 'Downloading' || state._tag === 'Starting'
+      ? { model: { readyAt: at }, ...moved(model, { _tag: 'Ready' }) }
+      : {},
+  PluginFailed: ({ why, log }, { model, state }) =>
+    state._tag === 'Failed'
+      ? {}
+      : {
+          model: { readyAt: null },
+          ...moved(model, { _tag: 'Failed', why, log }),
+        },
 };

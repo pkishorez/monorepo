@@ -1,13 +1,29 @@
 {
   "name": "connect",
-  "description": "Runs every part of Connect at once for development: `pnpm dev:real` starts Connect Cloud and a ke-connect beside it, against the one local Auth Worker.",
+  "description": "Runs every part of Connect at once for development, releases its Plugins, and tests ke-connect against a real Connect Cloud.",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev:real": "node scripts/dev-real.ts"
+    "check:plugins": "node scripts/check-plugins.ts",
+    "dev:real": "node scripts/dev-real.ts",
+    "lint": "node scripts/check-plugins.ts",
+    "release:plugin": "node scripts/release-plugin.ts",
+    "test": "vitest run"
   },
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/connect": "workspace:*",
+    "@kestack/connect-cloud": "workspace:*",
+    "@kestack/devtools-kabuki": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "vitest": "catalog:"
   }
 }

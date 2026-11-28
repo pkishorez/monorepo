@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Option, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { SignInFailed } from '../../services/sign-in/contract/index.js';
 import {
@@ -142,6 +142,7 @@ describe('the Heartbeat', () => {
           saved: ADA,
           answer: enabled({
             connect: release('c'),
+            computer: release('f'),
             '../escape': release('d'),
             Upper: release('e'),
             code: release('a'),
@@ -329,8 +330,172 @@ describe('the Tunnel', () => {
     ));
 });
 
+const pluginsOf = (
+  root: ReturnType<Effect.Success<ReturnType<typeof start>>['now']>,
+) => {
+  if (root._tag !== 'SignedIn') throw new Error('not signed in');
+  return Object.values(root.children.plugins);
+};
+
 describe('a Plugin', () => {
-  it('is started again after it crashes, waiting first', () =>
+  it('goes from Downloading through its steps to Ready, and Connect keeps its status', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: enabled({ code: release('a') }),
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(pluginsOf(now()).map((each) => each.state._tag)).toEqual([
+            'Ready',
+          ]),
+        );
+        expect(now().model.statuses).toEqual({
+          code: { state: 'Ready', detail: null },
+        });
+        expect(
+          host.reports.some(
+            (report) => report.statuses['code']?.state === 'Ready',
+          ),
+        ).toBe(true);
+      }),
+    ));
+
+  it('reports each step as it happens', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: enabled({ code: release('a') }),
+        });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(
+            host.reports.some(
+              (report) =>
+                report.statuses['code']?.state === 'Ready' ||
+                report.statuses['code']?.detail === 'warming up',
+            ),
+          ).toBe(true),
+        );
+      }),
+    ));
+
+  it('stays Failed after it exits, and is never started again on its own', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: enabled({ code: release('a') }),
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        yield* host.crash('code@a', 3);
+        yield* eventually(() =>
+          expect(pluginsOf(now())[0]?.state).toMatchObject({
+            _tag: 'Failed',
+            why: 'code exited with 3',
+            log: ['crashed'],
+          }),
+        );
+        expect(now().model.statuses['code']).toEqual({
+          state: 'Failed',
+          detail: 'code exited with 3',
+        });
+        yield* Effect.sleep('200 millis');
+        expect(
+          host.events.filter((event) => event === 'start code@a'),
+        ).toHaveLength(1);
+      }),
+    ));
+
+  it('is Failed, keeping its last lines, when it cannot start', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: enabled({ code: release('a') }),
+          startFails: () => true,
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(pluginsOf(now())[0]?.state).toMatchObject({
+            _tag: 'Failed',
+            why: 'code would not start',
+            log: ['boom'],
+          }),
+        );
+      }),
+    ));
+});
+
+describe('the Computer API', () => {
+  it('answers on its own socket while signed in', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.computer().socket).toBe('/run/k/computer.sock'),
+        );
+        expect(host.server()?.computer()).toBe('/run/k/computer.sock');
+      }),
+    ));
+
+  it('sends a Report at once when asked', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA });
+        yield* start(host, { heartbeatEvery: 60_000 });
+        yield* eventually(() =>
+          expect(host.reports.some((report) => report.url !== null)).toBe(true),
+        );
+        const before = host.reports.length;
+        yield* host.computer().answers!.reportNow;
+        yield* eventually(() =>
+          expect(host.reports.length).toBeGreaterThan(before),
+        );
+      }),
+    ));
+
+  it('streams every Plugin status, the current one first', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: enabled({ code: release('a') }),
+        });
+        yield* start(host);
+        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        yield* eventually(() => expect(host.computer().answers).not.toBeNull());
+        const first = yield* host
+          .computer()
+          .answers!.statuses.pipe(Stream.runHead);
+        expect(Option.getOrThrow(first)['code']).toBeDefined();
+      }),
+    ));
+
+  it('names the log file of an Enabled Plugin, and refuses any other', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: enabled({ code: release('a') }),
+        });
+        yield* start(host);
+        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        const answers = host.computer().answers!;
+        expect(yield* answers.logFile('code')).toBe('/state/plugins/code.log');
+        const refused = yield* Effect.flip(answers.logFile('notes'));
+        expect(refused).toMatchObject({
+          _tag: 'NoSuchPlugin',
+          plugin: 'notes',
+        });
+      }),
+    ));
+
+  it('restarts a Failed Plugin as a fresh one', () =>
     run(
       Effect.gen(function* () {
         const host = world({
@@ -341,59 +506,22 @@ describe('a Plugin', () => {
         yield* eventually(() => expect(host.running()).toEqual(['code@a']));
         yield* host.crash('code@a');
         yield* eventually(() =>
-          expect(
-            host.events.filter((event) => event === 'start code@a').length,
-          ).toBe(2),
+          expect(pluginsOf(now())[0]?.state._tag).toBe('Failed'),
         );
-        const root = now();
-        if (root._tag !== 'SignedIn') throw new Error('not signed in');
-        yield* eventually(() =>
-          expect(
-            Object.values(root.children.plugins).map((each) => each.state._tag),
-          ).toEqual(['Running']),
-        );
-      }),
-    ));
-
-  it('is Crashed, keeping its last lines, when it cannot start, and tried again', () =>
-    run(
-      Effect.gen(function* () {
-        let fails = true;
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a') }),
-          startFails: () => fails,
-        });
-        const { now } = yield* start(host);
-        yield* eventually(() => {
-          const root = now();
-          if (root._tag !== 'SignedIn') throw new Error('not signed in');
-          const [plugin] = Object.values(root.children.plugins);
-          expect(plugin?.state).toMatchObject({
-            _tag: 'Crashed',
-            log: ['boom'],
-          });
-        });
-        fails = false;
+        yield* host.computer().answers!.restart('code');
         yield* eventually(() => expect(host.running()).toEqual(['code@a']));
-      }),
-    ));
-
-  it('waits twice as long after each crash in a row', () =>
-    run(
-      Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a') }),
-          startFails: () => true,
-        });
-        const { now } = yield* start(host);
-        yield* eventually(() => {
-          const root = now();
-          if (root._tag !== 'SignedIn') throw new Error('not signed in');
-          const [plugin] = Object.values(root.children.plugins);
-          expect(plugin?.model.crashes).toBeGreaterThanOrEqual(4);
-        });
+        expect(
+          host.events.filter((event) => event === 'start code@a'),
+        ).toHaveLength(2);
+        yield* eventually(() =>
+          expect(pluginsOf(now()).map((each) => each.state._tag)).toEqual([
+            'Ready',
+          ]),
+        );
+        const refused = yield* Effect.flip(
+          host.computer().answers!.restart('notes'),
+        );
+        expect(refused._tag).toBe('NoSuchPlugin');
       }),
     ));
 });

@@ -18,6 +18,11 @@
     "dist",
     "src/**/*.test.ts",
     "src/**/tests/**",
-    "src/worker.ts"
+    "src/worker.ts",
+    "src/start.tsx",
+    "src/fake.ts",
+    "src/app/**",
+    "src/services/**",
+    "src/*.d.ts"
   ]
 }

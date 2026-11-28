@@ -16,6 +16,24 @@ export const isReady = (message: unknown) =>
   'ready' in message &&
   message.ready === true;
 
+export const MCP_PATH = '/mcp';
+
+export const stepMessage = (step: string) => ({ step }) as const;
+
+export const failedMessage = (why: string) => ({ failed: why }) as const;
+
+const textAt = (message: unknown, field: string): string | null =>
+  typeof message === 'object' &&
+  message !== null &&
+  field in message &&
+  typeof (message as Record<string, unknown>)[field] === 'string'
+    ? ((message as Record<string, unknown>)[field] as string)
+    : null;
+
+export const stepOf = (message: unknown) => textAt(message, 'step');
+
+export const failedOf = (message: unknown) => textAt(message, 'failed');
+
 export interface PluginFolders {
   readonly data: string;
   readonly state: string;

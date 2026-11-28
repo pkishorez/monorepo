@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
-import { Release } from './server/rpc/heartbeat/contract/index.js';
+import start from 'virtual:kabuki-start/worker';
+import { AUTH_PATH, RELEASE_PATH, Release } from '@kestack/connect/heartbeat';
 import { serve } from './server/index.js';
 
 interface Env {
@@ -36,6 +37,15 @@ const make = (env: Env) => {
   });
 };
 
+const isCloudApi = (pathname: string) =>
+  pathname === '/rpc' ||
+  pathname.startsWith('/rpc/') ||
+  pathname === AUTH_PATH ||
+  pathname.startsWith(`${RELEASE_PATH}/`);
+
 export default {
-  fetch: (request: Request, env: Env) => (served ??= make(env))(request),
+  fetch: (request: Request, env: Env) =>
+    isCloudApi(new URL(request.url).pathname)
+      ? (served ??= make(env))(request)
+      : start.fetch(request, env),
 };

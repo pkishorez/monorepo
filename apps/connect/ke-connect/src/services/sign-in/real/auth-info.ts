@@ -1,5 +1,8 @@
 import { Effect, Schema } from 'effect';
-import { AUTH_PATH, AuthInfo } from '@kestack/connect-cloud/heartbeat';
+import {
+  AUTH_PATH,
+  AuthInfo,
+} from '../../../server/rpc/heartbeat/contract/index.js';
 
 const at = (base: string, path: string) => `${base.replace(/\/+$/, '')}${path}`;
 

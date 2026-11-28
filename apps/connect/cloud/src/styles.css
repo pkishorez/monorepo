@@ -1,0 +1,11 @@
+@import '@kestack/web-platform/ui/theme/global.css';
+@import '@kestack/web-platform/ui/theme/font-inter.css';
+@import '@kestack/devtools-kabuki/inspector/sources.css';
+
+@source '../../plugins/todos/src/ui';
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}

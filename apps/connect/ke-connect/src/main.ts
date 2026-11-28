@@ -18,7 +18,7 @@ import {
   Schedule,
   Stream,
 } from 'effect';
-import { DEFAULT_ORIGINS } from '@kestack/connect-cloud/app';
+import { DEFAULT_ORIGINS } from './http/link/contract/index.js';
 import { Connect, type Input, type Why } from './actor-connect/index.js';
 import { attach, headless } from './devtools/index.js';
 import {
@@ -37,6 +37,7 @@ import {
 } from './folders/index.js';
 import { layer as cloudLayer } from './services/cloud/real/index.js';
 import { Cloud } from './services/cloud/contract/index.js';
+import { layer as computerLayer } from './services/computer/real/index.js';
 import {
   CLOUDFLARED_KEY,
   layer as cloudflaredLayer,
@@ -105,9 +106,12 @@ const accountLayer = (own: ConnectionFolders, cloud: string) => {
 const runningLayer = (own: ConnectionFolders) => {
   const locks = locksLayer;
   const downloads = downloadsLayer(own.cache).pipe(Layer.provideMerge(locks));
-  return Layer.mergeAll(serverLayer, cloudflaredLayer, pluginsLayer).pipe(
-    Layer.provideMerge(downloads),
-  );
+  return Layer.mergeAll(
+    serverLayer,
+    cloudflaredLayer,
+    pluginsLayer,
+    computerLayer,
+  ).pipe(Layer.provideMerge(downloads));
 };
 
 const prune = Effect.flatMap(Downloads, (downloads) =>

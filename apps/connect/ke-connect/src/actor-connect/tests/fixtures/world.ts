@@ -1,7 +1,7 @@
 import { Deferred, Effect, Layer, Option, Stream } from 'effect';
 import { vi } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
-import type { Report } from '@kestack/connect-cloud/heartbeat';
+import type { Report } from '../../../server/rpc/heartbeat/contract/index.js';
 import {
   Cloud,
   type ReportAnswer,
@@ -11,13 +11,16 @@ import {
   TunnelFailed,
 } from '../../../services/cloudflared/contract/index.js';
 import {
+  type ComputerAnswers,
+  Computer,
+} from '../../../services/computer/contract/index.js';
+import {
   type Answers,
   Control,
 } from '../../../services/control/contract/index.js';
 import {
-  type Exit,
+  type PluginEvent,
   Plugins,
-  PluginStartFailed,
 } from '../../../services/plugins/contract/index.js';
 import {
   PortFailed,
@@ -54,9 +57,11 @@ export interface WorldOptions {
 export const world = (options: WorldOptions = {}) => {
   const events: Array<string> = [];
   const reports: Array<Report> = [];
-  const running = new Map<string, Deferred.Deferred<Exit>>();
+  const running = new Map<string, Deferred.Deferred<number>>();
   let server: ServerOptions | null = null;
   let answers: Answers | null = null;
+  let computerAt: string | null = null;
+  let computerAnswers: ComputerAnswers | null = null;
   let opens = 0;
   const state = {
     answer:
@@ -148,24 +153,64 @@ export const world = (options: WorldOptions = {}) => {
 
   const plugins = Plugins.of({
     start: (run) =>
-      Effect.gen(function* () {
-        const key = `${run.name}@${run.release.hash.slice(0, 1)}`;
-        events.push(`start ${key}`);
-        if (state.startFails(run.name))
-          return yield* new PluginStartFailed({
-            message: `${run.name} would not start`,
-            log: ['boom'],
+      Stream.unwrap(
+        Effect.gen(function* () {
+          const key = `${run.name}@${run.release.hash.slice(0, 1)}`;
+          events.push(`start ${key}`);
+          const downloaded = Stream.succeed<PluginEvent>({
+            _tag: 'Downloaded',
           });
-        const exited = yield* Deferred.make<Exit>();
-        running.set(key, exited);
-        yield* Effect.addFinalizer(() =>
+          if (state.startFails(run.name))
+            return Stream.concat(
+              downloaded,
+              Stream.succeed<PluginEvent>({
+                _tag: 'Failed',
+                why: `${run.name} would not start`,
+                log: ['boom'],
+              }),
+            );
+          const exited = yield* Deferred.make<number>();
+          running.set(key, exited);
+          yield* Effect.addFinalizer(() =>
+            Effect.sync(() => {
+              running.delete(key);
+              events.push(`stop ${key}`);
+            }),
+          );
+          return downloaded.pipe(
+            Stream.concat(
+              Stream.make<Array<PluginEvent>>(
+                { _tag: 'Step', step: 'warming up' },
+                { _tag: 'Ready' },
+              ),
+            ),
+            Stream.concat(
+              Stream.fromEffect(
+                Effect.map(Deferred.await(exited), (code): PluginEvent => ({
+                  _tag: 'Failed',
+                  why: `${run.name} exited with ${code}`,
+                  log: ['crashed'],
+                })),
+              ),
+            ),
+          );
+        }),
+      ),
+  });
+
+  const computer = Computer.of({
+    answer: (socket, given) =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          computerAt = socket;
+          computerAnswers = given;
+        }),
+        () =>
           Effect.sync(() => {
-            running.delete(key);
-            events.push(`stop ${key}`);
+            computerAt = null;
+            computerAnswers = null;
           }),
-        );
-        return { exited: Deferred.await(exited) };
-      }),
+      ),
   });
 
   const layer = Layer.mergeAll(
@@ -176,6 +221,7 @@ export const world = (options: WorldOptions = {}) => {
     Layer.succeed(Server, listening),
     Layer.succeed(Cloudflared, cloudflared),
     Layer.succeed(Plugins, plugins),
+    Layer.succeed(Computer, computer),
   );
 
   return {
@@ -186,12 +232,13 @@ export const world = (options: WorldOptions = {}) => {
     running: () => [...running.keys()].sort(),
     server: () => server,
     answers: () => answers,
+    computer: () => ({ socket: computerAt, answers: computerAnswers }),
     crash: (key: string, code = 1) =>
       Effect.suspend(() => {
         const exited = running.get(key);
         return exited === undefined
           ? Effect.die(new Error(`${key} is not running`))
-          : Deferred.succeed(exited, { code, log: ['crashed'] });
+          : Deferred.succeed(exited, code);
       }),
   };
 };

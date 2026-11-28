@@ -16,8 +16,9 @@ import {
   RELEASE_PATH,
   UPGRADE_REQUIRED,
   VERSION_HEADER,
-} from './rpc/heartbeat/contract/index.js';
-import { AppApi, allowsOrigin, APP_PATH } from './rpc/app/contract/index.js';
+} from '@kestack/connect/heartbeat';
+import { allowsOrigin } from '@kestack/connect/link';
+import { AppApi, APP_PATH } from './rpc/app/contract/index.js';
 import { appHandlers } from './rpc/app/real/index.js';
 import { heartbeatHandlers } from './rpc/heartbeat/real/index.js';
 import { Catalog as CatalogService } from './services/catalog/contract/index.js';
@@ -28,10 +29,13 @@ import type {
 import { catalogLayer } from './services/catalog/real/index.js';
 import {
   connectionsLayer,
+  connectionsOver,
   connectionsTable,
 } from './services/connections/real/index.js';
 
 export { connectionsTable };
+
+export { appHandlers, catalogLayer, connectionsOver, heartbeatHandlers };
 
 const RELEASE_FILE = /^\/([^/]+)\/([^/]+)\.mjs$/;
 

@@ -12,6 +12,7 @@ export {
   Who,
   Why,
   backoffAfter,
+  computerOf,
   controlOf,
   keyOf,
   nameOfKey,
@@ -21,5 +22,6 @@ export {
   routesOf,
   runnable,
   samePlugins,
+  sameStatuses,
   socketOf,
 } from './shared/index.js';

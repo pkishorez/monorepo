@@ -1,18 +1,11 @@
-import { Context, Data, type Effect, type Scope } from 'effect';
-import type { Release } from '@kestack/connect-cloud/heartbeat';
+import { Context, type Stream } from 'effect';
+import type { Release } from '../../../server/rpc/heartbeat/contract/index.js';
 import type { PluginFolders } from '../../../http/plugin/contract/index.js';
-
-export class PluginStartFailed extends Data.TaggedError('PluginStartFailed')<{
-  readonly message: string;
-  readonly log: ReadonlyArray<string>;
-}> {}
 
 export class Plugins extends Context.Service<
   Plugins,
   {
-    readonly start: (
-      run: PluginRun,
-    ) => Effect.Effect<Started, PluginStartFailed, Scope.Scope>;
+    readonly start: (run: PluginRun) => Stream.Stream<PluginEvent>;
   }
 >()('Connect/service/Plugins') {}
 
@@ -23,10 +16,13 @@ export interface PluginRun {
   readonly socket: string;
   readonly logFile: string;
 }
-export interface Exit {
-  readonly code: number | null;
-  readonly log: ReadonlyArray<string>;
-}
-export interface Started {
-  readonly exited: Effect.Effect<Exit>;
-}
+
+export type PluginEvent =
+  | { readonly _tag: 'Downloaded' }
+  | { readonly _tag: 'Step'; readonly step: string }
+  | { readonly _tag: 'Ready' }
+  | {
+      readonly _tag: 'Failed';
+      readonly why: string;
+      readonly log: ReadonlyArray<string>;
+    };

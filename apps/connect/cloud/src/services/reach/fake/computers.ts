@@ -1,0 +1,94 @@
+import {
+  Context,
+  Effect,
+  Layer,
+  Schema,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
+import { Fake } from '@kestack/kabuki/fake';
+
+const FakeComputer = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  email: Schema.String,
+});
+export type FakeComputer = typeof FakeComputer.Type;
+
+const ComputersState = Schema.Struct({ computers: Schema.Array(FakeComputer) });
+
+export class FakeComputers extends Context.Service<
+  FakeComputers,
+  { readonly changes: Stream.Stream<ReadonlyArray<FakeComputer>> }
+>()('Connect/fake/Computers') {}
+
+const FAKE_DOMAIN = 'kestack.test';
+const DEFAULT_NAME = 'Ada-MacBook';
+
+const emailOf = (given: string) => {
+  const trimmed = given.trim();
+  if (trimmed === '') return `you@${FAKE_DOMAIN}`;
+  return trimmed.includes('@') ? trimmed : `${trimmed}@${FAKE_DOMAIN}`;
+};
+
+const idOf = (name: string) =>
+  `fake-${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')}`.slice(0, 64);
+
+export const computers = Fake.make({
+  name: 'computers',
+  state: ComputersState,
+  initial: { computers: [] },
+  controls: {
+    AddComputer: Fake.control(
+      ComputersState,
+      Schema.Struct({ name: Schema.String, email: Schema.String }).annotate({
+        description:
+          'Sets up ke-connect on a new computer named name (blank for Ada-MacBook), signed in as email at kestack.test (blank for you@, as Sign in as… signs in).',
+      }),
+      ({ name, email }, state) =>
+        SubscriptionRef.modifyEffect(state, (now) => {
+          const named = name.trim() === '' ? DEFAULT_NAME : name.trim();
+          const id = idOf(named);
+          if (id === 'fake-')
+            return Effect.fail(`"${name}" has no letters or digits to name it`);
+          if (now.computers.some((each) => each.id === id))
+            return Effect.fail(`There is already a computer named ${named}`);
+          return Effect.succeed([
+            undefined,
+            {
+              computers: [
+                ...now.computers,
+                { id, name: named, email: emailOf(email) },
+              ],
+            },
+          ] as const);
+        }),
+    ),
+    RemoveComputer: Fake.control(
+      ComputersState,
+      Schema.Struct({ name: Schema.String }).annotate({
+        description:
+          'Takes a computer away, as if it was switched off for good: its ke-connect stops reporting.',
+      }),
+      ({ name }, state) =>
+        SubscriptionRef.modifyEffect(state, (now) => {
+          const kept = now.computers.filter(
+            (each) => each.name !== name.trim(),
+          );
+          return kept.length === now.computers.length
+            ? Effect.fail(`No computer named ${name}`)
+            : Effect.succeed([undefined, { computers: kept }] as const);
+        }),
+    ),
+  },
+  layer: (state) =>
+    Layer.succeed(FakeComputers, {
+      changes: Stream.map(
+        SubscriptionRef.changes(state),
+        (now) => now.computers,
+      ),
+    }),
+});

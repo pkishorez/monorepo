@@ -11,7 +11,7 @@ import {
   PluginHash,
   RELEASE_PATH,
   releaseKey,
-} from '../src/server/rpc/heartbeat/contract/index.ts';
+} from '@kestack/connect/heartbeat';
 import { where } from './stage.ts';
 
 const PLUGINS = fileURLToPath(new URL('../../plugins/', import.meta.url));
@@ -112,33 +112,37 @@ const PublishRelease = Action(
   }).pipe(Effect.provide(R2.ReadWriteBucketLocal)),
 );
 
-const published = (origin: string, plugin: Offered) =>
+const whyUnpublishable = (plugin: Offered) =>
+  !existsSync(plugin.file)
+    ? `${plugin.file} is missing: build the ${plugin.name} Plugin before deploying`
+    : sha256(plugin.file) !== plugin.hash
+      ? `${plugin.file} is not the latest Release in its releases.json, ${plugin.hash}`
+      : null;
+
+const published = (origin: string, plugin: Offered, dev: boolean) =>
   Effect.gen(function* () {
-    if (!existsSync(plugin.file))
-      return yield* Effect.die(
-        new Error(
-          `${plugin.file} is missing: build the ${plugin.name} Plugin before deploying`,
-        ),
-      );
-    if (sha256(plugin.file) !== plugin.hash)
-      return yield* Effect.die(
-        new Error(
-          `${plugin.file} is not the latest Release in its releases.json, ${plugin.hash}`,
-        ),
-      );
     const path = `${RELEASE_PATH}/${releaseKey(plugin.name, plugin.hash)}`;
-    const key = yield* PublishRelease(`PublishRelease-${plugin.name}`, {
-      key: path.slice(1),
-      file: plugin.file,
-    });
-    return Output.map(key, () => [
+    const entry = [
       plugin.name,
       {
         hash: plugin.hash,
         url: `${origin.replace(/\/+$/, '')}${path}`,
         enabledByDefault: plugin.enabledByDefault,
       },
-    ]);
+    ] as const;
+    const why = whyUnpublishable(plugin);
+    if (why !== null && dev) {
+      yield* Effect.logWarning(
+        `${why}. Offered unpublished: ke-connect runs it from source under dev:real.`,
+      );
+      return Output.literal(entry);
+    }
+    if (why !== null) return yield* Effect.die(new Error(why));
+    const key = yield* PublishRelease(`PublishRelease-${plugin.name}`, {
+      key: path.slice(1),
+      file: plugin.file,
+    });
+    return Output.map(key, () => entry);
   });
 
 export const catalog = Effect.gen(function* () {
@@ -153,7 +157,7 @@ export const catalog = Effect.gen(function* () {
       ),
     );
   const entries = yield* Effect.forEach(plugins, (plugin) =>
-    published(origin, plugin),
+    published(origin, plugin, at.dev),
   );
   return Output.map(Output.all(...entries), (all) =>
     JSON.stringify(Object.fromEntries(all)),

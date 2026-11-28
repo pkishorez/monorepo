@@ -7,7 +7,12 @@ type Model = Data['model'];
 
 const CONTROL = 'connect';
 
-export const keyOf = (name: string, hash: string) => `${name}@${hash}`;
+const COMPUTER = 'computer';
+
+const RESERVED = new Set([CONTROL, COMPUTER]);
+
+export const keyOf = (name: string, hash: string, restarts = 0) =>
+  `${name}@${hash}#${restarts}`;
 
 export const nameOfKey = (key: string) => key.slice(0, key.indexOf('@'));
 
@@ -25,7 +30,9 @@ export const runnable = (model: Homed, plugins: Model['plugins']) =>
   Object.fromEntries(
     Object.entries(plugins).filter(
       ([name]) =>
-        PLUGIN_NAME.test(name) && name !== CONTROL && socketFits(model, name),
+        PLUGIN_NAME.test(name) &&
+        !RESERVED.has(name) &&
+        socketFits(model, name),
     ),
   );
 
@@ -44,10 +51,46 @@ export const socketOf = (model: Homed, name: string) => {
 
 export const controlOf = (model: Homed) => socketOf(model, CONTROL);
 
+export const computerOf = (model: Homed) => socketOf(model, COMPUTER);
+
+export const logFileOf = (model: Homed, name: string) =>
+  join(model.settings.pluginHome.state, `${name}.log`);
+
 export const pluginKeys = (model: Model) =>
   Object.entries(model.plugins).map(([name, release]) =>
-    keyOf(name, release.hash),
+    keyOf(name, release.hash, model.restarts[name] ?? 0),
   );
+
+const DOWNLOADING = { state: 'Downloading', detail: null } as const;
+
+export const statusesAfter = (
+  model: Pick<Model, 'plugins' | 'statuses'>,
+  plugins: Model['plugins'],
+): Model['statuses'] =>
+  Object.fromEntries(
+    Object.entries(plugins).map(([name, release]) => {
+      const kept = model.statuses[name];
+      return [
+        name,
+        kept !== undefined && model.plugins[name]?.hash === release.hash
+          ? kept
+          : DOWNLOADING,
+      ];
+    }),
+  );
+
+export const downloading = DOWNLOADING;
+
+export const sameStatuses = (a: Model['statuses'], b: Model['statuses']) => {
+  const left = Object.entries(a);
+  return (
+    left.length === Object.keys(b).length &&
+    left.every(
+      ([name, status]) =>
+        b[name]?.state === status.state && b[name]?.detail === status.detail,
+    )
+  );
+};
 
 export const pluginInputOf = (model: Model, key: string) => {
   const name = nameOfKey(key);
@@ -63,9 +106,8 @@ export const pluginInputOf = (model: Model, key: string) => {
         cache: join(home.cache, name),
       },
       socket: socketOf(model, name),
-      logFile: join(home.state, `${name}.log`),
+      logFile: logFileOf(model, name),
     },
-    firstRetryAfter: model.settings.firstRetryAfter,
   };
 };
 

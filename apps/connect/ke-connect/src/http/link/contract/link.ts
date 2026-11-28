@@ -1,5 +1,5 @@
 import { Option, Schema } from 'effect';
-import { PluginHash } from '@kestack/connect-cloud/heartbeat';
+import { PluginHash } from '../../../server/rpc/heartbeat/contract/index.js';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 
 export const HEALTH = '/health';
@@ -15,19 +15,34 @@ export const keyProtocols = (key: string): ReadonlyArray<string> => [
   `${KEY_PREFIX}${key}`,
 ];
 
+export const COMPUTER_PATH = '/rpc';
+
+export type PluginDoor = 'rpc' | 'mcp';
+
 export interface PluginAt {
   readonly name: string;
   readonly hash: string;
+  readonly door: PluginDoor;
 }
 
-const PATH = /^\/([a-z0-9][a-z0-9-]{0,62})\/([a-f0-9]{64})\/rpc\/?$/;
+const PATH =
+  /^\/plugins\/([a-z0-9][a-z0-9-]{0,62})\/([a-f0-9]{64})\/(rpc|mcp)\/?$/;
 
-export const pluginPath = (name: string, hash: string) =>
-  `/${name}/${hash}/rpc`;
+export const pluginPath = (
+  name: string,
+  hash: string,
+  door: PluginDoor = 'rpc',
+) => `/plugins/${name}/${hash}/${door}`;
 
 export const pluginOfPath = (path: string): PluginAt | null => {
   const found = PATH.exec(path);
-  return found === null ? null : { name: found[1]!, hash: found[2]! };
+  return found === null
+    ? null
+    : {
+        name: found[1]!,
+        hash: found[2]!,
+        door: found[3] as PluginDoor,
+      };
 };
 
 export const KEY_EXPIRED = 4401;

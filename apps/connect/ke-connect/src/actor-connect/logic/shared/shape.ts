@@ -1,7 +1,13 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { EnabledPlugins, Release } from '@kestack/connect-cloud/heartbeat';
+import {
+  EnabledPlugins,
+  PluginStatus,
+  PluginStatuses,
+  Release,
+} from '../../../server/rpc/heartbeat/contract/index.js';
 import { Cloud } from '../../../services/cloud/contract/index.js';
+import { Computer } from '../../../services/computer/contract/index.js';
 import { Control } from '../../../services/control/contract/index.js';
 import { SignIn } from '../../../services/sign-in/contract/index.js';
 import { Store } from '../../../services/store/contract/index.js';
@@ -66,12 +72,15 @@ export type Why = typeof Why.Type;
 export const ConnectShape = Actor.define('Connect', {
   description:
     'One Connection on this computer: signed in, reachable through its Tunnel, running the Plugins Connect Cloud enables for it',
-  requires: [SignIn, Store, Cloud, Control],
+  requires: [SignIn, Store, Cloud, Control, Computer],
   input: Input,
   model: {
     ...Input.fields,
     address: Schema.NullOr(Address),
     plugins: EnabledPlugins,
+    statuses: PluginStatuses,
+    restarts: Schema.Record(Schema.String, Schema.Finite),
+    reportsAsked: Schema.Finite,
     signIn: Schema.Struct({
       at: Schema.NullOr(Schema.Finite),
       refusals: Schema.Finite,
@@ -91,6 +100,9 @@ export const ConnectShape = Actor.define('Connect', {
     EnabledPluginsChanged: { plugins: EnabledPlugins },
     TunnelAddressChanged: Address,
     TunnelFailed: { reason: Schema.String },
+    PluginStatusChanged: { name: Schema.String, status: PluginStatus },
+    ReportRequested: {},
+    RestartRequested: { plugin: Schema.String },
     StopRequested: {},
   },
 });

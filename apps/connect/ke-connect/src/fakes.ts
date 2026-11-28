@@ -2,6 +2,7 @@ import { FakeWorld } from '@kestack/kabuki/fake';
 import type { Input } from './actor-connect/index.js';
 import { cloud } from './services/cloud/fake/index.js';
 import { cloudflared } from './services/cloudflared/fake/index.js';
+import { computer } from './services/computer/fake/index.js';
 import { control } from './services/control/fake/index.js';
 import { plugins } from './services/plugins/fake/index.js';
 import { server } from './services/server/fake/index.js';
@@ -15,6 +16,7 @@ export const fakes = [
   plugins,
   server,
   control,
+  computer,
   store,
 ] as const;
 

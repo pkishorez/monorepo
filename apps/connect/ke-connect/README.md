@@ -4,9 +4,11 @@ Connects a computer to the cloud so its User reaches it from anywhere: ke-connec
 
 ## Big picture
 
-Connect v2 is `ke-connect` rewritten as three Kabuki Actors, Connect, Tunnel and Plugin, over eight Services, each with a contract and a real Layer. The story, the tree of States and Messages, and the words are in [CONTEXT.md](CONTEXT.md). Connect Cloud is its own package, [`@kestack/connect-cloud`](../cloud/README.md), whose Heartbeat contract Connect calls.
+Connect v2 is `ke-connect` rewritten as three Kabuki Actors, Connect, Tunnel and Plugin, over Services that each have a contract and a real Layer. The story, the tree of States and Messages, and the words are in [CONTEXT.md](CONTEXT.md). Connect Cloud is its own package, [`@kestack/connect-cloud`](../cloud/README.md), whose Heartbeat contract Connect calls.
 
-Connect publishes only Effect RPC, over HTTP or WebSocket, at `/<plugin>/<sha256>/rpc`. A Plugin is its own package that imports `@kestack/connect/plugin` and serves one RPC group; anything else it offers, such as an MCP server, it runs and hands out through that group. The link's paths and close codes are `@kestack/connect/link`, for an App that dials a Plugin.
+Its tunnel answers two kinds of path, both behind the Key ([ADR 0011](../docs/adr/0011-the-tunnel-serves-the-computer-api-and-each-plugin.md)): `/rpc` is the Computer API, `ke-connect`'s own (`@kestack/connect/computer`: Report Now, every Plugin's Status as it changes, one Plugin's log, Restart), and `/plugins/<name>/<sha256>/rpc` and `/mcp` pass to that Plugin Server. Only `ke-connect` decides what runs, from the Heartbeat; it knows nothing of a Plugin's data ([ADR 0012](../docs/adr/0012-each-plugin-keeps-its-own-data-ke-connect-only-brokers.md)). A Plugin that says it cannot run, or whose process ends, is Failed until the User restarts it ([ADR 0015](../docs/adr/0015-a-stopped-plugin-waits-for-the-user.md)). The paths and close codes are `@kestack/connect/link`, for an App that dials a Computer.
+
+A Plugin is written with the kit in three doors: `@kestack/connect/plugin` (its Contract and Server, browser-safe), `@kestack/connect/plugin/node` (`serve`, as a Release runs it) and `@kestack/connect/plugin/tab` (`inTab`, as fake mode runs it). In `dev:real`, `KE_PLUGIN_SOURCES` points at `apps/connect/plugins`, and a Plugin found there runs from its `src/server/main.ts`, with no download.
 
 Everything a Connection keeps is in its data folder, `kestack/connect/connections/<name>/`: `ke-connect.db` (the Connection and its Sign-in), its backups, and each Plugin's own data, which Connect never deletes unless asked. Downloads, cloudflared among them, are kept once per computer in the shared cache.
 
@@ -40,12 +42,14 @@ node apps/connect/ke-connect/bin/ke-connect.mjs remove main
 
 ### Write a Plugin
 
-A Plugin is one Node file that serves an RPC group. Trimmed from `src/tests/fixtures/echo.ts`, which the tests run as a real Plugin.
+A Plugin's Contract names its API; its Server gives the services the API and the MCP share, and one thin door each over them ([ADR 0016](../docs/adr/0016-a-plugins-api-and-mcp-are-two-doors-over-its-services.md)). Trimmed from `src/tests/fixtures/echo.ts`, which the tests run as a real Plugin.
 
 ```ts
-import { Effect, Schema } from 'effect';
+import { Context, Effect, Layer, Schema } from 'effect';
+import { McpServer, Tool, Toolkit } from 'effect/ai';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { PluginFolders, serve } from '@kestack/connect/plugin';
+import { Plugin, PluginHost } from '@kestack/connect/plugin';
+import { serve } from '@kestack/connect/plugin/node';
 
 export const Echo = RpcGroup.make(
   Rpc.make('remember', {
@@ -54,18 +58,38 @@ export const Echo = RpcGroup.make(
   }),
 );
 
-serve({
+export const EchoPlugin = Plugin.contract({
   name: 'echo',
-  group: Echo,
-  layer: Echo.toLayer({
-    remember: ({ text }) =>
-      Effect.map(PluginFolders, ({ data }) => keepIn(data, text)),
-  }),
+  about: 'Remembers notes in its data folder.',
+  api: Echo,
+  mcp: true,
+  computers: 'several',
+  ui: false,
 });
+
+const notesLayer = Layer.effect(
+  Notes,
+  Effect.gen(function* () {
+    yield* Plugin.step('finding its notes');
+    const { folders } = yield* PluginHost;
+    if (folders === null) return yield* Plugin.cannotRun('no data folder');
+    return Notes.of({ remember: (text) => keepIn(folders.data, text) });
+  }),
+);
+
+serve(
+  Plugin.server(EchoPlugin, {
+    services: notesLayer,
+    api: Echo.toLayer({
+      remember: ({ text }) => Effect.flatMap(Notes, (n) => n.remember(text)),
+    }),
+    mcp: McpServer.toolkit(EchoTools).pipe(Layer.provide(toolHandlers)),
+  }),
+);
 ```
 
-- `serve` reads the socket and folders `ke-connect` started it with, answers the group at `/rpc` over WebSocket (JSON) and HTTP (NDJSON), the same framing as rpc-toolkit's clients, and tells `ke-connect` it is ready.
-- `PluginFolders` is its own data, state and cache folders. Its data folder is the same for every Release.
+- `serve` reads the socket and folders `ke-connect` started it with, builds the services once, and answers the API at `/rpc` over WebSocket (JSON) and HTTP (NDJSON) and the MCP at `/mcp`. Then it tells `ke-connect` it is ready.
+- `Plugin.step` shows the step it is on as its Status says Starting; `Plugin.cannotRun` makes it Failed with that reason; `Plugin.table` opens one of its Std Tables in its own `plugin.db` (IndexedDB under `inTab`).
 - It stops on SIGTERM, or when `ke-connect` goes away.
 
 ### Test it

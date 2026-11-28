@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import type { EnabledPlugins } from '@kestack/connect-cloud/heartbeat';
+import type { EnabledPlugins } from '../../../server/rpc/heartbeat/contract/index.js';
 import { Cloud, type ReportAnswer } from '../contract/index.js';
 
 const Plugin = Schema.Struct({

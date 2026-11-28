@@ -1,6 +1,9 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Release } from '@kestack/connect-cloud/heartbeat';
+import {
+  PluginStatus,
+  Release,
+} from '../../../../../server/rpc/heartbeat/contract/index.js';
 import { Plugins } from '../../../../../services/plugins/contract/index.js';
 
 const Input = Schema.Struct({
@@ -15,30 +18,32 @@ const Input = Schema.Struct({
     socket: Schema.String,
     logFile: Schema.String,
   }),
-  firstRetryAfter: Schema.Finite,
 });
 
 const Log = Schema.Array(Schema.String);
 
 export const PluginShape = Actor.define('Plugin', {
   description:
-    'One Plugin at one Release, kept running: started again after a wait that doubles with each crash',
+    'One Plugin at one Release: downloaded, started, ready, or Failed until the User restarts it',
   requires: [Plugins],
   input: Input,
   model: {
     ...Input.fields,
-    crashes: Schema.Finite,
-    startedAt: Schema.NullOr(Schema.Finite),
+    readyAt: Schema.NullOr(Schema.Finite),
   },
   state: {
-    Starting: {},
-    Running: {},
-    Crashed: { retryAt: Schema.Finite, log: Log },
+    Downloading: {},
+    Starting: { step: Schema.NullOr(Schema.String) },
+    Ready: {},
+    Failed: { why: Schema.String, log: Log },
   },
   message: {
-    PluginStarted: {},
-    PluginStartFailed: { reason: Schema.String, log: Log },
-    PluginExited: { code: Schema.NullOr(Schema.Finite), log: Log },
-    BackoffEnded: {},
+    PluginDownloaded: {},
+    PluginStep: { step: Schema.String },
+    PluginReady: {},
+    PluginFailed: { why: Schema.String, log: Log },
+  },
+  emits: {
+    StatusChanged: { name: Schema.String, status: PluginStatus },
   },
 });

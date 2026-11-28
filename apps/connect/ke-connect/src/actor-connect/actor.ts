@@ -3,6 +3,7 @@ import { Plugin } from './children/actor-plugin/index.js';
 import { Tunnel } from './children/actor-tunnel/index.js';
 import {
   ConnectShape,
+  computerOf,
   init,
   pluginInputOf,
   pluginKeys,
@@ -27,7 +28,10 @@ export const Connect = ConnectShape.build({
       children: {
         tunnel: Actor.child(Tunnel, {
           input: ({ model }) => model.settings.tunnel,
-          props: ({ model }) => ({ routes: routesOf(model) }),
+          props: ({ model }) => ({
+            routes: routesOf(model),
+            computer: computerOf(model),
+          }),
           emits: {
             TunnelAddressChanged: ({ url, key }) => ({
               _tag: 'TunnelAddressChanged',
@@ -40,6 +44,13 @@ export const Connect = ConnectShape.build({
         plugins: Actor.child(Plugin, {
           each: ({ model }) => pluginKeys(model),
           input: ({ model }, key) => pluginInputOf(model, key),
+          emits: {
+            StatusChanged: ({ name, status }) => ({
+              _tag: 'PluginStatusChanged',
+              name,
+              status,
+            }),
+          },
         }),
       },
     },

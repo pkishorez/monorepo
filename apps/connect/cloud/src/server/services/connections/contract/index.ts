@@ -4,8 +4,9 @@ import type { Principal } from '@kestack/auth-toolkit';
 import type {
   ConnectionRemoved,
   ConnectionTaken,
+  PluginStatuses,
   Report,
-} from '../../../rpc/heartbeat/contract/index.js';
+} from '@kestack/connect/heartbeat';
 import type { ConnectionNotFound } from '../../../rpc/app/contract/index.js';
 
 export class Connections extends Context.Service<
@@ -24,6 +25,7 @@ export interface KeptConnection {
   readonly key: string;
   readonly lastSeen: number;
   readonly choices: Choices;
+  readonly statuses: PluginStatuses;
 }
 export interface ConnectionsCalls {
   readonly report: (

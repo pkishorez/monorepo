@@ -3,7 +3,12 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { connect } from 'node:net';
 import { dirname } from 'node:path';
 import { Duration, Effect, Queue, Schedule } from 'effect';
-import { isReady, PluginEnv } from '../../../http/plugin/contract/index.js';
+import {
+  failedOf,
+  isReady,
+  PluginEnv,
+  stepOf,
+} from '../../../http/plugin/contract/index.js';
 import type { PluginRun } from '../contract/index.js';
 
 export const LOG_LINES = 50;
@@ -17,7 +22,14 @@ const running = new Map<string, ChildProcess>();
 export type Event =
   | { readonly _tag: 'Lines'; readonly lines: ReadonlyArray<string> }
   | { readonly _tag: 'Ready' }
+  | { readonly _tag: 'Step'; readonly step: string }
+  | { readonly _tag: 'Failed'; readonly why: string }
   | { readonly _tag: 'Exit'; readonly code: number | null };
+
+export interface Launch {
+  readonly file: string;
+  readonly fromSource: { readonly tsconfig: string } | null;
+}
 
 const listening = (socket: string) =>
   Effect.callback<boolean>((resume) => {
@@ -84,7 +96,7 @@ const stop = (child: ChildProcess) =>
     yield* waitExit(child, GRACE);
   });
 
-export const child = (run: PluginRun, file: string) =>
+export const child = (run: PluginRun, launch: Launch) =>
   Effect.gen(function* () {
     const events = yield* Queue.unbounded<Event>();
     for (const folder of [
@@ -100,10 +112,17 @@ export const child = (run: PluginRun, file: string) =>
     };
     yield* Effect.acquireRelease(
       Effect.sync(() => {
-        const started = spawn(process.execPath, [file], {
+        const args =
+          launch.fromSource === null
+            ? [launch.file]
+            : ['--conditions=@kestack/source', '--import=tsx', launch.file];
+        const started = spawn(process.execPath, args, {
           stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
           env: {
             ...process.env,
+            ...(launch.fromSource === null
+              ? {}
+              : { TSX_TSCONFIG_PATH: launch.fromSource.tsconfig }),
             [PluginEnv.name]: run.name,
             [PluginEnv.socket]: run.socket,
             [PluginEnv.data]: run.folders.data,
@@ -120,9 +139,13 @@ export const child = (run: PluginRun, file: string) =>
         started.stderr?.on('data', lineSplitter(keep));
         started.on('message', (message) => {
           if (isReady(message)) Queue.offerUnsafe(events, { _tag: 'Ready' });
+          const step = stepOf(message);
+          if (step !== null) Queue.offerUnsafe(events, { _tag: 'Step', step });
+          const why = failedOf(message);
+          if (why !== null) Queue.offerUnsafe(events, { _tag: 'Failed', why });
         });
         started.on('error', (error) =>
-          keep([`Could not start ${file}: ${error.message}`]),
+          keep([`Could not start ${launch.file}: ${error.message}`]),
         );
         started.on('close', (code) =>
           Queue.offerUnsafe(events, { _tag: 'Exit', code }),

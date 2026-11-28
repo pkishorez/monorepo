@@ -23,15 +23,19 @@ Connect                                          (root)
 │       ├── sends SignedIn { who }               → SignedIn
 │       └── sends SignInFailed { reason }        → Stopped{Failed}
 ├── SignedIn { who }
-│   ├── worker heartbeat                         a Report every 15s, and at once on a new Address
-│   │   ├── sends EnabledPluginsChanged          stays; one Plugin per name@sha
+│   ├── worker heartbeat                         a Report every 15s, and at once on a new Address, a Plugin Status or Report Now
+│   │   ├── sends EnabledPluginsChanged          stays; one Plugin per name@sha#restarts
 │   │   ├── sends SignedOut                      → SigningIn{who}
 │   │   ├── sends ConnectionRemoved              → Stopped{Removed}
 │   │   └── sends CliOutdated { line }           → Stopped{Outdated}
+│   ├── worker computer                          answers the Computer API on its own socket
+│   │   ├── sends ReportRequested                stays; the Heartbeat reports at once
+│   │   └── sends RestartRequested { plugin }    stays; a fresh Plugin child, its restarts one more
 │   ├── child Tunnel
 │   │   ├── emits TunnelAddressChanged           stays; the Heartbeat reports at once
 │   │   └── emits TunnelFailed { reason }        → Stopped{Failed}
-│   └── child Plugin × name@sha
+│   └── child Plugin × name@sha#restarts
+│       └── emits StatusChanged { name, status } stays; kept in statuses, sent in each Report
 └── Stopped { why }                              Requested | Removed | Outdated{line} | Failed{reason}
 
 Tunnel
@@ -56,8 +60,7 @@ Plugin
 │       ├── sends PluginDownloaded               → Starting
 │       ├── sends PluginStep { step }            stays Starting, on the step the Plugin Server names
 │       ├── sends PluginReady                    → Ready
-│       ├── sends PluginFailed { why }           → Failed; the Plugin Server said it cannot run
-│       └── sends PluginExited { code, log }     → Failed; its process ended
+│       └── sends PluginFailed { why, log }      → Failed: the reason the Plugin Server gave, else `exited with <code>`; emits StatusChanged on every move
 └── Failed { why, log }                          stays until the User restarts it over the Computer API, which Invokes a fresh Plugin, or a new Release arrives
 ```
 
@@ -82,6 +85,9 @@ Connect
 │       └── sockets            each Plugin's socket is <prefix><name><suffix>: a unix socket, or a named pipe on Windows
 ├── address                    the Tunnel's last URL and Key
 ├── plugins                    what Connect Cloud enabled and this computer can run, name → Release
+├── statuses                   each of those Plugins' Status, name → { state, detail }
+├── restarts                   how many times the User restarted each Plugin, in its child's key
+├── reportsAsked               how many times the Computer API asked for a Report now
 └── signIn                     when it last signed in, and how often Connect Cloud refused it soon after
 
 Tunnel
@@ -98,7 +104,7 @@ Tunnel
 Plugin
 ├── name, release
 ├── home                       its folders, socket and log file
-└── startedAt
+└── readyAt                    when it last said it was ready
 ```
 
 ## Language

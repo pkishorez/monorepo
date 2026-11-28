@@ -5,7 +5,7 @@ import {
   PluginName,
   RELEASE_PATH,
   releaseKey,
-} from '../../../rpc/heartbeat/contract/index.js';
+} from '@kestack/connect/heartbeat';
 import type { Plugin } from '../../../rpc/app/contract/index.js';
 import type { Choices } from '../../connections/contract/index.js';
 import {

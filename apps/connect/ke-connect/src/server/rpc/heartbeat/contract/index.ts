@@ -16,6 +16,9 @@ export {
   EnabledPlugins,
   PluginHash,
   PluginName,
+  PluginState,
+  PluginStatus,
+  PluginStatuses,
   Release,
   Report,
 } from './report.js';

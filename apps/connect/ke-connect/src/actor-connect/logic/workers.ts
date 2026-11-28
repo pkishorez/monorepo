@@ -1,13 +1,18 @@
 import { Duration, Effect, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
+import { NoSuchPlugin } from '../../server/rpc/computer/contract/index.js';
 import { Cloud } from '../../services/cloud/contract/index.js';
+import { Computer } from '../../services/computer/contract/index.js';
 import { Control } from '../../services/control/contract/index.js';
 import { SignIn, SignInFailed } from '../../services/sign-in/contract/index.js';
 import { Store } from '../../services/store/contract/index.js';
 import {
   backoffAfter,
+  computerOf,
   type ConnectShape,
+  logFileOf,
   samePlugins,
+  sameStatuses,
 } from './shared/index.js';
 
 type ConnectSelf = SelfOf<typeof ConnectShape>;
@@ -75,6 +80,7 @@ const report = (self: SignedInSelf) =>
       version: model.connection.version,
       url: model.address.url,
       key: model.address.key,
+      statuses: model.statuses,
     });
     switch (answer._tag) {
       case 'Enabled': {
@@ -100,18 +106,64 @@ const report = (self: SignedInSelf) =>
   });
 
 const heartbeat = (self: SignedInSelf) =>
-  Effect.flatMap(self.get, ({ model }) =>
-    self.changes.pipe(
+  Effect.flatMap(self.get, ({ model }) => {
+    const ticks = self.changes.pipe(
       Stream.map(({ model: now }) => now.address),
       Stream.filter((address) => address !== null),
       Stream.changesWith((a, b) => a.url === b.url && a.key === b.key),
       Stream.switchMap(() =>
         Stream.tick(Duration.millis(model.settings.heartbeatEvery)),
       ),
+    );
+    const asked = self.changes.pipe(
+      Stream.map(({ model: now }) => now.reportsAsked),
+      Stream.filter((count) => count !== model.reportsAsked),
+      Stream.changes,
+    );
+    const moved = self.changes.pipe(
+      Stream.map(({ model: now }) => now.statuses),
+      Stream.filter((now) => !sameStatuses(now, model.statuses)),
+      Stream.changesWith(sameStatuses),
+    );
+    return ticks.pipe(
+      Stream.merge(asked),
+      Stream.merge(moved),
       Stream.buffer({ capacity: 1, strategy: 'sliding' }),
       Stream.runForEach(() => report(self)),
-    ),
-  );
+    );
+  });
+
+const computer = (self: SignedInSelf) =>
+  Effect.gen(function* () {
+    const api = yield* Computer;
+    const { model } = yield* self.get;
+    const known = (plugin: string) =>
+      Effect.flatMap(self.get, ({ model: now }) =>
+        Object.hasOwn(now.plugins, plugin)
+          ? Effect.succeed(now)
+          : Effect.fail(new NoSuchPlugin({ plugin })),
+      );
+    const answering = yield* Effect.result(
+      api.answer(computerOf(model), {
+        reportNow: Effect.asVoid(self.send({ _tag: 'ReportRequested' })),
+        statuses: Stream.concat(Stream.fromEffect(self.get), self.changes).pipe(
+          Stream.map(({ model: now }) => now.statuses),
+          Stream.changesWith(sameStatuses),
+        ),
+        logFile: (plugin) =>
+          Effect.map(known(plugin), (now) => logFileOf(now, plugin)),
+        restart: (plugin) =>
+          Effect.andThen(
+            known(plugin),
+            Effect.asVoid(self.send({ _tag: 'RestartRequested', plugin })),
+          ),
+      }),
+    );
+    if (answering._tag === 'Failure')
+      return yield* Effect.logWarning(answering.failure.message);
+    yield* Effect.log(`The Computer API answers on ${computerOf(model)}`);
+    return yield* Effect.never;
+  }).pipe(Effect.scoped);
 
 const control = (self: ConnectSelf) =>
   Effect.gen(function* () {
@@ -137,4 +189,5 @@ export const signingInWorkers: WorkersOf<typeof ConnectShape, 'SigningIn'> = {
 
 export const signedInWorkers: WorkersOf<typeof ConnectShape, 'SignedIn'> = {
   heartbeat: { run: heartbeat },
+  computer: { run: computer },
 };

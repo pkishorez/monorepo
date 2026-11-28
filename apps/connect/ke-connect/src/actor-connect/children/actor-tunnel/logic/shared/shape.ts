@@ -20,7 +20,10 @@ export const TunnelShape = Actor.define('Tunnel', {
     "The Connection's address: its local port, its Key, and the Cloudflare tunnel that reaches the port from outside",
   requires: [Server, Cloudflared],
   input: Input,
-  props: { routes: Schema.Record(Schema.String, PluginRoute) },
+  props: {
+    routes: Schema.Record(Schema.String, PluginRoute),
+    computer: Schema.String,
+  },
   model: {
     settings: Input,
     listening: Schema.NullOr(Schema.Finite),

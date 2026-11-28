@@ -20,5 +20,6 @@ export interface ServerOptions {
   readonly port: number;
   readonly origins: ReadonlyArray<string>;
   readonly key: () => string;
+  readonly computer: () => string;
   readonly route: (name: string, hash: string) => Route | null;
 }

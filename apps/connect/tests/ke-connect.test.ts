@@ -33,16 +33,16 @@ import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
-import { OUTDATED_EXIT } from '../commands/index.js';
-import { connectionFolders } from '../folders/index.js';
-import { KEY_HEADER, pluginPath } from '../http/link/contract/index.js';
-import { CLOUDFLARED_KEY } from '../services/cloudflared/real/index.js';
-import { Echo } from './fixtures/echo.js';
-import { releaseOf } from './fixtures/releases.js';
+import { OUTDATED_EXIT } from '../ke-connect/src/commands/index.ts';
+import { connectionFolders } from '../ke-connect/src/folders/index.ts';
+import { KEY_HEADER, pluginPath } from '@kestack/connect/link';
+import { CLOUDFLARED_KEY } from '../ke-connect/src/services/cloudflared/real/index.ts';
+import { Echo } from '../ke-connect/src/tests/fixtures/echo.ts';
+import { releaseOf } from '../ke-connect/src/tests/fixtures/releases.ts';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const ROOT = fileURLToPath(new URL('../ke-connect/', import.meta.url));
 const KE_CONNECT = fileURLToPath(
-  new URL('./fixtures/ke-connect.ts', import.meta.url),
+  new URL('../ke-connect/src/tests/fixtures/ke-connect.ts', import.meta.url),
 );
 const TUNNEL = 'https://e2e-test.trycloudflare.com';
 const EMAIL = 'dev@kestack.test';
@@ -60,6 +60,9 @@ const releases = {
 
 const env = () => ({
   ...process.env,
+  NODE_OPTIONS: [process.env['NODE_OPTIONS'], '--conditions=@kestack/source']
+    .filter(Boolean)
+    .join(' '),
   XDG_DATA_HOME: join(home, 'data'),
   XDG_STATE_HOME: join(home, 'state'),
   XDG_CACHE_HOME: join(home, 'cache'),
@@ -434,7 +437,7 @@ describe('ke-connect, end to end', () => {
     const expected = [
       'Connect: SignedIn',
       'Tunnel: Active',
-      `Plugin echo@${releases.echo.hash}: Running`,
+      `Plugin echo@${releases.echo.hash}#0: Ready`,
     ];
     const shown = await Effect.runPromise(
       Effect.scoped(

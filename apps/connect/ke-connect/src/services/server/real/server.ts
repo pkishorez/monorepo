@@ -10,6 +10,7 @@ import { connect, type Socket } from 'node:net';
 import { Effect } from 'effect';
 import { PortFailed, type ServerOptions } from '../contract/index.js';
 import {
+  COMPUTER_PATH,
   HEALTH,
   KEY_EXPIRED,
   KEY_HEADER,
@@ -42,6 +43,8 @@ type Target =
 const targetOf = (url: string | undefined, options: ServerOptions): Target => {
   const path = pathOf(url) ?? '';
   const query = (url ?? '').slice(path.length);
+  if (path === COMPUTER_PATH || path === `${COMPUTER_PATH}/`)
+    return { socket: options.computer(), path: `${COMPUTER_PATH}${query}` };
   const release = pluginOfPath(path);
   if (release === null) return { status: 404, text: 'Not found' };
   const route = options.route(release.name, release.hash);
@@ -51,7 +54,7 @@ const targetOf = (url: string | undefined, options: ServerOptions): Target => {
       text: `This Connection runs no Plugin ${release.name}`,
     };
   return 'socket' in route
-    ? { socket: route.socket, path: `/rpc${query}` }
+    ? { socket: route.socket, path: `/${release.door}${query}` }
     : { running: route.running };
 };
 

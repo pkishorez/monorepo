@@ -6,7 +6,8 @@ import {
   Address,
   PluginHash,
   PluginName,
-} from '../../heartbeat/contract/index.js';
+  PluginStatuses,
+} from '@kestack/connect/heartbeat';
 
 export const APP_PATH = '/rpc/app';
 
@@ -22,7 +23,12 @@ export const Connection = ESchema.make('Connection', {
   lastSeen: Schema.Finite,
   outdated: Schema.Boolean,
   plugins: Schema.Record(Schema.String, PluginHash),
-}).build();
+})
+  .evolve('v2', { statuses: PluginStatuses }, (v1) => ({
+    ...v1,
+    statuses: {},
+  }))
+  .build();
 export type Connection = typeof Connection.Type;
 
 export const Plugin = ESchema.make('Plugin', {

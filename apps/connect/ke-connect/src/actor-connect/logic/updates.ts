@@ -1,8 +1,10 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import {
   type ConnectShape,
+  downloading,
   refusalsAfterSignOut,
   runnable,
+  statusesAfter,
 } from './shared/index.js';
 
 export const init: InitOf<typeof ConnectShape> = (input) => ({
@@ -10,6 +12,9 @@ export const init: InitOf<typeof ConnectShape> = (input) => ({
     ...input,
     address: null,
     plugins: {},
+    statuses: {},
+    restarts: {},
+    reportsAsked: 0,
     signIn: { at: null, refusals: 0 },
   },
   state: { _tag: 'SigningIn', who: null },
@@ -37,6 +42,7 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
     model: {
       address: null,
       plugins: {},
+      statuses: {},
       signIn: {
         ...data.model.signIn,
         refusals: refusalsAfterSignOut(data.model, data.at),
@@ -50,9 +56,29 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
   CliOutdated: ({ line }) => ({
     state: { _tag: 'Stopped', why: { _tag: 'Outdated', line } },
   }),
-  EnabledPluginsChanged: ({ plugins }, { model }) => ({
-    model: { plugins: runnable(model, plugins) },
+  EnabledPluginsChanged: ({ plugins }, { model }) => {
+    const next = runnable(model, plugins);
+    return { model: { plugins: next, statuses: statusesAfter(model, next) } };
+  },
+  PluginStatusChanged: ({ name, status }, { model }) =>
+    Object.hasOwn(model.plugins, name)
+      ? { model: { statuses: { ...model.statuses, [name]: status } } }
+      : {},
+  ReportRequested: (_, { model }) => ({
+    model: { reportsAsked: model.reportsAsked + 1 },
   }),
+  RestartRequested: ({ plugin }, { model }) =>
+    Object.hasOwn(model.plugins, plugin)
+      ? {
+          model: {
+            restarts: {
+              ...model.restarts,
+              [plugin]: (model.restarts[plugin] ?? 0) + 1,
+            },
+            statuses: { ...model.statuses, [plugin]: downloading },
+          },
+        }
+      : {},
   TunnelAddressChanged: ({ url, key }) => ({
     model: { address: { url, key } },
   }),
