@@ -1,19 +1,19 @@
 # Connect Cloud
 
-Where every Connection reports itself, and what decides which Plugins each one runs.
+The Cloud API and its data: where every Computer reports itself, and what decides which Plugins each one runs. The App's words are in [../CONTEXT.md](../CONTEXT.md).
 
 ## Language
 
-**Connection**:
-One running `ke-connect` on a computer, signed in as one User. Its id belongs to the first User who reports it; another User reporting the same id is refused ConnectionTaken.
-_Avoid_: machine, server, host, device, instance
+**Computer**:
+One running `ke-connect`, signed in as one User; two on one machine are two Computers. Its id belongs to the first User who reports it; another User reporting the same id is refused `ConnectionTaken`.
+_Avoid_: Connection, machine, server, host, device, instance
 
 **Heartbeat**:
-The API only `ke-connect` calls, at `/heartbeat`: a Report, and Remove. No browser calls it, so a call that names an Origin is refused 403. Every call carries the `ke-connect` version in the `ke-connect-version` header.
+The part of the Cloud API only `ke-connect` calls, at `/rpc/heartbeat`: a Report, and Remove. No browser calls it, so a call that names an Origin is refused 403. Every call carries the `ke-connect` version in the `ke-connect-version` header.
 _Avoid_: poll, ping, health check
 
 **Report**:
-What a Heartbeat carries: the Connection's id, name, version, address and key. It is answered with the Connection's Enabled Plugins.
+What a Heartbeat carries: the Computer's id, name, version, address and key. It is answered with the Computer's Enabled Plugins.
 _Avoid_: update, status message
 
 **Catalog**:
@@ -21,7 +21,7 @@ Every Plugin Connect Cloud offers, each with its latest Release and whether it i
 _Avoid_: registry, manifest, store
 
 **Enabled Plugin**:
-A Plugin a Connection runs: every Catalog Plugin enabled by default, plus those its User enabled, minus those its User disabled, each at its Catalog Release. A choice for a Plugin no longer in the Catalog is ignored.
+A Plugin a Computer runs: every Catalog Plugin enabled by default, plus those its User enabled, minus those its User disabled, each at its Catalog Release. A choice for a Plugin no longer in the Catalog is ignored.
 _Avoid_: installed, active, wanted
 
 **Release**:
@@ -33,17 +33,17 @@ A Release's one file, kept in R2 as `releases/<name>/<sha256>.mjs`, served to an
 _Avoid_: artifact, bundle, CDN
 
 **Minimum Connect**:
-The oldest `ke-connect` Connect Cloud answers. A Heartbeat below it, or naming no version, is answered 426 and one line of plain text, before it is read. An App sees such a Connection as outdated.
+The oldest `ke-connect` Connect Cloud answers. A Heartbeat below it, or naming no version, is answered 426 and one line of plain text, before it is read. The App sees such a Computer as outdated.
 _Avoid_: required version, compatibility range
 
 **Removed**:
-A Connection its User removed. It stays removed: a Report of its id, or of any Connection signed in with the same Sign-in, is refused ConnectionRemoved. It is never listed.
+A Computer its User removed. It stays removed: a Report of its id, or of any Computer signed in with the same Sign-in, is refused `ConnectionRemoved`. It is never listed.
 _Avoid_: forgotten, deleted, archived
 
 **Display Name**:
-The name a User gives a Connection in an App, trimmed, none when blank. A Report never changes it.
+The name a User gives a Computer in the App, trimmed, none when blank. A Report never changes it.
 _Avoid_: label, alias, nickname
 
 **Last Seen**:
-When a Connection last sent a Report, by Connect Cloud's clock.
+When a Computer last sent a Report, by Connect Cloud's clock.
 _Avoid_: last active, updated at, online

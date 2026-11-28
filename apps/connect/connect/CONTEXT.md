@@ -19,7 +19,7 @@ Connect                                          (root)
 │   └── worker control                           answers `status` and `stop` on the control socket
 │       └── sends StopRequested                  → Stopped{Requested}
 ├── SigningIn { who | null }
-│   └── worker signIn                            the saved Sign-in, else a device code; claims the Connection
+│   └── worker signIn                            the saved Sign-in, else a device code; claims the Computer
 │       ├── sends SignedIn { who }               → SignedIn
 │       └── sends SignInFailed { reason }        → Stopped{Failed}
 ├── SignedIn { who }
@@ -68,7 +68,7 @@ Input, then the few facts its Messages change.
 
 ```text
 Connect
-├── connection                 what this Connection is
+├── connection                 what this Computer is
 │   ├── name                   its name on this computer: main
 │   ├── computerName           how the App lists it: Ada-MacBook
 │   ├── cloud                  the Connect Cloud it reports to
@@ -109,20 +109,20 @@ Plugin
 The `ke-connect` program on a computer and the root Actor that runs it: signed in, reachable through its Tunnel, running its Plugins.
 _Avoid_: daemon, agent, server
 
-**Connection**:
-One running Connect on a computer, signed in as one User to one Connect Cloud, with its own name there, kept with its id in `ke-connect.db`.
-_Avoid_: machine, device, host
+**Computer**:
+One running `ke-connect`, signed in as one User to one Connect Cloud, with its own name on this machine, kept with its id in `ke-connect.db`. Two on one machine are two Computers.
+_Avoid_: Connection, machine, device, host
 
 **Sign-in**:
 The saved proof of who the User is, in `ke-connect.db`, made by a device code and reused on every start.
 _Avoid_: login, session, token
 
 **Tunnel**:
-The Cloudflare quick tunnel to the Connection's local port, and the Actor that holds the port, the Key and the tunnel.
+The Cloudflare quick tunnel to the Computer's local port, and the Actor that holds the port, the Key and the tunnel.
 _Avoid_: proxy, gateway
 
 **Address**:
-The Tunnel's URL and the current Key: how an App reaches the Connection. Its URL is null while the tunnel is setting up.
+The Tunnel's URL and the current Key: how the App reaches the Computer. Its URL is null while the tunnel is setting up.
 _Avoid_: endpoint, location
 
 **Key**:
@@ -138,7 +138,7 @@ The Report sent to Connect Cloud every 15 seconds, and at once when the Address 
 _Avoid_: ping, poll
 
 **Enabled Plugins**:
-The Plugins Connect Cloud says this Connection runs, each at one Release. A name that cannot be a folder or socket name, or would make a socket path too long, is never run.
+The Plugins Connect Cloud says this Computer runs, each at one Release. A name that cannot be a folder or socket name, or would make a socket path too long, is never run.
 _Avoid_: wanted, assigned
 
 **Plugin**:
@@ -150,7 +150,7 @@ One build of a Plugin, named by the sha256 of its one file. A new Release is a n
 _Avoid_: version
 
 **Plugin data**:
-A Plugin's own folder, `plugins/<name>/` in the Connection's data folder, the same for every Release. Connect makes it and never reads, changes or deletes it, unless `remove --delete-data` says so.
+A Plugin's own folder, `plugins/<name>/` in the Computer's data folder, the same for every Release. Connect makes it and never reads, changes or deletes it, unless `remove --delete-data` says so.
 _Avoid_: storage, cache
 
 **Backup**:

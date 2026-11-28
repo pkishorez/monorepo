@@ -1,9 +1,9 @@
 # Connect
 
 Connect lets one person reach their own Computers from any of their devices,
-and use the Plugins those Computers run. It has three parts: `ke-connect` on
-each Computer, Connect Cloud, and the Connect App. Each part's own words are
-in [connect/CONTEXT.md](connect/CONTEXT.md) and
+and use the Plugins those Computers run. It has two parts: `ke-connect` on
+each Computer, and Connect Cloud, which holds the App and the Cloud API. Each
+part's own words are in [connect/CONTEXT.md](connect/CONTEXT.md) and
 [cloud/CONTEXT.md](cloud/CONTEXT.md); decisions are in [docs/adr/](docs/adr/).
 
 ## Language
@@ -19,17 +19,25 @@ _Avoid_: Connection (in this sense), host, server, machine, device
 **ke-connect**:
 The program that makes a machine a Computer: it signs in, opens the tunnel,
 reports to Connect Cloud and runs the Computer's Plugins.
-_Avoid_: daemon, agent, Connect server
+_Avoid_: CLI (in prose), daemon, agent, Connect server
 
 **Connect Cloud**:
-Where every Computer reports itself and the User is checked: it knows the
-User's Computers, how to reach each, and which Plugins they run.
-_Avoid_: backend, control plane
+Everything at `connect.kishore.app`: the App and the Cloud API, shipped as
+one. It knows the User's Computers, how to reach each, and which Plugins they
+run.
+_Avoid_: backend, control plane, Connect site, server
 
-**Connect App**:
-What the User opens on any device, the Computer itself included, to reach
-their Computers and use their Plugins; the App for short.
-_Avoid_: client, portal, dashboard, frontend
+**App**:
+The part of Connect Cloud the User opens on any device, the Computer itself
+included, to reach their Computers and use their Plugins. It asks the Cloud
+API for a Computer's Address, then talks to that Computer directly.
+_Avoid_: Connect App, client, portal, dashboard, frontend
+
+**Cloud API**:
+The part of Connect Cloud that answers under `/rpc`: the Heartbeat at
+`/rpc/heartbeat`, which only `ke-connect` calls, and the App's calls at
+`/rpc/app`.
+_Avoid_: API (alone, it means a Plugin API too), backend, server
 
 **Link**:
 An open line from a caller, a Plugin UI or another Plugin, to one Plugin on
@@ -98,6 +106,12 @@ with a ready address for each Plugin's API (`/rpc`) and MCP (`/mcp`): the
 tunnel URL and Key for another Computer, the local socket for this one. A
 Plugin gets it as Kabuki props, again on every Heartbeat that changes it.
 _Avoid_: registry, context, catalog, world
+
+**Plugin Fake**:
+A Plugin's own stand-in for its Plugin Server, answering its Plugin API from
+the browser tab. In fake mode every Computer is made of its Plugins' Fakes;
+no `ke-connect` runs.
+_Avoid_: mock plugin, fake Computer, stub
 
 **Plugin UI**:
 A Plugin's own screens, built into the App and loaded only when first
