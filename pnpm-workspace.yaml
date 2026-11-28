@@ -42,7 +42,7 @@ peerDependencyRules:
     # capnp-es, through alchemy's Cloudflare runtime, works with TypeScript 7 too.
     'capnp-es>typescript': '7'
     # OpenCode's core pins the Claude Agent SDK it was built with; the newer
-    # one the catalog keeps for ai-toolkit-v2's Claude Service works with it.
+    # one the catalog keeps for ai-toolkit's Claude Service works with it.
     '@opencode/core>@anthropic-ai/claude-agent-sdk': '0.3.309'
 
 # pnpm 11 requires an explicit decision for every detected dependency build script.

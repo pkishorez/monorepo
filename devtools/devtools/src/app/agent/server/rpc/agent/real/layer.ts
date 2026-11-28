@@ -8,7 +8,7 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import { Claude } from '@kestack/ai-toolkit-v2/harness/claude';
+import { Claude } from '@kestack/ai-toolkit/harness/claude';
 import {
   ThreadStore,
   type ThreadStoreError,

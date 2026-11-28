@@ -1,7 +1,7 @@
 {
   "name": "@kestack/ai-toolkit",
   "version": "0.0.6",
-  "description": "Effect-native Coding Harnesses as plain Effects: Claude Code and Codex Agents in a folder, their Turns, Forks, Asks and One-shot Prompts, and the Messages projected from their Raw records; and Speech to Text on the computer",
+  "description": "Coding agent harnesses as Effect Services, each true to its own harness: Claude Code, Codex, OpenCode, Antigravity and any ACP agent, with one live instance per session and a fake for each",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -15,63 +15,104 @@
     "LICENSE"
   ],
   "exports": {
-    "./contract": {
-      "@kestack/source": "./src/contract/index.ts",
-      "types": "./dist/contract/index.d.ts",
-      "default": "./dist/contract/index.js"
+    "./harness/claude": {
+      "@kestack/source": "./src/harness/claude/contract/index.ts",
+      "types": "./dist/harness/claude/contract/index.d.ts",
+      "default": "./dist/harness/claude/contract/index.js"
     },
-    "./harness": {
-      "@kestack/source": "./src/harness/index.ts",
-      "types": "./dist/harness/index.d.ts",
-      "default": "./dist/harness/index.js"
+    "./harness/claude/real": {
+      "@kestack/source": "./src/harness/claude/real/index.ts",
+      "types": "./dist/harness/claude/real/index.d.ts",
+      "default": "./dist/harness/claude/real/index.js"
     },
-    "./harness/node": {
-      "@kestack/source": "./src/harness/node.ts",
-      "types": "./dist/harness/node.d.ts",
-      "default": "./dist/harness/node.js"
+    "./harness/claude/fake": {
+      "@kestack/source": "./src/harness/claude/fake/index.ts",
+      "types": "./dist/harness/claude/fake/index.d.ts",
+      "default": "./dist/harness/claude/fake/index.js"
     },
-    "./harness/fake": {
-      "@kestack/source": "./src/harness/fake/index.ts",
-      "types": "./dist/harness/fake/index.d.ts",
-      "default": "./dist/harness/fake/index.js"
+    "./harness/codex": {
+      "@kestack/source": "./src/harness/codex/contract/index.ts",
+      "types": "./dist/harness/codex/contract/index.d.ts",
+      "default": "./dist/harness/codex/contract/index.js"
     },
-    "./speech": {
-      "@kestack/source": "./src/speech/index.ts",
-      "types": "./dist/speech/index.d.ts",
-      "default": "./dist/speech/index.js"
+    "./harness/codex/real": {
+      "@kestack/source": "./src/harness/codex/real/index.ts",
+      "types": "./dist/harness/codex/real/index.d.ts",
+      "default": "./dist/harness/codex/real/index.js"
     },
-    "./speech/node": {
-      "@kestack/source": "./src/speech/node.ts",
-      "types": "./dist/speech/node.d.ts",
-      "default": "./dist/speech/node.js"
+    "./harness/codex/fake": {
+      "@kestack/source": "./src/harness/codex/fake/index.ts",
+      "types": "./dist/harness/codex/fake/index.d.ts",
+      "default": "./dist/harness/codex/fake/index.js"
     },
-    "./speech/fake": {
-      "@kestack/source": "./src/speech/fake/index.ts",
-      "types": "./dist/speech/fake/index.d.ts",
-      "default": "./dist/speech/fake/index.js"
+    "./harness/opencode": {
+      "@kestack/source": "./src/harness/opencode/contract/index.ts",
+      "types": "./dist/harness/opencode/contract/index.d.ts",
+      "default": "./dist/harness/opencode/contract/index.js"
+    },
+    "./harness/opencode/real": {
+      "@kestack/source": "./src/harness/opencode/real/index.ts",
+      "types": "./dist/harness/opencode/real/index.d.ts",
+      "default": "./dist/harness/opencode/real/index.js"
+    },
+    "./harness/opencode/fake": {
+      "@kestack/source": "./src/harness/opencode/fake/index.ts",
+      "types": "./dist/harness/opencode/fake/index.d.ts",
+      "default": "./dist/harness/opencode/fake/index.js"
+    },
+    "./harness/antigravity": {
+      "@kestack/source": "./src/harness/antigravity/contract/index.ts",
+      "types": "./dist/harness/antigravity/contract/index.d.ts",
+      "default": "./dist/harness/antigravity/contract/index.js"
+    },
+    "./harness/antigravity/real": {
+      "@kestack/source": "./src/harness/antigravity/real/index.ts",
+      "types": "./dist/harness/antigravity/real/index.d.ts",
+      "default": "./dist/harness/antigravity/real/index.js"
+    },
+    "./harness/antigravity/fake": {
+      "@kestack/source": "./src/harness/antigravity/fake/index.ts",
+      "types": "./dist/harness/antigravity/fake/index.d.ts",
+      "default": "./dist/harness/antigravity/fake/index.js"
+    },
+    "./harness/acp": {
+      "@kestack/source": "./src/harness/acp/contract/index.ts",
+      "types": "./dist/harness/acp/contract/index.d.ts",
+      "default": "./dist/harness/acp/contract/index.js"
+    },
+    "./harness/acp/real": {
+      "@kestack/source": "./src/harness/acp/real/index.ts",
+      "types": "./dist/harness/acp/real/index.d.ts",
+      "default": "./dist/harness/acp/real/index.js"
+    },
+    "./harness/acp/fake": {
+      "@kestack/source": "./src/harness/acp/fake/index.ts",
+      "types": "./dist/harness/acp/fake/index.d.ts",
+      "default": "./dist/harness/acp/fake/index.js"
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.types.json && node scripts/vendor-claude-sdk.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && laymos lint",
-    "lint:tsc": "tsc --noEmit",
+    "lint": "vp check && tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run --exclude \"**/*.e2e.test.ts\"",
     "test:e2e": "AI_TOOLKIT_E2E=1 vitest run .e2e.test.ts"
   },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "catalog:",
+    "@anthropic-ai/claude-agent-sdk": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@opencode/sdk": "catalog:"
+  },
   "peerDependencies": {
-    "@kestack/kabuki": "workspace:*",
-    "@kestack/std-toolkit": "workspace:*",
     "effect": "^4.1.5"
   },
   "devDependencies": {
-    "@anthropic-ai/claude-agent-sdk": "catalog:",
-    "@kestack/kabuki": "workspace:*",
-    "@kestack/std-toolkit": "workspace:*",
+    "@effect/vitest": "catalog:",
+    "@kestack/monoverse": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:",
-    "laymos": "workspace:*",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

@@ -44,7 +44,7 @@ so a check never blocks the server. The second pack sets `clean: false`, or it
 would delete the first one's output. The server finds the UI at `../ui/` from
 its bundled file, not its source file, hence `UI_ROOT_BESIDE_BUNDLED_CLI`.
 The Claude Agent SDK, which the Agent reaches through the private
-`@kestack/ai-toolkit-v2`, is inlined too: it is plain JavaScript, and it starts
+`@kestack/ai-toolkit`, is inlined too: it is plain JavaScript, and it starts
 the `claude` installed on `PATH`, never the binary of its optional platform
 package, so that package is not needed.
 

@@ -6,7 +6,7 @@
  * brought it in. It has no option to turn it off.
  */
 
-/** The mark every fake module's code carries: auth-toolkit's Sign-in fake, Connect's `/fake` and `/browser`, devtools-kabuki's `/fake`, ai-toolkit's `/harness/fake` and `/speech/fake`. */
+/** The mark every fake module's code carries: auth-toolkit's Sign-in fake, Connect's `/fake` and `/browser` and devtools-kabuki's `/fake`. */
 export const FAKE_MARK = 'kestack-fake';
 
 /** What `noFake` reads of a bundle, the same in Vite and rolldown. */

@@ -66,14 +66,12 @@ export const newBuild = Fake.make({
 
 ## Where the Fakes live
 
-| Fake       | Export                             | Edges                                                    |
-| ---------- | ---------------------------------- | -------------------------------------------------------- |
-| Sign-in    | `@kestack/auth-toolkit/fake`       | `Accounts` (a Fake Account per email)                    |
-| Computers  | `@kestack/connect/fake`            | `Computers` (each computer with its File System and Git) |
-| Agent      | `@kestack/ai-toolkit/harness/fake` | `Harnesses`, `OneShotPrompt`, `HarnessHost`, `Models`    |
-| Speech     | `@kestack/ai-toolkit/speech/fake`  | `Speech`                                                 |
-| New build  | `@kestack/web-platform/pwa/fake`   | `OnOutdated`                                             |
-| Microphone | Code's `voice/recorder/fake/`      | `Recorder`                                               |
+| Fake       | Export                           | Edges                                                    |
+| ---------- | -------------------------------- | -------------------------------------------------------- |
+| Sign-in    | `@kestack/auth-toolkit/fake`     | `Accounts` (a Fake Account per email)                    |
+| Computers  | `@kestack/connect/fake`          | `Computers` (each computer with its File System and Git) |
+| New build  | `@kestack/web-platform/pwa/fake` | `OnOutdated`                                             |
+| Microphone | Code's `voice/recorder/fake/`    | `Recorder`                                               |
 
 `@kestack/connect/browser` runs the Middle in the tab (`inTab`) over them.
 An app's own wiring is one file, Code's `src/fake.ts`.

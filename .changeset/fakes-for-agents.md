@@ -1,6 +1,5 @@
 ---
 '@kestack/auth-toolkit': patch
-'@kestack/ai-toolkit': patch
 '@kestack/web-platform': patch
 ---
 

@@ -6,7 +6,6 @@
 '@kestack/rpc-toolkit': patch
 '@kestack/std-toolkit': patch
 '@kestack/devtools-kabuki': patch
-'@kestack/ai-toolkit-v2': patch
 '@kestack/ai-toolkit': patch
 '@kestack/kabuki': patch
 'use-effect-ts': patch
