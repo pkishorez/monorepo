@@ -18,7 +18,9 @@ _Avoid_: Connection (in this sense), host, server, machine, device
 
 **ke-connect**:
 The program that makes a machine a Computer: it signs in, opens the tunnel,
-reports to Connect Cloud and runs the Computer's Plugins.
+reports to Connect Cloud and runs the Computer's Plugins. Toward its
+Plugins it is only a broker: it passes each call to the right one and knows
+nothing of their data.
 _Avoid_: CLI (in prose), daemon, agent, Connect server
 
 **Connect Cloud**:
@@ -29,19 +31,29 @@ _Avoid_: backend, control plane, Connect site, server
 
 **App**:
 The part of Connect Cloud the User opens on any device, the Computer itself
-included, to reach their Computers and use their Plugins. It asks the Cloud
-API for a Computer's Address, then talks to that Computer directly.
+included, to reach their Computers and use their Plugins. A Kabuki Start app
+on the Web Platform, served by Connect Cloud's Worker. It asks the Cloud API
+for a Computer's Address, then talks to that Computer directly.
 _Avoid_: Connect App, client, portal, dashboard, frontend
 
 **Cloud API**:
 The part of Connect Cloud that answers under `/rpc`: the Heartbeat at
 `/rpc/heartbeat`, which only `ke-connect` calls, and the App's calls at
 `/rpc/app`.
-_Avoid_: API (alone, it means a Plugin API too), backend, server
+_Avoid_: API (alone, it means a Computer API or a Plugin API too), backend, server
+
+**Computer API**:
+The Effect RPC `ke-connect` itself serves at `/rpc` on a Computer's tunnel,
+behind the Key, for the App to talk to the Computer rather than to one of its
+Plugins: Report Now, every Plugin's Status as it changes, one Plugin's log,
+restarting one Plugin, and the Computer's name. Never `stop`, which only the
+control socket on the Computer itself answers.
+_Avoid_: control socket (that is local only), Connect API, tunnel API
 
 **Link**:
 An open line from a caller, a Plugin UI or another Plugin, to one Plugin on
-one Computer, made by the caller from a Directory address.
+one Computer, at `/plugins/<name>/<sha256>/rpc` or `/mcp` on its tunnel,
+made by the caller from a Directory address.
 _Avoid_: connection, session, socket
 
 **Computer Filter**:
@@ -56,9 +68,8 @@ Plugins each runs.
 _Avoid_: global settings, preferences
 
 **Computer Settings**:
-What is set for one Computer, kept on that Computer: its name and each of its
-Plugins' own settings, in that Plugin's data. They never pass through
-Connect Cloud.
+What is set for one Computer, kept on that Computer by `ke-connect`: its
+name. It never passes through Connect Cloud.
 _Avoid_: local settings, device settings
 
 **User**:
@@ -70,19 +81,33 @@ _Avoid_: owner, member, customer
 **Plugin**:
 One piece of functionality a Computer offers, always ours: a Plugin Server on
 the Computer and, optionally, a Plugin UI in the App, each its own Kabuki app.
+One package, `apps/connect/plugins/<name>/`, with the doors `contract` and
+`server`, `ui` when it has screens, and `fake` when it has Edges.
 _Avoid_: app, module, extension, integration
 
+**Plugin Contract**:
+What a Plugin is, running nothing, so its UI, its Server, its Fake and other
+Plugins may all import it: its name and what it is about, its Plugin API and
+Plugin MCP, whether it works on one Computer at a time or on several, and
+whether it has a Plugin UI.
+_Avoid_: Plugin Definition (a Definition is Kabuki's Shape and Build), manifest, spec
+
 **Plugin Server**:
-A Plugin's side on the Computer, which `ke-connect` runs: it exposes the
+A Plugin's side on the Computer, which `ke-connect` runs in its own process:
+a Kabuki root Actor with the Directory as Props, keeping its own data in its
+own Std Tables (SQLite on the Computer, IndexedDB in fake mode), exposing the
 Plugin's API, its MCP, or both, as much of each as the Plugin chooses.
-_Avoid_: engine, backend, daemon, Computer side
+_Avoid_: engine, backend, daemon, Computer side, Plugin (alone, for the process)
 
 **Plugin Status**:
-What a Plugin Server says of itself as it runs, as a stream: Starting, with
-the step it is on; Ready; or Failed, with why. Its latest travels in the
-Heartbeat, so every Directory entry carries it. Its log is apart, for the
-Status Page.
-_Avoid_: health, state, readiness
+Where one Plugin on one Computer is, as `ke-connect` reports it: Downloading;
+Starting, with the step the Plugin Server says it is on; Ready; or Failed,
+with why and its log, whether the Plugin Server said it cannot run or its
+process ended. Failed, it stays stopped until the User restarts it from the
+App or a new Release arrives; a Plugin never brings down `ke-connect` or
+another Plugin. Its latest travels in the Heartbeat, so every Directory
+entry carries it. Its log is apart, for the Status Page.
+_Avoid_: health, state, readiness, Running, Crashed, Stopped (that is `ke-connect`'s own)
 
 **Enabled Plugin**:
 A Plugin the User turned on for one Computer, which that Computer downloads
@@ -91,8 +116,9 @@ Computer at once.
 _Avoid_: installed, active, global plugin
 
 **Plugin API**:
-The Effect RPC a Plugin Server exposes, called by its Plugin UI over a Link
-and by another Plugin that depends on its definition.
+The Effect RPC a Plugin Server exposes, declared in its Plugin Contract,
+called by its Plugin UI over a Link and by another Plugin that imports the
+Contract.
 _Avoid_: backend, endpoint
 
 **Plugin MCP**:
@@ -102,25 +128,28 @@ _Avoid_: tools server, agent API
 
 **Directory**:
 Every Computer of the User and each one's Enabled Plugins at their Release,
-with a ready address for each Plugin's API (`/rpc`) and MCP (`/mcp`): the
+with a ready address for each Plugin's API and MCP: the
 tunnel URL and Key for another Computer, the local socket for this one. A
 Plugin gets it as Kabuki props, again on every Heartbeat that changes it.
 _Avoid_: registry, context, catalog, world
 
 **Plugin Fake**:
-A Plugin's own stand-in for its Plugin Server, answering its Plugin API from
-the browser tab. In fake mode every Computer is made of its Plugins' Fakes;
-no `ke-connect` runs.
-_Avoid_: mock plugin, fake Computer, stub
+A Fake a Plugin brings, in its `fake` door, for one Edge of its Plugin Server
+such as its disk or a process it runs. In fake mode the real Plugin Server,
+its API and its MCP run in the tab on these; no `ke-connect` runs. A Plugin
+API or MCP is never faked whole.
+_Avoid_: mock plugin, fake Computer, fake Plugin Server, stub
 
 **Plugin UI**:
-A Plugin's own screens, built into the App and loaded only when first
-opened. A Plugin may have none.
+A Plugin's own screens: one root Kabuki Page at `/plugins/<name>` in the
+App, built into the App with it and loaded only when first opened. A Plugin
+may have none.
 _Avoid_: frontend, plugin page, micro-frontend
 
 **Status Page**:
 The page the App draws the same way for every Plugin on a Computer: whether
-it runs, crashed or is missing something, its logs, and enable or disable.
+it runs, crashed or is missing something, its log, restart, and enable or
+disable, all but the last over the Computer API.
 All a Plugin with no Plugin UI shows.
 _Avoid_: fallback page, admin page
 
@@ -134,9 +163,17 @@ _Avoid_: replicated, synced, shared plugin
 Every Plugin Connect Cloud offers, each at its latest Release.
 _Avoid_: registry, store, marketplace
 
+**Release Log**:
+A Plugin's `releases.json`, kept in git: the sha256 of each of its Releases
+in order, the latest last, each with one line on what changed. Only
+`pnpm release:plugin <name> "<summary>"` adds to it, and CI refuses a
+Plugin Server whose build is not its latest.
+_Avoid_: releases list, changelog, manifest
+
 **Release**:
-One build of a Plugin Server, which each Computer that runs the
-Plugin downloads from Connect Cloud. The App opens a Plugin only on a
+One build of a Plugin Server, one self-contained `.mjs` named by its
+sha256, which each Computer that runs the Plugin downloads from Connect Cloud
+as soon as it is enabled, and runs at once. The App opens a Plugin only on a
 Computer running its latest Release, so a Computer behind shows it as
 updating until its next Heartbeat.
 _Avoid_: version, bundle

@@ -1,5 +1,9 @@
 # Fake mode runs Connect Cloud in the tab and fakes each Plugin, not `ke-connect`
 
+> What a Computer is made of in fake mode is superseded by
+> [ADR 0013](./0013-fake-mode-runs-each-plugin-server-and-fakes-its-edges.md):
+> the real Plugin Servers on Plugin Fakes of their Edges, not stand-ins.
+
 `pnpm dev` is fake mode (root ADR 0015): one browser tab. The App and the
 Cloud API run there as real code, the Cloud API in-process over a database
 kept in the tab. Computers are not real `ke-connect` code in the tab. A

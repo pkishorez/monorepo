@@ -8,7 +8,7 @@ How a computer is connected to the cloud so its User can reach it from anywhere:
 2. **Connect · SigningIn.** It uses the saved Sign-in, or signs in with a device code the first time.
 3. **Connect · SignedIn.** The **Tunnel** opens the local port, holds the **Key**, and starts the Cloudflare tunnel to the port.
 4. The **Heartbeat** reports the **Address** to Connect Cloud, which answers with the **Enabled Plugins**.
-5. One **Plugin** runs per Enabled Plugin, and every call to `/<plugin>/<sha256>/rpc` that carries the Key is passed to it.
+5. One **Plugin Server** runs per Enabled Plugin. On the tunnel, every call that carries the Key goes to the **Computer API** at `/rpc`, or to a Plugin Server at `/plugins/<name>/<sha256>/rpc` or `/mcp`.
 6. Signed out, everything below Sign-in stops and Connect signs in again. Removed, Outdated or stopped, Connect is **Stopped** and `ke-connect` ends.
 
 ## The tree
@@ -51,14 +51,14 @@ Tunnel
         └── sends TunnelUnreachable              reachable = false; the third in a row → SettingUp
 
 Plugin
-├── Starting, Running
-│   └── worker run                               download, check the sha, start, wait until ready, watch
-│       ├── sends PluginStarted                  → Running
-│       ├── sends PluginStartFailed { log }      → Crashed
-│       └── sends PluginExited { code, log }     → Crashed
-└── Crashed { retryAt, log }
-    └── worker backoff                           the wait doubles with each crash in a row
-        └── sends BackoffEnded                   → Starting
+├── Downloading, Starting { step }, Ready
+│   └── worker run                               download, check the sha, start, watch
+│       ├── sends PluginDownloaded               → Starting
+│       ├── sends PluginStep { step }            stays Starting, on the step the Plugin Server names
+│       ├── sends PluginReady                    → Ready
+│       ├── sends PluginFailed { why }           → Failed; the Plugin Server said it cannot run
+│       └── sends PluginExited { code, log }     → Failed; its process ended
+└── Failed { why, log }                          stays until the User restarts it over the Computer API, which Invokes a fresh Plugin, or a new Release arrives
 ```
 
 ## The model
@@ -75,7 +75,7 @@ Connect
 │   └── version                this ke-connect's, sent in each Report
 ├── settings                   how it runs
 │   ├── heartbeatEvery         between Reports
-│   ├── firstRetryAfter        the first wait before signing in again or restarting a crashed Plugin; it doubles each time
+│   ├── firstRetryAfter        the first wait before signing in again; it doubles each time
 │   ├── tunnel                 handed to the Tunnel as its Input
 │   └── pluginHome             where each Plugin gets its own place
 │       ├── data, state, cache each Plugin's folder is <folder>/<name>
@@ -98,8 +98,6 @@ Tunnel
 Plugin
 ├── name, release
 ├── home                       its folders, socket and log file
-├── firstRetryAfter
-├── crashes                    in a row
 └── startedAt
 ```
 
@@ -141,12 +139,16 @@ _Avoid_: ping, poll
 The Plugins Connect Cloud says this Computer runs, each at one Release. A name that cannot be a folder or socket name, or would make a socket path too long, is never run.
 _Avoid_: wanted, assigned
 
-**Plugin**:
-A program Connect runs beside itself, serving one Effect RPC group over HTTP and WebSocket on the socket Connect gives it. It imports `@kestack/connect/plugin`. Anything else it serves, it serves itself and hands out through its RPC.
-_Avoid_: module, app
+**Plugin Server**:
+A program Connect runs beside itself, in its own process, serving its Plugin API, its MCP or both on the socket Connect gives it, and run by one `Plugin` child. A Kabuki root Actor, with the Directory as Props. It keeps all its own data in its own Std Tables, in its Plugin data, which only it reads. It imports `@kestack/connect/plugin`.
+_Avoid_: Plugin (alone, for the process), module, app
+
+**Computer API**:
+The Effect RPC Connect itself serves at `/rpc` on the Tunnel, behind the Key, for the App to reach this Computer rather than one of its Plugins. Apart from the control socket, which answers only on this computer.
+_Avoid_: control (that is the local socket), Connect API
 
 **Release**:
-One build of a Plugin, named by the sha256 of its one file. A new Release is a new Plugin child; the old one stops first, so two never share a data folder.
+One build of a Plugin Server, named by the sha256 of its one file. A new Release is a new Plugin child; the old one stops first, so two never share a data folder.
 _Avoid_: version
 
 **Plugin data**:
