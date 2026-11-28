@@ -156,10 +156,12 @@ export const fakeDriver = (
             interrupted = true;
             abort?.abort();
           },
+          usage: async () => answers.usage,
         },
       };
       return connection;
     }),
+  scratch: Effect.succeed('/tmp/ai-toolkit-claude-scratch'),
   sessions,
 });
 

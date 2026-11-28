@@ -76,6 +76,6 @@ export interface ForkInput extends CreateInput {
 }
 
 export interface StartInput {
-  readonly cwd: string;
+  readonly cwd?: string;
   readonly options?: ClaudeOptions;
 }

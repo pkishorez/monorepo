@@ -56,6 +56,13 @@ call. A method that needs the live process takes the session id and fails
 `NotLive` when there is none; one that does not starts what it needs and
 lets it go.
 
+A harness-specific method may answer in the toolkit's own small shape
+instead of the harness's raw type, when the raw one is large or loosely
+typed. The shape keeps the harness's own words, is built only from fields
+the harness documents, and is checked with an Effect Schema (kept in
+`shared/`, its type in `contract/`) before it is returned; an answer the
+Schema does not accept fails with `<Name>Error`.
+
 ### `Out`
 
 A tagged union per harness, always in this order for one Run:

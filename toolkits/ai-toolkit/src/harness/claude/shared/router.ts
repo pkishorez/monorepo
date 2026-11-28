@@ -15,8 +15,10 @@ import {
   type ClaudeService,
   type Mode,
   type Prompt,
+  type StartInput,
 } from '../contract/index.js';
-import { ClaudeDriver } from './driver.js';
+import { checkedAbout, checkedLimits } from './about.js';
+import { ClaudeDriver, type Control } from './driver.js';
 import { makeInstance, type Instance } from './instance.js';
 
 export interface RouterConfig {
@@ -196,6 +198,31 @@ export const makeClaude = (
         attempt(what, () => call(instance)),
       );
 
+    const briefly = <A>(
+      input: StartInput | undefined,
+      what: string,
+      call: (control: Control) => Promise<A>,
+    ) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cwd = input?.cwd ?? (yield* driver.scratch);
+          const connection = yield* driver.open(
+            optionsOf(cwd, { persistSession: false, ...input?.options }, {}),
+          );
+          return yield* attempt(what, () => call(connection.control));
+        }),
+      ).pipe(
+        Effect.timeoutOrElse({
+          duration: INIT_TIMEOUT,
+          orElse: () =>
+            Effect.fail(
+              new ClaudeError({
+                message: 'Claude Code took too long to start',
+              }),
+            ),
+        }),
+      );
+
     const sessions = driver.sessions;
 
     const service: ClaudeService = {
@@ -247,23 +274,16 @@ export const makeClaude = (
         [...entries.values()].map((entry) => entry.instance.live()),
       ),
 
-      initialization: (input) =>
-        Effect.scoped(
-          Effect.flatMap(
-            driver.open(optionsOf(input.cwd, input.options, {})),
-            (connection) =>
-              attempt('start', () => connection.control.initializationResult()),
-          ),
-        ).pipe(
-          Effect.timeoutOrElse({
-            duration: INIT_TIMEOUT,
-            orElse: () =>
-              Effect.fail(
-                new ClaudeError({
-                  message: 'Claude Code took too long to start',
-                }),
-              ),
-          }),
+      about: (input) =>
+        briefly(input, 'say what it offers', async (control) => ({
+          started: await control.initializationResult(),
+          usage: await control.usage(),
+        })).pipe(
+          Effect.flatMap(({ started, usage }) => checkedAbout(started, usage)),
+        ),
+      limits: (input) =>
+        briefly(input, 'report its limits', (control) => control.usage()).pipe(
+          Effect.flatMap(checkedLimits),
         ),
       contextUsage: (id) =>
         ask(id, 'report its context usage', (instance) =>

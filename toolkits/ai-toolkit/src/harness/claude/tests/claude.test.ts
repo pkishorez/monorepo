@@ -3,6 +3,7 @@ import { Effect, Fiber, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { Claude, ClaudeError, NotLive, type Live } from '../contract/index.js';
 import {
+  answers,
   type FakeOptions,
   layer,
   type Recording,
@@ -354,12 +355,140 @@ describe('Claude on the fake driver', () => {
   it.effect('harness-specific methods answer from fixed data', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;
-      const initialization = yield* claude.initialization({ cwd });
-      expect(initialization.models.length).toBeGreaterThan(0);
+      const about = yield* claude.about({ cwd });
+      expect(about.models.length).toBeGreaterThan(0);
       const id = idOf(yield* collect(claude.create({ cwd, prompt: 'create' })));
       expect((yield* claude.contextUsage(id)).totalTokens).toBeGreaterThan(0);
       expect(yield* claude.mcpServerStatus(id)).toEqual([]);
       expect(yield* claude.listSessions()).toEqual([]);
     }).pipe(fake()),
+  );
+
+  it.effect('about answers in typed shapes, with no session or folder', () =>
+    Effect.gen(function* () {
+      const claude = yield* Claude;
+      const about = yield* claude.about();
+      expect(about.account).toEqual({
+        email: 'user@example.com',
+        organization: null,
+        plan: 'max',
+        provider: null,
+      });
+      expect(about.version).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(about.models.find((model) => model.id === 'haiku')).toEqual({
+        id: 'haiku',
+        model: expect.stringMatching(/^claude-haiku-/),
+        name: expect.any(String),
+        description: expect.any(String),
+        efforts: expect.arrayContaining(['low', 'max']),
+        adaptiveThinking: true,
+        fastMode: false,
+        autoMode: true,
+      });
+      expect(about.commands.some((command) => command.builtin)).toBe(true);
+      expect(
+        about.commands.every((command) => command.argumentHint !== ''),
+      ).toBe(true);
+      expect(about.agents.length).toBeGreaterThan(0);
+      expect(about.limits.available).toBe(true);
+      const session = about.limits.windows.find(
+        (window) => window.kind === 'session',
+      );
+      expect(session?.resetsAt).toBeInstanceOf(Date);
+      expect(session?.used).toBeGreaterThanOrEqual(0);
+      expect(yield* claude.limits()).toEqual(about.limits);
+      expect(yield* claude.live).toEqual([]);
+    }).pipe(fake()),
+  );
+
+  it.effect('a flag Claude Code leaves out is false, and no hint is null', () =>
+    Effect.gen(function* () {
+      const claude = yield* Claude;
+      const about = yield* claude.about();
+      expect(about.models).toEqual([
+        {
+          id: 'bare',
+          model: 'bare',
+          name: 'Bare',
+          description: '',
+          efforts: [],
+          adaptiveThinking: false,
+          fastMode: false,
+          autoMode: false,
+        },
+      ]);
+      expect(about.commands).toEqual([
+        {
+          name: 'mine',
+          description: '',
+          argumentHint: null,
+          aliases: [],
+          builtin: false,
+        },
+      ]);
+      expect(about.agents).toEqual([
+        { name: 'helper', description: '', model: null },
+      ]);
+    }).pipe(
+      fake({
+        answers: {
+          ...answers,
+          initialization: {
+            ...answers.initialization,
+            models: [{ value: 'bare', displayName: 'Bare', description: '' }],
+            commands: [{ name: 'mine', description: '', argumentHint: '' }],
+            agents: [{ name: 'helper', description: '' }],
+          },
+        },
+      }),
+    ),
+  );
+
+  it.effect('limits are unavailable without a claude.ai plan', () =>
+    Effect.gen(function* () {
+      const claude = yield* Claude;
+      expect(yield* claude.limits()).toEqual({
+        available: false,
+        windows: [],
+        extra: null,
+      });
+      expect((yield* claude.about()).account.plan).toBeNull();
+    }).pipe(
+      fake({
+        answers: {
+          ...answers,
+          usage: {
+            ...answers.usage,
+            subscription_type: null,
+            rate_limits_available: false,
+            rate_limits: null,
+          },
+        },
+      }),
+    ),
+  );
+
+  it.effect('an answer in an unknown shape fails ClaudeError', () =>
+    Effect.gen(function* () {
+      const claude = yield* Claude;
+      const error = yield* Effect.flip(claude.limits());
+      expect(error).toBeInstanceOf(ClaudeError);
+      expect(error.message).toContain('a shape the toolkit does not know');
+    }).pipe(
+      fake({
+        answers: {
+          ...answers,
+          usage: {
+            ...answers.usage,
+            rate_limits: {
+              ...answers.usage.rate_limits,
+              five_hour: JSON.parse(
+                '{ "utilization": "six", "resets_at": "2026-11-28T23:20:00Z" }',
+              ),
+            },
+          },
+        },
+      }),
+    ),
   );
 });

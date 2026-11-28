@@ -1,3 +1,6 @@
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   deleteSession,
   getSessionInfo,
@@ -61,6 +64,10 @@ const connect = (live: Query, write: Connection['write']): Connection => {
       setPermissionMode: live.setPermissionMode.bind(live),
       applyFlagSettings: live.applyFlagSettings.bind(live),
       interrupt: () => interrupt({ cancelQueued: true }),
+      usage: () =>
+        live.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({
+          skipBehaviors: true,
+        }),
     },
   };
 };
@@ -92,6 +99,18 @@ export const realDriver: Driver = {
               live.close();
             }),
         ).pipe(Effect.map(({ prompt, live }) => connect(live, prompt.write))),
+  scratch: Effect.acquireRelease(
+    Effect.try({
+      try: () =>
+        realpathSync(mkdtempSync(join(tmpdir(), 'ai-toolkit-claude-scratch-'))),
+      catch: (cause) =>
+        new ClaudeError({
+          message: 'Claude Code could not get a scratch folder',
+          cause,
+        }),
+    }),
+    (dir) => Effect.sync(() => rmSync(dir, { recursive: true, force: true })),
+  ),
   sessions: {
     listSessions,
     getSessionInfo,

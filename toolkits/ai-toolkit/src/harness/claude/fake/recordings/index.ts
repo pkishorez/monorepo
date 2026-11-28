@@ -2,6 +2,7 @@ import type {
   CanUseTool,
   McpServerStatus,
   SDKControlGetContextUsageResponse,
+  SDKControlGetUsageResponse,
   SDKControlInitializeResponse,
   SDKMessage,
 } from '@anthropic-ai/claude-agent-sdk';
@@ -50,4 +51,5 @@ export interface Answers {
   readonly initialization: SDKControlInitializeResponse;
   readonly contextUsage: SDKControlGetContextUsageResponse;
   readonly mcpServerStatus: ReadonlyArray<McpServerStatus>;
+  readonly usage: SDKControlGetUsageResponse;
 }

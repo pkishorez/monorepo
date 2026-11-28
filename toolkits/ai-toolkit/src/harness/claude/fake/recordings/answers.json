@@ -547,7 +547,7 @@
       "email": "user@example.com",
       "subscriptionType": "max"
     },
-    "pid": 31789,
+    "pid": 70133,
     "claude_code_version": "2.1.332",
     "current_permission_mode": "default",
     "hook_on_failure_supported": true,
@@ -611,7 +611,7 @@
       {
         "id": "messages",
         "name": "Messages",
-        "tokens": 5089,
+        "tokens": 5045,
         "color": "purple_FOR_SUBAGENTS_ONLY",
         "kind": "used"
       },
@@ -625,12 +625,12 @@
       {
         "id": "free_space",
         "name": "Free space",
-        "tokens": 949457,
+        "tokens": 949501,
         "color": "promptBorder",
         "kind": "free"
       }
     ],
-    "totalTokens": 17543,
+    "totalTokens": 17499,
     "maxTokens": 1000000,
     "rawMaxTokens": 1000000,
     "autocompactSource": "model-default",
@@ -673,7 +673,7 @@
           "color": "purple_FOR_SUBAGENTS_ONLY",
           "isFilled": true,
           "categoryName": "Messages",
-          "tokens": 5089,
+          "tokens": 5045,
           "percentage": 1,
           "squareFullness": 1
         },
@@ -681,7 +681,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -689,7 +689,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -697,7 +697,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -705,7 +705,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -713,7 +713,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -721,7 +721,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -729,7 +729,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -737,7 +737,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -745,7 +745,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -753,7 +753,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -761,7 +761,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -769,7 +769,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -777,7 +777,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -785,7 +785,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -793,169 +793,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        }
-      ],
-      [
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         }
@@ -965,7 +803,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -973,7 +811,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -981,7 +819,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -989,7 +827,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -997,7 +835,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1005,7 +843,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1013,7 +851,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1021,7 +859,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1029,7 +867,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1037,7 +875,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1045,7 +883,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1053,7 +891,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1061,7 +899,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1069,7 +907,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1077,7 +915,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1085,7 +923,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1093,7 +931,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1101,7 +939,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1109,7 +947,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1117,169 +955,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        }
-      ],
-      [
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         }
@@ -1289,7 +965,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1297,7 +973,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1305,7 +981,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1313,7 +989,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1321,7 +997,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1329,7 +1005,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1337,7 +1013,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1345,7 +1021,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1353,7 +1029,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1361,7 +1037,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1369,7 +1045,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1377,7 +1053,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1385,7 +1061,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1393,7 +1069,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1401,7 +1077,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1409,7 +1085,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1417,7 +1093,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1425,7 +1101,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1433,7 +1109,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1441,169 +1117,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        }
-      ],
-      [
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         }
@@ -1613,7 +1127,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1621,7 +1135,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1629,7 +1143,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1637,7 +1151,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1645,7 +1159,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1653,7 +1167,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1661,7 +1175,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1669,7 +1183,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1677,7 +1191,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1685,7 +1199,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1693,7 +1207,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1701,7 +1215,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1709,7 +1223,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1717,7 +1231,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1725,7 +1239,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1733,7 +1247,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1741,7 +1255,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1749,7 +1263,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1757,7 +1271,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1765,169 +1279,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        }
-      ],
-      [
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
-          "percentage": 95,
-          "squareFullness": 1
-        },
-        {
-          "color": "promptBorder",
-          "isFilled": true,
-          "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         }
@@ -1937,7 +1289,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1945,7 +1297,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1953,7 +1305,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1961,7 +1313,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1969,7 +1321,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1977,7 +1329,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1985,7 +1337,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -1993,7 +1345,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2001,7 +1353,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2009,7 +1361,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2017,7 +1369,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2025,7 +1377,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2033,7 +1385,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2041,7 +1393,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2049,7 +1401,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2057,7 +1409,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2065,7 +1417,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2073,7 +1425,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2081,7 +1433,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2089,7 +1441,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         }
@@ -2099,7 +1451,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2107,7 +1459,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2115,7 +1467,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2123,7 +1475,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2131,7 +1483,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2139,7 +1491,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2147,7 +1499,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2155,7 +1507,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2163,7 +1515,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2171,7 +1523,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2179,7 +1531,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2187,7 +1539,7 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2195,7 +1547,655 @@
           "color": "promptBorder",
           "isFilled": true,
           "categoryName": "Free space",
-          "tokens": 949457,
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        }
+      ],
+      [
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        }
+      ],
+      [
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        }
+      ],
+      [
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        }
+      ],
+      [
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
+          "percentage": 95,
+          "squareFullness": 1
+        },
+        {
+          "color": "promptBorder",
+          "isFilled": true,
+          "categoryName": "Free space",
+          "tokens": 949501,
           "percentage": 95,
           "squareFullness": 1
         },
@@ -2354,9 +2354,9 @@
     "messageBreakdown": {
       "toolCallTokens": 0,
       "toolResultTokens": 0,
-      "attachmentTokens": 17235,
-      "assistantMessageTokens": 15,
-      "userMessageTokens": 16,
+      "attachmentTokens": 17211,
+      "assistantMessageTokens": 8,
+      "userMessageTokens": 8,
       "redirectedContextTokens": 0,
       "unattributedTokens": 0,
       "toolCallsByType": [],
@@ -2383,7 +2383,7 @@
         },
         {
           "name": "environment",
-          "tokens": 69
+          "tokens": 68
         },
         {
           "name": "model",
@@ -2395,7 +2395,7 @@
         },
         {
           "name": "total_tokens_reminder",
-          "tokens": 46
+          "tokens": 23
         },
         {
           "name": "credential_org",
@@ -2410,9 +2410,65 @@
     "apiUsage": {
       "input_tokens": 2,
       "output_tokens": 4,
-      "cache_creation_input_tokens": 4579,
+      "cache_creation_input_tokens": 4535,
       "cache_read_input_tokens": 12962
     }
   },
-  "mcpServerStatus": []
+  "mcpServerStatus": [],
+  "usage": {
+    "session": {
+      "total_cost_usd": 0,
+      "total_api_duration_ms": 0,
+      "total_duration_ms": 505,
+      "total_lines_added": 0,
+      "total_lines_removed": 0,
+      "model_usage": {}
+    },
+    "subscription_type": "max",
+    "rate_limits_available": true,
+    "rate_limits": {
+      "five_hour": {
+        "utilization": 8,
+        "resets_at": "2026-11-28T23:20:00.214223+00:00",
+        "limit_dollars": null,
+        "used_dollars": null,
+        "remaining_dollars": null,
+        "locked_reason": null
+      },
+      "seven_day": {
+        "utilization": 1,
+        "resets_at": "2026-12-05T15:00:00.214248+00:00",
+        "limit_dollars": null,
+        "used_dollars": null,
+        "remaining_dollars": null,
+        "locked_reason": null
+      },
+      "seven_day_oauth_apps": null,
+      "seven_day_opus": null,
+      "seven_day_sonnet": null,
+      "extra_usage": {
+        "is_enabled": false,
+        "monthly_limit": null,
+        "used_credits": null,
+        "utilization": null,
+        "currency": null,
+        "disabled_reason": null,
+        "decimal_places": null,
+        "user_disabled": true,
+        "spend_limit_reached": false,
+        "credits_can_pay": "no",
+        "credits_ever_enabled": true,
+        "daily": null,
+        "weekly": null
+      },
+      "model_scoped": [
+        {
+          "display_name": "Fable",
+          "utilization": 0,
+          "resets_at": "2026-12-05T15:00:00+00:00"
+        }
+      ]
+    },
+    "behaviors": null
+  }
 }

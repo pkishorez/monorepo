@@ -14,6 +14,9 @@ What Claude Code does, found by running it (Claude Code 2.1.332, SDK 0.3.309):
 - **Background work is off.** Every process gets `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`. Bash then refuses `run_in_background` ("An unexpected parameter `run_in_background` was provided"), checked by the e2e test; the SDK documents the same switch for background subagents.
 - **Cancel** is `interrupt({ cancelQueued: true })` (the runtime takes the argument, the typings do not say so). Claude Code answers with an `error_during_execution` result and the Run ends `cancelled`; with no result within 10 seconds it ends anyway.
 - **Requests.** `canUseTool` is never called under `bypassPermissions`. `AskUserQuestion` is a request like any other, answered with `{ behavior: 'allow', updatedInput: { ...input, answers: { [question]: label } } }`. A request's id is the SDK's `options.requestId`.
+- **Asking without a session.** `about` and `limits` start Claude Code, ask, and stop it. Given no `cwd`, they run in a throwaway folder made under the system temp folder and removed after, so `about().commands` then lists only built-in, user and plugin commands and skills. They pass `persistSession: false` and send no message, so nothing is written to `~/.claude/projects` and no tokens are spent. `about` asks one process twice (`initializationResult`, then usage); `limits` asks only for usage.
+- **Typed answers.** `about` and `limits` answer in the toolkit's own small shapes, built only from fields the SDK documents and checked with an Effect Schema before they are returned: a flag Claude Code leaves out is `false`, an empty hint is `null`, a reset time is a `Date`. An answer in a shape the Schema does not accept fails with `ClaudeError`.
+- **Usage is experimental.** Limits come from the SDK's `usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET` (with `skipBehaviors`), the data behind `/usage`; the SDK says it may change or go in any release. Each window's `used` is a percent, 0 to 100. Limits come only with a claude.ai sign-in; with an API key, Bedrock or Vertex, `available` is false and `windows` is empty.
 - **Options are per process.** `send` uses its `options` only when it starts a process; a live one keeps its own, changed with `setModel`, `setPermissionMode` and `applyFlagSettings`. A steer uses only its `prompt`.
 
 ## Install
@@ -24,32 +27,33 @@ See the [contract](../../../docs/contract.md); this subpath needs `@anthropic-ai
 
 ### `@kestack/ai-toolkit/harness/claude`
 
-| Export                     | What it does                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Claude`                   | The Service tag, keyed `@kestack/ai-toolkit/Claude`.                                            |
-| `Claude.create`            | Starts a session and its first Run; `Started` first, `Ended` last.                              |
-| `Claude.fork`              | Starts a new session from another one, at an `Ended`'s `at` or its end, and runs its first Run. |
-| `Claude.send`              | Runs a prompt on a session: live, resumed, queued, or with `mode: 'steer'` joining the Run.     |
-| `Claude.respond`           | Answers a pending request with a `PermissionResult`.                                            |
-| `Claude.cancel`            | Interrupts the Run in progress.                                                                 |
-| `Claude.watch`             | Streams a live session's `Live` state until its process stops.                                  |
-| `Claude.live`              | Every live session's `Live` state now.                                                          |
-| `Claude.initialization`    | Starts Claude Code in a folder and returns its models, commands, agents, account and styles.    |
-| `Claude.contextUsage`      | A live session's context window usage by category.                                              |
-| `Claude.mcpServerStatus`   | A live session's MCP servers and their status.                                                  |
-| `Claude.setModel`          | Changes a live session's model.                                                                 |
-| `Claude.setPermissionMode` | Changes a live session's permission mode.                                                       |
-| `Claude.applyFlagSettings` | Merges settings into a live session's flag settings.                                            |
-| `Claude.listSessions`      | Lists saved sessions, of one folder or all.                                                     |
-| `Claude.sessionInfo`       | Reads one saved session's summary.                                                              |
-| `Claude.sessionMessages`   | Reads a saved session's messages.                                                               |
-| `Claude.listSubagents`     | Lists the subagents a saved session ran.                                                        |
-| `Claude.subagentMessages`  | Reads one subagent's messages.                                                                  |
-| `Claude.renameSession`     | Sets a saved session's title.                                                                   |
-| `Claude.tagSession`        | Sets or clears a saved session's tag.                                                           |
-| `Claude.deleteSession`     | Deletes a saved session.                                                                        |
-| `ClaudeError`              | Claude Code could not start, or refused a call.                                                 |
-| `NotLive`                  | No process is live for the session.                                                             |
+| Export                     | What it does                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `Claude`                   | The Service tag, keyed `@kestack/ai-toolkit/Claude`.                                             |
+| `Claude.create`            | Starts a session and its first Run; `Started` first, `Ended` last.                               |
+| `Claude.fork`              | Starts a new session from another one, at an `Ended`'s `at` or its end, and runs its first Run.  |
+| `Claude.send`              | Runs a prompt on a session: live, resumed, queued, or with `mode: 'steer'` joining the Run.      |
+| `Claude.respond`           | Answers a pending request with a `PermissionResult`.                                             |
+| `Claude.cancel`            | Interrupts the Run in progress.                                                                  |
+| `Claude.watch`             | Streams a live session's `Live` state until its process stops.                                   |
+| `Claude.live`              | Every live session's `Live` state now.                                                           |
+| `Claude.about`             | Claude Code's account, version, models, commands and skills, agents and limits, with no session. |
+| `Claude.limits`            | Only the plan limits: each window's percent used and reset time, and extra usage.                |
+| `Claude.contextUsage`      | A live session's context window usage by category.                                               |
+| `Claude.mcpServerStatus`   | A live session's MCP servers and their status.                                                   |
+| `Claude.setModel`          | Changes a live session's model.                                                                  |
+| `Claude.setPermissionMode` | Changes a live session's permission mode.                                                        |
+| `Claude.applyFlagSettings` | Merges settings into a live session's flag settings.                                             |
+| `Claude.listSessions`      | Lists saved sessions, of one folder or all.                                                      |
+| `Claude.sessionInfo`       | Reads one saved session's summary.                                                               |
+| `Claude.sessionMessages`   | Reads a saved session's messages.                                                                |
+| `Claude.listSubagents`     | Lists the subagents a saved session ran.                                                         |
+| `Claude.subagentMessages`  | Reads one subagent's messages.                                                                   |
+| `Claude.renameSession`     | Sets a saved session's title.                                                                    |
+| `Claude.tagSession`        | Sets or clears a saved session's tag.                                                            |
+| `Claude.deleteSession`     | Deletes a saved session.                                                                         |
+| `ClaudeError`              | Claude Code could not start, or refused a call.                                                  |
+| `NotLive`                  | No process is live for the session.                                                              |
 
 ### `@kestack/ai-toolkit/harness/claude/real`
 

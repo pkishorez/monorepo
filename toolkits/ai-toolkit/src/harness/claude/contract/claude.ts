@@ -9,12 +9,12 @@ import type {
   PermissionResult,
   Query,
   SDKControlGetContextUsageResponse,
-  SDKControlInitializeResponse,
   SDKSessionInfo,
   SessionMessage,
   SessionMutationOptions,
 } from '@anthropic-ai/claude-agent-sdk';
 import { Context, type Effect, type Stream } from 'effect';
+import type { About, Limits } from './about.js';
 import type { ClaudeError, NotLive } from './errors.js';
 import type {
   CreateInput,
@@ -40,9 +40,8 @@ export interface ClaudeService {
   readonly watch: (id: string) => Stream.Stream<Live>;
   readonly live: Effect.Effect<ReadonlyArray<Live>>;
 
-  readonly initialization: (
-    input: StartInput,
-  ) => Effect.Effect<SDKControlInitializeResponse, ClaudeError>;
+  readonly about: (input?: StartInput) => Effect.Effect<About, ClaudeError>;
+  readonly limits: (input?: StartInput) => Effect.Effect<Limits, ClaudeError>;
   readonly contextUsage: (
     id: string,
   ) => Effect.Effect<SDKControlGetContextUsageResponse, NotLive | ClaudeError>;

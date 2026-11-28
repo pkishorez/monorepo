@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdtempSync,
+  readdirSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -10,8 +11,10 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, layer } from '@effect/vitest';
 import { Effect, Fiber, Stream } from 'effect';
+import type { SDKControlGetUsageResponse } from '@anthropic-ai/claude-agent-sdk';
 import { Claude, type ClaudeOptions, type Live } from '../contract/index.js';
 import type { Answers, Recording, RecordingEntry } from '../fake/index.js';
+import { realDriver } from '../real/driver.js';
 import { layer as claudeRealLayer } from '../real/index.js';
 import { Out } from '../shared/index.js';
 
@@ -78,6 +81,45 @@ const collect = (stream: Stream.Stream<Out, unknown>) =>
 
 const fruit = { id: '', at: '' };
 
+const TYPED_LIMITS = [
+  'five_hour',
+  'seven_day',
+  'seven_day_oauth_apps',
+  'seven_day_opus',
+  'seven_day_sonnet',
+  'model_scoped',
+  'extra_usage',
+];
+
+type Usage = SDKControlGetUsageResponse;
+
+const typedLimits = (usage: Usage): Usage['rate_limits'] =>
+  usage.rate_limits === null
+    ? null
+    : Object.fromEntries(
+        Object.entries(usage.rate_limits).filter(([key]) =>
+          TYPED_LIMITS.includes(key),
+        ),
+      );
+
+const rawAnswers = Effect.scoped(
+  Effect.gen(function* () {
+    const connection = yield* realDriver.open({
+      ...options,
+      cwd,
+      persistSession: false,
+      pathToClaudeCodeExecutable: execFileSync('which', ['claude'])
+        .toString()
+        .trim(),
+    });
+    const started = yield* Effect.promise(() =>
+      connection.control.initializationResult(),
+    );
+    const usage = yield* Effect.promise(() => connection.control.usage());
+    return { started, usage };
+  }),
+);
+
 describe.runIf(e2e)('Claude against the real claude', () => {
   afterAll(() => {
     rmSync(cwd, { recursive: true, force: true });
@@ -142,12 +184,6 @@ describe.runIf(e2e)('Claude against the real claude', () => {
       () =>
         Effect.gen(function* () {
           const claude = yield* Claude;
-          const initialization = yield* claude.initialization({
-            cwd,
-            options,
-          });
-          expect(initialization.models.length).toBeGreaterThan(0);
-          expect(initialization.commands.length).toBeGreaterThan(0);
           const contextUsage = yield* claude.contextUsage(fruit.id);
           expect(contextUsage.totalTokens).toBeGreaterThan(0);
           const mcpServerStatus = yield* claude.mcpServerStatus(fruit.id);
@@ -176,18 +212,57 @@ describe.runIf(e2e)('Claude against the real claude', () => {
           yield* claude.tagSession(fruit.id, 'e2e', { dir: cwd });
           const renamed = yield* claude.sessionInfo(fruit.id, { dir: cwd });
           expect(renamed?.customTitle).toBe('fruit');
+          const { started, usage } = yield* rawAnswers;
           const answers: Answers = {
             initialization: {
-              ...initialization,
+              ...started,
               account: { email: 'user@example.com', subscriptionType: 'max' },
             },
             contextUsage,
             mcpServerStatus,
+            usage: {
+              ...usage,
+              rate_limits: typedLimits(usage),
+              behaviors: null,
+            },
           };
           writeFileSync(
             join(RECORDINGS, 'answers.json'),
             `${sanitize(answers)}\n`,
           );
+        }),
+      TIMEOUT,
+    );
+
+    it.effect(
+      'about and limits answer from a scratch folder, then remove it',
+      () =>
+        Effect.gen(function* () {
+          const claude = yield* Claude;
+          const scratches = () =>
+            readdirSync(tmpdir()).filter((name) =>
+              name.startsWith('ai-toolkit-claude-scratch-'),
+            );
+          const before = scratches();
+          const about = yield* claude.about();
+          expect(about.account.email).not.toBeNull();
+          expect(about.version).not.toBeNull();
+          expect(about.models.map((model) => model.id)).toContain('haiku');
+          expect(about.commands.some((command) => command.builtin)).toBe(true);
+          expect(about.agents.length).toBeGreaterThan(0);
+          const limits = yield* claude.limits();
+          expect(limits.available).toBe(about.account.plan !== null);
+          for (const window of limits.windows) {
+            expect(window.used).toBeGreaterThanOrEqual(0);
+            expect(window.resetsAt).toBeInstanceOf(Date);
+          }
+          expect(scratches()).toEqual(before);
+          const projects = readdirSync(join(homedir(), '.claude', 'projects'));
+          expect(
+            projects.filter((name) =>
+              name.includes('ai-toolkit-claude-scratch-'),
+            ),
+          ).toEqual([]);
         }),
       TIMEOUT,
     );

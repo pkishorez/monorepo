@@ -8,6 +8,7 @@ import type {
   Options,
   Query,
   renameSession,
+  SDKControlGetUsageResponse,
   SDKMessage,
   SDKUserMessage,
   tagSession,
@@ -25,6 +26,7 @@ export type Control = Pick<
   | 'applyFlagSettings'
 > & {
   readonly interrupt: () => Promise<unknown>;
+  readonly usage: () => Promise<SDKControlGetUsageResponse>;
 };
 
 export interface Connection {
@@ -48,6 +50,7 @@ export interface Driver {
   readonly open: (
     options: Options,
   ) => Effect.Effect<Connection, ClaudeError, Scope.Scope>;
+  readonly scratch: Effect.Effect<string, ClaudeError, Scope.Scope>;
   readonly sessions: Sessions;
 }
 
