@@ -1,0 +1,57 @@
+{
+  "name": "@kestack/connect-plugin-bot",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The bot Plugin: chats with Claude Code on a Computer, which may use the MCPs of every Plugin on every Computer of the User",
+  "license": "MIT",
+  "type": "module",
+  "connect": {
+    "enabledByDefault": false
+  },
+  "exports": {
+    "./contract": {
+      "@kestack/source": "./src/contract/index.ts",
+      "default": "./src/contract/index.ts"
+    },
+    "./server": {
+      "@kestack/source": "./src/server/index.ts",
+      "default": "./src/server/index.ts"
+    },
+    "./fake": {
+      "@kestack/source": "./src/server/services/agent/fake/index.ts",
+      "default": "./src/server/services/agent/fake/index.ts"
+    },
+    "./ui": {
+      "@kestack/source": "./src/ui/index.ts",
+      "default": "./src/ui/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && vp pack",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "catalog:",
+    "@kestack/ai-toolkit": "workspace:*",
+    "@kestack/connect": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@tanstack/db": "catalog:",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

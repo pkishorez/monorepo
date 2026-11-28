@@ -1,5 +1,6 @@
 import {
   Cause,
+  Clock,
   Duration,
   Effect,
   Fiber,
@@ -14,18 +15,25 @@ import type { RpcClient } from 'effect/rpc';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeSignIn } from '@kestack/auth-toolkit/fake';
 import { ComputerApi, NoSuchPlugin } from '@kestack/connect/computer';
-import type { AnyPluginServer } from '@kestack/connect/plugin';
+import {
+  type AnyPluginServer,
+  type Directory,
+  directoryFrom,
+} from '@kestack/connect/plugin';
 import { inTab } from '@kestack/connect/plugin/tab';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
-import type {
-  EnabledPlugins,
-  PluginStatus,
-  PluginStatuses,
-  Report,
+import {
+  type Answer,
+  type EnabledPlugins,
+  type ListedComputer,
+  type PluginStatus,
+  type PluginStatuses,
+  type Report,
+  sameComputers,
 } from '@kestack/connect/heartbeat';
 import type { FakeComputer } from './computers.ts';
 
-export type Reporter = (report: Report) => Effect.Effect<EnabledPlugins>;
+export type Reporter = (report: Report) => Effect.Effect<Answer>;
 
 export interface RunnerOptions {
   readonly reporter: (
@@ -54,6 +62,23 @@ const KEY = 'fake-key';
 export const addressOf = (computer: FakeComputer) =>
   `https://${computer.id}.computers.fake`;
 
+export const directoryOf = (
+  computer: FakeComputer,
+  statuses: PluginStatuses,
+  computers: ReadonlyArray<ListedComputer>,
+  at: number,
+): Directory =>
+  directoryFrom({
+    self: {
+      id: computer.id,
+      address: { url: addressOf(computer), key: KEY },
+      statuses,
+    },
+    computers,
+    answeredAt: at,
+    at,
+  });
+
 const clockTime = () => new Date().toLocaleTimeString([], { hour12: false });
 
 export const runner = (computer: FakeComputer, options: RunnerOptions) =>
@@ -63,6 +88,10 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
     const plugins = yield* SubscriptionRef.make<ReadonlyMap<string, Running>>(
       new Map(),
     );
+    const directory = yield* SubscriptionRef.make<Directory>({
+      computers: [],
+    });
+    let listed: ReadonlyArray<ListedComputer> = [];
     const nudges = yield* Queue.sliding<void>(1);
     const logs = new Map<string, ReadonlyArray<string>>();
     const lives = new Map<
@@ -106,6 +135,13 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
             Effect.runFork(
               setStatus(name, { state: 'Starting', detail: step }),
             );
+          },
+          host: {
+            self: {
+              computer: { id: computer.id, name: computer.name },
+              plugin: { name, hash },
+            },
+            directory: SubscriptionRef.changes(directory).pipe(Stream.changes),
           },
         }).pipe(
           Effect.mapError((error) =>
@@ -158,15 +194,26 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
     if (signIn !== null) {
       const report = yield* options.reporter(signIn);
       const beat = Effect.gen(function* () {
-        const enabled = yield* report({
+        const reported = yield* SubscriptionRef.get(statuses);
+        const answer = yield* report({
           id: computer.id,
           name: computer.name,
           version: VERSION,
           url: addressOf(computer),
           key: KEY,
-          statuses: yield* SubscriptionRef.get(statuses),
+          statuses: reported,
         });
-        yield* follow(enabled);
+        if (!sameComputers(listed, answer.computers)) listed = answer.computers;
+        yield* SubscriptionRef.set(
+          directory,
+          directoryOf(
+            computer,
+            reported,
+            listed,
+            yield* Clock.currentTimeMillis,
+          ),
+        );
+        yield* follow(answer.plugins);
       }).pipe(
         Effect.catchCause((cause) =>
           Effect.logWarning(

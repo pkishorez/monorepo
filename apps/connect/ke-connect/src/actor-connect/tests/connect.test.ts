@@ -1,6 +1,13 @@
 import { Effect, Option, Stream } from 'effect';
+import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
+import {
+  type ListedComputer,
+  ONLINE_WITHIN,
+} from '../../server/rpc/heartbeat/contract/index.js';
+import type { Directory } from '../../server/rpc/host/contract/index.js';
 import { SignInFailed } from '../../services/sign-in/contract/index.js';
+import { directoryOf } from '../logic/index.js';
 import {
   ADA,
   eventually,
@@ -13,8 +20,24 @@ import {
 const run = <A, E>(effect: Effect.Effect<A, E, import('effect').Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
+const timed = <A, E>(
+  effect: Effect.Effect<A, E, import('effect').Scope.Scope>,
+) =>
+  Effect.runPromise(
+    Effect.scoped(effect).pipe(Effect.provide(TestClock.layer())),
+  );
+
+const passUntil = (done: () => boolean) =>
+  Effect.gen(function* () {
+    for (let step = 0; step < 5_000 && !done(); step++) {
+      yield* TestClock.adjust('10 millis');
+      yield* Effect.promise(() => new Promise((ready) => setImmediate(ready)));
+    }
+    expect(done()).toBe(true);
+  });
+
 const enabled = (plugins: Record<string, ReturnType<typeof release>>) => () =>
-  ({ _tag: 'Enabled', plugins }) as const;
+  ({ _tag: 'Enabled', plugins, computers: [] }) as const;
 
 describe('signing in', () => {
   it('signs in with a device code the first time, then runs the Tunnel', () =>
@@ -125,7 +148,11 @@ describe('the Heartbeat', () => {
           saved: ADA,
           answer: (count) =>
             count < 3
-              ? { _tag: 'Enabled', plugins: { code: release('a') } }
+              ? {
+                  _tag: 'Enabled',
+                  plugins: { code: release('a') },
+                  computers: [],
+                }
               : { _tag: 'Unsent', problem: 'offline' },
         });
         const { now } = yield* start(host);
@@ -148,8 +175,24 @@ describe('the Heartbeat', () => {
             code: release('a'),
           }),
         });
-        yield* start(host);
+        const { now } = yield* start(host);
         yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        expect(Object.keys(now().model.refused).sort()).toEqual([
+          '../escape',
+          'Upper',
+          'computer',
+          'connect',
+        ]);
+        expect(host.warnings).toContain(
+          'Plugin connect is not run: its name is taken by ke-connect',
+        );
+        const reported = host.reports.length;
+        yield* eventually(() =>
+          expect(host.reports.length).toBeGreaterThan(reported + 3),
+        );
+        expect(
+          host.warnings.filter((line) => line.startsWith('Plugin connect')),
+        ).toHaveLength(1);
       }),
     ));
 
@@ -162,7 +205,11 @@ describe('the Heartbeat', () => {
           answer: () =>
             signedOut
               ? { _tag: 'SignedOut' }
-              : { _tag: 'Enabled', plugins: { code: release('a') } },
+              : {
+                  _tag: 'Enabled',
+                  plugins: { code: release('a') },
+                  computers: [],
+                },
         });
         const { now } = yield* start(host);
         yield* eventually(() => expect(host.running()).toEqual(['code@a']));
@@ -305,7 +352,43 @@ describe('the Tunnel', () => {
           ),
         );
         const server = host.server()!;
-        expect(server.key()).toBe(host.reports.at(-1)!.key);
+        expect(server.keys()[0]).toBe(host.reports.at(-1)!.key);
+      }),
+    ));
+
+  it('still takes the key before the last one for a while after it rotates', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA });
+        yield* start(host, {
+          heartbeatEvery: 60_000,
+          tunnel: { rotateKeyEvery: 200 },
+        });
+        yield* eventually(() => {
+          const sent = [...new Set(host.reports.map((r) => r.key))];
+          expect(sent.length).toBeGreaterThan(1);
+          expect(host.server()!.keys()).toEqual([sent.at(-1), sent.at(-2)]);
+        });
+      }),
+    ));
+
+  it('lets go of the key before the last one two minutes after it rotates', () =>
+    timed(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA });
+        yield* start(host, {
+          heartbeatEvery: 60 * 60_000,
+          tunnel: { rotateKeyEvery: 10 * 60_000, reachEvery: 60 * 60_000 },
+        });
+        yield* passUntil(() => host.server()?.keys().length === 1);
+        const [first] = host.server()!.keys();
+        yield* TestClock.adjust('10 minutes');
+        yield* passUntil(() => host.server()!.keys().length === 2);
+        expect(host.server()!.keys()[1]).toBe(first);
+        yield* TestClock.adjust('119 seconds');
+        expect(host.server()!.keys()).toHaveLength(2);
+        yield* passUntil(() => host.server()!.keys().length === 1);
+        expect(host.server()!.keys()[0]).not.toBe(first);
       }),
     ));
 
@@ -522,6 +605,189 @@ describe('the Computer API', () => {
           host.computer().answers!.restart('notes'),
         );
         expect(refused._tag).toBe('NoSuchPlugin');
+      }),
+    ));
+});
+
+const listed = (
+  id: string,
+  name: string,
+  key: string,
+  plugins: ListedComputer['plugins'] = {},
+): ListedComputer => ({
+  id,
+  name,
+  url: `https://${id}.test`,
+  key,
+  lastSeen: 1,
+  reachable: true,
+  plugins,
+  statuses: {},
+});
+
+const listing = (studioKey: () => string) => (count: number) =>
+  ({
+    _tag: 'Enabled',
+    plugins: { code: release('a') },
+    computers: [
+      { ...listed('studio', 'Ada-Studio', studioKey()), lastSeen: count },
+      listed('connection-1', 'Ada-MacBook', 'stale', {
+        code: { hash: hash('a'), about: 'Writes code.', mcp: true },
+      }),
+    ],
+  }) as const;
+
+describe('the Directory', () => {
+  it('keeps the Computers each Answer lists, and follows a new Key', () =>
+    run(
+      Effect.gen(function* () {
+        let studioKey = 's1';
+        const host = world({ saved: ADA, answer: listing(() => studioKey) });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(now().model.computers.map((each) => each.id)).toEqual([
+            'studio',
+            'connection-1',
+          ]),
+        );
+        studioKey = 's2';
+        yield* eventually(() =>
+          expect(now().model.computers[0]?.key).toBe('s2'),
+        );
+      }),
+    ));
+
+  it('tells each Plugin on its own Host socket who it is and the Directory, as it changes', () =>
+    run(
+      Effect.gen(function* () {
+        let studioKey = 's1';
+        const host = world({ saved: ADA, answer: listing(() => studioKey) });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.host('/run/k/code.host.sock')).not.toBeNull(),
+        );
+        const answers = host.host('/run/k/code.host.sock')!;
+        expect(yield* answers.self).toEqual({
+          computer: { id: 'connection-1', name: 'Ada-MacBook' },
+          plugin: { name: 'code', hash: hash('a') },
+        });
+        let latest: Directory | null = null;
+        yield* answers.directory.pipe(
+          Stream.runForEach((directory) =>
+            Effect.sync(() => {
+              latest = directory;
+            }),
+          ),
+          Effect.forkScoped,
+        );
+        const computers = () => latest?.computers ?? [];
+        yield* eventually(() =>
+          expect(computers()[0]).toMatchObject({
+            id: 'connection-1',
+            isSelf: true,
+            url: 'https://t1.trycloudflare.com',
+            key: host.reports.at(-1)?.key,
+            plugins: [
+              {
+                name: 'code',
+                status: { state: 'Ready', detail: null },
+                rpcUrl: `https://t1.trycloudflare.com/plugins/code/${hash('a')}/rpc`,
+              },
+            ],
+          }),
+        );
+        expect(computers()[1]).toMatchObject({
+          id: 'studio',
+          isSelf: false,
+          key: 's1',
+        });
+        studioKey = 's2';
+        yield* eventually(() => expect(computers()[1]?.key).toBe('s2'));
+      }),
+    ));
+
+  it('sends a Plugin no new Directory when only lastSeen changes, and the latest one when more does', () =>
+    run(
+      Effect.gen(function* () {
+        let studioKey = 's1';
+        const host = world({ saved: ADA, answer: listing(() => studioKey) });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.host('/run/k/code.host.sock')).not.toBeNull(),
+        );
+        const sent: Array<Directory> = [];
+        yield* host.host('/run/k/code.host.sock')!.directory.pipe(
+          Stream.runForEach((directory) =>
+            Effect.sync(() => void sent.push(directory)),
+          ),
+          Effect.forkScoped,
+        );
+        yield* eventually(() =>
+          expect(sent.at(-1)?.computers[0]?.plugins[0]?.status).toEqual({
+            state: 'Ready',
+            detail: null,
+          }),
+        );
+        const settled = sent.length;
+        const reported = host.reports.length;
+        yield* eventually(() =>
+          expect(host.reports.length).toBeGreaterThan(reported + 5),
+        );
+        expect(sent).toHaveLength(settled);
+        studioKey = 's2';
+        yield* eventually(() =>
+          expect(sent.at(-1)?.computers[1]?.key).toBe('s2'),
+        );
+        expect(sent.at(-1)?.computers[1]?.lastSeen).toBeGreaterThan(
+          reported + 5,
+        );
+      }),
+    ));
+
+  it('answers the Host API again after it could not, waiting longer each time', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: enabled({ code: release('a') }),
+          hostFails: 2,
+        });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.host('/run/k/code.host.sock')).not.toBeNull(),
+        );
+        expect(host.hostTries()).toBe(3);
+        expect(
+          host.warnings.filter((line) => line.includes('still in use')),
+        ).toHaveLength(2);
+      }),
+    ));
+
+  it('marks every other Computer unreachable once Connect Cloud has not answered for the online window', () =>
+    timed(
+      Effect.gen(function* () {
+        let answering = true;
+        const answer = listing(() => 's1');
+        const host = world({
+          saved: ADA,
+          answer: (count) =>
+            answering ? answer(count) : { _tag: 'Unsent', problem: 'offline' },
+        });
+        const { now } = yield* start(host);
+        yield* passUntil(() => host.host('/run/k/code.host.sock') !== null);
+        const studio = () =>
+          directoryOf(now().model, 'connection-1').computers.find(
+            (each) => each.id === 'studio',
+          );
+        expect(studio()?.reachable).toBe(true);
+        answering = false;
+        const silentFrom = host.reports.length;
+        yield* passUntil(() => host.reports.length > silentFrom);
+        yield* TestClock.adjust(ONLINE_WITHIN - 1_000);
+        expect(studio()?.reachable).toBe(true);
+        yield* passUntil(() => studio()?.reachable === false);
+        answering = true;
+        yield* passUntil(() => studio()?.reachable === true);
       }),
     ));
 });

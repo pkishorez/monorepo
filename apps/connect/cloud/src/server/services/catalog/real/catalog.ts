@@ -12,6 +12,8 @@ import {
   Catalog,
   type CatalogEntries,
   type CatalogEntry,
+  type KnownContract,
+  type PluginAbout,
   type ReleaseFiles,
 } from '../contract/index.js';
 
@@ -40,6 +42,16 @@ export const pluginsOf = (
     enabled: isEnabled(name, entry, choices),
   }));
 
+const UNKNOWN: PluginAbout = { about: '', mcp: false };
+
+export const aboutOf = (
+  contracts: ReadonlyArray<KnownContract>,
+  name: string,
+): PluginAbout => {
+  const found = contracts.find((each) => each.name === name);
+  return found === undefined ? UNKNOWN : { about: found.about, mcp: found.mcp };
+};
+
 const isPluginName = Schema.is(PluginName);
 const isPluginHash = Schema.is(PluginHash);
 
@@ -59,6 +71,7 @@ const fileFrom =
 export const catalogLayer = (options: {
   readonly catalog: CatalogEntries;
   readonly files: ReleaseFiles | undefined;
+  readonly contracts: ReadonlyArray<KnownContract>;
 }) =>
   Layer.succeed(
     Catalog,
@@ -66,6 +79,7 @@ export const catalogLayer = (options: {
       enabled: (choices) => enabledPlugins(options.catalog, choices),
       plugins: (choices) => pluginsOf(options.catalog, choices),
       has: (name) => Object.hasOwn(options.catalog, name),
+      about: (name) => aboutOf(options.contracts, name),
       file: fileFrom(options.files),
     }),
   );

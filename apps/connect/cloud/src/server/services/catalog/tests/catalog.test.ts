@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enabledPlugins, pluginsOf } from '../real/index.js';
+import { aboutOf, enabledPlugins, pluginsOf } from '../real/index.js';
 
 const release = (letter: string) => ({
   hash: letter.repeat(64),
@@ -45,5 +45,22 @@ describe('pluginsOf', () => {
       { name: 'code', enabledByDefault: true, enabled: false },
       { name: 'notes', enabledByDefault: false, enabled: false },
     ]);
+  });
+});
+
+describe('aboutOf', () => {
+  const CONTRACTS = [
+    { name: 'code', about: 'Writes code.', mcp: true, ui: true },
+  ];
+
+  it("is a Plugin Contract's about and whether it has an MCP", () => {
+    expect(aboutOf(CONTRACTS, 'code')).toEqual({
+      about: 'Writes code.',
+      mcp: true,
+    });
+  });
+
+  it('is nothing to say and no MCP for a Plugin with no Contract', () => {
+    expect(aboutOf(CONTRACTS, 'notes')).toEqual({ about: '', mcp: false });
   });
 });

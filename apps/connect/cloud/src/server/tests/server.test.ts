@@ -1,7 +1,7 @@
 import { Effect, Layer } from 'effect';
 import type { RpcClient, RpcClientError } from 'effect/rpc';
 import { FetchHttpClient } from 'effect/http';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
@@ -33,6 +33,8 @@ const CATALOG = {
   code: { ...CODE, enabledByDefault: true },
   notes: { ...NOTES, enabledByDefault: false },
 };
+
+const CONTRACTS = [{ name: 'code', about: 'Writes code.', mcp: true }];
 
 const FILE_KEY = `releases/code/${'c'.repeat(64)}.mjs`;
 const FILE = 'export {};\n';
@@ -80,6 +82,7 @@ const answerAs = (
     origins: ORIGINS,
     driver,
     catalog: CATALOG,
+    contracts: CONTRACTS,
     files,
     ...options,
   });
@@ -147,6 +150,9 @@ const reportOf = (id: string, name = 'laptop'): Report => ({
   url: `https://${id}.tunnel.test`,
 });
 
+const enabledBy = (m: Both, report: Report) =>
+  Effect.map(m.Report(report), ({ plugins }) => plugins);
+
 const pluginsListed = (user: { readonly principal: Principal }) =>
   as(user, (m) => m.List()).then((all) => all.map(({ plugins }) => plugins));
 
@@ -154,8 +160,8 @@ describe('a Report', () => {
   it('records a first Report, answers the default Plugins, and lists it', async () => {
     const ada = signIn('ada');
     const before = Date.now();
-    expect(await as(ada, (m) => m.Report(reportOf('m1')))).toEqual({
-      plugins: { code: CODE },
+    expect(await as(ada, (m) => enabledBy(m, reportOf('m1')))).toEqual({
+      code: CODE,
     });
     const [first] = await as(ada, (m) => m.List());
     expect(first).toMatchObject({
@@ -193,9 +199,9 @@ describe('a Report', () => {
       await as(ada, (m) => Effect.flip(m.Report(reportOf('fresh')))),
     ).toMatchObject({ _tag: 'ConnectionRemoved', id: 'fresh' });
     const elsewhere = anotherSignIn(ada, 2);
-    expect(await as(elsewhere, (m) => m.Report(reportOf('fresh')))).toEqual({
-      plugins: { code: CODE },
-    });
+    expect(await as(elsewhere, (m) => enabledBy(m, reportOf('fresh')))).toEqual(
+      { code: CODE },
+    );
     expect(
       await as(elsewhere, (m) => Effect.flip(m.Report(reportOf('gone')))),
     ).toMatchObject({ _tag: 'ConnectionRemoved' });
@@ -218,20 +224,96 @@ describe('a Report', () => {
   });
 });
 
+describe('the Heartbeat answer', () => {
+  afterEach(() => vi.useRealTimers());
+
+  const READY = { state: 'Ready', detail: null } as const;
+
+  it("lists the caller's live Computers, each with its Enabled Plugins, their Contracts and statuses", async () => {
+    const ada = signIn('ada');
+    const bob = signIn('bob');
+    await as(bob, (m) => m.Report(reportOf('bob-only')));
+    const gone = anotherSignIn(ada, 2);
+    await as(gone, (m) => m.Report(reportOf('ada-gone')));
+    await as(gone, (m) => m.Remove({ id: 'ada-gone' }));
+    await as(ada, (m) => m.Report({ ...reportOf('ada-home'), url: null }));
+    await as(ada, (m) => m.Rename({ id: 'ada-home', displayName: 'Home' }));
+    await as(ada, (m) => m.EnablePlugin({ id: 'ada-home', plugin: 'notes' }));
+    const before = Date.now();
+    const { computers } = await as(ada, (m) =>
+      m.Report({
+        ...reportOf('ada-work', 'Work-Mac'),
+        statuses: { code: READY },
+      }),
+    );
+    const sorted = [...computers].sort((a, b) => a.id.localeCompare(b.id));
+    expect(sorted).toEqual([
+      {
+        id: 'ada-home',
+        name: 'Home',
+        url: null,
+        key: 'key-ada-home',
+        lastSeen: expect.any(Number),
+        reachable: false,
+        plugins: {
+          code: { hash: CODE.hash, about: 'Writes code.', mcp: true },
+          notes: { hash: NOTES.hash, about: '', mcp: false },
+        },
+        statuses: {},
+      },
+      {
+        id: 'ada-work',
+        name: 'Work-Mac',
+        url: 'https://ada-work.tunnel.test',
+        key: 'key-ada-work',
+        lastSeen: expect.any(Number),
+        reachable: true,
+        plugins: {
+          code: { hash: CODE.hash, about: 'Writes code.', mcp: true },
+        },
+        statuses: { code: READY },
+      },
+    ]);
+    expect(sorted[1]!.lastSeen).toBeGreaterThanOrEqual(before);
+  });
+
+  it('lists a Computer unseen for 45 seconds as unreachable', async () => {
+    const ada = signIn('ada');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await as(ada, (m) => m.Report(reportOf('ada-quiet')));
+    vi.setSystemTime(Date.now() + 44_000);
+    const soon = await as(ada, (m) => m.Report(reportOf('ada-loud')));
+    expect(soon.computers.find(({ id }) => id === 'ada-quiet')?.reachable).toBe(
+      true,
+    );
+    vi.setSystemTime(Date.now() + 1_000);
+    const later = await as(ada, (m) => m.Report(reportOf('ada-loud')));
+    expect(
+      later.computers.map(({ id, reachable }) => ({ id, reachable })),
+    ).toEqual(
+      expect.arrayContaining([
+        { id: 'ada-quiet', reachable: false },
+        { id: 'ada-loud', reachable: true },
+      ]),
+    );
+  });
+});
+
 describe('Plugins', () => {
   it('changes the next Report and the list when one is enabled or disabled', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('p1')));
     await as(ada, (m) => m.EnablePlugin({ id: 'p1', plugin: 'notes' }));
-    expect(await as(ada, (m) => m.Report(reportOf('p1')))).toEqual({
-      plugins: { code: CODE, notes: NOTES },
+    expect(await as(ada, (m) => enabledBy(m, reportOf('p1')))).toEqual({
+      code: CODE,
+      notes: NOTES,
     });
     expect(await pluginsListed(ada)).toEqual([
       { code: CODE.hash, notes: NOTES.hash },
     ]);
     await as(ada, (m) => m.DisablePlugin({ id: 'p1', plugin: 'notes' }));
-    expect(await as(ada, (m) => m.Report(reportOf('p1')))).toEqual({
-      plugins: { code: CODE },
+    expect(await as(ada, (m) => enabledBy(m, reportOf('p1')))).toEqual({
+      code: CODE,
     });
   });
 
@@ -239,9 +321,7 @@ describe('Plugins', () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('quiet')));
     await as(ada, (m) => m.DisablePlugin({ id: 'quiet', plugin: 'code' }));
-    expect(await as(ada, (m) => m.Report(reportOf('quiet')))).toEqual({
-      plugins: {},
-    });
+    expect(await as(ada, (m) => enabledBy(m, reportOf('quiet')))).toEqual({});
     expect(await pluginsListed(ada)).toEqual([{}]);
     expect(await as(ada, (m) => m.Plugins({ id: 'quiet' }))).toEqual([
       { name: 'code', enabledByDefault: true, enabled: false },
@@ -260,9 +340,9 @@ describe('Plugins', () => {
       driver,
       catalog: { code: CATALOG.code },
     });
-    expect(await callOn(narrower, (m) => m.Report(reportOf('older')))).toEqual({
-      plugins: { code: CODE },
-    });
+    expect(
+      await callOn(narrower, (m) => enabledBy(m, reportOf('older'))),
+    ).toEqual({ code: CODE });
     expect(await callOn(narrower, (m) => m.Plugins({ id: 'older' }))).toEqual([
       { name: 'code', enabledByDefault: true, enabled: true },
     ]);
@@ -558,10 +638,10 @@ describe('a ke-connect below the Minimum Connect', () => {
       expect(
         await callOn(
           answerAs(ada.principal),
-          (m) => m.Report(reportOf(`at-${version}`)),
+          (m) => enabledBy(m, reportOf(`at-${version}`)),
           { version },
         ),
-      ).toEqual({ plugins: { code: CODE } });
+      ).toEqual({ code: CODE });
   });
 
   it('checks no version when there is no Minimum Connect', async () => {

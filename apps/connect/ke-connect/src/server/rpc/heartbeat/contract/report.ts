@@ -56,9 +56,33 @@ export const Report = ESchema.make('Report', {
   .build();
 export type Report = typeof Report.Type;
 
+export const ListedPlugin = Schema.Struct({
+  hash: PluginHash,
+  about: Schema.String,
+  mcp: Schema.Boolean,
+});
+export type ListedPlugin = typeof ListedPlugin.Type;
+
+export const ListedComputer = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  url: Schema.NullOr(Schema.String),
+  key: Schema.String,
+  lastSeen: Schema.Finite,
+  reachable: Schema.Boolean,
+  plugins: Schema.Record(Schema.String, ListedPlugin),
+  statuses: PluginStatuses,
+});
+export type ListedComputer = typeof ListedComputer.Type;
+
 export const Answer = ESchema.make('Answer', {
   plugins: EnabledPlugins,
-}).build();
+})
+  .evolve('v2', { computers: Schema.Array(ListedComputer) }, (v1) => ({
+    ...v1,
+    computers: [],
+  }))
+  .build();
 export type Answer = typeof Answer.Type;
 
 export const AuthInfo = ESchema.make('AuthInfo', {

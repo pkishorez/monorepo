@@ -14,6 +14,13 @@ export interface CatalogEntry {
   readonly enabledByDefault: boolean;
 }
 export type CatalogEntries = Readonly<Record<string, CatalogEntry>>;
+export interface PluginAbout {
+  readonly about: string;
+  readonly mcp: boolean;
+}
+export interface KnownContract extends PluginAbout {
+  readonly name: string;
+}
 export interface ReleaseFiles {
   readonly get: (
     key: string,
@@ -23,6 +30,7 @@ export interface CatalogCalls {
   readonly enabled: (choices: Choices) => EnabledPlugins;
   readonly plugins: (choices: Choices) => ReadonlyArray<Plugin>;
   readonly has: (name: string) => boolean;
+  readonly about: (name: string) => PluginAbout;
   readonly file: (
     name: string,
     hash: string,

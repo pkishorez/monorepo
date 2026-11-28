@@ -228,7 +228,7 @@ export const listen = (options: ServerOptions) =>
       { readonly port: number; readonly close: () => void },
       PortFailed
     >((resume) => {
-      const allowed = guard(options.key, options.origins);
+      const allowed = guard(options.keys, options.origins);
       const corsFor = corsOf(options.origins);
       const open = new Set<Socket>();
       const listener = createServer((request, response) => {

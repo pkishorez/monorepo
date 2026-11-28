@@ -1,8 +1,11 @@
 import { Schema } from 'effect';
-import { PluginStatus, PluginStatuses } from '@kestack/connect/heartbeat';
+import {
+  isOnline,
+  PluginStatus,
+  PluginStatuses,
+} from '@kestack/connect/heartbeat';
 import type { Connection } from '../../../server/rpc/app/contract/index.ts';
 
-export const ONLINE_WITHIN = 45_000;
 export const LIST_EVERY = '3 seconds';
 
 export const Computer = Schema.Struct({
@@ -28,7 +31,7 @@ export const AccountData = Schema.Struct({
 });
 export type AccountData = typeof AccountData.Type;
 
-export { PluginStatus };
+export { isOnline, PluginStatus };
 
 export const computerOf = (
   connection: Connection,
@@ -109,9 +112,6 @@ export const settledOver = (
       : { ...each, busy: each.busy.filter((name) => name !== plugin) },
   ),
 });
-
-export const isOnline = (computer: Computer, at: number) =>
-  at - computer.lastSeen < ONLINE_WITHIN;
 
 export const findComputer = (account: AccountData | null, id: string) =>
   account?.computers.find((each) => each.id === id) ?? null;

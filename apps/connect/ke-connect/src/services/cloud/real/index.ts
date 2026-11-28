@@ -63,6 +63,7 @@ export const layer = (options: CloudOptions) =>
             Effect.map((answer): ReportAnswer => ({
               _tag: 'Enabled',
               plugins: answer.plugins,
+              computers: answer.computers,
             })),
             Effect.catch((error) => Effect.succeed(answerOf(error))),
             Effect.catchDefect((defect) => Effect.succeed(crashOf(defect))),

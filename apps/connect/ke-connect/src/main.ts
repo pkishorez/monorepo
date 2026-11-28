@@ -43,6 +43,7 @@ import {
   layer as cloudflaredLayer,
 } from './services/cloudflared/real/index.js';
 import { hold, reach } from './services/control/real/index.js';
+import { layer as hostLayer } from './services/host/real/index.js';
 import { Control } from './services/control/contract/index.js';
 import { Downloads } from './services/downloads/contract/index.js';
 import { layer as downloadsLayer } from './services/downloads/real/index.js';
@@ -111,6 +112,7 @@ const runningLayer = (own: ConnectionFolders) => {
     cloudflaredLayer,
     pluginsLayer,
     computerLayer,
+    hostLayer,
   ).pipe(Layer.provideMerge(downloads));
 };
 

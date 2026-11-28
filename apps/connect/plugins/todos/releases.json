@@ -6,5 +6,9 @@
   {
     "hash": "eb4f0d426af3e9157c82cee8f468c2b97982ab0e87dbaf7303e29b7398e82a1b",
     "line": "The Contract no longer says how many Computers todos works on"
+  },
+  {
+    "hash": "1a360987c02a012b6820fef006eeb5c4096e142a080e83f55546bd7ca85d6e1c",
+    "line": "Runs on a ke-connect with or without the Host API"
   }
 ]

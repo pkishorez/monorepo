@@ -3,11 +3,13 @@ import { Duration, Effect, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import { Cloudflared } from '../../../../services/cloudflared/contract/index.js';
 import { Server } from '../../../../services/server/contract/index.js';
-import { routeOf, type TunnelShape } from './shared/index.js';
+import { keysOf, routeOf, type TunnelShape } from './shared/index.js';
 
 type TunnelSelf = SelfOf<typeof TunnelShape>;
 
 const REOPEN_AFTER = Duration.seconds(5);
+
+const KEY_GRACE = Duration.minutes(2);
 
 export const newKey = () => randomBytes(32).toString('base64url');
 
@@ -20,7 +22,7 @@ const server = (self: TunnelSelf) =>
       listening.listen({
         port: now.model.settings.port,
         origins: now.model.settings.origins,
-        key: () => now.model.key || first,
+        keys: () => (now.model.key === '' ? [first] : keysOf(now)),
         computer: () => now.props.computer,
         route: (name, hash) => routeOf(now.props.routes, name, hash),
       }),
@@ -87,6 +89,11 @@ const keyRotation = (self: TunnelSelf) =>
     ),
   );
 
+const keyGrace = (self: TunnelSelf, key: string) =>
+  Effect.sleep(KEY_GRACE).pipe(
+    Effect.andThen(self.send({ _tag: 'KeyGraceEnded', key })),
+  );
+
 export const workers: WorkersOf<typeof TunnelShape> = {
   server: { run: server },
   cloudflared: {
@@ -101,5 +108,10 @@ export const workers: WorkersOf<typeof TunnelShape> = {
   keyRotation: {
     while: ({ model }) => model.listening !== null,
     run: keyRotation,
+  },
+  keyGrace: {
+    each: ({ model }) =>
+      model.previousKey === null ? [] : [model.previousKey],
+    run: keyGrace,
   },
 };

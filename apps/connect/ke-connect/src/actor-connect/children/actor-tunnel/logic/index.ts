@@ -1,6 +1,7 @@
 export { init, updates } from './updates.js';
 export { newKey, workers } from './workers.js';
 export {
+  keysOf,
   PluginRoute,
   TunnelShape,
   routeOf,

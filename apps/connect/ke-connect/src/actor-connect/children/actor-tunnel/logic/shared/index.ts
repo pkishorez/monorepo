@@ -1,2 +1,7 @@
 export { PluginRoute, TunnelShape } from './shape.js';
-export { routeOf, UNREACHABLE_BEFORE_RESTART, urlOf } from './selectors.js';
+export {
+  keysOf,
+  routeOf,
+  UNREACHABLE_BEFORE_RESTART,
+  urlOf,
+} from './selectors.js';

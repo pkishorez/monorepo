@@ -8,14 +8,19 @@ Connect ships as two parts, each its own package:
 [`ke-connect/`](ke-connect/README.md) (`@kestack/connect`, the program on
 each Computer) and [`cloud/`](cloud/README.md) (`@kestack/connect-cloud`,
 the App and the Cloud API on one Worker), and each Plugin is a package of
-its own under [`plugins/`](plugins/), such as
-[`todos`](plugins/todos/README.md). Their words are in
+its own under [`plugins/`](plugins/): [`todos`](plugins/todos/README.md),
+the one to copy, and [`bot`](plugins/bot/README.md), which chats with
+Claude Code over the other Plugins' MCPs. A Plugin learns about the User's
+other Computers only by asking `ke-connect` through the Host API
+([ADR 0019](docs/adr/0019-a-plugin-asks-ke-connect-through-the-host-api.md)).
+Their words are in
 [CONTEXT.md](CONTEXT.md) and the decisions in [docs/adr/](docs/adr/). This
 package holds no code of either: it runs them together, releases each
 Plugin, and holds the one test that runs both for real.
 
 `pnpm dev:real` needs the local Auth Worker at `auth.kishore.computer`,
 which `apps/auth` runs once for every worktree. It never starts its own.
+`bot` runs the Claude Code installed and signed in on the Computer.
 
 ## Usage
 

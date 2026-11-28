@@ -12,6 +12,7 @@ export const init: InitOf<typeof TunnelShape> = (input) => ({
     settings: input,
     listening: null,
     key: '',
+    previousKey: null,
     opening: 0,
     unreachable: 0,
   },
@@ -51,7 +52,9 @@ export const updates: UpdatesOf<typeof TunnelShape> = {
         };
   },
   KeyRotated: ({ key }, data) => ({
-    model: { key },
+    model: { key, previousKey: data.model.key },
     emit: { _tag: 'TunnelAddressChanged', url: urlOf(data), key },
   }),
+  KeyGraceEnded: ({ key }, { model }) =>
+    model.previousKey === key ? { model: { previousKey: null } } : {},
 };

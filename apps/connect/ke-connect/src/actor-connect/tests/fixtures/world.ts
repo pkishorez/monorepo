@@ -1,4 +1,4 @@
-import { Deferred, Effect, Layer, Option, Stream } from 'effect';
+import { Deferred, Effect, Layer, Logger, Option, Stream } from 'effect';
 import { vi } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
 import type { Report } from '../../../server/rpc/heartbeat/contract/index.js';
@@ -18,6 +18,11 @@ import {
   type Answers,
   Control,
 } from '../../../services/control/contract/index.js';
+import {
+  type HostAnswers,
+  Host,
+  HostApiFailed,
+} from '../../../services/host/contract/index.js';
 import {
   type PluginEvent,
   Plugins,
@@ -52,6 +57,7 @@ export interface WorldOptions {
   readonly portFails?: boolean;
   readonly openFails?: number;
   readonly startFails?: (name: string) => boolean;
+  readonly hostFails?: number;
 }
 
 export const world = (options: WorldOptions = {}) => {
@@ -62,11 +68,14 @@ export const world = (options: WorldOptions = {}) => {
   let answers: Answers | null = null;
   let computerAt: string | null = null;
   let computerAnswers: ComputerAnswers | null = null;
+  const hosts = new Map<string, HostAnswers>();
+  const warnings: Array<string> = [];
   let opens = 0;
+  let hostTries = 0;
   const state = {
     answer:
       options.answer ??
-      (() => ({ _tag: 'Enabled', plugins: {} }) as ReportAnswer),
+      (() => ({ _tag: 'Enabled', plugins: {}, computers: [] }) as ReportAnswer),
     reachable: true,
     startFails: options.startFails ?? (() => false),
   };
@@ -213,6 +222,25 @@ export const world = (options: WorldOptions = {}) => {
       ),
   });
 
+  const host = Host.of({
+    answer: (socket, given) =>
+      Effect.suspend(() =>
+        ++hostTries <= (options.hostFails ?? 0)
+          ? Effect.fail(
+              new HostApiFailed({ message: `${socket} is still in use` }),
+            )
+          : Effect.acquireRelease(
+              Effect.sync(() => {
+                hosts.set(socket, given);
+              }),
+              () =>
+                Effect.sync(() => {
+                  hosts.delete(socket);
+                }),
+            ),
+      ),
+  });
+
   const layer = Layer.mergeAll(
     Layer.succeed(SignIn, signIn),
     Layer.succeed(Store, store),
@@ -222,17 +250,32 @@ export const world = (options: WorldOptions = {}) => {
     Layer.succeed(Cloudflared, cloudflared),
     Layer.succeed(Plugins, plugins),
     Layer.succeed(Computer, computer),
+    Layer.succeed(Host, host),
+    Logger.layer(
+      [
+        Logger.make(({ logLevel, message }) => {
+          if (logLevel === 'Warn')
+            warnings.push(
+              (Array.isArray(message) ? message : [message]).join(' '),
+            );
+        }),
+      ],
+      { mergeWithExisting: true },
+    ),
   );
 
   return {
     layer,
     events,
     reports,
+    warnings,
     state,
+    hostTries: () => hostTries,
     running: () => [...running.keys()].sort(),
     server: () => server,
     answers: () => answers,
     computer: () => ({ socket: computerAt, answers: computerAnswers }),
+    host: (socket: string) => hosts.get(socket) ?? null,
     crash: (key: string, code = 1) =>
       Effect.suspend(() => {
         const exited = running.get(key);

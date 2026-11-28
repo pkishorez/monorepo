@@ -1,3 +1,4 @@
+export { sameComputers } from './computers.js';
 export { HeartbeatApi } from './heartbeat.js';
 export {
   AUTH_PATH,
@@ -14,6 +15,7 @@ export {
   ConnectionRemoved,
   ConnectionTaken,
   EnabledPlugins,
+  ListedComputer,
   PluginHash,
   PluginName,
   PluginState,
@@ -22,4 +24,5 @@ export {
   Release,
   Report,
 } from './report.js';
+export { isOnline, ONLINE_WITHIN } from './online.js';
 export { belowMinimum, outdatedLine } from './versions.js';

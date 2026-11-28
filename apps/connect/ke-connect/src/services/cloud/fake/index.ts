@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto';
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import type { EnabledPlugins } from '../../../server/rpc/heartbeat/contract/index.js';
+import type {
+  EnabledPlugins,
+  ListedComputer,
+  Report,
+} from '../../../server/rpc/heartbeat/contract/index.js';
 import { Cloud, type ReportAnswer } from '../contract/index.js';
 
 const Plugin = Schema.Struct({
@@ -43,7 +47,31 @@ const enabledOf = (state: CloudState): EnabledPlugins =>
       }),
   );
 
-const answerOf = (state: CloudState): ReportAnswer => {
+const listedOf = (
+  report: Report,
+  plugins: EnabledPlugins,
+  at: number,
+): ListedComputer => ({
+  id: report.id,
+  name: report.name,
+  url: report.url,
+  key: report.key,
+  lastSeen: at,
+  reachable: report.url !== null,
+  plugins: Object.fromEntries(
+    Object.entries(plugins).map(([name, { hash }]) => [
+      name,
+      { hash, about: `The fake ${name} Plugin.`, mcp: true },
+    ]),
+  ),
+  statuses: report.statuses,
+});
+
+const answerOf = (
+  state: CloudState,
+  report: Report,
+  at: number,
+): ReportAnswer => {
   if (!state.online)
     return { _tag: 'Unsent', problem: 'Connect Cloud could not be reached' };
   if (state.outdated)
@@ -53,7 +81,12 @@ const answerOf = (state: CloudState): ReportAnswer => {
     };
   if (state.removed) return { _tag: 'Removed' };
   if (state.expiring) return { _tag: 'SignedOut' };
-  return { _tag: 'Enabled', plugins: enabledOf(state) };
+  const plugins = enabledOf(state);
+  return {
+    _tag: 'Enabled',
+    plugins,
+    computers: [listedOf(report, plugins, at)],
+  };
 };
 
 const NAME = Schema.Struct({ name: Schema.String });
@@ -158,7 +191,7 @@ export const cloud = Fake.make({
       Cloud.of({
         report: (report) =>
           SubscriptionRef.modify(state, (now) => {
-            const answer = answerOf(now);
+            const answer = answerOf(now, report, Date.now());
             return [
               answer,
               {

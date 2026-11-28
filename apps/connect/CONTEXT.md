@@ -67,7 +67,7 @@ _Avoid_: control socket (that is local only), Connect API, tunnel API
 **Link**:
 An open line from a caller, a Plugin UI or another Plugin, to one Plugin on
 one Computer, at `/plugins/<name>/<sha256>/rpc` or `/mcp` on its tunnel,
-made by the caller from a Directory address.
+made by the caller from a Directory URL and Key.
 _Avoid_: connection, session, socket
 
 **Account Settings**:
@@ -101,7 +101,7 @@ _Avoid_: Plugin Definition (a Definition is Kabuki's Shape and Build), manifest,
 
 **Plugin Server**:
 A Plugin's side on the Computer, which `ke-connect` runs in its own process:
-a Kabuki root Actor with the Directory as Props, keeping its own data in its
+a Kabuki root Actor that asks the Host API for what it needs of Connect, keeping its own data in its
 own Std Tables (SQLite on the Computer, IndexedDB in fake mode), exposing the
 Plugin's API, its MCP, or both, as much of each as the Plugin chooses.
 _Avoid_: engine, backend, daemon, Computer side, Plugin (alone, for the process)
@@ -130,15 +130,23 @@ _Avoid_: backend, endpoint
 
 **Plugin MCP**:
 The MCP a Plugin Server exposes for agents. For now only an agent Connect
-itself runs, such as KE Code's or KE Bot's, may call it.
+itself runs, such as KE Code's or `bot`'s, may call it.
 _Avoid_: tools server, agent API
 
 **Directory**:
-Every Computer of the User and each one's Enabled Plugins at their Release,
-with a ready address for each Plugin's API and MCP: the
-tunnel URL and Key for another Computer, the local socket for this one. A
-Plugin gets it as Kabuki props, again on every Heartbeat that changes it.
+Every Computer of the User, with its tunnel URL and Key and whether it can be
+reached now, and each one's Enabled Plugins at their Release, with their
+Status and the URL of each one's API and MCP. A Plugin Server asks for it
+through the Host API and gets it again whenever it changes; this Computer is
+in it too, marked as itself.
 _Avoid_: registry, context, catalog, world
+
+**Host API**:
+The Effect RPC `ke-connect` serves to each Plugin Server it runs, on a socket
+of that Plugin's own: `Self`, this Computer and this Plugin, and `Directory`.
+The only way a Plugin learns anything outside itself; a Plugin that needs
+nothing of it, such as `todos`, never calls it.
+_Avoid_: Connect API, Computer API (that is the App's), control socket
 
 **Plugin Fake**:
 A Fake a Plugin brings, in its `fake` door, for one Edge of its Plugin Server
@@ -187,3 +195,17 @@ as soon as it is enabled, and runs at once. The App opens a Plugin only on a
 Computer running its latest Release, so a Computer behind shows it as
 updating until its next Heartbeat.
 _Avoid_: version, bundle
+
+### bot
+
+**Bot**:
+The Plugin for chatting with Claude Code on one of the User's Computers,
+which may use the Plugin MCPs the User picks for each Chat, on any of their
+Computers. Its Plugin UI lists the Chats of every Computer running it.
+_Avoid_: KE Bot, assistant, agent (that is Claude Code), chatbot
+
+**Chat**:
+One conversation with Claude Code in `bot`, kept on the Computer it runs on,
+with the MCPs picked for it. Kept in memory for now: a restart of `bot` loses
+every Chat. A `Session` in its Plugin API.
+_Avoid_: thread, conversation, Claude session (that is Claude Code's own id)

@@ -66,10 +66,10 @@ export function Body(self: BodyProps) {
     <section className="flex flex-col gap-4">
       <ul
         aria-label={`Computers ${about.name} runs on`}
-        className="flex flex-wrap gap-x-4 gap-y-1 text-xs"
+        className="-my-1 flex flex-nowrap gap-x-4 overflow-x-auto py-1 text-xs whitespace-nowrap"
       >
         {on.map((computer) => (
-          <li key={computer.id}>
+          <li key={computer.id} className="shrink-0">
             <Router.Link
               to={router.Computers.Status({
                 id: computer.id,

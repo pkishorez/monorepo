@@ -1,6 +1,7 @@
 import { Duration, Effect, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import { NoSuchPlugin } from '../../server/rpc/computer/contract/index.js';
+import { ONLINE_WITHIN } from '../../server/rpc/heartbeat/contract/index.js';
 import { Cloud } from '../../services/cloud/contract/index.js';
 import { Computer } from '../../services/computer/contract/index.js';
 import { Control } from '../../services/control/contract/index.js';
@@ -10,8 +11,8 @@ import {
   backoffAfter,
   computerOf,
   type ConnectShape,
+  enabledChanged,
   logFileOf,
-  samePlugins,
   sameStatuses,
 } from './shared/index.js';
 
@@ -85,12 +86,15 @@ const report = (self: SignedInSelf) =>
     switch (answer._tag) {
       case 'Enabled': {
         const now = yield* self.get;
-        return samePlugins(now.model.plugins, answer.plugins)
-          ? undefined
-          : yield* self.send({
-              _tag: 'EnabledPluginsChanged',
-              plugins: answer.plugins,
-            });
+        if (enabledChanged(now.model, answer.plugins))
+          yield* self.send({
+            _tag: 'EnabledPluginsChanged',
+            plugins: answer.plugins,
+          });
+        return yield* self.send({
+          _tag: 'CloudAnswered',
+          computers: [...answer.computers],
+        });
       }
       case 'Unsent':
         return yield* Effect.logWarning(
@@ -132,6 +136,16 @@ const heartbeat = (self: SignedInSelf) =>
       Stream.runForEach(() => report(self)),
     );
   });
+
+const aging = (self: SignedInSelf) =>
+  Effect.sleep(Duration.millis(ONLINE_WITHIN)).pipe(
+    Effect.andThen(self.send({ _tag: 'AnswerAged' })),
+  );
+
+const refusal = (self: SignedInSelf, name: string) =>
+  Effect.flatMap(self.get, ({ model }) =>
+    Effect.logWarning(`Plugin ${name} is not run: ${model.refused[name]}`),
+  );
 
 const computer = (self: SignedInSelf) =>
   Effect.gen(function* () {
@@ -189,5 +203,14 @@ export const signingInWorkers: WorkersOf<typeof ConnectShape, 'SigningIn'> = {
 
 export const signedInWorkers: WorkersOf<typeof ConnectShape, 'SignedIn'> = {
   heartbeat: { run: heartbeat },
+  aging: {
+    each: ({ model }) =>
+      model.answeredAt === null ? [] : [String(model.answeredAt)],
+    run: aging,
+  },
+  refusal: {
+    each: ({ model }) => Object.keys(model.refused),
+    run: refusal,
+  },
   computer: { run: computer },
 };

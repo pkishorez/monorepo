@@ -20,3 +20,6 @@ export const routeOf = (
     ? { socket: route.socket }
     : { running: route.hash };
 };
+
+export const keysOf = ({ model }: Pick<Data, 'model'>): ReadonlyArray<string> =>
+  model.previousKey === null ? [model.key] : [model.key, model.previousKey];

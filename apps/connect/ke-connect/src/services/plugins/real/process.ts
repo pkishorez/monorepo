@@ -125,6 +125,7 @@ export const child = (run: PluginRun, launch: Launch) =>
               : { TSX_TSCONFIG_PATH: launch.fromSource.tsconfig }),
             [PluginEnv.name]: run.name,
             [PluginEnv.socket]: run.socket,
+            [PluginEnv.host]: run.host,
             [PluginEnv.data]: run.folders.data,
             [PluginEnv.state]: run.folders.state,
             [PluginEnv.cache]: run.folders.cache,

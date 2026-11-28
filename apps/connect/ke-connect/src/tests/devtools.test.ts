@@ -177,6 +177,7 @@ describe('Connect in DevTools, on its Fakes', () => {
             'server',
             'control',
             'computer',
+            'host',
             'store',
           ]);
 

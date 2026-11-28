@@ -1,8 +1,10 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import { sameComputers } from '../../server/rpc/heartbeat/contract/index.js';
 import {
   type ConnectShape,
   downloading,
   refusalsAfterSignOut,
+  refusedOf,
   runnable,
   statusesAfter,
 } from './shared/index.js';
@@ -12,7 +14,11 @@ export const init: InitOf<typeof ConnectShape> = (input) => ({
     ...input,
     address: null,
     plugins: {},
+    refused: {},
     statuses: {},
+    computers: [],
+    answeredAt: null,
+    checkedAt: 0,
     restarts: {},
     reportsAsked: 0,
     signIn: { at: null, refusals: 0 },
@@ -42,7 +48,10 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
     model: {
       address: null,
       plugins: {},
+      refused: {},
       statuses: {},
+      computers: [],
+      answeredAt: null,
       signIn: {
         ...data.model.signIn,
         refusals: refusalsAfterSignOut(data.model, data.at),
@@ -58,8 +67,20 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
   }),
   EnabledPluginsChanged: ({ plugins }, { model }) => {
     const next = runnable(model, plugins);
-    return { model: { plugins: next, statuses: statusesAfter(model, next) } };
+    return {
+      model: {
+        plugins: next,
+        refused: refusedOf(model, plugins),
+        statuses: statusesAfter(model, next),
+      },
+    };
   },
+  CloudAnswered: ({ computers }, { model, at }) => ({
+    model: sameComputers(model.computers, computers)
+      ? { answeredAt: at, checkedAt: at }
+      : { computers, answeredAt: at, checkedAt: at },
+  }),
+  AnswerAged: (_, { at }) => ({ model: { checkedAt: at } }),
   PluginStatusChanged: ({ name, status }, { model }) =>
     Object.hasOwn(model.plugins, name)
       ? { model: { statuses: { ...model.statuses, [name]: status } } }

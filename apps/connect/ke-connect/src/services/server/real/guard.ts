@@ -31,7 +31,10 @@ const same = (left: string, right: string) => {
 
 export const pathOf = (url: string | undefined) => (url ?? '').split('?')[0];
 
-export const guard = (key: () => string, origins: ReadonlyArray<string>) => {
+export const guard = (
+  keys: () => ReadonlyArray<string>,
+  origins: ReadonlyArray<string>,
+) => {
   const allowed = allowsOrigin(origins);
   return (request: {
     readonly url?: string | undefined;
@@ -41,16 +44,18 @@ export const guard = (key: () => string, origins: ReadonlyArray<string>) => {
     if (origin !== undefined && !allowed(origin))
       return { status: 403, text: 'This origin is not allowed' };
     if (pathOf(request.url) === HEALTH) return null;
-    const keys = [
+    const given = [
       ...offered(request.headers['sec-websocket-protocol'])
         .filter((each) => each.startsWith(KEY_PREFIX))
         .map((each) => each.slice(KEY_PREFIX.length)),
       ...offered(request.headers[KEY_HEADER]),
     ];
-    if (keys.length === 0)
+    if (given.length === 0)
       return { status: 401, text: 'This Connection needs its key' };
-    const held = key();
-    return keys.some((each) => same(each, held)) ? null : EXPIRED;
+    const held = keys();
+    return given.some((each) => held.some((key) => same(each, key)))
+      ? null
+      : EXPIRED;
   };
 };
 

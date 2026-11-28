@@ -1,9 +1,13 @@
-import { Context, Data, Effect, Layer } from 'effect';
+import { Context, Data, Effect, Layer, Stream } from 'effect';
 import type { McpServer } from 'effect/ai';
 import type { Rpc, RpcGroup } from 'effect/rpc';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import type { IDBTableSource } from '@kestack/std-toolkit/db/idb';
 import type { PluginFolders } from '../http/plugin/contract/index.js';
+import type {
+  Directory,
+  PluginSelf,
+} from '../server/rpc/host/contract/index.js';
 
 export type PluginTableSource<Name extends string> = IDBTableSource<Name>;
 
@@ -18,6 +22,8 @@ export interface PluginHostService {
     table: PluginTableSource<Name>,
   ) => Layer.Layer<StdTableService<Name>, PluginCannotRun>;
   readonly step: (step: string) => Effect.Effect<void>;
+  readonly self: Effect.Effect<PluginSelf>;
+  readonly directory: Stream.Stream<Directory>;
 }
 
 export class PluginHost extends Context.Service<
@@ -68,6 +74,23 @@ const table = <Name extends string>(
 const step = (text: string): Effect.Effect<void, never, PluginHost> =>
   Effect.flatMap(PluginHost, (host) => host.step(text));
 
+const self: Effect.Effect<PluginSelf, never, PluginHost> = Effect.flatMap(
+  PluginHost,
+  (host) => host.self,
+);
+
+const directory: Stream.Stream<Directory, never, PluginHost> = Stream.unwrap(
+  Effect.map(PluginHost, (host) => host.directory),
+);
+
 const cannotRun = (why: string) => new PluginCannotRun({ why });
 
-export const Plugin = { contract, server, table, step, cannotRun } as const;
+export const Plugin = {
+  contract,
+  server,
+  table,
+  step,
+  self,
+  directory,
+  cannotRun,
+} as const;

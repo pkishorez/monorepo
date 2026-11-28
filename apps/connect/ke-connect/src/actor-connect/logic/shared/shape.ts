@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import {
   EnabledPlugins,
+  ListedComputer,
   PluginStatus,
   PluginStatuses,
   Release,
@@ -78,7 +79,11 @@ export const ConnectShape = Actor.define('Connect', {
     ...Input.fields,
     address: Schema.NullOr(Address),
     plugins: EnabledPlugins,
+    refused: Schema.Record(Schema.String, Schema.String),
     statuses: PluginStatuses,
+    computers: Schema.Array(ListedComputer),
+    answeredAt: Schema.NullOr(Schema.Finite),
+    checkedAt: Schema.Finite,
     restarts: Schema.Record(Schema.String, Schema.Finite),
     reportsAsked: Schema.Finite,
     signIn: Schema.Struct({
@@ -98,6 +103,8 @@ export const ConnectShape = Actor.define('Connect', {
     ConnectionRemoved: {},
     CliOutdated: { line: Schema.String },
     EnabledPluginsChanged: { plugins: EnabledPlugins },
+    CloudAnswered: { computers: Schema.Array(ListedComputer) },
+    AnswerAged: {},
     TunnelAddressChanged: Address,
     TunnelFailed: { reason: Schema.String },
     PluginStatusChanged: { name: Schema.String, status: PluginStatus },

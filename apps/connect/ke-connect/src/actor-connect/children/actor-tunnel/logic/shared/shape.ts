@@ -28,6 +28,7 @@ export const TunnelShape = Actor.define('Tunnel', {
     settings: Input,
     listening: Schema.NullOr(Schema.Finite),
     key: Schema.String,
+    previousKey: Schema.NullOr(Schema.String),
     opening: Schema.Finite,
     unreachable: Schema.Finite,
   },
@@ -43,6 +44,7 @@ export const TunnelShape = Actor.define('Tunnel', {
     TunnelReachable: {},
     TunnelUnreachable: {},
     KeyRotated: { key: Schema.String },
+    KeyGraceEnded: { key: Schema.String },
   },
   emits: {
     TunnelAddressChanged: {

@@ -2,16 +2,26 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { Cause, Duration, Effect, Exit, Fiber, Layer } from 'effect';
+import {
+  Cause,
+  Duration,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Schedule,
+  Stream,
+} from 'effect';
 import { McpProtocol, McpServer } from 'effect/ai';
 import { HttpRouter } from 'effect/http';
 import {
   type Rpc,
+  RpcClient,
   type RpcGroup,
   RpcSerialization,
   RpcServer,
 } from 'effect/rpc';
-import { NodeHttpServer } from '@effect/platform-node';
+import { NodeHttpClient, NodeHttpServer } from '@effect/platform-node';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import {
@@ -23,7 +33,13 @@ import {
   RPC_PATH,
   stepMessage,
 } from '../http/plugin/contract/index.js';
-import { PluginCannotRun, PluginHost, type PluginServer } from './plugin.js';
+import { HOST_PATH, HostApi } from '../server/rpc/host/contract/index.js';
+import {
+  PluginCannotRun,
+  PluginHost,
+  type PluginHostService,
+  type PluginServer,
+} from './plugin.js';
 
 export type Tell = (message: object) => Effect.Effect<void>;
 
@@ -98,11 +114,55 @@ const openDatabase = (folders: PluginFolders) =>
     (database) => Effect.sync(() => database.close()),
   );
 
+const SELF_TRIES = 50;
+
+const AGAIN_AFTER = '200 millis';
+
+type HostCalls = Pick<PluginHostService, 'self' | 'directory'>;
+
+const notStarted = (variable: string): HostCalls => ({
+  self: Effect.die(new NotStartedByConnect(variable)),
+  directory: Stream.die(new NotStartedByConnect(variable)),
+});
+
+const hostAt = (socket: string) =>
+  Effect.gen(function* () {
+    const protocol = yield* Layer.build(
+      RpcClient.layerProtocolHttp({ url: `http://localhost${HOST_PATH}` }).pipe(
+        Layer.provide([
+          NodeHttpClient.layerNodeHttpOptions({ socketPath: socket }),
+          RpcSerialization.layerNdjson,
+        ]),
+      ),
+    );
+    const client = yield* RpcClient.make(HostApi).pipe(
+      Effect.provideContext(protocol),
+    );
+    return {
+      self: client.Self().pipe(
+        Effect.retry({
+          schedule: Schedule.spaced(AGAIN_AFTER),
+          times: SELF_TRIES,
+        }),
+        Effect.orDie,
+      ),
+      directory: client
+        .Directory()
+        .pipe(
+          Stream.retry(Schedule.spaced(AGAIN_AFTER)),
+          Stream.repeat(Schedule.spaced(AGAIN_AFTER)),
+          Stream.changes,
+          Stream.orDie,
+        ),
+    } satisfies HostCalls;
+  });
+
 export const listen = <Rpcs extends Rpc.Any, S, E>(
   server: PluginServer<Rpcs, S, E>,
   socket: string,
   folders: PluginFolders,
   tell: Tell = toConnect,
+  hostSocket: string | null = null,
 ) =>
   Effect.gen(function* () {
     if (!isPipe(socket)) {
@@ -110,7 +170,12 @@ export const listen = <Rpcs extends Rpc.Any, S, E>(
       rmSync(socket, { force: true });
     }
     const driver = makeNodeSQLite({ database: yield* openDatabase(folders) });
+    const calls =
+      hostSocket === null
+        ? notStarted(PluginEnv.host)
+        : yield* hostAt(hostSocket);
     const host = PluginHost.of({
+      ...calls,
       name: server.contract.name,
       folders,
       table: (source) =>
@@ -166,11 +231,17 @@ export const serve = <Rpcs extends Rpc.Any, S, E>(
 ): void => {
   const name = server.contract.name;
   const program = Effect.suspend(() =>
-    listen(server, fromEnv(PluginEnv.socket), {
-      data: fromEnv(PluginEnv.data),
-      state: fromEnv(PluginEnv.state),
-      cache: fromEnv(PluginEnv.cache),
-    }),
+    listen(
+      server,
+      fromEnv(PluginEnv.socket),
+      {
+        data: fromEnv(PluginEnv.data),
+        state: fromEnv(PluginEnv.state),
+        cache: fromEnv(PluginEnv.cache),
+      },
+      toConnect,
+      process.env[PluginEnv.host] || null,
+    ),
   ).pipe(
     Effect.andThen(toConnect(READY)),
     Effect.andThen(Effect.never),

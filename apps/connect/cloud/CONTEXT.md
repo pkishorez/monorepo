@@ -13,7 +13,7 @@ The part of the Cloud API only `ke-connect` calls, at `/rpc/heartbeat`: a Report
 _Avoid_: poll, ping, health check
 
 **Report**:
-What a Heartbeat carries: the Computer's id, name, version, address and key. It is answered with the Computer's Enabled Plugins.
+What a Heartbeat carries: the Computer's id, name, version, address, key and each Plugin's Status. It is answered with the Computer's Enabled Plugins, and with every one of the User's Computers that is not Removed, this one too: its Display Name or else its name, address, key, Last Seen, whether it is Reachable, its Enabled Plugins with what each Plugin Contract says it is about and whether it has an MCP, and their Statuses. `ke-connect` builds the Directory from it.
 _Avoid_: update, status message
 
 **Catalog**:
@@ -47,3 +47,7 @@ _Avoid_: label, alias, nickname
 **Last Seen**:
 When a Computer last sent a Report, by Connect Cloud's clock.
 _Avoid_: last active, updated at, online
+
+**Reachable**:
+A Computer with an address, Last Seen within the last 45 seconds by Connect Cloud's clock: the same rule the App uses to show a Computer online, `isOnline` and `ONLINE_WITHIN` from `@kestack/connect/heartbeat`.
+_Avoid_: online, up, alive

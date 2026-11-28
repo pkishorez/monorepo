@@ -14,6 +14,7 @@ export interface PluginRun {
   readonly release: Release;
   readonly folders: PluginFolders;
   readonly socket: string;
+  readonly host: string;
   readonly logFile: string;
 }
 

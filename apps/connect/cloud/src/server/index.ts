@@ -24,6 +24,7 @@ import { heartbeatHandlers } from './rpc/heartbeat/real/index.js';
 import { Catalog as CatalogService } from './services/catalog/contract/index.js';
 import type {
   CatalogEntries,
+  KnownContract,
   ReleaseFiles,
 } from './services/catalog/contract/index.js';
 import { catalogLayer } from './services/catalog/real/index.js';
@@ -62,6 +63,7 @@ export const serveOver = (options: {
   readonly origins: ReadonlyArray<string>;
   readonly driver: SQLiteDriver;
   readonly catalog?: Catalog;
+  readonly contracts?: ReadonlyArray<KnownContract>;
   readonly minConnect?: string;
   readonly files?: ReleaseFiles;
 }) => {
@@ -69,6 +71,7 @@ export const serveOver = (options: {
   const catalog = catalogLayer({
     catalog: options.catalog ?? {},
     files: options.files,
+    contracts: options.contracts ?? [],
   });
   const services = Layer.mergeAll(catalog, connectionsLayer(options.driver));
   const heartbeat = server(
@@ -160,6 +163,7 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly origins: ReadonlyArray<string>;
   readonly database: D1SQLiteConfig<Statement>['database'];
   readonly catalog?: Catalog;
+  readonly contracts?: ReadonlyArray<KnownContract>;
   readonly minConnect?: string;
   readonly files?: ReleaseFiles;
 }) => {
@@ -173,4 +177,4 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
 };
 
 export type Catalog = CatalogEntries;
-export type { ReleaseFiles };
+export type { KnownContract, ReleaseFiles };

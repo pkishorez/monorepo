@@ -14,6 +14,7 @@ export {
   backoffAfter,
   computerOf,
   controlOf,
+  directoryOf,
   keyOf,
   nameOfKey,
   pluginInputOf,

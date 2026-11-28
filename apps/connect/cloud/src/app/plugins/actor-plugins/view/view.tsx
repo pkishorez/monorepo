@@ -9,6 +9,7 @@ import {
 } from '../../../view/shared/index.ts';
 import { pluginsListed } from '../logic/shared/index.ts';
 import type { PluginsShape } from '../logic/shared/index.ts';
+import { PluginIcon } from './plugin-icon.tsx';
 
 type BodyProps = ViewPropsOf<typeof PluginsShape>;
 
@@ -30,8 +31,9 @@ export function Body(self: BodyProps) {
         {pluginsListed(self).map((plugin) => (
           <li
             key={plugin.name}
-            className="group relative flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors duration-150 has-[a:hover]:bg-muted/50"
+            className="group relative flex items-start gap-4 rounded-xl border border-border bg-card p-4 transition-colors duration-150 has-[a:hover]:bg-muted/50 sm:items-center"
           >
+            <PluginIcon name={plugin.name} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <h2 className="font-medium">
                 <Router.Link

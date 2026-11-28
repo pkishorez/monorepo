@@ -1,6 +1,7 @@
 export const PluginEnv = {
   name: 'KE_PLUGIN',
   socket: 'KE_SOCKET',
+  host: 'KE_HOST_SOCKET',
   data: 'KE_DATA',
   state: 'KE_STATE',
   cache: 'KE_CACHE',

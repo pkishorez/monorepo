@@ -3,6 +3,7 @@
 @import '@kestack/devtools-kabuki/inspector/sources.css';
 
 @source '../../plugins/todos/src/ui';
+@source '../../plugins/bot/src/ui';
 
 @layer base {
   body {

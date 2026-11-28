@@ -1,6 +1,10 @@
 import { Effect, Layer } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeGuard, fakeSigning, signIn } from '@kestack/auth-toolkit/fake';
+import { BotPlugin } from '@kestack/connect-plugin-bot/contract';
+import { fakeAgent } from '@kestack/connect-plugin-bot/fake';
+import { botServer } from '@kestack/connect-plugin-bot/server';
+import { TodosPlugin } from '@kestack/connect-plugin-todos/contract';
 import { TodosServer } from '@kestack/connect-plugin-todos/server';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
@@ -20,7 +24,7 @@ import { computers, reachInTab } from './services/reach/fake/index.ts';
 
 export const world = FakeWorld.make([signIn(), computers]);
 
-const SERVERS = { todos: TodosServer };
+const SERVERS = { todos: TodosServer, bot: botServer(fakeAgent) };
 
 const fakeHash = (name: string) =>
   Array.from(new TextEncoder().encode(name), (byte) =>
@@ -56,7 +60,11 @@ const middle = Layer.unwrap(
     yield* Effect.logDebug('kestack-fake: Connect Cloud runs in this tab');
     const services = yield* Layer.build(
       Layer.mergeAll(
-        catalogLayer({ catalog, files: undefined }),
+        catalogLayer({
+          catalog,
+          files: undefined,
+          contracts: [TodosPlugin, BotPlugin],
+        }),
         connectionsOver(table),
       ),
     );
@@ -88,11 +96,7 @@ const middle = Layer.unwrap(
           Effect.provideContext(protocol),
           Effect.provide(fakeSigning(signedIn)),
         );
-        return (report: Report) =>
-          beat.Report(report).pipe(
-            Effect.map(({ plugins }) => plugins),
-            Effect.orDie,
-          );
+        return (report: Report) => beat.Report(report).pipe(Effect.orDie);
       });
     return Layer.mergeAll(
       Layer.succeed(Cloud, cloud),

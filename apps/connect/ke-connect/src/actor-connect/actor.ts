@@ -4,6 +4,7 @@ import { Tunnel } from './children/actor-tunnel/index.js';
 import {
   ConnectShape,
   computerOf,
+  directoryOf,
   init,
   pluginInputOf,
   pluginKeys,
@@ -44,6 +45,10 @@ export const Connect = ConnectShape.build({
         plugins: Actor.child(Plugin, {
           each: ({ model }) => pluginKeys(model),
           input: ({ model }, key) => pluginInputOf(model, key),
+          props: ({ model, state }) => ({
+            computer: state.who.connection,
+            directory: directoryOf(model, state.who.connection.id),
+          }),
           emits: {
             StatusChanged: ({ name, status }) => ({
               _tag: 'PluginStatusChanged',

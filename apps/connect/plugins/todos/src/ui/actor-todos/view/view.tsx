@@ -29,7 +29,7 @@ export function Body(self: BodyProps) {
   const shown = shownComputer(self);
   const several = model.computers.length > 1;
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex max-w-3xl flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">To-dos</h1>

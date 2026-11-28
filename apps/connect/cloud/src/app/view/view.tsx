@@ -21,7 +21,7 @@ export function Body({
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-40 border-b border-border bg-background">
-        <nav className="mx-auto flex h-14 w-full max-w-3xl items-center gap-3 px-5 text-sm sm:gap-6">
+        <nav className="mx-auto flex h-14 w-full max-w-5xl items-center gap-3 px-5 text-sm sm:gap-6">
           <span className="shrink-0 font-semibold tracking-tight">Connect</span>
           <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1.5">
             {NAV.map(({ to, label }) => (
@@ -48,7 +48,13 @@ export function Body({
           </div>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 pt-10 pb-24">
+      <main
+        className={
+          route._tag === 'Plugin'
+            ? 'mx-auto w-full max-w-5xl flex-1 px-5 pt-6 pb-0 md:pb-6'
+            : 'mx-auto w-full max-w-5xl flex-1 px-5 pt-10 pb-24 *:max-w-3xl'
+        }
+      >
         {notFound !== null ? (
           <p className="text-sm text-muted-foreground">
             Nothing at <code>{notFound}</code>.
