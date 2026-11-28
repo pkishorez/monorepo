@@ -1,0 +1,22 @@
+{
+  "name": "auth",
+  "description": "The one Auth Worker every kestack app signs in through, auth-toolkit deployed at auth.kishore.app, and at auth.kishore.computer for local development.",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp run --filter 'auth^...' build && portless auth.kishore --force alchemy dev --stage local",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kestack/auth-toolkit": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@types/node": "catalog:",
+    "alchemy": "catalog:",
+    "typescript": "catalog:"
+  }
+}
