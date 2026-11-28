@@ -5,13 +5,13 @@ Connect Cloud v2 on a Cloudflare Worker: where each Connection reports its Heart
 ## Big picture
 
 Connect Cloud is the part of Connect that lives in the cloud. `ke-connect`
-(in [`@kestack/connect`](../connect/package.json)) sends it a Report on
+(in [`@kestack/connect`](../ke-connect/package.json)) sends it a Report on
 every Heartbeat and is answered with its Enabled Plugins. Apps, and the web
 portal, call its App API to list a User's Connections, rename or remove
 one, and turn Plugins on or off for each. The words are in
 [CONTEXT.md](CONTEXT.md).
 
-It is a rewrite of v1's cloud in [`@kestack/connect`](../connect/README.md),
+It is a rewrite of v1's cloud in [`@kestack/connect`](../ke-connect/README.md),
 with one change of job: v1 told every Connection to run the same Plugins,
 v2 lets each Connection's User choose. It keeps every Connection in one
 std-toolkit table on D1, checks each caller with auth-toolkit, and serves
@@ -60,7 +60,7 @@ const answer = serveOver({
 const response = await answer(new Request('https://connect.test/auth'));
 ```
 
-- `serveOver` answers `/auth`, `/heartbeat`, `/rpc` and `/releases/…` as one
+- `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/app` and `/releases/…` as one
   `(request) => Promise<Response>`.
 - The table must be set up first; a Worker's is set up at deploy.
 

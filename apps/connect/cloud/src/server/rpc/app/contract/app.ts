@@ -8,7 +8,7 @@ import {
   PluginName,
 } from '../../heartbeat/contract/index.js';
 
-export const RPC_PATH = '/rpc';
+export const APP_PATH = '/rpc/app';
 
 export const DISPLAY_NAME_MAX = 64;
 

@@ -3,7 +3,7 @@
 Connect lets one person reach their own Computers from any of their devices,
 and use the Plugins those Computers run. It has two parts: `ke-connect` on
 each Computer, and Connect Cloud, which holds the App and the Cloud API. Each
-part's own words are in [connect/CONTEXT.md](connect/CONTEXT.md) and
+part's own words are in [ke-connect/CONTEXT.md](ke-connect/CONTEXT.md) and
 [cloud/CONTEXT.md](cloud/CONTEXT.md); decisions are in [docs/adr/](docs/adr/).
 
 ## Language

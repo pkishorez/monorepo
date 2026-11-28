@@ -17,7 +17,7 @@ import {
   UPGRADE_REQUIRED,
   VERSION_HEADER,
 } from './rpc/heartbeat/contract/index.js';
-import { AppApi, allowsOrigin, RPC_PATH } from './rpc/app/contract/index.js';
+import { AppApi, allowsOrigin, APP_PATH } from './rpc/app/contract/index.js';
 import { appHandlers } from './rpc/app/real/index.js';
 import { heartbeatHandlers } from './rpc/heartbeat/real/index.js';
 import { Catalog as CatalogService } from './services/catalog/contract/index.js';
@@ -146,7 +146,7 @@ export const serveOver = (options: {
     if (pathname.startsWith(`${RELEASE_PATH}/`) && request.method === 'GET')
       return releaseFile(pathname.slice(RELEASE_PATH.length));
     if (pathname === HEARTBEAT_PATH) return heartbeatCall(request);
-    if (pathname === RPC_PATH) return appCall(request);
+    if (pathname === APP_PATH) return appCall(request);
     return notFound();
   };
 };

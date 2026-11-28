@@ -1,6 +1,6 @@
 export const AUTH_PATH = '/auth';
 
-export const HEARTBEAT_PATH = '/heartbeat';
+export const HEARTBEAT_PATH = '/rpc/heartbeat';
 
 export const RELEASE_PATH = '/releases';
 

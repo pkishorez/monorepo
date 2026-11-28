@@ -5,6 +5,6 @@ export {
   DISPLAY_NAME_MAX,
   Plugin,
   PluginNotFound,
-  RPC_PATH,
+  APP_PATH,
 } from './app.js';
 export { allowsOrigin, DEFAULT_ORIGINS } from './origins.js';

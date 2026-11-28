@@ -27,7 +27,7 @@ import {
 import type { Node } from '@kestack/devtools-kabuki/devtools';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
-import { AppApi, RPC_PATH } from '@kestack/connect-cloud/app';
+import { AppApi, APP_PATH } from '@kestack/connect-cloud/app';
 import { connectionsTable, serveOver } from '@kestack/connect-cloud/server';
 import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
@@ -192,7 +192,7 @@ const app = <A, E>(
       Effect.gen(function* () {
         const context = yield* Layer.build(
           httpClient(AppApi, {
-            url: `${cloud}${RPC_PATH}`,
+            url: `${cloud}${APP_PATH}`,
             headers: { authorization: `Bearer ${fakeToken}` },
           }),
         );

@@ -28,10 +28,10 @@ To run it as it ships:
 
 ```sh
 pnpm -F @kestack/connect build
-node apps/connect/connect/bin/ke-connect.mjs serve --cloud https://connect.kishore.app
-node apps/connect/connect/bin/ke-connect.mjs list
-node apps/connect/connect/bin/ke-connect.mjs stop
-node apps/connect/connect/bin/ke-connect.mjs remove main
+node apps/connect/ke-connect/bin/ke-connect.mjs serve --cloud https://connect.kishore.app
+node apps/connect/ke-connect/bin/ke-connect.mjs list
+node apps/connect/ke-connect/bin/ke-connect.mjs stop
+node apps/connect/ke-connect/bin/ke-connect.mjs remove main
 ```
 
 - `serve [name]` runs a Connection, `main` unless named; a second `serve` of the same name only says where the first runs.

@@ -18,6 +18,7 @@ import {
   type Report,
   VERSION_HEADER,
 } from '../rpc/heartbeat/contract/index.js';
+import { APP_PATH } from '../rpc/app/contract/index.js';
 import { connectionsTable, serveOver } from '../index.js';
 
 const SITE = 'https://code.test';
@@ -440,7 +441,7 @@ describe('the routes', () => {
     ).toBeDefined();
     const answer = answerAs(ada.principal);
     const forged = await answer(
-      new Request(`${CLOUD}/heartbeat`, {
+      new Request(`${CLOUD}${HEARTBEAT_PATH}`, {
         method: 'POST',
         headers: { origin: SITE, 'content-type': 'text/plain' },
         body: JSON.stringify({ _tag: 'Request', tag: 'Report' }),
@@ -451,10 +452,10 @@ describe('the routes', () => {
     expect(await as(ada, (m) => m.List())).toEqual([]);
   });
 
-  it("answers an allowed origin's preflight on /rpc, and refuses another origin 403", async () => {
+  it("answers an allowed origin's preflight on the App's path, and refuses another origin 403", async () => {
     const answer = answerAs(null);
     const preflight = await answer(
-      new Request(`${CLOUD}/rpc`, {
+      new Request(`${CLOUD}${APP_PATH}`, {
         method: 'OPTIONS',
         headers: {
           origin: SITE,
@@ -472,7 +473,7 @@ describe('the routes', () => {
       'content-type',
     );
     const elsewhere = await answer(
-      new Request(`${CLOUD}/rpc`, {
+      new Request(`${CLOUD}${APP_PATH}`, {
         method: 'OPTIONS',
         headers: { origin: 'https://elsewhere.app' },
       }),
@@ -490,7 +491,7 @@ describe('the routes', () => {
       SITE,
     );
     const forged = await answerAs(ada.principal)(
-      new Request(`${CLOUD}/rpc`, {
+      new Request(`${CLOUD}${APP_PATH}`, {
         method: 'POST',
         headers: {
           origin: 'https://pr1-code.elsewhere.app',
@@ -568,8 +569,8 @@ describe('a ke-connect below the Minimum Connect', () => {
     expect((await raw(untold, {})).status).toBe(200);
   });
 
-  it('leaves the App calls at /rpc alone', async () => {
-    const response = await raw(answerAs(null), {}, '/rpc');
+  it('leaves the App calls at their path alone', async () => {
+    const response = await raw(answerAs(null), {}, APP_PATH);
     expect(response.status).toBe(200);
     expect(await response.text()).not.toMatch(/older than Connect Cloud/);
   });
