@@ -16,12 +16,12 @@ Everything a Connection keeps is in its data folder, `kestack/connect/connection
 
 ```sh
 pnpm -F @kestack/connect dev
-pnpm -F @kestack/connect-cloud dev
-pnpm -F @kestack/connect dev:real
+pnpm -F connect dev:real
 ```
 
 - `dev` runs Connect on a fake world of every Service: no network, no sign-in. Pick `ke-connect-fakes` in DevTools.
-- `dev:real` runs the Connection `dev` with every real Service against this branch's Connect Cloud, which the Cloud's `dev` serves locally. Pick `ke-connect-dev` in DevTools.
+- `pnpm -F connect dev:real` runs this branch's Connect Cloud and, once it answers, the Connection `dev` with every real Service against it. Pick `ke-connect-dev` in DevTools. `pnpm -F @kestack/connect dev:real` runs only the Connection, against a Connect Cloud already running.
+- `dev:real` keeps the Connection's data in `apps/connect/.dev/`, never in the folders a Computer of the User's own uses.
 - Both attach to the DevTools at `KE_DEVTOOLS`, `http://127.0.0.1:14400` unless set.
 
 To run it as it ships:

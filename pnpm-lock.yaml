@@ -388,6 +388,8 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
+  apps/connect: {}
+
   apps/connect/cloud:
     dependencies:
       '@kestack/auth-toolkit':

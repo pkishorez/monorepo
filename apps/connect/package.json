@@ -1,0 +1,13 @@
+{
+  "name": "connect",
+  "description": "Runs every part of Connect at once for development: `pnpm dev:real` starts Connect Cloud and a ke-connect beside it, against the one local Auth Worker.",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:real": "node scripts/dev-real.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
