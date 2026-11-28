@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Semaphore } from 'effect';
 import { isResolved, Resource, RuntimeContext } from 'alchemy';
 import * as Provider from 'alchemy/Provider';
 import * as Cloudflare from '@alchemy.run/cloudflare';
@@ -83,6 +83,19 @@ export const setUpD1Table = <R>(
     return props;
   });
 
+// Under `alchemy dev`, QueryDatabaseLocal boots a workerd process per query
+// over the database's one SQLite file. Two at once lock each other out with
+// SQLITE_BUSY, so setup sends its queries one at a time.
+const oneAtATime = (driver: SQLiteDriver): SQLiteDriver => {
+  const semaphore = Semaphore.makeUnsafe(1);
+  return {
+    run: (sql, parameters) => semaphore.withPermit(driver.run(sql, parameters)),
+    all: (sql, parameters) => semaphore.withPermit(driver.all(sql, parameters)),
+    transaction: (statements) =>
+      semaphore.withPermit(driver.transaction(statements)),
+  };
+};
+
 const openD1 = (databaseId: string) =>
   Effect.gen(function* () {
     // QueryDatabaseLocal expects a database id accessor from the resource.
@@ -90,7 +103,7 @@ const openD1 = (databaseId: string) =>
       databaseId: Effect.succeed(Effect.succeed(databaseId)),
     } as unknown as Cloudflare.D1.Database;
     const query = yield* Cloudflare.D1.QueryDatabase(database);
-    return makeD1SQLite({ database: yield* query.raw });
+    return oneAtATime(makeD1SQLite({ database: yield* query.raw }));
   }).pipe(
     Effect.provide(Cloudflare.D1.QueryDatabaseLocal),
     // The runtime context only resolves a database id still to come; this
