@@ -3,7 +3,10 @@ import { type IncomingMessage, type ServerResponse, Server } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { Effect, References } from 'effect';
 import { NodeRuntime } from '@effect/platform-node';
-import { createServer as createViteServer } from 'vite-plus';
+import {
+  createServer as createViteServer,
+  defaultClientConditions,
+} from 'vite-plus';
 import {
   defaultDbPath,
   isServerPath,
@@ -26,6 +29,7 @@ const vite = await createViteServer({
   configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)),
   appType: 'spa',
   server: { middlewareMode: true, hmr: { server: hmr } },
+  resolve: { conditions: ['@kestack/source', ...defaultClientConditions] },
 });
 
 class DevServer extends Server {

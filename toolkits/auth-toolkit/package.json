@@ -25,6 +25,7 @@
   ],
   "exports": {
     ".": {
+      "@kestack/source": "./src/guard/authz/index.ts",
       "types": "./dist/guard/authz/index.d.ts",
       "default": "./dist/guard/authz/index.js"
     },
@@ -33,34 +34,42 @@
       "default": "./dist/worker/app/worker.js"
     },
     "./worker/memory": {
+      "@kestack/source": "./src/worker/database/memory/index.ts",
       "types": "./dist/worker/database/memory/index.d.ts",
       "default": "./dist/worker/database/memory/index.js"
     },
     "./worker/alchemy": {
+      "@kestack/source": "./src/worker/database/d1/resource/index.ts",
       "types": "./dist/worker/database/d1/resource/index.d.ts",
       "default": "./dist/worker/database/d1/resource/index.js"
     },
     "./server": {
+      "@kestack/source": "./src/guard/server/index.ts",
       "types": "./dist/guard/server/index.d.ts",
       "default": "./dist/guard/server/index.js"
     },
     "./client": {
+      "@kestack/source": "./src/guard/client/accounts/index.ts",
       "types": "./dist/guard/client/accounts/index.d.ts",
       "default": "./dist/guard/client/accounts/index.js"
     },
     "./client/browser": {
+      "@kestack/source": "./src/guard/client/browser/index.ts",
       "types": "./dist/guard/client/browser/index.d.ts",
       "default": "./dist/guard/client/browser/index.js"
     },
     "./client/device": {
+      "@kestack/source": "./src/guard/client/device/index.ts",
       "types": "./dist/guard/client/device/index.d.ts",
       "default": "./dist/guard/client/device/index.js"
     },
     "./fake": {
+      "@kestack/source": "./src/guard/fake/index.ts",
       "types": "./dist/guard/fake/index.d.ts",
       "default": "./dist/guard/fake/index.js"
     },
     "./google-button": {
+      "@kestack/source": "./src/google-button/index.ts",
       "types": "./dist/google-button/index.d.ts",
       "default": "./dist/google-button/index.js"
     }

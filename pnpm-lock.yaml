@@ -356,6 +356,9 @@ importers:
       syncpack:
         specifier: 'catalog:'
         version: 15.3.3
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.15
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

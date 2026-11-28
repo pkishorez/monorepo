@@ -33,6 +33,7 @@
     "del-cli": "catalog:",
     "laymos": "workspace:*",
     "syncpack": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },

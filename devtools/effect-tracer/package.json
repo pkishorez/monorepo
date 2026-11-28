@@ -11,14 +11,17 @@
   "type": "module",
   "exports": {
     "./recorder": {
+      "@kestack/source": "./src/recorder/index.ts",
       "types": "./dist/recorder/index.d.ts",
       "default": "./dist/recorder/index.js"
     },
     "./telemetry": {
+      "@kestack/source": "./src/telemetry/index.ts",
       "types": "./dist/telemetry/index.d.ts",
       "default": "./dist/telemetry/index.js"
     },
     "./telemetry/dev-telemetry": {
+      "@kestack/source": "./src/telemetry/dev-telemetry/index.ts",
       "types": "./dist/telemetry/dev-telemetry/index.d.ts",
       "default": "./dist/telemetry/dev-telemetry/index.js"
     }

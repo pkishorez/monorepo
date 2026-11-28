@@ -12,14 +12,16 @@
   "type": "module",
   "exports": {
     "./app": {
+      "@kestack/source": "./src/app.tsx",
       "types": "./dist/app.d.ts",
       "default": "./dist/app.js"
     },
     "./devtools": {
+      "@kestack/source": "./src/devtools.ts",
       "types": "./dist/devtools.d.ts",
       "default": "./dist/devtools.js"
     },
-    "./inspector/sources.css": "./dist/actor-inspector/view/sources.css"
+    "./inspector/sources.css": "./src/actor-inspector/view/sources.css"
   },
   "files": [
     "dist/",

@@ -7,18 +7,22 @@
   "type": "module",
   "exports": {
     "./heartbeat": {
+      "@kestack/source": "./src/server/rpc/heartbeat/contract/index.ts",
       "types": "./dist/server/rpc/heartbeat/contract/index.d.ts",
       "default": "./dist/server/rpc/heartbeat/contract/index.js"
     },
     "./app": {
+      "@kestack/source": "./src/server/rpc/app/contract/index.ts",
       "types": "./dist/server/rpc/app/contract/index.d.ts",
       "default": "./dist/server/rpc/app/contract/index.js"
     },
     "./server": {
+      "@kestack/source": "./src/server/index.ts",
       "types": "./dist/server/index.d.ts",
       "default": "./dist/server/index.js"
     },
     "./client": {
+      "@kestack/source": "./src/client/index.ts",
       "types": "./dist/client/index.d.ts",
       "default": "./dist/client/index.js"
     }
@@ -26,7 +30,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "deploy": "alchemy deploy",
-    "dev": "vp run --filter '@kestack/connect-cloud^...' build && portless run --force alchemy dev",
+    "dev": "NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force alchemy dev",
     "fmt": "vp fmt",
     "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"

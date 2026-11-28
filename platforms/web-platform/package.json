@@ -30,71 +30,88 @@
   },
   "exports": {
     "./ui/theme": {
+      "@kestack/source": "./src/ui/theme/index.ts",
       "types": "./dist/ui/theme/index.d.ts",
       "default": "./dist/ui/theme/index.js"
     },
-    "./ui/theme/*.css": "./dist/ui/theme/css/*.css",
+    "./ui/theme/*.css": "./src/ui/theme/css/*.css",
     "./ui/components/utils": {
+      "@kestack/source": "./src/ui/components/primitives/kit/class-names.ts",
       "types": "./dist/ui/components/primitives/kit/class-names.d.ts",
       "default": "./dist/ui/components/primitives/kit/class-names.js"
     },
     "./ui/components/scroll-styles": {
+      "@kestack/source": "./src/ui/components/primitives/kit/scroll-styles.ts",
       "types": "./dist/ui/components/primitives/kit/scroll-styles.d.ts",
       "default": "./dist/ui/components/primitives/kit/scroll-styles.js"
     },
     "./ui/components/shadow-dom": {
+      "@kestack/source": "./src/ui/components/primitives/kit/shadow-dom.tsx",
       "types": "./dist/ui/components/primitives/kit/shadow-dom.d.ts",
       "default": "./dist/ui/components/primitives/kit/shadow-dom.js"
     },
     "./ui/components/hooks/*": {
+      "@kestack/source": "./src/ui/components/primitives/hooks/*.ts",
       "types": "./dist/ui/components/primitives/hooks/*.d.ts",
       "default": "./dist/ui/components/primitives/hooks/*.js"
     },
     "./ui/components/*": {
+      "@kestack/source": "./src/ui/components/primitives/*.tsx",
       "types": "./dist/ui/components/primitives/*.d.ts",
       "default": "./dist/ui/components/primitives/*.js"
     },
     "./ui/viewers/*": {
+      "@kestack/source": "./src/ui/components/viewers/*/index.ts",
       "types": "./dist/ui/components/viewers/*/index.d.ts",
       "default": "./dist/ui/components/viewers/*/index.js"
     },
     "./ui/input": {
+      "@kestack/source": "./src/ui/input/index.ts",
       "types": "./dist/ui/input/index.d.ts",
       "default": "./dist/ui/input/index.js"
     },
     "./pwa": {
+      "@kestack/source": "./src/pwa/page/index.ts",
       "types": "./dist/pwa/page/index.d.ts",
       "default": "./dist/pwa/page/index.js"
     },
     "./pwa/splash": {
+      "@kestack/source": "./src/pwa/page/head/splash/index.ts",
       "types": "./dist/pwa/page/head/splash/index.d.ts",
       "default": "./dist/pwa/page/head/splash/index.js"
     },
     "./pwa/vite": {
+      "@kestack/source": "./src/pwa/vite/index.ts",
       "types": "./dist/pwa/vite/index.d.ts",
       "default": "./dist/pwa/vite/index.js"
     },
     "./pwa/worker": {
+      "@kestack/source": "./src/pwa/worker/index.ts",
       "types": "./dist/pwa/worker/index.d.ts",
       "default": "./dist/pwa/worker/index.js"
     },
     "./pwa/fake": {
+      "@kestack/source": "./src/pwa/fake/index.ts",
       "types": "./dist/pwa/fake/index.d.ts",
       "default": "./dist/pwa/fake/index.js"
     },
     "./recipes/*": {
+      "@kestack/source": "./src/recipes/*/index.ts",
       "types": "./dist/recipes/*/index.d.ts",
       "default": "./dist/recipes/*/index.js"
     },
     "./app/document": {
+      "@kestack/source": "./src/app/document/index.ts",
       "types": "./dist/app/document/index.d.ts",
       "default": "./dist/app/document/index.js"
     },
     "./app/vite": {
+      "@kestack/source": "./src/app/vite/index.ts",
       "types": "./dist/app/vite/index.d.ts",
       "default": "./dist/app/vite/index.js"
     },
     "./app/alchemy": {
+      "@kestack/source": "./src/app/alchemy/index.ts",
       "types": "./dist/app/alchemy/index.d.ts",
       "default": "./dist/app/alchemy/index.js"
     }

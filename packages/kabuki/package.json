@@ -24,54 +24,67 @@
   ],
   "exports": {
     ".": {
+      "@kestack/source": "./src/core/index.ts",
       "types": "./dist/core/index.d.ts",
       "default": "./dist/core/index.js"
     },
     "./types": {
+      "@kestack/source": "./src/core/types.ts",
       "types": "./dist/core/types.d.ts",
       "default": "./dist/core/types.js"
     },
     "./react": {
+      "@kestack/source": "./src/react/index.ts",
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
     "./react/types": {
+      "@kestack/source": "./src/react/types.ts",
       "types": "./dist/react/types.d.ts",
       "default": "./dist/react/types.js"
     },
     "./routing": {
+      "@kestack/source": "./src/routing/index.ts",
       "types": "./dist/routing/index.d.ts",
       "default": "./dist/routing/index.js"
     },
     "./routing/types": {
+      "@kestack/source": "./src/routing/types.ts",
       "types": "./dist/routing/types.d.ts",
       "default": "./dist/routing/types.js"
     },
     "./fake": {
+      "@kestack/source": "./src/fake/index.ts",
       "types": "./dist/fake/index.d.ts",
       "default": "./dist/fake/index.js"
     },
     "./fake/types": {
+      "@kestack/source": "./src/fake/types.ts",
       "types": "./dist/fake/types.d.ts",
       "default": "./dist/fake/types.js"
     },
     "./start": {
+      "@kestack/source": "./src/start/index.ts",
       "types": "./dist/start/index.d.ts",
       "default": "./dist/start/index.js"
     },
     "./start/types": {
+      "@kestack/source": "./src/start/types.ts",
       "types": "./dist/start/types.d.ts",
       "default": "./dist/start/types.js"
     },
     "./start/server": {
+      "@kestack/source": "./src/start/server/index.ts",
       "types": "./dist/start/server/index.d.ts",
       "default": "./dist/start/server/index.js"
     },
     "./start/client": {
+      "@kestack/source": "./src/start/client/index.ts",
       "types": "./dist/start/client/index.d.ts",
       "default": "./dist/start/client/index.js"
     },
     "./start/vite": {
+      "@kestack/source": "./src/start/vite/index.ts",
       "types": "./dist/start/vite/index.d.ts",
       "default": "./dist/start/vite/index.js"
     }

@@ -24,14 +24,17 @@
   ],
   "exports": {
     ".": {
+      "@kestack/source": "./src/core/index.ts",
       "types": "./dist/core/index.d.ts",
       "default": "./dist/core/index.js"
     },
     "./recognizers": {
+      "@kestack/source": "./src/recognizers/index.ts",
       "types": "./dist/recognizers/index.d.ts",
       "default": "./dist/recognizers/index.js"
     },
     "./surfaces": {
+      "@kestack/source": "./src/surfaces/index.ts",
       "types": "./dist/surfaces/index.d.ts",
       "default": "./dist/surfaces/index.js"
     }

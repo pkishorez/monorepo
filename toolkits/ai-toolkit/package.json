@@ -16,30 +16,37 @@
   ],
   "exports": {
     "./contract": {
+      "@kestack/source": "./src/contract/index.ts",
       "types": "./dist/contract/index.d.ts",
       "default": "./dist/contract/index.js"
     },
     "./harness": {
+      "@kestack/source": "./src/harness/index.ts",
       "types": "./dist/harness/index.d.ts",
       "default": "./dist/harness/index.js"
     },
     "./harness/node": {
+      "@kestack/source": "./src/harness/node.ts",
       "types": "./dist/harness/node.d.ts",
       "default": "./dist/harness/node.js"
     },
     "./harness/fake": {
+      "@kestack/source": "./src/harness/fake/index.ts",
       "types": "./dist/harness/fake/index.d.ts",
       "default": "./dist/harness/fake/index.js"
     },
     "./speech": {
+      "@kestack/source": "./src/speech/index.ts",
       "types": "./dist/speech/index.d.ts",
       "default": "./dist/speech/index.js"
     },
     "./speech/node": {
+      "@kestack/source": "./src/speech/node.ts",
       "types": "./dist/speech/node.d.ts",
       "default": "./dist/speech/node.js"
     },
     "./speech/fake": {
+      "@kestack/source": "./src/speech/fake/index.ts",
       "types": "./dist/speech/fake/index.d.ts",
       "default": "./dist/speech/fake/index.js"
     }

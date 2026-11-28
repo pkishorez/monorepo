@@ -7,62 +7,77 @@
   "type": "module",
   "exports": {
     "./harness/claude": {
+      "@kestack/source": "./src/harness/claude/contract/index.ts",
       "types": "./dist/harness/claude/contract/index.d.ts",
       "default": "./dist/harness/claude/contract/index.js"
     },
     "./harness/claude/real": {
+      "@kestack/source": "./src/harness/claude/real/index.ts",
       "types": "./dist/harness/claude/real/index.d.ts",
       "default": "./dist/harness/claude/real/index.js"
     },
     "./harness/claude/fake": {
+      "@kestack/source": "./src/harness/claude/fake/index.ts",
       "types": "./dist/harness/claude/fake/index.d.ts",
       "default": "./dist/harness/claude/fake/index.js"
     },
     "./harness/codex": {
+      "@kestack/source": "./src/harness/codex/contract/index.ts",
       "types": "./dist/harness/codex/contract/index.d.ts",
       "default": "./dist/harness/codex/contract/index.js"
     },
     "./harness/codex/real": {
+      "@kestack/source": "./src/harness/codex/real/index.ts",
       "types": "./dist/harness/codex/real/index.d.ts",
       "default": "./dist/harness/codex/real/index.js"
     },
     "./harness/codex/fake": {
+      "@kestack/source": "./src/harness/codex/fake/index.ts",
       "types": "./dist/harness/codex/fake/index.d.ts",
       "default": "./dist/harness/codex/fake/index.js"
     },
     "./harness/opencode": {
+      "@kestack/source": "./src/harness/opencode/contract/index.ts",
       "types": "./dist/harness/opencode/contract/index.d.ts",
       "default": "./dist/harness/opencode/contract/index.js"
     },
     "./harness/opencode/real": {
+      "@kestack/source": "./src/harness/opencode/real/index.ts",
       "types": "./dist/harness/opencode/real/index.d.ts",
       "default": "./dist/harness/opencode/real/index.js"
     },
     "./harness/opencode/fake": {
+      "@kestack/source": "./src/harness/opencode/fake/index.ts",
       "types": "./dist/harness/opencode/fake/index.d.ts",
       "default": "./dist/harness/opencode/fake/index.js"
     },
     "./harness/antigravity": {
+      "@kestack/source": "./src/harness/antigravity/contract/index.ts",
       "types": "./dist/harness/antigravity/contract/index.d.ts",
       "default": "./dist/harness/antigravity/contract/index.js"
     },
     "./harness/antigravity/real": {
+      "@kestack/source": "./src/harness/antigravity/real/index.ts",
       "types": "./dist/harness/antigravity/real/index.d.ts",
       "default": "./dist/harness/antigravity/real/index.js"
     },
     "./harness/antigravity/fake": {
+      "@kestack/source": "./src/harness/antigravity/fake/index.ts",
       "types": "./dist/harness/antigravity/fake/index.d.ts",
       "default": "./dist/harness/antigravity/fake/index.js"
     },
     "./harness/acp": {
+      "@kestack/source": "./src/harness/acp/contract/index.ts",
       "types": "./dist/harness/acp/contract/index.d.ts",
       "default": "./dist/harness/acp/contract/index.js"
     },
     "./harness/acp/real": {
+      "@kestack/source": "./src/harness/acp/real/index.ts",
       "types": "./dist/harness/acp/real/index.d.ts",
       "default": "./dist/harness/acp/real/index.js"
     },
     "./harness/acp/fake": {
+      "@kestack/source": "./src/harness/acp/fake/index.ts",
       "types": "./dist/harness/acp/fake/index.d.ts",
       "default": "./dist/harness/acp/fake/index.js"
     }

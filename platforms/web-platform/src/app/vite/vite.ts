@@ -5,7 +5,11 @@ import { connect as tlsConnect } from 'node:tls';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { start } from '@kestack/kabuki/start/vite';
-import type { Plugin } from 'vite';
+import {
+  defaultClientConditions,
+  defaultServerConditions,
+  type Plugin,
+} from 'vite';
 import { noFake } from '../no-fake/index.ts';
 import { noPwa, pwa } from '../../pwa/vite/index.ts';
 
@@ -22,7 +26,10 @@ import { noPwa, pwa } from '../../pwa/vite/index.ts';
  *            build, as workerd throws on its Node one.
  * 5. No fake a build that carries any fake fails: fake mode runs only
  *            under `vite dev`.
- * 6. DevTools under `vite dev`, the one socket a Kabuki Session dials,
+ * 6. Source   under `vite dev`, every workspace package read from its
+ *            `src` through the `@kestack/source` export condition, so
+ *            nothing is built first; a build reads their `dist`.
+ * 7. DevTools under `vite dev`, the one socket a Kabuki Session dials,
  *            `/__devtools/kabuki/connect` on the site's own origin, piped
  *            to the DevTools Server, so the same tunnel reaches it too;
  *            nothing else of DevTools is reachable there. `devtools: false`
@@ -51,6 +58,30 @@ const server: Plugin = {
     ssr: { noExternal: ['@kestack/web-platform'] },
     resolve: { alias: { debug: 'debug/src/browser.js' } },
   }),
+};
+
+/*
+ * Vite concatenates a hook's array with the one already set, and fills in
+ * its defaults only for an environment that set none, so both are kept.
+ * The package's own `exports` order decides which condition wins, and
+ * `@kestack/source` comes first in every one of them.
+ */
+const source: Plugin = {
+  name: '@kestack/web-platform:source',
+  enforce: 'post',
+  configEnvironment: (name, options, { command }) => {
+    if (command !== 'serve') return;
+    const defaults =
+      name === 'client' ? defaultClientConditions : defaultServerConditions;
+    return {
+      resolve: {
+        conditions:
+          options.resolve?.conditions === undefined
+            ? ['@kestack/source', ...defaults]
+            : ['@kestack/source'],
+      },
+    };
+  },
 };
 
 /** Where a Kabuki Session dials DevTools by default: where `connect` from `@kestack/devtools-kabuki/app` dials with no `url`. */
@@ -158,7 +189,7 @@ export const app = ({
   const plugins: Array<unknown> = [];
   plugins.push(tailwindcss(), react(reactOptions), start(startOptions));
   plugins.push(pwaOptions === false ? noPwa() : pwa({ ...pwaOptions, name }));
-  plugins.push(server, noFakes);
+  plugins.push(server, source, noFakes);
   if (devtoolsTarget !== false) plugins.push(devtools(devtoolsTarget));
   return plugins.flat() as Plugin[];
 };

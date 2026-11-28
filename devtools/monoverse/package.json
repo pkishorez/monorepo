@@ -17,10 +17,12 @@
   "type": "module",
   "exports": {
     ".": {
+      "@kestack/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./oxlint": {
+      "@kestack/source": "./src/oxlint/index.ts",
       "types": "./dist/oxlint/index.d.ts",
       "default": "./dist/oxlint/index.js"
     },

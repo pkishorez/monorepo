@@ -12,11 +12,13 @@
   "type": "module",
   "exports": {
     ".": {
+      "@kestack/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
     "./query": {
+      "@kestack/source": "./src/query/index.ts",
       "types": "./dist/query/index.d.ts",
       "import": "./dist/query/index.js",
       "default": "./dist/query/index.js"
