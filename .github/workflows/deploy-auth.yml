@@ -78,11 +78,11 @@ jobs:
 
       - name: Install dependencies
         if: steps.affected.outputs.affected == 'true'
-        run: pnpm install --frozen-lockfile --filter auth...
+        run: pnpm install --frozen-lockfile --filter auth-worker...
 
       - name: Build workspace dependencies
         if: steps.affected.outputs.affected == 'true'
-        run: pnpm --filter 'auth^...' run build
+        run: pnpm --filter 'auth-worker^...' run build
 
       - name: Check auth
         if: steps.affected.outputs.affected == 'true'
@@ -131,10 +131,10 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter auth...
+        run: pnpm install --frozen-lockfile --filter auth-worker...
 
       - name: Build workspace dependencies
-        run: pnpm --filter 'auth^...' run build
+        run: pnpm --filter 'auth-worker^...' run build
 
       - name: Bootstrap Alchemy state store
         run: pnpm -C apps/auth exec alchemy state bootstrap --backend cloudflare

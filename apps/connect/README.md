@@ -19,7 +19,7 @@ which `apps/auth` runs once for every worktree. It never starts its own.
 ### Run Connect for real on this machine
 
 ```sh
-pnpm -F auth dev        # once, for every worktree
+pnpm -F auth-worker dev  # once, for every worktree
 pnpm -F connect dev:real
 ```
 

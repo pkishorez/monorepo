@@ -30,8 +30,13 @@
       "default": "./dist/guard/authz/index.js"
     },
     "./worker": {
+      "@kestack/source": "./src/worker/app/worker.ts",
       "types": "./dist/worker/service/index.d.ts",
       "default": "./dist/worker/app/worker.js"
+    },
+    "./worker/vite": {
+      "@kestack/source": "./src/worker/app/vite.ts",
+      "default": "./src/worker/app/vite.ts"
     },
     "./worker/memory": {
       "@kestack/source": "./src/worker/database/memory/index.ts",

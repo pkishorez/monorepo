@@ -1,4 +1,4 @@
-# auth
+# auth-worker
 
 The one Auth Worker every kestack app signs in through, auth-toolkit deployed at auth.kishore.app, and at auth.kishore.computer for local development.
 
@@ -27,13 +27,16 @@ Copy `.env.example` to `.env` and fill it, then start it once for every
 worktree:
 
 ```sh
-pnpm -F auth dev
+pnpm -F auth-worker dev
 ```
 
 - Portless serves it at `https://auth.kishore.computer`, named outright so no
   worktree's branch is added in front.
 - It runs Stage `local`, whose D1 and secret stay in `.alchemy/` on this
   machine.
+- Nothing is built first: Vite runs the Worker and serves the pages from
+  auth-toolkit's source (`vite.config.ts`), so an edit there reloads. A
+  deploy bundles auth-toolkit's built `worker` door instead.
 - An app's `pnpm dev:real` checks that it answers and stops if it does not.
 
 ### Deploy production

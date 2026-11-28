@@ -50,7 +50,7 @@ process.on('SIGTERM', () => stopAll(0));
 
 if (!(await answers(AUTH))) {
   console.error(
-    `connect dev:real: the local Auth Worker does not answer at ${AUTH}. Start it once with \`pnpm -F auth dev\`, then run this again.`,
+    `connect dev:real: the local Auth Worker does not answer at ${AUTH}. Start it once with \`pnpm -F auth-worker dev\`, then run this again.`,
   );
   process.exit(1);
 }

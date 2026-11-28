@@ -54,9 +54,19 @@ tool is told the condition once:
 
 - A type error in a package fails the type check of every package that
   uses it, as it is checked as part of each.
-- A package with output that is not its source compiled keeps that export
-  on `dist`: auth-toolkit's `/worker`, which carries its bundled pages, so
-  `apps/auth`'s `dev` still builds first.
+- A door whose `dist` is more than its source compiled still gets a source
+  twin. auth-toolkit's `/worker` carries its pages bundled, so from source
+  it pairs the Auth Worker with Kabuki Start's server entry instead, and
+  `apps/auth` runs under `alchemy dev` as a Vite Worker whose Vite serves
+  the pages with `pages()` from `/worker/vite`. A deploy still bundles the
+  built door.
+- Vite's default config loader resolves a `vite.config.ts`'s imports with
+  the `node` condition alone, so it reads a workspace package's `dist`. A
+  door meant only for a config, as `/worker/vite`, points its `default` at
+  `src` too.
+- A workspace command a script runs, `laymos` or `monoverse`, runs its
+  source through `tsx` with the condition when its source is beside it, and
+  its `dist` once published.
 - CSS a package publishes from `src` is exported from `src` outright.
 - A build still needs its dependencies' `dist`, since it reads their
   `.d.ts`.

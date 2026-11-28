@@ -95,10 +95,21 @@ Peer dependencies, all optional; install the ones your doors need:
 
 ### `@kestack/auth-toolkit/worker`
 
-| Export       | What it does                                                                                        |
-| ------------ | --------------------------------------------------------------------------------------------------- |
-| `authWorker` | Builds the Auth Worker: the better-auth instance and a fetch handler for the API, pages and assets. |
-| `d1`         | Builds the Primary Database from a Cloudflare D1 binding.                                           |
+| Export           | What it does                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------- |
+| `authWorker`     | Builds the Auth Worker: the better-auth instance and a fetch handler for the API, pages and assets.       |
+| `d1`             | Builds the Primary Database from a Cloudflare D1 binding.                                                 |
+| `makeAuthWorker` | `authWorker` paired with a pages app of its own, as `PagesApp`: the door pairs it with the bundled pages. |
+
+### `@kestack/auth-toolkit/worker/vite`
+
+Only inside this monorepo, where it is read from `src`: the published package
+does not ship it. A deployment's `vite.config.ts` uses it to run the `worker`
+door from source under `alchemy dev`, as `apps/auth` does.
+
+| Export  | What it does                                                                           |
+| ------- | -------------------------------------------------------------------------------------- |
+| `pages` | The Vite plugins that serve the Auth Worker's pages: Tailwind, React and Kabuki Start. |
 
 ### `@kestack/auth-toolkit/worker/memory`
 

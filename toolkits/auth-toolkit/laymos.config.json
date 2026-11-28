@@ -37,6 +37,7 @@
     ],
     "src/worker/service": ["src/contract", "src/worker/database/d1/database"],
     "src/worker/app/ui": ["src/google-button"],
-    "src/worker/app/actor-app": ["src/worker/app/api", "src/worker/app/ui"]
+    "src/worker/app/actor-app": ["src/worker/app/api", "src/worker/app/ui"],
+    "src/worker/app": ["src/worker/service"]
   }
 }
