@@ -10,7 +10,7 @@ export const program = Effect.gen(function* () {
 
   // Pressed asks for the play Command, which calls the Player.
   const [, , peace] = playlist.children.songs;
-  yield* Console.log('Pressed:', peace.send({ _tag: 'Pressed' }));
+  yield* Console.log('Pressed:', peace?.send({ _tag: 'Pressed' }));
 
   // The Command runs after the Update. Wait for its Message to land.
   yield* playlist.until((now) => now.model.playing !== null);

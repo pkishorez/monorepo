@@ -1,20 +1,17 @@
 {
-  "extends": "@tsconfig/node22/tsconfig.json",
+  "extends": ["@tsconfig/node22/tsconfig.json", "../../tsconfig.base.json"],
   "compilerOptions": {
     "types": ["node"],
-    "lib": ["ESNext"],
     "target": "ESNext",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "rootDir": "./src",
     "outDir": "./dist",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
     "declaration": true,
     "declarationMap": true,
     "noEmit": false,
-    "skipLibCheck": true
+    "allowImportingTsExtensions": false,
+    "customConditions": []
   },
   "include": ["src/**/*"],
   "exclude": ["dist", "node_modules", "src/**/*.test.ts"]

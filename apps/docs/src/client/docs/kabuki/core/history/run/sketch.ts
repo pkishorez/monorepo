@@ -31,6 +31,8 @@ export const program = Effect.gen(function* () {
   // The Snapshot right after the first entry: the History plays the
   // Messages up to it again. A look only: the app stays where it is.
   const [first] = History.entries(history);
+  if (first === undefined)
+    return yield* Effect.die(new Error('no entry was kept'));
   const past = History.snapshot(SketchLive, history, first.id);
   yield* Console.log('after the first', seen(past.root));
 

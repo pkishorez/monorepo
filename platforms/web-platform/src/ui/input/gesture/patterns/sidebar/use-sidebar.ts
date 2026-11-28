@@ -26,7 +26,7 @@ export type SidebarOptions = {
    * `edge`, is always the sidebar's, even over a list that scrolls or a zone
    * inside that wants its Direction.
    */
-  readonly edge?: number;
+  readonly edge?: number | undefined;
   /** Whether Swipes open and close it: true by default. */
   readonly enabled?: boolean;
 };

@@ -1,3 +1,5 @@
+// oxlint-disable-next-line typescript/triple-slash-reference -- a package reading this source does not include virtual.d.ts, which declares the module
+/// <reference path="../../virtual.d.ts" />
 import { Context, Effect, ManagedRuntime } from 'effect';
 import {
   createContext,

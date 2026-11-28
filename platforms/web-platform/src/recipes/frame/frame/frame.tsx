@@ -51,13 +51,13 @@ interface FrameProps {
   /** The Sidebar Mode, how the sidebar shows on a narrow screen. */
   readonly sidebarMode: 'slide' | 'fullscreen';
   /** The sidebar's width on a wide screen, in px. */
-  readonly sidebarWidth?: number;
+  readonly sidebarWidth?: number | undefined;
   /** Lets people resize the sidebar by its edge on a wide screen. */
-  readonly onSidebarWidthChange?: (width: number) => void;
+  readonly onSidebarWidthChange?: ((width: number) => void) | undefined;
   /** Drawn outside the moving page, told whether the sidebar is open. */
-  readonly statusBar?: (open: boolean) => ReactNode;
-  readonly className?: string;
-  readonly style?: CSSProperties;
+  readonly statusBar?: ((open: boolean) => ReactNode) | undefined;
+  readonly className?: string | undefined;
+  readonly style?: CSSProperties | undefined;
 }
 
 /**

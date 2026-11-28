@@ -1,16 +1,10 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "target": "ES2022",
-    "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"],
     "types": ["node"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "resolvePackageJsonImports": true,
-    "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true
+    "resolvePackageJsonImports": true
   },
   "include": ["src/**/*", "test/**/*", "stories/**/*"],
   "exclude": ["dist", "node_modules"]

@@ -7,7 +7,7 @@
   "type": "module",
   "sideEffects": false,
   "scripts": {
-    "dev": "NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force vp dev",
+    "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force vp dev",
     "build": "vp build",
     "lint": "vp check src package.json tsconfig.json monoverse.json && tsc --noEmit && monoverse lint",
     "test": "vp test src"

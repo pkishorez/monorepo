@@ -72,7 +72,7 @@ function Row({
   readonly index: string;
   readonly found: boolean;
   readonly marked: boolean;
-  readonly flash?: number;
+  readonly flash?: number | undefined;
 }) {
   return (
     <div

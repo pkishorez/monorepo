@@ -138,9 +138,8 @@ export function MetadataWriter({ metadata }: { readonly metadata: Metadata }) {
       const element = document.createElement(tag);
       for (const [name, value] of Object.entries(attributes))
         element.setAttribute(name, value);
-      document.head.append(element);
+      document.head.appendChild(element);
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `written` is the Metadata, as one string.
   }, [written]);
   return null;
 }

@@ -1,3 +1,5 @@
+// oxlint-disable-next-line typescript/triple-slash-reference -- a package reading this source does not include virtual.d.ts, which declares the module
+/// <reference path="../../virtual.d.ts" />
 import {
   BUILD_ID_META_NAME,
   BUILT_AT_META_NAME,

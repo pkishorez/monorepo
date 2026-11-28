@@ -1,15 +1,8 @@
 {
+  "extends": "../../tsconfig.base.json",
   "include": ["**/*.ts"],
   "compilerOptions": {
-    "strict": true,
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "lib": ["ESNext"],
     "types": ["node", "@cloudflare/workers-types"],
-    "isolatedModules": true,
-    "skipLibCheck": true,
-    "target": "ES2022",
-    "allowImportingTsExtensions": true,
-    "noEmit": true
+    "target": "ES2022"
   }
 }

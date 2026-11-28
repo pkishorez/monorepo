@@ -103,7 +103,9 @@ export const read = (memory: MemoryTable<'board'>, release: Release) =>
           boardId: String(row.data.boardId),
           taskId: String(row.data.taskId),
         };
-        const exit = yield* Effect.exit(tasks[release - 1].get(key));
+        const task =
+          release === 1 ? tasks[0] : release === 2 ? tasks[1] : tasks[2];
+        const exit = yield* Effect.exit(task.get(key));
         // Each release reads a Task of its own shape: the latest has them all.
         const value = (Exit.isSuccess(exit) ? exit.value?.value : undefined) as
           | { title: string; priority?: string; done?: boolean }

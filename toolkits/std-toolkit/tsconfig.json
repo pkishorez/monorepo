@@ -1,12 +1,8 @@
 {
-  "extends": "@tsconfig/node22/tsconfig.json",
+  "extends": ["@tsconfig/node22/tsconfig.json", "../../tsconfig.base.json"],
   "compilerOptions": {
     "types": ["node"],
-    "lib": ["ESNext", "DOM"],
-    "jsx": "react-jsx",
     "target": "ESNext",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
     "paths": {
       "@kestack/std-toolkit/alchemy": ["./src/alchemy/index.ts"],
       "@kestack/std-toolkit/core": ["./src/core/index.ts"],
@@ -48,13 +44,7 @@
         "./src/db/sqlite/drivers/node/index.ts"
       ]
     },
-    "rootDir": ".",
-    "isolatedModules": true,
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "noEmit": true,
-    "skipLibCheck": true
+    "rootDir": "."
   },
   "include": ["src/**/*", "laymos/**/*", "stories/**/*"],
   "exclude": [

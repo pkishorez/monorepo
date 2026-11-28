@@ -6,7 +6,8 @@
     "noEmit": false,
     "rootDir": "./src",
     "outDir": "./dist",
-    "rewriteRelativeImportExtensions": true
+    "rewriteRelativeImportExtensions": true,
+    "customConditions": []
   },
   "include": ["src/**/*"],
   "exclude": ["src/**/tests/**"]

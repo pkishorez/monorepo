@@ -99,7 +99,7 @@ function StopCard({
   readonly saving: boolean;
   /** Its rows wait for the label travelling to it. */
   readonly late: boolean;
-  readonly flash?: number;
+  readonly flash?: number | undefined;
 }) {
   return (
     <div className="relative min-w-0 rounded-lg border border-border bg-background p-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">

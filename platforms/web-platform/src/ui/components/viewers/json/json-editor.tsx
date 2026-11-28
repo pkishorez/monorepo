@@ -70,15 +70,15 @@ export function JsonEditor({
   return (
     <CodeMirror
       value={value}
-      onChange={onChange}
+      {...(onChange === undefined ? {} : { onChange })}
       readOnly={isReadOnly}
       editable={!isReadOnly}
       theme={dark ? xcodeDark : xcodeLight}
-      placeholder={placeholder}
+      {...(placeholder === undefined ? {} : { placeholder })}
       extensions={extensions}
-      height={fill ? '100%' : undefined}
-      minHeight={minHeight}
-      maxHeight={maxHeight}
+      {...(fill ? { height: '100%' } : {})}
+      {...(minHeight === undefined ? {} : { minHeight })}
+      {...(maxHeight === undefined ? {} : { maxHeight })}
       basicSetup={{
         lineNumbers: false,
         foldGutter: false,

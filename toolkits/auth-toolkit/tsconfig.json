@@ -1,12 +1,8 @@
 {
-  "extends": "@tsconfig/node22/tsconfig.json",
+  "extends": ["@tsconfig/node22/tsconfig.json", "../../tsconfig.base.json"],
   "compilerOptions": {
     "types": ["@cloudflare/workers-types", "node"],
-    "lib": ["ESNext", "DOM"],
     "target": "ESNext",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "jsx": "react-jsx",
     "paths": {
       "@kestack/auth-toolkit": ["./src/guard/authz/index.ts"],
       "@kestack/auth-toolkit/server": ["./src/guard/server/index.ts"],
@@ -20,12 +16,7 @@
       "@kestack/auth-toolkit/fake": ["./src/guard/fake/index.ts"],
       "@kestack/auth-toolkit/google-button": ["./src/google-button/index.ts"]
     },
-    "rootDir": ".",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "noEmit": true,
-    "skipLibCheck": true
+    "rootDir": "."
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "src/worker/app"]

@@ -29,7 +29,7 @@ export interface SourceViewerSection {
 
 export interface SourceViewerLine {
   readonly status: 'add' | 'remove' | 'context' | 'meta' | 'empty';
-  readonly number?: number;
+  readonly number?: number | undefined;
 }
 
 export interface SourceViewerProps {
@@ -37,7 +37,7 @@ export interface SourceViewerProps {
   readonly content: string;
   readonly range?: SourceViewerRange | null;
   readonly sections?: readonly SourceViewerSection[];
-  readonly lineStatuses?: readonly SourceViewerLine[];
+  readonly lineStatuses?: readonly SourceViewerLine[] | undefined;
   readonly onSectionClick?: (sectionId: string) => void;
   readonly scrollRequestId?: number;
   readonly wrap?: boolean;
@@ -46,7 +46,7 @@ export interface SourceViewerProps {
   readonly showLineNumbers?: boolean;
   readonly autoHeight?: boolean;
   readonly actions?: ReactNode;
-  readonly className?: string;
+  readonly className?: string | undefined;
 }
 
 type SourceLanguage =

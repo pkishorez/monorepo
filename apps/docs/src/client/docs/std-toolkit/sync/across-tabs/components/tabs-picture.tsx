@@ -105,7 +105,7 @@ function Tab({
   readonly name: string;
   readonly leads: boolean;
   readonly third: Row | undefined;
-  readonly flash?: number;
+  readonly flash?: number | undefined;
 }) {
   return (
     <div className="relative min-w-0 rounded-lg border border-border bg-background shadow-[0_1px_2px_rgba(0,0,0,0.04)]">

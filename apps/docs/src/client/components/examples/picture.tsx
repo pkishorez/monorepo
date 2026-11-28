@@ -204,7 +204,7 @@ export function Box({
 }: {
   readonly name: string;
   /** Changes each time it should be seen to draw again. */
-  readonly flash?: number;
+  readonly flash?: number | undefined;
   /** Shorter, for a tree of many. */
   readonly compact?: boolean;
   readonly children?: ReactNode;
@@ -225,7 +225,7 @@ export function Box({
  * An outline that lights up and fades, each time `at` changes, like a
  * render highlighted in React's devtools. Nothing before the first change.
  */
-export function Flash({ at }: { readonly at?: number }) {
+export function Flash({ at }: { readonly at?: number | undefined }) {
   const accent = useContext(FlashAccent);
   // Inside a walkthrough it keeps its place while unlit, so a list spaced
   // by `space-y` never finds a new last child, and never grows a margin.

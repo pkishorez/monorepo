@@ -21,9 +21,9 @@ export const program = Effect.gen(function* () {
 
   // Liked is the Song's own data. Props never touch it.
   const [first] = playlist.children.songs;
-  first.send({ _tag: 'Liked' });
+  first?.send({ _tag: 'Liked' });
   playlist.send({ _tag: 'Stopped' });
   yield* Console.log('Stopped:', ...both());
 
-  return { props: first.props, liked: first.model.liked };
+  return { props: first?.props, liked: first?.model.liked };
 });

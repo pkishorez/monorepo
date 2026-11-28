@@ -307,11 +307,11 @@ function SnapshotView({
 }: {
   readonly files: readonly SourceFile[];
   readonly pathPrefixes: readonly string[];
-  readonly entryPoint?: string;
-  readonly initialFilePath?: string;
-  readonly loadFileDiff?: LoadFileDiff;
-  readonly changedPaths?: ChangedPaths;
-  readonly onFileSelect?: (path: string) => void;
+  readonly entryPoint?: string | undefined;
+  readonly initialFilePath?: string | undefined;
+  readonly loadFileDiff?: LoadFileDiff | undefined;
+  readonly changedPaths?: ChangedPaths | undefined;
+  readonly onFileSelect?: ((path: string) => void) | undefined;
 }) {
   const tree = buildSnapshotTree(files, pathPrefixes);
   const initialPath = initialSourceFile(
@@ -490,8 +490,8 @@ function FileView({
   loadFileDiff,
 }: {
   readonly file: SourceFile;
-  readonly status?: ChangeStatus;
-  readonly loadFileDiff?: LoadFileDiff;
+  readonly status?: ChangeStatus | undefined;
+  readonly loadFileDiff?: LoadFileDiff | undefined;
 }) {
   const [diff, setDiff] = useState<FileDiff>();
   const showDiff =

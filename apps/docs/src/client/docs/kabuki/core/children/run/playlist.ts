@@ -16,13 +16,13 @@ export const program = Effect.gen(function* () {
 
   // Each Song is an Actor of its own. Like the second one.
   const [first, second] = songs();
-  second.send({ _tag: 'Liked' });
+  second?.send({ _tag: 'Liked' });
 
   // The first asks to go. It Emits Remove, and the Playlist hears Removed.
-  first.send({ _tag: 'Removing' });
+  first?.send({ _tag: 'Removing' });
   yield* Console.log('Removing:', playlist.model.ids, titles());
-  yield* Console.log('the removed Song stopped:', first.stopped);
+  yield* Console.log('the removed Song stopped:', first?.stopped);
 
   // The liked Song is the same Instance, still liked.
-  return second.model;
+  return second?.model;
 });
