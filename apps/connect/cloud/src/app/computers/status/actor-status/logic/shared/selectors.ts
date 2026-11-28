@@ -1,16 +1,39 @@
 import type { DataOf } from '@kestack/kabuki/types';
-import { isOnline } from '../../../../../logic/shared/index.ts';
+import {
+  findComputer,
+  isOnline,
+  secondsAgo,
+} from '../../../../../logic/shared/index.ts';
 import type { StatusShape } from './shape.ts';
 
 type Data = DataOf<typeof StatusShape>;
 
-export const statusOf = ({ model }: Data) =>
-  model.live ?? model.row?.statuses[model.plugin] ?? null;
+export const computerOf = ({ model }: Data) =>
+  findComputer(model.account, model.computer);
 
-export const onlineOf = ({ model }: Data) =>
-  model.row !== null && isOnline(model.row, model.at);
+export const statusOf = (data: Data) =>
+  data.model.live ?? computerOf(data)?.statuses[data.model.plugin] ?? null;
 
-export const targetKey = ({ model }: Data) =>
-  model.row === null || model.row.url === null
+export const enabledOf = (data: Data) =>
+  computerOf(data)?.enabled.includes(data.model.plugin) ?? false;
+
+export const busyOf = (data: Data) =>
+  data.model.busy ||
+  (computerOf(data)?.busy.includes(data.model.plugin) ?? false);
+
+export const onlineOf = (data: Data) => {
+  const computer = computerOf(data);
+  return computer !== null && data.model.account !== null
+    ? {
+        online: isOnline(computer, data.model.account.at),
+        seen: secondsAgo(data.model.account, computer),
+      }
+    : { online: false, seen: 0 };
+};
+
+export const targetKey = (data: Data) => {
+  const computer = computerOf(data);
+  return computer === null || computer.url === null
     ? []
-    : [`${model.row.url} ${model.row.key}`];
+    : [`${computer.url} ${computer.key}`];
+};

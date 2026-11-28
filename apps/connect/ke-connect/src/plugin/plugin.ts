@@ -30,7 +30,6 @@ export interface PluginContract<Rpcs extends Rpc.Any> {
   readonly about: string;
   readonly api: RpcGroup.RpcGroup<Rpcs>;
   readonly mcp: boolean;
-  readonly computers: 'one' | 'several';
   readonly ui: boolean;
 }
 

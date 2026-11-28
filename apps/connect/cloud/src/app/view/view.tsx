@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Router, useRouter } from '@kestack/kabuki/routing';
-import { router } from './logic/shared/index.ts';
+import { router } from '../logic/shared/index.ts';
 import { ThemeToggle } from './theme.tsx';
 
 const NAV = [
-  { to: router.Home(), label: 'Plugins' },
+  { to: router.Plugins(), label: 'Plugins' },
   { to: router.Computers(), label: 'Computers' },
 ] as const;
 
@@ -30,7 +30,8 @@ export function Body({
                   to={to}
                   aria-current={
                     route._tag === to._tag ||
-                    route._tag.startsWith(`${to._tag}.`)
+                    route._tag.startsWith(`${to._tag}.`) ||
+                    (to._tag === 'Plugins' && route._tag === 'Plugin')
                       ? 'page'
                       : undefined
                   }

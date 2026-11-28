@@ -7,7 +7,7 @@ import {
 import {
   init,
   nameOf,
-  reachableIds,
+  shownIds,
   TodosShape,
   updates,
   workers,
@@ -20,7 +20,7 @@ export const Todos = TodosShape.build({
   workers,
   children: {
     lists: Actor.child(ComputerTodos, {
-      each: reachableIds,
+      each: shownIds,
       input: (data, id) => ({ computer: id, name: nameOf(data, id) }),
     }),
   },

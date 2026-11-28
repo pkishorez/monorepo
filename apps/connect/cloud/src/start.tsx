@@ -9,8 +9,8 @@ import type { KabukiDevtoolsProps } from '@kestack/devtools-kabuki/app';
 import { Start } from '@kestack/kabuki/start';
 import { IDB } from '@kestack/std-toolkit/db/idb';
 import { document } from '@kestack/web-platform/app/document';
-import { ConnectView, router } from './app/actor.tsx';
-import { Theme } from './app/theme.tsx';
+import { DeviceView, router } from './app/actor.tsx';
+import { Theme } from './app/view/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { reachLayer } from './services/reach/real/index.ts';
 import './styles.css';
@@ -70,7 +70,7 @@ function Devtools({
 
 export default Start.app({
   router,
-  view: ConnectView,
+  view: DeviceView,
   name: 'connect',
   document: document({
     theme: Theme,

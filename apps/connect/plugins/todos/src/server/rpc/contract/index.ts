@@ -7,6 +7,5 @@ export const TodosPlugin = Plugin.contract({
     'A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.',
   api: TodosApi,
   mcp: true,
-  computers: 'several',
   ui: true,
 });

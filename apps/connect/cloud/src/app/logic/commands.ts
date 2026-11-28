@@ -2,13 +2,9 @@ import { Duration, Effect, Layer, Schema } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import { Command } from '@kestack/kabuki';
 import { ComputerApi } from '@kestack/connect/computer';
-import { Cloud } from '../../../../services/cloud/contract/index.ts';
-import { Reach } from '../../../../services/reach/contract/index.ts';
-
-const reasonOf = (error: unknown) =>
-  typeof error === 'object' && error !== null && '_tag' in error
-    ? String(error._tag)
-    : String(error);
+import { Cloud } from '../../services/cloud/contract/index.ts';
+import { Reach } from '../../services/reach/contract/index.ts';
+import { reasonOf } from './shared/index.ts';
 
 const Target = Schema.Struct({
   id: Schema.String,

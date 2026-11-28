@@ -33,8 +33,22 @@ _Avoid_: backend, control plane, Connect site, server
 The part of Connect Cloud the User opens on any device, the Computer itself
 included, to reach their Computers and use their Plugins. A Kabuki Start app
 on the Web Platform, served by Connect Cloud's Worker. It asks the Cloud API
-for a Computer's Address, then talks to that Computer directly.
+for a Computer's Address, then talks to that Computer directly. It is built
+in levels, each inside the one before: the Device, the Account, then
+Plugins, the screens the User comes for, with Computers beside them for
+setting up and checking on.
 _Avoid_: Connect App, client, portal, dashboard, frontend
+
+**Device**:
+The browser on one phone or computer the App is open in: what holds
+everything else, and what is set for it alone, such as its theme.
+_Avoid_: client, browser (in prose), session
+
+**Account**:
+Who is signed in to the App on a Device, out of the accounts signed in
+there, and everything of theirs the App knows: their Computers and which
+Plugins each runs. Switching to another account starts all of it again.
+_Avoid_: user (in this sense), profile, workspace
 
 **Cloud API**:
 The part of Connect Cloud that answers under `/rpc`: the Heartbeat at
@@ -55,12 +69,6 @@ An open line from a caller, a Plugin UI or another Plugin, to one Plugin on
 one Computer, at `/plugins/<name>/<sha256>/rpc` or `/mcp` on its tunnel,
 made by the caller from a Directory address.
 _Avoid_: connection, session, socket
-
-**Computer Filter**:
-Which Computers the App shows Plugins for: All, or one Computer. An opened
-Plugin gets a Link to each Computer in it that runs the Plugin; a Plugin that
-works on one Computer at a time is opened only once one is picked.
-_Avoid_: connection filter, scope, selection
 
 **Account Settings**:
 What the User sets once, kept in Connect Cloud: their Computers and which
@@ -88,8 +96,7 @@ _Avoid_: app, module, extension, integration
 **Plugin Contract**:
 What a Plugin is, running nothing, so its UI, its Server, its Fake and other
 Plugins may all import it: its name and what it is about, its Plugin API and
-Plugin MCP, whether it works on one Computer at a time or on several, and
-whether it has a Plugin UI.
+Plugin MCP, and whether it has a Plugin UI.
 _Avoid_: Plugin Definition (a Definition is Kabuki's Shape and Build), manifest, spec
 
 **Plugin Server**:
@@ -143,13 +150,16 @@ _Avoid_: mock plugin, fake Computer, fake Plugin Server, stub
 **Plugin UI**:
 A Plugin's own screens: one root Kabuki Page at `/plugins/<name>` in the
 App, built into the App with it and loaded only when first opened. A Plugin
-may have none.
+may have none. It is handed every Computer the Plugin is enabled on and
+decides itself what to do with more than one: show them side by side, or
+ask the User to pick one, and where to remember the pick.
 _Avoid_: frontend, plugin page, micro-frontend
 
 **Status Page**:
-The page the App draws the same way for every Plugin on a Computer: whether
-it runs, crashed or is missing something, its log, restart, and enable or
-disable, all but the last over the Computer API.
+The page the App draws the same way for every Plugin on a Computer, at
+`/computers/<id>/plugins/<name>`: whether it runs, crashed or is missing
+something, its log, restart, and enable or disable, all but the last over
+the Computer API.
 All a Plugin with no Plugin UI shows.
 _Avoid_: fallback page, admin page
 

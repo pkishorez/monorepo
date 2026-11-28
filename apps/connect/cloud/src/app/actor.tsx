@@ -1,3 +1,4 @@
+import { Layer } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import {
@@ -5,23 +6,29 @@ import {
   AccountSwitcherView,
   CurrentAccount,
 } from '@kestack/web-platform/recipes/account-switcher';
+import { Account } from './capabilities/account/contract/index.ts';
+import { accountLayer } from './capabilities/account/real/index.ts';
 import { ComputersPageLive, ComputersPageView } from './computers/page.tsx';
-import { HomePageLive, HomePageView } from './home/page.tsx';
-import { Connect } from './logic/shared/index.ts';
+import { init, updates, workers } from './logic/index.ts';
+import { Device } from './logic/shared/index.ts';
 import { PluginPageLive, PluginPageView } from './plugin/page.tsx';
-import { Body } from './view.tsx';
+import { PluginsPageLive, PluginsPageView } from './plugins/page.tsx';
+import { Body } from './view/index.ts';
 
 export { router } from './logic/shared/index.ts';
 
-export const ConnectLive = Connect.build({
+export const DeviceLive = Device.build({
+  init,
+  on: updates,
+  workers,
   pages: {
-    Home: HomePageLive,
-    Computers: ComputersPageLive,
+    Plugins: PluginsPageLive,
     Plugin: PluginPageLive,
+    Computers: ComputersPageLive,
   },
   provides: {
-    capabilities: [...CurrentAccount.capabilities],
-    layer: () => CurrentAccount.layer,
+    capabilities: [...CurrentAccount.capabilities, Account],
+    layer: (self) => Layer.merge(CurrentAccount.layer, accountLayer(self)),
   },
   children: {
     account: Actor.child(AccountSwitcherLive, {
@@ -30,21 +37,18 @@ export const ConnectLive = Connect.build({
   },
 });
 
-export const ConnectView = View.make(
-  ConnectLive,
-  ({ root, props, children }) => (
-    <div {...root}>
-      <Body
-        account={<AccountSwitcherView instance={children.account} />}
-        notFound={props.route.notFound}
-        page={
-          (children.Home && <HomePageView instance={children.Home} />) ??
-          (children.Computers && (
-            <ComputersPageView instance={children.Computers} />
-          )) ??
-          (children.Plugin && <PluginPageView instance={children.Plugin} />)
-        }
-      />
-    </div>
-  ),
-);
+export const DeviceView = View.make(DeviceLive, ({ root, props, children }) => (
+  <div {...root}>
+    <Body
+      account={<AccountSwitcherView instance={children.account} />}
+      notFound={props.route.notFound}
+      page={
+        (children.Plugins && <PluginsPageView instance={children.Plugins} />) ??
+        (children.Plugin && <PluginPageView instance={children.Plugin} />) ??
+        (children.Computers && (
+          <ComputersPageView instance={children.Computers} />
+        ))
+      }
+    />
+  </div>
+));

@@ -1,25 +1,21 @@
+import { ChevronRightIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/routing';
 import { Badge } from '@kestack/web-platform/ui/components/badge';
-import { Switch } from '@kestack/web-platform/ui/components/switch';
+import { router } from '../../../logic/shared/index.ts';
 import {
-  describeStatus,
-  isOnline,
-  router,
-} from '../../../logic/shared/index.ts';
-import { choicesOf, isBusy, secondsAgo } from '../logic/shared/index.ts';
+  NoComputer,
+  OnlineLine,
+  SignedOut,
+} from '../../../view/shared/index.ts';
+import { computersListed } from '../logic/shared/index.ts';
 import type { ComputersShape } from '../logic/shared/index.ts';
 
 type BodyProps = ViewPropsOf<typeof ComputersShape>;
 
 export function Body(self: BodyProps) {
-  const { model, send } = self;
-  if (model.account === null)
-    return (
-      <p className="text-sm text-muted-foreground">
-        Sign in to see your Computers.
-      </p>
-    );
+  const { account } = self.model;
+  if (self.model.heard && account === null) return <SignedOut />;
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
@@ -28,82 +24,50 @@ export function Body(self: BodyProps) {
           Each Computer runs only the Plugins you turn on for it.
         </p>
       </header>
-      {model.problem !== null && (
+      {account?.problem != null && (
         <p role="alert" className="text-sm text-destructive">
-          {model.problem}
+          Couldn’t load your Computers: {account.problem}
         </p>
       )}
-      {!model.listed && (
+      {account?.listed !== true && (
         <p className="text-sm text-muted-foreground">Loading…</p>
       )}
-      {model.listed && model.computers.length === 0 && (
-        <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
-          No Computer yet. Run <code>ke-connect serve</code> on one, signed in
-          as you.
-        </p>
+      {account?.listed === true && account.computers.length === 0 && (
+        <NoComputer />
       )}
-      <ul className="flex flex-col gap-4">
-        {model.computers.map((computer) => {
-          const online = isOnline(computer, model.at);
-          return (
-            <li
-              key={computer.id}
-              aria-label={computer.name}
-              className="rounded-xl border border-border bg-card"
-            >
-              <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-                <span
-                  aria-hidden
-                  className={
-                    online
-                      ? 'size-2 rounded-full bg-positive'
-                      : 'size-2 rounded-full bg-muted-foreground'
-                  }
-                />
-                <h2 className="flex-1 font-medium">{computer.name}</h2>
+      <ul className="flex flex-col gap-3">
+        {computersListed(self).map((computer) => (
+          <li
+            key={computer.id}
+            className="group relative flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors duration-150 has-[a:hover]:bg-muted/50"
+          >
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <h2 className="flex items-center gap-2 font-medium">
+                <Router.Link
+                  to={router.Computers.Computer({ id: computer.id })}
+                  className="truncate after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
+                >
+                  {computer.name}
+                </Router.Link>
                 {computer.outdated && <Badge variant="outline">Outdated</Badge>}
+              </h2>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <OnlineLine online={computer.online} seen={computer.seen} />
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {online ? 'Online' : 'Offline'} · seen{' '}
-                  {secondsAgo(self, computer.lastSeen)} s ago
+                  {computer.plugins === 0
+                    ? 'No Plugins on'
+                    : computer.plugins === 1
+                      ? '1 Plugin on'
+                      : `${computer.plugins} Plugins on`}
                 </span>
-              </div>
-              <ul className="divide-y divide-border">
-                {choicesOf(self, computer.id).map((choice) => (
-                  <li
-                    key={choice.name}
-                    className="flex items-center gap-3 px-4 py-2.5"
-                  >
-                    <Switch
-                      checked={choice.enabled}
-                      disabled={isBusy(self, computer.id, choice.name)}
-                      aria-label={`Run ${choice.name} on ${computer.name}`}
-                      onCheckedChange={(enabled) =>
-                        send({
-                          _tag: 'Toggled',
-                          computer: computer.id,
-                          plugin: choice.name,
-                          enabled,
-                        })
-                      }
-                    />
-                    <span className="flex-1 text-sm">{choice.name}</span>
-                    {choice.enabled && (
-                      <Router.Link
-                        to={router.Computers.Status({
-                          id: computer.id,
-                          name: choice.name,
-                        })}
-                        className="text-xs text-muted-foreground underline-offset-4 hover:underline"
-                      >
-                        {describeStatus(computer.statuses[choice.name])}
-                      </Router.Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
+              </p>
+            </div>
+            <ChevronRightIcon
+              aria-hidden
+              className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-has-[a:hover]:translate-x-0.5"
+            />
+          </li>
+        ))}
       </ul>
     </section>
   );

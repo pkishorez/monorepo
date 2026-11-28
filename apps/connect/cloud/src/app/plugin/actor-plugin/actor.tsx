@@ -3,7 +3,7 @@ import { View } from '@kestack/kabuki/react';
 import { PluginLinks } from '@kestack/connect/plugin';
 import { Todos, TodosView } from '@kestack/connect-plugin-todos/ui';
 import { pluginLinksLayer } from './capabilities/plugin-links/real/index.ts';
-import { init, PluginShape, updates, workers } from './logic/index.ts';
+import { init, opens, PluginShape, updates, workers } from './logic/index.ts';
 import { Body } from './view/index.ts';
 
 export const Plugin = PluginShape.build({
@@ -12,9 +12,7 @@ export const Plugin = PluginShape.build({
   workers,
   provides: { capabilities: [PluginLinks], layer: pluginLinksLayer },
   children: {
-    todos: Actor.child(Todos, {
-      while: ({ model }) => model.plugin === 'todos' && model.account !== null,
-    }),
+    todos: Actor.child(Todos, { while: (data) => opens(data, 'todos') }),
   },
 });
 

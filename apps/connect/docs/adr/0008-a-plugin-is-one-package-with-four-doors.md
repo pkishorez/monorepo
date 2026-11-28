@@ -3,8 +3,8 @@
 Each Plugin is one workspace package, `apps/connect/plugins/<name>/`, with
 four doors: `contract`, `server`, `ui` and `fake`. The Plugin Contract runs
 nothing. It holds the Plugin's name, what it is about, its Plugin API and
-Plugin MCP, whether it works on one Computer or on several, and whether it
-has a Plugin UI. So the App, the Plugin Server, the
+Plugin MCP, and whether it has a Plugin UI (how many Computers it works
+on is its Plugin UI's to decide, [ADR 0018](0018-the-app-is-built-in-levels.md)). So the App, the Plugin Server, the
 Plugin Fake and any other Plugin import one thing, and the doors keep Node
 code out of the App's build. `contract` and `server` are always there; `ui`
 only when the Plugin has screens, and `fake` only when it has Edges. It is called the Contract, not the Definition,

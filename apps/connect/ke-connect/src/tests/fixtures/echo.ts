@@ -27,7 +27,6 @@ export const EchoPlugin = Plugin.contract({
   about: 'Says back what it is told, and remembers notes in its data folder.',
   api: Echo,
   mcp: true,
-  computers: 'several',
   ui: false,
 });
 

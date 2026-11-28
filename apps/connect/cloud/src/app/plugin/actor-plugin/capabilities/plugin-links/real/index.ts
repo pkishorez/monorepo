@@ -14,20 +14,20 @@ export const pluginLinksLayer = (self: SelfOf<typeof PluginShape>) =>
     PluginLinks,
     Effect.gen(function* () {
       const reach = yield* Reach;
-      const models = Stream.concat(
-        Stream.fromEffect(Effect.map(self.get, ({ model }) => model)),
-        Stream.map(self.changes, ({ model }) => model),
-      );
+      const accounts = Stream.concat(
+        Stream.fromEffect(self.get),
+        self.changes,
+      ).pipe(Stream.map(({ model }) => model.account));
       return PluginLinks.of({
         computers: (plugin) =>
-          models.pipe(
-            Stream.map((model) => linksOf(model, plugin)),
+          accounts.pipe(
+            Stream.map((account) => linksOf(account, plugin)),
             Stream.changesWith(sameLinks),
           ),
         protocol: (plugin, computer) =>
           Layer.unwrap(
-            models.pipe(
-              Stream.map((model) => releaseOf(model, plugin, computer)),
+            accounts.pipe(
+              Stream.map((account) => releaseOf(account, plugin, computer)),
               Stream.filter((found) => found !== null),
               Stream.runHead,
               Effect.flatMap((found) =>
@@ -35,9 +35,9 @@ export const pluginLinksLayer = (self: SelfOf<typeof PluginShape>) =>
                   ? Effect.succeed(
                       reach.plugin(
                         {
-                          id: found.value.row.id,
-                          url: found.value.row.url ?? '',
-                          key: found.value.row.key,
+                          id: found.value.computer.id,
+                          url: found.value.computer.url ?? '',
+                          key: found.value.computer.key,
                         },
                         plugin,
                         found.value.hash,

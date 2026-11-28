@@ -1,35 +1,41 @@
 import type { PluginComputer } from '@kestack/connect/plugin';
 import type { DataOf } from '@kestack/kabuki/types';
 import {
+  type AccountData,
   BUILT_IN,
-  type ComputerRow,
+  type Computer,
   isOnline,
+  runsOn,
 } from '../../../../logic/shared/index.ts';
 import type { PluginShape } from './shape.ts';
 
-type Model = DataOf<typeof PluginShape>['model'];
+type Data = DataOf<typeof PluginShape>;
 
-export const isBuiltIn = ({ model }: { readonly model: Model }) =>
-  BUILT_IN.some(({ name }) => name === model.plugin);
+export const aboutOf = ({ model }: Data) =>
+  BUILT_IN.find(({ name }) => name === model.plugin) ?? null;
+
+export const runningOn = ({ model }: Data) =>
+  runsOn(model.account, model.plugin);
+
+export const opens = (data: Data, plugin: string) =>
+  data.model.plugin === plugin && runningOn(data).length > 0;
 
 export const linksOf = (
-  model: Model,
+  account: AccountData | null,
   plugin: string,
 ): ReadonlyArray<PluginComputer> =>
-  model.computers
-    .filter((each) => plugin in each.plugins)
-    .map((each) => {
-      const status = each.statuses[plugin] ?? null;
-      return {
-        id: each.id,
-        name: each.name,
-        status,
-        reachable:
-          each.url !== null &&
-          isOnline(each, model.at) &&
-          status?.state === 'Ready',
-      };
-    });
+  runsOn(account, plugin).map((each) => {
+    const status = each.statuses[plugin] ?? null;
+    return {
+      id: each.id,
+      name: each.name,
+      status,
+      reachable:
+        each.url !== null &&
+        isOnline(each, account?.at ?? 0) &&
+        status?.state === 'Ready',
+    };
+  });
 
 export const sameLinks = (
   a: ReadonlyArray<PluginComputer>,
@@ -46,13 +52,13 @@ export const sameLinks = (
   );
 
 export const releaseOf = (
-  model: Model,
+  account: AccountData | null,
   plugin: string,
   computer: string,
-): { readonly row: ComputerRow; readonly hash: string } | null => {
-  const row = model.computers.find((each) => each.id === computer);
-  const hash = row?.plugins[plugin];
-  return row === undefined || hash === undefined || row.url === null
+): { readonly computer: Computer; readonly hash: string } | null => {
+  const found = account?.computers.find((each) => each.id === computer);
+  const hash = found?.releases[plugin];
+  return found === undefined || hash === undefined || found.url === null
     ? null
-    : { row, hash };
+    : { computer: found, hash };
 };

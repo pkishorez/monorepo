@@ -63,7 +63,6 @@ export const EchoPlugin = Plugin.contract({
   about: 'Remembers notes in its data folder.',
   api: Echo,
   mcp: true,
-  computers: 'several',
   ui: false,
 });
 
