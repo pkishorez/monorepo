@@ -1,9 +1,9 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import type { TreeWalk } from '@kestack/use-gesture';
 import type { Choice } from './choice.ts';
 import { List } from './list.tsx';
+import type { Column as WalkColumn } from './tree-walk/index.ts';
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const SPRING = { type: 'spring', duration: 0.18, bounce: 0.15 } as const;
@@ -15,7 +15,7 @@ const BEHIND = { x: -104, y: -28 } as const;
 // A Wrong Way: the menu shakes side to side, once.
 const SHAKE = [0, -6, 5, -3, 2, 0].map((x) => `translateX(${x}px)`);
 
-type Column = TreeWalk.Column<Choice>;
+type Column = WalkColumn<Choice>;
 
 /**
  * Where letting go will take you, at the top centre of the screen and

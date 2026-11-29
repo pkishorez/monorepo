@@ -89,8 +89,8 @@ When two files export the same name, such as each Service's `layer`, the
 importing file gives each its own name: `import { layer as locksLayer }`.
 
 `export * as Name from './x/index.ts'` is the exception, not the norm: a
-package that publishes a namespace, such as use-gesture's `Swipe` and
-`TreeWalk`, turns the rule off on that line and says so, as
+package that publishes a namespace turns the rule off on that line and
+says so, as
 `// oxlint-disable-next-line monoverse/no-star -- an exception: …`. The
 namespace's own index file still names every member.
 

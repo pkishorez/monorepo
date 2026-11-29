@@ -22,10 +22,7 @@ import {
   ResizablePanelGroup,
 } from '@kestack/web-platform/ui-deprecated/components/resizable';
 import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
-import {
-  GestureProvider,
-  GestureZone,
-} from '@kestack/web-platform/ui-deprecated/input';
+import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,

@@ -688,6 +688,9 @@ importers:
       '@kestack/std-toolkit':
         specifier: workspace:*
         version: link:../../toolkits/std-toolkit
+      '@kestack/use-gesture':
+        specifier: workspace:*
+        version: link:../../packages/use-gesture
       '@kestack/web-platform':
         specifier: workspace:*
         version: link:../../platforms/web-platform
@@ -1252,22 +1255,20 @@ importers:
         version: 7.0.2
 
   packages/use-gesture:
+    dependencies:
+      motion:
+        specifier: 'catalog:'
+        version: 14.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../devtools/monoverse
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.0
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.0)
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      laymos:
-        specifier: workspace:*
-        version: link:../../devtools/laymos
-      motion:
-        specifier: 'catalog:'
-        version: 14.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1

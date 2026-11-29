@@ -5,7 +5,7 @@ import {
   useReducedMotion,
   type MotionValue,
 } from 'motion/react';
-import { useSwipe } from '@kestack/web-platform/ui-deprecated/input';
+import { useSwipe } from '@kestack/use-gesture';
 
 export const settle = { duration: 0.32, ease: [0.32, 0.72, 0, 1] } as const;
 

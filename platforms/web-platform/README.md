@@ -27,7 +27,7 @@ An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.cs
 
 - `@kestack/auth-toolkit`: `./recipes/account-switcher` follows its `Accounts`, by the sign-in service's cookie, or over its Sign-in fake.
 - `react`, `react-dom`: every component, Recipe and the Document render with React 19.
-- `@kestack/use-gesture`: the platform-free gesture core that `./ui-deprecated/input`'s web gestures and the Thumb Picker run on.
+- `@kestack/use-gesture`: the touch gestures `./ui-deprecated/input` passes through, and that the Frame, the Thumb Picker, swipe rows, the image viewer and the touch layers are built on.
 - `@kestack/use-keys` (optional): the Binding and Shortcut types `./ui-deprecated/input` shows, and the `createKeys` keyboard `./recipes/keyboard` shows. `./ui-deprecated/theme/global.css` draws every `keys.Surface` from its data attributes, so a `keys.Provider` needs no `appearance` (also alone as `./ui-deprecated/theme/keys.css`).
 - `effect` (optional): the PWA subpaths and the diff and source viewers are built on it.
 - `vite` (optional): needed by `./pwa/vite` and `./app/vite`.
@@ -224,7 +224,7 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 
 ### `@kestack/web-platform/ui-deprecated/input`
 
-How a person drives the app: the device, touch gestures, keys and sounds.
+How a person drives the app: the device, touch gestures, keys and sounds. The gestures are [@kestack/use-gesture](../../packages/use-gesture)'s, passed through so imports from here keep working; new code imports them from there.
 
 | Export             | What it does                                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |

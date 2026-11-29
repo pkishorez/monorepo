@@ -1,6 +1,7 @@
-import { type Pointer, useGesture } from '../../ui-deprecated/input/index.ts';
+import { useGesture } from '@kestack/use-gesture';
+import type { Pointer } from '@kestack/use-gesture/types';
 import { useRef } from 'react';
-import type { TreeWalk } from '@kestack/use-gesture';
+import type { Point } from './tree-walk/index.ts';
 
 // The thumb lands on this part of the screen's width, from the left.
 const THUMB_PART = 0.5;
@@ -18,7 +19,7 @@ const STILL = 14;
 export function useThumbLock(props: {
   readonly enabled: boolean;
   readonly onLock: () => void;
-  readonly onMove: (finger: TreeWalk.Point) => void;
+  readonly onMove: (finger: Point) => void;
   readonly onEnd: (lifted: boolean) => void;
 }) {
   const thumb = useRef<Pointer>(undefined);

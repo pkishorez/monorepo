@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  GestureProvider,
-  GestureZone,
-} from '@kestack/web-platform/ui-deprecated/input';
+import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { Footer } from './footer.tsx';
 import { Header } from './header.tsx';
 import { MENU_HOST } from './mobile-nav.tsx';

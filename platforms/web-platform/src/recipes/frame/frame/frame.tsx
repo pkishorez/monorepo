@@ -1,7 +1,4 @@
-import {
-  GestureProvider,
-  GestureZone,
-} from '../../../ui-deprecated/input/index.ts';
+import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { cn } from 'cn';
 import { motion, type MotionStyle } from 'motion/react';
 import {

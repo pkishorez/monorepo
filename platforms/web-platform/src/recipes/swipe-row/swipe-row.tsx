@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import { cn } from '#kit/class-names';
-import { GestureZone, useSwipe } from '../../ui-deprecated/input/index.ts';
+import { GestureZone, useSwipe } from '@kestack/use-gesture';
 import {
   animate,
   motion,

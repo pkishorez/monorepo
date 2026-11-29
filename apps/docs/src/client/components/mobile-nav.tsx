@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { MouseEvent } from 'react';
 import { motion, useTransform } from 'motion/react';
 import { useRouter } from '@kestack/kabuki/routing';
-import { useSidebar } from '@kestack/web-platform/ui-deprecated/input';
+import { useSidebar } from '@kestack/use-gesture';
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,

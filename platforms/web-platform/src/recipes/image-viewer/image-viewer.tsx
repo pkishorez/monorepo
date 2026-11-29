@@ -1,11 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog';
-import {
-  GestureProvider,
-  GestureZone,
-  type Pointer,
-  type Pointers,
-  useGesture,
-} from '../../ui-deprecated/input/index.ts';
+import { GestureProvider, GestureZone, useGesture } from '@kestack/use-gesture';
+import type { Pointer, Pointers } from '@kestack/use-gesture/types';
 import { SWIPE_DISMISS } from '../touch-layers/index.ts';
 import {
   ChevronLeftIcon,

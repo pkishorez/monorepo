@@ -1,8 +1,16 @@
-import { TreeWalk } from '@kestack/use-gesture';
 import { useRef, useState } from 'react';
 import type { Choice } from './choice.ts';
 import { useThumbLock } from './lock.ts';
 import { Menu } from './menu.tsx';
+import {
+  begin,
+  chosen,
+  columns,
+  DISTANCES,
+  move,
+  type Event as WalkEvent,
+  type Walk,
+} from './tree-walk/index.ts';
 
 export type { Choice } from './choice.ts';
 
@@ -24,22 +32,22 @@ export function ThumbPicker(props: {
   readonly tree: ReadonlyArray<Choice>;
   /** The ids of the choices the swipe begins at, top to bottom. */
   readonly start: ReadonlyArray<string>;
-  readonly onFeedback?: (feedback: 'lock' | TreeWalk.Event) => void;
+  readonly onFeedback?: (feedback: 'lock' | WalkEvent) => void;
   readonly enabled?: boolean;
   /** How far, in px, the finger goes before anything shows: 14 unless told. */
   readonly reveal?: number;
   /** How far, in px, the finger goes for each move: 30 unless told. */
   readonly step?: number;
 }) {
-  const [walk, setWalk] = useState<TreeWalk.Walk>();
+  const [walk, setWalk] = useState<Walk>();
   // How many Wrong Ways the menu has shaken for.
   const [shakes, setShakes] = useState(0);
   // The walk as the finger left it, ahead of the next render.
-  const walking = useRef<TreeWalk.Walk>(undefined);
+  const walking = useRef<Walk>(undefined);
   const latest = useRef(props);
   latest.current = props;
 
-  const show = (next: TreeWalk.Walk | undefined) => {
+  const show = (next: Walk | undefined) => {
     walking.current = next;
     setWalk(next);
   };
@@ -48,15 +56,15 @@ export function ThumbPicker(props: {
     enabled: props.enabled !== false,
     onLock: () => {
       const { tree, start, onFeedback } = latest.current;
-      show(TreeWalk.begin(tree, start));
+      show(begin(tree, start));
       onFeedback?.('lock');
     },
     onMove: (finger) => {
       const { tree, start, onFeedback, reveal, step } = latest.current;
       if (walking.current === undefined) return;
-      const after = TreeWalk.move(walking.current, tree, start, finger, {
-        reveal: reveal ?? TreeWalk.DISTANCES.reveal,
-        step: step ?? TreeWalk.DISTANCES.step,
+      const after = move(walking.current, tree, start, finger, {
+        reveal: reveal ?? DISTANCES.reveal,
+        step: step ?? DISTANCES.step,
       });
       for (const event of after.events) onFeedback?.(event);
       if (after.events.includes('wrong')) setShakes((count) => count + 1);
@@ -67,7 +75,7 @@ export function ThumbPicker(props: {
       show(undefined);
       if (!lifted || last === undefined) return;
       const { tree, start } = latest.current;
-      TreeWalk.chosen(last, tree, start)?.onSelect?.();
+      chosen(last, tree, start)?.onSelect?.();
     },
   });
 
@@ -77,7 +85,7 @@ export function ThumbPicker(props: {
       columns={
         walk === undefined || !walk.shown
           ? undefined
-          : TreeWalk.columns(walk, props.tree, props.start)
+          : columns(walk, props.tree, props.start)
       }
     />
   );

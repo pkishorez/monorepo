@@ -16,6 +16,7 @@
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
+    "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "effect": "catalog:",
     "lenis": "catalog:",

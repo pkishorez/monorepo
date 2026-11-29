@@ -112,6 +112,20 @@ _Avoid_: launch screen, startup image, loading screen
 One place an app is deployed to, as alchemy names it: `prod`, `demo`, a pull request's `prN`, or anyone's own on their machine. Only `prod`, `demo` and `prN` reach the world, and only when the deploy says so on purpose; anyone's own is served on their machine and keeps its alchemy state there.
 _Avoid_: environment, deployment, target
 
+### Thumb Picker
+
+**Thumb Picker**:
+A menu a still left thumb opens and another finger walks, built on @kestack/use-gesture's `useGesture`. It holds with a Thumb Lock and moves by the Tree Walk.
+_Avoid_: radial menu, gesture menu
+
+**Thumb Lock**:
+A still left thumb beside a moving finger. It holds when a second finger lands while the first, landed on the left half of the screen, has stayed still; from then it takes the touch in every Direction and follows the other finger. That finger lifting ends it; the thumb lifting first, or the Gesture Interrupted, calls it off. The thumb may stay down for another Lock. A touch of one finger is left alone, so the page still scrolls.
+_Avoid_: hold (a still finger alone), two-finger pan
+
+**Tree Walk**:
+How a picker moves through a tree of choices as one finger goes, with no say in how the finger is read or the choices drawn: every so many px up or down Steps through a list, right opens the marked choice's own choices, left goes back, and a push sideways where there is nothing to open or go back to is a Wrong Way. Letting go chooses the marked choice, unless it is where the swipe began or on the way to it. The Thumb Picker moves this way.
+_Avoid_: menu, navigation, path
+
 ### Devtools
 
 **Devtools Dock**:

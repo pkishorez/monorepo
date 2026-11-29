@@ -1,28 +1,29 @@
 # @kestack/use-gesture
 
-Touch gestures: a platform-free core that reads every finger of a touch from any touch source. Its web side is in @kestack/web-platform's input.
+Touch gestures for React on the web: every finger of a touch in nested Gesture Zones, as Motion values, and the Swipe, Sidebar and Pull to Refresh built on them.
 
 ## Big picture
 
 An app that wants a sidebar you swipe open, a list you pull to refresh, or
-a row you swipe for actions has to take touches away from the platform
-without breaking scrolling, clicks, or the other gestures on the same
-screen. This package does that part once. A Gesture Provider follows every
-finger, and Gesture Zones mark the areas where the app owns touch.
+a row you swipe aside has to take touches away from the browser without
+breaking scrolling, clicks, or the other gestures on the same screen. This
+package does that part once. A `GestureProvider` follows every finger, and
+`GestureZone`s mark the areas where the app owns touch; the browser keeps
+every touch no zone wants.
 
-The package root is the **core**, and it is platform-free: no DOM, no React,
-no Motion. A touch source on any platform feeds `createGestureProvider`
-plain finger samples (`{ id, x, y, t, target }`) and tells it how its zones
-nest; the core decides which zones hear a Gesture and which one takes it,
-reads its Direction, and holds the rules a Swipe is judged by and the Tree
-Walk a picker moves through.
+`useGesture` is the general hook: it reports every finger of a touch as
+Motion values and never decides what the touch means, so it can build any
+gesture: a pan, a pinch, a two-finger swipe. `useSwipe` reads one meaning
+from it, and `useSidebar` and `usePullToRefresh` are whole behaviours built
+from swipes. Reach for the most specific one that fits.
 
-The platforms build on it. `@kestack/web-platform/ui-deprecated/input` is the browser's
-touch source and React bindings: a `GestureProvider`, `GestureZone`s that are
-DOM elements, `useGesture` with every finger as Motion values, the `useSwipe`
-Recognizer, and the `useSidebar` and `usePullToRefresh` Patterns. The web side started as ui-toolkit's gestures block and lived here as
-`./web` until web-platform took it
-([ADR 0003](../../docs/adr/0003-web-toolkit-and-the-gate.md)).
+It is for the browser alone, built on React and Motion. It used to be a
+platform-free core with its web side in `@kestack/web-platform`; that
+split served an Expo app that is gone, so the two are one package again
+([ADR 0017](./docs/adr/0017-one-package-for-the-web.md)).
+`@kestack/web-platform/ui-deprecated/input` still passes every export
+through, and its recipes, such as the Thumb Picker and the swipe row, are
+built on this package.
 
 The language is in [CONTEXT.md](./CONTEXT.md), and the decisions that shaped
 it are in [docs/adr/](./docs/adr/). They are numbered from 0002 because 0001
@@ -32,81 +33,125 @@ was ui-toolkit's, for its since-removed Native block. The agent guide is
 ## Install
 
 ```sh
-pnpm add @kestack/use-gesture
+pnpm add @kestack/use-gesture react
 ```
 
-No peer dependencies: the core uses no DOM, no React and no Motion.
+- `react`: the provider, the zones and every hook are React.
 
 ## Exports
 
 ### `@kestack/use-gesture`
 
-| Export                  | What it does                                                                                                        |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `createGestureProvider` | A Gesture Provider for any platform: a touch source feeds its `sink` fingers, and listeners on its zones hear them. |
-| `directionOf`           | The Direction of a movement: whichever of up, down, left and right it went most.                                    |
-| `wants`                 | Whether a listener's Directions take a touch going one way.                                                         |
-| `SLOP`                  | How far, in px, a finger goes before its Direction is read when the source does not read it first.                  |
-| `Swipe.along`           | How far a movement went toward a Direction.                                                                         |
-| `Swipe.movement`        | How the fingers still down moved on average.                                                                        |
-| `Swipe.fingersMatch`    | Whether a finger count is what a Swipe asks.                                                                        |
-| `Swipe.startsFrom`      | Whether a finger landed where a Swipe from an edge asks.                                                            |
-| `Swipe.commits`         | Whether a Swipe's offset or velocity meets its rule to Commit.                                                      |
-| `Swipe.release`         | Where a Swipe was as it let go, and where its momentum would carry it.                                              |
-| `Swipe.createVelocity`  | Velocity over the last 100ms, falling to 0 while the fingers rest.                                                  |
-| `Swipe.DEFAULT_COMMIT`  | What a Swipe needs to Commit unless told otherwise: 80px or 500px/s.                                                |
-| `thumbLock`             | The Thumb Lock as a listener: a still left thumb beside a moving finger, telling the Lock, each move and the end.   |
-| `TreeWalk.begin`        | A walk through a tree of choices, starting on the one named.                                                        |
-| `TreeWalk.move`         | The walk after the finger moves: Steps, opening a choice, going back, or a Wrong Way.                               |
-| `TreeWalk.chosen`       | The choice letting go chooses, unless it is where the swipe began.                                                  |
-| `TreeWalk.columns`      | Each list the walk has opened, with what is marked in it: what a picker shows.                                      |
-| `TreeWalk.lists`        | Every list a walk can open, with the ids `columns` gives them: what a picker draws up front.                        |
-| `TreeWalk.choiceAt`     | The choice a path of indices ends on.                                                                               |
-| `TreeWalk.opens`        | Whether a choice has choices inside it.                                                                             |
-| `TreeWalk.DISTANCES`    | How far the finger goes to show the walk and for each move: 14px and 30px.                                          |
+| Export             | What it does                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `GestureProvider`  | Follows every finger for the Gesture Zones inside it and runs one Gesture at a time; put one at the root.    |
+| `GestureZone`      | A `div` where the app can own touch; zones nest, and a Gesture is heard by its zone and each zone around it. |
+| `useGesture`       | Reads every finger of each Gesture its nearest zone hears, as Motion values, and never classifies it.        |
+| `useSwipe`         | The Swipe: fingers moving one way, with live offset, velocity and whether letting go now would Commit.       |
+| `useSidebar`       | A panel that follows a swipe open or shut from one side of the screen and settles by the finger's momentum.  |
+| `usePullToRefresh` | A swipe down at the top of a list that the indicator follows, refreshing when let go past its distance.      |
+
+### `@kestack/use-gesture/types`
+
+Types only, with no runtime values: `Pointer` and `Pointers`, for code that
+names a finger or every finger of a Gesture, and `Direction`, for code that
+names the way a touch moved. A hook's options and result need no import:
+they are inferred where it is called.
 
 ## Usage
 
-### Feed the core from another touch source
+### A sidebar the whole screen can swipe open
 
-A touch source other than the browser hands the core its own fingers. Here
-a plain tree stands in for its views, with a view as each finger's
-`target`.
+The app is one zone at the root. `useSidebar`, anywhere inside it, follows a
+swipe from its side and gives the values to draw it with. This is the docs
+site's own layout and mobile menu, cut down.
 
-```ts
-import { createGestureProvider, type ZoneTree } from '@kestack/use-gesture';
+```tsx
+import { GestureProvider, GestureZone, useSidebar } from '@kestack/use-gesture';
+import { motion } from 'motion/react';
 
-type View = { parent: View | null; zone: boolean; trapped: boolean };
-const zoneOf = (view: View | null): View | null =>
-  view === null ? null : view.zone ? view : zoneOf(view.parent);
-const views: ZoneTree<View, View | null> = {
-  zoneOf,
-  parentOf: (zone) => zoneOf(zone.parent),
-  trapped: (zone) => zone.trapped,
-};
+export function Layout({ children }: { readonly children: ReactNode }) {
+  return (
+    <GestureProvider>
+      <GestureZone className="flex min-h-dvh flex-col">
+        <Menu />
+        {children}
+      </GestureZone>
+    </GestureProvider>
+  );
+}
 
-const provider = createGestureProvider(views);
-const screen: View = { parent: null, zone: true, trapped: false };
-provider.addZone(screen);
-provider.addGesture(screen, {
-  enabled: () => true,
-  directions: () => ['right'],
-  start: () => {},
-  pointer: () => {},
-  move: (finger) => console.log(finger.dx),
-  direction: (way) => console.log('locked', way),
-  end: (_fingers, { interrupted }) => console.log({ interrupted }),
-});
-
-provider.sink.down({ id: 1, x: 0, y: 0, t: 0, target: screen });
-provider.sink.move({ id: 1, x: 12, y: 1, t: 16, target: screen });
-provider.sink.up({ id: 1, x: 40, y: 2, t: 90, target: screen });
+function Menu() {
+  const { x, progress, open, setOpen } = useSidebar({
+    side: 'left',
+    width: 280,
+  });
+  return (
+    <>
+      <motion.div
+        style={{ opacity: progress }}
+        onClick={() => setOpen(false)}
+      />
+      <motion.nav style={{ x }} aria-hidden={!open} />
+    </>
+  );
+}
 ```
 
-- The source calls `down`, `move` and `up`, and `cancelAll(t)` when the
-  platform takes the touch. Times are on the source's own clock.
-- With no `undecided` moves, the Direction is read once a finger has gone
-  `SLOP` px; web-platform's browser source reads it from touch events instead.
-- Each change is a new, immutable Pointer: `move` hands the finger that
-  moved. A platform that animates, such as the web with Motion, mirrors
-  them into its own values.
+- A swipe right anywhere opens it and a swipe left anywhere shuts it; it
+  settles open or shut by where the finger's momentum would carry it.
+- Its side's edge is its own, so the browser's back swipe never starts
+  there while it is enabled.
+- A list that can still scroll keeps a touch that scrolls it.
+
+### A row swiped aside
+
+`useSwipe` follows fingers moving one way and decides as they lift. This is
+the swipe row recipe in `@kestack/web-platform`, cut down.
+
+```tsx
+const swipe = useSwipe({
+  direction: 'left',
+  commit: { distance: width * 0.4, velocity: 650 },
+  onCommit: ({ velocity }) => void leave(velocity),
+  onCancel: home,
+});
+
+useMotionValueEvent(swipe.offset, 'change', (offset) => x.set(-offset));
+useMotionValueEvent(swipe.willCommit, 'change', setArmed);
+```
+
+- It wants only its own Direction: a swipe right, or up and down, is left
+  to the zones around it and to the list's scroll.
+- `offset`, `velocity` and `willCommit` are Motion values, so following the
+  finger never re-renders React.
+- It Commits on distance or on a flick, and Cancels with a reason, such as
+  `short` or `interrupted`.
+
+### Any gesture, from every finger
+
+`useGesture` reports fingers and nothing else, so it builds what no hook
+here does. The image viewer recipe pans, pinches and swipes between images
+with it.
+
+```tsx
+useGesture({
+  directions: 'all',
+  onStart: (pointers) => take(pointers),
+  onPointer: (_pointer, pointers) => take(pointers),
+  onEnd: (pointers, { interrupted, preventClick }) => {
+    const [only] = pointers.values();
+    if (interrupted || only === undefined) return image.settle();
+    if (Math.abs(only.dx.get()) >= 80) {
+      preventClick();
+      image.next();
+    }
+  },
+});
+```
+
+- `directions: 'all'` takes the touch whichever way it first moves; without
+  `directions` or `captures` the hook only watches.
+- Each finger's `x`, `y`, `dx` and `dy` are Motion values; `onPointer`
+  fires only as a finger lands or lifts.
+- `interrupted` is set when the browser or another zone took the touch.

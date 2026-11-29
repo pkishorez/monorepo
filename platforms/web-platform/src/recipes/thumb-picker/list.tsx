@@ -1,8 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import { cn } from '#kit/class-names';
-import { TreeWalk } from '@kestack/use-gesture';
 import { motion, type Transition } from 'motion/react';
 import type { Choice } from './choice.ts';
+import { opens } from './tree-walk/index.ts';
 
 /**
  * Every choice of one list in order, the marked one under a highlight that
@@ -56,7 +56,7 @@ export function List(props: {
                 className="relative size-1.5 rounded-full bg-muted-foreground"
               />
             )}
-            {TreeWalk.opens(choice) && (
+            {opens(choice) && (
               <ChevronRight
                 aria-label="Has more inside"
                 className={cn(
