@@ -644,6 +644,52 @@ describe('GestureProvider, GestureZone and useGesture', () => {
       expect(find('sidebar').getAttribute('data-active')).toBe('true');
     });
 
+    // A zone around a row that wants right: `around` is the outer listener.
+    const aroundRow = (around: GestureOptions) => {
+      const row = vi.fn();
+      act(() =>
+        root.render(
+          <GestureProvider>
+            <GestureZone>
+              <Listener name="around" {...around} />
+              <GestureZone data-testid="row">
+                <Listener name="row" directions={['right']} onEnd={row} />
+              </GestureZone>
+            </GestureZone>
+          </GestureProvider>,
+        ),
+      );
+      return row;
+    };
+
+    it('gives `captures` every finger down at the first movement, so it can go by their count', () => {
+      const captures = (_point: unknown, pointers: Pointers) =>
+        pointers.size === 2;
+
+      const one = aroundRow({ captures });
+      expect(first('row', 5, 0)).toBe(true);
+      expect(one).not.toHaveBeenCalled();
+      expect(find('around').getAttribute('data-active')).toBe('false');
+      act(() => root.render(null));
+
+      const two = aroundRow({ captures });
+      expect(first('row', 5, 0, 2)).toBe(true);
+      expect(two.mock.lastCall?.[1]).toMatchObject({ interrupted: true });
+      expect(find('around').getAttribute('data-active')).toBe('true');
+    });
+
+    it('gives `directions` as a function every finger down at the first movement', () => {
+      const directions = vi.fn((pointers: Pointers) =>
+        pointers.size === 2 ? ('all' as const) : [],
+      );
+      const row = aroundRow({ directions });
+      // Two fingers moving left: the row does not want it, the zone around does.
+      expect(first('row', -5, 0, 2)).toBe(true);
+      expect(directions.mock.lastCall?.[0].size).toBe(2);
+      expect(row.mock.lastCall?.[1]).toMatchObject({ interrupted: true });
+      expect(find('around').getAttribute('data-active')).toBe('true');
+    });
+
     it('leaves what a trapped zone does not want to the browser, never to the zones around it', () => {
       const outer = vi.fn();
       act(() =>

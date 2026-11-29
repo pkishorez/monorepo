@@ -52,12 +52,12 @@ describe('thumbLock', () => {
 
   it('takes every Direction only while it holds', () => {
     const touch = setup();
-    expect(touch.listener.directions?.()).toEqual([]);
+    expect(touch.listener.directions?.(new Map())).toEqual([]);
     touch.down(1, 40, 600);
     touch.down(2, 300, 400);
-    expect(touch.listener.directions?.()).toBe('all');
+    expect(touch.listener.directions?.(new Map())).toBe('all');
     touch.up(2, 300, 400);
-    expect(touch.listener.directions?.()).toEqual([]);
+    expect(touch.listener.directions?.(new Map())).toEqual([]);
   });
 
   it('is called off when the thumb lifts first', () => {

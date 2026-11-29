@@ -188,18 +188,13 @@ export function useSidebar(options: SidebarOptions): Sidebar {
   // touch landing in its strip is its zone's, even where a zone inside wants
   // its Direction, so a swipe from the edge always moves it. A touch with
   // more fingers is left to the zones, for gestures such as a resting thumb.
-  const fingers = useRef(0);
   const strip = edge ?? EDGE_STRIP;
   useGesture({
     enabled,
     guardsEdge: side,
-    onPointer: (_pointer, pointers) => {
-      fingers.current = [...pointers.values()].filter(
-        (finger) => finger.end === undefined,
-      ).length;
-    },
-    captures: (point) =>
-      fingers.current === 1 &&
+    captures: (point, pointers) =>
+      [...pointers.values()].filter((finger) => finger.end === undefined)
+        .length === 1 &&
       (side === 'left' ? point.x <= strip : point.x >= innerWidth - strip),
   });
 

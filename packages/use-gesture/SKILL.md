@@ -160,11 +160,28 @@ the finger that can still scroll that way keeps the touch instead. Without
 the browser takes the touch, and never keeps it from the browser, apart
 from the edge it `guardsEdge`.
 
-`captures(point)` claims a touch whose first finger landed at `point` (viewport
-px), whichever way it moves, even over an element that could scroll it, as
-`data-zone-gesture="enabled"` does for an element. It is asked at the touch's
-first movement, so taps are never affected. A Swipe with `from` uses it to
-own its edge.
+`captures(point, pointers)` claims a touch whose first finger landed at
+`point` (viewport px), whichever way it moves, even over an element that
+could scroll it, as `data-zone-gesture="enabled"` does for an element. It is
+asked at the touch's first movement, so taps are never affected. A Swipe
+with `from` uses it to own its edge.
+
+Both are given `pointers`, every finger of the Gesture as it is at that
+first movement, so a hook can go by how many are down: `directions` may be a
+function of them, `(pointers) => Directions`. A finger that lands after the
+first movement changes nothing; who owns the touch is already decided.
+
+```ts
+const down = (pointers: Pointers) =>
+  [...pointers.values()].filter((finger) => finger.end === undefined).length;
+
+useGesture({
+  // One finger at the left edge, whichever way it moves.
+  captures: (point, pointers) => down(pointers) === 1 && point.x <= 24,
+  // Two fingers, any way; one finger is left to the browser.
+  directions: (pointers) => (down(pointers) === 2 ? 'all' : []),
+});
+```
 
 `guardsEdge: 'left' | 'right'` keeps that screen edge from the browser's edge
 swipe while the hook is enabled (see Screen edges), even when it would take no

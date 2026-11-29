@@ -391,6 +391,41 @@ describe('createGestureProvider: a plain touch source', () => {
     expect(tracker.sink.direction()).toBe('down');
   });
 
+  it('gives `captures` and `directions` every finger of the Gesture, so they can go by their count', () => {
+    const two = (pointers: Pointers<Node | null>) => pointers.size === 2;
+
+    const capturing = createTracker();
+    const screen = zone(page);
+    capturing.addZone(screen);
+    capturing.addGesture(screen, {
+      ...listener(),
+      captures: (_point, pointers) => two(pointers),
+    });
+    capturing.sink.down(at(screen, 1, 0, 0, 0));
+    expect(capturing.sink.pick('right')).toBeUndefined();
+    expect(capturing.sink.claimsEdge({ x: 0, y: 0 }, 'right')).toBe(false);
+    capturing.sink.down(at(screen, 2, 50, 0, 10));
+    expect(capturing.sink.pick('right')).toEqual({
+      zone: screen,
+      how: 'captures',
+    });
+    expect(capturing.sink.claimsEdge({ x: 0, y: 0 }, 'right')).toBe(true);
+
+    const wanting = createTracker();
+    wanting.addZone(screen);
+    wanting.addGesture(screen, {
+      ...listener(),
+      directions: (pointers) => (two(pointers) ? 'all' : []),
+    });
+    wanting.sink.down(at(screen, 1, 0, 0, 0));
+    expect(wanting.sink.pick('right')).toBeUndefined();
+    wanting.sink.down(at(screen, 2, 50, 0, 10));
+    expect(wanting.sink.pick('right')).toEqual({
+      zone: screen,
+      how: 'directions',
+    });
+  });
+
   it('lifts every finger where it is, at the time the source gives, when it cancels', () => {
     const tracker = createTracker();
     const screen = zone(page);

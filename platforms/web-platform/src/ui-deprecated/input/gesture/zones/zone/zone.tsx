@@ -203,22 +203,24 @@ export type GestureOptions = {
   /**
    * The Directions it takes touches in: `['left', 'right']`, or `'all'`. An
    * element under the finger that can still scroll that way keeps it
-   * instead. Read at the touch's first movement. Without `directions` or
-   * `captures` it only watches, and never keeps a touch from the browser,
-   * apart from the edge it `guardsEdge`.
+   * instead. Read at the touch's first movement; as a function it is given
+   * every finger of the Gesture as it is then, so it can go by how many are
+   * down. Without `directions` or `captures` it only watches, and never
+   * keeps a touch from the browser, apart from the edge it `guardsEdge`.
    */
-  readonly directions?: Directions;
+  readonly directions?: Directions | ((pointers: Pointers) => Directions);
   /** The Gesture first moved in `direction`: read once, for every listener. */
   readonly onDirection?: (direction: Direction) => void;
   /**
    * Whether it captures a touch whose first finger landed at `point`, in
    * viewport px, whichever way it moves, even over an element that could
-   * scroll it. Read at the touch's first movement; taps are never affected.
+   * scroll it. Read at the touch's first movement, with every finger of the
+   * Gesture as it is then; taps are never affected.
    */
-  readonly captures?: (point: {
-    readonly x: number;
-    readonly y: number;
-  }) => boolean;
+  readonly captures?: (
+    point: { readonly x: number; readonly y: number },
+    pointers: Pointers,
+  ) => boolean;
   /**
    * A side edge it keeps from the browser's edge swipe (back and forward on
    * iOS) while it is enabled, even when it would not take a touch there. It
@@ -272,8 +274,14 @@ export function useGesture(options: GestureOptions = {}): GestureState {
       move: (_pointer, core) => {
         motion(core);
       },
-      captures: (point) => latest.current.captures?.(point) === true,
-      directions: () => latest.current.directions,
+      captures: (point, core) =>
+        latest.current.captures?.(point, motion(core)) === true,
+      directions: (core) => {
+        const { directions } = latest.current;
+        return typeof directions === 'function'
+          ? directions(motion(core))
+          : directions;
+      },
       guardsEdge: () => latest.current.guardsEdge,
       acts: () =>
         latest.current.captures !== undefined ||

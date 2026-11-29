@@ -55,20 +55,26 @@ export type GestureListener<Target> = {
   readonly end: (pointers: Pointers<Target>, end: GestureEnd) => void;
   /**
    * Whether it captures a touch whose first finger landed at `point`, even
-   * over a Native Scroll. Read at the touch's first movement.
+   * over a Native Scroll. Read at the touch's first movement, with every
+   * finger of the Gesture as it is then; and once before, as a touch lands
+   * by a side edge, with the fingers the provider has heard of by then.
    */
-  readonly captures?: (point: {
-    readonly x: number;
-    readonly y: number;
-  }) => boolean;
+  readonly captures?: (
+    point: { readonly x: number; readonly y: number },
+    pointers: Pointers<Target>,
+  ) => boolean;
   /**
    * The side edge it keeps from the platform's edge swipe whenever it is
    * enabled, whether or not it would take a touch there. Read as a touch
    * lands; it never decides who takes the Gesture.
    */
   readonly guardsEdge?: () => 'left' | 'right' | undefined;
-  /** The Directions it takes touches in. Read at the touch's first movement. */
-  readonly directions?: () => Directions | undefined;
+  /**
+   * The Directions it takes touches in. Read at the touch's first movement,
+   * with every finger of the Gesture as it is then; and once before, as a
+   * touch lands by a side edge, with the fingers heard of by then.
+   */
+  readonly directions?: (pointers: Pointers<Target>) => Directions | undefined;
   /**
    * Whether it acts on what it hears, rather than only watching: when
    * another zone takes the Gesture, it drops it. False by default.
@@ -189,14 +195,15 @@ export const createGestureProvider = <Zone, Target>(
   // the innermost that captures where it landed, then the innermost that
   // wants `way`. `taking` lists zones innermost first.
   const pick = (way: Direction | undefined) => {
-    const [first] = fingers.pointers().values();
+    const pointers = fingers.pointers();
+    const [first] = pointers.values();
     if (first === undefined) return undefined;
     const capturing = taking.find(
-      ({ listener }) => listener.captures?.(first.start) === true,
+      ({ listener }) => listener.captures?.(first.start, pointers) === true,
     );
     if (capturing) return { zone: capturing.zone, how: 'captures' as const };
     const wanting = taking.find(({ listener }) =>
-      wants(listener.directions?.(), way),
+      wants(listener.directions?.(pointers), way),
     );
     if (wanting) return { zone: wanting.zone, how: 'directions' as const };
     return undefined;
@@ -215,9 +222,11 @@ export const createGestureProvider = <Zone, Target>(
     );
     // A dropped listener never hears a Direction it wanted, or it would
     // start acting on a touch it is about to lose.
+    const pointers = fingers.pointers();
     const told = taking.filter(
       (entry) =>
-        !dropped.includes(entry) || !wants(entry.listener.directions?.(), way),
+        !dropped.includes(entry) ||
+        !wants(entry.listener.directions?.(pointers), way),
     );
     if (way !== undefined) {
       for (const { listener } of told) listener.direction?.(way);
@@ -281,13 +290,15 @@ export const createGestureProvider = <Zone, Target>(
     direction: () => direction,
     pick,
     settle,
-    claimsEdge: (point, inward) =>
-      taking.some(
+    claimsEdge: (point, inward) => {
+      const pointers = fingers.pointers();
+      return taking.some(
         ({ listener }) =>
           listener.guardsEdge?.() === (inward === 'right' ? 'left' : 'right') ||
-          listener.captures?.(point) === true ||
-          wants(listener.directions?.(), inward),
-      ),
+          listener.captures?.(point, pointers) === true ||
+          wants(listener.directions?.(pointers), inward),
+      );
+    },
     cancelAll: (t) => {
       if (!fingers.active()) return;
       fingers.lift(t);
