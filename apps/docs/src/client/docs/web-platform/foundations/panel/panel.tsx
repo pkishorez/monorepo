@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { THEME_ATTRIBUTE } from '@kestack/web-platform/ui-v2/foundations';
-import { useShownTheme } from '../../theme-switch/index.ts';
+import { useShownTheme } from './shown-theme.ts';
 
 /*
  * A part of the page drawn in UI v2, in the theme the page shows: its

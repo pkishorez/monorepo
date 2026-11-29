@@ -7,6 +7,13 @@ export {
   renderTokensCss,
 } from './tokens/index.ts';
 export {
+  DURATIONS,
+  EASINGS,
+  SPRING,
+  exitOf,
+  renderMotionCss,
+} from './motion/index.ts';
+export {
   FONT_FAMILIES,
   INTER_FALLBACK,
   TEXT_ROLES,
@@ -20,4 +27,5 @@ export type {
   TokenGroup,
   TokenName,
 } from './tokens/index.ts';
+export type { Curve, Duration, Easing } from './motion/index.ts';
 export type { FontFamily, TextRole, TextRoleName } from './type/index.ts';

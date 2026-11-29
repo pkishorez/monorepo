@@ -1,6 +1,6 @@
 import { FONT_FAMILIES } from '@kestack/web-platform/ui-v2/foundations';
-import { Panel } from './panel.tsx';
-import { Uses } from './uses.tsx';
+import { Panel } from '../../panel/index.ts';
+import { Uses } from '../../panel/index.ts';
 
 /*
  * UI v2's two families, each set in itself: what it is for, where it is

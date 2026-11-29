@@ -6,7 +6,7 @@ import type {
   Theme,
   TokenGroup as Group,
 } from '@kestack/web-platform/ui-v2/foundations';
-import { useShownTheme } from '../../theme-switch/index.ts';
+import { useShownTheme } from '../../panel/index.ts';
 import { SwatchCard } from './swatch-card.tsx';
 import { Value } from './value.tsx';
 

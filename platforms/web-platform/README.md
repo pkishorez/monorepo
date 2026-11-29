@@ -253,14 +253,19 @@ UI v2, rebuilt beside `ui` until it replaces it; its guide is [src/ui-v2/README.
 | `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.    |
 | `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                      |
 | `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.              |
+| `EASINGS`           | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.      |
+| `DURATIONS`         | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                         |
+| `SPRING`            | The one spring, for Motion, for anything that follows a finger.                                                     |
+| `exitOf`            | How long an exit takes after a given entrance: the step below it.                                                   |
 | `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                             |
 | `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                             |
+| `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                |
 
 ### `@kestack/web-platform/ui-v2/foundations.css`
 
-| Export            | What it does                                                                                                                           |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `foundations.css` | Every foundation's generated CSS: colors and themes, then type; imported alone by a page that already has Tailwind through the old UI. |
+| Export            | What it does                                                                                                                                   |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `foundations.css` | Every foundation's generated CSS: colors and themes, type, then motion; imported alone by a page that already has Tailwind through the old UI. |
 
 ### `@kestack/web-platform/ui-v2/styles.css`
 

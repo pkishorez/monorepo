@@ -1,0 +1,81 @@
+import { Durations } from './components/durations.tsx';
+import { Easings } from './components/easings.tsx';
+import { Spring } from './components/spring.tsx';
+
+Motion in UI v2 is feedback, not decoration. It says that a click landed,
+where something came from, or where it went, and then it gets out of the
+way. Most changes don't animate at all, and the ones that do are short.
+
+## Using motion
+
+Name a curve and a duration, and the properties that move:
+
+```tsx
+<div className="transition-[opacity,scale] duration-200 ease-out" />
+```
+
+The curves keep Tailwind's names with our values. The durations are
+Tailwind's own classes, but only four of them are used.
+
+## Should it move at all?
+
+Ask how often a person will see it:
+
+- **Many times a day**, like a command menu or switching tabs: no animation.
+  Speed matters more than smoothness.
+- **From the keyboard**, like arrow keys through a list: never. Animation
+  makes the screen lag behind the keys.
+- **Now and then**, like opening a menu or a dialog: a short animation, at
+  most 250ms.
+- **Rarely**, like a first-run welcome: it can take a little longer.
+
+If an animation answers no question, cut it.
+
+## The curves
+
+<Easings />
+
+Hover and color changes use `transition-colors` as it is: 150ms on
+Tailwind's own soft curve. Spinners and progress use `ease-linear`.
+
+## The durations
+
+<Durations />
+
+An exit is quieter than its entrance: it takes the step below, so a 250ms
+dialog leaves in 200ms. The person has already moved on.
+
+## The spring
+
+For anything that follows a finger, like a sheet dragged down or a card
+swiped away, a curve feels wrong: it starts from rest wherever the finger
+let go. A spring carries on from the finger's speed. One spring, from
+Motion, with no bounce:
+
+<Spring />
+
+## Rules every animation keeps
+
+- **Move only position, scale and opacity.** They are cheap for the browser.
+  Never animate width, height or margins. A short color change on hover is
+  fine.
+- **Never start from nothing.** A layer enters from 95% scale and transparent,
+  never from `scale-0`.
+- **Grow from where it came from.** A menu scales out of its button, not out
+  of its own center.
+- **Things that move together share their timing,** like a dialog and the
+  backdrop behind it.
+- **Open and close with transitions, not keyframes,** so closing halfway
+  through opening turns smoothly back.
+- **Nothing animates when the page first loads.** What is already in place
+  simply appears.
+- **Reduced motion is always honored.** Movement goes, fades stay: use
+  `motion-safe:` for movement, or `motion-reduce:` to take it out.
+- **No transitions fire while the theme changes.**
+
+<Callout title="Remember">
+
+When in doubt, don't animate. When you do, use `ease-out`, one of the four
+durations, and only position, scale and opacity.
+
+</Callout>

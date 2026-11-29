@@ -124,6 +124,7 @@
     "src/recipes": ["src/ui/components/primitives", "src/ui/input"],
     "src/recipes/frame/sidebar": ["src/recipes/frame/frame"],
     "src/recipes/image-viewer": ["src/recipes/touch-layers"],
+    "src/ui-v2/foundations/motion": ["src/ui-v2/foundations/shared"],
     "src/ui-v2/foundations/tokens": ["src/ui-v2/foundations/shared"],
     "src/ui-v2/foundations/type": ["src/ui-v2/foundations/shared"],
     "src/ui/components/primitives/alert-dialog.tsx": [

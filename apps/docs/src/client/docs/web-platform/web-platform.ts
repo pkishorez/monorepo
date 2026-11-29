@@ -4,6 +4,9 @@ import type { Page } from '../page.ts';
 import tokens, {
   headings as tokensHeadings,
 } from './foundations/tokens/tokens.mdx';
+import motion, {
+  headings as motionHeadings,
+} from './foundations/motion/motion.mdx';
 import type_, { headings as typeHeadings } from './foundations/type/type.mdx';
 
 /*
@@ -14,4 +17,5 @@ import type_, { headings as typeHeadings } from './foundations/type/type.mdx';
 export const WEB_PLATFORM: Record<Slug, Page> = {
   tokens: page(tokens, tokensHeadings),
   type: page(type_, typeHeadings),
+  motion: page(motion, motionHeadings),
 };

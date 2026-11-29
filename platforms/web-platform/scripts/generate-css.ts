@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import {
+  renderMotionCss,
   renderTokensCss,
   renderTypeCss,
 } from '../src/ui-v2/foundations/index.ts';
@@ -12,6 +13,7 @@ import {
 const FILES = [
   ['tokens/tokens.css', renderTokensCss],
   ['type/type.css', renderTypeCss],
+  ['motion/motion.css', renderMotionCss],
 ] as const;
 
 for (const [file, render] of FILES) {

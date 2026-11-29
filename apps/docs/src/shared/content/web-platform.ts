@@ -25,6 +25,11 @@ const TABLE = [
             title: 'Type',
             summary: 'Two families and six roles: how every word is set.',
           },
+          {
+            slug: 'motion',
+            title: 'Motion',
+            summary: 'Three curves, four durations and one spring.',
+          },
         ],
       },
     ],

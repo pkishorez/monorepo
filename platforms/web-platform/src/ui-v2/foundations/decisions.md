@@ -99,6 +99,63 @@ replaced it and why.
   breakpoint.
 - **Reading columns stop near 65 characters,** with `max-w-prose`.
 
+## Motion
+
+- **Motion is feedback, not decoration.** It answers a question: did the
+  click land, where did this come from, where did it go. If it answers
+  none, it is cut.
+- **How often decides whether it moves.** Seen many times a day, like a
+  command menu or tab switching: no animation. From the keyboard: never.
+  Now and then, like a menu or a dialog: short. Rarely, like a welcome:
+  it may take longer.
+- **Tailwind's names, our curves,** as with shadcn's names for colors:
+
+  | Class         | Curve                                    | For                           |
+  | ------------- | ---------------------------------------- | ----------------------------- |
+  | `ease-out`    | `cubic-bezier(0.32, 0.72, 0, 1)`         | Anything appearing or leaving |
+  | `ease-in-out` | `cubic-bezier(0.645, 0.045, 0.355, 1)`   | Something on screen moving    |
+  | `ease-in`     | `cubic-bezier(0.55, 0.055, 0.675, 0.19)` | A short exit, 150ms at most   |
+
+  `ease-out` is the Emil skill's default for entrances and `ease-in-out`
+  its cubic curve. The skill lists no `ease-in`, as it allows one only
+  for short exits; ours is the standard cubic one. They apply only inside a marked element,
+  so the old UI keeps Tailwind's own outside it.
+
+- **Hover and color changes use `transition-colors` as it is:** 150ms
+  on Tailwind's soft default curve. Constant motion, like a spinner, uses
+  `ease-linear`.
+- **Four durations, Tailwind's own classes:** `duration-150` for hover
+  and press, `duration-200` for tooltips, popovers and menus,
+  `duration-250` for dialogs, drawers and toasts, `duration-350` for
+  pages. Nothing in a product screen passes 300ms but a page.
+- **Durations need no CSS of their own.** Tailwind's `duration-*` classes
+  are already the numbers; the decision is only which four are used.
+- **An exit takes the step below its entrance:** a 250ms dialog leaves in
+  200ms, 20 to 30% quicker, as the skill asks. Press, at 150ms, stays at
+  150ms.
+- **One spring for anything that follows a finger,** from Motion:
+  `{ type: 'spring', visualDuration: 0.5, bounce: 0 }`. A spring carries
+  on from the finger's speed, where a curve starts again from rest. No
+  bounce in product screens.
+- **Move only position, scale and opacity.** Never width, height or
+  margins.
+- **Never enter from nothing:** start at 95% scale and transparent, never
+  `scale-0`. Scale from where the layer came from, such as its button.
+- **Things that move together share duration and curve,** like a dialog
+  and its backdrop.
+- **Open and close with transitions, not keyframes,** so a reversal
+  midway turns smoothly back. Keyframes are for what always runs to the
+  end, such as a spinner.
+- **Nothing animates on first load.** What is already in place appears.
+- **Reduced motion is always honored.** Movement goes and fades stay:
+  `motion-safe:` for movement, `motion-reduce:` to take it out, and
+  `MotionConfig reducedMotion="user"` around Motion.
+- **No transitions fire while the theme changes.** UI v2's theme switcher
+  will turn them off while it swaps; it does not exist yet.
+- **Press feedback is a recipe, not a foundation.** A press that scales to
+  97% is decided in the button, and lifted here if a second component
+  wants it.
+
 ## Not yet
 
 Each waits until components show what they share:
