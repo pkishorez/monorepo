@@ -1,7 +1,7 @@
 import { TEXT_ROLES } from '@kestack/web-platform/ui/foundations';
 import type { TextRoleName } from '@kestack/web-platform/ui/foundations';
-import { Panel } from '../../panel/index.ts';
-import { Uses } from '../../panel/index.ts';
+import { Panel } from '../../../shared/panel/index.ts';
+import { Uses } from '../../../shared/panel/index.ts';
 
 /*
  * Every text role, smallest first: a sample set in it, then what it is,

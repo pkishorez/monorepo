@@ -1,8 +1,8 @@
 /*
  * web-platform's table of contents. Its docs follow the new UI as it is
- * built, in its three layers: foundations first, structure second, beauty
- * third. Only written pages are listed, so a layer appears once it has
- * one. A page's slug is its URL under /web-platform.
+ * built: its foundations, its components, then how they compose. Only
+ * written pages are listed, so a section appears once it has one. A
+ * page's slug is its URL under /web-platform.
  */
 
 import { contents } from './contents.ts';
@@ -29,6 +29,35 @@ const TABLE = [
             slug: 'motion',
             title: 'Motion',
             summary: 'Three curves, four durations and one spring.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Components',
+    path: '@kestack/web-platform/ui/components/*',
+    groups: [
+      {
+        docs: [
+          {
+            slug: 'button',
+            title: 'Button',
+            summary: 'Runs an action, and shows when it is working.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Composition',
+    groups: [
+      {
+        docs: [
+          {
+            slug: 'composition',
+            title: 'Principles',
+            summary: 'How components combine into a screen.',
           },
         ],
       },

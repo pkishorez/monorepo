@@ -158,11 +158,45 @@ replaced it and why.
   97% is decided in the button, and lifted here if a second component
   wants it.
 
+## Touch and mouse
+
+- **Every component works by thumb and by mouse.** It is sized for touch
+  by default and tightened with `pointer-fine:`, so a device whose input
+  is unknown gets the larger, safer size.
+- **Decide by the pointer, never by the width or by script.** An iPad is
+  wide and still touch; a narrow desktop window still has a mouse. A media
+  query also follows a tablet the moment it gets a trackpad, where a check
+  in script guesses once, differs between server and browser, and flashes.
+- **Hover needs nothing of its own.** Tailwind's `hover:` already applies
+  only where something can hover, so a phone never shows a hover color
+  stuck after a tap.
+- **Nothing is reachable only by hover,** and every press shows: on touch,
+  the press is the only feedback there is.
+- **Touch targets are at least 44px.** Under a mouse a control may go to
+  36px. Button holds these heights; they are lifted here when a second
+  control needs the same ones.
+- **Layout still follows the width.** Whether things sit in a row or a
+  stack depends on the room, with `sm:` and the like: the pointer decides
+  density, not arrangement.
+
+## Classes
+
+- **Classes are joined with `cn`,** from the `cn` package, which does what
+  shadcn's `clsx` and `tailwind-merge` did together, faster. If it ever
+  misbehaves, `tailwind-merge` takes the same config, and only the import
+  changes.
+- **It is told the text roles.** Otherwise it takes `text-body` for a
+  color, and a `text-primary-foreground` after it would drop it. It reads
+  the names from the type list, so a new role needs nothing more.
+- **A component's classes come first, the app's `className` last,** so
+  the app's wins where both set the same thing.
+
 ## Not yet
 
 Each waits until components show what they share:
 
-- **Sizing:** control heights, touch targets, icon sizes.
+- **Sizing:** control heights and icon sizes. Button sets its own, 44px
+  under a thumb and 36px under a mouse, until a second control shares them.
 - **Depth:** shadows and elevation.
 - **Layering:** which layer sits above which.
 - **Spacing** beyond Tailwind's 4px steps.

@@ -73,6 +73,8 @@ catalog:
   '@alchemy.run/cloudflare': 2.0.0-beta.87
   '@alchemy.run/sql': 2.0.0-beta.87
   '@base-ui/react': 1.9.0
+  '@ui-sdk/core': 0.1.0-beta.19
+  '@ui-sdk/react': 0.1.0-beta.19
   '@changesets/changelog-github': 1.0.1
   '@changesets/cli': 3.0.3
   '@cloudflare/workers-types': 5.20261023.1
@@ -140,7 +142,7 @@ catalog:
   class-variance-authority: 0.7.1
   clsx: 2.1.1
   cmdk: 1.1.1
-  cn: 0.5.0
+  cn: 0.5.2
   del-cli: 8.0.1
   drizzle-kit: 1.0.0-rc.5
   drizzle-orm: 1.0.0-rc.5

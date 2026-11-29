@@ -1,5 +1,7 @@
-import { ThemeSwitch } from '../panel/index.ts';
+import { ThemeSwitch } from '../../shared/panel/index.ts';
 import { TokenGroup } from './components/token-group.tsx';
+
+<ThemeSwitch />
 
 Every color in the new UI is a token. A component never picks a color: it names
 a token, and the theme fills in the value. Here is every one, what it is,
@@ -17,8 +19,6 @@ The names are [shadcn's](https://ui.shadcn.com/docs/theming), so anything
 built for shadcn reads them. The values are ours to tune.
 
 ## The colors
-
-<ThemeSwitch />
 
 ### Page
 

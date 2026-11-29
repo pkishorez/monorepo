@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { EASINGS } from '@kestack/web-platform/ui/foundations';
 import type { Curve, Easing } from '@kestack/web-platform/ui/foundations';
-import { Panel, Uses } from '../../panel/index.ts';
+import { Panel, Uses } from '../../../shared/panel/index.ts';
 
 /*
  * The three curves, each drawn as its shape and run on a dot. Play moves

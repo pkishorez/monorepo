@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DURATIONS, exitOf } from '@kestack/web-platform/ui/foundations';
-import { Panel, Uses } from '../../panel/index.ts';
+import { Panel, Uses } from '../../../shared/panel/index.ts';
 
 /*
  * The four durations, at full speed: Show brings a card into each box

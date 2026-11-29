@@ -251,6 +251,7 @@ The new UI, which replaces `ui-deprecated`; its guide is [src/ui/README.md](./sr
 | `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                              |
 | `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                              |
 | `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                      |
+| `cn`                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.               |
 | `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.    |
 | `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                      |
 | `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.              |
@@ -273,6 +274,22 @@ The new UI, which replaces `ui-deprecated`; its guide is [src/ui/README.md](./sr
 | Export       | What it does                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------- |
 | `styles.css` | The one stylesheet an app on the new UI imports: the fonts, Tailwind, then the foundations. |
+
+### `@kestack/web-platform/ui/composition.md`
+
+| Export           | What it does                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `composition.md` | How the new UI's components combine into a screen; the docs site shows it as its Composition page. |
+
+### `@kestack/web-platform/ui/components/*`
+
+One path per component of the new UI; the guide is [src/ui/README.md](./src/ui/README.md). `ui/components/button`:
+
+| Export            | What it does                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Button`          | UI SDK's Button drawn in the tokens: pending while its click's Promise runs, a link through `render`, thumb-sized on touch.    |
+| `BUTTON_VARIANTS` | The four variants, `primary`, `secondary`, `ghost` and `destructive`: each one's classes, what it is for and where it is used. |
+| `BUTTON_SIZES`    | The two sizes, `default` and `icon`: each one's classes under a thumb and a mouse, and where it is used.                       |
 
 ### `@kestack/web-platform/pwa`
 

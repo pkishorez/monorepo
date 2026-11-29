@@ -1,7 +1,9 @@
-import { ThemeSwitch } from '../panel/index.ts';
+import { ThemeSwitch } from '../../shared/panel/index.ts';
 import { Digits } from './components/digits.tsx';
 import { Families } from './components/families.tsx';
 import { TypeScale } from './components/type-scale.tsx';
+
+<ThemeSwitch />
 
 Text in the new UI is set in two families and six roles. A component never picks
 a font size: it names the role its text plays, and the role brings the size,
@@ -18,8 +20,6 @@ Each role is a Tailwind class, named for where the text sits:
 
 A role sets its own weight. Reach for `font-medium` or `font-semibold` only
 when a design really needs to break from it.
-
-<ThemeSwitch />
 
 ## The families
 

@@ -6,7 +6,7 @@ import {
   useReducedMotion,
 } from 'motion/react';
 import { SPRING } from '@kestack/web-platform/ui/foundations';
-import { Panel } from '../../panel/index.ts';
+import { Panel } from '../../../shared/panel/index.ts';
 
 /*
  * The spring, on something a finger moves: drag the handle and let go,

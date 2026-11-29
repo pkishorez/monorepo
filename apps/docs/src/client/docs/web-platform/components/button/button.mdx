@@ -1,0 +1,62 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Playground } from './components/playground.tsx';
+import { States } from './components/states.tsx';
+import { Variants } from './components/variants.tsx';
+
+<ThemeSwitch />
+
+A button runs an action. Its variant says how much that action weighs,
+and it shows when the action is working, so it can't run twice.
+
+## Using it
+
+```tsx
+import { Button } from '@kestack/web-platform/ui/components/button';
+
+<Button onClick={save}>Save changes</Button>;
+```
+
+Return the Promise from `onClick`, and the button shows it is pending
+until it settles, ignoring presses meanwhile. Pass `className` to place
+it: it is added last, so it wins over the button's own classes.
+
+## Try it
+
+<Playground />
+
+## Variants
+
+Four variants, from the action a region exists for to the ones that
+stay out of the way until wanted.
+
+<Variants />
+
+## States
+
+Button is built on UI SDK's Button, which handles the behavior: pending,
+disabled, links and what screen readers hear. This page shows how each
+state looks.
+
+<States />
+
+## Touch and mouse
+
+A button is sized for a thumb first: 44px tall, the smallest target a
+finger hits reliably. Under a mouse or a trackpad it tightens to 36px.
+The switch follows the device's pointer, not the screen's width, so an
+iPad stays touch-sized and a narrow desktop window stays dense. It
+changes the moment a tablet gets a trackpad.
+
+Hover colors show only where something can hover, so a tap on a phone
+never leaves a button stuck in its hover color. Pressing scales the
+button to 97% everywhere: on touch, it is the only feedback there is.
+
+| Size      | Under a thumb | Under a mouse | For                      |
+| --------- | ------------- | ------------- | ------------------------ |
+| `default` | 44px tall     | 36px tall     | A button with a label    |
+| `icon`    | 44px square   | 36px square   | An icon and nothing else |
+
+## Composing it
+
+How buttons sit together, which comes last, and what their labels say is
+on the [Composition](/web-platform/composition) page, under Button.

@@ -77,6 +77,12 @@
     },
     "./ui/foundations.css": "./src/ui/foundations/foundations.css",
     "./ui/styles.css": "./src/ui/styles.css",
+    "./ui/composition.md": "./src/ui/composition.md",
+    "./ui/components/*": {
+      "@kestack/source": "./src/ui/components/*/index.ts",
+      "types": "./dist/ui/components/*/index.d.ts",
+      "default": "./dist/ui/components/*/index.js"
+    },
     "./pwa": {
       "@kestack/source": "./src/pwa/page/index.ts",
       "types": "./dist/pwa/page/index.d.ts",
@@ -141,6 +147,8 @@
     "@shikijs/langs": "catalog:",
     "@shikijs/themes": "catalog:",
     "@tailwindcss/typography": "catalog:",
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/react": "catalog:",
     "@uiw/codemirror-theme-xcode": "catalog:",
     "@uiw/react-codemirror": "catalog:",
     "@uiw/react-json-view": "catalog:",

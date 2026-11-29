@@ -1,4 +1,4 @@
-import { Panel } from '../../panel/index.ts';
+import { Panel } from '../../../shared/panel/index.ts';
 
 /*
  * Why numbers that change use fixed-width digits: the same times set

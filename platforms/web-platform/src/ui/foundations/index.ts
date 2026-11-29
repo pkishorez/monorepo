@@ -1,4 +1,5 @@
 export { THEME_ATTRIBUTE } from './shared/index.ts';
+export { cn } from './cn/index.ts';
 export {
   THEMES,
   THEME_DEFINITIONS,

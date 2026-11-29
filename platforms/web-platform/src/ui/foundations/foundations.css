@@ -1,9 +1,12 @@
 /*
  * Every foundation's generated stylesheet, for a Tailwind build that
- * already has `@import 'tailwindcss'`: a page still drawn by the deprecated UI
- * imports this alone; an app on the new UI imports `styles.css`, which adds
- * Tailwind and the fonts.
+ * already has `@import 'tailwindcss'`: a page still drawn by the
+ * deprecated UI imports this alone; an app on the new UI imports
+ * `styles.css`, which adds Tailwind and the fonts. It also points Tailwind
+ * at the components, which sit in a package Tailwind doesn't scan on its
+ * own, so the classes they draw with are made.
  */
 @import './tokens/tokens.css';
 @import './type/type.css';
 @import './motion/motion.css';
+@source '../components';

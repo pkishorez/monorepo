@@ -14,4 +14,4 @@ The provider follows every finger, tells you which way a touch is going, and the
 
 The same fingers can drive a menu, too: a [resting thumb and a moving finger](use-gesture/thumb-picker) walk through a tree of choices.
 
-This package is the core only. If you build for the browser, web-platform's input gives you the zones, hooks and ready-made patterns built on it, with stories of their own.
+This package is the core only. If you build for the browser, web-platform's input, `@kestack/web-platform/ui-deprecated/input`, gives you the zones, hooks and ready-made patterns built on it.
