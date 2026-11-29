@@ -2,15 +2,15 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui/components/popover';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { Switch } from '@kestack/web-platform/ui/components/switch';
+} from '@kestack/web-platform/ui-deprecated/components/popover';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from '@kestack/web-platform/ui/components/tooltip';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+} from '@kestack/web-platform/ui-deprecated/components/tooltip';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import {
   GitBranchIcon,
   GitCompareArrowsIcon,

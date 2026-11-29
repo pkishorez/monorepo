@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { EASINGS } from '@kestack/web-platform/ui-v2/foundations';
-import type { Curve, Easing } from '@kestack/web-platform/ui-v2/foundations';
+import { EASINGS } from '@kestack/web-platform/ui/foundations';
+import type { Curve, Easing } from '@kestack/web-platform/ui/foundations';
 import { Panel, Uses } from '../../panel/index.ts';
 
 /*

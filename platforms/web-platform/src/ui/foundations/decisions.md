@@ -1,6 +1,6 @@
 # Foundations: decisions
 
-Every decision about UI v2's foundations, and why it was made. Add a
+Every decision about the new UI's foundations, and why it was made. Add a
 decision here when it is made; change one only by writing down what
 replaced it and why.
 
@@ -24,7 +24,7 @@ replaced it and why.
   lists, so they can't drift from the code.
 - **Generated CSS is written the way the formatter writes it,** so
   formatting it on commit changes nothing.
-- **Nothing leaks.** Everything that could clash with the old UI applies
+- **Nothing leaks.** Everything that could clash with the deprecated UI applies
   only to an element marked `data-ui-theme` and what is inside it. New
   names, such as `text-body`, are global, because nothing else uses them.
 
@@ -48,7 +48,7 @@ replaced it and why.
   A theme is only values, for colors and the corner radius; it does not
   compile until it gives every token one.
 - **Themes apply through `data-ui-theme`,** not `.dark` or `data-theme`,
-  which the old UI already sets on `<html>`.
+  which the deprecated UI already sets on `<html>`.
 - **No `dark:` in a component.** The theme decides colors through the
   tokens, so a component draws the same classes in every theme.
 - **One corner radius per theme.** `rounded-sm` to `rounded-4xl` are
@@ -83,7 +83,7 @@ replaced it and why.
   blur.
 - **Nothing below 12px;** caption, at 13px, is the smallest. Body is
   16px, the web's default.
-- **Two families: Inter and JetBrains Mono,** the same the old UI uses.
+- **Two families: Inter and JetBrains Mono,** the same the deprecated UI uses.
   Roles differ by size and weight, never by a second sans.
 - **Every theme uses the same families.** A theme is colors and corners;
   a font per theme can come later if one needs it.
@@ -119,7 +119,7 @@ replaced it and why.
   `ease-out` is the Emil skill's default for entrances and `ease-in-out`
   its cubic curve. The skill lists no `ease-in`, as it allows one only
   for short exits; ours is the standard cubic one. They apply only inside a marked element,
-  so the old UI keeps Tailwind's own outside it.
+  so the deprecated UI keeps Tailwind's own outside it.
 
 - **Hover and color changes use `transition-colors` as it is:** 150ms
   on Tailwind's soft default curve. Constant motion, like a spinner, uses
@@ -152,7 +152,7 @@ replaced it and why.
   `MotionConfig reducedMotion="user"` around Motion, and a check of
   `useReducedMotion()` before any animation started by hand with
   `animate()`, which `MotionConfig` does not reach.
-- **No transitions fire while the theme changes.** UI v2's theme switcher
+- **No transitions fire while the theme changes.** The new UI's theme switcher
   will turn them off while it swaps; it does not exist yet.
 - **Press feedback is a recipe, not a foundation.** A press that scales to
   97% is decided in the button, and lifted here if a second component
@@ -168,5 +168,5 @@ Each waits until components show what they share:
 - **Spacing** beyond Tailwind's 4px steps.
 - **Input:** gestures, keys, device and sound move in from `ui/input`
   when the first component needs them.
-- **Preloading Inter** for an app on UI v2 alone. The old UI's
+- **Preloading Inter** for an app on the new UI alone. The deprecated UI's
   `FontPreload` does it for now.

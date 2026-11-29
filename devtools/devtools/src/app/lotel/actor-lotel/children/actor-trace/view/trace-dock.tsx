@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { scrollbarStyles } from '@kestack/web-platform/ui/components/scroll-styles';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 
 import type { TraceGroup, TraceLayout } from '../../../logic/shared/index.js';
 import { collectSpans, formatDuration } from '../logic/shared/index.js';

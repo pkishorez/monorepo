@@ -7,10 +7,10 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@kestack/web-platform/ui/components/dialog';
-import { cn } from '@kestack/web-platform/ui/components/utils';
-import { DiffViewer } from '@kestack/web-platform/ui/viewers/diff-viewer';
-import { JsonViewer } from '@kestack/web-platform/ui/viewers/json';
+} from '@kestack/web-platform/ui-deprecated/components/dialog';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { DiffViewer } from '@kestack/web-platform/ui-deprecated/viewers/diff-viewer';
+import { JsonViewer } from '@kestack/web-platform/ui-deprecated/viewers/json';
 import { jsonDiff } from '../../logic/shared/index.ts';
 import type { BeforeAfter } from '../../logic/shared/index.ts';
 

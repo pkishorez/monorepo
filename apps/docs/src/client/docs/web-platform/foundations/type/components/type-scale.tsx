@@ -1,5 +1,5 @@
-import { TEXT_ROLES } from '@kestack/web-platform/ui-v2/foundations';
-import type { TextRoleName } from '@kestack/web-platform/ui-v2/foundations';
+import { TEXT_ROLES } from '@kestack/web-platform/ui/foundations';
+import type { TextRoleName } from '@kestack/web-platform/ui/foundations';
 import { Panel } from '../../panel/index.ts';
 import { Uses } from '../../panel/index.ts';
 

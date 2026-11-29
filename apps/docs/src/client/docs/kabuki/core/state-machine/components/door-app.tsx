@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { DoorClosedIcon, DoorOpenIcon, LockIcon } from 'lucide-react';
 import { DoorLive } from './door.ts';
 

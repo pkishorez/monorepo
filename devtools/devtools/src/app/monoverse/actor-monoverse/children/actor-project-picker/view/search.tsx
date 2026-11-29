@@ -1,4 +1,4 @@
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import { SearchIcon, XIcon } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { keepFocus } from './trail.js';

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { SearchIcon } from 'lucide-react';
 
 import {

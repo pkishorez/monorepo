@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import { cn } from '#kit/class-names';
-import { GestureZone, useSwipe } from '../../ui/input/index.ts';
+import { GestureZone, useSwipe } from '../../ui-deprecated/input/index.ts';
 import {
   animate,
   motion,
@@ -16,7 +16,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { play } from '../../ui/input/sound/index.ts';
+import { play } from '../../ui-deprecated/input/sound/index.ts';
 
 /** The share of the row's width past which letting go commits. */
 const COMMIT_AT = 0.4;

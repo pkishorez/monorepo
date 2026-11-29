@@ -1,4 +1,4 @@
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -9,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@kestack/web-platform/ui/components/alert-dialog';
+} from '@kestack/web-platform/ui-deprecated/components/alert-dialog';
 import { Trash2Icon } from 'lucide-react';
 import type { Clearing } from '../logic/shared/index.js';
 

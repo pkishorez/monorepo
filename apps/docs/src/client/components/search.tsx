@@ -8,8 +8,8 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@kestack/web-platform/ui/components/command';
-import { Kbd } from '@kestack/web-platform/ui/components/kbd';
+} from '@kestack/web-platform/ui-deprecated/components/command';
+import { Kbd } from '@kestack/web-platform/ui-deprecated/components/kbd';
 import { SearchIcon } from 'lucide-react';
 import { PACKAGES } from '../../shared/index.ts';
 import type { Route } from '../../shared/index.ts';

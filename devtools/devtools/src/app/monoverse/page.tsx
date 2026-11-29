@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Page, Router } from '@kestack/kabuki/routing';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { RefreshCwIcon } from 'lucide-react';
 import {
   Monoverse,

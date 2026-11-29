@@ -5,7 +5,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from '@kestack/web-platform/ui/components/dialog';
+} from '@kestack/web-platform/ui-deprecated/components/dialog';
 
 import { Opening } from '../../../view/shared/index.js';
 import {

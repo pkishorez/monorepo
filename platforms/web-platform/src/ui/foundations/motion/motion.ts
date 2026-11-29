@@ -1,5 +1,5 @@
 /*
- * How things move in UI v2: three easing curves, four durations and one
+ * How things move in the new UI: three easing curves, four durations and one
  * spring. Motion is feedback, not decoration: most changes don't animate
  * at all, and the ones that do are short. The curves keep Tailwind's
  * names, `ease-out`, `ease-in-out` and `ease-in`, with our values; the

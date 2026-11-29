@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ChevronRightIcon } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import type {
   Group,
   KeyLine,

@@ -1,5 +1,5 @@
 /*
- * Every token UI v2 has, under shadcn's names. A Swatch is one color as a
+ * Every token the new UI has, under shadcn's names. A Swatch is one color as a
  * person thinks of it: a fill, and the token for text on it when it has
  * one, with what it is and where it is used. This list is the source:
  * each theme in `themes/` gives every name here a value, and `tokens.css`

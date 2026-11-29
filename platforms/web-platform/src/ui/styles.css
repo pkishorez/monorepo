@@ -1,6 +1,6 @@
 /*
- * What an app on UI v2 imports: the fonts, Tailwind, then the foundations.
- * A page still drawn by the old UI already has all but the foundations,
+ * What an app on the new UI imports: the fonts, Tailwind, then the foundations.
+ * A page still drawn by the deprecated UI already has all but the foundations,
  * so it imports `foundations/foundations.css` alone.
  */
 @import '@fontsource-variable/inter';

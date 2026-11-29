@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { XIcon } from 'lucide-react';
 import { Pages } from '../../../../shared/pages/index.ts';
 import { LedgerContext, money, signed } from './ledger.ts';

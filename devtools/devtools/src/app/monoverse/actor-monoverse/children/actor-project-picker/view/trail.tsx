@@ -1,5 +1,5 @@
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { Fragment, type MouseEvent } from 'react';
 import type { Kind } from '../logic/shared/index.js';

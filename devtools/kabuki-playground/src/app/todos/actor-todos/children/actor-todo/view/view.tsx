@@ -1,9 +1,9 @@
 import { CircleAlertIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Checkbox } from '@kestack/web-platform/ui-deprecated/components/checkbox';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { shownTitleOf } from '../logic/shared/index.ts';
 import type { TodoShape } from '../logic/shared/index.ts';
 import { Editor } from './editor.tsx';

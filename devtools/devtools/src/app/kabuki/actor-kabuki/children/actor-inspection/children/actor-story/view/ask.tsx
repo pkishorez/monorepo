@@ -1,5 +1,5 @@
 import { MessageSquarePlusIcon } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 
 export function Ask({
   label,

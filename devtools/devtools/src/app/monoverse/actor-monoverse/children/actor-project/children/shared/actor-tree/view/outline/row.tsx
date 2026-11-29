@@ -1,5 +1,5 @@
 import { memo, type MouseEvent, type ReactNode } from 'react';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,

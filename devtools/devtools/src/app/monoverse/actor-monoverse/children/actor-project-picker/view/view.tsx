@@ -1,8 +1,8 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { scrollbarStyles } from '@kestack/web-platform/ui/components/scroll-styles';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { CircleAlertIcon } from 'lucide-react';
 import {
   Fragment,

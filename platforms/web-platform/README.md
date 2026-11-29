@@ -6,11 +6,12 @@ The way to build a kestack app on Kabuki Start in one go: its UI, its PWA, Recip
 
 Every kestack web app used to wire the same things by hand: the Document, the Theme, the PWA, the screens and the deploy. This Package holds them for apps on Kabuki Start, so a new app writes only its pages. Kabuki Start serves the app and knows none of this; the Web Platform is where the choices are made ([ADR 0010](../../docs/adr/0010-kabuki-start-serves-the-web-platform-decides.md)). It replaces `@kestack/ui-toolkit` and `@kestack/pwa-toolkit`.
 
-It has four modules, each depending only on the ones before it:
+It has five modules, each depending only on the ones before it:
 
-- `ui`: what the user sees and touches: `ui/theme`, `ui/input` (device, gestures, keys, sounds), `ui/components/*` and the viewers built from them, `ui/viewers/*`. Its replacement, UI v2, is built beside it under `ui-v2/*`, foundations first; see [src/ui-v2/README.md](./src/ui-v2/README.md).
+- `ui`: the new UI, foundations first and then components; see [src/ui/README.md](./src/ui/README.md).
+- `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures, keys, sounds), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
-- `recipes/*`: whole features built from `ui`: the Frame, the Account Switcher, the Vim status line, Local sign-in, Kabuki's Devtools, the Thumb Picker, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
+- `recipes/*`: whole features built from `ui-deprecated`: the Frame, the Account Switcher, the Vim status line, Local sign-in, Kabuki's Devtools, the Thumb Picker, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
 - `app`: putting it together: `app/vite` is the one Vite plugin an app lists, `app/document` the Document it passes to `Start.app`, and `app/alchemy` how it is deployed on its Stages.
 
 Why the Web Platform may break while the Toolkits keep what persists is [ADR 0006](../../docs/adr/0006-platforms-may-break-toolkits-keep-what-persists.md). It ships built `dist/` (from `vp pack`). Terms are in [CONTEXT.md](./CONTEXT.md); the PWA's decisions are in [docs/adr/](./docs/adr/).
@@ -22,24 +23,24 @@ pnpm add @kestack/web-platform @kestack/auth-toolkit react react-dom @kestack/us
 pnpm add -D @tailwindcss/vite @vitejs/plugin-react
 ```
 
-An app's stylesheet imports `@kestack/web-platform/ui/theme/global.css`, which also points Tailwind at the Package's own classes. `app/vite` bundles the Package for the server too; an app that lists `start()` and `pwa()` itself adds `@kestack/web-platform` to `ssr.noExternal`.
+An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.css`, which also points Tailwind at the Package's own classes. `app/vite` bundles the Package for the server too; an app that lists `start()` and `pwa()` itself adds `@kestack/web-platform` to `ssr.noExternal`.
 
 - `@kestack/auth-toolkit`: `./recipes/account-switcher` follows its `Accounts`, by the sign-in service's cookie, or over its Sign-in fake.
 - `react`, `react-dom`: every component, Recipe and the Document render with React 19.
-- `@kestack/use-gesture`: the platform-free gesture core that `./ui/input`'s web gestures and the Thumb Picker run on.
-- `@kestack/use-keys` (optional): the Binding and Shortcut types `./ui/input` shows, and the `createKeys` keyboard `./recipes/keyboard` shows. `./ui/theme/global.css` draws every `keys.Surface` from its data attributes, so a `keys.Provider` needs no `appearance` (also alone as `./ui/theme/keys.css`).
+- `@kestack/use-gesture`: the platform-free gesture core that `./ui-deprecated/input`'s web gestures and the Thumb Picker run on.
+- `@kestack/use-keys` (optional): the Binding and Shortcut types `./ui-deprecated/input` shows, and the `createKeys` keyboard `./recipes/keyboard` shows. `./ui-deprecated/theme/global.css` draws every `keys.Surface` from its data attributes, so a `keys.Provider` needs no `appearance` (also alone as `./ui-deprecated/theme/keys.css`).
 - `effect` (optional): the PWA subpaths and the diff and source viewers are built on it.
 - `vite` (optional): needed by `./pwa/vite` and `./app/vite`.
 - `@tailwindcss/vite`, `@vitejs/plugin-react` (optional): the Tailwind and React plugins `./app/vite` adds.
 - `alchemy` and `@alchemy.run/cloudflare` (optional): the Cloudflare Website and state `./app/alchemy` deploys with.
 - `laymos` (optional): the file diff and change types the diff, git-changes and source-explorer viewers read.
-- `use-effect-ts` (optional): runs `./ui/viewers/source-explorer`'s loaders inside React.
+- `use-effect-ts` (optional): runs `./ui-deprecated/viewers/source-explorer`'s loaders inside React.
 - `@kestack/kabuki` (optional): the Start parts `./app/document`'s Document draws, the Start app `./pwa/vite` builds beside, the Actor and View `./recipes/account-switcher` is, and `./pwa/fake`'s Fake, made with its `Fake.make`.
 - `@kestack/std-toolkit` (optional): `OnOutdated`, which `./pwa/fake` serves.
 
 ## Exports
 
-### `@kestack/web-platform/ui/theme`
+### `@kestack/web-platform/ui-deprecated/theme`
 
 | Export             | What it does                                                                                                            |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
@@ -48,7 +49,7 @@ An app's stylesheet imports `@kestack/web-platform/ui/theme/global.css`, which a
 | `themeFromCookies` | Reads the Theme from a `Cookie` header string; dark when it is missing or unknown.                                      |
 | `THEME_COOKIE`     | The cookie's name, `kui-theme`.                                                                                         |
 
-### `@kestack/web-platform/ui/theme/*.css`
+### `@kestack/web-platform/ui-deprecated/theme/*.css`
 
 | Export           | What it does                                                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -59,9 +60,9 @@ An app's stylesheet imports `@kestack/web-platform/ui/theme/global.css`, which a
 | `shiki.css`      | Dark-theme colors and diff line marks for highlighted code; included by `global.css`.                                     |
 | `font-inter.css` | Inter and JetBrains Mono as variable fonts, and `Inter Fallback` sized to Inter's metrics; import it beside `global.css`. |
 
-### `@kestack/web-platform/ui/components/*`
+### `@kestack/web-platform/ui-deprecated/components/*`
 
-Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-platform/ui/components/button`.
+Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-platform/ui-deprecated/components/button`.
 
 | Export                                                                                                                                                                                                                                                                                                   | What it does                                                               |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -126,14 +127,14 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 | `toggle`: `Toggle`, `toggleVariants`                                                                                                                                                                                                                                                                     | A button that stays pressed.                                               |
 | `tooltip`: `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider`                                                                                                                                                                                                                              | A short hint shown on hover or focus.                                      |
 
-### `@kestack/web-platform/ui/viewers/diff-viewer`
+### `@kestack/web-platform/ui-deprecated/viewers/diff-viewer`
 
 | Export               | What it does                                                                                   |
 | -------------------- | ---------------------------------------------------------------------------------------------- |
 | `DiffViewer`         | Shows one file's diff, side by side or unified; its options can be held by the caller to keep. |
 | `defaultDiffOptions` | The options a diff opens with: split, unwrapped, both sides, folded.                           |
 
-### `@kestack/web-platform/ui/viewers/file-tree`
+### `@kestack/web-platform/ui-deprecated/viewers/file-tree`
 
 | Export          | What it does                                                    |
 | --------------- | --------------------------------------------------------------- |
@@ -143,7 +144,7 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 | `expandTo`      | The folder paths that lead to one file, to reveal it.           |
 | `toggleSubtree` | Opens or closes one folder together with every folder under it. |
 
-### `@kestack/web-platform/ui/viewers/git-changes`
+### `@kestack/web-platform/ui-deprecated/viewers/git-changes`
 
 | Export               | What it does                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------ |
@@ -155,7 +156,7 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 | `rollUpChanges`      | Each owner's change status from the files it owns.                                   |
 | `changedPathsUnder`  | The changed files under one or more path prefixes.                                   |
 
-### `@kestack/web-platform/ui/viewers/json`
+### `@kestack/web-platform/ui-deprecated/viewers/json`
 
 | Export       | What it does                              |
 | ------------ | ----------------------------------------- |
@@ -163,65 +164,65 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 | `JsonTree`   | Shows a JSON value as an expandable tree. |
 | `JsonEditor` | Edits JSON text in CodeMirror.            |
 
-### `@kestack/web-platform/ui/viewers/markdown-viewer`
+### `@kestack/web-platform/ui-deprecated/viewers/markdown-viewer`
 
 | Export           | What it does                                                                                                                                        |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MarkdownViewer` | Renders Markdown, with GitHub tables and lists, as typography, one top-level block at a time; it can wrap each block, and leave the first ones out. |
 | `blocksOf`       | Cuts Markdown into the top-level blocks `MarkdownViewer` draws, only where a block surely starts.                                                   |
 
-### `@kestack/web-platform/ui/viewers/source-explorer`
+### `@kestack/web-platform/ui-deprecated/viewers/source-explorer`
 
 | Export           | What it does                                                               |
 | ---------------- | -------------------------------------------------------------------------- |
 | `SourceExplorer` | A dialog that opens one scope's documentation and files, with their diffs. |
 
-### `@kestack/web-platform/ui/viewers/source-viewer`
+### `@kestack/web-platform/ui-deprecated/viewers/source-viewer`
 
 | Export         | What it does                                                       |
 | -------------- | ------------------------------------------------------------------ |
 | `SourceViewer` | Shows highlighted source with line numbers, ranges and diff lines. |
 
-### `@kestack/web-platform/ui/components/hooks/use-element-width`
+### `@kestack/web-platform/ui-deprecated/components/hooks/use-element-width`
 
 | Export            | What it does                           |
 | ----------------- | -------------------------------------- |
 | `useElementWidth` | An element's content width, kept live. |
 
-### `@kestack/web-platform/ui/components/hooks/use-mobile`
+### `@kestack/web-platform/ui-deprecated/components/hooks/use-mobile`
 
 | Export         | What it does                                                                |
 | -------------- | --------------------------------------------------------------------------- |
 | `useIsMobile`  | Whether the screen is phone-sized; wide on the server and during hydration. |
 | `MOBILE_QUERY` | The media query `useIsMobile` reads.                                        |
 
-### `@kestack/web-platform/ui/components/hooks/use-scroll`
+### `@kestack/web-platform/ui-deprecated/components/hooks/use-scroll`
 
 | Export      | What it does                                                                                                |
 | ----------- | ----------------------------------------------------------------------------------------------------------- |
 | `useScroll` | Keeps a scroller pinned to its bottom as content grows, until the user scrolls up; scrolls back on request. |
 
-### `@kestack/web-platform/ui/components/utils`
+### `@kestack/web-platform/ui-deprecated/components/utils`
 
 | Export | What it does                                               |
 | ------ | ---------------------------------------------------------- |
 | `cn`   | Joins class names and merges conflicting Tailwind classes. |
 
-### `@kestack/web-platform/ui/components/scroll-styles`
+### `@kestack/web-platform/ui-deprecated/components/scroll-styles`
 
 | Export            | What it does                                                                        |
 | ----------------- | ----------------------------------------------------------------------------------- |
 | `scrollbarStyles` | Classes for thin scrollbars on devices with a fine pointer.                         |
 | `scrollBar`       | The same classes for a `default`, `small` or hidden scrollbar, in one or both axes. |
 
-### `@kestack/web-platform/ui/components/shadow-dom`
+### `@kestack/web-platform/ui-deprecated/components/shadow-dom`
 
 | Export           | What it does                                                                     |
 | ---------------- | -------------------------------------------------------------------------------- |
 | `ShadowScope`    | Renders its children in a shadow root with the given CSS and a portal container. |
 | `useShadowScope` | The shadow root, portal container and Theme of the nearest `ShadowScope`.        |
 
-### `@kestack/web-platform/ui/input`
+### `@kestack/web-platform/ui-deprecated/input`
 
 How a person drives the app: the device, touch gestures, keys and sounds.
 
@@ -239,9 +240,9 @@ How a person drives the app: the device, touch gestures, keys and sounds.
 | `BindingKeys`      | A Binding's keys step by step, such as `⌘` `K`, shown only where there is a keyboard unless `always`.                                        |
 | `recorded`         | Turns one recorded key press into a Shortcut, with Cmd on a Mac and Ctrl elsewhere as `mod`.                                                 |
 
-### `@kestack/web-platform/ui-v2/foundations`
+### `@kestack/web-platform/ui/foundations`
 
-UI v2, rebuilt beside `ui` until it replaces it; its guide is [src/ui-v2/README.md](./src/ui-v2/README.md) and every decision behind it is in [src/ui-v2/foundations/decisions.md](./src/ui-v2/foundations/decisions.md). This TypeScript is the source of the foundations' CSS, which `pnpm generate` writes and `pnpm build` regenerates.
+The new UI, which replaces `ui-deprecated`; its guide is [src/ui/README.md](./src/ui/README.md) and every decision behind it is in [src/ui/foundations/decisions.md](./src/ui/foundations/decisions.md). This TypeScript is the source of the foundations' CSS, which `pnpm generate` writes and `pnpm build` regenerates.
 
 | Export              | What it does                                                                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -261,17 +262,17 @@ UI v2, rebuilt beside `ui` until it replaces it; its guide is [src/ui-v2/README.
 | `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                             |
 | `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                |
 
-### `@kestack/web-platform/ui-v2/foundations.css`
+### `@kestack/web-platform/ui/foundations.css`
 
-| Export            | What it does                                                                                                                                   |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `foundations.css` | Every foundation's generated CSS: colors and themes, type, then motion; imported alone by a page that already has Tailwind through the old UI. |
+| Export            | What it does                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `foundations.css` | Every foundation's generated CSS: colors and themes, type, then motion; imported alone by a page that already has Tailwind through the deprecated UI. |
 
-### `@kestack/web-platform/ui-v2/styles.css`
+### `@kestack/web-platform/ui/styles.css`
 
-| Export       | What it does                                                                           |
-| ------------ | -------------------------------------------------------------------------------------- |
-| `styles.css` | The one stylesheet an app on UI v2 imports: the fonts, Tailwind, then the foundations. |
+| Export       | What it does                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| `styles.css` | The one stylesheet an app on the new UI imports: the fonts, Tailwind, then the foundations. |
 
 ### `@kestack/web-platform/pwa`
 
@@ -469,8 +470,8 @@ export default Stack('Code', { providers, state: State }, Site({ host: 'code', z
 
 ```css
 /* src/styles.css */
-@import '@kestack/web-platform/ui/theme/global.css';
-@import '@kestack/web-platform/ui/theme/font-inter.css';
+@import '@kestack/web-platform/ui-deprecated/theme/global.css';
+@import '@kestack/web-platform/ui-deprecated/theme/font-inter.css';
 ```
 
 - Text never moves when Inter arrives. `FontPreload` asks for Inter's Latin

@@ -4,7 +4,7 @@ import { EASINGS } from './motion.ts';
 /*
  * `motion.css`, rendered from the motion list: our values for Tailwind's
  * easing names, on every element marked with a theme. They are set there,
- * not in `@theme`, so a page still drawn by the old UI keeps Tailwind's
+ * not in `@theme`, so a page still drawn by the deprecated UI keeps Tailwind's
  * own curves outside the marked part. The durations need nothing: they are
  * Tailwind's `duration-*` classes as they are.
  */

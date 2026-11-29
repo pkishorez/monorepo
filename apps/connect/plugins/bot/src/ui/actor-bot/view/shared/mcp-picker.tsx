@@ -1,7 +1,7 @@
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
-import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Checkbox } from '@kestack/web-platform/ui-deprecated/components/checkbox';
+import { Skeleton } from '@kestack/web-platform/ui-deprecated/components/skeleton';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import {
   byPlugin,
   isPicked,

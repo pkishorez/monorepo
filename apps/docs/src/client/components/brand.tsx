@@ -1,5 +1,5 @@
 import { Router, useRouter } from '@kestack/kabuki/routing';
-import { Badge } from '@kestack/web-platform/ui/components/badge';
+import { Badge } from '@kestack/web-platform/ui-deprecated/components/badge';
 import { packageOf, router } from '../../shared/index.ts';
 import type { Package, Route } from '../../shared/index.ts';
 import { inPackage, packageRoute, slugAt } from './package-link.tsx';

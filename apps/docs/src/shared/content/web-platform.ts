@@ -1,5 +1,5 @@
 /*
- * web-platform's table of contents. Its docs follow UI v2 as it is
+ * web-platform's table of contents. Its docs follow the new UI as it is
  * built, in its three layers: foundations first, structure second, beauty
  * third. Only written pages are listed, so a layer appears once it has
  * one. A page's slug is its URL under /web-platform.
@@ -11,7 +11,7 @@ import type { SlugOf, Written } from './contents.ts';
 const TABLE = [
   {
     title: 'Foundations',
-    path: '@kestack/web-platform/ui-v2/foundations',
+    path: '@kestack/web-platform/ui/foundations',
     groups: [
       {
         docs: [

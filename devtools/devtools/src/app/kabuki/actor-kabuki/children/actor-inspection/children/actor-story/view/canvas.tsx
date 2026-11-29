@@ -15,7 +15,7 @@ import {
   useTransform,
 } from 'motion/react';
 import type { MotionValue } from 'motion/react';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import {
   CARD_SPRING,
   unionOf,

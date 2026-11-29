@@ -1,9 +1,9 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { cn } from '@kestack/web-platform/ui/components/utils';
-import { scrollbarStyles } from '@kestack/web-platform/ui/components/scroll-styles';
-import { DiffViewer } from '@kestack/web-platform/ui/viewers/diff-viewer';
-import { SourceViewer } from '@kestack/web-platform/ui/viewers/source-viewer';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
+import { DiffViewer } from '@kestack/web-platform/ui-deprecated/viewers/diff-viewer';
+import { SourceViewer } from '@kestack/web-platform/ui-deprecated/viewers/source-viewer';
 import { ArrowLeftIcon, XIcon } from 'lucide-react';
 
 import type { FileDiff } from '../../../../../../../../server/rpc/git/contract/index.js';

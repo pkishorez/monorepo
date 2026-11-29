@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { motion, useAnimationFrame, useMotionValue } from 'motion/react';
 import { useLive, View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { StopwatchLive } from './stopwatch.ts';
 
 const clock = (ms: number) => {

@@ -6,12 +6,12 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@kestack/web-platform/ui/components/command';
+} from '@kestack/web-platform/ui-deprecated/components/command';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui/components/popover';
+} from '@kestack/web-platform/ui-deprecated/components/popover';
 
 export function Picker({
   trigger,

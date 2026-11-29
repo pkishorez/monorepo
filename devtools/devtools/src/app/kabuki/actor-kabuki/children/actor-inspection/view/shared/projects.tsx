@@ -1,5 +1,5 @@
 import { FolderIcon, RotateCcwIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import type { Project } from '../../logic/shared/index.js';
 
 export function ProjectChoice({

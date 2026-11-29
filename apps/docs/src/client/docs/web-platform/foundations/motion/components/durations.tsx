@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DURATIONS, exitOf } from '@kestack/web-platform/ui-v2/foundations';
+import { DURATIONS, exitOf } from '@kestack/web-platform/ui/foundations';
 import { Panel, Uses } from '../../panel/index.ts';
 
 /*

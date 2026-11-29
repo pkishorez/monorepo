@@ -1,6 +1,6 @@
 import { RotateCcwIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   busyOf,
   failureOf,

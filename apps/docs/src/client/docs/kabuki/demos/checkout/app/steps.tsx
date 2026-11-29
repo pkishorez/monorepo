@@ -1,11 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Input } from '@kestack/web-platform/ui/components/input';
-import { Label } from '@kestack/web-platform/ui/components/label';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Input } from '@kestack/web-platform/ui-deprecated/components/input';
+import { Label } from '@kestack/web-platform/ui-deprecated/components/label';
 import {
   RadioGroup,
   RadioGroupItem,
-} from '@kestack/web-platform/ui/components/radio-group';
+} from '@kestack/web-platform/ui-deprecated/components/radio-group';
 import { CircleAlertIcon } from 'lucide-react';
 import { PRICE, priceOf, type Format } from './checkout.ts';
 

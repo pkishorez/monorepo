@@ -1,4 +1,4 @@
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import type { Within } from '../../../logic/shared/index.ts';
 
 const STATUS = {

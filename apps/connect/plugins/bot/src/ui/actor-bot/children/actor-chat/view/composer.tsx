@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { ArrowUpIcon, SquareIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Textarea } from '@kestack/web-platform/ui/components/textarea';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Textarea } from '@kestack/web-platform/ui-deprecated/components/textarea';
 import { PROMPT_MAX } from '../logic/shared/index.ts';
 
 type ComposerProps = {

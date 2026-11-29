@@ -1,4 +1,4 @@
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import { TriangleAlertIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 

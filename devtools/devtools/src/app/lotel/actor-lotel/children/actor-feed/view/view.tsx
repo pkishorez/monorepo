@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { scrollbarStyles } from '@kestack/web-platform/ui/components/scroll-styles';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import {
   discoverAttributeKeys,
   discoverAttributeValues,

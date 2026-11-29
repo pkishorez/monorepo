@@ -1,6 +1,6 @@
 import { MessageSquareTextIcon } from 'lucide-react';
 
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 
 import { detectLogSeverity } from '../status/log-severity.js';
 import type {

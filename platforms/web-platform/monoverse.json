@@ -1,6 +1,15 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
-  "sourceRoots": ["src/ui-v2"],
+  "sourceRoots": ["src/ui"],
   "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
-  "preset": "default"
+  "rules": {
+    "imports": { "doors": ["shared", "foundations", "components/*"] }
+  },
+  "restrictions": [
+    {
+      "from": "src/ui/foundations/",
+      "to": "src/ui/components/",
+      "reason": "Foundations sit below components and never import them."
+    }
+  ]
 }

@@ -1,4 +1,4 @@
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 
 import { STATUS_BG, LOG_DOT_CLASS } from '../status/presentation.js';
 import { logDotColorClass } from '../status/log-severity.js';

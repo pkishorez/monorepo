@@ -15,14 +15,17 @@ import {
 } from 'motion/react';
 import { useDefaultLayout } from 'react-resizable-panels';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
-} from '@kestack/web-platform/ui/components/resizable';
-import { cn } from '@kestack/web-platform/ui/components/utils';
-import { GestureProvider, GestureZone } from '@kestack/web-platform/ui/input';
+} from '@kestack/web-platform/ui-deprecated/components/resizable';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import {
+  GestureProvider,
+  GestureZone,
+} from '@kestack/web-platform/ui-deprecated/input';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,

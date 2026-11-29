@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Input } from '@kestack/web-platform/ui/components/input';
+import { Input } from '@kestack/web-platform/ui-deprecated/components/input';
 
 export function Editor({
   title,

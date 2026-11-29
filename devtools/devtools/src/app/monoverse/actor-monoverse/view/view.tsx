@@ -5,7 +5,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from '@kestack/web-platform/ui/components/dialog';
+} from '@kestack/web-platform/ui-deprecated/components/dialog';
 
 import type { MonoverseShape } from '../logic/shared/index.js';
 import { Opening } from './shared/index.js';

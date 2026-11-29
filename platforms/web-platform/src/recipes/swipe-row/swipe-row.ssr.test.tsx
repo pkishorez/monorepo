@@ -1,6 +1,9 @@
 import { renderToString } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { GestureProvider, GestureZone } from '../../ui/input/index.ts';
+import {
+  GestureProvider,
+  GestureZone,
+} from '../../ui-deprecated/input/index.ts';
 import { SwipeRow } from './swipe-row.tsx';
 
 // On the server there is no window: a row draws as it would at rest.

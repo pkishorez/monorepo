@@ -9,7 +9,7 @@ import {
   GestureProvider,
   GestureZone,
   useSwipe,
-} from '../../ui/input/index.ts';
+} from '../../ui-deprecated/input/index.ts';
 
 /*
  * The Drawer's swipe down, as a Gesture Zone around what it holds, so a

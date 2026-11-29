@@ -7,7 +7,7 @@ import {
   PlayIcon,
   UndoIcon,
 } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import type { Focus, Mode } from '../logic/shared/index.js';
 import { Say } from '../../../view/shared/index.js';
 

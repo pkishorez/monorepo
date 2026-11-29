@@ -1,7 +1,7 @@
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { CircleCheckIcon } from 'lucide-react';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import { CheckoutLive } from './checkout.ts';
 import { CartStep, PaymentStep, ReviewStep, ShippingStep } from './steps.tsx';
 

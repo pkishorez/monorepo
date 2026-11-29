@@ -4,9 +4,9 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui/components/popover';
-import { Switch } from '@kestack/web-platform/ui/components/switch';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+} from '@kestack/web-platform/ui-deprecated/components/popover';
+import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import type { Next } from '../logic/shared/index.ts';
 
 const PILL =

@@ -1,17 +1,17 @@
 import {
   THEME_ATTRIBUTE,
   TOKEN_GROUPS,
-} from '@kestack/web-platform/ui-v2/foundations';
+} from '@kestack/web-platform/ui/foundations';
 import type {
   Theme,
   TokenGroup as Group,
-} from '@kestack/web-platform/ui-v2/foundations';
+} from '@kestack/web-platform/ui/foundations';
 import { useShownTheme } from '../../panel/index.ts';
 import { SwatchCard } from './swatch-card.tsx';
 import { Value } from './value.tsx';
 
 /*
- * One group of UI v2's tokens, by its title in the token list: what the
+ * One group of the new UI's tokens, by its title in the token list: what the
  * group is for, then its colors on a panel drawn in the theme the page
  * shows, so each color sits on that theme's own page. Charts are one row
  * of five; the corner size is drawn as corners.

@@ -1,4 +1,4 @@
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 
 import { detectLogSeverity } from '../status/log-severity.js';
 import type {
@@ -6,7 +6,7 @@ import type {
   OtelSpan,
 } from '../../../../../services/telemetry/contract/index.js';
 import { formatDuration } from '../../logic/shared/index.js';
-import { JsonTree } from '@kestack/web-platform/ui/viewers/json';
+import { JsonTree } from '@kestack/web-platform/ui-deprecated/viewers/json';
 
 const BODY_KEYS = ['body', 'message', 'log.message'] as const;
 const META_KEYS = new Set([

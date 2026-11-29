@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Theme } from '@kestack/web-platform/ui-v2/foundations';
+import type { Theme } from '@kestack/web-platform/ui/foundations';
 
 /*
  * The theme every foundations page shows, one for the whole site, so the

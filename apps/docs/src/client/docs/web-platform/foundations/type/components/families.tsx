@@ -1,9 +1,9 @@
-import { FONT_FAMILIES } from '@kestack/web-platform/ui-v2/foundations';
+import { FONT_FAMILIES } from '@kestack/web-platform/ui/foundations';
 import { Panel } from '../../panel/index.ts';
 import { Uses } from '../../panel/index.ts';
 
 /*
- * UI v2's two families, each set in itself: what it is for, where it is
+ * The new UI's two families, each set in itself: what it is for, where it is
  * used, and the stack the browser walks until it finds one.
  */
 

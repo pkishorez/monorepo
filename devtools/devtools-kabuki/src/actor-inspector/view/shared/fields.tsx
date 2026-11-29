@@ -1,12 +1,12 @@
 import { useId } from 'react';
-import { Input as TextInput } from '@kestack/web-platform/ui/components/input';
+import { Input as TextInput } from '@kestack/web-platform/ui-deprecated/components/input';
 import {
   NativeSelect,
   NativeSelectOption,
-} from '@kestack/web-platform/ui/components/native-select';
-import { Switch } from '@kestack/web-platform/ui/components/switch';
-import { Textarea } from '@kestack/web-platform/ui/components/textarea';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+} from '@kestack/web-platform/ui-deprecated/components/native-select';
+import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
+import { Textarea } from '@kestack/web-platform/ui-deprecated/components/textarea';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { fieldDraft } from '../../logic/shared/index.ts';
 import type {
   Draft,

@@ -6,8 +6,8 @@ import {
   XIcon,
 } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import {
   groupByTrace,
   type TraceGroup,

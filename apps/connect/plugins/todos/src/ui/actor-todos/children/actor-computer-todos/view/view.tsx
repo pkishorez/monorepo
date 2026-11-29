@@ -1,8 +1,8 @@
 import { XIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
-import { Input } from '@kestack/web-platform/ui/components/input';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Checkbox } from '@kestack/web-platform/ui-deprecated/components/checkbox';
+import { Input } from '@kestack/web-platform/ui-deprecated/components/input';
 import { leftOf } from '../logic/shared/index.ts';
 import type { ComputerTodosShape } from '../logic/shared/index.ts';
 

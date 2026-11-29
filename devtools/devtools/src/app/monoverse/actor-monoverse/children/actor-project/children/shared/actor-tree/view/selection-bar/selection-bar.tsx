@@ -1,10 +1,10 @@
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui/components/popover';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+} from '@kestack/web-platform/ui-deprecated/components/popover';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import {
   DoorOpenIcon,
   FileIcon,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronRightIcon, SendIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { draftOf } from '../../../logic/shared/index.ts';
 import type { Draft, Problem } from '../../../logic/shared/index.ts';
 import { Fields } from '../../../view/shared/index.ts';

@@ -1,11 +1,11 @@
 import {
   Bubble,
   BubbleContent,
-} from '@kestack/web-platform/ui/components/bubble';
+} from '@kestack/web-platform/ui-deprecated/components/bubble';
 import {
   Message as Said,
   MessageContent,
-} from '@kestack/web-platform/ui/components/message';
+} from '@kestack/web-platform/ui-deprecated/components/message';
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -13,8 +13,8 @@ import {
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
-} from '@kestack/web-platform/ui/components/message-scroller';
-import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+} from '@kestack/web-platform/ui-deprecated/components/message-scroller';
+import { Skeleton } from '@kestack/web-platform/ui-deprecated/components/skeleton';
 import type { Message, Tool } from '../logic/shared/index.ts';
 import { ToolLine } from './tool-line.tsx';
 

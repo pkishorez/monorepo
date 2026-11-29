@@ -1,6 +1,6 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/routing';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { router } from '../../../../logic/shared/index.ts';
 import {
   OnlineLine,

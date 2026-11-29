@@ -1,9 +1,9 @@
 import { useContext } from 'react';
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { ArrowRightIcon, PlusIcon } from 'lucide-react';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { Switch } from '@kestack/web-platform/ui/components/switch';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
 import { nextWalletName, Pages } from '../../../../shared/pages/index.ts';
 import { LedgerContext, money } from './ledger.ts';
 import { Refusal } from './refusal.tsx';

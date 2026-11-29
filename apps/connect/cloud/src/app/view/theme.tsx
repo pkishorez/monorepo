@@ -1,6 +1,6 @@
 import { MoonIcon, SunIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { createTheme } from '@kestack/web-platform/ui/theme';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { createTheme } from '@kestack/web-platform/ui-deprecated/theme';
 
 const cookieDomain =
   typeof location === 'undefined'

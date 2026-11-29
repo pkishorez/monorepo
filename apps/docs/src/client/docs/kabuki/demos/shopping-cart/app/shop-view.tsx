@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from '@kestack/kabuki/react';
 import type { Handle } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { CircleCheckIcon } from 'lucide-react';
 import type { CartLive } from './cart.ts';
 import { CartView } from './cart-view.tsx';

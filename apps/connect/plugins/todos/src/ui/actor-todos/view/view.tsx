@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   NativeSelect,
   NativeSelectOption,
-} from '@kestack/web-platform/ui/components/native-select';
+} from '@kestack/web-platform/ui-deprecated/components/native-select';
 import { shownComputer } from '../logic/shared/index.ts';
 import type { TodosShape } from '../logic/shared/index.ts';
 

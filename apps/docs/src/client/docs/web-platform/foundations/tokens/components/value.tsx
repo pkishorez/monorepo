@@ -1,5 +1,5 @@
-import { THEME_DEFINITIONS } from '@kestack/web-platform/ui-v2/foundations';
-import type { Theme, TokenName } from '@kestack/web-platform/ui-v2/foundations';
+import { THEME_DEFINITIONS } from '@kestack/web-platform/ui/foundations';
+import type { Theme, TokenName } from '@kestack/web-platform/ui/foundations';
 
 /*
  * A token's value in a theme, in small print: the color matters more than

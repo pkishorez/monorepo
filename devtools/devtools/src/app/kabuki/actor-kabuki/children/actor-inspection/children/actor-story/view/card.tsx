@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import type { Plan } from '@kestack/devtools-kabuki/devtools';
 import { chipOf, skeletonOf, slotOf } from '../logic/shared/index.js';
 import type { Lit, Mode } from '../logic/shared/index.js';

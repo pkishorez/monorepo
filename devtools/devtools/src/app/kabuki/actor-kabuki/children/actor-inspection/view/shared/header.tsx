@@ -9,12 +9,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@kestack/web-platform/ui/components/alert-dialog';
-import { Button } from '@kestack/web-platform/ui/components/button';
+} from '@kestack/web-platform/ui-deprecated/components/alert-dialog';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   NativeSelect,
   NativeSelectOption,
-} from '@kestack/web-platform/ui/components/native-select';
+} from '@kestack/web-platform/ui-deprecated/components/native-select';
 import type { Clearing, Project } from '../../logic/shared/index.js';
 
 function ClearThreads({

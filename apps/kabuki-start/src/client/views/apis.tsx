@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import type { ViewProps } from '@kestack/kabuki/react/types';
-import { Badge } from '@kestack/web-platform/ui/components/badge';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Badge } from '@kestack/web-platform/ui-deprecated/components/badge';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { CircleCheckIcon, CircleXIcon } from 'lucide-react';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import { OWNER, type Level, LEVELS } from '../../apis/access/index.ts';
 import { HelloHttp } from '../../apis/hello-http/index.ts';
 import { HelloRpc } from '../../apis/hello-rpc/index.ts';

@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 
 import { ChevronRightIcon } from 'lucide-react';
 
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 
-import { JsonTree } from '@kestack/web-platform/ui/viewers/json';
+import { JsonTree } from '@kestack/web-platform/ui-deprecated/viewers/json';
 
 const SYSTEM_PREFIXES = ['resource.', 'scope.', 'tracer.'] as const;
 

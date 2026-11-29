@@ -1,5 +1,5 @@
 /*
- * How text is set in UI v2: two families, and a scale of roles. A role is
+ * How text is set in the new UI: two families, and a scale of roles. A role is
  * where text sits, such as a caption or a page title, and it fixes the
  * size, line height, weight and letter spacing together, so text in one
  * role looks the same everywhere. This list is the source: `type.css` is

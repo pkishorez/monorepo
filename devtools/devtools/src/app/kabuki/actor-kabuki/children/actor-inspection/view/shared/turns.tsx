@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AlertCircleIcon, RotateCcwIcon, SquareIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import type { Asking, Run } from '../../logic/shared/index.js';
 import { Chips } from './chips.js';
 

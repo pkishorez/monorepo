@@ -6,20 +6,20 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@kestack/web-platform/ui/components/command';
+} from '@kestack/web-platform/ui-deprecated/components/command';
 import {
   Drawer,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
-} from '@kestack/web-platform/ui/components/drawer';
+} from '@kestack/web-platform/ui-deprecated/components/drawer';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@kestack/web-platform/ui/components/popover';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+} from '@kestack/web-platform/ui-deprecated/components/popover';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { BoxIcon, LayersIcon } from 'lucide-react';
 
 import type { Check } from '../logic/shared/index.js';

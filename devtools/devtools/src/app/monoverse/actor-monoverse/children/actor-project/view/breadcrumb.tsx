@@ -1,4 +1,4 @@
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { FolderGit2Icon } from 'lucide-react';
 
 import { shortenHome } from '../../../../server/rpc/contract/index.js';

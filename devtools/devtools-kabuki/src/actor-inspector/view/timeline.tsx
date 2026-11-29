@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   PauseIcon,
   PlayIcon,
 } from 'lucide-react';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import type { Tick, Timeline as Shown, Tone } from '../logic/shared/index.ts';
 import { Track } from './track.tsx';
 

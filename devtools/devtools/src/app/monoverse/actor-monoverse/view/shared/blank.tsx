@@ -1,5 +1,5 @@
-import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Skeleton } from '@kestack/web-platform/ui-deprecated/components/skeleton';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import type { ReactNode } from 'react';
 
 import { shortenHome } from '../../../server/rpc/contract/index.js';

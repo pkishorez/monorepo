@@ -6,8 +6,8 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { scrollbarStyles } from '@kestack/web-platform/ui/components/scroll-styles';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import {
   ChevronRightIcon,
   ChevronsDownUpIcon,

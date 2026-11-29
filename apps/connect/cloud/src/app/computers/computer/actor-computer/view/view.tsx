@@ -1,7 +1,7 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/routing';
-import { Badge } from '@kestack/web-platform/ui/components/badge';
-import { Switch } from '@kestack/web-platform/ui/components/switch';
+import { Badge } from '@kestack/web-platform/ui-deprecated/components/badge';
+import { Switch } from '@kestack/web-platform/ui-deprecated/components/switch';
 import { router } from '../../../../logic/shared/index.ts';
 import {
   OnlineLine,

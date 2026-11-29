@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { PauseIcon, PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { ENTER, EXIT, FlashAccent } from './picture.tsx';
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { MessageSquareIcon, PlusIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   Empty,
   EmptyContent,
@@ -8,8 +8,8 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from '@kestack/web-platform/ui/components/empty';
-import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+} from '@kestack/web-platform/ui-deprecated/components/empty';
+import { Skeleton } from '@kestack/web-platform/ui-deprecated/components/skeleton';
 import { keyOf } from '../logic/shared/index.ts';
 import type { Session } from '../logic/shared/index.ts';
 

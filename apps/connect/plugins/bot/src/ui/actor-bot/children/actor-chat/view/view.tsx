@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, PencilIcon, XIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Skeleton } from '@kestack/web-platform/ui-deprecated/components/skeleton';
 import { McpPicker } from '../../../view/shared/index.ts';
 import { mcpKey } from '../../../logic/shared/index.ts';
 import {

@@ -8,9 +8,9 @@ import {
   type PointerEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { scrollbarStyles } from '@kestack/web-platform/ui/components/scroll-styles';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { scrollbarStyles } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import {
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,

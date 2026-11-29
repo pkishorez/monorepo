@@ -5,7 +5,7 @@ import {
   useMotionValue,
   useReducedMotion,
 } from 'motion/react';
-import { SPRING } from '@kestack/web-platform/ui-v2/foundations';
+import { SPRING } from '@kestack/web-platform/ui/foundations';
 import { Panel } from '../../panel/index.ts';
 
 /*

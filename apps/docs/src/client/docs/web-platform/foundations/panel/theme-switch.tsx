@@ -2,11 +2,11 @@ import {
   THEMES,
   THEME_ATTRIBUTE,
   THEME_DEFINITIONS,
-} from '@kestack/web-platform/ui-v2/foundations';
+} from '@kestack/web-platform/ui/foundations';
 import { showTheme, useShownTheme } from './shown-theme.ts';
 
 /*
- * Which of UI v2's themes the colors below are shown in, each with a dot
+ * Which of the new UI's themes the colors below are shown in, each with a dot
  * of its own page color. It stays at the top while the page scrolls, so a
  * group can be compared across themes without going back.
  */

@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { HeartIcon, XIcon } from 'lucide-react';
 import { PlaylistLive, SongLive } from './playlist.ts';
 import { SONGS } from './songs.ts';

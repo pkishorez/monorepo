@@ -1,13 +1,13 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@kestack/web-platform/ui/components/dialog';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+} from '@kestack/web-platform/ui-deprecated/components/dialog';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { WorkerChip } from './chip.tsx';
 import {
   actionsOf,

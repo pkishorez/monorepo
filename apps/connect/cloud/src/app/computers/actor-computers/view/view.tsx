@@ -1,7 +1,7 @@
 import { ChevronRightIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/routing';
-import { Badge } from '@kestack/web-platform/ui/components/badge';
+import { Badge } from '@kestack/web-platform/ui-deprecated/components/badge';
 import { router } from '../../../logic/shared/index.ts';
 import {
   NoComputer,

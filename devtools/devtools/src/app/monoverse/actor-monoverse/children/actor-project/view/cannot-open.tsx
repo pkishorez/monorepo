@@ -1,4 +1,4 @@
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { FolderOpenIcon, RotateCwIcon } from 'lucide-react';
 
 import { Problem } from './shared/index.js';

@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { FocusIcon, MessageSquareTextIcon } from 'lucide-react';
 
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 
 import type {
   OtelEvent,
@@ -14,7 +14,7 @@ import {
 } from '../../../../logic/shared/index.js';
 import { collectSpans } from '../../logic/shared/index.js';
 import { spanTimelineBounds } from './timeline.js';
-import { useElementWidth } from '@kestack/web-platform/ui/components/hooks/use-element-width';
+import { useElementWidth } from '@kestack/web-platform/ui-deprecated/components/hooks/use-element-width';
 import { GanttHeader } from './gantt-header';
 import { GanttLogRow } from './gantt-log-row';
 import { GanttRow } from './gantt-row';

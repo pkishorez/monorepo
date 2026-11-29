@@ -11,9 +11,9 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@kestack/web-platform/ui/components/dialog';
-import { cn } from '@kestack/web-platform/ui/components/utils';
-import { JsonViewer } from '@kestack/web-platform/ui/viewers/json';
+} from '@kestack/web-platform/ui-deprecated/components/dialog';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
+import { JsonViewer } from '@kestack/web-platform/ui-deprecated/viewers/json';
 import { instanceLabel } from '../logic/shared/index.ts';
 import type {
   Effect,

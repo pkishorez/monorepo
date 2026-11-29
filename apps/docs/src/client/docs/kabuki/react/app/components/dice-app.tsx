@@ -1,7 +1,7 @@
 import { Effect, Layer } from 'effect';
 import { History } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { DiceLive, Random } from './dice.ts';
 
 /** Where the pips sit on a 3 × 3 grid, for each face. */

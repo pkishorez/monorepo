@@ -1,5 +1,5 @@
-@import '@kestack/web-platform/ui/theme/global.css';
-@import '@kestack/web-platform/ui/theme/font-inter.css';
+@import '@kestack/web-platform/ui-deprecated/theme/global.css';
+@import '@kestack/web-platform/ui-deprecated/theme/font-inter.css';
 @import '@kestack/devtools-kabuki/inspector/sources.css';
 
 @source '../../plugins/todos/src/ui';

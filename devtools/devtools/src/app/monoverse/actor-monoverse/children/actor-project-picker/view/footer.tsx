@@ -1,5 +1,5 @@
-import { Kbd } from '@kestack/web-platform/ui/components/kbd';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Kbd } from '@kestack/web-platform/ui-deprecated/components/kbd';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import type { ReactNode } from 'react';
 import { isMac } from './keys.js';
 

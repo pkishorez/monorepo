@@ -1,9 +1,8 @@
-# UI v2
+# UI
 
 The Web Platform's UI, rebuilt from first principles: foundations first,
-structure second, beauty third. It grows here, beside the old `src/ui`,
-until every app has moved over; then the old UI is deleted and this folder
-becomes `src/ui`.
+structure second, beauty third. The UI it replaces is in
+`src/ui-deprecated`, and is deleted once every app has moved over.
 
 Every piece is shown working on the docs site, under web-platform.
 
@@ -28,22 +27,22 @@ add to it when a decision is made.
 
 ## Using it
 
-An app on UI v2 imports one stylesheet and marks `<html>` with its theme:
+An app on the new UI imports one stylesheet and marks `<html>` with its theme:
 
 ```css
-@import '@kestack/web-platform/ui-v2/styles.css';
+@import '@kestack/web-platform/ui/styles.css';
 ```
 
 ```html
 <html data-ui-theme="dark"></html>
 ```
 
-A page still drawn by the old UI already imports Tailwind and the fonts,
-so it imports the foundations alone and marks only the part drawn in v2:
+A page still drawn by the deprecated UI already imports Tailwind and the fonts,
+so it imports the foundations alone and marks only the part drawn in the new UI:
 
 ```css
-@import '@kestack/web-platform/ui/theme/global.css';
-@import '@kestack/web-platform/ui-v2/foundations.css';
+@import '@kestack/web-platform/ui-deprecated/theme/global.css';
+@import '@kestack/web-platform/ui/foundations.css';
 ```
 
 ```tsx
@@ -53,7 +52,7 @@ so it imports the foundations alone and marks only the part drawn in v2:
 ```
 
 The lists behind the CSS, for code that draws or checks them, are
-`@kestack/web-platform/ui-v2/foundations`.
+`@kestack/web-platform/ui/foundations`.
 
 ## Rules
 
@@ -89,7 +88,7 @@ The lists behind the CSS, for code that draws or checks them, are
 
 ```
 ui-v2/
-  styles.css             what an app on UI v2 imports: the fonts, Tailwind, then the foundations
+  styles.css             what an app on the new UI imports: the fonts, Tailwind, then the foundations
   foundations/
     index.ts             the foundations' one way in
     foundations.css      every generated stylesheet, in order
@@ -125,11 +124,11 @@ The generator is `scripts/generate-css.ts`, outside `src`.
 
 ## Exposed as
 
-| Import                                        | What it is                                              |
-| --------------------------------------------- | ------------------------------------------------------- |
-| `@kestack/web-platform/ui-v2/styles.css`      | The fonts, Tailwind and the foundations, for a v2 app   |
-| `@kestack/web-platform/ui-v2/foundations.css` | The foundations alone, beside the old UI                |
-| `@kestack/web-platform/ui-v2/foundations`     | The lists behind the CSS as data, and the CSS renderers |
+| Import                                     | What it is                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------- |
+| `@kestack/web-platform/ui/styles.css`      | The fonts, Tailwind and the foundations, for an app on the new UI |
+| `@kestack/web-platform/ui/foundations.css` | The foundations alone, beside the deprecated UI                   |
+| `@kestack/web-platform/ui/foundations`     | The lists behind the CSS as data, and the CSS renderers           |
 
-None of these overlaps an `@kestack/web-platform/ui/...` path, so both UIs
+None of these overlaps an `@kestack/web-platform/ui-deprecated/...` path, so both UIs
 can be imported at once while apps move over.

@@ -1,5 +1,5 @@
 import { Router } from '@kestack/kabuki/routing';
-import { buttonVariants } from '@kestack/web-platform/ui/components/button';
+import { buttonVariants } from '@kestack/web-platform/ui-deprecated/components/button';
 import { ArrowRightIcon } from 'lucide-react';
 import { packageOf, router } from '../../../../shared/index.ts';
 import { column } from '../../../components/index.ts';

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { ArrowUpIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { Chips } from './chips.js';
 
 export function Composer({

@@ -2,7 +2,7 @@ import { useMemo, type ComponentProps } from 'react';
 
 import { XIcon } from 'lucide-react';
 
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 
 import { StatusDot } from '../status/status-dot.js';
 import type { OtelSpan } from '../../../../../services/telemetry/contract/index.js';

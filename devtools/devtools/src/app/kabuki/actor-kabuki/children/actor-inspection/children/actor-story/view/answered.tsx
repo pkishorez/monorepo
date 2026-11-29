@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { Say } from '../../../view/shared/index.js';
 import type { At, Turn } from '../logic/shared/index.js';
 

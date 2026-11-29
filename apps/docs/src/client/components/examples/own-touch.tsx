@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { GestureZone } from '@kestack/web-platform/ui/input';
+import { GestureZone } from '@kestack/web-platform/ui-deprecated/input';
 
 /*
  * Where a sideways drag is the page's own, not the menu's: code that

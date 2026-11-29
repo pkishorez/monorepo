@@ -1,4 +1,4 @@
-import { MarkdownViewer } from '@kestack/web-platform/ui/viewers/markdown-viewer';
+import { MarkdownViewer } from '@kestack/web-platform/ui-deprecated/viewers/markdown-viewer';
 
 export function Say({ children }: { readonly children: string }) {
   return (

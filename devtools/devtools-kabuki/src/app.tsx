@@ -8,7 +8,7 @@ import {
   DevtoolsDialog,
   DevtoolsDock,
 } from '@kestack/web-platform/recipes/devtools';
-import { cn } from '@kestack/web-platform/ui/components/utils';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { tab } from './server/index.ts';
 import type { TabOptions } from './server/index.ts';
 import type { Place, Shown } from './actor-inspector/index.ts';

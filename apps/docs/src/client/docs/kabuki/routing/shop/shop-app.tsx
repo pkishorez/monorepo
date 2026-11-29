@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { Router, useRouter } from '@kestack/kabuki/routing';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import { loading } from './loaders.ts';
 import {

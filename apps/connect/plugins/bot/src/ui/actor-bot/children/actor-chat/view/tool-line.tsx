@@ -1,5 +1,5 @@
 import { ChevronRightIcon, CircleAlertIcon, WrenchIcon } from 'lucide-react';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import type { Tool } from '../logic/shared/index.ts';
 
 function Shown({ label, text }: { label: string; text: string }) {

@@ -7,7 +7,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@kestack/web-platform/ui/components/dropdown-menu';
+} from '@kestack/web-platform/ui-deprecated/components/dropdown-menu';
 import { CheckIcon, ChevronsUpDownIcon, HouseIcon } from 'lucide-react';
 import { packageOf, router, shelved } from '../../shared/index.ts';
 import type { Package } from '../../shared/index.ts';

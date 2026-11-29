@@ -1,5 +1,5 @@
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Input } from '@kestack/web-platform/ui/components/input';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Input } from '@kestack/web-platform/ui-deprecated/components/input';
 
 export function Composer({
   ready,
