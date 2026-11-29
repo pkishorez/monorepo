@@ -2,9 +2,9 @@ import { useSyncExternalStore } from 'react';
 import type { Theme } from '@kestack/web-platform/ui-v2/foundations';
 
 /*
- * The theme the tokens page shows, one for the whole page, so the switch
- * at the top changes every group at once. Light until it is switched,
- * on the server too.
+ * The theme every foundations page shows, one for the whole site, so the
+ * switch on any page changes every panel on Tokens, Type and Motion at
+ * once. Light until it is switched, on the server too.
  */
 
 let shown: Theme = 'light';

@@ -8,12 +8,14 @@ import { Panel, Uses } from '../../panel/index.ts';
  * the step below. Each class is written out in full for Tailwind.
  */
 
-const CLASS: Record<number, string> = {
+const CLASS = {
   150: 'duration-150',
   200: 'duration-200',
   250: 'duration-250',
   350: 'duration-350',
-};
+} as const satisfies Record<(typeof DURATIONS)[number]['ms'], string>;
+
+type Step = keyof typeof CLASS;
 
 export function Durations() {
   const [shown, setShown] = useState(false);
@@ -28,7 +30,7 @@ export function Durations() {
             >
               <div className="flex h-20 items-center justify-center rounded-lg bg-muted">
                 <div
-                  className={`rounded-md border border-border bg-popover px-3 py-2 text-label text-popover-foreground transition-[opacity,scale] ease-out motion-reduce:transition-opacity ${CLASS[shown ? duration.ms : exitOf(duration.ms)]} ${shown ? 'scale-100 opacity-100' : 'scale-95 opacity-0 motion-reduce:scale-100'}`}
+                  className={`rounded-md border border-border bg-popover px-3 py-2 text-label text-popover-foreground transition-[opacity,scale] ease-out motion-reduce:transition-opacity ${CLASS[(shown ? duration.ms : exitOf(duration.ms)) as Step]} ${shown ? 'scale-100 opacity-100' : 'scale-95 opacity-0 motion-reduce:scale-100'}`}
                 >
                   {duration.title}
                 </div>

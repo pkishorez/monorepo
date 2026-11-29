@@ -149,7 +149,9 @@ replaced it and why.
 - **Nothing animates on first load.** What is already in place appears.
 - **Reduced motion is always honored.** Movement goes and fades stay:
   `motion-safe:` for movement, `motion-reduce:` to take it out, and
-  `MotionConfig reducedMotion="user"` around Motion.
+  `MotionConfig reducedMotion="user"` around Motion, and a check of
+  `useReducedMotion()` before any animation started by hand with
+  `animate()`, which `MotionConfig` does not reach.
 - **No transitions fire while the theme changes.** UI v2's theme switcher
   will turn them off while it swaps; it does not exist yet.
 - **Press feedback is a recipe, not a foundation.** A press that scales to
