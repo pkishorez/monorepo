@@ -57,6 +57,14 @@ describe('Toaster', () => {
     expect(classes(region)).toContain('sm:w-sm');
   });
 
+  it('keeps a swipe on a toast from any Gesture Zone around it', () => {
+    mount();
+    show(() => toast('Changes saved'));
+    const region = part('toast-region');
+    expect(region?.getAttribute('data-zone-gesture')).toBe('disabled');
+    expect(part('toast')?.closest('[data-zone-gesture]')).toBe(region);
+  });
+
   it('draws a toast’s title and description in their roles', () => {
     mount();
     show(() => toast('Event created', { description: 'Friday at 10:00' }));

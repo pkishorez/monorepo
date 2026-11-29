@@ -65,12 +65,18 @@ export type ToastCloseProps = Omit<
     readonly children?: ReactNode;
   };
 
-/** Where toasts show: the bottom of a phone, the bottom right where there is room. */
+/**
+ * Where toasts show: the bottom of a phone, the bottom right where there is
+ * room. UI SDK swipes a toast itself, so the region is marked as off limits
+ * to any Gesture Zone around it: a swipe on a toast is the toast's alone,
+ * and never also opens a sidebar or pulls to refresh.
+ */
 export function ToastRegion({ className, ...props }: ToastRegionProps) {
   return (
     <ToastRegionPrimitive
       side="bottom"
       align="end"
+      data-zone-gesture="disabled"
       {...props}
       className={cn(REGION_CLASS, className)}
     />
