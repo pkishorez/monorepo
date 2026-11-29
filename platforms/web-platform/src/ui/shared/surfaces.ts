@@ -2,8 +2,9 @@ import { cn } from '../foundations/index.ts';
 
 /*
  * The surfaces more than one component draws: the box a value is typed
- * or picked in, the layer that floats above the page, and a row in that
- * layer. Each is sized for a thumb first and tightens under a mouse with
+ * or picked in, the layer that floats above the page, a row in that
+ * layer, and the sheet that rises from the bottom of the screen. Each is
+ * sized for a thumb first and tightens under a mouse with
  * `pointer-fine:`, like Button.
  */
 
@@ -40,3 +41,34 @@ export const ITEM = cn(
   '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   'pointer-fine:min-h-8 pointer-fine:px-2 pointer-fine:text-label pointer-fine:font-normal',
 );
+
+/**
+ * A sheet that rises from the bottom of a phone and follows a finger:
+ * how a Drawer shows, and a Dialog asked to be one there. UI SDK places
+ * and moves it, pinned to the bottom edge; this is its size, surface and
+ * corners. It is as tall as what it holds, never the whole screen, so the
+ * page behind stays in sight above it. On a wide phone it is a column in
+ * the middle. It clips nothing, so a part of it can reach over its edge;
+ * what it holds goes in a SHEET_BODY, which scrolls.
+ */
+export const SHEET =
+  'relative mx-auto flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col rounded-t-2xl border border-b-0 border-border bg-popover pt-2 text-popover-foreground shadow-lg outline-none';
+
+/**
+ * What a sheet holds, under the bar at its top: 16px between its parts,
+ * clear of the screen's sides and the home bar, and scrolling inside the
+ * sheet when it is taller than the sheet may be.
+ */
+export const SHEET_BODY =
+  'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]';
+
+/** The small bar at a sheet's top that says it can be dragged. */
+export const SHEET_GRIP =
+  'mx-auto h-1 w-9 shrink-0 rounded-full bg-muted-foreground/40';
+
+/**
+ * The row of buttons that ends a dialog or a drawer: stacked full width
+ * on a narrow screen, the primary one last and nearest the thumb; in a
+ * row at the end where there is room.
+ */
+export const ACTIONS = 'flex flex-col gap-2 sm:flex-row sm:justify-end';

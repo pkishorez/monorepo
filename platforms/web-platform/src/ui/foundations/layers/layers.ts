@@ -51,14 +51,14 @@ export const LAYERS = [
     title: 'Overlay',
     z: 20,
     what: 'Dims everything below, sticky bars too, while a popup is open.',
-    uses: ['Behind an open Select'],
+    uses: ['Behind an open Select', 'Behind an open Popover'],
   },
   {
     name: 'lifted',
     title: 'Lifted',
     z: 30,
     what: 'The control a popup opened from, kept bright above the dim, beside what it opened.',
-    uses: ['An open Select’s box'],
+    uses: ['An open Select’s box', 'An open Popover’s trigger'],
   },
 ] as const satisfies ReadonlyArray<Layer>;
 

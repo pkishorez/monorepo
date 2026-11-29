@@ -29,6 +29,15 @@ import radioGroup, {
 import switch_, {
   headings as switchHeadings,
 } from './components/switch/switch.mdx';
+import popover, {
+  headings as popoverHeadings,
+} from './components/popover/popover.mdx';
+import dialog, {
+  headings as dialogHeadings,
+} from './components/dialog/dialog.mdx';
+import drawer, {
+  headings as drawerHeadings,
+} from './components/drawer/drawer.mdx';
 import toast, { headings as toastHeadings } from './components/toast/toast.mdx';
 import spinner, {
   headings as spinnerHeadings,
@@ -59,6 +68,9 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   checkbox: page(checkbox, checkboxHeadings),
   'radio-group': page(radioGroup, radioGroupHeadings),
   switch: page(switch_, switchHeadings),
+  popover: page(popover, popoverHeadings),
+  dialog: page(dialog, dialogHeadings),
+  drawer: page(drawer, drawerHeadings),
   toast: page(toast, toastHeadings),
   spinner: page(spinner, spinnerHeadings),
   skeleton: page(skeleton, skeletonHeadings),

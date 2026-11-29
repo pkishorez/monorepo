@@ -128,6 +128,34 @@ page, a chat.
 - **"Select all" is a `CheckboxGroup` with a `parent` checkbox;** never
   work out the mixed state yourself.
 
+## Over the page
+
+- **Pick the lightest that works.** First on the page itself. Then a
+  Popover, for something small about one control. Then a Dialog, for a
+  side task that needs room. If it needs its own link, or several steps,
+  it is a page.
+- **A popover loses nothing when left.** A field or two, or a few words
+  more, beside the control they are about. A list of actions is a Menu,
+  and a value to pick is a Select.
+- **A dialog is a task to finish or to leave.** Its title says the task,
+  "Edit profile", and its buttons end it, in `DialogActions`, in Button's
+  order: primary last.
+- **A dialog with fields is a drawer on a phone.** Pass `phone="drawer"`
+  to any dialog with fields or more than a line or two, so it opens
+  within thumb reach and a swipe closes it. A short question stays a
+  dialog everywhere.
+- **A drawer is a phone's shape, never a desktop's.** A Drawer is a
+  Dialog that is always a drawer on a phone, for a task made for a
+  thumb: filters, a picker, the actions on one thing. On anything larger
+  it is a dialog.
+- **Every one has a title,** even a small popover: it is what a screen
+  reader calls it.
+- **Dim the page only when it must wait.** A popover dims the page and
+  holds it still by default. One that only informs, beside work going
+  on, takes `modal={false}`.
+- **A toast tells; these ask.** Nothing that needs an answer goes in a
+  toast, and nothing that only reports goes in a dialog.
+
 ## Feedback
 
 - **Skeleton when the shape is known, Spinner when it isn't,** or when

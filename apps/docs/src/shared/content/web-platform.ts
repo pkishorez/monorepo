@@ -103,6 +103,26 @@ const TABLE = [
         ],
       },
       {
+        title: 'Over the page',
+        docs: [
+          {
+            slug: 'popover',
+            title: 'Popover',
+            summary: 'A small panel about one control, beside it.',
+          },
+          {
+            slug: 'dialog',
+            title: 'Dialog',
+            summary: 'A side task over the page; a drawer on a phone.',
+          },
+          {
+            slug: 'drawer',
+            title: 'Drawer',
+            summary: 'On a phone, a sheet from the bottom that a swipe closes.',
+          },
+        ],
+      },
+      {
         title: 'Feedback',
         docs: [
           {

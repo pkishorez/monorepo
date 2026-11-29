@@ -1,0 +1,324 @@
+import {
+  DialogBackdrop as BackdropPrimitive,
+  DialogClose as ClosePrimitive,
+  DialogContent as ContentPrimitive,
+  DialogDescription as DescriptionPrimitive,
+  Dialog as Primitive,
+  DialogTitle as TitlePrimitive,
+  DialogTrigger as TriggerPrimitive,
+} from '@ui-sdk/react/dialog';
+import type { DialogProps as PrimitiveProps } from '@ui-sdk/react/dialog';
+import {
+  createDrawerController,
+  DrawerBackdrop as SheetBackdropPrimitive,
+  DrawerClose as SheetClosePrimitive,
+  DrawerContent as SheetContentPrimitive,
+  DrawerDescription as SheetDescriptionPrimitive,
+  Drawer as SheetPrimitive,
+  DrawerTitle as SheetTitlePrimitive,
+  DrawerTrigger as SheetTriggerPrimitive,
+} from '@ui-sdk/react/drawer';
+import type {
+  DrawerProps as SheetPrimitiveProps,
+  SheetPhysics,
+} from '@ui-sdk/react/drawer';
+import {
+  createContext,
+  useContext,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { cn } from '../../foundations/index.ts';
+import {
+  ABOVE_CLASS,
+  ACTIONS_CLASS,
+  BACKDROP_CLASS,
+  CONTENT_CLASS,
+  DESCRIPTION_CLASS,
+  GRIP_CLASS,
+  LAYER_CLASS,
+  SHEET_BACKDROP_CLASS,
+  SHEET_BODY_CLASS,
+  SHEET_CLASS,
+  TITLE_CLASS,
+} from './styles.ts';
+
+/*
+ * A side task over the page, to finish or to leave, drawn in the tokens.
+ * It is UI SDK's Dialog, which does everything a dialog does: the page
+ * inert and still behind it, focus kept inside and given back, Escape, a
+ * press outside, and a Close part that waits for its action. This adds
+ * how it looks, and one choice: its shape on a phone.
+ *
+ * `phone="drawer"` shows the same dialog as a drawer on a phone: a sheet
+ * rising from the bottom, within thumb reach, that a swipe down closes.
+ * A drawer is a phone's shape only: everywhere else, and without it, the
+ * dialog is a box in the middle of the screen. A phone is a touch screen
+ * no wider than 640px. The parts inside are the same either way, so a
+ * dialog is written once. The shape is picked as it opens and kept until
+ * it has closed, so turning the phone never swaps an open dialog for
+ * another and loses what was typed in it.
+ *
+ * The sheet is UI SDK's Drawer, moved by its pointer driver, not by the
+ * browser's scrolling, for two things a sheet must do. Letting go
+ * decides: once a swipe has dismissed it, it is leaving, and a finger
+ * can't catch it and pull it back. And it is pinned to the bottom of the
+ * screen: it can be pulled down, never up off the edge. The empty space
+ * over the sheet is the sheet's too: a swipe down there moves it as a
+ * swipe on the sheet does, and a tap there is a press outside, which
+ * closes it or is refused as one is for the box. A dialog that leaves
+ * the page usable, with `modal` other than true, keeps no such space.
+ *
+ * UI SDK moves the sheet under the finger itself, so the dialog and its
+ * dim are off limits to any Gesture Zone around them: a swipe on either
+ * never also opens a sidebar. The trigger and the close buttons are left
+ * undrawn: render each as a Button.
+ */
+
+// Which shape the dialog has now, for its parts to draw the same one.
+const Sheet = createContext(false);
+
+// What a tap in the space over the sheet does. None where the page there
+// stays usable, and so there is no such space.
+const PressAbove = createContext<((event: Event) => void) | undefined>(
+  undefined,
+);
+
+/** What UI SDK counts as a phone, when a popup of its own picks a sheet. */
+const PHONE = '(max-width: 640px) and (pointer: coarse)';
+
+const watchPhone = (onChange: () => void) => {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+const onPhone = () => window.matchMedia(PHONE).matches;
+// A server can't tell, so it draws a dialog, which is closed anyway.
+const notOnPhone = () => false;
+
+/**
+ * No give past the sheet's own height: UI SDK lets a sheet be pulled a
+ * little further than it opens, and this leaves it nowhere to go.
+ */
+const PINNED: Partial<SheetPhysics> = { rubberBandDimension: 0.01 };
+
+export type DialogProps = Omit<PrimitiveProps, 'presentation'> & {
+  /**
+   * Its shape on a phone: a `dialog` in the middle of the screen, the
+   * default, or a `drawer` rising from the bottom that a swipe down
+   * closes. On anything larger it is always a dialog.
+   */
+  readonly phone?: 'dialog' | 'drawer';
+};
+
+/** Holds the trigger and the dialog, which opens over the page. */
+export function Dialog({ phone = 'dialog', ...props }: DialogProps) {
+  const wanted =
+    useSyncExternalStore(watchPhone, onPhone, notOnPhone) && phone === 'drawer';
+  // Whether it is open, followed here only to keep its shape while it is;
+  // UI SDK keeps the state, and an app that controls it passes `open`.
+  const [opened, setOpened] = useState(props.defaultOpen ?? false);
+  const open = props.open ?? opened;
+  const [sheet, setSheet] = useState(wanted);
+  if (!open && sheet !== wanted) setSheet(wanted);
+  // The sheet is closed from the space over it, so it always has a
+  // controller: the app's, or one of its own.
+  const [own] = useState(() => createDrawerController());
+  const controller = props.controller ?? own;
+
+  const onOpenChange: DialogProps['onOpenChange'] = (next, details) => {
+    props.onOpenChange?.(next, details);
+    if (!details.canceled) setOpened(next);
+  };
+
+  if (!sheet) {
+    return (
+      <Sheet value={false}>
+        <Primitive
+          {...props}
+          presentation="dialog"
+          onOpenChange={onOpenChange}
+        />
+      </Sheet>
+    );
+  }
+
+  const refused =
+    props.dismissible === false || props.closeOnOutsidePress === false;
+  // A tap there is a press outside: it closes the sheet, or is refused
+  // and reported, as UI SDK does for a press outside the box.
+  const pressAbove = (event: Event) => {
+    const press = {
+      reason: 'outside-press',
+      event: event as MouseEvent,
+    } as const;
+    if (refused) props.onDismissAttempt?.(press);
+    else controller.close(press);
+  };
+  return (
+    <Sheet value={true}>
+      <PressAbove
+        value={(props.modal ?? true) === true ? pressAbove : undefined}
+      >
+        <SheetPrimitive
+          {...({ ...props, controller, onOpenChange } as SheetPrimitiveProps)}
+          side="bottom"
+          driver="pointer"
+          physics={PINNED}
+        />
+      </PressAbove>
+    </Sheet>
+  );
+}
+
+export type DialogTriggerProps = ComponentProps<typeof TriggerPrimitive>;
+
+/** The button that opens the dialog, undrawn: render it as a Button. */
+export function DialogTrigger(props: DialogTriggerProps) {
+  const Part = useContext(Sheet)
+    ? (SheetTriggerPrimitive as typeof TriggerPrimitive)
+    : TriggerPrimitive;
+  return <Part {...props} />;
+}
+
+export type DialogContentProps = Omit<
+  ComponentProps<typeof ContentPrimitive>,
+  'className' | 'children' | 'inline'
+> & {
+  /** Added last, so it wins over the dialog's own classes. */
+  readonly className?: string;
+  /** What the dialog holds, under the bar a sheet has at its top. */
+  readonly children?: ReactNode;
+  /** Draws the box where it is in the page. A sheet is never inline. */
+  readonly inline?: boolean;
+};
+
+/** The dialog and the dim behind it. */
+export function DialogContent({
+  className,
+  children,
+  inline,
+  ...props
+}: DialogContentProps) {
+  const sheet = useContext(Sheet);
+  const pressAbove = useContext(PressAbove);
+  return (
+    <div
+      data-slot="dialog-layer"
+      data-zone-gesture="disabled"
+      className={LAYER_CLASS}
+    >
+      {sheet ? (
+        <>
+          <SheetBackdropPrimitive
+            data-zone-gesture="disabled"
+            className={SHEET_BACKDROP_CLASS}
+          />
+          <SheetContentPrimitive
+            {...(props as ComponentProps<typeof SheetContentPrimitive>)}
+            data-zone-gesture="disabled"
+            className={cn(SHEET_CLASS, className)}
+          >
+            <div
+              aria-hidden="true"
+              data-slot="dialog-grip"
+              className={GRIP_CLASS}
+            />
+            {pressAbove ? (
+              <div
+                aria-hidden="true"
+                data-above=""
+                className={ABOVE_CLASS}
+                onClick={(event) => pressAbove(event.nativeEvent)}
+              />
+            ) : null}
+            <div data-slot="dialog-body" className={SHEET_BODY_CLASS}>
+              {children}
+            </div>
+          </SheetContentPrimitive>
+        </>
+      ) : (
+        <>
+          <BackdropPrimitive
+            data-zone-gesture="disabled"
+            className={BACKDROP_CLASS}
+          />
+          <ContentPrimitive
+            {...props}
+            {...(inline === undefined ? {} : { inline })}
+            data-zone-gesture="disabled"
+            className={cn(CONTENT_CLASS, className)}
+          >
+            {children}
+          </ContentPrimitive>
+        </>
+      )}
+    </div>
+  );
+}
+
+export type DialogTitleProps = Omit<
+  ComponentProps<typeof TitlePrimitive>,
+  'className'
+> & {
+  /** Added last, so it wins over the title's own classes. */
+  readonly className?: string;
+};
+
+/** Names the dialog, for the eye and for screen readers. */
+export function DialogTitle({ className, ...props }: DialogTitleProps) {
+  const Part = useContext(Sheet)
+    ? (SheetTitlePrimitive as typeof TitlePrimitive)
+    : TitlePrimitive;
+  return <Part {...props} className={cn(TITLE_CLASS, className)} />;
+}
+
+export type DialogDescriptionProps = Omit<
+  ComponentProps<typeof DescriptionPrimitive>,
+  'className'
+> & {
+  /** Added last, so it wins over the description's own classes. */
+  readonly className?: string;
+};
+
+/** More about the dialog, under its title. */
+export function DialogDescription({
+  className,
+  ...props
+}: DialogDescriptionProps) {
+  const Part = useContext(Sheet)
+    ? (SheetDescriptionPrimitive as typeof DescriptionPrimitive)
+    : DescriptionPrimitive;
+  return <Part {...props} className={cn(DESCRIPTION_CLASS, className)} />;
+}
+
+export type DialogActionsProps = Omit<ComponentProps<'div'>, 'className'> & {
+  /** Added last, so it wins over the row's own classes. */
+  readonly className?: string;
+};
+
+/**
+ * The buttons that end the dialog: stacked on a narrow screen, the
+ * primary one last, nearest the thumb; in a row at the end where there
+ * is room.
+ */
+export function DialogActions({ className, ...props }: DialogActionsProps) {
+  return (
+    <div
+      data-slot="dialog-actions"
+      {...props}
+      className={cn(ACTIONS_CLASS, className)}
+    />
+  );
+}
+
+export type DialogCloseProps = ComponentProps<typeof ClosePrimitive>;
+
+/** A button that closes the dialog, undrawn: render it as a Button. */
+export function DialogClose(props: DialogCloseProps) {
+  const Part = useContext(Sheet)
+    ? (SheetClosePrimitive as typeof ClosePrimitive)
+    : ClosePrimitive;
+  return <Part {...props} />;
+}

@@ -25,8 +25,9 @@ Three parts, each built only from the ones before it:
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
-Twelve components so far: Button and Menu; Field, Input and Select;
-Checkbox, Radio group and Switch; Toast, Spinner, Skeleton and Empty.
+Fifteen components so far: Button and Menu; Field, Input and Select;
+Checkbox, Radio group and Switch; Popover, Dialog and Drawer; Toast,
+Spinner, Skeleton and Empty.
 
 ## Using it
 
@@ -103,7 +104,7 @@ The lists behind the CSS, for code that draws or checks them, are
 ui/
   styles.css             what an app on the new UI imports: the fonts, Tailwind, then the foundations
   composition.md         how components combine into a screen
-  shared/                the surfaces several components draw: the field box, the popup, a popup's row
+  shared/                the surfaces several components draw: the field box, the popup, a popup's row, the sheet
   foundations/
     index.ts             the foundations' one way in
     foundations.css      every generated stylesheet, in order, and where Tailwind finds the components
@@ -121,6 +122,7 @@ ui/
       styles.ts          every class it draws with, and its variants and sizes as lists the docs read
       tests/
     menu/ field/ input/ select/ checkbox/ radio-group/ switch/
+    popover/ dialog/ drawer/
     toast/ spinner/ skeleton/ empty/    the same shape, one folder each
 ```
 
