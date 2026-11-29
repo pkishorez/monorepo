@@ -4,6 +4,7 @@ import type { Page } from '../page.ts';
 import tokens, {
   headings as tokensHeadings,
 } from './foundations/tokens/tokens.mdx';
+import type_, { headings as typeHeadings } from './foundations/type/type.mdx';
 
 /*
  * Every written web-platform docs page, by slug. A slug in the table of
@@ -12,4 +13,5 @@ import tokens, {
 
 export const WEB_PLATFORM: Record<Slug, Page> = {
   tokens: page(tokens, tokensHeadings),
+  type: page(type_, typeHeadings),
 };

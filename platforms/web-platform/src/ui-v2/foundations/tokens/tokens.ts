@@ -6,9 +6,6 @@
  * is generated from both.
  */
 
-/** The attribute that applies a theme to an element and all inside it. */
-export const THEME_ATTRIBUTE = 'data-ui-theme';
-
 /** One color: its token, the token for text on it, what it is and where it goes. */
 export type Swatch = {
   readonly title: string;

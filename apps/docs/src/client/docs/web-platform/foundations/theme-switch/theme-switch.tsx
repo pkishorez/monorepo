@@ -2,7 +2,7 @@ import {
   THEMES,
   THEME_ATTRIBUTE,
   THEME_DEFINITIONS,
-} from '@kestack/web-platform/ui-v2/tokens';
+} from '@kestack/web-platform/ui-v2/foundations';
 import { showTheme, useShownTheme } from './shown-theme.ts';
 
 /*

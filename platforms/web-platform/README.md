@@ -239,9 +239,9 @@ How a person drives the app: the device, touch gestures, keys and sounds.
 | `BindingKeys`      | A Binding's keys step by step, such as `⌘` `K`, shown only where there is a keyboard unless `always`.                                        |
 | `recorded`         | Turns one recorded key press into a Shortcut, with Cmd on a Mac and Ctrl elsewhere as `mod`.                                                 |
 
-### `@kestack/web-platform/ui-v2/tokens`
+### `@kestack/web-platform/ui-v2/foundations`
 
-UI v2, rebuilt beside `ui` until it replaces it; its guide is [src/ui-v2/README.md](./src/ui-v2/README.md). This TypeScript is the source of `tokens.css`, which `pnpm generate` writes and `pnpm build` regenerates.
+UI v2, rebuilt beside `ui` until it replaces it; its guide is [src/ui-v2/README.md](./src/ui-v2/README.md) and every decision behind it is in [src/ui-v2/foundations/decisions.md](./src/ui-v2/foundations/decisions.md). This TypeScript is the source of the foundations' CSS, which `pnpm generate` writes and `pnpm build` regenerates.
 
 | Export              | What it does                                                                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -250,19 +250,23 @@ UI v2, rebuilt beside `ui` until it replaces it; its guide is [src/ui-v2/README.
 | `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                              |
 | `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                              |
 | `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                      |
+| `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.    |
+| `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                      |
+| `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.              |
 | `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                             |
+| `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                             |
 
-### `@kestack/web-platform/ui-v2/tokens.css`
+### `@kestack/web-platform/ui-v2/foundations.css`
 
-| Export       | What it does                                                                                                                      |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `tokens.css` | The tokens and every theme, generated from `ui-v2/tokens`; imported alone by a page that already has Tailwind through the old UI. |
+| Export            | What it does                                                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `foundations.css` | Every foundation's generated CSS: colors and themes, then type; imported alone by a page that already has Tailwind through the old UI. |
 
 ### `@kestack/web-platform/ui-v2/styles.css`
 
-| Export       | What it does                                                           |
-| ------------ | ---------------------------------------------------------------------- |
-| `styles.css` | The one stylesheet an app on UI v2 imports: Tailwind, then the tokens. |
+| Export       | What it does                                                                           |
+| ------------ | -------------------------------------------------------------------------------------- |
+| `styles.css` | The one stylesheet an app on UI v2 imports: the fonts, Tailwind, then the foundations. |
 
 ### `@kestack/web-platform/pwa`
 

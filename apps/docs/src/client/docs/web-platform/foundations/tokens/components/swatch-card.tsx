@@ -3,7 +3,7 @@ import type {
   Swatch,
   Theme,
   TokenGroup,
-} from '@kestack/web-platform/ui-v2/tokens';
+} from '@kestack/web-platform/ui-v2/foundations';
 import { Value } from './value.tsx';
 
 /*

@@ -1,12 +1,12 @@
 import {
   THEME_ATTRIBUTE,
   TOKEN_GROUPS,
-} from '@kestack/web-platform/ui-v2/tokens';
+} from '@kestack/web-platform/ui-v2/foundations';
 import type {
   Theme,
   TokenGroup as Group,
-} from '@kestack/web-platform/ui-v2/tokens';
-import { useShownTheme } from './shown-theme.ts';
+} from '@kestack/web-platform/ui-v2/foundations';
+import { useShownTheme } from '../../theme-switch/index.ts';
 import { SwatchCard } from './swatch-card.tsx';
 import { Value } from './value.tsx';
 

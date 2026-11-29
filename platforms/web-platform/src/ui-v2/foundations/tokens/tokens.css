@@ -4,9 +4,7 @@
  * this file is out of date.
  *
  * shadcn's names made into Tailwind utilities, then every theme's values.
- * A theme applies to the element marked `data-ui-theme` and all
- * inside it. Import it into a Tailwind build that already has
- * `@import 'tailwindcss'`; `ui-v2/styles.css` does both.
+ * A theme applies to the element marked `data-ui-theme` and all inside it.
  */
 
 @theme inline {

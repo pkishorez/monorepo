@@ -1,9 +1,9 @@
 /*
- * The one stylesheet an app on UI v2 imports: Tailwind, then the tokens.
- * Mark `<html>` with `data-ui-theme="light"` or `"dark"`.
- *
- * A page still drawn by the old UI already imports Tailwind, so it
- * imports `@kestack/web-platform/ui-v2/tokens.css` alone instead.
+ * What an app on UI v2 imports: the fonts, Tailwind, then the foundations.
+ * A page still drawn by the old UI already has all but the foundations,
+ * so it imports `foundations/foundations.css` alone.
  */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
 @import 'tailwindcss';
-@import './foundations/tokens/tokens.css';
+@import './foundations/foundations.css';

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Theme } from '@kestack/web-platform/ui-v2/tokens';
+import type { Theme } from '@kestack/web-platform/ui-v2/foundations';
 
 /*
  * The theme the tokens page shows, one for the whole page, so the switch

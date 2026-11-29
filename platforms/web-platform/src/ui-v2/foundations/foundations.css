@@ -1,0 +1,8 @@
+/*
+ * Every foundation's generated stylesheet, for a Tailwind build that
+ * already has `@import 'tailwindcss'`: a page still drawn by the old UI
+ * imports this alone; an app on UI v2 imports `styles.css`, which adds
+ * Tailwind and the fonts.
+ */
+@import './tokens/tokens.css';
+@import './type/type.css';

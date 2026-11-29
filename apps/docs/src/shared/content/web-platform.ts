@@ -11,7 +11,7 @@ import type { SlugOf, Written } from './contents.ts';
 const TABLE = [
   {
     title: 'Foundations',
-    path: '@kestack/web-platform/ui-v2/tokens',
+    path: '@kestack/web-platform/ui-v2/foundations',
     groups: [
       {
         docs: [
@@ -19,6 +19,11 @@ const TABLE = [
             slug: 'tokens',
             title: 'Tokens',
             summary: 'Every color: what it is, and where it is used.',
+          },
+          {
+            slug: 'type',
+            title: 'Type',
+            summary: 'Two families and six roles: how every word is set.',
           },
         ],
       },
