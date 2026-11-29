@@ -1,19 +1,27 @@
+import { Label } from '@kestack/web-platform/ui/components/field';
+import {
+  Radio,
+  RadioGroup,
+} from '@kestack/web-platform/ui/components/radio-group';
 import {
   Tabs,
   TabsList,
   TabsPanel,
   TabsPanels,
   TabsTab,
+  type TabsVariant,
 } from '@kestack/web-platform/ui/components/tabs';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Panel } from '../../../shared/panel/index.ts';
 
 /*
- * Three Tabs as an app draws them. Two sit in a phone's frame, edge to
- * edge as on a phone, where the content slides out at the screen's edges:
- * a project screen with an empty tab, and a row of tabs too many to fit,
- * which scrolls with the swipe. The third is a view switcher, a pill with
- * no panels.
+ * Tabs as an app draws them. Most sit in a phone's frame, edge to edge
+ * as on a phone, where the content slides out at the screen's edges: a
+ * mailbox of three tabs that fit, so the row can be scrubbed, in any of
+ * the three looks, picked over it; a project
+ * screen with an empty tab; and a row of tabs too many to fit, which
+ * scrolls with the swipe. The last is a view switcher, a pill with no
+ * panels.
  */
 
 const ACTIVITY = [
@@ -65,6 +73,84 @@ function Phone({ children }: { readonly children: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-background">
       {children}
+    </div>
+  );
+}
+
+const MAIL = {
+  inbox: [
+    { from: 'Ada', subject: 'Launch plan, final draft', when: '9:41' },
+    { from: 'Grace', subject: 'Pricing page review', when: '9:12' },
+    { from: 'Linus', subject: 'Safari sign-in fix is in', when: 'Yesterday' },
+    { from: 'Margaret', subject: 'Offsite agenda', when: 'Mon' },
+  ],
+  sent: [
+    { from: 'To Ada', subject: 'Re: Launch plan, final draft', when: '9:50' },
+    { from: 'To the team', subject: 'Notes from Thursday', when: 'Tue' },
+    { from: 'To Alan', subject: 'Interview times', when: 'Mon' },
+  ],
+  drafts: [
+    { from: 'To Grace', subject: 'Thoughts on the pricing tiers', when: 'Now' },
+    { from: 'To Linus', subject: '(no subject)', when: 'Sun' },
+  ],
+};
+
+const LOOKS: ReadonlyArray<{ value: TabsVariant; label: string }> = [
+  { value: 'line', label: 'Line' },
+  { value: 'pill', label: 'Pill' },
+  { value: 'highlight', label: 'Highlight' },
+];
+
+// The mailbox, in the look picked over it: a line runs edge to edge, and
+// a pill or a highlight sits in from the edges, in the middle.
+function Mailbox() {
+  const [look, setLook] = useState<TabsVariant>('line');
+  return (
+    <div className="flex w-full flex-col items-center gap-4">
+      <RadioGroup<TabsVariant>
+        aria-label="Look"
+        value={look}
+        onValueChange={(value) => value && setLook(value)}
+        className="flex-row flex-wrap justify-center gap-x-5 gap-y-2"
+      >
+        {LOOKS.map((option) => (
+          <Label key={option.value} className="cursor-pointer font-normal">
+            <Radio value={option.value} />
+            {option.label}
+          </Label>
+        ))}
+      </RadioGroup>
+      <Phone>
+        <Tabs defaultValue="inbox" className="gap-0">
+          <div
+            className={
+              look === 'line' ? undefined : 'flex justify-center px-4 pt-3 pb-1'
+            }
+          >
+            <TabsList aria-label="Mailbox" variant={look}>
+              <TabsTab value="inbox">Inbox</TabsTab>
+              <TabsTab value="sent">Sent</TabsTab>
+              <TabsTab value="drafts">Drafts</TabsTab>
+            </TabsList>
+          </div>
+          <TabsPanels>
+            {(['inbox', 'sent', 'drafts'] as const).map((box) => (
+              <TabsPanel key={box} value={box}>
+                <List>
+                  {MAIL[box].map((mail) => (
+                    <Row
+                      key={mail.subject}
+                      title={mail.from}
+                      detail={mail.subject}
+                      end={mail.when}
+                    />
+                  ))}
+                </List>
+              </TabsPanel>
+            ))}
+          </TabsPanels>
+        </Tabs>
+      </Phone>
     </div>
   );
 }
@@ -226,6 +312,12 @@ function Calendar() {
 }
 
 const EXAMPLES = [
+  {
+    title: 'Scrub the tabs',
+    about:
+      'Three tabs that fit, in the look you pick. Press anywhere on the row and the mark comes under your finger; a tap selects that tab. Slide sideways and it follows the whole way, even between two tabs, while the content springs over to the next tab once the mark is past halfway. Let go and it settles on the nearest tab; a flick goes on to the next one.',
+    tabs: <Mailbox />,
+  },
   {
     title: 'Swipe between tabs',
     about:

@@ -1,7 +1,13 @@
+import {
+  THEME_ATTRIBUTE,
+  schemeOf,
+} from '@kestack/web-platform/ui/foundations';
+import type { Theme } from '@kestack/web-platform/ui/foundations';
+
 /*
- * Light or dark, as the page has it: the `dark` class on `<html>`, watched
- * so a switch reaches the field at once. The field fades its colours across
- * on its own.
+ * Light or dark, as the page has it: the scheme of the theme on `<html>`,
+ * watched so a switch reaches the field at once. The field fades its
+ * colours across on its own.
  */
 
 export type ThemeWatch = {
@@ -10,14 +16,18 @@ export type ThemeWatch = {
 };
 
 export function watchTheme(): ThemeWatch {
-  const read = () => document.documentElement.classList.contains('dark');
+  const root = document.documentElement;
+  const read = () => {
+    const theme = root.getAttribute(THEME_ATTRIBUTE) as Theme | null;
+    return theme !== null && schemeOf(theme) === 'dark';
+  };
   let dark = read();
   const observer = new MutationObserver(() => {
     dark = read();
   });
-  observer.observe(document.documentElement, {
+  observer.observe(root, {
     attributes: true,
-    attributeFilter: ['class'],
+    attributeFilter: [THEME_ATTRIBUTE],
   });
   return { dark: () => dark, dispose: () => observer.disconnect() };
 }

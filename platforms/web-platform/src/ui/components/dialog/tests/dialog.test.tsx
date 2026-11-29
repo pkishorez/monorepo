@@ -112,7 +112,17 @@ describe('Dialog', () => {
 
   it('dims the page behind it', () => {
     draw({ defaultOpen: true });
-    expect(classes(slot('dialog-backdrop'))).toContain('bg-black/40');
+    expect(classes(slot('dialog-backdrop'))).toEqual(
+      expect.arrayContaining(['bg-black/50', 'backdrop-blur-[6px]']),
+    );
+    // Clear and sharp as it comes in and as it leaves.
+    expect(classes(slot('dialog-backdrop'))).toEqual(
+      expect.arrayContaining([
+        'data-starting-style:opacity-0',
+        'data-starting-style:backdrop-blur-[0px]',
+        'data-ending-style:backdrop-blur-[0px]',
+      ]),
+    );
   });
 
   it('is named by its title and described by its description', () => {

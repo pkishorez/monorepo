@@ -1,5 +1,5 @@
 import { Router } from '@kestack/kabuki/routing';
-import { buttonVariants } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { ArrowRightIcon } from 'lucide-react';
 import { packageOf, router } from '../../../../shared/index.ts';
 import { column } from '../../../components/index.ts';
@@ -41,19 +41,26 @@ export function Opening() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3 pt-2">
-            <Router.Link
-              to={router.StdToolkit.Doc({ slug: 'quick-start' })}
-              className={buttonVariants({ size: 'lg' })}
+            <Button
+              render={
+                <Router.Link
+                  to={router.StdToolkit.Doc({ slug: 'quick-start' })}
+                />
+              }
             >
               Quick start
               <ArrowRightIcon />
-            </Router.Link>
-            <Router.Link
-              to={router.StdToolkit.Doc({ slug: 'introduction' })}
-              className={buttonVariants({ size: 'lg', variant: 'ghost' })}
+            </Button>
+            <Button
+              variant="ghost"
+              render={
+                <Router.Link
+                  to={router.StdToolkit.Doc({ slug: 'introduction' })}
+                />
+              }
             >
               Read the introduction
-            </Router.Link>
+            </Button>
           </div>
         </div>
         <Hero />

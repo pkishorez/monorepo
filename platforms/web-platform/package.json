@@ -76,6 +76,7 @@
       "default": "./dist/ui/foundations/index.js"
     },
     "./ui/foundations.css": "./src/ui/foundations/foundations.css",
+    "./ui/fonts.css": "./src/ui/fonts.css",
     "./ui/styles.css": "./src/ui/styles.css",
     "./ui/composition.md": "./src/ui/composition.md",
     "./ui/components/*": {

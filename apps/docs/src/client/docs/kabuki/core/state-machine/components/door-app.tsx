@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { DoorClosedIcon, DoorOpenIcon, LockIcon } from 'lucide-react';
 import { DoorLive } from './door.ts';
 
@@ -30,7 +30,7 @@ const DoorView = View.make(DoorLive, ({ _tag, model, send, root }) => {
         {ACTIONS.map(({ message, label }) => (
           <Button
             key={message}
-            variant="outline"
+            variant="secondary"
             onClick={() => send({ _tag: message })}
           >
             {label}

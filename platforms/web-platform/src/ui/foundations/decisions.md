@@ -51,12 +51,38 @@ replaced it and why.
   which the deprecated UI already sets on `<html>`.
 - **No `dark:` in a component.** The theme decides colors through the
   tokens, so a component draws the same classes in every theme.
+- **`dark:` follows the scheme, for an app's own drawing.** Inside any
+  theme whose scheme is dark, generated from the theme list, so a new
+  dark theme needs nothing more. An illustration or a canvas may need it;
+  a component never does.
 - **One corner radius per theme.** `rounded-sm` to `rounded-4xl` are
   multiples of it, so a theme rounds everything at once.
+- **Light and dark take paper's corners, 6px,** not shadcn's 10px: crisper,
+  so controls read as tools rather than soft cards. Midnight and forest
+  keep rounder corners of their own.
 - **Most values are still shadcn's.** They get tuned once real
   components show where they look wrong.
 
-## Type
+## The theme an app shows
+
+- **One theme per page, on `<html>`.** `createTheme` makes it; a part of
+  the page may still show another by marking itself.
+- **Kept in a cookie, read in the browser.** A static page is cached for
+  everyone, so the server never draws a theme; the script in the head
+  reads the cookie and marks `<html>` before the first paint. A cookie,
+  not local storage, so every app on one domain can share the pick.
+- **The page's color before any stylesheet.** The script sets the
+  theme's background on `<html>` and in the `theme-color` meta, and its
+  color scheme, so nothing flashes white while CSS loads.
+- **Each app picks its own default and cookie.** Without a pick, the
+  default it names; `light` when it names none.
+- **A switch reaches every tab.** At once in the same page, and in other
+  tabs when they are next focused or shown, or at once where the browser
+  reports cookie changes. Only themes kept in the same cookie follow one
+  another.
+- **No transitions fire while the theme changes.** Every transition is
+  off until the next frame has painted, so all colors swap together
+  rather than each fading at its own pace.
 
 - **Roles, not sizes.** Text is named for where it sits: `text-caption`,
   `text-label`, `text-body`, `text-lede`, `text-title`,
@@ -165,8 +191,6 @@ replaced it and why.
   `MotionConfig reducedMotion="user"` around Motion, and a check of
   `useReducedMotion()` before any animation started by hand with
   `animate()`, which `MotionConfig` does not reach.
-- **No transitions fire while the theme changes.** The new UI's theme switcher
-  will turn them off while it swaps; it does not exist yet.
 - **Press feedback is a recipe, not a foundation.** A press that scales to
   97% is decided in the button, and lifted here if a second component
   wants it.
@@ -187,7 +211,16 @@ replaced it and why.
 - **One order inside a component: a pile.** A component that piles its
   parts, like toasts, isolates itself, and each part gives its place as
   `--stack-index`; `z-stack` puts the front on top.
-- **The dim is black at 40%** in every theme, like a shadow, not a token.
+- **The dim is black at 50% over the page blurred by 6px,** in every
+  theme, like a shadow, not a token. Black at 40% alone was too faint to
+  set the page aside, above all in the dark themes, where black on
+  near-black barely shows; the blur does that in any theme. One dim,
+  in `shared/`, behind every popup that holds the page still: a popover,
+  a select, a dialog and a sheet.
+- **The blur fades in with the dark,** from sharp and clear, on the
+  popup's own timing, so the page softens rather than snapping out of
+  focus. Behind a sheet, UI SDK fades the dim as it moves, and its blur
+  fades with it.
 
 ## Touch and mouse
 

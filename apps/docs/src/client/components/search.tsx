@@ -5,11 +5,12 @@ import {
   CommandDialog,
   CommandEmpty,
   CommandGroup,
+  CommandGroupLabel,
   CommandInput,
   CommandItem,
   CommandList,
-} from '@kestack/web-platform/ui-deprecated/components/command';
-import { Kbd } from '@kestack/web-platform/ui-deprecated/components/kbd';
+} from '@kestack/web-platform/ui/components/command';
+import { Kbd } from '@kestack/web-platform/ui/components/kbd';
 import { SearchIcon } from 'lucide-react';
 import { PACKAGES } from '../../shared/index.ts';
 import type { Route } from '../../shared/index.ts';
@@ -26,19 +27,16 @@ const linkId = (key: string) => `search:${key}`;
 
 /**
  * Every word typed must be in the page's title, summary or section; a page
- * whose title has them all comes first. cmdk's own matching is fuzzy, and
- * finds "time" in "Introduction".
+ * whose title has them all comes first. The command menu's own matching is
+ * fuzzy, and finds "time" in "Introduction".
  */
 const score = (
-  _value: string,
+  page: { readonly label: string; readonly keywords?: ReadonlyArray<string> },
   search: string,
-  keywords: ReadonlyArray<string> = [],
 ): number => {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const [title = '', ...rest] = keywords.map((keyword) =>
-    keyword.toLowerCase(),
-  );
-  const all = [title, ...rest].join(' ');
+  const title = page.label.toLowerCase();
+  const all = [title, ...(page.keywords ?? [])].join(' ').toLowerCase();
   if (!words.every((word) => all.includes(word))) return 0;
   return words.every((word) => title.includes(word)) ? 1 : 0.5;
 };
@@ -74,7 +72,7 @@ export function Search() {
       >
         <SearchIcon className="size-3.5" />
         <span className="flex-1 text-left">Search docs</span>
-        <Kbd>⌘K</Kbd>
+        <Kbd keys="mod+k" />
       </button>
       <button
         type="button"
@@ -90,16 +88,19 @@ export function Search() {
         title="Search docs"
         description="Find a page by its title or what it is about."
       >
-        <Command filter={score}>
-          <CommandInput placeholder="Search the docs…" />
-          <CommandList className="max-h-[min(24rem,60dvh)]">
-            <CommandEmpty>No page matches.</CommandEmpty>
+        <Command filter={score} onAction={choose}>
+          <CommandInput
+            aria-label="Search docs"
+            placeholder="Search the docs…"
+          />
+          <CommandEmpty>No page matches.</CommandEmpty>
+          <CommandList>
             {packages.flatMap((pkg) =>
               pkg.contents.sections.map((section) => (
-                <CommandGroup
-                  key={`${pkg.id}:${section.title}`}
-                  heading={`${pkg.name} · ${section.title}`}
-                >
+                <CommandGroup key={`${pkg.id}:${section.title}`}>
+                  <CommandGroupLabel>
+                    {pkg.name} · {section.title}
+                  </CommandGroupLabel>
                   {section.groups
                     .flatMap((group) => group.docs)
                     .map((doc) => {
@@ -108,22 +109,17 @@ export function Search() {
                         <CommandItem
                           key={key}
                           value={key}
-                          keywords={[
-                            doc.title,
-                            doc.summary,
-                            section.title,
-                            pkg.name,
-                          ]}
-                          onSelect={() => choose(key)}
+                          label={doc.title}
+                          keywords={[doc.summary, section.title, pkg.name]}
                         >
                           <Router.Link
                             id={linkId(key)}
                             to={docRoute(pkg.id, doc.slug)}
                             tabIndex={-1}
-                            className="pointer-events-none flex min-w-0 flex-1 flex-col"
+                            className="pointer-events-none flex min-w-0 flex-1 flex-col py-1"
                           >
                             <span>{doc.title}</span>
-                            <span className="truncate text-xs text-muted-foreground">
+                            <span className="truncate text-caption text-muted-foreground">
                               {doc.summary}
                             </span>
                           </Router.Link>

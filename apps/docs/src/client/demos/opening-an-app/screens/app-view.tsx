@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, CloudOff, TreeDeciduous } from 'lucide-react';
 import { View } from '@kestack/kabuki/react';
-import { scrollBar } from '@kestack/web-platform/ui-deprecated/components/scroll-styles';
+import { ScrollArea } from '@kestack/web-platform/ui/components/scroll-area';
 import type { ReactNode } from 'react';
 import { ASSETS, AppLive } from '../story/index.ts';
 import { DownloadsView } from './downloads-view.tsx';
@@ -101,16 +101,14 @@ export const AppView = View.make(AppLive, (self) => {
                 </span>
               </div>
             </header>
-            {/* The gutter is kept on both sides even before it scrolls, so a
-                scrollbar coming never narrows or moves what is in it. */}
-            <div
-              className={`min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges] ${scrollBar('default')}`}
-            >
+            {/* The scrollbar floats over the content's edge, so it never
+                narrows or moves what is in it as it comes. */}
+            <ScrollArea className="min-h-0 flex-1">
               <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-6 @lg:px-6 @lg:py-10">
                 <HomeView instance={self.children.home} />
                 <DownloadsView instance={self.children.downloads} />
               </div>
-            </div>
+            </ScrollArea>
           </motion.div>
         )}
       </AnimatePresence>

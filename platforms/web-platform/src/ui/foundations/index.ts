@@ -21,6 +21,7 @@ export {
   TEXT_ROLES,
   renderTypeCss,
 } from './type/index.ts';
+export { createTheme, schemeOf } from './theme/index.ts';
 
 export type {
   Swatch,
@@ -32,3 +33,4 @@ export type {
 export type { Layer, LayerName } from './layers/index.ts';
 export type { Curve, Duration, Easing } from './motion/index.ts';
 export type { FontFamily, TextRole, TextRoleName } from './type/index.ts';
+export type { AppTheme, ThemeOptions, ThemeState } from './theme/index.ts';

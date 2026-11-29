@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { HeartIcon, XIcon } from 'lucide-react';
 import { PlaylistLive, SongLive } from './playlist.ts';
 import { SONGS } from './songs.ts';
@@ -13,7 +13,7 @@ const SongView = View.make(SongLive, ({ model, send, root }) => (
       </span>
     </span>
     <Button
-      size="icon-sm"
+      size="icon"
       variant="ghost"
       aria-label={model.liked ? 'Unlike' : 'Like'}
       aria-pressed={model.liked}
@@ -22,7 +22,7 @@ const SongView = View.make(SongLive, ({ model, send, root }) => (
       <HeartIcon className={model.liked ? 'fill-rose-500 text-rose-500' : ''} />
     </Button>
     <Button
-      size="icon-sm"
+      size="icon"
       variant="ghost"
       aria-label="Remove"
       className="text-muted-foreground"

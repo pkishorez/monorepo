@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { TimerLive } from './timer.ts';
 
 const clock = (seconds: number) =>
@@ -21,7 +21,7 @@ const TimerView = View.make(TimerLive, ({ _tag, model, send, root }) => (
     <div className="flex gap-2">
       {_tag === 'Running' ? (
         <Button
-          variant="outline"
+          variant="secondary"
           className="w-24"
           onClick={() => send({ _tag: 'Paused' })}
         >

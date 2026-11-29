@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   HeartIcon,
   PlayIcon,
@@ -47,7 +47,7 @@ const SongView = View.make(SongLive, ({ model, props, send, root }) => (
       </span>
     </span>
     <Button
-      size="icon-sm"
+      size="icon"
       variant="ghost"
       aria-label={model.liked ? 'Unlike' : 'Like'}
       aria-pressed={model.liked}

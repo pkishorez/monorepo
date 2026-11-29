@@ -8,6 +8,21 @@ import { cn } from '../foundations/index.ts';
  * `pointer-fine:`, like Button.
  */
 
+/**
+ * The dim behind a popup that holds the page still: black at 50% over
+ * the page blurred by 6px, so what is open reads as in front and the
+ * page behind as set aside. Each component fades it in and out on its
+ * own popup's timing, the blur coming in with the dark from sharp and
+ * clear (`DIM_HIDDEN`), so it never pops.
+ */
+export const DIM = 'bg-black/50 backdrop-blur-[6px]';
+
+/** The dim before it has come in, and as it leaves: clear and sharp. */
+export const DIM_HIDDEN = 'opacity-0 backdrop-blur-[0px]';
+
+/** What the dim's fade changes: how dark it is and how blurred. */
+export const DIM_FADE = 'transition-[opacity,backdrop-filter]';
+
 /** The box an Input is typed in and a Select's value shows in. */
 export const CONTROL = cn(
   'flex h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-transparent px-3 text-body',

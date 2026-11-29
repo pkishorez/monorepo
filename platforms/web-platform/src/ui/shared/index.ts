@@ -3,6 +3,9 @@ export { refuseWhenDisabled, shake, SHAKE_MS } from './refuse.ts';
 export {
   ACTIONS,
   CONTROL,
+  DIM,
+  DIM_FADE,
+  DIM_HIDDEN,
   ITEM,
   POPUP,
   SHEET,

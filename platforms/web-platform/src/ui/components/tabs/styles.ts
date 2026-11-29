@@ -24,8 +24,9 @@ import { cn } from '../../foundations/index.ts';
  * much as `--tabs-fade-left` and `--tabs-fade-right`.
  *
  * When the panels swipe, the swipe moves the mark and the clips, frame by
- * frame, so nothing transitions: the row is marked `data-tracking`. With
- * no panels to swipe, the mark and the clips change together, on the
+ * frame, so nothing transitions: the row is marked `data-tracking`. So
+ * does a finger scrubbing a row that fits, once it moves; the press that
+ * brings the mark to it transitions. With no panels to swipe, the mark and the clips change together, on the
  * in-out curve in 250ms, as the panels glide to a pressed tab: something
  * on screen that moves.
  */

@@ -39,6 +39,12 @@ const TABLE = [
             title: 'Layers',
             summary: 'Which thing sits over which: the only z-index values.',
           },
+          {
+            slug: 'theme',
+            title: 'Theme',
+            summary:
+              'The theme a page shows: kept, set before paint, switched.',
+          },
         ],
       },
     ],
@@ -59,6 +65,11 @@ const TABLE = [
             slug: 'menu',
             title: 'Menu',
             summary: 'A list of actions behind a button.',
+          },
+          {
+            slug: 'command',
+            title: 'Command',
+            summary: 'Search a list of commands; a palette in a dialog.',
           },
         ],
       },
@@ -159,6 +170,26 @@ const TABLE = [
             slug: 'empty',
             title: 'Empty',
             summary: 'What a place shows when it has nothing yet.',
+          },
+        ],
+      },
+      {
+        title: 'Display',
+        docs: [
+          {
+            slug: 'badge',
+            title: 'Badge',
+            summary: 'A short label on something, read and never pressed.',
+          },
+          {
+            slug: 'kbd',
+            title: 'Kbd',
+            summary: 'A key or a shortcut, shown as a key cap.',
+          },
+          {
+            slug: 'scroll-area',
+            title: 'Scroll area',
+            summary: 'A region that scrolls inside itself, with a thin bar.',
           },
         ],
       },

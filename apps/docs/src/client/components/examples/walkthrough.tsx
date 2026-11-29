@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { PauseIcon, PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { ENTER, EXIT, FlashAccent } from './picture.tsx';
 
@@ -172,7 +172,7 @@ export function Walkthrough({
                 ))}
               </ol>
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 aria-label={playing ? 'Pause' : 'Play'}
                 title={playing ? 'Pause' : 'Play'}
@@ -182,7 +182,7 @@ export function Walkthrough({
                 {playing ? <PauseIcon /> : <PlayIcon />}
               </Button>
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 aria-label="Play again from the start"
                 title="Play again"

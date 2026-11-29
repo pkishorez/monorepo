@@ -93,6 +93,18 @@ page, a chat.
 - **Items are verbs:** "Rename", "Move to". A destructive item comes last,
   after a separator, and asks first, like a destructive button.
 
+## Command
+
+- **A command menu is for many actions, or places, found by typing.** A
+  few actions behind a button are a Menu; a value to keep is a Select.
+- **A palette opens from anywhere.** Put it in a `CommandDialog`, open it
+  with `mod+k`, and show the key on its trigger with a `Kbd`.
+- **Running a command closes the palette.** Close it from `onAction`;
+  the action runs as it closes.
+- **Commands are named like menu items:** verbs, "New file", or the
+  title of the page they go to. A group label names the kind, "Files",
+  never "Results".
+
 ## Tabs
 
 - **Tabs are sections of one place, not places.** Each tab's content
@@ -102,6 +114,11 @@ page, a chat.
 - **Two to five tabs, labeled in a word or two:** nouns, "Activity",
   never verbs. More than fit the row scroll, but if you need many, a
   Select picks them better.
+- **Three or four short labels fit a phone, and then the row can be
+  scrubbed** as well as the panels swiped: pressed anywhere, the mark
+  comes to the finger and follows it, the content springs to the tab it
+  is nearest, and the tab is selected where it is let go. More than fit
+  scroll instead.
 - **On a phone, panels swipe.** Put them in `TabsPanels`, edge to edge
   with the screen, with no border or background of their own, so the
   content moves rather than a box.
@@ -178,6 +195,23 @@ page, a chat.
   on, takes `modal={false}`.
 - **A toast tells; these ask.** Nothing that needs an answer goes in a
   toast, and nothing that only reports goes in a dialog.
+
+## Display
+
+- **A badge is a word or two, read, never pressed.** Something that
+  does a thing is a Button. At most one `primary` badge on a screen;
+  `destructive` is for something wrong or ended.
+- **Write a shortcut once, as `keys`:** `<Kbd keys="mod+k" />` shows ⌘K
+  on a Mac and Ctrl+K elsewhere. Children are for single keys, "Esc".
+- **A key hint is never the only way.** Whatever a Kbd names can be done
+  without the key. A hint beside a control is for a keyboard: hide it on
+  touch with `hidden pointer-fine:inline-flex`.
+- **Scroll the page, not a box, where you can.** A ScrollArea is for a
+  region that scrolls inside a page, such as a list in a panel. The page
+  itself keeps the browser's scrollbar.
+- **The scrollbar floats over the edge.** Leave about 12px clear at the
+  edge it sits on (`pb-3` for a row that scrolls sideways), and name a
+  region worth finding with `role="region"` and an `aria-label`.
 
 ## Feedback
 

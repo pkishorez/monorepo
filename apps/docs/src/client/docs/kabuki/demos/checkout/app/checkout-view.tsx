@@ -1,7 +1,7 @@
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { CircleCheckIcon } from 'lucide-react';
-import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { CheckoutLive } from './checkout.ts';
 import { CartStep, PaymentStep, ReviewStep, ShippingStep } from './steps.tsx';
 
@@ -36,8 +36,7 @@ export const CheckoutView = View.make(
                 : `Your paperback ships to ${model.address}.`}
             </p>
             <Button
-              variant="outline"
-              size="lg"
+              variant="secondary"
               className="mt-3"
               onClick={() => send({ _tag: 'StartedOver' })}
             >

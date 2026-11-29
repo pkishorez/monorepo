@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Layer } from 'effect';
 import { View } from '@kestack/kabuki/react';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { HistoryIcon } from 'lucide-react';
 import {
   Timeline,
@@ -75,8 +75,7 @@ export function SnakeRecord() {
                   Go back, and play on as a new Branch.
                 </p>
                 <Button
-                  variant="outline"
-                  size="lg"
+                  variant="secondary"
                   onClick={() => rewind(runtime, 3000)}
                 >
                   <HistoryIcon />

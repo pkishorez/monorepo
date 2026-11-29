@@ -1,0 +1,38 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Variants } from './components/variants.tsx';
+
+<ThemeSwitch />
+
+A badge is a short label on something, such as "Beta" or "Failed": a
+word or two in a pill. It is read, not pressed. A badge that should do
+something is a [Button](/web-platform/button).
+
+## Using it
+
+```tsx
+import { Badge } from '@kestack/web-platform/ui/components/badge';
+
+<Badge>Beta</Badge>
+<Badge variant="destructive">Failed</Badge>
+```
+
+`secondary`, the default, is quiet. Pass `className` to place it: it is
+added last, so it wins over the badge's own classes.
+
+## Variants
+
+Four variants, from the lightest to the one that asks to be looked at.
+Each is a surface with its own text, like every surface in the
+[tokens](/web-platform/tokens).
+
+<Variants />
+
+## Touch and mouse
+
+A badge is never pressed, so it is never sized for a thumb, and it has
+no hover. It is 24px tall everywhere, its text in `caption`.
+
+## Composing it
+
+How a badge sits beside what it describes, and how much it should
+stand out, is on the [Composition](/web-platform/composition) page, under Display.

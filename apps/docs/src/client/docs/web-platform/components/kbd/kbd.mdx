@@ -1,0 +1,39 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A Kbd shows a key, or a shortcut, as a small key cap: "Esc", "Space",
+"⌘K". It only says which key does something. The app handles the key.
+
+## Using it
+
+```tsx
+import { Kbd } from '@kestack/web-platform/ui/components/kbd';
+
+<Kbd>Esc</Kbd>
+<Kbd keys="mod+k" />
+```
+
+Children are shown as they are. `keys` is a shortcut written once, such
+as `"mod+k"`, and shown as the platform writes it: `⌘K` on a Mac and
+`Ctrl+K` elsewhere. UI SDK draws the server's guess first and corrects
+it once the page runs, so the two never disagree.
+
+<Examples />
+
+A Kbd takes its color from the text around it, its edge and its label a
+little fainter. The same key reads on the page, on a card and inside a
+primary button, with no color of its own to pick.
+
+## Touch and mouse
+
+A Kbd is never pressed, so it is never sized for a thumb: it is 20px
+tall everywhere. A keyboard hint means little on a phone. Where a
+keyboard is unlikely, hide it with `hidden pointer-fine:inline-flex`,
+as Menu and Command do with their shortcuts.
+
+## Composing it
+
+When to show a key hint, and where it sits beside a control, is on the
+[Composition](/web-platform/composition) page, under Display.

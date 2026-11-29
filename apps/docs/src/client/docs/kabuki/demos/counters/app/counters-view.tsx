@@ -1,6 +1,6 @@
 import { View, useChildren } from '@kestack/kabuki/react';
 import type { Handle } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { CounterView } from './counter-view.tsx';
 import type { CounterLive } from './counter.ts';
@@ -33,11 +33,7 @@ export const CountersView = View.make(
     >
       <div className="flex items-center justify-between gap-3 border-b border-border py-2 pr-2 pl-4">
         <Total counters={children.counters} />
-        <Button
-          variant="outline"
-          size="lg"
-          onClick={() => send({ _tag: 'Added' })}
-        >
+        <Button variant="secondary" onClick={() => send({ _tag: 'Added' })}>
           <PlusIcon />
           Add a counter
         </Button>
@@ -51,7 +47,7 @@ export const CountersView = View.make(
             <CounterView instance={counter} />
             <Button
               variant="ghost"
-              size="icon-lg"
+              size="icon"
               aria-label={`Remove counter ${index + 1}`}
               className="text-muted-foreground"
               onClick={() => send({ _tag: 'Removed', id: counter.key })}

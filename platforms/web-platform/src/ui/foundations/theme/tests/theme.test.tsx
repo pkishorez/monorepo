@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { THEME_DEFINITIONS } from '../../tokens/index.ts';
+import { themeFromCookies } from '../cookie.ts';
+import { applyTheme, schemeOf, themeScript } from '../document.ts';
+import { createTheme } from '../theme.ts';
+import type { ThemeState } from '../theme.ts';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+/*
+ * The theme an app shows: read from its cookie, put on `<html>` by the
+ * script in the head before the first paint and again on every switch,
+ * and shared with every other theme on the page.
+ */
+
+const background = (name: string) =>
+  THEME_DEFINITIONS.find((entry) => entry.name === name)!.values.background;
+
+const clearCookies = () => {
+  for (const part of document.cookie.split(';')) {
+    const name = part.split('=')[0]?.trim();
+    if (name) document.cookie = `${name}=; Max-Age=0; Path=/`;
+  }
+};
+
+let host: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  clearCookies();
+  const html = document.documentElement;
+  html.removeAttribute('data-ui-theme');
+  html.removeAttribute('style');
+  document.body.removeAttribute('style');
+  document.head.innerHTML = '';
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+describe('the cookie', () => {
+  it('finds the theme among other cookies', () => {
+    expect(
+      themeFromCookies(
+        'session=1; ui-theme=midnight; x=2',
+        'ui-theme',
+        'light',
+      ),
+    ).toBe('midnight');
+  });
+
+  it('falls back when the cookie is missing or holds no theme', () => {
+    expect(themeFromCookies(undefined, 'ui-theme', 'dark')).toBe('dark');
+    expect(themeFromCookies('ui-theme=system', 'ui-theme', 'paper')).toBe(
+      'paper',
+    );
+  });
+});
+
+describe('a theme on <html>', () => {
+  it('sets its name, its scheme and its background together', () => {
+    applyTheme('forest');
+    const html = document.documentElement;
+    expect(html.getAttribute('data-ui-theme')).toBe('forest');
+    expect(html.style.colorScheme).toBe('dark');
+    expect(html.style.backgroundColor).not.toBe('');
+    const meta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    expect(meta?.content).toBe(background('forest'));
+  });
+
+  it('knows each theme as light or dark', () => {
+    expect(schemeOf('light')).toBe('light');
+    expect(schemeOf('paper')).toBe('light');
+    expect(schemeOf('midnight')).toBe('dark');
+  });
+});
+
+describe('the script in the head', () => {
+  const run = (source: string) => new Function(source)();
+
+  it('puts the kept theme on <html> before anything renders', () => {
+    document.cookie = 'ui-theme=paper; Path=/';
+    run(themeScript('ui-theme', 'dark'));
+    expect(document.documentElement.getAttribute('data-ui-theme')).toBe(
+      'paper',
+    );
+    expect(document.documentElement.style.colorScheme).toBe('light');
+  });
+
+  it('falls back when nothing is kept, or what is kept is no theme', () => {
+    run(themeScript('ui-theme', 'midnight'));
+    expect(document.documentElement.getAttribute('data-ui-theme')).toBe(
+      'midnight',
+    );
+    document.cookie = 'ui-theme=sepia; Path=/';
+    run(themeScript('ui-theme', 'light'));
+    expect(document.documentElement.getAttribute('data-ui-theme')).toBe(
+      'light',
+    );
+  });
+
+  it('is drawn by Script, with the fallback as the theme color', () => {
+    const { Script } = createTheme({ defaultTheme: 'dark' });
+    const html = renderToStaticMarkup(<Script />);
+    expect(html).toContain('<meta name="theme-color"');
+    expect(html).toContain('<script>');
+  });
+});
+
+describe('useTheme', () => {
+  const watch = (theme: ReturnType<typeof createTheme>) => {
+    const seen: { current?: ThemeState } = {};
+    function Probe() {
+      seen.current = theme.useTheme();
+      return null;
+    }
+    act(() => root.render(<Probe />));
+    return seen;
+  };
+
+  it('reads the kept theme', () => {
+    document.cookie = 'docs-theme=midnight; Path=/';
+    const seen = watch(createTheme({ cookie: 'docs-theme' }));
+    expect(seen.current?.theme).toBe('midnight');
+    expect(seen.current?.scheme).toBe('dark');
+  });
+
+  it('switches, keeps the pick, and puts it on <html>', () => {
+    const seen = watch(createTheme({ defaultTheme: 'light' }));
+    expect(seen.current?.theme).toBe('light');
+    act(() => seen.current?.setTheme('paper'));
+    expect(seen.current?.theme).toBe('paper');
+    expect(document.cookie).toContain('ui-theme=paper');
+    expect(document.documentElement.getAttribute('data-ui-theme')).toBe(
+      'paper',
+    );
+  });
+
+  it('follows a switch made by another theme on the page', () => {
+    const one = createTheme();
+    const other = createTheme();
+    const seen = watch(one);
+    const mirror: { current?: ThemeState } = {};
+    function Other() {
+      mirror.current = other.useTheme();
+      return null;
+    }
+    const second = document.createElement('div');
+    document.body.append(second);
+    const secondRoot = createRoot(second);
+    act(() => secondRoot.render(<Other />));
+    act(() => mirror.current?.setTheme('forest'));
+    expect(seen.current?.theme).toBe('forest');
+    act(() => secondRoot.unmount());
+    second.remove();
+  });
+});

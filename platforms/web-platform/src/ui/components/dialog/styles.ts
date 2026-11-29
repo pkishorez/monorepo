@@ -1,5 +1,12 @@
 import { cn } from '../../foundations/index.ts';
-import { ACTIONS, SHEET, SHEET_BODY, SHEET_GRIP } from '../../shared/index.ts';
+import {
+  ACTIONS,
+  DIM,
+  DIM_FADE,
+  SHEET,
+  SHEET_BODY,
+  SHEET_GRIP,
+} from '../../shared/index.ts';
 
 /*
  * Every class Dialog draws with. It has two shapes. As a dialog it is a
@@ -31,15 +38,24 @@ const PARTS =
  */
 export const LAYER_CLASS = 'contents';
 
-/** The dim behind the box, fading with it. */
+/**
+ * The dim behind the box, fading with it. A finger dragged on it moves
+ * nothing: iOS can still scroll a page whose overflow is hidden, so the
+ * dim takes no pan of its own.
+ */
 export const BACKDROP_CLASS = cn(
-  'fixed inset-0 bg-black/40',
-  'transition-opacity duration-250 ease-out',
-  'data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-200',
+  'fixed inset-0 touch-none',
+  DIM,
+  DIM_FADE,
+  'duration-250 ease-out',
+  'data-starting-style:opacity-0 data-starting-style:backdrop-blur-[0px] data-ending-style:opacity-0 data-ending-style:backdrop-blur-[0px] data-ending-style:duration-200',
 );
 
-/** The dim behind the sheet. UI SDK sets how dark it is as the sheet moves. */
-export const SHEET_BACKDROP_CLASS = 'fixed inset-0 bg-black/40';
+/**
+ * The dim behind the sheet. UI SDK sets how opaque it is as the sheet
+ * moves, which fades its blur with it, so it has no fade of its own.
+ */
+export const SHEET_BACKDROP_CLASS = cn('fixed inset-0', DIM);
 
 /** The box in the middle of the screen. */
 export const CONTENT_CLASS = cn(

@@ -6,7 +6,7 @@ export const dark: ThemeDefinition<'dark'> = {
   about:
     "shadcn's neutral base, near-black, with near-white ink, and blue for the sidebar's own color.",
   values: {
-    radius: '0.625rem',
+    radius: '0.375rem',
     background: 'oklch(0.145 0 0)',
     foreground: 'oklch(0.985 0 0)',
     card: 'oklch(0.205 0 0)',

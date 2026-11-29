@@ -8,7 +8,7 @@ import {
 } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { RotateCcwIcon } from 'lucide-react';
 
 /*
@@ -140,7 +140,7 @@ export function PictureFrame({ children }: { readonly children: ReactNode }) {
         {run && (
           <>
             <Button
-              size="icon-sm"
+              size="icon"
               variant="ghost"
               aria-label="Play again from the start"
               title="Play again"

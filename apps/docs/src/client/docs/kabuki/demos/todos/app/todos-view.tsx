@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { Input } from '@kestack/web-platform/ui-deprecated/components/input';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { Input } from '@kestack/web-platform/ui/components/input';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { TodoView } from './todo-view.tsx';
 import { FILTERS, TodosLive } from './todos.ts';
@@ -54,9 +54,8 @@ export const TodosView = View.make(
               autoComplete="off"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              className="h-10"
             />
-            <Button type="submit" size="lg" disabled={!text.trim()}>
+            <Button type="submit" disabled={!text.trim()}>
               <PlusIcon />
               Add
             </Button>
@@ -84,7 +83,6 @@ export const TodosView = View.make(
             </div>
             <Button
               variant="ghost"
-              size="lg"
               disabled={done.size === 0}
               onClick={() => send({ _tag: 'ClearedDone' })}
             >
@@ -111,7 +109,7 @@ export const TodosView = View.make(
                     <TodoView instance={todo} />
                     <Button
                       variant="ghost"
-                      size="icon-lg"
+                      size="icon"
                       aria-label="Delete"
                       className="text-muted-foreground"
                       onClick={() => send({ _tag: 'Removed', id: todo.key })}

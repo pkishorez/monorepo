@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { EASINGS } from '../foundations/index.ts';
+import { EASINGS, cn } from '../foundations/index.ts';
+import { DIM, DIM_FADE, DIM_HIDDEN } from './surfaces.ts';
 
 /*
  * The dim behind an open popup. It is put at the end of `<body>`, outside
@@ -9,15 +10,20 @@ import { EASINGS } from '../foundations/index.ts';
  * whole page and covers the sticky bars too. The control lifts itself
  * above it with `z-lifted`, and the popup sits in the browser's top layer
  * above both. It fades in on the floating layers' timing and out on the
- * step below. Screen readers skip it, and presses pass through it to
+ * step below, its blur coming and going with it. Screen readers skip it, and presses pass through it to
  * what the popup does with a press outside. It is drawn only in the
  * browser, after the page has hydrated. Outside the element marked with
  * a theme, it carries the new UI's curves itself, so it fades on the
  * same curves as the popup above it.
  */
 
-export const OVERLAY_CLASS =
-  'pointer-events-none fixed inset-0 z-overlay bg-black/40 opacity-0 transition-opacity duration-150 ease-in data-open:opacity-100 data-open:duration-200 data-open:ease-out';
+export const OVERLAY_CLASS = cn(
+  'pointer-events-none fixed inset-0 z-overlay',
+  DIM,
+  DIM_FADE,
+  DIM_HIDDEN,
+  'duration-150 ease-in data-open:opacity-100 data-open:backdrop-blur-[6px] data-open:duration-200 data-open:ease-out',
+);
 
 const subscribe = () => () => {};
 

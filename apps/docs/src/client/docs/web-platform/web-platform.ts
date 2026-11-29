@@ -11,10 +11,16 @@ import type_, { headings as typeHeadings } from './foundations/type/type.mdx';
 import layers, {
   headings as layersHeadings,
 } from './foundations/layers/layers.mdx';
+import theme, {
+  headings as themeHeadings,
+} from './foundations/theme/theme.mdx';
 import button, {
   headings as buttonHeadings,
 } from './components/button/button.mdx';
 import menu, { headings as menuHeadings } from './components/menu/menu.mdx';
+import command, {
+  headings as commandHeadings,
+} from './components/command/command.mdx';
 import field, { headings as fieldHeadings } from './components/field/field.mdx';
 import input, { headings as inputHeadings } from './components/input/input.mdx';
 import select, {
@@ -39,6 +45,11 @@ import drawer, {
   headings as drawerHeadings,
 } from './components/drawer/drawer.mdx';
 import tabs, { headings as tabsHeadings } from './components/tabs/tabs.mdx';
+import scrollArea, {
+  headings as scrollAreaHeadings,
+} from './components/scroll-area/scroll-area.mdx';
+import badge, { headings as badgeHeadings } from './components/badge/badge.mdx';
+import kbd, { headings as kbdHeadings } from './components/kbd/kbd.mdx';
 import toast, { headings as toastHeadings } from './components/toast/toast.mdx';
 import spinner, {
   headings as spinnerHeadings,
@@ -61,9 +72,12 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   type: page(type_, typeHeadings),
   motion: page(motion, motionHeadings),
   layers: page(layers, layersHeadings),
+  theme: page(theme, themeHeadings),
   button: page(button, buttonHeadings),
   menu: page(menu, menuHeadings),
+  command: page(command, commandHeadings),
   tabs: page(tabs, tabsHeadings),
+  'scroll-area': page(scrollArea, scrollAreaHeadings),
   field: page(field, fieldHeadings),
   input: page(input, inputHeadings),
   select: page(select, selectHeadings),
@@ -77,5 +91,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   spinner: page(spinner, spinnerHeadings),
   skeleton: page(skeleton, skeletonHeadings),
   empty: page(empty, emptyHeadings),
+  badge: page(badge, badgeHeadings),
+  kbd: page(kbd, kbdHeadings),
   composition: page(composition, compositionHeadings),
 };

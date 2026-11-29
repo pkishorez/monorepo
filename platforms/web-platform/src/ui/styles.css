@@ -1,11 +1,10 @@
 /*
  * What an app on the new UI imports: the fonts, Tailwind, then the foundations.
- * A page still drawn by the deprecated UI already has all but the foundations,
- * so it imports `foundations/foundations.css` alone. The `ui-sdk` layer, where
+ * A page still drawn by the deprecated UI already has Tailwind, so it imports
+ * `fonts.css` and `foundations/foundations.css` alone. The `ui-sdk` layer, where
  * UI SDK adds the little CSS its parts need, is declared first so ours wins.
  */
 @layer ui-sdk;
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/jetbrains-mono';
+@import './fonts.css';
 @import 'tailwindcss';
 @import './foundations/foundations.css';

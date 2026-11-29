@@ -6,7 +6,7 @@ export const light: ThemeDefinition<'light'> = {
   about:
     "shadcn's neutral base, white, with near-black ink. Our values replace it one decision at a time; the first: the sidebar's own color is blue, while primary stays neutral.",
   values: {
-    radius: '0.625rem',
+    radius: '0.375rem',
     background: 'oklch(1 0 0)',
     foreground: 'oklch(0.145 0 0)',
     card: 'oklch(1 0 0)',

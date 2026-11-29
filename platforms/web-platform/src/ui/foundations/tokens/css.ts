@@ -41,6 +41,23 @@ const utilities = (): string =>
     '}',
   ].join('\n');
 
+/**
+ * `dark:`, inside any theme whose scheme is dark, for an app's own
+ * drawing that must tell light from dark, such as an illustration.
+ * Components never use it: the tokens already change with the theme.
+ */
+const darkVariant = (): string => {
+  const dark = THEME_DEFINITIONS.filter((entry) => entry.scheme === 'dark')
+    .map((entry) => `[${THEME_ATTRIBUTE}='${entry.name}']`)
+    .flatMap((selector) => [selector, `${selector} *`]);
+  return [
+    comment(
+      "`dark:` applies inside every theme whose scheme is dark, for an app's own drawing. Components never use it.",
+    ),
+    `@custom-variant dark (&:where(${dark.join(', ')}));`,
+  ].join('\n');
+};
+
 const theme = ({ name, scheme, about, values }: ThemeDefinition): string =>
   [
     comment(`${name[0]!.toUpperCase()}${name.slice(1)}: ${about}`),
@@ -52,4 +69,4 @@ const theme = ({ name, scheme, about, values }: ThemeDefinition): string =>
 
 /** The whole of `tokens.css`: the utilities, then every theme. */
 export const renderTokensCss = (): string =>
-  `${[HEADER, utilities(), ...THEME_DEFINITIONS.map(theme)].join('\n\n')}\n`;
+  `${[HEADER, utilities(), darkVariant(), ...THEME_DEFINITIONS.map(theme)].join('\n\n')}\n`;

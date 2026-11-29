@@ -15,8 +15,8 @@ because a screen needed it, and it is documented before anything uses it.
 Three parts, each built only from the ones before it:
 
 1. **Foundations.** What everything stands on: the colors and the themes
-   that give them values, the type, the motion and the layers, and `cn`, which joins
-   class names. Every decision behind them, and why, is in
+   that give them values, the theme an app shows and how it switches, the
+   type, the motion and the layers, and `cn`, which joins class names. Every decision behind them, and why, is in
    [foundations/decisions.md](foundations/decisions.md).
 2. **Components.** Behavior from [UI SDK](https://ui-sdk.dev)
    (`@ui-sdk/core`, `@ui-sdk/react`), drawn in the foundations. Each is
@@ -25,29 +25,40 @@ Three parts, each built only from the ones before it:
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
-Sixteen components so far: Button and Menu; Tabs; Field, Input and Select;
-Checkbox, Radio group and Switch; Popover, Dialog and Drawer; Toast,
-Spinner, Skeleton and Empty.
+Twenty components so far: Button, Menu and Command; Tabs; Field, Input and
+Select; Checkbox, Radio group and Switch; Popover, Dialog and Drawer; Toast
+and Spinner; Skeleton and Empty; Badge, Kbd and Scroll area.
 
 ## Using it
 
-An app on the new UI imports one stylesheet and marks `<html>` with its theme:
+An app on the new UI imports one stylesheet:
 
 ```css
 @import '@kestack/web-platform/ui/styles.css';
 ```
 
-```html
-<html data-ui-theme="dark"></html>
+and makes its theme, which `document()` puts on `<html>` before the first
+paint and `useTheme` reads and switches:
+
+```ts
+import { createTheme } from '@kestack/web-platform/ui/foundations';
+
+export const Theme = createTheme({ defaultTheme: 'dark' });
+// Start.app({ document: document({ theme: Theme }), … })
+// const { theme, scheme, setTheme } = Theme.useTheme();
 ```
 
-A page still drawn by the deprecated UI already imports Tailwind and the fonts,
-so it imports the foundations alone and marks only the part drawn in the new UI:
+A page still beside the deprecated UI already imports Tailwind through it,
+so it adds the fonts and the foundations after it:
 
 ```css
 @import '@kestack/web-platform/ui-deprecated/theme/global.css';
+@import '@kestack/web-platform/ui/fonts.css';
 @import '@kestack/web-platform/ui/foundations.css';
 ```
+
+The foundations' `dark:` then follows the new theme, in place of the
+deprecated UI's. A part of a page can show another theme by marking it:
 
 ```tsx
 <div data-ui-theme="light" className="bg-background text-foreground">
@@ -72,7 +83,8 @@ The lists behind the CSS, for code that draws or checks them, are
 - **A theme is only values.** A theme file gives every token a value and
   nothing else; it does not compile when one is missing or extra.
 - **No `dark:` in a component.** The theme decides colors through the
-  tokens, so a component draws the same classes in every theme.
+  tokens, so a component draws the same classes in every theme. `dark:`
+  is for an app's own drawing, such as an illustration.
 - **Every surface has its text.** Draw text on `card` in `card-foreground`,
   on `primary` in `primary-foreground`: the token list pairs them.
 - **Name a role, never a size.** Text is `text-body` or `text-label`,
@@ -103,6 +115,7 @@ The lists behind the CSS, for code that draws or checks them, are
 ```
 ui/
   styles.css             what an app on the new UI imports: the fonts, Tailwind, then the foundations
+  fonts.css              the two families alone, for a page whose Tailwind comes from the deprecated UI
   composition.md         how components combine into a screen
   shared/                the surfaces several components draw: the field box, the popup, a popup's row, the sheet
   foundations/
@@ -110,7 +123,8 @@ ui/
     foundations.css      every generated stylesheet, in order, and where Tailwind finds the components
     decisions.md         every decision, and why
     shared/              what the foundations share: the theme attribute, CSS helpers
-    tokens/              every color, and the themes that give them values
+    tokens/              every color, the themes that give them values, and `dark:`
+    theme/               the theme an app shows: kept in a cookie, set before the first paint, switched
     type/                the families and the text roles
     motion/              the curves, the durations and the spring
     layers/              which thing sits over which: the only z-index values
@@ -121,9 +135,9 @@ ui/
       button.tsx         UI SDK's Button, drawn in the tokens
       styles.ts          every class it draws with, and its variants and sizes as lists the docs read
       tests/
-    menu/ tabs/ field/ input/ select/ checkbox/ radio-group/ switch/
+    menu/ command/ tabs/ field/ input/ select/ checkbox/ radio-group/ switch/
     popover/ dialog/ drawer/
-    toast/ spinner/ skeleton/ empty/    the same shape, one folder each
+    toast/ spinner/ skeleton/ empty/ badge/ kbd/ scroll-area/    the same shape, one folder each
 ```
 
 Each of `tokens/`, `type/` and `motion/` holds its list in TypeScript, a
@@ -150,13 +164,14 @@ generator is `scripts/generate-css.ts`, outside `src`.
 
 ## Exposed as
 
-| Import                                       | What it is                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------- |
-| `@kestack/web-platform/ui/styles.css`        | The fonts, Tailwind and the foundations, for an app on the new UI |
-| `@kestack/web-platform/ui/foundations.css`   | The foundations alone, beside the deprecated UI                   |
-| `@kestack/web-platform/ui/foundations`       | The lists behind the CSS as data, the CSS renderers, and `cn`     |
-| `@kestack/web-platform/ui/components/<name>` | One component, such as `button`                                   |
-| `@kestack/web-platform/ui/composition.md`    | The composition principles, for the docs site                     |
+| Import                                       | What it is                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------- |
+| `@kestack/web-platform/ui/styles.css`        | The fonts, Tailwind and the foundations, for an app on the new UI            |
+| `@kestack/web-platform/ui/foundations.css`   | The foundations alone, beside the deprecated UI                              |
+| `@kestack/web-platform/ui/fonts.css`         | The two families alone, beside the deprecated UI                             |
+| `@kestack/web-platform/ui/foundations`       | The lists behind the CSS as data, the CSS renderers, `cn`, and `createTheme` |
+| `@kestack/web-platform/ui/components/<name>` | One component, such as `button`                                              |
+| `@kestack/web-platform/ui/composition.md`    | The composition principles, for the docs site                                |
 
 None of these overlaps an `@kestack/web-platform/ui-deprecated/...` path,
 so both UIs can be imported at once while apps move over.

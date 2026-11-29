@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { ChevronLeftIcon, ChevronRightIcon, RotateCcwIcon } from 'lucide-react';
 import { carryOn, lineOf, showStep, stepOf } from './steps.ts';
 
@@ -78,7 +78,7 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
     >
       <div className="flex items-center gap-1">
         <Button
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           aria-label="Step back"
           disabled={at === 0}
@@ -139,7 +139,7 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
           </div>
         </div>
         <Button
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           aria-label="Step forward"
           disabled={at === last}
@@ -157,7 +157,6 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
         </p>
         {atHead ? (
           <Button
-            size="xs"
             variant="ghost"
             disabled={last === 0}
             onClick={() => runtime.startOver()}
@@ -167,16 +166,10 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
           </Button>
         ) : (
           <>
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => carryOn(runtime, at)}
-            >
+            <Button variant="ghost" onClick={() => carryOn(runtime, at)}>
               Carry on from here
             </Button>
-            <Button size="xs" onClick={runtime.toHead}>
-              Go to Head
-            </Button>
+            <Button onClick={runtime.toHead}>Go to Head</Button>
           </>
         )}
       </div>

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { Kbd } from '@kestack/web-platform/ui-deprecated/components/kbd';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { Kbd } from '@kestack/web-platform/ui/components/kbd';
 import { GameLive } from './game.ts';
 import { Board } from '../drawing/snake.tsx';
 
@@ -27,7 +27,7 @@ export const GameView = View.make(GameLive, ({ _tag, model, send, root }) => (
             >
               <p className="text-sm font-medium">Paused</p>
               <Button
-                variant="outline"
+                variant="secondary"
                 onClick={() => send({ _tag: 'Resumed' })}
               >
                 Resume

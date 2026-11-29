@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { View } from '@kestack/kabuki/react';
-import { Input } from '@kestack/web-platform/ui-deprecated/components/input';
+import { Input } from '@kestack/web-platform/ui/components/input';
 import { TodoLive } from './todos.ts';
 
 // Draws one to-do's text, struck through when its Prop says done: the line
@@ -32,7 +32,6 @@ export const TodoView = View.make(TodoLive, ({ model, props, send, root }) => {
           onChange={(event) => setDraft(event.target.value)}
           onBlur={save}
           onKeyDown={(event) => event.key === 'Escape' && setDraft(null)}
-          className="h-9"
         />
       </form>
     );

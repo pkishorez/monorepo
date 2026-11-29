@@ -1,0 +1,112 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A command menu is a search field over a list of commands that stays
+open while someone types. Typing narrows the list, and Enter runs the
+highlighted command. On its own it sits in a page; in a
+`CommandDialog` it is a command palette, opened from anywhere.
+
+## Using it
+
+```tsx
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandShortcut,
+} from '@kestack/web-platform/ui/components/command';
+
+<Command onAction={run}>
+  <CommandInput aria-label="Search commands" placeholder="Search…" />
+  <CommandEmpty>No command matches.</CommandEmpty>
+  <CommandList>
+    <CommandGroup>
+      <CommandGroupLabel>Files</CommandGroupLabel>
+      <CommandItem value="new-file" shortcut="mod+n">
+        New file
+        <CommandShortcut />
+      </CommandItem>
+      <CommandItem value="new-folder">New folder</CommandItem>
+    </CommandGroup>
+  </CommandList>
+</Command>;
+```
+
+`onAction` gets the `value` of the command that ran. Return its Promise,
+and the command shows it is pending until it settles. Put `CommandEmpty`
+before the list, not in it: it shows only while nothing matches.
+
+A command matches by its text. When its content isn't plain text, give
+it a `label` to match instead, and `keywords` for more words someone
+might type. `filter` on the Command changes how matching works: `fuzzy`,
+the default, `contains`, `startsWith`, or a function that scores each
+command.
+
+<Examples />
+
+## As a palette
+
+```tsx
+import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Command,
+  CommandDialog,
+} from '@kestack/web-platform/ui/components/command';
+
+const [open, setOpen] = useState(false);
+
+<Button variant="secondary" onClick={() => setOpen(true)}>
+  Search
+</Button>
+<CommandDialog open={open} onOpenChange={setOpen} title="Search">
+  <Command
+    onAction={(value) => {
+      setOpen(false);
+      run(value);
+    }}
+  >
+    …
+  </Command>
+</CommandDialog>
+```
+
+A `CommandDialog` holds a Command in a [Dialog](/web-platform/dialog),
+near the top of the screen, so it doesn't jump as the list narrows. Its
+`title` names it for screen readers, and isn't shown: the search field
+says the rest. Close it from the Command's `onAction`.
+
+Command is built on UI SDK's Command, which handles the behavior: the
+search that narrows and ranks, the arrow keys that move the highlight
+while focus stays in the field, Enter, shortcuts, pages of more
+commands, and what screen readers hear as the list changes. This adds
+the look, the search icon, and the shortcut drawn as a
+[Kbd](/web-platform/kbd).
+
+## Touch and mouse
+
+Commands are 44px tall under a thumb and about 32px under a mouse, like
+a menu's items. The search field is 16px text everywhere, so iOS never
+zooms in on it. Shortcuts show only under a mouse or a trackpad, where
+a keyboard is likely; an item's `shortcut` runs it from the keyboard
+while the list is in the page.
+
+A palette stays a dialog on a phone, not a drawer: the keyboard takes
+the bottom of the screen, and the list needs the room above it.
+
+Under a mouse, the search field takes focus as the palette opens, so
+typing starts at once. On touch, the dialog itself does, so the keyboard
+doesn't rise and cover the list before it is read; a tap on the field
+brings it. While it is open the page behind stays still: a finger moves
+the list and nothing else.
+
+## Composing it
+
+When a command menu fits better than a [Menu](/web-platform/menu), and
+how its commands are named, is on the
+[Composition](/web-platform/composition) page, under Command.

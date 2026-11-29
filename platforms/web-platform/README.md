@@ -244,33 +244,41 @@ How a person drives the app: the device, touch gestures, keys and sounds. The ge
 
 The new UI, which replaces `ui-deprecated`; its guide is [src/ui/README.md](./src/ui/README.md) and every decision behind it is in [src/ui/foundations/decisions.md](./src/ui/foundations/decisions.md). This TypeScript is the source of the foundations' CSS, which `pnpm generate` writes and `pnpm build` regenerates.
 
-| Export              | What it does                                                                                                         |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `TOKEN_GROUPS`      | Every color and the corner size under shadcn's names, grouped, each with its name, what it is and where it is used.  |
-| `TOKENS`            | Every token's name in one list, fills and the text on them, in the order the groups give them.                       |
-| `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                               |
-| `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                               |
-| `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                       |
-| `cn`                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                |
-| `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.     |
-| `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                       |
-| `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.               |
-| `EASINGS`           | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.       |
-| `DURATIONS`         | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                          |
-| `SPRING`            | The one spring, for Motion, for anything that follows a finger.                                                      |
-| `exitOf`            | How long an exit takes after a given entrance: the step below it.                                                    |
-| `LAYERS`            | The four depths, `page`, `sticky`, `overlay` and `lifted`: each one's z-index, its `z-*` class, and what goes there. |
-| `STACK`             | The one order inside a component, `z-stack`: a pile whose front is on top, each part placed by its `--stack-index`.  |
-| `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                              |
-| `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                              |
-| `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                 |
-| `renderLayersCss`   | The whole of `layers.css`, rendered from the layers: one `z-*` utility each.                                         |
+| Export              | What it does                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `TOKEN_GROUPS`      | Every color and the corner size under shadcn's names, grouped, each with its name, what it is and where it is used.                 |
+| `TOKENS`            | Every token's name in one list, fills and the text on them, in the order the groups give them.                                      |
+| `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                                              |
+| `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                                              |
+| `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                                      |
+| `createTheme`       | Makes the app's theme: kept in a cookie, put on `<html>` by its head `Script` before the first paint, and switched with `useTheme`. |
+| `schemeOf`          | Whether a theme is light or dark.                                                                                                   |
+| `cn`                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                               |
+| `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.                    |
+| `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                                      |
+| `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.                              |
+| `EASINGS`           | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.                      |
+| `DURATIONS`         | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                                         |
+| `SPRING`            | The one spring, for Motion, for anything that follows a finger.                                                                     |
+| `exitOf`            | How long an exit takes after a given entrance: the step below it.                                                                   |
+| `LAYERS`            | The four depths, `page`, `sticky`, `overlay` and `lifted`: each one's z-index, its `z-*` class, and what goes there.                |
+| `STACK`             | The one order inside a component, `z-stack`: a pile whose front is on top, each part placed by its `--stack-index`.                 |
+| `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                                             |
+| `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                                             |
+| `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                                |
+| `renderLayersCss`   | The whole of `layers.css`, rendered from the layers: one `z-*` utility each.                                                        |
 
 ### `@kestack/web-platform/ui/foundations.css`
 
 | Export            | What it does                                                                                                                                          |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `foundations.css` | Every foundation's generated CSS: colors and themes, type, then motion; imported alone by a page that already has Tailwind through the deprecated UI. |
+
+### `@kestack/web-platform/ui/fonts.css`
+
+| Export      | What it does                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `fonts.css` | The two families, Inter and JetBrains Mono, for a page whose Tailwind comes from the deprecated UI. |
 
 ### `@kestack/web-platform/ui/styles.css`
 
@@ -288,23 +296,28 @@ The new UI, which replaces `ui-deprecated`; its guide is [src/ui/README.md](./sr
 
 One path per component of the new UI, each built on UI SDK and documented on the docs site; the guide is [src/ui/README.md](./src/ui/README.md). Each row is one path, `ui/components/<name>`; every part takes `className`, added last.
 
-| Export                                                                                                                                                                                                         | What it does                                                              |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `button`: `Button`, `BUTTON_VARIANTS`, `BUTTON_SIZES`                                                                                                                                                          | Runs an action, and shows a spinner while its click's Promise runs.       |
-| `menu`: `Menu`, `MenuTrigger`, `MenuContent`, `MenuItem`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuRadioItem`, `MenuGroup`, `MenuGroupLabel`, `MenuSeparator`, `MenuSub`, `MenuSubTrigger`, `MenuSubContent` | A list of actions behind a button, opening beside it.                     |
-| `field`: `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldSet`, `FieldLegend`, `FieldGroup`, `Label`                                                                                             | A control's label, hint and error, wired to it.                           |
-| `input`: `Input`, `InputGroup`, `InputClear`, `Textarea`, `createInputController`                                                                                                                              | Text typed in one line or several.                                        |
-| `select`: `Select`, `SelectLabel`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectGroupLabel`, `SelectSeparator`                                                         | One value picked from a list that opens beside the box.                   |
-| `checkbox`: `Checkbox`, `CheckboxGroup`, `createCheckboxController`, `createCheckboxGroupController`                                                                                                           | Chosen or not, saved with a form; a group can have a "select all".        |
-| `radio-group`: `RadioGroup`, `Radio`, `createRadioGroupController`                                                                                                                                             | One of a few options, all in view.                                        |
-| `switch`: `Switch`, `createSwitchController`                                                                                                                                                                   | A setting on or off, applied at once.                                     |
-| `popover`: `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverTitle`, `PopoverDescription`, `PopoverClose`                                                                                                 | A small panel about one control, beside it; dims the page while open.     |
-| `dialog`: `Dialog`, `DialogTrigger`, `DialogContent`, `DialogTitle`, `DialogDescription`, `DialogActions`, `DialogClose`                                                                                       | A side task over the page; `phone="drawer"` makes it a drawer on a phone. |
-| `drawer`: `Drawer`, `DrawerTrigger`, `DrawerContent`, `DrawerTitle`, `DrawerDescription`, `DrawerActions`, `DrawerClose`                                                                                       | A sheet from the bottom that a swipe down closes.                         |
-| `toast`: `Toaster`, `toast`, `createToaster`, `ToastRegion`, `Toast`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`                                                                            | Short messages about what just happened; mount one `Toaster`.             |
-| `spinner`: `Spinner`, `SPINNER_SIZES`                                                                                                                                                                          | Work under way, for an unknown time.                                      |
-| `skeleton`: `Skeleton`                                                                                                                                                                                         | The shape of content while it loads.                                      |
-| `empty`: `Empty`, `EmptyIcon`, `EmptyTitle`, `EmptyDescription`, `EmptyActions`                                                                                                                                | What a place shows when it has nothing yet.                               |
+| Export                                                                                                                                                                                                                                                          | What it does                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `button`: `Button`, `BUTTON_VARIANTS`, `BUTTON_SIZES`                                                                                                                                                                                                           | Runs an action, and shows a spinner while its click's Promise runs.        |
+| `menu`: `Menu`, `MenuTrigger`, `MenuContent`, `MenuItem`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuRadioItem`, `MenuGroup`, `MenuGroupLabel`, `MenuSeparator`, `MenuSub`, `MenuSubTrigger`, `MenuSubContent`                                                  | A list of actions behind a button, opening beside it.                      |
+| `command`: `Command`, `CommandDialog`, `CommandInput`, `CommandEmpty`, `CommandList`, `CommandGroup`, `CommandGroupLabel`, `CommandItem`, `CommandItemIcon`, `CommandItemText`, `CommandShortcut`, `CommandSeparator`, `CommandPage`, `createCommandController` | A search over a list of commands; in a `CommandDialog`, a command palette. |
+| `tabs`: `Tabs`, `TabsList`, `TabsTab`, `TabsPanels`, `TabsPanel`, `createTabsController`                                                                                                                                                                        | Sections of one place; on a phone, the panels swipe.                       |
+| `field`: `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldSet`, `FieldLegend`, `FieldGroup`, `Label`                                                                                                                                              | A control's label, hint and error, wired to it.                            |
+| `input`: `Input`, `InputGroup`, `InputClear`, `Textarea`, `createInputController`                                                                                                                                                                               | Text typed in one line or several.                                         |
+| `select`: `Select`, `SelectLabel`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectGroupLabel`, `SelectSeparator`                                                                                                          | One value picked from a list that opens beside the box.                    |
+| `checkbox`: `Checkbox`, `CheckboxGroup`, `createCheckboxController`, `createCheckboxGroupController`                                                                                                                                                            | Chosen or not, saved with a form; a group can have a "select all".         |
+| `radio-group`: `RadioGroup`, `Radio`, `createRadioGroupController`                                                                                                                                                                                              | One of a few options, all in view.                                         |
+| `switch`: `Switch`, `createSwitchController`                                                                                                                                                                                                                    | A setting on or off, applied at once.                                      |
+| `popover`: `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverTitle`, `PopoverDescription`, `PopoverClose`                                                                                                                                                  | A small panel about one control, beside it; dims the page while open.      |
+| `dialog`: `Dialog`, `DialogTrigger`, `DialogContent`, `DialogTitle`, `DialogDescription`, `DialogActions`, `DialogClose`                                                                                                                                        | A side task over the page; `phone="drawer"` makes it a drawer on a phone.  |
+| `drawer`: `Drawer`, `DrawerTrigger`, `DrawerContent`, `DrawerTitle`, `DrawerDescription`, `DrawerActions`, `DrawerClose`                                                                                                                                        | A sheet from the bottom that a swipe down closes.                          |
+| `toast`: `Toaster`, `toast`, `createToaster`, `ToastRegion`, `Toast`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`                                                                                                                             | Short messages about what just happened; mount one `Toaster`.              |
+| `spinner`: `Spinner`, `SPINNER_SIZES`                                                                                                                                                                                                                           | Work under way, for an unknown time.                                       |
+| `skeleton`: `Skeleton`                                                                                                                                                                                                                                          | The shape of content while it loads.                                       |
+| `empty`: `Empty`, `EmptyIcon`, `EmptyTitle`, `EmptyDescription`, `EmptyActions`                                                                                                                                                                                 | What a place shows when it has nothing yet.                                |
+| `badge`: `Badge`, `BADGE_VARIANTS`                                                                                                                                                                                                                              | A short label on something, such as "Beta" or "Failed".                    |
+| `kbd`: `Kbd`                                                                                                                                                                                                                                                    | A key or a shortcut as a key cap, written as this platform writes it.      |
+| `scroll-area`: `ScrollArea`, `createScrollAreaController`                                                                                                                                                                                                       | A region that scrolls inside itself, with a thin scrollbar of our own.     |
 
 ### `@kestack/web-platform/pwa`
 
@@ -450,9 +463,9 @@ The Dock devtools sit in beside a page, and the Dialog that opens them over a pa
 
 ### `@kestack/web-platform/app/document`
 
-| Export     | What it does                                                                                                                                                                                          |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `document` | The Document for `Start.app({ document })`: Start's head and scripts, Inter preloaded, the Theme and the device marked before the first paint, the PWA when the build has it, and the app's own head. |
+| Export     | What it does                                                                                                                                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document` | The Document for `Start.app({ document })`: Start's head and scripts, Inter preloaded, the Theme (the new UI's `createTheme` or the deprecated one) and the device marked before the first paint, the PWA when the build has it, and the app's own head. |
 
 ### `@kestack/web-platform/app/alchemy`
 

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { View } from '@kestack/kabuki/react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { BoardLive, CardLive } from './board.ts';
 
 /** How many times the View around it has drawn. */
@@ -23,7 +23,7 @@ const CardView = View.make(CardLive, ({ model, send, root }) => {
           drawn {draws}×
         </p>
       </div>
-      <Button variant="outline" onClick={() => send({ _tag: 'Liked' })}>
+      <Button variant="secondary" onClick={() => send({ _tag: 'Liked' })}>
         Like · {model.likes}
       </Button>
     </div>

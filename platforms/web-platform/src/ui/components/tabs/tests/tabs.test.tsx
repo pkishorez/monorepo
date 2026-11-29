@@ -296,6 +296,46 @@ describe('Tabs', () => {
     expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe('');
   });
 
+  it('takes the panels back to the selected tab when it is pressed mid-swipe', () => {
+    vi.useFakeTimers({ toFake: [...CLOCK] });
+    const onValueChange = vi.fn();
+    draw(<Swiping onValueChange={onValueChange} />);
+    lay();
+    // A swipe toward Two, let go a third of the way, still moving.
+    touch('touchstart');
+    scroll(100);
+    touch('touchend');
+    act(() => tabsOf()[0]!.click());
+    act(() => vi.advanceTimersByTime(1000));
+    expect(viewport().scrollLeft).toBe(0);
+    expect(tabsOf()[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('springs to a tab pressed mid-swipe, even past halfway to its panel', () => {
+    vi.useFakeTimers({ toFake: [...CLOCK] });
+    draw(<Swiping />);
+    lay();
+    // Let go most of the way to Two, as a snap might still carry it back.
+    touch('touchstart');
+    scroll(200);
+    touch('touchend');
+    act(() => tabsOf()[1]!.click());
+    expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe('none');
+    act(() => vi.advanceTimersByTime(1000));
+    expect(viewport().scrollLeft).toBe(300);
+    expect(tabsOf()[1]!.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('leaves panels at rest alone when their own tab is pressed', () => {
+    vi.useFakeTimers({ toFake: [...CLOCK] });
+    draw(<Swiping />);
+    lay();
+    act(() => tabsOf()[0]!.click());
+    expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe('');
+    expect(viewport().scrollLeft).toBe(0);
+  });
+
   it('puts the mark between two tabs halfway through a swipe, and splits both labels at its edges', () => {
     draw(<Swiping />);
     lay();
@@ -406,6 +446,234 @@ describe('Tabs', () => {
     act(() => tabsOf()[1]!.click());
     expect(indicator().style.translate).toBe('84px 0');
     expect(indicator().style.width).toBe('80px');
+  });
+
+  describe('dragging along a row that fits', () => {
+    const row = () => host.querySelector('[role="tablist"]') as HTMLElement;
+
+    // A pointer event on the row, at x and y on the screen, 16ms after
+    // the last, as a pointer moves frame by frame; `wait` adds a pause.
+    let clock = 0;
+    const pointer = (type: string, x: number, y = 20, wait = 0) =>
+      act(() => {
+        clock += 16 + wait;
+        const event = Object.assign(
+          new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }),
+          { pointerId: 1, isPrimary: true },
+        );
+        Object.defineProperty(event, 'timeStamp', { value: clock });
+        row().dispatchEvent(event);
+      });
+
+    // Pressed at `from`, moved through each of `through`, held still,
+    // then let go: a slow, deliberate drag.
+    const drag = (from: number, through: ReadonlyArray<number>, y = 20) => {
+      pointer('pointerdown', from);
+      for (const x of through) pointer('pointermove', x, y);
+      pointer('pointerup', through.at(-1) ?? from, y, 200);
+    };
+
+    // Where the mark is, in px from the row's start.
+    const mark = () => Number.parseFloat(indicator().style.translate);
+
+    const selected = () =>
+      tabsOf().findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+
+    const View = () => (
+      <Tabs defaultValue="one">
+        <TabsList aria-label="View">
+          <TabsTab value="one">One</TabsTab>
+          <TabsTab value="two">Two</TabsTab>
+          <TabsTab value="three">Three</TabsTab>
+          <TabsTab value="four" disabled>
+            Four
+          </TabsTab>
+        </TabsList>
+      </Tabs>
+    );
+
+    // Each tab 100px wide, side by side from x 0: their middles at 50,
+    // 150, 250 and 350.
+    const place = () =>
+      tabsOf().forEach((tab, index) =>
+        sized(tab, { offsetLeft: index * 100, offsetWidth: 100 }),
+      );
+
+    it('carries the mark with the pointer the whole way, between tabs too', () => {
+      draw(<View />);
+      place();
+      pointer('pointerdown', 50);
+      pointer('pointermove', 60);
+      pointer('pointermove', 100);
+      // Halfway from One to Two: the mark is too, and both are lit.
+      expect(mark()).toBeCloseTo(50);
+      // Nothing is selected until it is let go.
+      expect(selected()).toBe(0);
+      pointer('pointermove', 230);
+      expect(mark()).toBeCloseTo(180);
+    });
+
+    it('settles on the nearest tab when let go, and selects it', () => {
+      draw(<View />);
+      place();
+      drag(50, [60, 180]);
+      expect(selected()).toBe(1);
+      expect(mark()).toBeCloseTo(100);
+      drag(150, [160, 120]);
+      expect(selected()).toBe(1);
+    });
+
+    it('goes on to the tab a flick was heading for', () => {
+      draw(<View />);
+      place();
+      pointer('pointerdown', 50);
+      pointer('pointermove', 60);
+      pointer('pointermove', 80);
+      pointer('pointermove', 110);
+      pointer('pointerup', 110);
+      expect(selected()).toBe(1);
+    });
+
+    it('brings the mark to wherever the row is pressed, before it moves', () => {
+      vi.useFakeTimers({ toFake: [...CLOCK] });
+      draw(<View />);
+      place();
+      // The first frame, after which the mark no longer appears in place.
+      act(() => vi.advanceTimersByTime(20));
+      // Pressed between Two's middle and Three's.
+      pointer('pointerdown', 200);
+      expect(mark()).toBeCloseTo(150);
+      // It comes on a transition, and follows frame by frame once it moves.
+      expect(row().hasAttribute('data-tracking')).toBe(false);
+      pointer('pointermove', 230);
+      expect(mark()).toBeCloseTo(180);
+      expect(row().hasAttribute('data-tracking')).toBe(true);
+    });
+
+    it('stops at the last tab it can select, short of a disabled one and the ends', () => {
+      draw(<View />);
+      place();
+      pointer('pointerdown', 50);
+      pointer('pointermove', 60);
+      pointer('pointermove', 900);
+      expect(mark()).toBeCloseTo(200);
+      pointer('pointerup', 900, 20, 200);
+      expect(selected()).toBe(2);
+      drag(250, [230, -400]);
+      expect(selected()).toBe(0);
+    });
+
+    it('scrubs from anywhere on the row, and a tap selects the tab under it', () => {
+      draw(<View />);
+      place();
+      // One is selected: a drag from Three's middle still scrubs.
+      drag(250, [230, 150]);
+      expect(selected()).toBe(1);
+      drag(250, []);
+      expect(selected()).toBe(2);
+      // A tap on the disabled tab goes back to the one selected.
+      drag(350, []);
+      expect(selected()).toBe(2);
+      expect(mark()).toBeCloseTo(200);
+    });
+
+    it('draws the mark as it always is while it is scrubbed', () => {
+      draw(<View />);
+      place();
+      pointer('pointerdown', 150);
+      pointer('pointermove', 170);
+      expect(indicator().className).not.toContain('scale');
+      expect(indicator().className).not.toContain('shadow-lg');
+      pointer('pointerup', 170, 20, 200);
+      expect(selected()).toBe(1);
+    });
+
+    it('moves the mark sideways only, and never the page', () => {
+      draw(<View />);
+      place();
+      drag(50, [55]);
+      expect(selected()).toBe(0);
+      // Pressed on Two, then up and down: the mark stays on Two.
+      pointer('pointerdown', 150);
+      pointer('pointermove', 158, 20);
+      pointer('pointermove', 152, 80);
+      pointer('pointermove', 150, -40);
+      expect(mark()).toBeCloseTo(100);
+      pointer('pointerup', 150, -40);
+      expect(selected()).toBe(1);
+      expect(row().style.touchAction).toBe('none');
+      const move = new Event('touchmove', { cancelable: true });
+      pointer('pointerdown', 150);
+      act(() => row().dispatchEvent(move));
+      expect(move.defaultPrevented).toBe(true);
+      pointer('pointerup', 150);
+    });
+
+    it('scrolls a row too long to fit instead of dragging', () => {
+      draw(<View />);
+      place();
+      sized(row(), { scrollWidth: 600, clientWidth: 300 });
+      drag(50, [70, 250]);
+      expect(selected()).toBe(0);
+    });
+
+    it('still fits while the mark reaches past the row’s end', () => {
+      draw(<View />);
+      place();
+      // The tabs span 400px of a 400px row; the mark reaches 410.
+      sized(row(), { scrollWidth: 410, clientWidth: 400 });
+      pointer('pointerdown', 350 - 100);
+      pointer('pointermove', 280);
+      expect(row().hasAttribute('data-draggable')).toBe(true);
+      pointer('pointerup', 280, 20, 200);
+      expect(selected()).toBe(2);
+    });
+
+    it('still drags a row a pixel over, from rounding at its end', () => {
+      draw(<View />);
+      place();
+      sized(row(), { scrollWidth: 400, clientWidth: 399 });
+      drag(50, [70, 150]);
+      expect(selected()).toBe(1);
+    });
+
+    it('keeps a Gesture Zone off the row', () => {
+      draw(<View />);
+      expect(row().getAttribute('data-zone-gesture')).toBe('disabled');
+      expect(row().hasAttribute('data-draggable')).toBe(true);
+    });
+
+    it('springs the panels to the tab the mark is nearest, never between two', () => {
+      vi.useFakeTimers({ toFake: [...CLOCK] });
+      draw(<Swiping />);
+      lay();
+      tabsOf().forEach((tab, index) =>
+        sized(tab, { offsetLeft: index * 100, offsetWidth: 100 }),
+      );
+      pointer('pointerdown', 50);
+      pointer('pointermove', 60);
+      pointer('pointermove', 90);
+      // 0.4 of the way to Two: the mark is, but One's panel stays.
+      expect(mark()).toBeCloseTo(40);
+      expect(viewport().scrollLeft).toBe(0);
+      pointer('pointermove', 120);
+      // Past halfway: on the way to Two's panel, on the spring.
+      expect(mark()).toBeCloseTo(70);
+      act(() => vi.advanceTimersByTime(100));
+      expect(viewport().scrollLeft).toBeGreaterThan(0);
+      expect(viewport().scrollLeft).toBeLessThan(300);
+      act(() => vi.advanceTimersByTime(900));
+      expect(viewport().scrollLeft).toBe(300);
+      // The mark is still where the pointer has it.
+      expect(mark()).toBeCloseTo(70);
+      // Held still mid-drag, nothing is selected yet.
+      expect(selected()).toBe(0);
+      pointer('pointerup', 120, 20, 200);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(viewport().scrollLeft).toBe(300);
+      expect(selected()).toBe(1);
+      expect(mark()).toBeCloseTo(100);
+    });
   });
 
   it('adds an app’s class last, so it wins', () => {

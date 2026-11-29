@@ -1,11 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { Input } from '@kestack/web-platform/ui-deprecated/components/input';
-import { Label } from '@kestack/web-platform/ui-deprecated/components/label';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { Input } from '@kestack/web-platform/ui/components/input';
+import { Label } from '@kestack/web-platform/ui/components/field';
 import {
+  Radio,
   RadioGroup,
-  RadioGroupItem,
-} from '@kestack/web-platform/ui-deprecated/components/radio-group';
+} from '@kestack/web-platform/ui/components/radio-group';
 import { CircleAlertIcon } from 'lucide-react';
 import { PRICE, priceOf, type Format } from './checkout.ts';
 
@@ -31,10 +31,10 @@ export function CartStep({
   const [picked, setPicked] = useState(format);
   return (
     <Step title="The Kabuki Handbook" onSubmit={() => onNext(picked)}>
-      <RadioGroup
+      <RadioGroup<Format>
         aria-label="Format"
         value={picked}
-        onValueChange={(value) => setPicked(value as Format)}
+        onValueChange={(value) => value && setPicked(value)}
         className="gap-2"
       >
         {(['Paperback', 'Ebook'] as const).map((option) => (
@@ -42,7 +42,7 @@ export function CartStep({
             key={option}
             className="h-14 cursor-pointer gap-3 rounded-lg border border-border px-3 font-normal has-data-checked:border-primary has-data-checked:bg-muted/50"
           >
-            <RadioGroupItem value={option} />
+            <Radio value={option} />
             <span className="flex flex-1 flex-col gap-1">
               <span className="font-medium">{FORMAT_INFO[option].name}</span>
               <span className="text-xs text-muted-foreground">
@@ -79,7 +79,6 @@ export function ShippingStep({
           id="checkout-address"
           autoComplete="street-address"
           placeholder="Street and city"
-          className="h-10"
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
@@ -115,7 +114,7 @@ export function PaymentStep({
           autoComplete="cc-number"
           placeholder="16 digits"
           maxLength={19}
-          className="h-10 tabular-nums"
+          className="tabular-nums"
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
@@ -177,14 +176,12 @@ export function ReviewStep({
               aria-invalid={rejected !== null}
               aria-describedby={rejected ? 'checkout-promo-error' : undefined}
               placeholder="Promo code"
-              className="h-10"
               value={code}
               onChange={(event) => setCode(event.target.value)}
             />
             <Button
               type="submit"
-              variant="outline"
-              size="lg"
+              variant="secondary"
               disabled={code.trim() === ''}
             >
               Apply
@@ -202,9 +199,7 @@ export function ReviewStep({
         </form>
       )}
       <Actions onBack={onBack}>
-        <Button size="lg" onClick={onNext}>
-          Place order · {money(price.total)}
-        </Button>
+        <Button onClick={onNext}>Place order · {money(price.total)}</Button>
       </Actions>
     </div>
   );
@@ -233,7 +228,7 @@ function Step({
       <h3 className="text-sm font-medium">{title}</h3>
       {children}
       <Actions onBack={onBack}>
-        <Button type="submit" size="lg" disabled={!ready}>
+        <Button type="submit" disabled={!ready}>
           Continue
         </Button>
       </Actions>
@@ -271,7 +266,7 @@ function Actions({
   return (
     <div className="flex items-center justify-between gap-2">
       {onBack ? (
-        <Button type="button" variant="ghost" size="lg" onClick={onBack}>
+        <Button type="button" variant="ghost" onClick={onBack}>
           Back
         </Button>
       ) : (

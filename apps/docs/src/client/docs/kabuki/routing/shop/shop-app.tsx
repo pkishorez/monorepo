@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { Router, useRouter } from '@kestack/kabuki/routing';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import { loading } from './loaders.ts';
 import {
@@ -41,7 +41,7 @@ function Bar() {
   return (
     <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
       <Button
-        size="icon-sm"
+        size="icon"
         variant="ghost"
         aria-label="Back"
         disabled={!canGoBack}
@@ -50,7 +50,7 @@ function Bar() {
         <ArrowLeftIcon />
       </Button>
       <Button
-        size="icon-sm"
+        size="icon"
         variant="ghost"
         aria-label="Forward"
         disabled={!canGoForward}
@@ -123,9 +123,7 @@ const ProductView = View.make(ProductLive, ({ props, send, root }) => {
               : `Loaded in ${status.info.took ?? 0} ms`}
             {status.refreshing && ' · loading again…'}
           </p>
-          <Button size="sm" onClick={() => send({ _tag: 'Bought' })}>
-            Buy
-          </Button>
+          <Button onClick={() => send({ _tag: 'Bought' })}>Buy</Button>
         </div>
       );
   }
