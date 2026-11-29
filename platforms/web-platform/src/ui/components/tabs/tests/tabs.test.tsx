@@ -250,19 +250,26 @@ describe('Tabs', () => {
     ]);
   });
 
-  it('springs to the panel of a pressed tab from still, with the browser’s snap off until it lands', () => {
+  it('slides to the panel of a pressed tab, never past it, with the browser’s snap off until it lands', () => {
     vi.useFakeTimers({ toFake: [...CLOCK] });
     draw(<Swiping />);
     lay();
     act(() => tabsOf()[2]!.click());
     const style = viewport().style;
     expect(style.getPropertyValue('scroll-snap-type')).toBe('none');
-    // From still, the spring starts gently, and is nearly there 250ms on.
-    // It starts on its first frame, 16ms after the press.
-    act(() => vi.advanceTimersByTime(48));
-    expect(viewport().scrollLeft).toBeLessThan(100);
-    act(() => vi.advanceTimersByTime(218));
-    expect(viewport().scrollLeft).toBeGreaterThan(560);
+    // It starts on its first frame, 16ms after the press, fast, and
+    // slows to a stop on the panel 250ms on, every frame nearer than the
+    // last and none past it: no bounce.
+    const seen: number[] = [];
+    for (let frame = 0; frame < 20; frame++) {
+      act(() => vi.advanceTimersByTime(16));
+      seen.push(viewport().scrollLeft);
+    }
+    expect(seen[2]).toBeGreaterThan(150);
+    expect(seen.every((left, at) => at === 0 || left >= seen[at - 1]!)).toBe(
+      true,
+    );
+    expect(Math.max(...seen)).toBe(600);
     act(() => vi.advanceTimersByTime(600));
     expect(viewport().scrollLeft).toBe(600);
     expect(style.getPropertyValue('scroll-snap-type')).toBe('');
@@ -281,7 +288,7 @@ describe('Tabs', () => {
     expect(tabsOf()[1]!.getAttribute('aria-selected')).toBe('true');
   });
 
-  it('stops the spring where it is when a finger takes the panels', () => {
+  it('stops the slide where it is when a finger takes the panels', () => {
     vi.useFakeTimers({ toFake: [...CLOCK] });
     draw(<Swiping />);
     lay();
@@ -312,7 +319,7 @@ describe('Tabs', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('springs to a tab pressed mid-swipe, even past halfway to its panel', () => {
+  it('slides to a tab pressed mid-swipe, even past halfway to its panel', () => {
     vi.useFakeTimers({ toFake: [...CLOCK] });
     draw(<Swiping />);
     lay();
@@ -643,7 +650,7 @@ describe('Tabs', () => {
       expect(row().hasAttribute('data-draggable')).toBe(true);
     });
 
-    it('springs the panels to the tab the mark is nearest, never between two', () => {
+    it('slides the panels to the tab the mark is nearest, never between two', () => {
       vi.useFakeTimers({ toFake: [...CLOCK] });
       draw(<Swiping />);
       lay();
@@ -657,7 +664,7 @@ describe('Tabs', () => {
       expect(mark()).toBeCloseTo(40);
       expect(viewport().scrollLeft).toBe(0);
       pointer('pointermove', 120);
-      // Past halfway: on the way to Two's panel, on the spring.
+      // Past halfway: on the way to Two's panel.
       expect(mark()).toBeCloseTo(70);
       act(() => vi.advanceTimersByTime(100));
       expect(viewport().scrollLeft).toBeGreaterThan(0);

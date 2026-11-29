@@ -6,8 +6,8 @@
  * comes to rest on another panel, its tab is selected.
  *
  * A swipe is the browser's own: it scrolls the panels under the finger
- * and snaps them to a panel when it lets go. A press moves them on a
- * spring of ours, from still.
+ * and snaps them to a panel when it lets go. A press slides them there
+ * on a curve of ours, easing out, with no bounce.
  *
  * When the tabs don't fit their row, the row moves with the panels too,
  * so the tab coming in is always in view. It starts from wherever the row
@@ -23,11 +23,12 @@
  * is over it, and the row fades out at an end with more tabs past it.
  *
  * A row that fits, with nothing to scroll, is scrubbed: press anywhere on
- * it, and the mark comes to the finger or the mouse. Slide sideways, and it follows the whole way, between two
- * tabs as much as on one, and the page never scrolls under it. The
- * panels don't follow it: they show the tab the mark is nearest, and
- * spring over to the next once the mark is past halfway to it. Let go, and the mark settles on the nearest tab, or
- * the next one on a flick, and it is selected. A row too long to fit
+ * it, and the mark comes to the finger or the mouse. Slide sideways, and
+ * it follows the whole way, between two tabs as much as on one, and the
+ * page never scrolls under it. The panels don't follow it: they show the
+ * tab the mark is nearest, and slide over to the next once the mark is
+ * past halfway to it. Let go, and the mark settles on the nearest tab,
+ * or the next one on a flick, and it is selected. A row too long to fit
  * scrolls under the finger instead.
  *
  * It writes styles straight onto the elements, so following a finger
@@ -63,7 +64,7 @@ type Move = {
   readonly to?: number;
 };
 
-// What stops the spring: the person taking the panels.
+// What stops the slide: the person taking the panels.
 const HAND_BACK = ['pointerdown', 'touchstart', 'wheel'] as const;
 
 // How far, in px, the row fades out at an end with tabs past it.
@@ -95,22 +96,13 @@ const reducedMotion = () =>
 
 const valueOf = (element: HTMLElement) => element.dataset['value'];
 
-// The spring the panels move on after a press: critically damped, so it
-// never bounces, and within 5% of where it goes in the panel duration,
-// 250ms.
+// How long the panels slide to a pressed tab: the panel duration, 250ms.
 const SETTLE_MS = DURATIONS.find((duration) => duration.title === 'Panel')!.ms;
-// (1 + ωt)e^-ωt, what is left of a spring started still, is 5% at ωt ≈ 4.744.
-const OMEGA = 4.744 / SETTLE_MS;
 
-// A spring `x0` px from where it goes, moving at `v0` px/ms: how far from
-// there it is, and how fast it moves, `t` ms later.
-const spring = (x0: number, v0: number) => {
-  const b = v0 + OMEGA * x0;
-  return {
-    offset: (t: number) => Math.exp(-OMEGA * t) * (x0 + b * t),
-    speed: (t: number) => Math.exp(-OMEGA * t) * (b - OMEGA * (x0 + b * t)),
-  };
-};
+// The curve they slide on: out, fast at first and slowing to a stop on
+// the panel, never past it, so nothing bounces. `t` and what it returns
+// run from 0 to 1.
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 export function createTabsMotion(): TabsMotion {
   let list: HTMLElement | null = null;
@@ -124,7 +116,7 @@ export function createTabsMotion(): TabsMotion {
   // Where the panels last rested, and the movement under way since.
   let rest: number | undefined;
   let move: Move | null = null;
-  // Stops the spring under way, if one is.
+  // Stops the slide under way, if one is.
   let gliding: (() => void) | undefined;
   // Whether a finger is on the panels: until it lifts, they haven't come
   // to rest, however still they hold.
@@ -366,18 +358,18 @@ export function createTabsMotion(): TabsMotion {
     viewport.scrollTo({ left, behavior });
   };
 
-  // Springs the panels to panel `index` from still. The browser's snap is
-  // off until it lands, or it would pull each frame back to a panel; a
+  // Slides the panels to panel `index`. The browser's snap is off until
+  // they land, or it would pull each frame back to a panel; a
   // touch, a wheel or another press stops it where it is and hands the
   // panels back. As it lands, the tab is selected.
-  const springTo = (index: number) => {
+  const slideTo = (index: number) => {
     if (viewport === null) return;
     gliding?.();
     const element = viewport;
     const to = index * element.clientWidth * (rtl() ? -1 : 1);
-    // The spring starts from wherever the panels are on its first frame,
+    // The slide starts from wherever the panels are on its first frame,
     // after any scroll of the browser's own has been stopped below.
-    let path: ReturnType<typeof spring> | undefined;
+    let from: number | undefined;
     let start = 0;
     let frame = 0;
     const stop = () => {
@@ -387,16 +379,13 @@ export function createTabsMotion(): TabsMotion {
       if (gliding === stop) gliding = undefined;
     };
     const step = (now: number) => {
-      if (path === undefined) {
-        path = spring(element.scrollLeft - to, 0);
+      if (from === undefined) {
+        from = element.scrollLeft;
         start = now;
       }
-      const t = now - start;
-      const offset = path.offset(t);
-      const landed =
-        (Math.abs(offset) < 0.5 && Math.abs(path.speed(t)) < 0.05) ||
-        t > SETTLE_MS * 4;
-      element.scrollLeft = landed ? to : to + offset;
+      const done = Math.min(1, (now - start) / SETTLE_MS);
+      const landed = done === 1;
+      element.scrollLeft = landed ? to : from + (to - from) * easeOut(done);
       if (!landed) {
         frame = requestAnimationFrame(step);
         return;
@@ -423,7 +412,7 @@ export function createTabsMotion(): TabsMotion {
       move = { from: at, start: list.scrollLeft, to: index };
     }
     if (reducedMotion()) scrollTo(index, 'instant');
-    else springTo(index);
+    else slideTo(index);
   };
 
   // A press on the tab already selected, while the panels are away from
@@ -533,10 +522,10 @@ export function createTabsMotion(): TabsMotion {
   // The panel the panels are on their way to under a scrub.
   let heading: number | undefined;
 
-  // Takes the panels to the panel of tab `index` on the spring, as a
-  // press does: under a scrub they follow the tab the mark is nearest,
-  // never the mark itself, so they are never left between two. A spring
-  // already going there carries on.
+  // Slides the panels to the panel of tab `index`, as a press does: under
+  // a scrub they follow the tab the mark is nearest, never the mark
+  // itself, so they are never left between two. A slide already going
+  // there carries on.
   const cut = (index: number) => {
     if (viewport === null) return;
     const tab = tabs()[index];
@@ -556,7 +545,7 @@ export function createTabsMotion(): TabsMotion {
     rest = panel;
     move = null;
     if (reducedMotion()) scrollTo(panel, 'instant');
-    else springTo(panel);
+    else slideTo(panel);
   };
 
   // Puts the mark at `at` tabs, and the panels on the tab nearest it.
@@ -698,7 +687,7 @@ export function createTabsMotion(): TabsMotion {
   };
 
   // The panels came to rest: the movement is over, and the tab of the
-  // panel they rest on is selected. Not while they spring, as the browser
+  // panel they rest on is selected. Not while they slide, as the browser
   // may say they stopped after every frame, nor while a finger holds them.
   const settle = (event: Event) => {
     if (gliding !== undefined || holding) return;
@@ -834,7 +823,7 @@ export function createTabsMotion(): TabsMotion {
           Math.abs(at - index) > 0.01
         ) {
           // A press, even mid-swipe and past halfway to its panel: the
-          // panels go there on the spring, rather than being left to a
+          // panels slide there, rather than being left to a
           // snap that may still carry them the other way.
           glide(index, at);
         }

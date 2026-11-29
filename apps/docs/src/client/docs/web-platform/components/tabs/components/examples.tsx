@@ -315,7 +315,7 @@ const EXAMPLES = [
   {
     title: 'Scrub the tabs',
     about:
-      'Three tabs that fit, in the look you pick. Press anywhere on the row and the mark comes under your finger; a tap selects that tab. Slide sideways and it follows the whole way, even between two tabs, while the content springs over to the next tab once the mark is past halfway. Let go and it settles on the nearest tab; a flick goes on to the next one.',
+      'Three tabs that fit, in the look you pick. Press anywhere on the row and the mark comes under your finger; a tap selects that tab. Slide sideways and it follows the whole way, even between two tabs, while the content slides over to the next tab once the mark is past halfway. Let go and it settles on the nearest tab; a flick goes on to the next one.',
     tabs: <Mailbox />,
   },
   {

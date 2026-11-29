@@ -116,7 +116,7 @@ page, a chat.
   Select picks them better.
 - **Three or four short labels fit a phone, and then the row can be
   scrubbed** as well as the panels swiped: pressed anywhere, the mark
-  comes to the finger and follows it, the content springs to the tab it
+  comes to the finger and follows it, the content slides to the tab it
   is nearest, and the tab is selected where it is let go. More than fit
   scroll instead.
 - **On a phone, panels swipe.** Put them in `TabsPanels`, edge to edge
