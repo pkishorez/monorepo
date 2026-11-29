@@ -121,6 +121,14 @@ replaced it and why.
   for short exits; ours is the standard cubic one. They apply only inside a marked element,
   so the deprecated UI keeps Tailwind's own outside it.
 
+- **A pressed tab moves its panels on a spring.** The browser's smooth
+  scroll keeps its own slow pace, and `ease-out` and `ease-in-out` were
+  tried in its place. The spring starts still, never bounces, and is
+  within 5% of the tab in 250ms, the panel duration, rather than
+  `SPRING`'s 0.5s, which felt slow for something pressed this often. The
+  tab's mark rides on it. A swipe stays the browser's own: taking over
+  its release to finish it on the same spring was tried, and swiping felt
+  worse for it.
 - **Hover and color changes use `transition-colors` as it is:** 150ms
   on Tailwind's soft default curve. Constant motion, like a spinner, uses
   `ease-linear`.

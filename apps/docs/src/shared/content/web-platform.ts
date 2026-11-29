@@ -63,6 +63,16 @@ const TABLE = [
         ],
       },
       {
+        title: 'Navigation',
+        docs: [
+          {
+            slug: 'tabs',
+            title: 'Tabs',
+            summary: 'Sections of one place, a swipe apart.',
+          },
+        ],
+      },
+      {
         title: 'Fields',
         docs: [
           {

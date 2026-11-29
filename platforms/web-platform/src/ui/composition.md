@@ -93,6 +93,29 @@ page, a chat.
 - **Items are verbs:** "Rename", "Move to". A destructive item comes last,
   after a separator, and asks first, like a destructive button.
 
+## Tabs
+
+- **Tabs are sections of one place, not places.** Each tab's content
+  belongs to the same thing, such as a project's overview, activity and
+  members. Going somewhere else is a link, and steps in order are a
+  page each.
+- **Two to five tabs, labeled in a word or two:** nouns, "Activity",
+  never verbs. More than fit the row scroll, but if you need many, a
+  Select picks them better.
+- **On a phone, panels swipe.** Put them in `TabsPanels`, edge to edge
+  with the screen, with no border or background of their own, so the
+  content moves rather than a box.
+- **Underline for content, pill for a view.** Tabs with panels keep the
+  default `line`. A switcher between views of the same thing, such as
+  Day, Week and Month, is `variant="pill"`. `variant="highlight"` is for
+  the one row on a screen that should stand out; never two on a screen.
+- **An empty tab stays.** Leave its panel empty and it says so; don't
+  hide the tab, or the others shift.
+- **Nothing in a panel swipes sideways.** A carousel or a row that
+  scrolls sideways inside a panel fights the swipe between tabs.
+- **Panels of a similar height.** The panels sit side by side, so the
+  window is as tall as the tallest, and a short one leaves space below.
+
 ## Fields
 
 - **Every text control sits in a `Field` with a `FieldLabel`.** A bare

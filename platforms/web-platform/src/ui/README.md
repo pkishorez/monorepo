@@ -25,7 +25,7 @@ Three parts, each built only from the ones before it:
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
-Fifteen components so far: Button and Menu; Field, Input and Select;
+Sixteen components so far: Button and Menu; Tabs; Field, Input and Select;
 Checkbox, Radio group and Switch; Popover, Dialog and Drawer; Toast,
 Spinner, Skeleton and Empty.
 
@@ -121,7 +121,7 @@ ui/
       button.tsx         UI SDK's Button, drawn in the tokens
       styles.ts          every class it draws with, and its variants and sizes as lists the docs read
       tests/
-    menu/ field/ input/ select/ checkbox/ radio-group/ switch/
+    menu/ tabs/ field/ input/ select/ checkbox/ radio-group/ switch/
     popover/ dialog/ drawer/
     toast/ spinner/ skeleton/ empty/    the same shape, one folder each
 ```

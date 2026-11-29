@@ -38,6 +38,7 @@ import dialog, {
 import drawer, {
   headings as drawerHeadings,
 } from './components/drawer/drawer.mdx';
+import tabs, { headings as tabsHeadings } from './components/tabs/tabs.mdx';
 import toast, { headings as toastHeadings } from './components/toast/toast.mdx';
 import spinner, {
   headings as spinnerHeadings,
@@ -62,6 +63,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   layers: page(layers, layersHeadings),
   button: page(button, buttonHeadings),
   menu: page(menu, menuHeadings),
+  tabs: page(tabs, tabsHeadings),
   field: page(field, fieldHeadings),
   input: page(input, inputHeadings),
   select: page(select, selectHeadings),
