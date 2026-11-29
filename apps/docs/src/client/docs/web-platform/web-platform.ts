@@ -8,9 +8,35 @@ import motion, {
   headings as motionHeadings,
 } from './foundations/motion/motion.mdx';
 import type_, { headings as typeHeadings } from './foundations/type/type.mdx';
+import layers, {
+  headings as layersHeadings,
+} from './foundations/layers/layers.mdx';
 import button, {
   headings as buttonHeadings,
 } from './components/button/button.mdx';
+import menu, { headings as menuHeadings } from './components/menu/menu.mdx';
+import field, { headings as fieldHeadings } from './components/field/field.mdx';
+import input, { headings as inputHeadings } from './components/input/input.mdx';
+import select, {
+  headings as selectHeadings,
+} from './components/select/select.mdx';
+import checkbox, {
+  headings as checkboxHeadings,
+} from './components/checkbox/checkbox.mdx';
+import radioGroup, {
+  headings as radioGroupHeadings,
+} from './components/radio-group/radio-group.mdx';
+import switch_, {
+  headings as switchHeadings,
+} from './components/switch/switch.mdx';
+import toast, { headings as toastHeadings } from './components/toast/toast.mdx';
+import spinner, {
+  headings as spinnerHeadings,
+} from './components/spinner/spinner.mdx';
+import skeleton, {
+  headings as skeletonHeadings,
+} from './components/skeleton/skeleton.mdx';
+import empty, { headings as emptyHeadings } from './components/empty/empty.mdx';
 import composition, {
   headings as compositionHeadings,
 } from '@kestack/web-platform/ui/composition.md';
@@ -24,6 +50,18 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   tokens: page(tokens, tokensHeadings),
   type: page(type_, typeHeadings),
   motion: page(motion, motionHeadings),
+  layers: page(layers, layersHeadings),
   button: page(button, buttonHeadings),
+  menu: page(menu, menuHeadings),
+  field: page(field, fieldHeadings),
+  input: page(input, inputHeadings),
+  select: page(select, selectHeadings),
+  checkbox: page(checkbox, checkboxHeadings),
+  'radio-group': page(radioGroup, radioGroupHeadings),
+  switch: page(switch_, switchHeadings),
+  toast: page(toast, toastHeadings),
+  spinner: page(spinner, spinnerHeadings),
+  skeleton: page(skeleton, skeletonHeadings),
+  empty: page(empty, emptyHeadings),
   composition: page(composition, compositionHeadings),
 };

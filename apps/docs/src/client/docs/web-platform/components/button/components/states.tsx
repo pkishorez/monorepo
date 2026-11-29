@@ -28,7 +28,8 @@ const STATES = [
   },
   {
     title: 'Disabled',
-    about: 'Faded, out of the tab order, and it does nothing.',
+    about:
+      'Faded and out of the tab order. Press it: it shakes, and does nothing.',
     button: <Button disabled>Save changes</Button>,
   },
   {

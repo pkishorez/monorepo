@@ -43,6 +43,10 @@ page, a chat.
   grow for a thumb and tighten for a mouse on their own, with
   `pointer-fine:`. Whether things sit in a row or a stack depends on the
   room there is, with a width breakpoint such as `sm:`.
+- **Disabled says why nearby.** A disabled control shakes when pressed,
+  but a shake doesn't explain. Say what's missing beside it, such as
+  "Fill in your email to continue", or leave the control enabled and
+  explain after the press.
 - **Touch first.** Every screen works by thumb before it gets denser for
   a mouse: targets at least 44px, nothing reachable only by hover, and
   the main action within reach of a thumb.
@@ -77,3 +81,64 @@ page, a chat.
 - **Going somewhere is a link.** A button that opens another page renders
   an `<a>` through `render`, so it can open in a new tab:
   `<Button render={<a href="/settings" />}>Settings</Button>`.
+
+## Menu
+
+- **A menu runs an action; a select picks a value.** A menu keeps no
+  value once it closes. If what was picked should stay on screen, it is
+  a Select.
+- **Its trigger is a Button:** `secondary` with a label, or `ghost`
+  `size="icon"` with an `aria-label` for a row's actions:
+  `<MenuTrigger render={<Button variant="secondary" />}>Options</MenuTrigger>`.
+- **Items are verbs:** "Rename", "Move to". A destructive item comes last,
+  after a separator, and asks first, like a destructive button.
+
+## Fields
+
+- **Every text control sits in a `Field` with a `FieldLabel`.** A bare
+  `aria-label` is only for a control its context names, like a search
+  box in a toolbar.
+- **A field's parts sit 8px apart, fields 16px, and the buttons 24px
+  below the last field.** `FieldGroup` spaces fields for you.
+- **An error says what's wrong and how to fix it:** "Enter an email like
+  ada@example.com", never "Invalid". It shows after a submit, not while
+  someone is still typing.
+- **Anything beside an input goes in an `InputGroup`:** an icon, fixed
+  text such as `https://`, or a clear button. Never place it by hand.
+- **Related fields share a `FieldSet` and a `FieldLegend`,** so they can
+  be named and disabled together.
+- **A Select in a sticky bar can't lift above its dim.** The bar is a
+  stacking context of its own, so the box is dimmed with the page while
+  only the list stays bright. Pass `modal={false}` to a Select in a
+  toolbar or header.
+- **Select options are nouns,** and a Select gets its options in `items`
+  too, so it shows the chosen label before the list first opens.
+
+## Choices
+
+- **Pick by when it takes effect.** A switch applies at once. A checkbox
+  is saved with the form. A radio group picks one of a few options, all
+  in view; for many options, use a Select.
+- **The control and its text share one `Label`,** so a press on the text
+  reaches it. The text comes after a checkbox or a radio and before a
+  switch.
+- **A switch's label names the setting** and stays the same, on or off.
+- **A radio group is named,** by a `FieldLabel`, `aria-label` or
+  `aria-labelledby`.
+- **"Select all" is a `CheckboxGroup` with a `parent` checkbox;** never
+  work out the mixed state yourself.
+
+## Feedback
+
+- **Skeleton when the shape is known, Spinner when it isn't,** or when
+  an action is running. A pending Button already shows its own spinner.
+- **A Spinner beside words that say what's happening is `aria-hidden`.**
+  The words carry `role="status"`.
+- **Whatever holds Skeletons has `aria-busy`.** The Skeletons are hidden
+  from screen readers.
+- **An Empty title says what's missing** ("No messages yet"), and its
+  description says what to do next. Its buttons follow Button's order,
+  primary last.
+- **One `Toaster` per app,** near the root. A toast reports something
+  that just happened. Its action is a shortcut, like Undo, never the only
+  way to do something.

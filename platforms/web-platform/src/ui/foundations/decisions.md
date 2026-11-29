@@ -125,8 +125,9 @@ replaced it and why.
   on Tailwind's soft default curve. Constant motion, like a spinner, uses
   `ease-linear`.
 - **Four durations, Tailwind's own classes:** `duration-150` for hover
-  and press, `duration-200` for tooltips, popovers and menus,
-  `duration-250` for dialogs, drawers and toasts, `duration-350` for
+  and press, `duration-200` for tooltips, menus, toasts and a switch's
+  thumb, which travels further than a press,
+  `duration-250` for dialogs, drawers and sheets, `duration-350` for
   pages. Nothing in a product screen passes 300ms but a page.
 - **Durations need no CSS of their own.** Tailwind's `duration-*` classes
   are already the numbers; the decision is only which four are used.
@@ -139,6 +140,10 @@ replaced it and why.
   bounce in product screens.
 - **Move only position, scale and opacity.** Never width, height or
   margins.
+- **A press on a disabled control shakes it:** 4px side to side, each
+  swing smaller, in 250ms, so it says "not now" without a word. It is a
+  one-off animation from `shared/`, used by Button, Switch, Checkbox,
+  Radio and Select, and it doesn't play under reduced motion.
 - **Never enter from nothing:** start at 95% scale and transparent, never
   `scale-0`. Scale from where the layer came from, such as its button.
 - **Things that move together share duration and curve,** like a dialog
@@ -157,6 +162,24 @@ replaced it and why.
 - **Press feedback is a recipe, not a foundation.** A press that scales to
   97% is decided in the button, and lifted here if a second component
   wants it.
+
+## Layers
+
+- **Four depths, named, and nothing else.** Page (0, no class), sticky
+  bars (`z-sticky`), the overlay that dims the page while a popup is open
+  (`z-overlay`), and the control the popup opened from, lifted above the
+  dim (`z-lifted`). No component or app writes a z-index of its own; a
+  test fails if one appears in the new UI.
+- **Popups take no layer.** UI SDK opens them in the browser's top layer,
+  above every z-index, so they need no number and no layer can cover
+  them.
+- **The page starts no stacking context,** so the layers count across all
+  of it. A control inside a context of its own can't be lifted, and is
+  dimmed with the rest: the safe way to fail.
+- **One order inside a component: a pile.** A component that piles its
+  parts, like toasts, isolates itself, and each part gives its place as
+  `--stack-index`; `z-stack` puts the front on top.
+- **The dim is black at 40%** in every theme, like a shadow, not a token.
 
 ## Touch and mouse
 

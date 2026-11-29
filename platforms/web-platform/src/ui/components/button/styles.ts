@@ -51,9 +51,9 @@ const BASE = cn(LAYOUT, MOTION, PRESS, FOCUS, STATE, TOUCH, ICONS);
 export const CONTENT_CLASS =
   'inline-flex items-center gap-2 group-data-pending/button:opacity-0';
 
-/** The spinner over the faded content while pending. */
+/** Where the Spinner sits: over the faded content, shown only while pending. */
 export const SPINNER_CLASS =
-  'absolute inset-0 m-auto hidden size-4 animate-spin rounded-full border-2 border-current border-e-transparent group-data-pending/button:block motion-reduce:animate-pulse';
+  'absolute inset-0 m-auto hidden group-data-pending/button:block';
 
 export const BUTTON_VARIANTS = [
   {

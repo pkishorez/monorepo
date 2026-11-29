@@ -1,4 +1,6 @@
 /* This file is meant to be imported as is in frontend projects!. */
+/* UI SDK adds its own CSS in this layer; declared first, so ours wins. */
+@layer ui-sdk;
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';

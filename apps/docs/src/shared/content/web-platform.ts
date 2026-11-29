@@ -32,6 +32,15 @@ const TABLE = [
           },
         ],
       },
+      {
+        docs: [
+          {
+            slug: 'layers',
+            title: 'Layers',
+            summary: 'Which thing sits over which: the only z-index values.',
+          },
+        ],
+      },
     ],
   },
   {
@@ -39,11 +48,87 @@ const TABLE = [
     path: '@kestack/web-platform/ui/components/*',
     groups: [
       {
+        title: 'Actions',
         docs: [
           {
             slug: 'button',
             title: 'Button',
             summary: 'Runs an action, and shows when it is working.',
+          },
+          {
+            slug: 'menu',
+            title: 'Menu',
+            summary: 'A list of actions behind a button.',
+          },
+        ],
+      },
+      {
+        title: 'Fields',
+        docs: [
+          {
+            slug: 'field',
+            title: 'Field',
+            summary: 'A label, a hint and an error around a control.',
+          },
+          {
+            slug: 'input',
+            title: 'Input',
+            summary: 'Short text typed in one line.',
+          },
+          {
+            slug: 'select',
+            title: 'Select',
+            summary: 'One value picked from a list.',
+          },
+        ],
+      },
+      {
+        title: 'Choices',
+        docs: [
+          {
+            slug: 'checkbox',
+            title: 'Checkbox',
+            summary: 'Something chosen or not, saved with the form.',
+          },
+          {
+            slug: 'radio-group',
+            title: 'Radio group',
+            summary: 'One of a few options, all in view.',
+          },
+          {
+            slug: 'switch',
+            title: 'Switch',
+            summary: 'A setting on or off, applied at once.',
+          },
+        ],
+      },
+      {
+        title: 'Feedback',
+        docs: [
+          {
+            slug: 'toast',
+            title: 'Toast',
+            summary: 'A short message about something that just happened.',
+          },
+          {
+            slug: 'spinner',
+            title: 'Spinner',
+            summary: 'Work under way, for an unknown time.',
+          },
+        ],
+      },
+      {
+        title: 'Placeholders',
+        docs: [
+          {
+            slug: 'skeleton',
+            title: 'Skeleton',
+            summary: 'The shape of content while it loads.',
+          },
+          {
+            slug: 'empty',
+            title: 'Empty',
+            summary: 'What a place shows when it has nothing yet.',
           },
         ],
       },

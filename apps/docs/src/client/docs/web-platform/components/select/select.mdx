@@ -1,0 +1,69 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A select picks one value from a list, and the value stays shown in its
+box. To run an action instead, and keep no value, use a
+[Menu](/web-platform/menu).
+
+## Using it
+
+```tsx
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@kestack/web-platform/ui/components/select';
+
+<Select items={roles} placeholder="Choose a role">
+  <SelectLabel>Role</SelectLabel>
+  <SelectTrigger>
+    <SelectValue />
+  </SelectTrigger>
+  <SelectContent>
+    {roles.map((role) => (
+      <SelectItem key={role.value} value={role.value}>
+        {role.label}
+      </SelectItem>
+    ))}
+  </SelectContent>
+</Select>;
+```
+
+Pass the options to `items` as well, so the box can show the chosen
+label before the list first opens. The trigger draws its chevron and
+each option draws its check: you write only the labels.
+
+<Examples />
+
+Select is built on UI SDK's Select, which handles the behavior: the
+keys, typing to find an option, the value a form submits, and what
+screen readers hear. Group options with `SelectGroup` and
+`SelectGroupLabel`, and put a `SelectSeparator` between groups.
+
+## Touch and mouse
+
+The list opens below the box on every screen, as wide as the box at
+least. Options are 44px tall under a thumb and about 32px under a mouse.
+The box is the same as an Input's, so fields line up in a form whichever
+kind each is.
+
+While the list is open the page holds still: it can't scroll, and the
+rest of it is out of reach of the keyboard and screen readers, as with a
+native select. The list already opens above or below the box, wherever
+it fits, so the page never needs to move. Escape or a tap outside closes
+it, and focus goes back to the box. Pass `modal={false}` to let the page
+scroll.
+
+UI SDK can open the list as a sheet from the bottom on a phone, but its
+sheet is slow, lifts off the screen's edge when dragged, and blocks the
+page while it closes. It stays off until that's fixed.
+
+## Composing it
+
+How a select sits in a form with the other fields is on the
+[Composition](/web-platform/composition) page, under Fields.

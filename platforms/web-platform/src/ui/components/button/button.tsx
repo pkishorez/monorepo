@@ -1,5 +1,7 @@
 import { Button as Primitive } from '@ui-sdk/react/button';
 import type { ComponentProps, ReactNode } from 'react';
+import { refuseWhenDisabled } from '../../shared/index.ts';
+import { Spinner } from '../spinner/index.ts';
 import { CONTENT_CLASS, SPINNER_CLASS, buttonClass } from './styles.ts';
 import type { ButtonSize, ButtonVariant } from './styles.ts';
 
@@ -31,9 +33,13 @@ export function Button({
   ...props
 }: ButtonProps) {
   return (
-    <Primitive {...props} className={buttonClass(variant, size, className)}>
+    <Primitive
+      {...props}
+      onPointerDown={refuseWhenDisabled(props.onPointerDown)}
+      className={buttonClass(variant, size, className)}
+    >
       <span className={CONTENT_CLASS}>{children}</span>
-      <span aria-hidden="true" className={SPINNER_CLASS} />
+      <Spinner aria-hidden="true" className={SPINNER_CLASS} />
     </Primitive>
   );
 }

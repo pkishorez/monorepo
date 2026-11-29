@@ -347,7 +347,7 @@ export function Hero() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-8px_rgba(0,0,0,0.08)]">
-        <div className="relative grid sm:grid-cols-[minmax(0,1fr)_11rem]">
+        <div className="relative isolate grid sm:grid-cols-[minmax(0,1fr)_11rem]">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-foreground/[0.05] transition-[transform,opacity] duration-200 ease-out"

@@ -55,19 +55,19 @@ export const DURATIONS = [
     ms: 150,
     title: 'Press',
     what: 'Hover, press and color changes: what answers a pointer.',
-    uses: ['Button hover', 'Press', 'Switch thumb'],
+    uses: ['Button hover', 'Press', 'Radio dot'],
   },
   {
     ms: 200,
     title: 'Float',
     what: 'Small layers that float above the page.',
-    uses: ['Tooltips', 'Popovers', 'Menus'],
+    uses: ['Tooltips', 'Menus', 'Toasts', 'Switch thumb'],
   },
   {
     ms: 250,
     title: 'Panel',
     what: 'Bigger layers that cover part of the screen.',
-    uses: ['Dialogs', 'Drawers', 'Toasts'],
+    uses: ['Dialogs', 'Drawers', 'Sheets'],
   },
   {
     ms: 350,

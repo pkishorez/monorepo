@@ -1,5 +1,6 @@
 export { THEME_ATTRIBUTE } from './shared/index.ts';
 export { cn } from './cn/index.ts';
+export { LAYERS, STACK, renderLayersCss } from './layers/index.ts';
 export {
   THEMES,
   THEME_DEFINITIONS,
@@ -28,5 +29,6 @@ export type {
   TokenGroup,
   TokenName,
 } from './tokens/index.ts';
+export type { Layer, LayerName } from './layers/index.ts';
 export type { Curve, Duration, Easing } from './motion/index.ts';
 export type { FontFamily, TextRole, TextRoleName } from './type/index.ts';

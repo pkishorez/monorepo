@@ -21,7 +21,7 @@ export function ThemeSwitch() {
   return (
     <div
       data-sticky-theme-switch
-      className="sticky top-14 z-10 -mx-2 mb-6 flex items-center gap-3 bg-background/85 px-2 py-2 backdrop-blur"
+      className="sticky top-14 z-sticky -mx-2 mb-6 flex items-center gap-3 bg-background/85 px-2 py-2 backdrop-blur"
     >
       <p
         title={about}

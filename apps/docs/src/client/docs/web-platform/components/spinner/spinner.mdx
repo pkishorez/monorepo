@@ -1,0 +1,42 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Sizes } from './components/sizes.tsx';
+
+<ThemeSwitch />
+
+A spinner is a ring that turns while work is under way and nobody knows
+how long it will take.
+
+## Using it
+
+```tsx
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+
+<Spinner />;
+<Spinner size="large" label="Loading messages" />;
+```
+
+On its own, a spinner is a status that screen readers call "Loading".
+Give it a `label` to say what is loading. Inside something that already
+says it is busy, give it `aria-hidden` and it is only drawn. It takes the
+color of the text around it.
+
+## Sizes
+
+<Sizes />
+
+The ring turns at a steady speed. Where someone has asked for less
+motion, it stops turning and pulses instead, so it still shows that
+something is happening.
+
+## When to use it
+
+Use a spinner for an action, such as a save, or for content whose shape
+you don't know yet. When you know the shape, use a
+[skeleton](/web-platform/skeleton) instead: the page keeps its layout and
+nothing jumps when the content lands. A button runs its own spinner while
+the Promise from its `onClick` runs, so don't add one to it.
+
+## Composing it
+
+When to use it, and how it is read out, is on the
+[Composition](/web-platform/composition) page, under Feedback.

@@ -15,7 +15,7 @@ because a screen needed it, and it is documented before anything uses it.
 Three parts, each built only from the ones before it:
 
 1. **Foundations.** What everything stands on: the colors and the themes
-   that give them values, the type and the motion, and `cn`, which joins
+   that give them values, the type, the motion and the layers, and `cn`, which joins
    class names. Every decision behind them, and why, is in
    [foundations/decisions.md](foundations/decisions.md).
 2. **Components.** Behavior from [UI SDK](https://ui-sdk.dev)
@@ -25,7 +25,8 @@ Three parts, each built only from the ones before it:
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
-So far there is one component, Button.
+Twelve components so far: Button and Menu; Field, Input and Select;
+Checkbox, Radio group and Switch; Toast, Spinner, Skeleton and Empty.
 
 ## Using it
 
@@ -81,6 +82,9 @@ The lists behind the CSS, for code that draws or checks them, are
 - **Touch first, then a mouse.** A component is sized for a thumb, and
   `pointer-fine:` tightens it under a mouse. Never a width breakpoint for
   that, and nothing reachable only by hover.
+- **Name a layer, never a z-index.** `z-sticky`, `z-overlay` and
+  `z-lifted` are the only layers, and `z-stack` orders a pile inside an
+  isolated component; a test fails on any other z-index.
 - **Join classes with `cn`.** A component's own classes first, then the
   app's `className`, which wins.
 - **Nothing leaks.** A theme, the families, the text rules and the curves
@@ -99,6 +103,7 @@ The lists behind the CSS, for code that draws or checks them, are
 ui/
   styles.css             what an app on the new UI imports: the fonts, Tailwind, then the foundations
   composition.md         how components combine into a screen
+  shared/                the surfaces several components draw: the field box, the popup, a popup's row
   foundations/
     index.ts             the foundations' one way in
     foundations.css      every generated stylesheet, in order, and where Tailwind finds the components
@@ -107,12 +112,16 @@ ui/
     tokens/              every color, and the themes that give them values
     type/                the families and the text roles
     motion/              the curves, the durations and the spring
+    layers/              which thing sits over which: the only z-index values
     cn/                  joins class names, told the text roles
   components/
     button/
       index.ts           the component's one way in
       button.tsx         UI SDK's Button, drawn in the tokens
       styles.ts          every class it draws with, and its variants and sizes as lists the docs read
+      tests/
+    menu/ field/ input/ select/ checkbox/ radio-group/ switch/
+    toast/ spinner/ skeleton/ empty/    the same shape, one folder each
 ```
 
 Each of `tokens/`, `type/` and `motion/` holds its list in TypeScript, a
@@ -125,7 +134,8 @@ generator is `scripts/generate-css.ts`, outside `src`.
    `styles.ts` holding every class it draws with. Wrap UI SDK's part when
    it has one.
 2. Size it for touch first and add `pointer-fine:` for a mouse. Write every
-   class out whole, so Tailwind finds it.
+   class out whole, so Tailwind finds it. A surface another component
+   already draws, like the field box or the popup, comes from `shared/`.
 3. Add its rules for combining it to [composition.md](composition.md), and
    a page under Components on the docs site.
 
