@@ -1,0 +1,30 @@
+import { useSyncExternalStore } from 'react';
+import type { Theme } from '@kestack/web-platform/ui-v2/tokens';
+
+/*
+ * The theme the tokens page shows, one for the whole page, so the switch
+ * at the top changes every group at once. Light until it is switched,
+ * on the server too.
+ */
+
+let shown: Theme = 'light';
+const listeners = new Set<() => void>();
+
+export const showTheme = (theme: Theme): void => {
+  shown = theme;
+  for (const listener of listeners) listener();
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+export const useShownTheme = (): Theme =>
+  useSyncExternalStore(
+    subscribe,
+    () => shown,
+    () => 'light',
+  );

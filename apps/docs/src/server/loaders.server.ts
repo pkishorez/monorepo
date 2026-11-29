@@ -3,6 +3,7 @@ import { Start } from '@kestack/kabuki/start/server';
 import {
   KABUKI_CONTENTS,
   STD_TOOLKIT_CONTENTS,
+  WEB_PLATFORM_CONTENTS,
 } from '../shared/content/index.ts';
 import { router } from '../shared/pages/index.ts';
 
@@ -21,6 +22,10 @@ const loaders = router.loaders({
   'StdToolkit.Doc': {
     paths: () =>
       Effect.succeed(STD_TOOLKIT_CONTENTS.slugs.map((slug) => ({ slug }))),
+  },
+  'WebPlatform.Doc': {
+    paths: () =>
+      Effect.succeed(WEB_PLATFORM_CONTENTS.slugs.map((slug) => ({ slug }))),
   },
 });
 

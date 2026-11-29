@@ -70,6 +70,13 @@
       "types": "./dist/ui/input/index.d.ts",
       "default": "./dist/ui/input/index.js"
     },
+    "./ui-v2/tokens": {
+      "@kestack/source": "./src/ui-v2/foundations/tokens/index.ts",
+      "types": "./dist/ui-v2/foundations/tokens/index.d.ts",
+      "default": "./dist/ui-v2/foundations/tokens/index.js"
+    },
+    "./ui-v2/tokens.css": "./src/ui-v2/foundations/tokens/tokens.css",
+    "./ui-v2/styles.css": "./src/ui-v2/styles.css",
     "./pwa": {
       "@kestack/source": "./src/pwa/page/index.ts",
       "types": "./dist/pwa/page/index.d.ts",
@@ -118,7 +125,8 @@
   },
   "scripts": {
     "addcomp": "./scripts/addcomp.sh",
-    "build": "vp pack && cp -R src/ui/theme/css dist/ui/theme/",
+    "generate": "node scripts/generate-tokens.ts",
+    "build": "pnpm generate && vp pack && cp -R src/ui/theme/css dist/ui/theme/",
     "dev": "cosmos",
     "fmt": "vp fmt",
     "lint": "vp check && tsc --noEmit && pnpm lint:laymos",

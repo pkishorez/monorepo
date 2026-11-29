@@ -6,6 +6,6 @@
     "types": ["node"],
     "resolvePackageJsonImports": true
   },
-  "include": ["src/**/*", "test/**/*", "stories/**/*"],
+  "include": ["src/**/*", "test/**/*", "stories/**/*", "scripts/**/*"],
   "exclude": ["dist", "node_modules"]
 }

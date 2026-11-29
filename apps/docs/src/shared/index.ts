@@ -5,6 +5,7 @@ export {
   PACKAGES,
   SHELVES,
   STD_TOOLKIT_CONTENTS,
+  WEB_PLATFORM_CONTENTS,
   about,
   anchor,
   contents,
@@ -22,6 +23,8 @@ export {
   StdToolkitDocLive,
   StdToolkitLive,
   TodosDemoLive,
+  WebPlatformDocLive,
+  WebPlatformLive,
   router,
 } from './pages/index.ts';
 
@@ -35,5 +38,6 @@ export type {
   Section,
   Shelf,
   StdToolkitSlug,
+  WebPlatformSlug,
 } from './content/index.ts';
 export type { Route } from './pages/index.ts';

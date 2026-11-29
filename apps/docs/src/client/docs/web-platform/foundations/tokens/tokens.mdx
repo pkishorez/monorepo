@@ -1,0 +1,64 @@
+import { ThemeSwitch } from './components/theme-switch.tsx';
+import { TokenGroup } from './components/token-group.tsx';
+
+Every color in UI v2 is a token. A component never picks a color: it names
+a token, and the theme fills in the value. Here is every one, what it is,
+and where it goes.
+
+## Using a token
+
+Each token is a Tailwind class. A surface and the text on it go together:
+
+```tsx
+<button className="bg-primary text-primary-foreground">Save</button>
+```
+
+The names are [shadcn's](https://ui.shadcn.com/docs/theming), so anything
+built for shadcn reads them. The values are ours to tune.
+
+## The colors
+
+<ThemeSwitch />
+
+### Page
+
+<TokenGroup title="Page" />
+
+### Surfaces
+
+<TokenGroup title="Surfaces" />
+
+### Actions
+
+<TokenGroup title="Actions" />
+
+### Highlights
+
+<TokenGroup title="Highlights" />
+
+### Lines
+
+<TokenGroup title="Lines" />
+
+### Charts
+
+<TokenGroup title="Charts" />
+
+### Sidebar
+
+<TokenGroup title="Sidebar" />
+
+<TokenGroup title="Sidebar lines" />
+
+### Shape
+
+<TokenGroup title="Shape" />
+
+<Callout title="Remember">
+
+Name a token, never a color. Draw text on a surface in that surface's own
+text color.
+
+</Callout>
+
+Next come the primitives built on these colors.

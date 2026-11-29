@@ -8,7 +8,7 @@ Every kestack web app used to wire the same things by hand: the Document, the Th
 
 It has four modules, each depending only on the ones before it:
 
-- `ui`: what the user sees and touches: `ui/theme`, `ui/input` (device, gestures, keys, sounds), `ui/components/*` and the viewers built from them, `ui/viewers/*`.
+- `ui`: what the user sees and touches: `ui/theme`, `ui/input` (device, gestures, keys, sounds), `ui/components/*` and the viewers built from them, `ui/viewers/*`. Its replacement, UI v2, is built beside it under `ui-v2/*`, foundations first; see [src/ui-v2/README.md](./src/ui-v2/README.md).
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
 - `recipes/*`: whole features built from `ui`: the Frame, the Account Switcher, the Vim status line, Local sign-in, Kabuki's Devtools, the Thumb Picker, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
 - `app`: putting it together: `app/vite` is the one Vite plugin an app lists, `app/document` the Document it passes to `Start.app`, and `app/alchemy` how it is deployed on its Stages.
@@ -238,6 +238,31 @@ How a person drives the app: the device, touch gestures, keys and sounds.
 | `usePullToRefresh` | Pull to refresh: a Swipe down at a list's top, followed with resistance, refreshing past a distance.                                         |
 | `BindingKeys`      | A Binding's keys step by step, such as `⌘` `K`, shown only where there is a keyboard unless `always`.                                        |
 | `recorded`         | Turns one recorded key press into a Shortcut, with Cmd on a Mac and Ctrl elsewhere as `mod`.                                                 |
+
+### `@kestack/web-platform/ui-v2/tokens`
+
+UI v2, rebuilt beside `ui` until it replaces it; its guide is [src/ui-v2/README.md](./src/ui-v2/README.md). This TypeScript is the source of `tokens.css`, which `pnpm generate` writes and `pnpm build` regenerates.
+
+| Export              | What it does                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `TOKEN_GROUPS`      | Every color and the corner size under shadcn's names, grouped, each with its name, what it is and where it is used. |
+| `TOKENS`            | Every token's name in one list, fills and the text on them, in the order the groups give them.                      |
+| `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                              |
+| `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                              |
+| `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                      |
+| `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                             |
+
+### `@kestack/web-platform/ui-v2/tokens.css`
+
+| Export       | What it does                                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `tokens.css` | The tokens and every theme, generated from `ui-v2/tokens`; imported alone by a page that already has Tailwind through the old UI. |
+
+### `@kestack/web-platform/ui-v2/styles.css`
+
+| Export       | What it does                                                           |
+| ------------ | ---------------------------------------------------------------------- |
+| `styles.css` | The one stylesheet an app on UI v2 imports: Tailwind, then the tokens. |
 
 ### `@kestack/web-platform/pwa`
 

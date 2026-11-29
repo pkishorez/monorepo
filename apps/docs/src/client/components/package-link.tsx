@@ -6,6 +6,7 @@ import type {
   Package,
   Route,
   StdToolkitSlug,
+  WebPlatformSlug,
 } from '../../shared/index.ts';
 
 /*
@@ -19,6 +20,8 @@ export const packageRoute = (id: Package['id']): Route => {
       return router.Kabuki();
     case 'std-toolkit':
       return router.StdToolkit();
+    case 'web-platform':
+      return router.WebPlatform();
   }
 };
 
@@ -29,6 +32,8 @@ export const docRoute = (id: Package['id'], slug: string): Route => {
       return router.Kabuki.Doc({ slug: slug as KabukiSlug });
     case 'std-toolkit':
       return router.StdToolkit.Doc({ slug: slug as StdToolkitSlug });
+    case 'web-platform':
+      return router.WebPlatform.Doc({ slug: slug as WebPlatformSlug });
   }
 };
 
@@ -42,11 +47,15 @@ export const packageAt = (route: Route): Package['id'] | undefined =>
     ? 'kabuki'
     : route._tag === 'StdToolkit'
       ? 'std-toolkit'
-      : undefined;
+      : route._tag === 'WebPlatform'
+        ? 'web-platform'
+        : undefined;
 
 /** The slug of the docs page the current Route shows, if it shows one. */
 export const slugAt = (route: Route): string | undefined =>
-  (route._tag === 'Kabuki' || route._tag === 'StdToolkit') &&
+  (route._tag === 'Kabuki' ||
+    route._tag === 'StdToolkit' ||
+    route._tag === 'WebPlatform') &&
   route.page?._tag === 'Doc'
     ? route.page.slug
     : undefined;

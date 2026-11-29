@@ -1,5 +1,6 @@
 @import '@kestack/web-platform/ui/theme/global.css';
 @import '@kestack/web-platform/ui/theme/font-inter.css';
+@import '@kestack/web-platform/ui-v2/tokens.css';
 @import '@kestack/devtools-kabuki/inspector/sources.css';
 
 /*
@@ -29,6 +30,14 @@
 @layer base {
   body {
     @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  /*
+   * A page with a theme switch pinned under the header (web-platform's
+   * tokens) scrolls a heading it jumps to below both, not under them.
+   */
+  html:has([data-sticky-theme-switch]) {
+    scroll-padding-top: 5rem;
   }
 }
 

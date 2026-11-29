@@ -6,6 +6,7 @@ import { Layout, Theme } from './components/index.ts';
 import { HomeView } from './pages/home/index.ts';
 import { KabukiView } from './pages/kabuki/index.ts';
 import { StdToolkitView } from './pages/std-toolkit/index.ts';
+import { WebPlatformView } from './pages/web-platform/index.ts';
 import { NotFound } from './pages/not-found/index.ts';
 import './styles.css';
 
@@ -16,7 +17,7 @@ import './styles.css';
  */
 
 const AppView = View.make(AppLive, (self) => {
-  const { Home, Kabuki, StdToolkit } = self.children;
+  const { Home, Kabuki, StdToolkit, WebPlatform } = self.children;
   const { route } = self.props;
   if (
     Kabuki &&
@@ -35,7 +36,8 @@ const AppView = View.make(AppLive, (self) => {
         ) : (
           ((Home && <HomeView instance={Home} />) ??
           (Kabuki && <KabukiView instance={Kabuki} />) ??
-          (StdToolkit && <StdToolkitView instance={StdToolkit} />))
+          (StdToolkit && <StdToolkitView instance={StdToolkit} />) ??
+          (WebPlatform && <WebPlatformView instance={WebPlatform} />))
         )}
       </Layout>
     </div>

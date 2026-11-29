@@ -1,0 +1,6 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "sourceRoots": ["src/ui-v2"],
+  "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
+  "preset": "default"
+}

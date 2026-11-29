@@ -20,5 +20,11 @@ export {
   StdToolkitDocLive,
   StdToolkitLive,
 } from './std-toolkit/index.ts';
+export {
+  WebPlatform,
+  WebPlatformDoc,
+  WebPlatformDocLive,
+  WebPlatformLive,
+} from './web-platform/index.ts';
 export { router } from './routes.ts';
 export type { Route } from './routes.ts';
