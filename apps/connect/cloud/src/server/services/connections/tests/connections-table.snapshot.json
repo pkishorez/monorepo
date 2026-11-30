@@ -21,34 +21,22 @@
       "schema": "Connection",
       "idField": "id",
       "primary": {
-        "pk": [
-          "id"
-        ],
-        "sk": [
-          "id"
-        ]
+        "pk": ["id"],
+        "sk": ["id"]
       },
       "accessPatterns": [
         {
           "name": "byOwner",
           "kind": "gsi",
           "index": "GSI1",
-          "pk": [
-            "userId"
-          ],
-          "sk": [
-            "id"
-          ]
+          "pk": ["userId"],
+          "sk": ["id"]
         },
         {
           "name": "primary",
           "kind": "primary",
-          "pk": [
-            "id"
-          ],
-          "sk": [
-            "id"
-          ]
+          "pk": ["id"],
+          "sk": ["id"]
         }
       ]
     },
@@ -70,18 +58,14 @@
       "idField": "name",
       "primary": {
         "pk": [],
-        "sk": [
-          "name"
-        ]
+        "sk": ["name"]
       },
       "accessPatterns": [
         {
           "name": "primary",
           "kind": "primary",
           "pk": [],
-          "sk": [
-            "name"
-          ]
+          "sk": ["name"]
         }
       ]
     },
@@ -92,18 +76,14 @@
       "idField": "id",
       "primary": {
         "pk": [],
-        "sk": [
-          "id"
-        ]
+        "sk": ["id"]
       },
       "accessPatterns": [
         {
           "name": "primary",
           "kind": "primary",
           "pk": [],
-          "sk": [
-            "id"
-          ]
+          "sk": ["id"]
         }
       ]
     }

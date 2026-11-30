@@ -65,38 +65,38 @@ the variables. The only raw values live in
 (`platforms/web-platform/src/ui/foundations/tokens/themes/{light,dark}.ts`).
 Connect uses these and no others:
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| `background` | `oklch(1 0 0)` | `oklch(0.145 0 0)` | Every screen, bars, docks, drawer |
-| `foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` | Text, icons |
-| `muted-foreground` | `oklch(0.556 0 0)` 4.7:1 | `oklch(0.708 0 0)` 7.6:1 | Secondary text, chevrons, runner |
-| `muted` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | Log block, user message bubble, glyph tile, skeleton |
-| `accent` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | Row pressed/hovered |
-| `border` | `oklch(0.922 0 0)` | `oklch(1 0 0 / 10%)` | Hairline dividers, outlines |
-| `input` | `oklch(0.922 0 0)` | `oklch(1 0 0 / 15%)` | Field edges |
-| `primary` / `-foreground` | `oklch(0.205 0 0)` / `0.985` | `oklch(0.922 0 0)` / `0.205` | The one primary Button |
-| `destructive` | `oklch(0.577 0.245 27.3)` | `oklch(0.704 0.191 22.2)` | Destructive Button fill only |
-| `popover` | `oklch(1 0 0)` | `oklch(0.205 0 0)` | Sheets, dialogs, menus |
-| `ring` | `oklch(0.708 0 0)` | `oklch(0.556 0 0)` | Focus outline (neutral, never colored) |
+| Token                     | Light                        | Dark                         | Use                                                  |
+| ------------------------- | ---------------------------- | ---------------------------- | ---------------------------------------------------- |
+| `background`              | `oklch(1 0 0)`               | `oklch(0.145 0 0)`           | Every screen, bars, docks, drawer                    |
+| `foreground`              | `oklch(0.145 0 0)`           | `oklch(0.985 0 0)`           | Text, icons                                          |
+| `muted-foreground`        | `oklch(0.556 0 0)` 4.7:1     | `oklch(0.708 0 0)` 7.6:1     | Secondary text, chevrons, runner                     |
+| `muted`                   | `oklch(0.97 0 0)`            | `oklch(0.269 0 0)`           | Log block, user message bubble, glyph tile, skeleton |
+| `accent`                  | `oklch(0.97 0 0)`            | `oklch(0.269 0 0)`           | Row pressed/hovered                                  |
+| `border`                  | `oklch(0.922 0 0)`           | `oklch(1 0 0 / 10%)`         | Hairline dividers, outlines                          |
+| `input`                   | `oklch(0.922 0 0)`           | `oklch(1 0 0 / 15%)`         | Field edges                                          |
+| `primary` / `-foreground` | `oklch(0.205 0 0)` / `0.985` | `oklch(0.922 0 0)` / `0.205` | The one primary Button                               |
+| `destructive`             | `oklch(0.577 0.245 27.3)`    | `oklch(0.704 0.191 22.2)`    | Destructive Button fill only                         |
+| `popover`                 | `oklch(1 0 0)`               | `oklch(0.205 0 0)`           | Sheets, dialogs, menus                               |
+| `ring`                    | `oklch(0.708 0 0)`           | `oklch(0.556 0 0)`           | Focus outline (neutral, never colored)               |
 
 **Connect's own**, new, in `apps/connect/cloud/src/styles.css` as
 `:root { … @variant dark { … } }` (the pattern `apps/docs/src/client/styles.css`
 uses), then exposed with `@theme inline { --color-status-ready: var(--status-ready); … }`
 so `bg-status-ready`, `text-failed-foreground` etc. exist. All in sRGB.
 
-| Token | Light | Dark | Use | Contrast on `background` |
-| --- | --- | --- | --- | --- |
-| `status-ready` | `oklch(0.6 0.15 150)` | `oklch(0.74 0.15 150)` | Dot: Ready, Computer online | 3.7 / 9.1 (non-text ≥ 3) |
-| `status-busy` | `oklch(0.65 0.13 70)` | `oklch(0.8 0.13 75)` | Dot: Preparing, Starting | 3.3 / 10.4 |
-| `status-failed` | `= destructive` | `= destructive` | Dot: Failed | 4.8 / — |
-| `status-idle` | `oklch(0.708 0 0)` | `oklch(0.556 0 0)` | Hollow ring: Stopped, offline, unknown | — |
-| `failed-foreground` | `oklch(0.52 0.2 27)` | `oklch(0.76 0.12 22)` | Every failure word: "Failed", why, field errors, "Delete instance" | 6.1 / 8.8 (5.6 / 7.9 on `failed-surface`) |
-| `failed-surface` | `oklch(0.975 0.015 27)` | `oklch(0.21 0.035 25)` | The Failed card, the refresh-failed banner | — |
-| `failed-border` | `oklch(0.9 0.05 27)` | `oklch(0.33 0.07 25)` | Their 1px inset ring | — |
-| `stale-surface` | `oklch(0.97 0.012 85)` | `oklch(0.21 0.02 80)` | Offline / last-copy banner | — |
-| `stale-foreground` | `oklch(0.45 0.05 75)` | `oklch(0.82 0.06 80)` | Its text and icon; Docker warning | 6.9 / 10.1 on `stale-surface` |
-| `underlay-dim` | `0.10` | `0.35` | Max black over the screen below during back | — |
-| `drawer-dim` | `0.45` | `0.55` | Max black scrim under Chats / sheets (docs' 0.45) | — |
+| Token               | Light                   | Dark                   | Use                                                                | Contrast on `background`                  |
+| ------------------- | ----------------------- | ---------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| `status-ready`      | `oklch(0.6 0.15 150)`   | `oklch(0.74 0.15 150)` | Dot: Ready, Computer online                                        | 3.7 / 9.1 (non-text ≥ 3)                  |
+| `status-busy`       | `oklch(0.65 0.13 70)`   | `oklch(0.8 0.13 75)`   | Dot: Preparing, Starting                                           | 3.3 / 10.4                                |
+| `status-failed`     | `= destructive`         | `= destructive`        | Dot: Failed                                                        | 4.8 / —                                   |
+| `status-idle`       | `oklch(0.708 0 0)`      | `oklch(0.556 0 0)`     | Hollow ring: Stopped, offline, unknown                             | —                                         |
+| `failed-foreground` | `oklch(0.52 0.2 27)`    | `oklch(0.76 0.12 22)`  | Every failure word: "Failed", why, field errors, "Delete instance" | 6.1 / 8.8 (5.6 / 7.9 on `failed-surface`) |
+| `failed-surface`    | `oklch(0.975 0.015 27)` | `oklch(0.21 0.035 25)` | The Failed card, the refresh-failed banner                         | —                                         |
+| `failed-border`     | `oklch(0.9 0.05 27)`    | `oklch(0.33 0.07 25)`  | Their 1px inset ring                                               | —                                         |
+| `stale-surface`     | `oklch(0.97 0.012 85)`  | `oklch(0.21 0.02 80)`  | Offline / last-copy banner                                         | —                                         |
+| `stale-foreground`  | `oklch(0.45 0.05 75)`   | `oklch(0.82 0.06 80)`  | Its text and icon; Docker warning                                  | 6.9 / 10.1 on `stale-surface`             |
+| `underlay-dim`      | `0.10`                  | `0.35`                 | Max black over the screen below during back                        | —                                         |
+| `drawer-dim`        | `0.45`                  | `0.55`                 | Max black scrim under Chats / sheets (docs' 0.45)                  | —                                         |
 
 `destructive` as text fails 4.5:1 on the Failed tint; that is why
 `failed-foreground` exists. Never write failure text in `text-destructive`.
@@ -126,15 +126,15 @@ Inter for words, JetBrains Mono for identifiers; both already in
 (`@utility text-screen { … }`), since the App needs a large title and a bar
 title and the scale has neither:
 
-| Role | Size / leading / weight / tracking | Use |
-| --- | --- | --- |
-| `text-caption` | 13 / 18 / 400 | Status lines, hints, timestamps, `plugin/instance` chips (with `font-mono`) |
-| `text-label` | 14 / 20 / 500 | Row titles, buttons, field labels, legends |
-| `text-body` | 16 / 24 / 400 | Messages, to-dos, dialog prose, every input |
-| `text-lede` | 20 / 28 / 400 | Sheet titles come from `DrawerTitle`; nothing else |
-| `text-screen` (new) | 28 / 34 / 600 / −0.015em | The large title, one per screen, `text-wrap: balance` |
-| `text-bar` (new) | 16 / 22 / 600 | Nav bar title, Chats heading |
-| `text-title` | 36 / 42 / 600 | Only the signed-out and first-Computer screens |
+| Role                | Size / leading / weight / tracking | Use                                                                         |
+| ------------------- | ---------------------------------- | --------------------------------------------------------------------------- |
+| `text-caption`      | 13 / 18 / 400                      | Status lines, hints, timestamps, `plugin/instance` chips (with `font-mono`) |
+| `text-label`        | 14 / 20 / 500                      | Row titles, buttons, field labels, legends                                  |
+| `text-body`         | 16 / 24 / 400                      | Messages, to-dos, dialog prose, every input                                 |
+| `text-lede`         | 20 / 28 / 400                      | Sheet titles come from `DrawerTitle`; nothing else                          |
+| `text-screen` (new) | 28 / 34 / 600 / −0.015em           | The large title, one per screen, `text-wrap: balance`                       |
+| `text-bar` (new)    | 16 / 22 / 600                      | Nav bar title, Chats heading                                                |
+| `text-title`        | 36 / 42 / 600                      | Only the signed-out and first-Computer screens                              |
 
 - `tabular-nums` on every time, count, version and "N left".
 - Logs: `font-mono text-caption` at 12px line-height 18 is the one exception
@@ -145,43 +145,43 @@ title and the scale has neither:
 
 ### 2.4 Space, size, radius, depth
 
-| What | Value |
-| --- | --- |
-| Grid | 4px |
-| Page gutter | 16px (`px-4`); content `max-w-3xl` centered |
-| Nav bar | 52px + `env(safe-area-inset-top)`; 3 columns `minmax(88px,1fr) auto minmax(88px,1fr)` |
-| Bottom dock | `py-2.5` + `env(safe-area-inset-bottom)`; hairline top border |
-| Section gap | 28px (`mt-7`); section label → list 6px |
-| Row | min 56px two-line, 44px one-line; `px-4 py-2.5`; divider inset to where its text starts (16px, or 36px after a dot) |
-| Targets | 44×44 minimum (`pointer-fine:` may tighten components; never Connect's rows) |
-| Radius | Components own theirs (`--radius` 6px). Banners and choice cards `rounded-xl` (8px). The status card `rounded-3xl` (13px). Composer `rounded-3xl` with `p-1.5`, its send button `rounded-lg` (13 − 6 ≈ 7). |
-| Borders | Hairline: `1px`, `0.5px` at `min-resolution: 2dppx` (`--hairline`). Lists are flat: no cards around rows. |
-| Shadows | Only on what floats: sheet `--elevation-sheet`, Chats drawer `16px 0 48px -12px oklch(0 0 0/.45)` (docs' own), a screen moving back `--elevation-edge`. Dark: each collapses to a 1px `oklch(1 0 0/.09)` ring. One depth cue per surface. |
+| What        | Value                                                                                                                                                                                                                                     |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grid        | 4px                                                                                                                                                                                                                                       |
+| Page gutter | 16px (`px-4`); content `max-w-3xl` centered                                                                                                                                                                                               |
+| Nav bar     | 52px + `env(safe-area-inset-top)`; 3 columns `minmax(88px,1fr) auto minmax(88px,1fr)`                                                                                                                                                     |
+| Bottom dock | `py-2.5` + `env(safe-area-inset-bottom)`; hairline top border                                                                                                                                                                             |
+| Section gap | 28px (`mt-7`); section label → list 6px                                                                                                                                                                                                   |
+| Row         | min 56px two-line, 44px one-line; `px-4 py-2.5`; divider inset to where its text starts (16px, or 36px after a dot)                                                                                                                       |
+| Targets     | 44×44 minimum (`pointer-fine:` may tighten components; never Connect's rows)                                                                                                                                                              |
+| Radius      | Components own theirs (`--radius` 6px). Banners and choice cards `rounded-xl` (8px). The status card `rounded-3xl` (13px). Composer `rounded-3xl` with `p-1.5`, its send button `rounded-lg` (13 − 6 ≈ 7).                                |
+| Borders     | Hairline: `1px`, `0.5px` at `min-resolution: 2dppx` (`--hairline`). Lists are flat: no cards around rows.                                                                                                                                 |
+| Shadows     | Only on what floats: sheet `--elevation-sheet`, Chats drawer `16px 0 48px -12px oklch(0 0 0/.45)` (docs' own), a screen moving back `--elevation-edge`. Dark: each collapses to a 1px `oklch(1 0 0/.09)` ring. One depth cue per surface. |
 
 ## 3. Components
 
 ### 3.1 Reuse, don't redraw
 
-| Need | Import | Notes |
-| --- | --- | --- |
-| Buttons | `@kestack/web-platform/ui/components/button` | Variants `primary`, `secondary`, `ghost`, `destructive`; sizes `default`, `icon`. Nothing else exists. |
-| Bottom sheet / desktop dialog | `…/components/drawer` (`Drawer*`) | Add Instance, MCPs, New chat, Instance picker |
-| Short question | `…/components/dialog` (no `phone`) | Delete instance, Clear saved data |
-| Fields | `…/components/field` (`Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldSet`, `FieldLegend`, `Label`) | |
-| Text inputs | `…/components/input` (`Input`, `Textarea`, `InputGroup`) | 16px on touch already |
-| One of a few | `…/components/radio-group` | Plugin, Runner, "Run Claude Code on" |
-| Many of a few | `…/components/checkbox` (`CheckboxGroup`) | MCP picker, to-do done |
-| Theme switch | `…/components/tabs` `variant="pill"` | Settings → Appearance |
-| Row actions | `…/components/menu` | Computer `⋯`: Rename, Remove |
-| Loading / empty / outdated | `…/components/skeleton`, `spinner`, `empty`, `badge` (`outline`) | |
-| Undo after delete | `…/components/toast` (one `Toaster` at the root) | To-do removed → Undo, 6s |
-| Theme | `createTheme` from `@kestack/web-platform/ui/foundations` | Already in `app/view/theme.tsx`; add `'system'` |
-| Accounts | `AccountSwitcherView` from `@kestack/web-platform/recipes/account-switcher` | In Settings, not the header |
-| Swipe a to-do away | `SwipeRow` from `@kestack/web-platform/recipes/swipe-row` | `direction="left"` only |
-| Keyboard over composer (iOS) | `useKeyboardOver`, `useVisibleViewport` from `@kestack/web-platform/recipes/touch-layers` | Lifts Bot's composer and Todos' dock |
-| Online, storage | `useOnline`, `useStoragePersistence` from `@kestack/web-platform/pwa` | Ask for persistent storage after the first save |
-| Gestures | `GestureProvider`, `GestureZone`, `useSwipe`, `useSidebar` from `@kestack/use-gesture` | One provider at the Device root |
-| Local storage | `IDB` from `@kestack/std-toolkit/db/idb` | Already opens the `connect` database in `start.tsx` |
+| Need                          | Import                                                                                                             | Notes                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Buttons                       | `@kestack/web-platform/ui/components/button`                                                                       | Variants `primary`, `secondary`, `ghost`, `destructive`; sizes `default`, `icon`. Nothing else exists. |
+| Bottom sheet / desktop dialog | `…/components/drawer` (`Drawer*`)                                                                                  | Add Instance, MCPs, New chat, Instance picker                                                          |
+| Short question                | `…/components/dialog` (no `phone`)                                                                                 | Delete instance, Clear saved data                                                                      |
+| Fields                        | `…/components/field` (`Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldSet`, `FieldLegend`, `Label`) |                                                                                                        |
+| Text inputs                   | `…/components/input` (`Input`, `Textarea`, `InputGroup`)                                                           | 16px on touch already                                                                                  |
+| One of a few                  | `…/components/radio-group`                                                                                         | Plugin, Runner, "Run Claude Code on"                                                                   |
+| Many of a few                 | `…/components/checkbox` (`CheckboxGroup`)                                                                          | MCP picker, to-do done                                                                                 |
+| Theme switch                  | `…/components/tabs` `variant="pill"`                                                                               | Settings → Appearance                                                                                  |
+| Row actions                   | `…/components/menu`                                                                                                | Computer `⋯`: Rename, Remove                                                                           |
+| Loading / empty / outdated    | `…/components/skeleton`, `spinner`, `empty`, `badge` (`outline`)                                                   |                                                                                                        |
+| Undo after delete             | `…/components/toast` (one `Toaster` at the root)                                                                   | To-do removed → Undo, 6s                                                                               |
+| Theme                         | `createTheme` from `@kestack/web-platform/ui/foundations`                                                          | Already in `app/view/theme.tsx`; add `'system'`                                                        |
+| Accounts                      | `AccountSwitcherView` from `@kestack/web-platform/recipes/account-switcher`                                        | In Settings, not the header                                                                            |
+| Swipe a to-do away            | `SwipeRow` from `@kestack/web-platform/recipes/swipe-row`                                                          | `direction="left"` only                                                                                |
+| Keyboard over composer (iOS)  | `useKeyboardOver`, `useVisibleViewport` from `@kestack/web-platform/recipes/touch-layers`                          | Lifts Bot's composer and Todos' dock                                                                   |
+| Online, storage               | `useOnline`, `useStoragePersistence` from `@kestack/web-platform/pwa`                                              | Ask for persistent storage after the first save                                                        |
+| Gestures                      | `GestureProvider`, `GestureZone`, `useSwipe`, `useSidebar` from `@kestack/use-gesture`                             | One provider at the Device root                                                                        |
+| Local storage                 | `IDB` from `@kestack/std-toolkit/db/idb`                                                                           | Already opens the `connect` database in `start.tsx`                                                    |
 
 **Lift one thing.** The docs sidebar's rail (`apps/docs/src/client/components/sidebar.tsx`:
 section heading, mono path under it, items on a 1px line, a 2px bar that
@@ -253,15 +253,15 @@ back button pop with the same animation from rest.
 
 ### 4.2 Back swipe (every stacked screen; not Home)
 
-| Phase | Rule |
-| --- | --- |
-| Where | One finger, starting anywhere on the screen; the 24px left edge is guarded (`guardsEdge: 'left'`) so Safari's own back never runs as well. |
-| Start | Direction read at the first `touchmove` (use-gesture). Horizontal and rightward: the App takes it. Anything else: the browser scrolls and the swipe never starts. A finger on an input, textarea or `data-zone-gesture="disabled"` never starts one. An inner element that can still scroll right keeps the touch. |
-| Track | Top screen `x = offset` (1:1). Underlay `x = -25% × (1 − p)`, `p = x / width`. Underlay dim `underlay-dim × (1 − p)`. Top screen shows `--elevation-edge` only while `x > 0`. Pulled left of 0: capped tension `d / (1.5 + |d| / 16)`, at most 16px. |
-| Release | Velocity over the last 100ms; 0 if the finger rested 90ms. `projected = offset + velocity × 0.15s`. **Commit** when `projected ≥ 50% width` OR `velocity ≥ 500 px/s`, AND velocity > −100 px/s, AND the finger didn't come back more than 10px from its furthest point. Otherwise cancel. |
-| Settle | Commit: spring `visualDuration 0.28, bounce 0`, seeded with the release velocity, to `x = width`, then pop. Cancel: spring `visualDuration 0.2, bounce 0`, seeded, to 0. A new touch mid-spring grabs it where it is. |
-| After | Clicks are swallowed for 300ms after a swipe, so the release never presses a row. |
-| Off | Home; while a sheet or dialog is open; in Bot on a phone (Bot's right swipe opens Chats). |
+| Phase   | Rule                                                                                                                                                                                                                                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Where   | One finger, starting anywhere on the screen; the 24px left edge is guarded (`guardsEdge: 'left'`) so Safari's own back never runs as well.                                                                                                                                                                         |
+| Start   | Direction read at the first `touchmove` (use-gesture). Horizontal and rightward: the App takes it. Anything else: the browser scrolls and the swipe never starts. A finger on an input, textarea or `data-zone-gesture="disabled"` never starts one. An inner element that can still scroll right keeps the touch. |
+| Track   | Top screen `x = offset` (1:1). Underlay `x = -25% × (1 − p)`, `p = x / width`. Underlay dim `underlay-dim × (1 − p)`. Top screen shows `--elevation-edge` only while `x > 0`. Pulled left of 0: capped tension `d / (1.5 +                                                                                         | d   | / 16)`, at most 16px. |
+| Release | Velocity over the last 100ms; 0 if the finger rested 90ms. `projected = offset + velocity × 0.15s`. **Commit** when `projected ≥ 50% width` OR `velocity ≥ 500 px/s`, AND velocity > −100 px/s, AND the finger didn't come back more than 10px from its furthest point. Otherwise cancel.                          |
+| Settle  | Commit: spring `visualDuration 0.28, bounce 0`, seeded with the release velocity, to `x = width`, then pop. Cancel: spring `visualDuration 0.2, bounce 0`, seeded, to 0. A new touch mid-spring grabs it where it is.                                                                                              |
+| After   | Clicks are swallowed for 300ms after a swipe, so the release never presses a row.                                                                                                                                                                                                                                  |
+| Off     | Home; while a sheet or dialog is open; in Bot on a phone (Bot's right swipe opens Chats).                                                                                                                                                                                                                          |
 
 Build it on `useSwipe({ direction: 'right', fingers: 1, commit: { velocity: 500 } })`
 and decide in both `onCommit` and `onCancel` from `release.projected`
@@ -270,7 +270,7 @@ and `release.velocity`, since `useSwipe` alone commits on raw distance.
 `offset` MotionValue, or add a `reversal: 10` option to it.
 
 Today's `page-swipe.tsx` fails all of this: the page moves at 0.4× the
-finger, nothing is under it, 80px commits, swipe left goes *forward*, and
+finger, nothing is under it, 80px commits, swipe left goes _forward_, and
 it springs back to 0 while the route changes. Delete it and
 `plugins/bot/src/ui/actor-bot/view/panel-swipe.tsx` (same faults at 0.5×,
 plus a hidden swipe-left-opens-last-chat).
@@ -279,14 +279,14 @@ plus a hidden swipe-left-opens-last-chat).
 
 `Sidebar` from §3.1, which is `useSidebar({ side: 'left', width: min(304, 0.85 × viewport) })`:
 
-| Phase | Rule |
-| --- | --- |
-| Open | Swipe right from anywhere on the chat (not the composer). Panel `x` follows 1:1 from `−width`; scrim opacity `drawer-dim × p`. Or tap the `panel-left` button. |
-| Close | Swipe left anywhere (panel or scrim), tap the scrim, Esc, pick a chat, or New chat. |
-| Release | `projected = offset + velocity × 0.15s` (use-gesture's). Opens if it would end ≥ 30% open; while open, closes if it would end < 70% open. |
-| Settle | `useSidebar`'s own springs: open `visualDuration 0.13`, close `0.10`, bounce 0, seeded with velocity. Reduced motion: jumps. |
+| Phase     | Rule                                                                                                                                                                                                             |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open      | Swipe right from anywhere on the chat (not the composer). Panel `x` follows 1:1 from `−width`; scrim opacity `drawer-dim × p`. Or tap the `panel-left` button.                                                   |
+| Close     | Swipe left anywhere (panel or scrim), tap the scrim, Esc, pick a chat, or New chat.                                                                                                                              |
+| Release   | `projected = offset + velocity × 0.15s` (use-gesture's). Opens if it would end ≥ 30% open; while open, closes if it would end < 70% open.                                                                        |
+| Settle    | `useSidebar`'s own springs: open `visualDuration 0.13`, close `0.10`, bounce 0, seeded with velocity. Reduced motion: jumps.                                                                                     |
 | Past open | Pulling right beyond fully open stretches with capped tension, at most 16px; the panel's background extends 40px off its left edge so no gap shows. `useSidebar` stops dead today: add a `stretch` option to it. |
-| A11y | `role="dialog" aria-modal` while open, `inert` while shut, focus moves to the current chat on open and back to the `panel-left` button on close. |
+| A11y      | `role="dialog" aria-modal` while open, `inert` while shut, focus moves to the current chat on open and back to the `panel-left` button on close.                                                                 |
 
 From 768px Chats is a persistent 272px column with a hairline right
 border, and the swipe is off; there a right swipe on a touch screen is the
@@ -320,19 +320,19 @@ screen alone does nothing for what is inside its scroll area. The
 
 ## 5. Motion
 
-| What | How |
-| --- | --- |
-| Push a screen | Top from `x = 100%` to 0, underlay 0 → −25%, dim 0 → `underlay-dim`, 350ms `ease-out` `cubic-bezier(0.32,0.72,0,1)` (web-platform's Page duration) |
-| Pop (button, system back) | The commit spring from rest, 0.28 |
-| Gestures | §4 springs; always seeded with release velocity; never bounce |
-| Sheet in / out | 250ms / 200ms `ease-out`, scrim with it |
-| Dialog | Web-platform's own |
-| Row press, button press | 150ms; buttons `scale(0.97)` (Button already does) |
-| Rail bar to current chat | 250ms `cubic-bezier(0.23,1,0.32,1)`, appears in place the first time |
-| Bar title, hairline | 150ms opacity |
-| Busy dot | Opacity 1 → 0.35 → 1, 1.6s `ease-in-out`, infinite; the only loop in the App |
-| Status changes (Starting → Ready) | No animation: the dot and words swap |
-| Lists loading in, to-do added | No animation |
+| What                              | How                                                                                                                                                |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Push a screen                     | Top from `x = 100%` to 0, underlay 0 → −25%, dim 0 → `underlay-dim`, 350ms `ease-out` `cubic-bezier(0.32,0.72,0,1)` (web-platform's Page duration) |
+| Pop (button, system back)         | The commit spring from rest, 0.28                                                                                                                  |
+| Gestures                          | §4 springs; always seeded with release velocity; never bounce                                                                                      |
+| Sheet in / out                    | 250ms / 200ms `ease-out`, scrim with it                                                                                                            |
+| Dialog                            | Web-platform's own                                                                                                                                 |
+| Row press, button press           | 150ms; buttons `scale(0.97)` (Button already does)                                                                                                 |
+| Rail bar to current chat          | 250ms `cubic-bezier(0.23,1,0.32,1)`, appears in place the first time                                                                               |
+| Bar title, hairline               | 150ms opacity                                                                                                                                      |
+| Busy dot                          | Opacity 1 → 0.35 → 1, 1.6s `ease-in-out`, infinite; the only loop in the App                                                                       |
+| Status changes (Starting → Ready) | No animation: the dot and words swap                                                                                                               |
+| Lists loading in, to-do added     | No animation                                                                                                                                       |
 
 Reduced motion: every slide becomes a 150ms opacity crossfade; drawers and
 sheets jump; the busy dot stops breathing (solid). Keyboard-driven moves
@@ -346,23 +346,23 @@ load (`connect` database, a store per screen: `home`, `computer:<id>`,
 `chat:<id>/<instance>/<chat>`, the last 200 lines of each log). Open = read
 the store, paint, then refresh.
 
-| | Device offline (no network, or Cloud unreachable) | Computer unreachable (not Reachable) |
-| --- | --- | --- |
-| Show | Last copy + `StaleBanner`, "Online" becomes "Online 4 min ago" | Last copy + banner on its screens; its dots hollow-stale |
-| Add / Delete / Stop / Start Instance (Cloud) | Disabled: "You’re offline. … needs Connect Cloud." | **Allowed**: "applies when it’s back" |
-| Restart, live log (Computer API) | Disabled | Disabled: "Restart and the log need it online." |
-| Plugin writes (add to-do, send message) | Disabled | Disabled |
+|                                              | Device offline (no network, or Cloud unreachable)              | Computer unreachable (not Reachable)                     |
+| -------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------- |
+| Show                                         | Last copy + `StaleBanner`, "Online" becomes "Online 4 min ago" | Last copy + banner on its screens; its dots hollow-stale |
+| Add / Delete / Stop / Start Instance (Cloud) | Disabled: "You’re offline. … needs Connect Cloud."             | **Allowed**: "applies when it’s back"                    |
+| Restart, live log (Computer API)             | Disabled                                                       | Disabled: "Restart and the log need it online."          |
+| Plugin writes (add to-do, send message)      | Disabled                                                       | Disabled                                                 |
 
 Writes are never queued: an Instance keeps its own data and a queued write
 could land on a different state than the one shown.
 
-| Screen | Empty | Loading (nothing saved) | Error |
-| --- | --- | --- | --- |
-| Home | No Computer: setup steps + "Waiting for your Computer…" | Skeleton rows | Last copy + FailedBanner "Couldn’t refresh your Computers." Retry |
-| Computer | Plugin with no Instance: "Not running on X" + `ghost` Add | Skeleton | Unknown id: "You have no Computer X." + link Home |
-| Status Page | — | Skeleton card | Gone: "X has no Instance called y any more." |
-| Todos | "Nothing to do" + where they’re kept | 3 skeleton rows | Instance not Ready: notice + "See what’s wrong" → Status Page; write failed: inline under the dock |
-| Bot | No bot Instance: Empty + "Add bot on a Computer" → Home | Skeleton rail rows | Chat gone: "This chat isn’t on X any more. Chats live in its memory, so they go when it restarts." |
+| Screen      | Empty                                                     | Loading (nothing saved) | Error                                                                                              |
+| ----------- | --------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
+| Home        | No Computer: setup steps + "Waiting for your Computer…"   | Skeleton rows           | Last copy + FailedBanner "Couldn’t refresh your Computers." Retry                                  |
+| Computer    | Plugin with no Instance: "Not running on X" + `ghost` Add | Skeleton                | Unknown id: "You have no Computer X." + link Home                                                  |
+| Status Page | —                                                         | Skeleton card           | Gone: "X has no Instance called y any more."                                                       |
+| Todos       | "Nothing to do" + where they’re kept                      | 3 skeleton rows         | Instance not Ready: notice + "See what’s wrong" → Status Page; write failed: inline under the dock |
+| Bot         | No bot Instance: Empty + "Add bot on a Computer" → Home   | Skeleton rail rows      | Chat gone: "This chat isn’t on X any more. Chats live in its memory, so they go when it restarts." |
 
 ## 7. Screens
 
@@ -370,6 +370,7 @@ Every screen: `StackScreen`, `background`, a `max-w-3xl` column. Phone
 screenshots are 390×844 in `/tmp/connect-design/shots/`.
 
 ### Home `/`
+
 Bar: "Connect" (`text-bar`, 17px) left, avatar button → Settings right. No
 large title. **Plugins** section: a row per Plugin with a UI: 36px glyph
 tile (`bg-muted`, Lucide `list-checks` / `message-square`), name, "4
@@ -381,6 +382,7 @@ Instances on 3 Computers · 1 failed" (failure words in
 today's `SignedOut`.
 
 ### Computer `/computers/:id`
+
 Bar: back "Connect", `⋯` Menu (Rename, Remove Computer). Large title: the
 name; under it a status line: dot, "Online", `ke-connect 0.14.0` mono,
 "Docker running" / "Docker not available". A section per Catalog Plugin:
@@ -389,9 +391,11 @@ dot, name mono, Runner caption, right "Ready" or the Starting/Failed line
 under the name in caption. Dock: `primary` "Add instance".
 
 ### Add instance (Drawer over Computer)
+
 Title "Add an instance"; description "On Ada-MacBook. It starts a few
 seconds after you add it." (offline Computer: "It starts when X is back.").
 Fields, 24px apart:
+
 1. **Plugin**: RadioGroup cards, name + about. Defaults to the Plugin whose
    section's Add was tapped, else the first.
 2. **Name**: `Input` mono, `autocapitalize="none" autocorrect="off"
@@ -413,18 +417,19 @@ shows Button's spinner; it closes on success and the new row appears with
 a busy dot. Desktop autofocuses Name; touch never does.
 
 ### Status Page `/computers/:id/plugins/:plugin/:instance`
+
 Bar: back to the Computer, title the instance name (after scroll). Large
 title: the name in mono, caption "Todos on Ada-MacBook". Then the **status
 card** (`rounded-3xl`, 16px padding, 1px border ring), one per state:
 
-| State | Card | Actions |
-| --- | --- | --- |
-| Preparing | busy dot, "Preparing", mono line "Downloading Release 6f2aa8a" | — |
-| Starting | busy dot, "Starting", the Plugin's line in mono, "It has a minute to be ready, or it fails and waits for you." | — |
-| Ready | ready dot, "Ready", "Running since 09:41 under Docker." | `primary` "Open Todos" (only if the Plugin has a UI) |
-| Failed | failed surface, "Failed" + **why** in bold + what to do (Docker: "Start Docker on X, then restart. Or change it to the Process Runner."; minConnect: "Needs ke-connect 0.15.0. Run `npx ke-connect@latest` on X."), "It stays stopped until you restart it or a new Release arrives." | `primary` "Restart" |
-| Stopped | idle ring, "Stopped", "You stopped it. Its data is kept." | `primary` "Start" |
-| Computer offline | idle ring, "Unknown right now", "Last known Ready, 3 h ago." | — |
+| State            | Card                                                                                                                                                                                                                                                                                  | Actions                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Preparing        | busy dot, "Preparing", mono line "Downloading Release 6f2aa8a"                                                                                                                                                                                                                        | —                                                    |
+| Starting         | busy dot, "Starting", the Plugin's line in mono, "It has a minute to be ready, or it fails and waits for you."                                                                                                                                                                        | —                                                    |
+| Ready            | ready dot, "Ready", "Running since 09:41 under Docker."                                                                                                                                                                                                                               | `primary` "Open Todos" (only if the Plugin has a UI) |
+| Failed           | failed surface, "Failed" + **why** in bold + what to do (Docker: "Start Docker on X, then restart. Or change it to the Process Runner."; minConnect: "Needs ke-connect 0.15.0. Run `npx ke-connect@latest` on X."), "It stays stopped until you restart it or a new Release arrives." | `primary` "Restart"                                  |
+| Stopped          | idle ring, "Stopped", "You stopped it. Its data is kept."                                                                                                                                                                                                                             | `primary` "Start"                                    |
+| Computer offline | idle ring, "Unknown right now", "Last known Ready, 3 h ago."                                                                                                                                                                                                                          | —                                                    |
 
 Under the card (Ready): `secondary` Restart and Stop side by side.
 **Details**: Runner, Release (short hash mono + "latest" / "updating"),
@@ -439,6 +444,7 @@ Ada-MacBook. Its data stays there, in `<path>`. Add an Instance called
 "Delete instance" (primary last, stacked on a phone).
 
 ### Todos `/plugins/todos`
+
 Bar: back "Connect"; center the **instance switch**: instance name mono +
 chevron, Computer name under it, one button → Drawer "Show to-dos from"
 (Instances grouped by Computer, dot + state, check on the current; the
@@ -450,6 +456,7 @@ line-through in `border` color; "3 left" caption under. Dock: `Input`
 Instance confirms. `?i=` from "Open Todos" preselects.
 
 ### Bot `/plugins/bot`
+
 Phone: the chat full screen. Bar: `panel-left` icon (aria "Chats") left,
 chat title (`text-bar`, truncated) with "Ada-MacBook · 2 MCPs" under it,
 `sliders-horizontal` (aria "Change MCPs") right. Thread: user messages in a
@@ -476,6 +483,7 @@ ones disabled with why ("Failed: Docker is not available", "old-thinkpad is
 offline, seen 3 h ago"). `primary` "Save MCPs".
 
 ### Settings `/settings`
+
 Large title "Settings". **Account**: avatar, name, email; "Switch account"
 (the account-switcher recipe); "Sign out". **Appearance**: Tabs pill
 System / Light / Dark, "Set for this phone only." **Saved on this phone**:
@@ -488,19 +496,19 @@ when it’s offline." Version in mono at the foot.
 Sentence case, curly quotes, `…` not `...`, names of things exactly as
 CONTEXT.md capitalizes them (Computer, Instance, Runner).
 
-| Moment | Words |
-| --- | --- |
-| Device offline banner | You’re offline. Showing what this phone saved **4 min ago**. |
-| Computer offline banner | old-thinkpad is offline. This is its last report, from **3 h ago**. Changes you make here apply when it’s back. |
-| Offline Todos | old-thinkpad is offline. These are the to-dos it had **3 h ago**. / under the dock: You can add to-dos once old-thinkpad is back. |
-| Refresh failed | Couldn’t refresh your Computers. Showing what was saved 2 min ago. **Retry** |
-| Add disabled offline | You’re offline. Adding an Instance needs Connect Cloud. |
-| Failed, Docker | **Docker is not available.** Start Docker on studio-mini, then restart. Or change it to the Process Runner. |
-| Failed, timeout | **It wasn’t ready within a minute.** The log shows how far it got. |
-| Failed, exited | **It stopped on its own** (exit code 1). The log shows why. |
-| Not Ready in a Plugin UI | Todos isn’t running on studio-mini. Failed: Docker is not available. **See what’s wrong** |
-| Empty Todos | Nothing to do. To-dos you add here are kept on Ada-MacBook, in `work`. |
-| Waiting for first Computer | Waiting for your Computer… |
+| Moment                     | Words                                                                                                                             |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Device offline banner      | You’re offline. Showing what this phone saved **4 min ago**.                                                                      |
+| Computer offline banner    | old-thinkpad is offline. This is its last report, from **3 h ago**. Changes you make here apply when it’s back.                   |
+| Offline Todos              | old-thinkpad is offline. These are the to-dos it had **3 h ago**. / under the dock: You can add to-dos once old-thinkpad is back. |
+| Refresh failed             | Couldn’t refresh your Computers. Showing what was saved 2 min ago. **Retry**                                                      |
+| Add disabled offline       | You’re offline. Adding an Instance needs Connect Cloud.                                                                           |
+| Failed, Docker             | **Docker is not available.** Start Docker on studio-mini, then restart. Or change it to the Process Runner.                       |
+| Failed, timeout            | **It wasn’t ready within a minute.** The log shows how far it got.                                                                |
+| Failed, exited             | **It stopped on its own** (exit code 1). The log shows why.                                                                       |
+| Not Ready in a Plugin UI   | Todos isn’t running on studio-mini. Failed: Docker is not available. **See what’s wrong**                                         |
+| Empty Todos                | Nothing to do. To-dos you add here are kept on Ada-MacBook, in `work`.                                                            |
+| Waiting for first Computer | Waiting for your Computer…                                                                                                        |
 
 Never: "Oops", "Something went wrong", "Error:", exclamation marks, emoji.
 
