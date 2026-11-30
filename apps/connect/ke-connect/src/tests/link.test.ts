@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect, Layer, Scope, Stream } from 'effect';
@@ -56,9 +57,9 @@ const REPO_TSCONFIG = fileURLToPath(
 
 const ECHO = fileURLToPath(new URL('./fixtures/echo.ts', import.meta.url));
 
-const ESBUILD = fileURLToPath(
-  new URL('../../node_modules/.bin/esbuild', import.meta.url),
-);
+const esbuildOfTsx = createRequire(
+  createRequire(import.meta.url).resolve('tsx/package.json'),
+)('esbuild') as { buildSync: (options: Record<string, unknown>) => unknown };
 
 const DIRECTORY: Directory = { computers: [] };
 
@@ -775,18 +776,20 @@ describe.skipIf(!dockerUp)('an Instance under Docker', () => {
             `import { serve } from ${JSON.stringify(fileURLToPath(new URL('../plugin/node.ts', import.meta.url)))};\nimport { echoServer } from ${JSON.stringify(ECHO)};\nserve(echoServer);\n`,
           );
           const bundle = join(root, 'echo.mjs');
-          execFileSync(ESBUILD, [
-            entry,
-            '--bundle',
-            '--platform=node',
-            '--format=esm',
-            '--target=node24',
-            '--conditions=@kestack/source',
-            `--tsconfig=${REPO_TSCONFIG}`,
-            '--log-level=error',
-            "--banner:js=import { createRequire as requireFor } from 'node:module'; const require = requireFor(import.meta.url);",
-            `--outfile=${bundle}`,
-          ]);
+          esbuildOfTsx.buildSync({
+            entryPoints: [entry],
+            bundle: true,
+            platform: 'node',
+            format: 'esm',
+            target: 'node24',
+            conditions: ['@kestack/source'],
+            tsconfig: REPO_TSCONFIG,
+            logLevel: 'error',
+            banner: {
+              js: "import { createRequire as requireFor } from 'node:module'; const require = requireFor(import.meta.url);",
+            },
+            outfile: bundle,
+          });
           const host = yield* hosted;
           const echo = yield* started(host, bundle, { runner: 'docker' });
           expect(echo.told).toEqual([
