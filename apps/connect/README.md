@@ -10,9 +10,12 @@ each Computer) and [`cloud/`](cloud/README.md) (`@kestack/connect-cloud`,
 the App and the Cloud API on one Worker), and each Plugin is a package of
 its own under [`plugins/`](plugins/): [`todos`](plugins/todos/README.md),
 the one to copy, and [`bot`](plugins/bot/README.md), which chats with
-Claude Code over the other Plugins' MCPs. A Plugin learns about the User's
-other Computers only by asking `ke-connect` through the Host API
-([ADR 0019](docs/adr/0019-a-plugin-asks-ke-connect-through-the-host-api.md)).
+Claude Code over the other Plugins' MCPs. A Plugin runs on a Computer as
+named Instances, each started as a process or in Docker, and knows only the
+address it serves on, its data folder, and the Host API it tells its Status
+to ([ADR 0020](docs/adr/0020-a-plugin-is-a-server-on-the-address-it-is-given.md),
+[0021](docs/adr/0021-a-runner-starts-a-plugin-as-a-process-or-in-docker.md),
+[0022](docs/adr/0022-a-plugin-runs-as-named-instances.md)).
 Their words are in
 [CONTEXT.md](CONTEXT.md) and the decisions in [docs/adr/](docs/adr/). This
 package holds no code of either: it runs them together, releases each
@@ -66,13 +69,24 @@ pnpm dev:pr second  # another Computer, pr<N>-second, beside the first
 
 ```sh
 pnpm -F connect release:plugin todos "What changed, in one line"
+pnpm -F connect release:plugin todos "Asks for the Directory" --min-connect 0.13.0
 ```
 
-- It builds the Plugin's one file and adds its sha256 to the Plugin's
-  `releases.json`, the Release Log. Commit both with the change.
+- It builds the Plugin's one file and appends a Release to the Plugin's
+  Release Log, `releases.json`: its sha256, the line, its `minConnect`, and
+  what the build says the Plugin is about and whether it has an MCP. Commit
+  both with the change.
+- `minConnect`, the oldest `ke-connect` that can run the Release, stays the
+  one before unless `--min-connect` raises it. Raise it when the Plugin
+  needs something only a newer `ke-connect` gives; an older one then shows
+  each of its Instances as Failed, naming the version it needs.
+- The Release Log's shape is the `ReleaseLog` Schema: the Plugin's `name`
+  and `enabledByDefault`, then its `releases`, the latest last
+  ([ADR 0024](docs/adr/0024-the-release-log-describes-the-plugin-and-each-release.md)).
 - `pnpm lint` runs `check:plugins`, which builds every Plugin and fails when
-  a build is not the latest in its Release Log, so a deploy never carries a
-  Plugin UI newer than the Release Computers run
+  a build is not the latest in its Release Log, or the Log does not match
+  the Plugin, so a deploy never carries a Plugin UI newer than the Release
+  Computers run
   ([ADR 0014](docs/adr/0014-a-plugin-server-ships-as-one-file-checked-by-ci.md)).
 
 ### Test ke-connect against Connect Cloud

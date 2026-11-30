@@ -97,8 +97,10 @@ pnpm -F connect release:plugin todos "What changed, in one line"
 pnpm -F connect check:plugins   # run by lint: fails when the build is not the latest Release
 ```
 
-- `release:plugin` builds `dist/todos.mjs`, takes its sha256 and appends it,
-  with the line, to `releases.json`. A build already there is refused.
+- `release:plugin` builds `dist/todos.mjs` and appends a Release to
+  `releases.json`: its sha256, the line, its `minConnect`, and what the
+  build says todos is about and whether it has an MCP. A build already
+  there is refused.
 - `check:plugins` builds every Plugin twice, fails when the two differ, and
   fails when the build is not the latest in its Release Log, so the App's
   Plugin UI never ships ahead of the server Computers run.

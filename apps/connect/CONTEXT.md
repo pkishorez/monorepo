@@ -18,9 +18,9 @@ _Avoid_: Connection (in this sense), host, server, machine, device
 
 **ke-connect**:
 The program that makes a machine a Computer: it signs in, opens the tunnel,
-reports to Connect Cloud and runs the Computer's Plugins. Toward its
-Plugins it is only a broker: it passes each call to the right one and knows
-nothing of their data.
+reports to Connect Cloud and runs the Computer's Instances. Toward its
+Plugins it is only a broker: it passes each call to the right Instance and
+knows nothing of their data.
 _Avoid_: CLI (in prose), daemon, agent, Connect server
 
 **Connect Cloud**:
@@ -59,20 +59,22 @@ _Avoid_: API (alone, it means a Computer API or a Plugin API too), backend, serv
 **Computer API**:
 The Effect RPC `ke-connect` itself serves at `/rpc` on a Computer's tunnel,
 behind the Key, for the App to talk to the Computer rather than to one of its
-Plugins: Report Now, every Plugin's Status as it changes, one Plugin's log,
-restarting one Plugin, and the Computer's name. Never `stop`, which only the
+Instances: Report Now, every Instance's Status as it changes, one Instance's
+log, restarting one Instance, and the Computer's name. Never `stop`, which only the
 control socket on the Computer itself answers.
 _Avoid_: control socket (that is local only), Connect API, tunnel API
 
 **Link**:
-An open line from a caller, a Plugin UI or another Plugin, to one Plugin on
-one Computer, at `/plugins/<name>/<sha256>/rpc` or `/mcp` on its tunnel,
-made by the caller from a Directory URL and Key.
+An open line from a caller, a Plugin UI or another Plugin, to one Instance
+on one Computer, at `/plugins/<plugin>/<instance>/<sha256>/rpc` or `/mcp` on
+its tunnel, made by the caller from a Directory URL and Key. The sha256 is
+the Release the caller was built for; an Instance running another does not
+answer it.
 _Avoid_: connection, session, socket
 
 **Account Settings**:
-What the User sets once, kept in Connect Cloud: their Computers and which
-Plugins each runs.
+What the User sets once, kept in Connect Cloud: their Computers and the
+Instances each runs. Instances are added and deleted only in the App.
 _Avoid_: global settings, preferences
 
 **Computer Settings**:
@@ -87,40 +89,52 @@ _Avoid_: owner, member, customer
 ### Plugins
 
 **Plugin**:
-One piece of functionality a Computer offers, always ours: a Plugin Server on
-the Computer and, optionally, a Plugin UI in the App, each its own Kabuki app.
-One package, `apps/connect/plugins/<name>/`, with the doors `contract` and
-`server`, `ui` when it has screens, and `fake` when it has Edges.
+One piece of functionality a Computer offers, always ours: a Plugin Server
+and, optionally, a Plugin UI in the App. One package,
+`apps/connect/plugins/<name>/`, with the doors `contract` and `server`, `ui`
+when it has screens, and `fake` when it has Edges, and its Release Log.
 _Avoid_: app, module, extension, integration
 
 **Plugin Contract**:
 What a Plugin is, running nothing, so its UI, its Server, its Fake and other
-Plugins may all import it: its name and what it is about, its Plugin API and
-Plugin MCP, and whether it has a Plugin UI.
+Plugins may all import it: its name and what it is about, its Plugin API,
+and its Plugin MCP's tools if it has any.
 _Avoid_: Plugin Definition (a Definition is Kabuki's Shape and Build), manifest, spec
 
 **Plugin Server**:
-A Plugin's side on the Computer, which `ke-connect` runs in its own process:
-a Kabuki root Actor that asks the Host API for what it needs of Connect, keeping its own data in its
-own Std Tables (SQLite on the Computer, IndexedDB in fake mode), exposing the
-Plugin's API, its MCP, or both, as much of each as the Plugin chooses.
+A Plugin's running side: a server on the address `ke-connect` gives it,
+exposing the Plugin's API, its MCP, or both, as much of each as the Plugin
+chooses, and keeping its data in the folder it is given. It knows four
+things, `PLUGIN_LISTEN`, `PLUGIN_DATA`, `CONNECT_URL` and `CONNECT_TOKEN`,
+and nothing of whether it runs as a process or in Docker. Released as one
+file; one Plugin Server runs per Instance.
 _Avoid_: engine, backend, daemon, Computer side, Plugin (alone, for the process)
 
-**Plugin Status**:
-Where one Plugin on one Computer is, as `ke-connect` reports it: Downloading;
-Starting, with the step the Plugin Server says it is on; Ready; or Failed,
-with why and its log, whether the Plugin Server said it cannot run or its
-process ended. Failed, it stays stopped until the User restarts it from the
-App or a new Release arrives; a Plugin never brings down `ke-connect` or
-another Plugin. Its latest travels in the Heartbeat, so every Directory
-entry carries it. Its log is apart, for the Status Page.
-_Avoid_: health, state, readiness, Running, Crashed, Stopped (that is `ke-connect`'s own)
+**Instance**:
+One Plugin running on one Computer under a name, with its own Runner, data
+folder and Status. Enabling a Plugin adds its Instance `default`; the User
+adds more, stops, starts and deletes them, only in the App. A name is
+unique within its Plugin on its Computer. Deleting an Instance keeps its
+data, so adding one of the same name again finds it.
+_Avoid_: copy, replica, deployment, Enabled Plugin
 
-**Enabled Plugin**:
-A Plugin the User turned on for one Computer, which that Computer downloads
-and runs. Each Computer's Plugins are chosen on their own, never for every
-Computer at once.
-_Avoid_: installed, active, global plugin
+**Runner**:
+How `ke-connect` starts an Instance, as the User picks for it: Process,
+`node` on the Computer, or Docker, a container thrown away when it stops,
+with the Instance's data folder mounted in. An Instance on Docker where
+Docker is not available is Failed, never run as a process instead.
+_Avoid_: driver, executor, backend, sandbox
+
+**Plugin Status**:
+Where one Instance is, as `ke-connect` reports it: Preparing, getting its
+Release and its Runner ready; Starting, with the line the Plugin Server
+gave; Ready; Failed, with why and its log, whether the Plugin Server said it
+cannot run, its process or container ended, or it was not ready within a
+minute; or Stopped by the User. Failed, it stays stopped until the User
+restarts it from the App or a new Release arrives; an Instance never brings
+down `ke-connect` or another Instance. Its latest travels in the Heartbeat,
+so every Directory entry carries it. Its log is apart, for the Status Page.
+_Avoid_: health, state, readiness, Running, Crashed
 
 **Plugin API**:
 The Effect RPC a Plugin Server exposes, declared in its Plugin Contract,
@@ -135,17 +149,18 @@ _Avoid_: tools server, agent API
 
 **Directory**:
 Every Computer of the User, with its tunnel URL and Key and whether it can be
-reached now, and each one's Enabled Plugins at their Release, with their
-Status and the URL of each one's API and MCP. A Plugin Server asks for it
-through the Host API and gets it again whenever it changes; this Computer is
-in it too, marked as itself.
+reached now, and each one's Instances at their Release, with their Status and
+the URL of each one's API and MCP. A Plugin Server asks for it through the
+Host API and gets it again whenever it changes; this Computer is in it too,
+marked as itself.
 _Avoid_: registry, context, catalog, world
 
 **Host API**:
-The Effect RPC `ke-connect` serves to each Plugin Server it runs, on a socket
-of that Plugin's own: `Self`, this Computer and this Plugin, and `Directory`.
-The only way a Plugin learns anything outside itself; a Plugin that needs
-nothing of it, such as `todos`, never calls it.
+What `ke-connect` serves its Plugin Servers, over HTTP at `CONNECT_URL`,
+knowing each caller by its `CONNECT_TOKEN`: `SetStatus`, how the Instance
+is, and `Directory`, a stream. The only way a Plugin learns anything outside
+itself, or tells `ke-connect` anything; a Plugin that needs no Directory,
+such as `todos`, only sets its Status.
 _Avoid_: Connect API, Computer API (that is the App's), control socket
 
 **Plugin Fake**:
@@ -158,42 +173,46 @@ _Avoid_: mock plugin, fake Computer, fake Plugin Server, stub
 **Plugin UI**:
 A Plugin's own screens: one root Kabuki Page at `/plugins/<name>` in the
 App, built into the App with it and loaded only when first opened. A Plugin
-may have none. It is handed every Computer the Plugin is enabled on and
-decides itself what to do with more than one: show them side by side, or
-ask the User to pick one, and where to remember the pick.
+may have none. It is handed every Instance of the Plugin on every Computer
+and decides itself what to do with more than one: show them side by side,
+or ask the User to pick one, and where to remember the pick.
 _Avoid_: frontend, plugin page, micro-frontend
 
 **Status Page**:
-The page the App draws the same way for every Plugin on a Computer, at
-`/computers/<id>/plugins/<name>`: whether it runs, crashed or is missing
-something, its log, restart, and enable or disable, all but the last over
-the Computer API.
+The page the App draws the same way for every Instance, at
+`/computers/<id>/plugins/<plugin>/<instance>`: whether it runs, crashed or is
+missing something, its log, restart, and stop, start or delete, all but
+the last three over the Computer API.
 All a Plugin with no Plugin UI shows.
 _Avoid_: fallback page, admin page
 
 **Independent Plugins**:
-Each Computer's Plugin knows only its own data; Connect never copies one
-Computer's Plugin data to another. A Plugin UI that shows several Computers
-asks each one and joins the answers itself.
+Each Instance knows only its own data; Connect never copies one Instance's
+data to another, on the same Computer or another. A Plugin UI that shows
+several Instances asks each one and joins the answers itself.
 _Avoid_: replicated, synced, shared plugin
 
 **Catalog**:
-Every Plugin Connect Cloud offers, each at its latest Release.
+Every Plugin Connect Cloud offers, each at its latest Release, read from its
+Release Log.
 _Avoid_: registry, store, marketplace
 
 **Release Log**:
-A Plugin's `releases.json`, kept in git: the sha256 of each of its Releases
-in order, the latest last, each with one line on what changed. Only
-`pnpm release:plugin <name> "<summary>"` adds to it, and CI refuses a
-Plugin Server whose build is not its latest.
+A Plugin's `releases.json`, kept in git, in the shape the `ReleaseLog`
+Schema defines: the Plugin's name and whether it is enabled by default, then
+each of its Releases in order, the latest last, each with its sha256, one
+line on what changed, its `minConnect`, what the Plugin is about and whether
+it has an MCP. Only `pnpm release:plugin <name> "<line>"` adds to it, and CI
+refuses a Plugin Server whose build is not its latest.
 _Avoid_: releases list, changelog, manifest
 
 **Release**:
 One build of a Plugin Server, one self-contained `.mjs` named by its
-sha256, which each Computer that runs the Plugin downloads from Connect Cloud
-as soon as it is enabled, and runs at once. The App opens a Plugin only on a
-Computer running its latest Release, so a Computer behind shows it as
-updating until its next Heartbeat.
+sha256, which each Computer with an Instance of the Plugin downloads from
+Connect Cloud and runs at once, unless its `ke-connect` is older than the
+Release's `minConnect`. The App opens a Plugin only on an Instance running
+its latest Release, so an Instance behind shows as updating until its next
+Heartbeat.
 _Avoid_: version, bundle
 
 ### bot
@@ -201,11 +220,11 @@ _Avoid_: version, bundle
 **Bot**:
 The Plugin for chatting with Claude Code on one of the User's Computers,
 which may use the Plugin MCPs the User picks for each Chat, on any of their
-Computers. Its Plugin UI lists the Chats of every Computer running it.
+Computers. Its Plugin UI lists the Chats of every Instance of it.
 _Avoid_: KE Bot, assistant, agent (that is Claude Code), chatbot
 
 **Chat**:
-One conversation with Claude Code in `bot`, kept on the Computer it runs on,
+One conversation with Claude Code in `bot`, kept by the Instance it runs on,
 with the MCPs picked for it. Kept in memory for now: a restart of `bot` loses
 every Chat. A `Session` in its Plugin API.
 _Avoid_: thread, conversation, Claude session (that is Claude Code's own id)

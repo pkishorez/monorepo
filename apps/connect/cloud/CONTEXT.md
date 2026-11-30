@@ -1,6 +1,6 @@
 # Connect Cloud
 
-The Cloud API and its data: where every Computer reports itself, and what decides which Plugins each one runs. The App's words are in [../CONTEXT.md](../CONTEXT.md).
+The Cloud API and its data: where every Computer reports itself, and what decides which Instances each one runs. The App's words are in [../CONTEXT.md](../CONTEXT.md).
 
 ## Language
 
@@ -13,19 +13,19 @@ The part of the Cloud API only `ke-connect` calls, at `/rpc/heartbeat`: a Report
 _Avoid_: poll, ping, health check
 
 **Report**:
-What a Heartbeat carries: the Computer's id, name, version, address, key and each Plugin's Status. It is answered with the Computer's Enabled Plugins, and with every one of the User's Computers that is not Removed, this one too: its Display Name or else its name, address, key, Last Seen, whether it is Reachable, its Enabled Plugins with what each Plugin Contract says it is about and whether it has an MCP, and their Statuses. `ke-connect` builds the Directory from it.
+What a Heartbeat carries: the Computer's id, name, version, address, key and each Instance's Status. It is answered with the Computer's Instances, each with its Runner, whether it runs, and its Plugin's Release with its `minConnect`, and with every one of the User's Computers that is not Removed, this one too: its Display Name or else its name, address, key, Last Seen, whether it is Reachable, its Instances with what their Release Log says the Plugin is about and whether it has an MCP, and their Statuses. `ke-connect` builds the Directory from it.
 _Avoid_: update, status message
 
 **Catalog**:
-Every Plugin Connect Cloud offers, each with its latest Release and whether it is enabled by default. The deploy builds it from each Plugin's `releases.json`.
+Every Plugin Connect Cloud offers, each with its latest Release and whether it is enabled by default. The deploy builds it from each Plugin's Release Log, `releases.json`, read through the `ReleaseLog` Schema; Connect Cloud imports no Plugin's code to learn what it is.
 _Avoid_: registry, manifest, store
 
-**Enabled Plugin**:
-A Plugin a Computer runs: every Catalog Plugin enabled by default, plus those its User enabled, minus those its User disabled, each at its Catalog Release. A choice for a Plugin no longer in the Catalog is ignored.
-_Avoid_: installed, active, wanted
+**Instance**:
+One Plugin a Computer runs under a name, with its Runner, Process or Docker, and whether it runs or is stopped, each at its Plugin's Catalog Release. Every Catalog Plugin enabled by default has its Instance `default` on every Computer unless its User deleted it; the User adds and deletes the rest in the App. A name is unique within its Plugin on its Computer. An Instance of a Plugin no longer in the Catalog is ignored.
+_Avoid_: Enabled Plugin, installed, active, wanted
 
 **Release**:
-One build of a Plugin, named by the sha256 of its file, and the URL its Release File is read at.
+One build of a Plugin, named by the sha256 of its file, the URL its Release File is read at, and its `minConnect`, the oldest `ke-connect` that can run it.
 _Avoid_: version, build, deploy
 
 **Release File**:
@@ -33,7 +33,7 @@ A Release's one file, kept in R2 as `releases/<name>/<sha256>.mjs`, served to an
 _Avoid_: artifact, bundle, CDN
 
 **Minimum Connect**:
-The oldest `ke-connect` Connect Cloud answers. A Heartbeat below it, or naming no version, is answered 426 and one line of plain text, before it is read. The App sees such a Computer as outdated.
+The oldest `ke-connect` Connect Cloud answers. A Heartbeat below it, or naming no version, is answered 426 and one line of plain text, before it is read. The App sees such a Computer as outdated. Apart from a Release's `minConnect`, which keeps only that Plugin from running.
 _Avoid_: required version, compatibility range
 
 **Removed**:
