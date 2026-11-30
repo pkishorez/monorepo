@@ -83,15 +83,18 @@ export const ask = (
   asked: Asked,
 ): Effect.Effect<unknown, unknown> | Stream.Stream<unknown, unknown> => {
   const refused = new Stopped({ instance: own.address, operation: name });
-  // 1. Start
+  // 1. Start: held at once, so an Instance that stops while the
+  // Capabilities from above still build cancels it too.
   const start = Effect.gen(function* () {
     definition.check.args(args, `the args of Operation "${name}"`);
     const cancelled = yield* Deferred.make<never, Stopped>();
     const cancel = () =>
       void Deferred.doneUnsafe(cancelled, Effect.fail(refused));
-    const services = yield* Deferred.await(own.above);
-    return { cancelled, cancel, services };
+    return { cancelled, cancel };
   });
+  /** The Capabilities from above, once built, unless it is cancelled first. */
+  const servicesOr = (cancelled: Deferred.Deferred<never, Stopped>) =>
+    Effect.raceFirst(Deferred.await(own.above), Deferred.await(cancelled));
   const answered = (what: string) => (value: unknown) =>
     Effect.sync(() => definition.check.result(value, what));
   const failed = (error: unknown) =>
@@ -103,11 +106,12 @@ export const ask = (
   if (definition.stream)
     return Stream.unwrap(
       Effect.gen(function* () {
-        const { cancelled, cancel, services } = yield* start;
+        const { cancelled, cancel } = yield* start;
         yield* Effect.acquireRelease(
           Effect.sync(() => asked.hold(cancel)),
           (release) => Effect.sync(release),
         );
+        const services = yield* servicesOr(cancelled);
         return (
           definition.run(selfOf(own, name), args) as Stream.Stream<
             unknown,
@@ -123,18 +127,20 @@ export const ask = (
       }),
     ) as Stream.Stream<unknown, unknown>;
   return Effect.gen(function* () {
-    const { cancelled, cancel, services } = yield* start;
-    const answer = Effect.scoped(
-      (
-        definition.run(selfOf(own, name), args) as Effect.Effect<
-          unknown,
-          unknown,
-          any
-        >
-      ).pipe(
-        Effect.tap(answered(`the answer of Operation "${name}"`)),
-        Effect.tapError(failed),
-        Effect.provideContext(services),
+    const { cancelled, cancel } = yield* start;
+    const answer = Effect.flatMap(servicesOr(cancelled), (services) =>
+      Effect.scoped(
+        (
+          definition.run(selfOf(own, name), args) as Effect.Effect<
+            unknown,
+            unknown,
+            any
+          >
+        ).pipe(
+          Effect.tap(answered(`the answer of Operation "${name}"`)),
+          Effect.tapError(failed),
+          Effect.provideContext(services),
+        ),
       ),
     ) as Effect.Effect<unknown, unknown>;
     return yield* Effect.acquireUseRelease(

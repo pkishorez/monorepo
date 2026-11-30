@@ -141,7 +141,7 @@ export const makeOwn = (
   return {
     address: instance.address,
     self,
-    /** The Capabilities from above, once built: what Workers, Commands and Queries run with. */
+    /** The Capabilities from above, once built: what Workers, Commands and Operations run with. */
     above,
     /** The app's Time now. */
     now: host.now,

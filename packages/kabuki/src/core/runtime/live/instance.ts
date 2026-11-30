@@ -50,10 +50,9 @@ import type {
  * Asked what it is doing, it says, for itself and every Instance below it:
  * its Workers, the Commands still running and its Provides.
  *
- * Asked an Operation, it starts it, and cancels every Operation it is
- * answering when it stops. An
- * Instance that stops cancels the Operations of every Instance below it
- * too, before any Scope closes.
+ * Asked an Operation, it answers it, and cancels every Operation it is
+ * answering when it stops, and those of every Instance below it, before
+ * any Scope closes.
  */
 
 /** The whole tree, alive: what the Runtime starts, tells every Snapshot after, and stops. */

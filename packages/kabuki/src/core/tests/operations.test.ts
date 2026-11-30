@@ -300,6 +300,34 @@ describe('an Operation', () => {
         }),
       ));
 
+    it('fails as Stopped when the Runtime stops while the Capabilities above it still build', () =>
+      run(
+        Effect.gen(function* () {
+          const Shade = Actor.define('Shade', {
+            requires: [Wait],
+            operations: { glow: { result: Schema.String } },
+          }).build({
+            operations: { glow: () => Effect.flatMap(Wait, (w) => w.answer) },
+          });
+          const Stuck = Actor.define('Stuck', {}).build({
+            provides: {
+              capabilities: [Wait],
+              layer: () => Layer.effect(Wait, Effect.never),
+            },
+            children: { shade: Actor.child(Shade) },
+          });
+          const running = yield* scoped(Stuck);
+          const shade = running.root.children.shade;
+          const fiber = yield* Effect.forkChild(
+            Effect.flip(shade.operations.glow()),
+          );
+          yield* settle;
+          expect(fiber.pollUnsafe()).toBeUndefined();
+          yield* stop(running);
+          expect(yield* Fiber.join(fiber)).toBeInstanceOf(Stopped);
+        }),
+      ));
+
     it('fails as Stopped when an ancestor is removed', () =>
       run(
         Effect.gen(function* () {
