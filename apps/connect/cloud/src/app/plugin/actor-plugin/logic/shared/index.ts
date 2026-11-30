@@ -1,10 +1,11 @@
+export { PluginShape } from './shape.ts';
 export {
-  aboutOf,
-  linksOf,
+  accountKey,
+  initialFor,
+  instancesFor,
+  knownPlugin,
   opens,
   releaseOf,
-  runningOn,
-  sameLinks,
-  troubledOn,
+  sameInstances,
+  savedOf,
 } from './selectors.ts';
-export { PluginShape } from './shape.ts';

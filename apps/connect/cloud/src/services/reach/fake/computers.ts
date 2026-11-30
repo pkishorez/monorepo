@@ -13,6 +13,7 @@ const FakeComputer = Schema.Struct({
   name: Schema.String,
   email: Schema.String,
   docker: Schema.Boolean,
+  off: Schema.optionalKey(Schema.Boolean),
 });
 export type FakeComputer = typeof FakeComputer.Type;
 
@@ -38,10 +39,43 @@ const idOf = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')}`.slice(0, 64);
 
+const switched = (
+  state: SubscriptionRef.SubscriptionRef<typeof ComputersState.Type>,
+  name: string,
+  off: boolean,
+) =>
+  SubscriptionRef.modifyEffect(state, (now) =>
+    now.computers.some((each) => each.name === name.trim())
+      ? Effect.succeed([
+          undefined,
+          {
+            computers: now.computers.map((each) =>
+              each.name === name.trim() ? { ...each, off } : each,
+            ),
+          },
+        ] as const)
+      : Effect.fail(`No computer named ${name}`),
+  );
+
 export const computers = Fake.make({
   name: 'computers',
   state: ComputersState,
-  initial: { computers: [] },
+  initial: {
+    computers: [
+      {
+        id: idOf(DEFAULT_NAME),
+        name: DEFAULT_NAME,
+        email: emailOf(''),
+        docker: true,
+      },
+      {
+        id: idOf('studio-mini'),
+        name: 'studio-mini',
+        email: emailOf(''),
+        docker: false,
+      },
+    ],
+  },
   controls: {
     AddComputer: Fake.control(
       ComputersState,
@@ -76,6 +110,22 @@ export const computers = Fake.make({
             },
           ] as const);
         }),
+    ),
+    SwitchOff: Fake.control(
+      ComputersState,
+      Schema.Struct({ name: Schema.String }).annotate({
+        description:
+          'Switches a computer off for now: its ke-connect stops reporting, so after 45 seconds the App shows it offline. SwitchOn brings it back.',
+      }),
+      ({ name }, state) => switched(state, name, true),
+    ),
+    SwitchOn: Fake.control(
+      ComputersState,
+      Schema.Struct({ name: Schema.String }).annotate({
+        description:
+          'Switches a computer that SwitchOff switched off back on: it reports again and runs its Instances.',
+      }),
+      ({ name }, state) => switched(state, name, false),
     ),
     RemoveComputer: Fake.control(
       ComputersState,

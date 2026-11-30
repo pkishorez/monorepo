@@ -42,6 +42,7 @@
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
+    "@tanstack/db": "catalog:",
     "effect": "catalog:",
     "lucide-react": "catalog:",
     "motion": "catalog:",

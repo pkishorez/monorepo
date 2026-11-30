@@ -1,3 +1,2 @@
-export { opens, PluginShape } from './shared/index.ts';
-export { init, updates } from './updates.ts';
-export { workers } from './workers.ts';
+export { accountKey, initialFor, opens, PluginShape } from './shared/index.ts';
+export { updates } from './updates.ts';

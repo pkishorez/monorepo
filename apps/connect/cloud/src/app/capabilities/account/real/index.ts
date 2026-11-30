@@ -1,17 +1,29 @@
 import { Effect, Layer, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
-import type { Device } from '../../../logic/shared/index.ts';
+import { Store } from '@kestack/std-toolkit/replica';
+import { type Device, savedOf } from '../../../logic/shared/index.ts';
 import { Account } from '../contract/index.ts';
 
+const same = <A>(a: A, b: A) => JSON.stringify(a) === JSON.stringify(b);
+
 export const accountLayer = (self: SelfOf<typeof Device>) =>
-  Layer.succeed(
+  Layer.effect(
     Account,
-    Account.of({
-      state: Stream.concat(Stream.fromEffect(self.get), self.changes).pipe(
-        Stream.map(({ model }) => model.account),
-        Stream.changes,
-      ),
-      change: (asked) =>
-        Effect.asVoid(self.send({ _tag: 'InstanceChanged', ...asked })),
+    Effect.gen(function* () {
+      const store = yield* Store;
+      return Account.of({
+        saved: Stream.concat(Stream.fromEffect(self.get), self.changes).pipe(
+          Stream.map(savedOf),
+          Stream.changesWith(same),
+        ),
+        retry: Effect.asVoid(self.send({ _tag: 'Retried' })),
+        clear: store
+          .prune([])
+          .pipe(
+            Effect.ignore,
+            Effect.andThen(self.send({ _tag: 'Cleared' })),
+            Effect.asVoid,
+          ),
+      });
     }),
   );

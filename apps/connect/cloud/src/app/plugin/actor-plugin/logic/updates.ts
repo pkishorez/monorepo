@@ -1,15 +1,14 @@
-import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { turnOn } from './commands.ts';
+import type { UpdatesOf } from '@kestack/kabuki/types';
+import { Router } from '@kestack/kabuki/routing';
+import { router } from '../../../logic/shared/index.ts';
 import type { PluginShape } from './shared/index.ts';
 
-export const init: InitOf<typeof PluginShape> = ({ plugin }) => ({
-  model: { plugin, account: null, heard: false },
-});
-
 export const updates: UpdatesOf<typeof PluginShape> = {
-  AccountRead: ({ account }) => ({ model: { account, heard: true } }),
-  TurnedOn: ({ computer }, { model }) => ({
-    command: turnOn({ computer, plugin: model.plugin }),
+  Upped: () => ({ command: Router.replace(router.Home()) }),
+  StatusOpened: ({ computer, instance }, { model }) => ({
+    command: Router.push(
+      router.Status({ id: computer, plugin: model.plugin, instance }),
+    ),
   }),
-  Asked: () => ({}),
+  SettingsOpened: () => ({ command: Router.push(router.Settings()) }),
 };

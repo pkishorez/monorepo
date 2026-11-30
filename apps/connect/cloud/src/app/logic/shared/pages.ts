@@ -2,76 +2,78 @@ import { Schema } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import { Page, Router } from '@kestack/kabuki/routing';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
+import { Network } from '../../../services/network/contract/index.ts';
 import { Reach } from '../../../services/reach/contract/index.ts';
-import { AccountData, Computer, InstanceChange, Offered } from './account.ts';
+import { Store } from '@kestack/std-toolkit/replica';
+import { Saved, SavedComputers, SavedPlugins } from './replica.ts';
+import { Who } from './saved.ts';
 
-export const PluginsPage = Page.define({
+export const HomePage = Page.define({
   path: '/',
-  metadata: { title: 'Plugins · Connect' },
-});
-
-export const PluginPage = Page.define({
-  path: '/plugins/:name',
-  params: { name: Schema.String },
-  metadata: ({ name }) => ({ title: `${name} · Connect` }),
+  metadata: { title: 'Connect' },
 });
 
 export const ComputerPage = Page.define({
-  path: '/:id',
+  path: '/computers/:id',
   params: { id: Schema.String },
   metadata: { title: 'Computer · Connect' },
 });
 
 export const StatusPage = Page.define({
-  path: '/:id/plugins/:name/:instance',
-  params: { id: Schema.String, name: Schema.String, instance: Schema.String },
-  metadata: ({ name, instance }) => ({
-    title: `${name}/${instance} status · Connect`,
+  path: '/computers/:id/plugins/:plugin/:instance',
+  params: {
+    id: Schema.String,
+    plugin: Schema.String,
+    instance: Schema.String,
+  },
+  metadata: ({ plugin, instance }) => ({
+    title: `${plugin}/${instance} · Connect`,
   }),
 });
 
-export const ComputersPage = Page.define({
-  path: '/computers',
-  metadata: { title: 'Computers · Connect' },
-  pages: { Computer: ComputerPage, Status: StatusPage },
+export const PluginPage = Page.define({
+  path: '/plugins/:plugin',
+  params: { plugin: Schema.String },
+  query: { i: Schema.optionalKey(Schema.String) },
+  metadata: ({ plugin }) => ({ title: `${plugin} · Connect` }),
 });
 
-const asked = <F extends Schema.Struct.Fields>(
-  fields: F,
-  description: string,
-) => Schema.Struct(fields).annotate({ description });
+export const SettingsPage = Page.define({
+  path: '/settings',
+  metadata: { title: 'Settings · Connect' },
+});
 
 export const Device = Page.define({
   render: 'client',
   metadata: { title: 'Connect' },
+  below: true,
   pages: {
-    Plugins: PluginsPage,
+    Home: HomePage,
+    Computer: ComputerPage,
+    Status: StatusPage,
     Plugin: PluginPage,
-    Computers: ComputersPage,
+    Settings: SettingsPage,
   },
-  requires: [Accounts, Cloud, Reach],
-  model: { account: Schema.NullOr(AccountData) },
+  requires: [Accounts, Cloud, Reach, Network, Store, Saved],
+  model: {
+    who: Schema.NullOr(Who),
+    heard: Schema.Boolean,
+    opened: Schema.Finite,
+  },
+  data: {
+    computers: SavedComputers.result,
+    plugins: SavedPlugins.result,
+    online: { schema: Schema.Boolean, initial: true },
+  },
   message: {
-    AccountChanged: { id: Schema.NullOr(Schema.String) },
-    Listed: {
-      computers: Schema.Array(Computer),
-      catalog: Schema.Array(Offered),
-      at: Schema.Finite,
-    },
-    ListFailed: { reason: Schema.String },
-    InstanceChanged: asked(
-      { computer: Schema.String, change: InstanceChange },
-      'Add, stop, start or delete one Instance on one Computer. Deleting stops it and keeps its data on the Computer, so adding one of the same name finds it again',
-    ),
-    ChangeSettled: { computer: Schema.String, key: Schema.String },
-    ChangeFailed: {
-      computer: Schema.String,
-      key: Schema.String,
-      reason: Schema.String,
-    },
+    AccountChanged: { who: Schema.NullOr(Who) },
+    Cleared: {},
+    Retried: {},
   },
 });
 
 export const router = Router.define(Device, {
   notFound: { title: 'Not found · Connect', robots: 'noindex' },
 });
+
+export type Route = typeof router.route.Type;

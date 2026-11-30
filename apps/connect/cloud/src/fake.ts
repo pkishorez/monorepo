@@ -1,6 +1,11 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
-import { fakeGuard, fakeSigning, signIn } from '@kestack/auth-toolkit/fake';
+import {
+  fakeGuard,
+  fakeSigning,
+  signIn,
+  type SignInState,
+} from '@kestack/auth-toolkit/fake';
 import { BotPlugin } from '@kestack/connect-plugin-bot/api';
 import { fakeServer as botServer } from '@kestack/connect-plugin-bot/fake';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
@@ -23,9 +28,59 @@ import {
   type Runner,
 } from '@kestack/connect/heartbeat';
 import { Cloud } from './services/cloud/contract/index.ts';
+import { network, reachableOnly } from './services/cloud/fake/index.ts';
 import { computers, reachInTab } from './services/reach/fake/index.ts';
 
-export const world = FakeWorld.make([signIn(), computers]);
+const YOU = 'you@kestack.test';
+
+const you = {
+  id: `local_${btoa(YOU).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`,
+  email: YOU,
+  name: 'Ada Lovelace',
+};
+
+const SESSION = 'connect:fake-session';
+
+const firstSession: SignInState = {
+  accounts: [you],
+  active: you.id,
+  asking: null,
+};
+
+const savedSession = (): SignInState => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SESSION) ?? 'null') as {
+      readonly accounts?: SignInState['accounts'];
+      readonly active?: SignInState['active'];
+    } | null;
+    return saved && Array.isArray(saved.accounts)
+      ? { accounts: saved.accounts, active: saved.active ?? null, asking: null }
+      : firstSession;
+  } catch {
+    return firstSession;
+  }
+};
+
+export const world = FakeWorld.make([signIn(), computers, network], {
+  start: { signIn: savedSession() },
+});
+
+const keepSession = Layer.effectDiscard(
+  Effect.forkScoped(
+    Stream.runForEach(world.fakes, (fakes) =>
+      Effect.sync(() => {
+        const now = fakes.find(({ name }) => name === 'signIn')?.value as
+          | SignInState
+          | undefined;
+        if (now)
+          localStorage.setItem(
+            SESSION,
+            JSON.stringify({ accounts: now.accounts, active: now.active }),
+          );
+      }),
+    ),
+  ),
+);
 
 const SERVERS = { todos: todosServer, bot: botServer };
 
@@ -147,10 +202,12 @@ const middle = Layer.unwrap(
         };
       });
     return Layer.mergeAll(
-      Layer.succeed(Cloud, cloud),
+      Layer.succeed(Cloud, reachableOnly(cloud)),
       reachInTab({ cloud: cloudAs, servers: SERVERS }),
     );
   }),
 );
 
-export const layer = middle.pipe(Layer.provideMerge(world.layer));
+export const layer = Layer.merge(middle, keepSession).pipe(
+  Layer.provideMerge(world.layer),
+);

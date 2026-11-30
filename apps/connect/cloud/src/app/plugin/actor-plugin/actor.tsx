@@ -3,18 +3,45 @@ import { View } from '@kestack/kabuki/react';
 import { PluginLinks } from '@kestack/connect/plugin';
 import { Bot, BotView } from '@kestack/connect-plugin-bot/ui';
 import { Todos, TodosView } from '@kestack/connect-plugin-todos/ui';
+import { readSaved } from '../../logic/shared/index.ts';
 import { pluginLinksLayer } from './capabilities/plugin-links/real/index.ts';
-import { init, opens, PluginShape, updates, workers } from './logic/index.ts';
+import {
+  accountKey,
+  initialFor,
+  opens,
+  PluginShape,
+  updates,
+} from './logic/index.ts';
 import { Body } from './view/index.ts';
 
 export const Plugin = PluginShape.build({
-  init,
+  init: ({ plugin }) => ({ model: { plugin } }),
   on: updates,
-  workers,
+  data: { saved: readSaved },
   provides: { capabilities: [PluginLinks], layer: pluginLinksLayer },
   children: {
-    todos: Actor.child(Todos, { while: (data) => opens(data, 'todos') }),
-    bot: Actor.child(Bot, { while: (data) => opens(data, 'bot') }),
+    todos: Actor.child(Todos, {
+      while: (data) => opens(data, 'todos'),
+      key: accountKey,
+      props: ({ props }) => ({ pick: props.pick }),
+      emits: {
+        Up: () => ({ _tag: 'Upped' }),
+        StatusOpened: ({ computer, instance }) => ({
+          _tag: 'StatusOpened',
+          computer,
+          instance,
+        }),
+      },
+    }),
+    bot: Actor.child(Bot, {
+      while: (data) => opens(data, 'bot'),
+      key: accountKey,
+      props: (data) => ({ initial: initialFor(data) }),
+      emits: {
+        Up: () => ({ _tag: 'Upped' }),
+        SettingsOpened: () => ({ _tag: 'SettingsOpened' }),
+      },
+    }),
   },
 });
 
@@ -22,12 +49,11 @@ export const PluginView = View.make(Plugin, (self) => (
   <Body
     {...self}
     ui={
-      <>
-        {self.children.todos ? (
-          <TodosView instance={self.children.todos} />
-        ) : null}
-        {self.children.bot ? <BotView instance={self.children.bot} /> : null}
-      </>
+      self.children.todos ? (
+        <TodosView instance={self.children.todos} />
+      ) : self.children.bot ? (
+        <BotView instance={self.children.bot} />
+      ) : null
     }
   />
 ));

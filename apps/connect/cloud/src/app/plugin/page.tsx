@@ -6,16 +6,13 @@ import { Plugin, PluginView } from './actor-plugin/index.ts';
 export const PluginPageLive = PluginPage.build({
   children: {
     plugin: Actor.child(Plugin, {
-      each: ({ props }) => [props.params.name],
-      input: (_, name) => ({ plugin: name }),
+      key: ({ props }) => props.params.plugin,
+      input: ({ props }) => ({ plugin: props.params.plugin }),
+      props: ({ props }) => ({ pick: props.query.i ?? null }),
     }),
   },
 });
 
 export const PluginPageView = View.make(PluginPageLive, ({ children }) => (
-  <>
-    {children.plugin.map((plugin) => (
-      <PluginView key={plugin.key} instance={plugin} />
-    ))}
-  </>
+  <PluginView instance={children.plugin} />
 ));

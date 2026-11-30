@@ -3,10 +3,10 @@ import { PluginLinks } from '@kestack/connect/plugin';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Reach } from '../../../../../../services/reach/contract/index.ts';
 import {
-  linksOf,
+  instancesFor,
   type PluginShape,
   releaseOf,
-  sameLinks,
+  sameInstances,
 } from '../../../logic/shared/index.ts';
 
 export const pluginLinksLayer = (self: SelfOf<typeof PluginShape>) =>
@@ -14,20 +14,21 @@ export const pluginLinksLayer = (self: SelfOf<typeof PluginShape>) =>
     PluginLinks,
     Effect.gen(function* () {
       const reach = yield* Reach;
-      const accounts = Stream.concat(
+      const saved = Stream.concat(
         Stream.fromEffect(self.get),
         self.changes,
-      ).pipe(Stream.map(({ model }) => model.account));
+      ).pipe(Stream.map(({ data }) => data.saved.value));
       return PluginLinks.of({
         instances: (plugin) =>
-          accounts.pipe(
-            Stream.map((account) => linksOf(account, plugin)),
-            Stream.changesWith(sameLinks),
+          saved.pipe(
+            Stream.map((now) => instancesFor(now, plugin)),
+            Stream.filter((now) => now !== null),
+            Stream.changesWith(sameInstances),
           ),
         protocol: (plugin, at) =>
           Layer.unwrap(
-            accounts.pipe(
-              Stream.map((account) => releaseOf(account, plugin, at)),
+            saved.pipe(
+              Stream.map((now) => releaseOf(now, plugin, at)),
               Stream.filter((found) => found !== null),
               Stream.runHead,
               Effect.flatMap((found) =>

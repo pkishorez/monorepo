@@ -32,7 +32,9 @@ export const reachInTab = (options: RunnerOptions) =>
       yield* Effect.forkScoped(
         Stream.runForEach(changes, (now) =>
           Effect.gen(function* () {
-            const ids = new Set(now.map(({ id }) => id));
+            const ids = new Set(
+              now.filter(({ off }) => off !== true).map(({ id }) => id),
+            );
             for (const [id, own] of Array.from(held)) {
               if (ids.has(id)) continue;
               held.delete(id);
@@ -44,7 +46,7 @@ export const reachInTab = (options: RunnerOptions) =>
               });
             }
             for (const computer of now) {
-              if (held.has(computer.id)) continue;
+              if (held.has(computer.id) || computer.off === true) continue;
               const own = yield* Scope.fork(scope);
               const made = yield* runner(computer, options).pipe(
                 Scope.provide(own),

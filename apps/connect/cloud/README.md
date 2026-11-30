@@ -14,7 +14,11 @@ what their Release Logs say they are about, and their Statuses, from which
 Platform served by the same Worker, lists a User's Computers, adds, stops,
 starts and deletes Instances on each, shows each Instance's Status Page, and
 draws each Plugin's own screens, which talk to each Instance directly over
-its Computer's tunnel. The words are in [CONTEXT.md](CONTEXT.md) and the
+its Computer's tunnel. It keeps what it shows on the device, in a
+std-toolkit Replica per Account in IndexedDB: it paints that copy first,
+then refreshes it from the Cloud API, and drops a Computer or an Instance
+only when an answer no longer lists it. Its design is in
+[DESIGN.md](DESIGN.md). The words are in [CONTEXT.md](CONTEXT.md) and the
 decisions in [../docs/adr/](../docs/adr/).
 
 It keeps every Computer in one std-toolkit table on D1, checks each caller
@@ -33,15 +37,21 @@ every other path to the App.
 ### Run it
 
 `pnpm dev` is fake mode: the App, the Cloud API and every Computer in one
-browser tab, nothing else running. Open the DevTools button, run Sign in's
-**Sign in as…**, then Computers' **Add computer…**. Each new fake Computer
-gets a few Instances: `todos/default`, `todos/work` on Docker, `bot/default`,
-and `todos/old`, stopped; **withoutDocker** leaves Docker off it, so
-`todos/work` is Failed there. Each fake Computer runs one real Plugin Server
-per Instance in the tab, through `inTab` from `@kestack/connect/plugin/tab`,
-each over its own IndexedDB database named by Computer, Plugin and Instance,
-and each given a Directory built from that Computer's latest Heartbeat
-answer by the same `directoryFrom` `ke-connect` uses.
+browser tab, nothing else running. It opens signed in as Ada Lovelace
+(`you@kestack.test`) with two Computers: Ada-MacBook, and studio-mini, which
+has no Docker, so its `todos/work` is Failed. Who is signed in is kept in
+`localStorage` across reloads, so a reload paints from what the phone saved.
+The DevTools button's World adds a Computer (**Add computer…**), switches
+one off until the App sees it offline (**Switch off…**), and makes Connect
+Cloud unreachable while the browser stays online (**Set cloud down…**);
+taking the browser offline does the same. Each new fake Computer gets a few
+Instances: `todos/default`, `todos/work` on Docker, `bot/default`, and
+`todos/old`, stopped; **withoutDocker** leaves Docker off it. Each fake
+Computer runs one real Plugin Server per Instance in the tab, through
+`inTab` from `@kestack/connect/plugin/tab`, each over its own IndexedDB
+database named by Computer, Plugin and Instance, and each given a Directory
+built from that Computer's latest Heartbeat answer by the same
+`directoryFrom` `ke-connect` uses.
 
 `pnpm dev:real` runs the Worker on this machine under `alchemy dev`, at the
 URL `portless get connect.kishore` prints for this branch, with a local D1
