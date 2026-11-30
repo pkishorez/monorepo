@@ -1,6 +1,6 @@
 import { Effect, Fiber, Layer, Schema } from 'effect';
 import type { Scope } from 'effect';
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { Command, History, Runtime, Snapshot } from '../../core/index.ts';
 import type { Instance } from '../../core/snapshot/index.ts';
 import { Mutation, QueryCache } from '../../query/index.ts';
@@ -139,6 +139,9 @@ const memory = Loading.memory(Routes, loaders);
 const wait = (ms: number) =>
   Effect.promise(() => new Promise((done) => setTimeout(done, ms)));
 const settle = wait(10);
+/** Retries `check` until it passes, for a move that takes more than `settle` on a slow machine. */
+const until = (check: () => void) =>
+  Effect.promise(() => vi.waitFor(check, { timeout: 1000, interval: 5 }));
 const run = <A>(effect: Effect.Effect<A, never, Scope.Scope | QueryCache>) => {
   calls = {};
   gates = {};
@@ -375,14 +378,15 @@ describe('a Loader that does not answer with data', () => {
       Effect.gen(function* () {
         const app = yield* start();
         push(app, Routes.Blog.Post({ slug: 'old' }));
-        yield* settle;
-        const { entries, at } = router(app);
-        expect(entries.map(({ route }) => route)).toEqual([
-          Routes.Home(),
-          Routes.Blog.Post({ slug: 'hello' }),
-        ]);
-        expect(at).toBe(1);
-        expect(loaderOf(app, 'Post')).toEqual(ready(POSTS[0]));
+        yield* until(() => {
+          const { entries, at } = router(app);
+          expect(entries.map(({ route }) => route)).toEqual([
+            Routes.Home(),
+            Routes.Blog.Post({ slug: 'hello' }),
+          ]);
+          expect(at).toBe(1);
+          expect(loaderOf(app, 'Post')).toEqual(ready(POSTS[0]));
+        });
       }),
     ));
 
