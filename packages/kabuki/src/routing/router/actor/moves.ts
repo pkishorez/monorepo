@@ -1,8 +1,8 @@
-import type { AnyRoute } from '../route/index.ts';
+import type { AnyRoute } from '../../route/index.ts';
 import { go, write } from './commands.ts';
 import { forget } from './loads.ts';
 import type { Loads } from './loads.ts';
-import { entryOf, scrollOf } from './model.ts';
+import { entryOf, scrollOf } from './shape.ts';
 import type {
   Along,
   Cmd,
@@ -13,7 +13,7 @@ import type {
   RouterInput,
   RouterModel,
   RoutesLike,
-} from './model.ts';
+} from './shape.ts';
 import type { Urls } from './urls.ts';
 
 /*

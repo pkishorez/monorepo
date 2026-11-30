@@ -1,12 +1,12 @@
-import type { AnyRoute, Value } from '../route/index.ts';
+import type { AnyRoute, Value } from '../../route/index.ts';
 import { Effect, Option, Schema } from 'effect';
-import { Command } from '../../core/actor/index.ts';
-import { QueryCache } from '../../query/index.ts';
-import { lazyOf } from '../../react/view/draw/index.ts';
-import { readsOn, redirectOf } from '../page/index.ts';
-import type { AnyPageBuild, PageFailure } from '../page/index.ts';
-import type { QueryResult } from '../../query/index.ts';
-import type { PendingMove, RoutesLike, Send } from './model.ts';
+import { Command } from '../../../core/actor/index.ts';
+import { QueryCache } from '../../../query/index.ts';
+import { lazyOf } from '../../../react/view/draw/index.ts';
+import { readsOn, redirectOf } from '../../page/index.ts';
+import type { AnyPageBuild, PageFailure } from '../../page/index.ts';
+import type { QueryResult } from '../../../query/index.ts';
+import type { PendingMove, RoutesLike, Send } from './shape.ts';
 
 /*
  * What the Router asks of the Query cache, if the Layer has one: the pages

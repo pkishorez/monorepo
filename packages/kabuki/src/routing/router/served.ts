@@ -7,7 +7,7 @@ import type { QueryResult } from '../../query/index.ts';
 import { dataKeyOf, readsOn } from '../page/index.ts';
 import type { PageFailure, PagesRoutes } from '../page/index.ts';
 import type { Outcome, Value } from '../route/index.ts';
-import type { RouterModel } from './model.ts';
+import type { RouterModel } from './actor/index.ts';
 
 /*
  * A page a server drew, both ways: each page's `data.loader` set in the

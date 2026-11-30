@@ -9,19 +9,34 @@ import type {
   PlaceSchema,
   Read,
   ReloadOptions,
-} from '../route/index.ts';
+} from '../../route/index.ts';
 import { Schema } from 'effect';
 import type { Effect } from 'effect';
-import { Actor } from '../../core/actor/index.ts';
-import type { Command } from '../../core/actor/index.ts';
-import { moveOptions, reloadOptions } from '../route/index.ts';
-import type { AnyPageDefinition } from '../page/index.ts';
-import type { Rooted } from './define.ts';
+import { Actor } from '../../../core/actor/index.ts';
+import type { Command } from '../../../core/actor/index.ts';
+import { moveOptions, reloadOptions } from '../../route/index.ts';
+import type { AnyPageDefinition } from '../../page/index.ts';
+import type { ScrollRestorationOptions } from '../scroll/index.ts';
 
 /*
  * What the Router knows: its Model, its Messages and its Input, as types
  * and as the Actor definition whose Schemas check them.
  */
+
+/** When a link preloads the Route it goes to: on hover or focus, once it scrolls into view, or never. */
+export type Preload = 'intent' | 'viewport' | false;
+
+/** What the Router reads of its definition besides the Routes. */
+export interface Rooted<G extends AnyPageDefinition> {
+  /** The root page's definition: its build is the Router's one Child. */
+  readonly root: G;
+  readonly options: {
+    readonly base: string;
+    readonly delay: number;
+    readonly preload: { readonly mode: Preload; readonly delay: number };
+    readonly scroll: ScrollRestorationOptions<never>;
+  };
+}
 
 /** What the router needs of its definition. */
 export interface RoutesLike<Route> extends Rooted<AnyPageDefinition> {
@@ -205,10 +220,8 @@ export type Out = {
   readonly command?: Cmd | ReadonlyArray<Cmd>;
 };
 
-/** The Router's definition: every Schema its Model, Messages and Input are checked against, from the Routes. */
-export const definitionOf = <Route extends AnyRoute>(
-  routes: RoutesLike<Route>,
-) => {
+/** The Router's Shape: every Schema its Model, Messages and Input are checked against, from the Routes. */
+export const shapeOf = <Route extends AnyRoute>(routes: RoutesLike<Route>) => {
   const RouteSchema = routes.route;
   const actor = Actor.define('Router', {
     input: Schema.UndefinedOr(Schema.Struct({ route: RouteSchema })),

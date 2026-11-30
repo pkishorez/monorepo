@@ -1,19 +1,19 @@
 import { use, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
-import { View } from '../../react/index.ts';
-import { AppContext } from '../../react/view/draw/index.ts';
-import type { ViewOf } from '../../react/view/index.ts';
-import type { Drawable } from '../../react/view/draw/index.ts';
-import type { AnyActor } from '../../core/actor/index.ts';
-import type { Address } from '../../core/snapshot/index.ts';
-import type { AnyRoute, PlaceData, Value } from '../route/index.ts';
+import { View } from '../../../react/index.ts';
+import { AppContext } from '../../../react/view/draw/index.ts';
+import type { ViewOf } from '../../../react/view/index.ts';
+import type { Drawable } from '../../../react/view/draw/index.ts';
+import type { AnyActor } from '../../../core/actor/index.ts';
+import type { Address } from '../../../core/snapshot/index.ts';
+import type { AnyRoute, PlaceData, Value } from '../../route/index.ts';
 import { linkOf, linkOptions } from './context.tsx';
 import type { Drawing, Sends } from './context.tsx';
 import { Frame } from './frame.tsx';
-import type { RouterMessage, RouterModel, RoutesLike } from './model.ts';
-import type { Moves } from './moves.ts';
-import { Scrolling } from './scroll/index.ts';
-import type { Urls } from './urls.ts';
+import type { RouterMessage, RouterModel, RoutesLike } from '../actor/index.ts';
+import type { Moves } from '../actor/index.ts';
+import { Scrolling } from '../scroll/index.ts';
+import type { Urls } from '../actor/index.ts';
 
 /*
  * The Router's View: the root page's View inside the Frame and the
@@ -96,16 +96,23 @@ const useLoaded = (page: Address, route: AnyRoute): PlaceData => {
     read(drawn?.served),
   );
 };
-export const viewOf = <Route extends AnyRoute>(
-  built: AnyActor,
-  view: ViewOf<AnyActor>,
+export const routerView = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
-  { href, inside }: Urls<Route>,
-  { current, shown }: Moves<Route>,
+  {
+    actor: built,
+    urls: { href, inside },
+    moves: { current, shown },
+  }: {
+    readonly actor: AnyActor;
+    readonly urls: Urls<Route>;
+    readonly moves: Moves<Route>;
+  },
+  view: ViewOf<AnyActor>,
 ) => {
   const { scroll: scrolling } = routes.options;
   type Model = RouterModel<Route>;
-  const routerView = View.make(built, (self) => {
+  const RootView = view;
+  return View.make(built, (self) => {
     const model = self.model as Model;
     const send = self.send as (message: RouterMessage<Route>) => void;
     const onClick = (event: MouseEvent) => {
@@ -133,9 +140,10 @@ export const viewOf = <Route extends AnyRoute>(
       });
     };
     const drawn = shown(model);
-    const page = (
+    const child = (
       self.children as { readonly page: { readonly address: Address } }
-    ).page.address;
+    ).page;
+    const page = child.address;
     // The Metadata follows the data of the pages drawn, not only the move.
     const metadata = routes.metadata(drawn, useLoaded(page, drawn));
     // What links read never changes, and what `useRouter` reads changes only
@@ -195,23 +203,9 @@ export const viewOf = <Route extends AnyRoute>(
           attached={model.attached}
           loaded={model.loaded}
         >
-          {(() => {
-            const RootView = view as unknown as ViewOf<AnyActor>;
-            return (
-              <RootView
-                instance={
-                  (
-                    self.children as {
-                      readonly page: { readonly address: Address };
-                    }
-                  ).page
-                }
-              />
-            );
-          })()}
+          <RootView instance={child} />
         </Scrolling>
       </Frame>
     );
   });
-  return routerView;
 };

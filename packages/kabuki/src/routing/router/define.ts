@@ -11,6 +11,7 @@ import type {
 import type { RenderMode } from '../route/index.ts';
 import { bindPages } from '../page/index.ts';
 import type { AnyPageDefinition, Rootless } from '../page/index.ts';
+import type { Preload, Rooted } from './actor/index.ts';
 import type { ScrollRestorationOptions } from './scroll/index.ts';
 
 /*
@@ -23,9 +24,6 @@ import type { ScrollRestorationOptions } from './scroll/index.ts';
  * its path joined to theirs; the root has none of its own. Made, it makes
  * the Query of every page with a Loader, `TaskPage.query`.
  */
-
-/** When a link preloads the Route it goes to: on hover or focus, once it scrolls into view, or never. */
-export type Preload = 'intent' | 'viewport' | false;
 
 /** How the Router behaves in the browser: where it is mounted, how long a move waits, links, scroll. */
 export type RouterOptions<C, D> = {
@@ -44,18 +42,6 @@ export type RouterOptions<C, D> = {
   /** How long, in milliseconds, a page's Loader's answer stays fresh in the Query cache, for every dynamic or client page that says none: 0 unless said. */
   readonly staleTime?: number;
 } & ScrollRestorationOptions<RouteOf<C>>;
-
-/** What the Router reads of its definition besides the Routes. */
-export interface Rooted<G extends AnyPageDefinition> {
-  /** The root page's definition: its build is the Router's one Child. */
-  readonly root: G;
-  readonly options: {
-    readonly base: string;
-    readonly delay: number;
-    readonly preload: { readonly mode: Preload; readonly delay: number };
-    readonly scroll: ScrollRestorationOptions<never>;
-  };
-}
 
 /** The router of an app whose root page is `G`. */
 export type RouterDefinition<G extends AnyPageDefinition> = Tree<

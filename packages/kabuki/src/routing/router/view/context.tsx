@@ -14,9 +14,9 @@ import type {
   Metadata,
   MoveOptions,
   ReloadOptions,
-} from '../route/index.ts';
-import type { Preload } from './define.ts';
-import { MANAGED, tagsOf } from '../route/index.ts';
+} from '../../route/index.ts';
+import type { Preload } from '../actor/index.ts';
+import { MANAGED, tagsOf } from '../../route/index.ts';
 
 /** One entry of the router's history: its key and its Route. */
 export interface Entry<Route extends AnyRoute = AnyRoute> {

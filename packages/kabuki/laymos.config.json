@@ -15,6 +15,14 @@
     "src/query": ["src/core"],
     "src/routing": ["src/core", "src/query", "src/react"],
     "src/routing/router": ["src/routing/route", "src/routing/page"],
+    "src/routing/router/actor": [
+      "src/routing/router/adapter",
+      "src/routing/router/scroll"
+    ],
+    "src/routing/router/view": [
+      "src/routing/router/actor",
+      "src/routing/router/scroll"
+    ],
     "src/start/server": [
       "src/core",
       "src/react",

@@ -1,4 +1,4 @@
-export { Page, bindPages } from './page.ts';
+export { Page, bindPages, named } from './page.ts';
 export {
   Loading,
   Moving,

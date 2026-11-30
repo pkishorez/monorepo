@@ -606,6 +606,18 @@ export const bindPages = (
 
 type Data = { readonly props: { readonly route: Carried } };
 
+/**
+ * Names a page's build after where it is placed, for devtools and errors:
+ * a page's Shape does not know its key, so each build is `Page` until the
+ * page above it, or the Router for the root, places it. A build already
+ * named keeps its name.
+ */
+export const named = (build: AnyPageBuild, name: string) => {
+  if (build.name !== 'Page') return;
+  (build as { name: string }).name = name;
+  (build.definition as { name: string }).name = name;
+};
+
 /** An Actor's definition, loosely, with its own `build`. */
 type Buildable = AnyDefined & {
   readonly build: (behavior: object) => AnyActor;
@@ -627,11 +639,7 @@ const pagesOf = (
         throw new Error(
           `[@kestack/kabuki/routing] the build given for the page "${tag}" is built from another page's definition`,
         );
-      // Named after its key, for devtools and errors.
-      if (build.name === 'Page') {
-        (build as { name: string }).name = tag;
-        (build.definition as { name: string }).name = tag;
-      }
+      named(build, tag);
       const valueOf = ({ props }: Data) => props.route.page as Value;
       const nameOf = ({ props }: Data) =>
         props.route.name ? `${props.route.name}.${tag}` : tag;

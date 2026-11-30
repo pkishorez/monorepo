@@ -1,5 +1,5 @@
 export { Router } from './router.tsx';
-export { useRouter } from './context.tsx';
+export { useRouter } from './view/index.ts';
 export {
   useElementScrollRestoration,
   useKeepScrollAnchor,
@@ -9,9 +9,9 @@ export { tanstack } from './adapter/tanstack/index.ts';
 
 export type {
   AnyRouterDefinition,
-  Preload,
   RouterDefinition,
   RouterOptions,
 } from './define.ts';
+export type { Preload } from './actor/index.ts';
 export type { MoveOptions, ReloadOptions } from '../route/index.ts';
 export type { Served } from './served.ts';

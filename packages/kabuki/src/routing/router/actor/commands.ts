@@ -1,6 +1,6 @@
 import { Effect, Option, Schema } from 'effect';
-import { Command } from '../../core/actor/index.ts';
-import { Adapter } from './adapter/index.ts';
+import { Command } from '../../../core/actor/index.ts';
+import { Adapter } from '../adapter/index.ts';
 
 /*
  * The Router's Commands: what it asks of the URL, through the Adapter

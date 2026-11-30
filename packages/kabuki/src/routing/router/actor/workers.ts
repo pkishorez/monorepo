@@ -1,12 +1,12 @@
-import type { AnyRoute } from '../route/index.ts';
+import type { AnyRoute } from '../../route/index.ts';
 import { Effect, Option, Queue, Stream } from 'effect';
-import { QueryCache } from '../../query/index.ts';
-import type { QueryResult } from '../../query/index.ts';
-import { dataKeyOf, readsOn, redirectOf } from '../page/index.ts';
-import type { PageFailure, PageRead } from '../page/index.ts';
-import { Adapter } from './adapter/index.ts';
+import { QueryCache } from '../../../query/index.ts';
+import type { QueryResult } from '../../../query/index.ts';
+import { dataKeyOf, readsOn, redirectOf } from '../../page/index.ts';
+import type { PageFailure, PageRead } from '../../page/index.ts';
+import { Adapter } from '../adapter/index.ts';
 import type { Loads } from './loads.ts';
-import type { RouterModel, RoutesLike, Send } from './model.ts';
+import type { RouterModel, RoutesLike, Send } from './shape.ts';
 import type { Moves } from './moves.ts';
 import type { Urls } from './urls.ts';
 

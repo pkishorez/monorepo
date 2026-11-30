@@ -1,8 +1,10 @@
-import { Effect, Layer, Stream } from 'effect';
+import type { Effect } from 'effect';
 import type { ActorType, AnyActor, Types } from '../../core/actor/index.ts';
+import type { Snapshot } from '../../core/snapshot/index.ts';
 import type { ViewOf } from '../../react/view/index.ts';
+import { named } from '../page/index.ts';
+import type { AnyPageBuild, Moving } from '../page/index.ts';
 import {
-  Navigation,
   back,
   backTo,
   forward,
@@ -11,31 +13,21 @@ import {
   reload,
   replace,
 } from '../route/index.ts';
-import { Moving } from '../page/index.ts';
-import type { AnyRoute, Value } from '../route/index.ts';
-import type { AnyPageBuild } from '../page/index.ts';
-import type { Snapshot } from '../../core/snapshot/index.ts';
-import { KEY } from './adapter/index.ts';
-import { Link, Retry } from './context.tsx';
-import { loadsOf } from './loads.ts';
-import { define } from './define.ts';
-import { definitionOf } from './model.ts';
+import type { AnyRoute, Navigation } from '../route/index.ts';
+import { routerActor } from './actor/index.ts';
 import type {
   RouterInput,
   RouterMessage,
   RouterModel,
   RoutesLike,
-  Send,
   Single,
-} from './model.ts';
-import { movesOf } from './moves.ts';
+} from './actor/index.ts';
+import { KEY } from './adapter/index.ts';
+import { define } from './define.ts';
 import { keyOf, restores, scriptFor } from './scroll/index.ts';
 import { fill, seed } from './served.ts';
 import type { Served } from './served.ts';
-import { updatesOf } from './updates.ts';
-import { urlsOf } from './urls.ts';
-import { viewOf } from './view.tsx';
-import { workersOf } from './workers.ts';
+import { Link, Retry, routerView } from './view/index.ts';
 
 /**
  * The router of an app: one Actor, above the build of the app's root page,
@@ -62,103 +54,14 @@ export const view = <Route extends AnyRoute, A extends AnyActor>(
     throw new Error(
       '[@kestack/kabuki/routing] the View handed to the Router does not draw a build of its root page',
     );
-  // Named for devtools and errors, as every page is after its key.
-  if (root.name === 'Page') {
-    (root as { name: string }).name = 'App';
-    (root.definition as { name: string }).name = 'App';
-  }
-  const urls = urlsOf(routes);
-  const loads = loadsOf(routes, root);
-  const moves = movesOf(routes, urls, loads);
-  const { href, inside } = urls;
-  const { shown } = moves;
-  type Model = RouterModel<Route>;
-
-  const built = (
-    definitionOf(routes) as unknown as {
-      readonly build: (behavior: object) => AnyActor;
-    }
-  ).build({
-    init: (from: RouterInput<Route> | undefined) => ({
-      model: moves.firstModel(from),
-    }),
-    children: {
-      page: {
-        actor: root,
-        props: ({ model }: { readonly model: Model }) => {
-          const route = shown(model) as unknown as Value;
-          const found = route._tag !== 'NotFound';
-          return {
-            params: {},
-            query: {},
-            route: {
-              name: '',
-              ...(found ? { page: route } : {}),
-              params: {},
-              notFound: found ? null : String(route['path']),
-              ...(model.renew > 0 ? { renew: model.renew } : {}),
-            },
-          };
-        },
-      },
-    },
-    provides: {
-      capabilities: [Navigation, Moving],
-      layer: (self: {
-        readonly send: Send<Route>;
-        readonly changes: Stream.Stream<{ readonly model: Model }>;
-      }) =>
-        Layer.merge(
-          Layer.succeed(Moving, {
-            delay: routes.options.delay,
-          }),
-          Layer.succeed(Navigation, {
-            push: (to, options) =>
-              self.send({
-                _tag: 'Pushed',
-                route: to as Route,
-                ...options,
-              }),
-            replace: (to, options) =>
-              self.send({
-                _tag: 'Replaced',
-                route: to as Route,
-                ...options,
-              }),
-            back: self.send({ _tag: 'Went', by: -1 }),
-            forward: self.send({ _tag: 'Went', by: 1 }),
-            backTo: (to) =>
-              self.send({ _tag: 'WentBackTo', route: to as Route }),
-            reload: (options) =>
-              options?.anew === true && options.hold === true
-                ? Effect.gen(function* () {
-                    yield* self.send({ _tag: 'Reloaded', ...options });
-                    // Sent while the Mailbox is still busy, the Message waits
-                    // its turn: past a yield, the Model is what it made.
-                    yield* Effect.yieldNow;
-                    yield* Stream.runHead(
-                      Stream.filter(
-                        self.changes,
-                        ({ model }) => model.pending?.hold !== true,
-                      ),
-                    );
-                  })
-                : self.send({ _tag: 'Reloaded', ...options }),
-            preload: (to) =>
-              self.send({ _tag: 'Preloading', route: to as Route }),
-          }),
-        ),
-    },
-    on: updatesOf(urls, moves, loads),
-    workers: workersOf(routes, urls, moves, loads),
-  });
-
-  const routerView = viewOf(
-    built,
-    rootView as unknown as ViewOf<AnyActor>,
+  named(root, 'App');
+  const router = routerActor(routes, root);
+  const { actor: built } = router;
+  const { href, inside } = router.urls;
+  const routerViewOf = routerView(
     routes,
-    urls,
-    moves,
+    router,
+    rootView as unknown as ViewOf<AnyActor>,
   );
 
   /**
@@ -218,7 +121,7 @@ export const view = <Route extends AnyRoute, A extends AnyActor>(
    * Adapter, and an app that gives one starts it there with
    * `input: () => view.startAt()`, as Start's client does.
    */
-  return Object.assign(routerView, {
+  return Object.assign(routerViewOf, {
     startAt,
     href,
     restoreScroll,
