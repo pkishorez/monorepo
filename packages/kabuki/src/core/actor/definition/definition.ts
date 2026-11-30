@@ -144,13 +144,11 @@ export interface DataDefinition {
 }
 
 /**
- * One Operation, as the engine sees it: the State it may start in, if not
- * every one, what answers, whether it answers with a stream, and the checks
- * of its args, its answer, each value of its stream, and its failure.
+ * One Operation, as the engine sees it: what answers, whether it answers
+ * with a stream, and the checks of its args, its answer, each value of its
+ * stream, and its failure. Every Operation is written at the top.
  */
 export interface OperationDefinition {
-  /** The State whose block it is written in; none for a top-level Operation. */
-  readonly state?: string;
   readonly run: Function;
   /** Whether it answers with a stream of values, not one. */
   readonly stream: boolean;

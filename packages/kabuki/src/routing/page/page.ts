@@ -16,7 +16,7 @@ import type {
   KidsByState,
   OpenOfBehavior,
   ProvidedOf,
-  OperationsByState,
+  OperationsAsked,
   OperationWritten,
   Reads,
   Refused,
@@ -415,13 +415,7 @@ export type BuiltPage<D, B> = D extends {
         },
         | OpenOfBehavior<RequiresOf<T>, B>
         | Exclude<PagesOpen<PagesIn<B>>, ProvidedOf<B>>,
-        {
-          readonly [S in T['state']['_tag']]: OperationsByState<
-            T['state'],
-            B,
-            T['operations']
-          >[S];
-        },
+        OperationsAsked<B, T['operations']>,
         never,
         DataOf<T>
       >,

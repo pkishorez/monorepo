@@ -74,7 +74,7 @@ describe('actor.blueprint', () => {
     ).toEqual({});
   });
 
-  it('keeps top-level Children at the top, and Workers and Operations where written', () => {
+  it('keeps top-level Children at the top, Workers where written, and Operations at the top', () => {
     const Asked = Actor.define('Asked', {
       state: { On: {}, Off: {} },
       model: { ids: Schema.Array(Schema.String) },
@@ -88,11 +88,13 @@ describe('actor.blueprint', () => {
         rows: Actor.child(Counter, { each: ({ model }) => model.ids }),
       },
       workers: { tick: { while: () => true, run: () => Effect.never } },
-      operations: { size: () => Effect.succeed(0) },
+      operations: {
+        size: () => Effect.succeed(0),
+        mood: () => Effect.succeed('fine'),
+      },
       states: {
         On: {
           children: { one: Actor.child(Counter, { key: () => 'k' }) },
-          operations: { mood: () => Effect.succeed('fine') },
         },
       },
     });
@@ -101,11 +103,11 @@ describe('actor.blueprint', () => {
       rows: { blueprint: Counter.blueprint, kind: 'each', keyed: false },
     });
     expect(top.workers).toEqual([{ name: 'tick', kind: 'while' }]);
-    expect(top.operations).toEqual(['size']);
+    expect(top.operations).toEqual(['size', 'mood']);
     expect(state['On']!.children).toEqual({
       one: { blueprint: Counter.blueprint, kind: 'always', keyed: true },
     });
-    expect(state['On']!.operations).toEqual(['mood']);
+    expect(state['On']!.operations).toEqual([]);
     expect(state['Off']!.children).toEqual({});
     expect(Object.keys(Asked.blueprint.schemas.operations ?? {})).toEqual([
       'size',

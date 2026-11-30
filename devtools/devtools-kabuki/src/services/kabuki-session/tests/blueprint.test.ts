@@ -58,7 +58,10 @@ const Library = Actor.define('Library', {
     layer: () => Layer.succeed(Catalog)({ find: Effect.succeed }),
   },
   workers: { dust: { run: () => Effect.never } },
-  operations: { count: () => Effect.succeed(0) },
+  operations: {
+    count: () => Effect.succeed(0),
+    title: () => Effect.succeed(''),
+  },
   children: { counter: Actor.child(Counter) },
   on: { Removed: () => ({}) },
   states: {
@@ -68,7 +71,6 @@ const Library = Actor.define('Library', {
     Open: {
       on: { Shut: () => ({ state: { _tag: 'Locked' } }) },
       workers: { tick: { while: () => true, run: () => Effect.never } },
-      operations: { title: () => Effect.succeed('') },
       children: {
         books: Actor.child(Book, {
           each: ({ model }) => model.ids,
@@ -130,7 +132,7 @@ describe('blueprint', () => {
       }),
     ));
 
-  it('says at which level each Message, Worker, Operation and Capability is, and which State a Child is written in', () => {
+  it('says at which level each Message, Worker and Capability is, that every Operation is at the top, and which State a Child is written in', () => {
     const plan = planOf(Library.blueprint);
     expect(plan.states).toEqual([
       { tag: 'Locked', data: struct() },
@@ -153,7 +155,6 @@ describe('blueprint', () => {
       { name: 'count', result: number, stream: false },
       {
         name: 'title',
-        state: 'Open',
         args: struct(field('id', text)),
         result: text,
         stream: false,

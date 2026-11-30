@@ -48,7 +48,7 @@ export interface BlueprintLevel {
   readonly reads: ReadonlyArray<BlueprintRead>;
   /** Its Children, by slot. */
   readonly children: Readonly<Record<string, BlueprintChild>>;
-  /** The Operations it answers, by name. */
+  /** The Operations it answers, by name: only the top answers any. */
   readonly operations: ReadonlyArray<string>;
   /** The keys of the Capabilities it Provides to everything below it. */
   readonly provides: ReadonlyArray<string>;
@@ -156,9 +156,7 @@ export const blueprintOf = (definition: ActorDefinition): Blueprint => {
             { blueprint: blueprintOf(definition), kind, keyed },
           ]),
       ),
-      operations: Object.entries(definition.operations)
-        .filter(([, operation]) => operation.state === state)
-        .map(([name]) => name),
+      operations: state === undefined ? Object.keys(definition.operations) : [],
       provides: (provides?.capabilities ?? []).map(({ key }) => key),
     };
   };

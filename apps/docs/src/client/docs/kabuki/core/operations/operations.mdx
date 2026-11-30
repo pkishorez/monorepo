@@ -40,7 +40,9 @@ export const Doc = Actor.define('Doc', {
 ## Answer it in the Build
 
 Each Operation is a function of `self` and its args, giving an Effect, or a
-Stream for one that streams. `self` is a Worker's, with two differences:
+Stream for one that streams. Operations are written at the top of the
+Build, never in a State: the contract is the same in every State. `self`
+is a Worker's, with two differences:
 
 - `send` says what became of the Message: `handled`, `ignored`, `queued`
   or `refused`.
@@ -52,27 +54,21 @@ export const DocLive = Doc.build({
   // init, on, …
   operations: {
     title: (self) => Effect.map(self.get, ({ model }) => model.title),
+    rename: (self, { title }) =>
+      Effect.gen(function* () {
+        // Only Idle has a rule for Rename: anywhere else it is ignored.
+        if ((yield* self.send({ _tag: 'Rename', title })) !== 'handled')
+          return yield* new Refused({ reason: 'busy' });
+        const done = yield* self.until(({ state }) => state._tag !== 'Saving');
+        if (done.state._tag === 'Failed')
+          return yield* new Refused({ reason: done.state.reason });
+        return done.model.title;
+      }),
     titles: (self) =>
       self.changes.pipe(
         Stream.map(({ model }) => model.title),
         Stream.changes,
       ),
-  },
-  states: {
-    Idle: {
-      operations: {
-        rename: (self, { title }) =>
-          Effect.gen(function* () {
-            yield* self.send({ _tag: 'Rename', title });
-            const done = yield* self.until(
-              ({ state }) => state._tag !== 'Saving',
-            );
-            if (done.state._tag === 'Failed')
-              return yield* new Refused({ reason: done.state.reason });
-            return done.model.title;
-          }),
-      },
-    },
   },
 });
 ```
@@ -84,15 +80,13 @@ exactly what happened.
 
 ## Ask it from outside
 
-A live Instance has its Operations, typed by the State it is in:
+A live Instance has its Operations in every State:
 
 ```ts
 Effect.gen(function* () {
   const doc = runtime.root;
-  if (doc._tag === 'Idle') {
-    const title = yield* doc.operations.rename({ title: 'Plan' });
-    //    ^ string, or fails with Refused | Stopped
-  }
+  const title = yield* doc.operations.rename({ title: 'Plan' });
+  //    ^ string, or fails with Refused | Stopped
   yield* Stream.runForEach(doc.operations.titles(), (title) => log(title));
 });
 ```
@@ -102,9 +96,6 @@ against their Schemas.
 
 ## When it ends
 
-- **A State says only when it may start.** `rename`, written in `Idle`, is
-  asked only while the Doc is Idle. Once started, it runs on, though its
-  own Message moves the Doc to `Saving`.
 - **It ends with its asker.** An asker that stops waiting interrupts it.
   What it already Sent stays Sent.
 - **It ends with its Instance.** When the Instance stops, the Runtime

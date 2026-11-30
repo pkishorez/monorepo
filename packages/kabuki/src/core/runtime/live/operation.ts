@@ -12,8 +12,8 @@ import type { Own } from './host.ts';
  * answer it gets, one value or a stream of them. One runs in the asker's
  * own fiber, as its Instance, with the Capabilities from above:
  *
- * 1. Start   only while the Instance is in the State it is written in, if
- *            it is written in one, with args its Schema takes.
+ * 1. Start   with args its Schema takes, in whatever State the Instance
+ *            is in: every Operation is written at the top.
  * 2. Run     reading the Instance, Sending it Messages, which the History
  *            keeps as Sent by the Operation, and waiting `until` what it
  *            holds passes a test. Its answer, each value of its stream and
@@ -21,14 +21,14 @@ import type { Own } from './host.ts';
  * 3. End     when it answers, its asker stops waiting, or the Instance
  *            stops or the app starts over: then it is cancelled at once,
  *            before any finalizer runs, and its asker learns it was
- *            `Stopped`. Leaving the State it started in does not end it.
+ *            `Stopped`.
  */
 
 /**
- * The Instance has stopped, or was not in the State an Operation is written
- * in when it was asked, or stopped while answering it, or while `until`
- * waited on it; or the Runtime is stopped, so a Message Sent to `instance`
- * is refused. `operation` names the Operation asked, if one was.
+ * The Instance has stopped, before or while answering an Operation, or
+ * while `until` waited on it; or the Runtime is stopped, so a Message Sent
+ * to `instance` is refused. `operation` names the Operation asked, if one
+ * was.
  */
 export class Stopped extends Data.TaggedError('Stopped')<{
   readonly instance: string;
@@ -37,7 +37,7 @@ export class Stopped extends Data.TaggedError('Stopped')<{
   override get message() {
     return this.operation === undefined
       ? `[@kestack/kabuki] ${this.instance} is not running: the Runtime is stopped, or the Instance has stopped`
-      : `[@kestack/kabuki] ${this.instance} cannot answer Operation "${this.operation}": it has stopped, is not in the State the Operation is written in, or the Runtime is stopped`;
+      : `[@kestack/kabuki] ${this.instance} cannot answer Operation "${this.operation}": it has stopped, or the Runtime is stopped`;
   }
 }
 
@@ -80,14 +80,11 @@ export const ask = (
   definition: OperationDefinition,
   name: string,
   args: unknown,
-  state: () => Tagged,
   asked: Asked,
 ): Effect.Effect<unknown, unknown> | Stream.Stream<unknown, unknown> => {
   const refused = new Stopped({ instance: own.address, operation: name });
   // 1. Start
   const start = Effect.gen(function* () {
-    if (definition.state !== undefined && definition.state !== state()._tag)
-      return yield* refused;
     definition.check.args(args, `the args of Operation "${name}"`);
     const cancelled = yield* Deferred.make<never, Stopped>();
     const cancel = () =>

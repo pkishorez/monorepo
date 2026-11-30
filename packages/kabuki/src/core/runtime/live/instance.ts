@@ -50,8 +50,8 @@ import type {
  * Asked what it is doing, it says, for itself and every Instance below it:
  * its Workers, the Commands still running and its Provides.
  *
- * Asked an Operation, it starts it if it is in a State the Operation may
- * start in, and cancels every Operation it is answering when it stops. An
+ * Asked an Operation, it starts it, and cancels every Operation it is
+ * answering when it stops. An
  * Instance that stops cancels the Operations of every Instance below it
  * too, before any Scope closes.
  */
@@ -68,7 +68,7 @@ export interface LiveTree {
   readonly workers: (address: Address) => ReadonlyArray<WorkerStatus>;
   /** What every live Instance is doing, by Address. */
   readonly work: () => Readonly<Record<string, InstanceWork>>;
-  /** Ask one of an Instance's Operations by name, a Stream if `stream`; `Stopped` for an Instance that is gone or an Operation that may not start now. */
+  /** Ask one of an Instance's Operations by name, a Stream if `stream`; `Stopped` for an Instance that is gone. */
   readonly operation: (
     address: Address,
     name: string,
@@ -202,7 +202,7 @@ const start = (
             `[@kestack/kabuki] ${definition.name} has no Operation "${name}"`,
           ),
         );
-      return ask(own, operation, name, args, () => current.state, asked);
+      return ask(own, operation, name, args, asked);
     },
     cancel: () => {
       asked.cancel();

@@ -75,19 +75,13 @@ const SocketLive = Socket.build({
       Effect.map(self.get, ({ model }) => model.sent > than),
     sentAtLeast: (self, than) =>
       Effect.map(self.get, ({ model }) => model.sent >= than),
-  },
-  states: {
-    Open: {
-      operations: {
-        peers: () => Effect.flatMap(Probe, (probe) => probe.peers),
-        openFor: (self) =>
-          Effect.gen(function* () {
-            const { state } = yield* self.get;
-            if (state._tag !== 'Open') return yield* new Closed();
-            return (yield* self.now) - state.since;
-          }),
-      },
-    },
+    peers: () => Effect.flatMap(Probe, (probe) => probe.peers),
+    openFor: (self) =>
+      Effect.gen(function* () {
+        const { state } = yield* self.get;
+        if (state._tag !== 'Open') return yield* new Closed();
+        return (yield* self.now) - state.since;
+      }),
   },
 });
 
@@ -125,21 +119,24 @@ describe('an Operation', () => {
       }),
     ));
 
-  it("is on the type only in its State, and runs with the Actor's Capabilities", () =>
+  it("is answered in every State, and runs with the Actor's Capabilities", () =>
     run(
       Effect.gen(function* () {
         const running = yield* scoped(SocketLive, { layer: ProbeLive });
         const socket = running.root;
-        expectTypeOf(socket.operations).not.toHaveProperty('peers');
-        if (socket._tag === 'Closed') {
-          expectTypeOf(socket.operations).not.toHaveProperty('peers');
-          expectTypeOf(socket.operations).toHaveProperty('url');
-        }
+        if (socket._tag === 'Closed')
+          expectTypeOf(socket.operations).toHaveProperty('peers');
         expect(Object.keys(socket.operations)).toEqual([
           'url',
           'sentOver',
           'sentAtLeast',
+          'peers',
+          'openFor',
         ]);
+        expect(yield* socket.operations.peers()).toEqual(['b', 'c']);
+        expect(yield* Effect.flip(socket.operations.openFor())).toBeInstanceOf(
+          Closed,
+        );
 
         socket.send({ _tag: 'Opened' });
         const open = running.root;
@@ -155,29 +152,6 @@ describe('an Operation', () => {
       }),
     ));
 
-  it('fails as Stopped once its State is left, though the Instance lives on', () =>
-    run(
-      Effect.gen(function* () {
-        const running = yield* scoped(SocketLive, { layer: ProbeLive });
-        const socket = running.root;
-        socket.send({ _tag: 'Opened' });
-        const open = running.root;
-        if (open._tag !== 'Open') throw new Error('not Open');
-        const peers = open.operations.peers;
-        socket.send({ _tag: 'Dropped' });
-        expect(open.stopped).toBe(false);
-        const refused = yield* Effect.flip(peers());
-        expect(refused).toBeInstanceOf(Stopped);
-        expect(refused).toMatchObject({
-          instance: 'Socket',
-          operation: 'peers',
-        });
-        // Open again: the same Instance answers once more.
-        socket.send({ _tag: 'Opened' });
-        expect(yield* peers()).toEqual(['b', 'c']);
-      }),
-    ));
-
   it('fails as Stopped while the Runtime is stopped', () =>
     run(
       Effect.gen(function* () {
@@ -189,7 +163,7 @@ describe('an Operation', () => {
       }),
     ));
 
-  it('goes on when its State is left while it answers: the State says only when it may start', () =>
+  it('goes on when its Instance changes State while it answers', () =>
     run(
       Effect.gen(function* () {
         const hold = yield* Deferred.make<ReadonlyArray<string>>();
@@ -356,19 +330,19 @@ describe('an Operation', () => {
       }),
     ));
 
-  it('may not be written twice, at the top and in a State', () => {
+  it('is answered at the top only, never in a State', () => {
     expect(() =>
-      Actor.define('Twice', {
+      Actor.define('InState', {
         state: Schema.TaggedUnion({ A: {}, B: {} }),
         operations: { same: { result: Schema.Number } },
       }).build({
         init: () => ({ state: { _tag: 'A' } }),
-        operations: { same: () => Effect.succeed(1) },
         states: {
+          // @ts-expect-error: Operations are answered at the top.
           A: { operations: { same: () => Effect.succeed(2) } },
         },
       }),
-    ).toThrow('Operation "same" is written twice');
+    ).toThrow('Operations are answered at the top of `build`, not in A');
   });
 
   it('is answered only if `define` declares it', () => {
@@ -538,6 +512,18 @@ describe('an Operation that acts', () => {
             : { state: { _tag: 'Failed', reason: 'the store said no' } },
     },
     operations: {
+      rename: (self, { title }) =>
+        Effect.gen(function* () {
+          const sent = yield* self.send({ _tag: 'Rename', title });
+          if (sent !== 'handled') return yield* new Refused({ reason: 'busy' });
+          const done = yield* self.until(
+            ({ state }) => state._tag !== 'Saving',
+          );
+          if (done.state._tag === 'Failed')
+            return yield* new Refused({ reason: done.state.reason });
+          return done.model.title;
+        }),
+      nudge: (self) => self.send({ _tag: 'Rename', title: 'again' }),
       titles: (self) =>
         Stream.map(self.changes, ({ model }) => model.title).pipe(
           Stream.changes,
@@ -551,23 +537,6 @@ describe('an Operation that acts', () => {
             state: { _tag: 'Saving', title },
             command: save({ title }),
           }),
-        },
-        operations: {
-          rename: (self, { title }) =>
-            Effect.gen(function* () {
-              yield* self.send({ _tag: 'Rename', title });
-              const done = yield* self.until(
-                ({ state }) => state._tag !== 'Saving',
-              );
-              if (done.state._tag === 'Failed')
-                return yield* new Refused({ reason: done.state.reason });
-              return done.model.title;
-            }),
-        },
-      },
-      Saving: {
-        operations: {
-          nudge: (self) => self.send({ _tag: 'Rename', title: 'again' }),
         },
       },
     },
@@ -583,7 +552,6 @@ describe('an Operation that acts', () => {
           layer: storing(Effect.succeed(true)),
         });
         const doc = running.root;
-        if (doc._tag !== 'Idle') throw new Error('not Idle');
         expect(yield* doc.operations.rename({ title: 'Plan' })).toBe('Plan');
         expect(running.root.model).toEqual({ title: 'Plan', saves: 1 });
         expectTypeOf(doc.operations.rename).returns.toEqualTypeOf<
@@ -602,7 +570,6 @@ describe('an Operation that acts', () => {
           layer: storing(Effect.succeed(false)),
         });
         const doc = running.root;
-        if (doc._tag !== 'Idle') throw new Error('not Idle');
         const failed = yield* Effect.flip(
           doc.operations.rename({ title: 'X' }),
         );
@@ -655,7 +622,6 @@ describe('an Operation that acts', () => {
           ),
         );
         yield* settle;
-        if (doc._tag !== 'Idle') throw new Error('not Idle');
         yield* doc.operations.rename({ title: 'Plan' });
         yield* settle;
         expect(seen).toEqual(['Untitled', 'Plan']);

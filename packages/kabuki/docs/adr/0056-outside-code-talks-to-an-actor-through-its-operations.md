@@ -14,7 +14,7 @@ operations: {
 },
 ```
 
-**The Build answers it**, at the top or in a State's block, with an Effect, or a Stream for one declared with `stream`. Its `self` is a Worker's, with two differences: `send` says what became of the Message, `handled`, `ignored`, `queued` or `refused`, and `until(test)` waits for what the Instance holds to pass a test, read now and after every change:
+**The Build answers it**, at its top and never in a State's block, with an Effect, or a Stream for one declared with `stream`. Its `self` is a Worker's, with two differences: `send` says what became of the Message, `handled`, `ignored`, `queued` or `refused`, and `until(test)` waits for what the Instance holds to pass a test, read now and after every change:
 
 ```ts
 rename: (self, { title }) =>
@@ -32,7 +32,7 @@ The rules keep what Kabuki promises:
 
 - **Only an Update changes the Model.** An Operation changes an Instance only by Sending it a Message, which the History keeps, Sent `{ kind: 'operation', instance, name }`, so the Inspector shows which Operation Sent it.
 - **Its answer is never in the History.** It goes to the asker alone, so Replay and Seek play exactly what they did.
-- **A State says only when it may start.** One written in a State's block may be asked only while the Instance is in it; once started it runs until it answers, its asker stops waiting, or the Instance stops, even though its own Message moves the Instance on. So its `self` reads every State.
+- **It is the Instance's, in every State.** An Operation is written at the top of the Build alone: a contract that changed with the State would make every asker check the State first, and an Operation that Sends the Message which leaves a State would end itself. One that only makes sense in some States says so itself, failing with its own `error` or answering from what `send` says became of its Message, `ignored` in a State with no rule for it.
 - **It ends with its Instance.** An Instance that stops, a Runtime that stops and an app that starts over cancel every Operation it is answering, and the asker learns it was `Stopped`. What it Sent stays Sent: those were facts.
 - **It changes the world through a Message.** Reading a Service is the Operation's own; an act the Model should know of is a Message whose Command does it, as an Update asks for any.
 
@@ -40,7 +40,7 @@ The rules keep what Kabuki promises:
 
 - **Keeping Queries read-only beside a new door that acts**: rejected. Two doors where one says it all, and the read-only one is an Operation that Sends nothing.
 - **A Message with a reply**: rejected again, as in ADR 0043. An Operation is not a Message: no reply channel is ever in an entry, and only what it Sends is kept.
-- **A State's Operation ending when the State is left**, as a Query did: rejected. An Operation that Sends the Message which leaves its State would cancel itself.
+- **Operations written in a State's block**, askable only in it, as a Query could be: rejected. The contract would change with the State, the live Instance's type would need narrowing before every ask, and an Operation that moved its Instance out of the State would either cancel itself or outlive the block it was written in. The Build refuses one, and so do its types.
 - **A read-only marker**, for a tool that may ask freely: left out. No tool needs it yet, and nothing could check it.
 - **Correlating answers in Kabuki**, an id the Runtime stamps on what an Operation Sends: left out. Two askers of one Operation at once tell their answers apart by an id in the Message, which the Model keeps.
 
@@ -48,5 +48,6 @@ The rules keep what Kabuki promises:
 
 - `queries` is `operations` in the Shape, the Build, the Blueprint and the live Instance, and `Stopped` names its `operation`. A saved History from before this change still loads: a Source of kind `operation` is new, and none is gone.
 - An Operation runs in its asker's fiber: an asker that stops waiting interrupts it.
+- The Blueprint lists Operations at its top; a State's level lists none.
 - An Operation that waits `until` a change no Message brings waits until its asker gives up or the Instance stops: it has no timeout of its own.
 - The DevTools Blueprint lists Operations, each with its args, its answer and whether it streams, and its error when named.

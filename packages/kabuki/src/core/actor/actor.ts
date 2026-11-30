@@ -8,7 +8,7 @@ import type {
   Undeclared,
   Unprovided,
   KidsByState,
-  OperationsByState,
+  OperationsAsked,
   Unread,
 } from './build.ts';
 import type {
@@ -124,7 +124,7 @@ export type Types<A> =
         /** Slots per State tag. */
         children: Kids;
         open: Needs;
-        /** Operations per State tag. */
+        /** Its Operations, by name. */
         operations: Qs;
         /** What it Emits to its parent. */
         emits: Emits;
@@ -511,7 +511,7 @@ export type BuiltOf<D, B> =
         // shape, never as an alias of `B`.
         { readonly [T in State['_tag']]: KidsByState<State, B>[T] },
         OpenOfBehavior<R, B>,
-        { readonly [T in State['_tag']]: OperationsByState<State, B, Qs>[T] },
+        OperationsAsked<B, Qs>,
         Emits,
         D
       >
@@ -557,11 +557,16 @@ const definitionOf = (
     throw new Error(
       `[@kestack/kabuki] ${name}: the blocks of its States are written under \`states\`, not \`state\``,
     );
-  for (const [tag, block] of Object.entries(behavior.states ?? {}))
+  for (const [tag, block] of Object.entries(behavior.states ?? {})) {
     if (block && 'data' in block)
       throw new Error(
         `[@kestack/kabuki] ${name}: data is read at the top of \`build\`, not in ${tag}`,
       );
+    if (block && 'operations' in block)
+      throw new Error(
+        `[@kestack/kabuki] ${name}: Operations are answered at the top of \`build\`, not in ${tag}`,
+      );
+  }
   const data = readsOf(name, shape.data ?? {}, behavior.data);
   const blocks = behavior.states ?? {};
   const states = statesOf(shape.state, blocks);
@@ -585,37 +590,29 @@ const definitionOf = (
 
   const declared = shape.operations ?? {};
   const operations: Record<string, OperationDefinition> = {};
-  const addQueries = (from: Block, state: string | undefined) => {
-    for (const [operation, run] of Object.entries(from.operations ?? {})) {
-      const schemas = declared[operation];
-      if (!schemas)
-        throw new Error(
-          `[@kestack/kabuki] ${name}: Operation "${operation}" is answered but not declared in \`define\``,
-        );
-      if (typeof run !== 'function')
-        throw new Error(
-          `[@kestack/kabuki] ${name}: Operation "${operation}" is answered by a function \`(self, args) => Effect\`, or a Stream`,
-        );
-      if (operations[operation])
-        throw new Error(
-          `[@kestack/kabuki] ${name}: Operation "${operation}" is written twice`,
-        );
-      const check = {
+  for (const [operation, run] of Object.entries(behavior.operations ?? {})) {
+    const schemas = declared[operation];
+    if (!schemas)
+      throw new Error(
+        `[@kestack/kabuki] ${name}: Operation "${operation}" is answered but not declared in \`define\``,
+      );
+    if (typeof run !== 'function')
+      throw new Error(
+        `[@kestack/kabuki] ${name}: Operation "${operation}" is answered by a function \`(self, args) => Effect\`, or a Stream`,
+      );
+    operations[operation] = {
+      run,
+      stream: schemas.stream !== undefined,
+      check: {
         args: checkerOf(name)(schemas.args),
         result: checkerOf(name)(schemas.stream ?? schemas.result),
         error: checkerOf(name)(schemas.error),
-      };
-      const stream = schemas.stream !== undefined;
-      operations[operation] =
-        state === undefined
-          ? { run, stream, check }
-          : { state, run, stream, check };
-    }
-  };
+      },
+    };
+  }
 
   if (behavior.on) update['*'] = behavior.on as Record<string, Function>;
   addWorkers(behavior, undefined);
-  addQueries(behavior, undefined);
   for (const tag of states) {
     const block = blocks[tag] ?? {};
     const own = slots(name, block.children);
@@ -628,7 +625,6 @@ const definitionOf = (
     if (block.on) update[tag] = block.on as Record<string, Function>;
     stateProvides[tag] = providesOf(name, block.provides, `in ${tag}`);
     addWorkers(block, tag);
-    addQueries(block, tag);
   }
   // TypeScript cannot see this: a rule that destructures its Message hides
   // its whole `on` from inference. So it is checked once here, and warned.

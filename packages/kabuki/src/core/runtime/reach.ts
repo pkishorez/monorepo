@@ -69,15 +69,13 @@ type Typed<A> = {
     /** What its Workers are doing now. Empty once it has stopped. */
     readonly workers: ReadonlyArray<WorkerStatus>;
     /**
-     * The Operations it may start now: the ones written at its top, and the
-     * ones of the State `_tag` narrows it to. Each answers with an Effect,
-     * or a Stream for one declared with `stream`, and fails with `Stopped`
-     * once it has stopped, if it is not in that State when it starts, or
-     * while the Runtime is stopped.
+     * The Operations it answers, in every State. Each answers with an
+     * Effect, or a Stream for one declared with `stream`, and fails with
+     * `Stopped` once it has stopped, or while the Runtime is stopped.
      */
     readonly operations: {
-      readonly [K in keyof OperationsIn<A, T>]: OperationAs<
-        OperationsIn<A, T>[K],
+      readonly [K in keyof OperationsIn<A>]: OperationAs<
+        OperationsIn<A>[K],
         Stopped
       >;
     };
@@ -212,22 +210,16 @@ const live = (
       return stopped() ? [] : app.workers(address);
     },
     get operations() {
-      const tag = now().state._tag;
       return Object.fromEntries(
-        Object.entries(definition.operations)
-          .filter(
-            ([, operation]) =>
-              operation.state === undefined || operation.state === tag,
-          )
-          .map(([name, { stream }]) => [
-            name,
-            (args?: unknown) =>
-              later(stream, () =>
-                stopped()
-                  ? refused(stream, address, name)
-                  : app.operation(address, name, args, stream),
-              ),
-          ]),
+        Object.entries(definition.operations).map(([name, { stream }]) => [
+          name,
+          (args?: unknown) =>
+            later(stream, () =>
+              stopped()
+                ? refused(stream, address, name)
+                : app.operation(address, name, args, stream),
+            ),
+        ]),
       );
     },
     get stopped() {

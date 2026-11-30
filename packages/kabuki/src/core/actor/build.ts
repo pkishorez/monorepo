@@ -379,7 +379,6 @@ export type Level<
   R extends Requires,
   Next,
   Emits extends Tagged = never,
-  Qs extends DeclaredOperations = {},
   D = {},
 > = {
   /**
@@ -400,21 +399,18 @@ export type Level<
   /** The Updates: per Message, the Model's changes, the next State, the Commands and what to Emit. */
   readonly on?: Rules<Model, State, Props, Msg, R, Next, Emits, D>;
   readonly workers?: Workers<Model, State, Msg, R, Props, D>;
-  /**
-   * How this level answers the Operations `define` declares, by name. One
-   * written in a State may only start in it, but runs on past it, so it
-   * reads every State.
-   */
-  readonly operations?: Operations<
-    Model,
-    [Next] extends [never] ? State : Next,
-    Msg,
-    R,
-    Props,
-    Qs,
-    D
-  >;
 };
+
+/** How the top answers the Operations `define` declares, by name: only the top answers any. */
+export type Answers<
+  Model,
+  State,
+  Msg,
+  R extends Requires,
+  Props,
+  Qs extends DeclaredOperations,
+  D,
+> = { readonly operations?: Operations<Model, State, Msg, R, Props, Qs, D> };
 
 export type ModelInit<Model> = {} extends Model
   ? { readonly model?: Model }
@@ -447,16 +443,18 @@ export type Behavior<
   D = {},
 > =
   IsSingle<State> extends true
-    ? Level<Model, Single, Props, Msg, R, never, Emits, Qs, D> &
-        Reads<Model, Single, Props, R, D> & {
+    ? Level<Model, Single, Props, Msg, R, never, Emits, D> &
+        Reads<Model, Single, Props, R, D> &
+        Answers<Model, Single, Msg, R, Props, Qs, D> & {
           readonly states?: never;
         } & ([Input] extends [void]
           ? {} extends Model
             ? { readonly init?: (input: Input) => ModelInit<Model> }
             : { readonly init: (input: Input) => ModelInit<Model> }
           : { readonly init: (input: Input) => ModelInit<Model> })
-    : Level<Model, State, Props, Msg, R, State, Emits, Qs, D> &
-        Reads<Model, State, Props, R, D> & {
+    : Level<Model, State, Props, Msg, R, State, Emits, D> &
+        Reads<Model, State, Props, R, D> &
+        Answers<Model, State, Msg, R, Props, Qs, D> & {
           /** The first Model and State, from the Input. */
           readonly init: (
             input: Input,
@@ -471,7 +469,6 @@ export type Behavior<
               R,
               State,
               Emits,
-              Qs,
               D
             >;
           };
@@ -494,20 +491,32 @@ export type Unread<B, D> = B extends { readonly data: infer DB }
       }
   : unknown;
 
-/** The names a level answers that `define` does not declare. */
-type ExtraOperations<L, Qs> = L extends { readonly operations: infer Q }
-  ? Exclude<keyof Q, keyof Qs>
+/** The States whose block answers Operations, which only the top answers. */
+type AnsweredInStates<B> = B extends { readonly states: infer S }
+  ? {
+      [T in keyof S]-?: NonNullable<S[T]> extends { readonly operations: any }
+        ? T
+        : never;
+    }[keyof S]
   : never;
 
 /**
- * Refuses a behavior that answers an Operation `define` does not declare, at the
- * top or in any State's block, naming it; nothing for one that does not.
+ * Refuses a behavior that answers an Operation `define` does not declare,
+ * or answers one in a State's block, naming it; nothing for one that does
+ * neither.
  */
-export type Undeclared<B, Qs> = [
-  | ExtraOperations<B, Qs>
-  | (B extends { readonly states: infer S }
-      ? { [T in keyof S]-?: ExtraOperations<NonNullable<S[T]>, Qs> }[keyof S]
-      : never),
+export type Undeclared<B, Qs> = ([AnsweredInStates<B>] extends [never]
+  ? unknown
+  : {
+      readonly 'answers Operations in a State, not at the top': AnsweredInStates<B>;
+    }) &
+  UndeclaredNames<B, Qs>;
+
+/** Refuses a behavior that answers an Operation `define` does not declare, naming it. */
+type UndeclaredNames<B, Qs> = [
+  B extends { readonly operations: infer Q }
+    ? Exclude<keyof Q, keyof Qs>
+    : never,
 ] extends [infer Extra]
   ? [Extra] extends [never]
     ? unknown
@@ -708,22 +717,16 @@ export type AskOf<F, Q> = Q extends Declared
     }
   : never;
 
-/** The Operations per State tag, top-level ones in every State, for code outside the tree. */
-export type OperationsByState<State extends Tagged, B, Qs> = {
-  readonly [T in State['_tag']]: {
-    readonly [
-      K in keyof (OperationsOf<B> & OperationsOf<BlockOf<B, T>>)
-    ]: AskOf<
-      (OperationsOf<B> & OperationsOf<BlockOf<B, T>>)[K],
-      K extends keyof Qs ? Qs[K] : never
-    >;
-  };
+/** The Operations a behavior answers, for code outside the tree: by name. */
+export type OperationsAsked<B, Qs> = {
+  readonly [K in keyof OperationsOf<B>]: AskOf<
+    OperationsOf<B>[K],
+    K extends keyof Qs ? Qs[K] : never
+  >;
 };
 
-/** An Actor's Operations in one State, as written: by name. */
-export type OperationsIn<A, T> = T extends keyof Types<A>['operations']
-  ? Types<A>['operations'][T]
-  : {};
+/** An Actor's Operations, as written: by name. */
+export type OperationsIn<A> = Types<A>['operations'];
 
 /**
  * An Operation as code outside the tree asks it: its args, if it declares
