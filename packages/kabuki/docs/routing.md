@@ -24,7 +24,7 @@ Data                         the Query cache                       each page's L
 src/routing/
   route/          Routes as data: node.ts (the types), values.ts, places.ts, url.ts,
                   metadata.ts, loader.ts; route.ts makes the Routes from the pages
-  capabilities/   what pages and the Router share: Navigation, Loading, and Moving, its delay and minimum
+  capabilities/   what pages and the Router share: Navigation, Loading, and Moving, its delay
   page/           page.ts: Page.define and a page's build; loader.ts: its Loader as a Query;
                   where/: the route a page is handed; failures.ts: Page.notFound and Page.redirect
   router/         router.tsx: the Router Actor, Router.view, put together from one file
@@ -191,8 +191,7 @@ never imports a build or a View.
 
 Its options are how the Router behaves too: `redirect`, `notFound` (the
 not-found Route's Metadata, over the root page's), `base`, `delay` (how
-long a move waits for its pages, 150 ms unless said), `minimum` (how long a
-loading screen stays at least, 300 ms unless said), `preload`,
+long a move waits for its pages, 150 ms unless said), `preload`,
 `preloadDelay`, `staleTime` (every dynamic or client page's that says none,
 0 unless said), and the scroll options below. How many answers are kept is
 the Query cache's to say: see [query.md](query.md#the-query-cache).
@@ -456,12 +455,10 @@ screen shows: a page's read takes an answer that landed within the delay as
 it is, and loads nothing again.
 
 Past the delay the move lands anyway, `Waited`, and each new page with
-nothing kept is `initial`, its read joining the fetch on its way. Its
-loading screen stays at least the Router's `minimum`, 300 ms: a page whose
-read started with nothing kept holds its first answer back until then, so
-it never flashes. Pages whose key, name and path params, did not change are
-kept, with their state. A newer move drops an older answer.
-`Router.define(App, { delay, minimum })` changes the 150 ms and the 300 ms.
+nothing kept is `initial`, its read joining the fetch on its way, and
+`ready` the moment its answer lands. Pages whose key, name and path params,
+did not change are kept, with their state. A newer move drops an older
+answer. `Router.define(App, { delay })` changes the 150 ms.
 
 ### The Query cache
 
@@ -533,8 +530,7 @@ changed, as the signed-in account: the data shown is no one's any more, so
 the Query cache is cleared, every answer and the store's too. The Router
 holds it as a move, the data shown up to its delay at most. New answers
 that come within it take the old ones' place, and the pages stay; past it,
-each page with a Loader is made again, `initial` until its answer comes,
-its loading screen at least the `minimum`.
+each page with a Loader is made again, `initial` until its answer comes.
 `{ anew: true, hold: true }` holds it until the new data comes, however
 long, so no page shows it is loading and the new data takes the old's place
 in one step. The Command ends once it lands, or once a move takes its place,

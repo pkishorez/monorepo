@@ -111,7 +111,6 @@ export const view = <Route extends AnyRoute, A extends AnyActor>(
         Layer.merge(
           Layer.succeed(Moving, {
             delay: routes.options.delay,
-            minimum: routes.options.minimum,
           }),
           Layer.succeed(Navigation, {
             push: (to, options) =>

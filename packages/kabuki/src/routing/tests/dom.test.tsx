@@ -467,14 +467,13 @@ describe('a page with data', () => {
     expect(document.title).toBe('Lamp 2');
   });
 
-  it('keeps the loading screen its minimum, so it never flashes', async () => {
+  it('shows the answer as it lands, after the loading screen', async () => {
     await drawShop();
     await click('#lamp');
     await wait(200);
+    expect(host.textContent).toContain('loading item 2');
     await act(async () => open());
     await settle();
-    expect(host.textContent).toContain('loading item 2');
-    await wait(400);
     expect(host.textContent).toContain('item Lamp 2');
   });
 

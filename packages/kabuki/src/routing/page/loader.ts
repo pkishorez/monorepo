@@ -1,4 +1,4 @@
-import { Clock, Effect, Option, Schema } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { canonical } from '../../core/snapshot/index.ts';
 import { Query, QueryCache, QueryResult } from '../../query/index.ts';
@@ -22,10 +22,8 @@ import type { Codec, PlaceSchema, RenderMode } from '../route/index.ts';
  *           moment. Not found and a broken Loader are a `PageFailure`; a
  *           Redirect is one too, carrying where it goes, for the Router.
  * 3. Read   as the page's `data.loader`: what the Query cache holds for
- *           the page's args, never a Redirect, which the Router follows,
- *           and the first answer after a loading screen held until the
- *           Router's `minimum` has passed, so it never flashes. An answer
- *           that landed within the Router's `delay`, as the one the move
+ *           the page's args, each answer as it lands, never a Redirect,
+ *           which the Router follows. An answer that landed within the Router's `delay`, as the one the move
  *           that brought the page waited for, is not asked again as the
  *           read starts, stale or not.
  */
@@ -196,29 +194,15 @@ export const loaderRead = (bound: () => Bound) => ({
       const args = Schema.decodeUnknownSync(query.args)(encoded);
       const cache = yield* QueryCache;
       const moving = yield* Effect.serviceOption(Moving);
-      const { delay, minimum } = Option.isSome(moving)
-        ? moving.value
-        : { delay: 0, minimum: 0 };
-      // Nothing kept for its args: the page draws a loading screen.
-      const before = yield* cache.result(query, args);
-      let until =
-        before._tag === 'Pending'
-          ? (yield* Clock.currentTimeMillis) + minimum
-          : 0;
+      const delay = Option.isSome(moving) ? moving.value.delay : 0;
       return yield* cache.follow(
         query,
         args,
         (result) =>
-          Effect.gen(function* () {
-            // The Router follows a Redirect: the page never sees one.
-            if (result._tag === 'Failure' && redirectIn(result.error)) return;
-            if (until > 0) {
-              const left = until - (yield* Clock.currentTimeMillis);
-              until = 0;
-              if (left > 0) yield* Effect.sleep(left);
-            }
-            yield* set(result as QueryResult<unknown, PageFailure, never>);
-          }),
+          // The Router follows a Redirect: the page never sees one.
+          result._tag === 'Failure' && redirectIn(result.error)
+            ? Effect.void
+            : set(result as QueryResult<unknown, PageFailure, never>),
         { dedupe: delay },
       ) as Effect.Effect<never>;
     }),

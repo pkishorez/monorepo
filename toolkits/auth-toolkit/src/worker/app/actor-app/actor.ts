@@ -33,7 +33,7 @@ const Toast = Schema.Struct({ id: Schema.Number, text: Schema.String });
 
 /** How long a switch is under way before it shows, as the Router's `delay`. */
 export const SWITCH_DELAY = 150;
-/** How long a switch, once shown, stays shown at least, as the Router's `minimum`. */
+/** How long a switch, once shown, stays shown at least, so it never flashes. */
 export const SWITCH_MINIMUM = 300;
 
 const switchTo = Command.make('switchTo', {

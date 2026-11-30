@@ -133,14 +133,14 @@ going, while the new Page's data loads.
 - If it comes within 150 ms, the move lands with the data ready, and you
   never see a loading screen.
 - If not, the move lands anyway, and the new Page draws its own loading
-  screen. That screen stays at least 300 ms, so it never flashes.
+  screen until its data comes.
 
-Both are timed by the Router's Workers and land as Messages, so a replay
-draws them the same. Change them in the router. TanStack Router calls them
-`pendingMs` and `pendingMinMs`.
+The delay is timed by the Router's Workers and lands as a Message, so a
+replay draws it the same. Change it in the router. TanStack Router calls it
+`pendingMs`.
 
 ```ts
-Router.define(Shop, { delay: 150, minimum: 300 });
+Router.define(Shop, { delay: 150 });
 ```
 
 ## Scroll restoration

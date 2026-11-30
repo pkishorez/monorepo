@@ -1076,39 +1076,6 @@ describe('a page with a Stale time', () => {
     ));
 });
 
-describe("the router's minimum", () => {
-  const Quick = Router.define(App, { minimum: 40 });
-  const QuickRoot = Router.view(Quick, AppView);
-
-  it('is how long a loading screen stays at least: 300 unless said', () =>
-    run(
-      Effect.gen(function* () {
-        expect(Routes.options.minimum).toBe(300);
-        expect(Quick.options.minimum).toBe(40);
-        const open = hold('Blog.Post:hello');
-        const slow = yield* start();
-        push(slow, Routes.Blog.Post({ slug: 'hello' }));
-        yield* wait(200);
-        expect(loaderOf(slow, 'Post')).toEqual(PENDING);
-        open();
-        yield* wait(60);
-        // Landed at 150: its loading screen stays until 450.
-        expect(loaderOf(slow, 'Post')).toEqual(PENDING);
-        yield* wait(300);
-        expect(loaderOf(slow, 'Post')).toEqual(ready(POSTS[0]));
-        // The same pages, made again by a router whose minimum is 40.
-        const fast = yield* start({}, QuickRoot);
-        const again = hold('Blog.Post:again');
-        push(fast, Quick.Blog.Post({ slug: 'again' }));
-        yield* wait(200);
-        expect(loaderOf(fast, 'Post')).toEqual(PENDING);
-        again();
-        yield* wait(60);
-        expect(loaderOf(fast, 'Post')).toEqual(ready(POSTS[1]));
-      }),
-    ));
-});
-
 describe('a reload anew', () => {
   /** The Stats page's data counts its loads, so new data is told from old. */
   let version = 0;
@@ -1129,7 +1096,7 @@ describe('a reload anew', () => {
     return app;
   });
 
-  it('clears the Query cache, shows what it had up to the delay, then makes the page again, initial at least the minimum', () =>
+  it('clears the Query cache, shows what it had up to the delay, then makes the page again, initial until it lands', () =>
     run(
       Effect.gen(function* () {
         const app = yield* atStats;
@@ -1146,9 +1113,7 @@ describe('a reload anew', () => {
         expect(find(app, 'Stats')!.address).not.toBe(page);
         expect(loaderOf(app, 'Stats')).toEqual(PENDING);
         open();
-        yield* wait(50);
-        expect(loaderOf(app, 'Stats')).toEqual(PENDING);
-        yield* wait(300);
+        yield* settle;
         expect(loaderOf(app, 'Stats')).toEqual(ready({ visits: 2 }));
         // The page joined the load the Router held: nothing ran twice.
         expect(calls['Stats']).toBe(2);
@@ -1253,8 +1218,7 @@ describe('a reload anew', () => {
     return run(
       Effect.gen(function* () {
         const app = yield* start({ layer: heldLoading }, HeldRoot);
-        // Past the minimum its first loading screen stays.
-        yield* wait(400);
+        yield* settle;
         const open = hold('Shown');
         app.at(find(app, 'Shown')!.address)!.send({ _tag: 'Renew' });
         yield* wait(500);
@@ -1346,8 +1310,7 @@ describe('a page whose query a Schema decodes to no JSON, as a Date', () => {
           },
           DatedRoot,
         );
-        // Its first loading screen stays the Router's minimum.
-        yield* wait(400);
+        yield* settle;
         expect(loaderOf(app, 'Since')).toEqual(ready({ since: ISO }));
         const page = find(app, 'Since')!;
         expect(page.data?.['loader']?.key).toBe(`{"since":"${ISO}"}`);

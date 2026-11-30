@@ -20,5 +20,6 @@ A browser cache of reads, `@kestack/kabuki/query`, and a Page's Loader as one of
 - `props.status`, `info` and the `Status` type are gone: a page reads `data.loader`, whose value is a `QueryResult` with `error: PageFailure { reason, notFound }`. `LoaderEntry`, `PageFailure` and `PageQuery` come from `@kestack/kabuki/routing/types`.
 - The Router's Data cache, its `cacheSize` option and `Loading.cached` are gone: the Query cache keeps page data, `QueryCache.layer({ maxEntries })` sizes it, and a tree with a page that has a Loader needs `QueryCache`, as `Layer.mergeAll(Loading.memory(routes, loaders), QueryCache.layer())`.
 - `PlaceLoaded`, `PlaceFailed` and `PlaceRedirected` are gone; `Loaded` is `{ id }` and `Redirected` is `{ id?, route }`.
+- `Router.define`'s `minimum` is gone: a page still loading when a move lands shows its answer as it comes, and a View that wants its loading screen to stay a while times it itself.
 - `Root.startAt(url, known)` is `Root.startAt(url)`; `Root.fill(snapshot, answers)` sets the pages' answers.
 - auth-toolkit's pages read `data.loader`, and its app sizes the Query cache with `queryCache: { maxEntries: 0 }`.
