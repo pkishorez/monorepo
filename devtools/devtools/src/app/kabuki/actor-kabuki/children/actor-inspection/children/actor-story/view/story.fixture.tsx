@@ -61,7 +61,7 @@ const todo: Plan = {
   ],
   requires: ['Store'],
   provides: [],
-  queries: [],
+  operations: [],
   children: [],
 };
 
@@ -177,7 +177,9 @@ const todos: Plan = {
   emits: [],
   requires: ['Server'],
   provides: [{ name: 'Store', state: 'Ready' }],
-  queries: [{ name: 'left', state: 'Ready', result: { kind: 'number' } }],
+  operations: [
+    { name: 'left', state: 'Ready', result: { kind: 'number' }, stream: false },
+  ],
   children: [
     { name: 'todo', state: 'Ready', runs: 'each', keyed: true, plan: todo },
   ],
@@ -261,7 +263,7 @@ const plan: Plan = {
   emits: [],
   requires: [],
   provides: [],
-  queries: [],
+  operations: [],
   children: [
     { name: 'todos', state: 'Home', runs: 'always', keyed: false, plan: todos },
   ],

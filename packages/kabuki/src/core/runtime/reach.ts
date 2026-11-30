@@ -7,13 +7,13 @@ import type {
   ChildAs,
   KidsIn,
   Only,
-  QueriesIn,
-  QueryAs,
+  OperationsIn,
+  OperationAs,
   Tagged,
   Types,
 } from '../actor/index.ts';
-import { Stopped } from './live/index.ts';
-import type { WorkerStatus } from './live/index.ts';
+import { Stopped, later, stopped as refused } from './live/index.ts';
+import type { Answering, WorkerStatus } from './live/index.ts';
 import type { Sent } from './mailbox.ts';
 import {
   heldOf,
@@ -32,7 +32,7 @@ import type { Address, From, Instance, Tried } from '../snapshot/index.ts';
  * Snapshot whenever it is read, so it is always live. One that has stopped
  * reads what it held when last read, its data worked out from that. While
  * the Runtime runs, it can Send,
- * from outside unless said otherwise, and ask the Queries its Actor answers
+ * from outside unless said otherwise, and ask the Operations its Actor answers
  * in its current State; it can wait `until` its data passes a test, and
  * `try` a Message, which says what it would do from the Snapshot alone,
  * and change nothing else.
@@ -69,13 +69,15 @@ type Typed<A> = {
     /** What its Workers are doing now. Empty once it has stopped. */
     readonly workers: ReadonlyArray<WorkerStatus>;
     /**
-     * The Queries it answers now: the ones written at its top, and the ones
-     * of the State `_tag` narrows it to. Each fails with `Stopped` once it
-     * has stopped or left that State, or while the Runtime is stopped.
+     * The Operations it may start now: the ones written at its top, and the
+     * ones of the State `_tag` narrows it to. Each answers with an Effect,
+     * or a Stream for one declared with `stream`, and fails with `Stopped`
+     * once it has stopped, if it is not in that State when it starts, or
+     * while the Runtime is stopped.
      */
-    readonly queries: {
-      readonly [K in keyof QueriesIn<A, T>]: QueryAs<
-        QueriesIn<A, T>[K],
+    readonly operations: {
+      readonly [K in keyof OperationsIn<A, T>]: OperationAs<
+        OperationsIn<A, T>[K],
         Stopped
       >;
     };
@@ -124,9 +126,7 @@ interface Untyped {
   readonly data: AnyHeld['data'];
   readonly children: Readonly<Record<string, Untyped | ReadonlyArray<Untyped>>>;
   readonly workers: ReadonlyArray<WorkerStatus>;
-  readonly queries: Readonly<
-    Record<string, (args?: unknown) => Effect.Effect<unknown, unknown>>
-  >;
+  readonly operations: Readonly<Record<string, (args?: unknown) => Answering>>;
   readonly stopped: boolean;
   send(message: Tagged, from?: From): Sent;
   try(message: Tagged): Tried;
@@ -147,11 +147,12 @@ export interface Reachable {
   /** Calls `listener` right after each Message is handled, while the Mailbox drains. */
   readonly observe: (listener: () => void) => () => void;
   readonly workers: (address: Address) => ReadonlyArray<WorkerStatus>;
-  readonly query: (
+  readonly operation: (
     address: Address,
     name: string,
     args: unknown,
-  ) => Effect.Effect<unknown, unknown>;
+    stream: boolean,
+  ) => Answering;
 }
 
 /** The Instance at an Address, live; none if it is not in the tree now. */
@@ -210,20 +211,21 @@ const live = (
     get workers() {
       return stopped() ? [] : app.workers(address);
     },
-    get queries() {
+    get operations() {
       const tag = now().state._tag;
       return Object.fromEntries(
-        Object.entries(definition.queries)
+        Object.entries(definition.operations)
           .filter(
-            ([, query]) => query.state === undefined || query.state === tag,
+            ([, operation]) =>
+              operation.state === undefined || operation.state === tag,
           )
-          .map(([name]) => [
+          .map(([name, { stream }]) => [
             name,
             (args?: unknown) =>
-              Effect.suspend(() =>
+              later(stream, () =>
                 stopped()
-                  ? Effect.fail(new Stopped({ instance: address, query: name }))
-                  : app.query(address, name, args),
+                  ? refused(stream, address, name)
+                  : app.operation(address, name, args, stream),
               ),
           ]),
       );

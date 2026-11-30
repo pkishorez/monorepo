@@ -627,7 +627,7 @@ describe('Data', () => {
       }),
     ));
 
-  it('is seen by Workers’ and Children’s Conditions, Queries, `self.get`, `until` and `try`', () =>
+  it('is seen by Workers’ and Children’s Conditions, Operations, `self.get`, `until` and `try`', () =>
     run(
       Effect.gen(function* () {
         const door = yield* SubscriptionRef.make(false);
@@ -637,7 +637,7 @@ describe('Data', () => {
           model: { counted: Schema.Number },
           message: { Count: {} },
           data: { open: { schema: Schema.Boolean, initial: false } },
-          queries: { isOpen: { result: Schema.Boolean } },
+          operations: { isOpen: { result: Schema.Boolean } },
         }).build({
           init: () => ({ model: { counted: 0 } }),
           on: {
@@ -666,14 +666,14 @@ describe('Data', () => {
                 data.open.status === 'ready' && data.open.value,
             }),
           },
-          queries: {
+          operations: {
             isOpen: (self) =>
               Effect.map(self.get, ({ data }) => data.open.value),
           },
         });
         const app = yield* scoped(Gate);
         expect(app.root.children.inside).toBeUndefined();
-        expect(yield* Effect.orDie(app.root.queries.isOpen())).toBe(false);
+        expect(yield* Effect.orDie(app.root.operations.isOpen())).toBe(false);
         const opened = yield* Effect.forkChild(
           Effect.orDie(app.root.until((gate) => gate.data.open.value)),
         );
@@ -685,7 +685,7 @@ describe('Data', () => {
         });
         expect(app.root.children.inside).toBeDefined();
         expect(heard).toEqual(['open ready']);
-        expect(yield* Effect.orDie(app.root.queries.isOpen())).toBe(true);
+        expect(yield* Effect.orDie(app.root.operations.isOpen())).toBe(true);
         expect(app.root.try({ _tag: 'Count' })).toMatchObject({
           _tag: 'Changes',
           model: { counted: 1 },

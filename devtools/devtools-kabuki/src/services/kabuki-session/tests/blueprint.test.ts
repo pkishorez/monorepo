@@ -47,7 +47,7 @@ const Library = Actor.define('Library', {
     Shut: {},
     Removed: { id: Schema.String },
   },
-  queries: {
+  operations: {
     count: { result: Schema.Number },
     title: { args: { id: Schema.String }, result: Schema.String },
   },
@@ -58,7 +58,7 @@ const Library = Actor.define('Library', {
     layer: () => Layer.succeed(Catalog)({ find: Effect.succeed }),
   },
   workers: { dust: { run: () => Effect.never } },
-  queries: { count: () => Effect.succeed(0) },
+  operations: { count: () => Effect.succeed(0) },
   children: { counter: Actor.child(Counter) },
   on: { Removed: () => ({}) },
   states: {
@@ -68,7 +68,7 @@ const Library = Actor.define('Library', {
     Open: {
       on: { Shut: () => ({ state: { _tag: 'Locked' } }) },
       workers: { tick: { while: () => true, run: () => Effect.never } },
-      queries: { title: () => Effect.succeed('') },
+      operations: { title: () => Effect.succeed('') },
       children: {
         books: Actor.child(Book, {
           each: ({ model }) => model.ids,
@@ -130,7 +130,7 @@ describe('blueprint', () => {
       }),
     ));
 
-  it('says at which level each Message, Worker, Query and Capability is, and which State a Child is written in', () => {
+  it('says at which level each Message, Worker, Operation and Capability is, and which State a Child is written in', () => {
     const plan = planOf(Library.blueprint);
     expect(plan.states).toEqual([
       { tag: 'Locked', data: struct() },
@@ -149,13 +149,14 @@ describe('blueprint', () => {
       { name: 'dust', runs: 'always' },
       { name: 'tick', runs: 'while', state: 'Open' },
     ]);
-    expect(plan.queries).toEqual([
-      { name: 'count', result: number },
+    expect(plan.operations).toEqual([
+      { name: 'count', result: number, stream: false },
       {
         name: 'title',
         state: 'Open',
         args: struct(field('id', text)),
         result: text,
+        stream: false,
       },
     ]);
     expect(plan.provides).toEqual([{ name: 'Catalog' }]);

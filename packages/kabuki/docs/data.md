@@ -78,7 +78,7 @@ type says which value it is: `DataEntry<A, I>` is
 
 Everything that reads what an Instance holds reads `data` beside `model`,
 `state` and `props`: a View, an Update, a Worker's or a Child's Condition,
-`self.get`, a Query, `try` and `until`. Typed from a Shape, it is
+`self.get`, an Operation, `try` and `until`. Typed from a Shape, it is
 `InstanceOf<typeof Panel>['data']`.
 
 ## One entry, Message by Message
@@ -141,6 +141,8 @@ page's `data.loader` before it draws: see
   Shape, `GetTask.follow` in the Build. See [query.md](query.md).
 - **A Worker** that Sends Messages, for events and work that are not a
   value: an upload's progress, a socket's messages, a timer.
+- **An Operation** for code outside the tree to ask the Instance something,
+  or to do something and wait for it: see the README.
 
 A chatty read, one value a frame, is one Data entry a frame: it throttles
 in its own `read`.

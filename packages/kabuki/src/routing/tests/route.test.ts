@@ -350,17 +350,17 @@ describe('a page built with `children` as a function', () => {
   });
 });
 
-describe('a page with Queries', () => {
+describe('a page with Operations', () => {
   it('carries them to its live Instance, typed', () => {
     const Asked = Page.define({
       path: '/asked',
-      queries: { answer: { result: Schema.Number } },
+      operations: { answer: { result: Schema.Number } },
     });
     const AskedLive = Asked.build({
-      queries: { answer: () => Effect.succeed(42) },
+      operations: { answer: () => Effect.succeed(42) },
     });
     expectTypeOf<
-      LiveInstance<typeof AskedLive>['queries']['answer']
+      LiveInstance<typeof AskedLive>['operations']['answer']
     >().returns.toEqualTypeOf<Effect.Effect<number, Stopped>>();
   });
 });

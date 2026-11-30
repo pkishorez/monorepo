@@ -7,7 +7,8 @@ import type {
 import { heldOf, isMany } from '../../snapshot/index.ts';
 import type { Address, Instance } from '../../snapshot/index.ts';
 import { runCommands } from './errand.ts';
-import { Asked, ask, Stopped } from './query.ts';
+import { Asked, ask, later, stopped } from './operation.ts';
+import type { Answering } from './operation.ts';
 import { forkIn, makeOwn } from './host.ts';
 import type { Host, Own, Services } from './host.ts';
 import { makeReads } from './reads.ts';
@@ -49,10 +50,10 @@ import type {
  * Asked what it is doing, it says, for itself and every Instance below it:
  * its Workers, the Commands still running and its Provides.
  *
- * Asked a Query, it answers from where it is now, and cancels every Query
- * being answered at a level when that level ends: a State's when it is
- * left, the Instance's when it stops. A level that ends cancels the Queries
- * of every Instance below it too, before any Scope closes.
+ * Asked an Operation, it starts it if it is in a State the Operation may
+ * start in, and cancels every Operation it is answering when it stops. An
+ * Instance that stops cancels the Operations of every Instance below it
+ * too, before any Scope closes.
  */
 
 /** The whole tree, alive: what the Runtime starts, tells every Snapshot after, and stops. */
@@ -67,12 +68,13 @@ export interface LiveTree {
   readonly workers: (address: Address) => ReadonlyArray<WorkerStatus>;
   /** What every live Instance is doing, by Address. */
   readonly work: () => Readonly<Record<string, InstanceWork>>;
-  /** Ask one of an Instance's Queries by name; `Stopped` for an Instance that is gone or a Query not askable now. */
-  readonly query: (
+  /** Ask one of an Instance's Operations by name, a Stream if `stream`; `Stopped` for an Instance that is gone or an Operation that may not start now. */
+  readonly operation: (
     address: Address,
     name: string,
     args: unknown,
-  ) => Effect.Effect<unknown, unknown>;
+    stream: boolean,
+  ) => Answering;
   readonly stop: () => Effect.Effect<void>;
 }
 
@@ -98,11 +100,8 @@ interface Live {
   readonly workers: () => ReadonlyArray<WorkerStatus>;
   /** Adds what it and every Instance below it are doing. */
   readonly work: (into: Gathered) => void;
-  readonly query: (
-    name: string,
-    args: unknown,
-  ) => Effect.Effect<unknown, unknown>;
-  /** Cancels every Query being answered here and anywhere below. */
+  readonly operation: (name: string, args: unknown) => Answering;
+  /** Cancels every Operation being answered here and anywhere below. */
   readonly cancel: () => void;
   readonly stop: () => Effect.Effect<void>;
 }
@@ -138,20 +137,15 @@ const start = (
       own,
       instance.state._tag,
     );
-    const asked = new Asked();
     const children = startChildren(
       host,
       slotsAt(definition, instance, 'state'),
       instance,
       place,
     );
-    const cancel = () => {
-      asked.cancel();
-      children.cancel();
-    };
+    const cancel = () => children.cancel();
     return {
       children,
-      asked,
       provides: place.provides,
       cancel,
       leave: () => {
@@ -200,18 +194,16 @@ const start = (
       top.work(into);
       state.children.work(into);
     },
-    query: (name, args) =>
-      Effect.suspend(() => {
-        const query = definition.queries[name];
-        if (!query)
-          return Effect.die(
-            new Error(
-              `[@kestack/kabuki] ${definition.name} has no Query "${name}"`,
-            ),
-          );
-        const at = query.state === undefined ? [asked] : [asked, state.asked];
-        return ask(own, query, name, args, current.state, at);
-      }),
+    operation: (name, args) => {
+      const operation = definition.operations[name];
+      if (!operation)
+        return Effect.die(
+          new Error(
+            `[@kestack/kabuki] ${definition.name} has no Operation "${name}"`,
+          ),
+        );
+      return ask(own, operation, name, args, () => current.state, asked);
+    },
     cancel: () => {
       asked.cancel();
       top.cancel();
@@ -391,11 +383,12 @@ const startTree = (
       live.work(into);
       return into;
     },
-    query: (address, name, args) =>
-      Effect.suspend(
+    operation: (address, name, args, stream) =>
+      later(
+        stream,
         () =>
-          live.find(address)?.query(name, args) ??
-          Effect.fail(new Stopped({ instance: address, query: name })),
+          live.find(address)?.operation(name, args) ??
+          stopped(stream, address, name),
       ),
     stop: live.stop,
   };

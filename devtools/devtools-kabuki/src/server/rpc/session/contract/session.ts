@@ -35,6 +35,11 @@ export const From = Schema.Union([
     name: Schema.String,
   }),
   Schema.Struct({
+    kind: Schema.Literal('operation'),
+    instance: Schema.String,
+    name: Schema.String,
+  }),
+  Schema.Struct({
     kind: Schema.Literal('emit'),
     instance: Schema.String,
     name: Schema.String,
@@ -374,11 +379,13 @@ export interface Plan {
     readonly name: string;
     readonly state?: string;
   }>;
-  readonly queries: ReadonlyArray<{
+  readonly operations: ReadonlyArray<{
     readonly name: string;
     readonly state?: string;
     readonly args?: Shape;
     readonly result: Shape;
+    readonly stream: boolean;
+    readonly error?: Shape;
   }>;
   readonly children: ReadonlyArray<Slot>;
 }
@@ -407,12 +414,14 @@ export const Plan: Schema.Codec<Plan> = Schema.Struct({
   emits: Schema.Array(Tagged),
   requires: Schema.Array(Schema.String),
   provides: Schema.Array(Schema.Struct({ name: Schema.String, ...Written })),
-  queries: Schema.Array(
+  operations: Schema.Array(
     Schema.Struct({
       name: Schema.String,
       ...Written,
       args: Schema.optionalKey(Shape),
       result: Shape,
+      stream: Schema.Boolean,
+      error: Schema.optionalKey(Shape),
     }),
   ),
   children: Schema.Array(Slot),

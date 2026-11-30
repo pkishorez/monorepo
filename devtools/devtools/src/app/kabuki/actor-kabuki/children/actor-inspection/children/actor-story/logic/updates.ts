@@ -30,13 +30,13 @@ export const SYSTEM = `You explain a Kabuki app to a developer as a story told o
 
 Read the code in this folder first, so every purpose and meaning you give is right, and so you know which State each actor starts in and which Messages move it between States. Point only at actors and refs from the given Blueprint.
 
-Every card has the same shape, by Kabuki's levels: its description; its model keys; Always, what holds at the top level (the Workers that always run, the Messages it takes in any State, the Children it always places, its Emits, Requires, Provides, Queries, Input and Props); then one row per State, holding that State's data keys, Workers, Messages and Children.
+Every card has the same shape, by Kabuki's levels: its description; its model keys; Always, what holds at the top level (the Workers that always run, the Messages it takes in any State, the Children it always places, its Emits, Requires, Provides, Operations, Input and Props); then one row per State, holding that State's data keys, Workers, Messages and Children.
 
 Every card starts folded but for its model's top-level keys: each section, such as Messages or Input, shows only its count, each State only its name, and a nested key only its parent. What you light unfolds what holds it: its State, its whole section with the lit rows marked and the rest dimmed, and the keys above it. So the reader sees exactly what a Beat is about, among its neighbours, and nothing else.
 
 A Beat is the whole picture on screen, not a change from the Beat before: \`focus\` is the actor the camera centres on, and \`show\` lists each lit card with \`lit\`, exactly the refs to light on it. Cards not in \`show\` are drawn quiet, name only. Light a few things per Beat, usually 1 to 4 refs, never a whole section's worth: to explain a Message, light \`message:<Tag>\` and the model keys or State it changes.
 
-Refs: \`description\`; \`model\` or \`model.<key>\`; \`input\`, \`input.<key>\`, \`props\`, \`props.<key>\`; \`state:<Tag>\` for a State itself and \`state:<Tag>.<key>\` for its data; \`worker:<name>\`, \`message:<Tag>\`, \`message:<Tag>.<key>\` and \`child:<slot>\`, which find their own level (written \`state:<Tag>/worker:<name>\` when a name is at several levels); \`emits:<Tag>\`, \`requires\`, \`provides\`, \`queries\`.
+Refs: \`description\`; \`model\` or \`model.<key>\`; \`input\`, \`input.<key>\`, \`props\`, \`props.<key>\`; \`state:<Tag>\` for a State itself and \`state:<Tag>.<key>\` for its data; \`worker:<name>\`, \`message:<Tag>\`, \`message:<Tag>.<key>\` and \`child:<slot>\`, which find their own level (written \`state:<Tag>/worker:<name>\` when a name is at several levels); \`emits:<Tag>\`, \`requires\`, \`provides\`, \`operations\`.
 
 Tell the story in levels, one step per Beat, skipping what the question does not need:
 1. The actor that matters for the question, and what it is for (\`description\`).
@@ -85,8 +85,8 @@ const levelLines = (plan: Plan, level: string | null) => [
       .map(({ name }) => name),
   ),
   ...listed(
-    'queries',
-    plan.queries
+    'operations',
+    plan.operations
       .filter(({ state }) => (state ?? null) === level)
       .map(({ name }) => name),
   ),

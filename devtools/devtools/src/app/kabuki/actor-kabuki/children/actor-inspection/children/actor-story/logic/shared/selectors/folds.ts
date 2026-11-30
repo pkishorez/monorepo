@@ -36,7 +36,7 @@ const holding = (plan: Plan, id: string): ReadonlyArray<string> => {
     return [`state:${tag}`, ...pathTo(`state:${tag}`, path)];
   }
   if (id.startsWith('emits:')) return ['emits'];
-  if (id === 'provides' || id === 'queries')
+  if (id === 'provides' || id === 'operations')
     return [
       id,
       ...plan[id].flatMap(({ state }) =>
@@ -60,8 +60,8 @@ const sectionsAt = (plan: Plan, level: string | null) => {
     ...(plan.provides.some(({ state }) => here(state))
       ? (['provides'] as const)
       : []),
-    ...(plan.queries.some(({ state }) => here(state))
-      ? (['queries'] as const)
+    ...(plan.operations.some(({ state }) => here(state))
+      ? (['operations'] as const)
       : []),
   ];
   return sections.map((section) => sectionId(level, section));

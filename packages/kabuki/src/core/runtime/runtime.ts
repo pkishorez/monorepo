@@ -12,7 +12,7 @@ import {
 import type { AnyActor, Tagged, Types } from '../actor/index.ts';
 import { actorAt, Snapshot } from '../snapshot/index.ts';
 import type { Address, Entry, From } from '../snapshot/index.ts';
-import { LiveTree, Stopped, forkIn } from './live/index.ts';
+import { LiveTree, forkIn, later, stopped } from './live/index.ts';
 import type {
   Host,
   ProvideStatus,
@@ -434,12 +434,18 @@ const open = <A extends AnyActor>(
     subscribe: (listener: () => void) => subscribe(listener),
     observe,
     workers: (address: Address) => tree?.workers(address) ?? [],
-    /** Asks one of an Instance's Queries by name: `Stopped` while the Runtime is. */
-    query: (address: Address, name: string, args: unknown) =>
-      Effect.suspend(
+    /** Asks one of an Instance's Operations by name, a Stream if `stream`: `Stopped` while the Runtime is. */
+    operation: (
+      address: Address,
+      name: string,
+      args: unknown,
+      stream: boolean,
+    ) =>
+      later(
+        stream,
         () =>
-          tree?.query(address, name, args) ??
-          Effect.fail(new Stopped({ instance: address, query: name })),
+          tree?.operation(address, name, args, stream) ??
+          stopped(stream, address, name),
       ),
   };
   /** The root never leaves the tree, so one handle reads it for the Runtime's whole life. */

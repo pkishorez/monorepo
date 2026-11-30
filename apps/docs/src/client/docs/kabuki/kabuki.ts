@@ -28,6 +28,9 @@ import history, {
 import outsideData, {
   headings as outsideDataHeadings,
 } from './core/outside-data/outside-data.mdx';
+import operations, {
+  headings as operationsHeadings,
+} from './core/operations/operations.mdx';
 import app, { headings as appHeadings } from './react/app/app.mdx';
 import queries, {
   headings as queriesHeadings,
@@ -89,6 +92,7 @@ export const KABUKI: Record<Slug, Page> = {
   capabilities: page(capabilities, capabilitiesHeadings),
   history: page(history, historyHeadings),
   'outside-data': page(outsideData, outsideDataHeadings),
+  operations: page(operations, operationsHeadings),
   view: page(view, viewHeadings),
   app: page(app, appHeadings),
   queries: page(queries, queriesHeadings),

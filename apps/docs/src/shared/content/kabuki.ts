@@ -97,6 +97,12 @@ const TABLE = [
             title: 'Data',
             summary: 'Values an Actor reads from outside, with no Messages.',
           },
+          {
+            slug: 'operations',
+            title: 'Operations',
+            summary:
+              'How outside code asks an Actor to do something, and gets an answer.',
+          },
         ],
       },
     ],

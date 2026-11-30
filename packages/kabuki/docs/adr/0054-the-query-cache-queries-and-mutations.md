@@ -81,7 +81,7 @@ Run, it lays its `optimistic` patches over the cache at once, so every reader of
 
 ## Considered Options
 
-- **Naming it a Data cache and Loaders**: rejected for the browser half. A Loader is a Page's, on the server; this is the browser's cache of any read, and "Query cache" is what every reader of TanStack calls it. Core's own Query, outside code asking an Instance, is renamed in its own change.
+- **Naming it a Data cache and Loaders**: rejected for the browser half. A Loader is a Page's, on the server; this is the browser's cache of any read, and "Query cache" is what every reader of TanStack calls it. Core's own Query, outside code asking an Instance, is an Operation now ([ADR 0056](0056-outside-code-talks-to-an-actor-through-its-operations.md)).
 - **A `Loading` case in the result**: rejected. Before an answer the entry is `initial` or `changing`, and a read that set `Loading` for a new key would drop the previous value `changing` keeps. `Pending` is the result's `initial`.
 - **The cache in the Router**: rejected. Any Actor reads a Query, on a page or not; the Router uses the same Capability.
 - **A Mutation as a Kabuki Command with its own ending Message**, as Replica's Action is: rejected. An Effect runs anywhere, and the Actor already has Commands to wrap it.

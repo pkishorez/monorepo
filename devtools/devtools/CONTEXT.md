@@ -142,7 +142,7 @@ _Avoid_: step (that is Kabuki's), slide, stop.
 How the Story draws one actor's Plan, always in the same shape, by Kabuki's
 levels: its description, its model keys, Always (what holds at the top
 level: the Workers, Messages and Children there, then its Emits, Requires,
-Provides, Queries, Input and Props), then one row per State, which expands
+Provides, Operations, Input and Props), then one row per State, which expands
 to that State's data keys, Workers, Messages and Children. Keys and
 payloads are named, never valued.
 _Avoid_: node, box.
@@ -153,7 +153,7 @@ Plan: `description`; `model` or `model.<key>`; `input`, `props` and their
 keys; `state:<Tag>` and `state:<Tag>.<key>`; `worker:<name>`,
 `message:<Tag>`, `message:<Tag>.<key>` and `child:<slot>`, each found at
 the level it belongs to (written `state:<Tag>/…` when a name is at several);
-`emits:<Tag>`, `requires`, `provides` and `queries`. Lighting a Ref inside a
+`emits:<Tag>`, `requires`, `provides` and `operations`. Lighting a Ref inside a
 State expands that State.
 _Avoid_: part, section, field.
 

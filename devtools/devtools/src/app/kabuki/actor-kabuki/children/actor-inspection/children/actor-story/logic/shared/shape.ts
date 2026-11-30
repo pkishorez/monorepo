@@ -62,7 +62,7 @@ export type Section =
   | 'emits'
   | 'requires'
   | 'provides'
-  | 'queries'
+  | 'operations'
   | 'input'
   | 'props';
 

@@ -246,6 +246,8 @@ const viaOf = (message: Played | null): string | null => {
       return `${from.name} worker`;
     case 'data':
       return `${from.name} read`;
+    case 'operation':
+      return `${from.name} operation`;
     case 'provides':
       return 'capability';
     default:

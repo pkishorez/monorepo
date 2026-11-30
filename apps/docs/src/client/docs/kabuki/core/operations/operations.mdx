@@ -1,0 +1,114 @@
+On a server an app isn't drawn: a long-running process starts the Runtime
+and talks to it. Code outside the tree could already Send a Message, and
+wait `until` the Instance's data passes a test. To do something and get an
+answer, it had to know which Message to Send and which data to wait on:
+the Actor's insides.
+
+An **Operation** is the Actor's contract with the world outside it. You
+ask, it does the work, and you get the answer: one value, or a stream of
+them.
+
+## Say it in the Shape
+
+Each Operation says what it is asked with, what it answers, one `result`
+or a `stream` of values, and, if you name it, how it fails.
+
+```ts
+export const Doc = Actor.define('Doc', {
+  model: { title: Schema.String },
+  state: Schema.TaggedUnion({
+    Idle: {},
+    Saving: { title: Schema.String },
+    Failed: { reason: Schema.String },
+  }),
+  message: Schema.TaggedUnion({
+    Rename: { title: Schema.String },
+    Saved: { ok: Schema.Boolean },
+  }),
+  operations: {
+    title: { result: Schema.String },
+    rename: {
+      args: { title: Schema.String },
+      result: Schema.String,
+      error: Refused,
+    },
+    titles: { stream: Schema.String },
+  },
+});
+```
+
+## Answer it in the Build
+
+Each Operation is a function of `self` and its args, giving an Effect, or a
+Stream for one that streams. `self` is a Worker's, with two differences:
+
+- `send` says what became of the Message: `handled`, `ignored`, `queued`
+  or `refused`.
+- `until(test)` waits for what the Instance holds to pass a test, read now
+  and after every change.
+
+```ts
+export const DocLive = Doc.build({
+  // init, on, …
+  operations: {
+    title: (self) => Effect.map(self.get, ({ model }) => model.title),
+    titles: (self) =>
+      self.changes.pipe(
+        Stream.map(({ model }) => model.title),
+        Stream.changes,
+      ),
+  },
+  states: {
+    Idle: {
+      operations: {
+        rename: (self, { title }) =>
+          Effect.gen(function* () {
+            yield* self.send({ _tag: 'Rename', title });
+            const done = yield* self.until(
+              ({ state }) => state._tag !== 'Saving',
+            );
+            if (done.state._tag === 'Failed')
+              return yield* new Refused({ reason: done.state.reason });
+            return done.model.title;
+          }),
+      },
+    },
+  },
+});
+```
+
+An Operation changes its Instance only by Sending it Messages. The History
+keeps each one as Sent by the Operation, so the Inspector shows who did
+it. The answer goes to whoever asked, and is never kept, so a replay plays
+exactly what happened.
+
+## Ask it from outside
+
+A live Instance has its Operations, typed by the State it is in:
+
+```ts
+Effect.gen(function* () {
+  const doc = runtime.root;
+  if (doc._tag === 'Idle') {
+    const title = yield* doc.operations.rename({ title: 'Plan' });
+    //    ^ string, or fails with Refused | Stopped
+  }
+  yield* Stream.runForEach(doc.operations.titles(), (title) => log(title));
+});
+```
+
+The args, the answer, each value of a stream and the failure are checked
+against their Schemas.
+
+## When it ends
+
+- **A State says only when it may start.** `rename`, written in `Idle`, is
+  asked only while the Doc is Idle. Once started, it runs on, though its
+  own Message moves the Doc to `Saving`.
+- **It ends with its asker.** An asker that stops waiting interrupts it.
+  What it already Sent stays Sent.
+- **It ends with its Instance.** When the Instance stops, the Runtime
+  stops, or the app starts over, the asker gets `Stopped`.
+
+Two askers of the same Operation at once tell their answers apart by an id
+in the Message, which the Model keeps.

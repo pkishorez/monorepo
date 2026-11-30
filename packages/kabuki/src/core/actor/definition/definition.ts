@@ -62,10 +62,16 @@ export type AnyHeld = Held<
 /** What a data entry's `args` read: an Instance's Model, State and Props, never its data. */
 export type Own = Omit<AnyHeld, 'data'>;
 
-/** One Query's Schemas, as `define` declares them; one without args has none. */
-export interface QuerySchemas {
+/**
+ * One Operation's Schemas, as `define` declares them: what it is asked
+ * with, none if it takes nothing; what it answers, one `result` or a
+ * `stream` of values; and how it fails, if `define` names it.
+ */
+export interface OperationSchemas {
   readonly args?: Schema.Top;
-  readonly result: Schema.Top;
+  readonly result?: Schema.Top;
+  readonly stream?: Schema.Top;
+  readonly error?: Schema.Top;
 }
 
 /** Where a Command keeps the Effect it runs, out of sight of a comparison. */
@@ -137,13 +143,23 @@ export interface DataDefinition {
   readonly encoding: Encoding;
 }
 
-/** One Query, as the engine sees it: the State it is askable in, if not every one, what answers, and the checks of its args and answer. */
-export interface QueryDefinition {
-  /** The State whose block it is written in; none for a top-level Query. */
+/**
+ * One Operation, as the engine sees it: the State it may start in, if not
+ * every one, what answers, whether it answers with a stream, and the checks
+ * of its args, its answer, each value of its stream, and its failure.
+ */
+export interface OperationDefinition {
+  /** The State whose block it is written in; none for a top-level Operation. */
   readonly state?: string;
   readonly run: Function;
-  /** Throw unless the args, or the answer, match what `define` declares. */
-  readonly check: { readonly args: Check; readonly result: Check };
+  /** Whether it answers with a stream of values, not one. */
+  readonly stream: boolean;
+  /** Throw unless the args, the answer or a value of its stream, or the failure, match what `define` declares. */
+  readonly check: {
+    readonly args: Check;
+    readonly result: Check;
+    readonly error: Check;
+  };
 }
 
 /** One level's Provides, as the engine sees it: the Capabilities it names, and the Layer that builds them. Only the ones named reach below. */
@@ -177,8 +193,8 @@ export interface ActorDefinition {
     readonly state?: Schema.Top;
     readonly message?: Schema.Top;
     readonly emits?: Schema.Top;
-    /** Each Query's, by name. */
-    readonly queries?: Readonly<Record<string, QuerySchemas>>;
+    /** Each Operation's, by name. */
+    readonly operations?: Readonly<Record<string, OperationSchemas>>;
     /** Each data entry's, by name. */
     readonly data?: Readonly<Record<string, DataSchemas>>;
   };
@@ -200,7 +216,7 @@ export interface ActorDefinition {
   readonly workers: Readonly<Record<string, WorkerDefinition>>;
   /** Its data entries, by name: each read for as long as the Instance lives. */
   readonly data: Readonly<Record<string, DataDefinition>>;
-  readonly queries: Readonly<Record<string, QueryDefinition>>;
+  readonly operations: Readonly<Record<string, OperationDefinition>>;
   /** The top-level Provides, built once when the Instance starts. */
   readonly provides: ProvideDefinition | undefined;
   /** Each State's Provides, built each time it is entered. */

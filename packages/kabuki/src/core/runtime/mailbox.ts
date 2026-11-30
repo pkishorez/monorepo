@@ -1,4 +1,4 @@
-import type { Tagged } from '../actor/index.ts';
+import type { Sent, Tagged } from '../actor/index.ts';
 import type { Address, DataSetEntry, Entry, From } from '../snapshot/index.ts';
 
 /*
@@ -20,13 +20,7 @@ import type { Address, DataSetEntry, Entry, From } from '../snapshot/index.ts';
  * `send` that drained it throws.
  */
 
-/**
- * What became of a Message Sent from outside: `handled` by a rule, `ignored`
- * with none for it in its State, `queued` behind one being played, or
- * `refused`, with the Runtime stopped or let go, its Instance gone, or the
- * Message not matching its Schema.
- */
-export type Sent = 'handled' | 'ignored' | 'queued' | 'refused';
+export type { Sent } from '../actor/index.ts';
 
 type Waiting =
   | {

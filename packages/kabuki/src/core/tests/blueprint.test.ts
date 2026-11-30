@@ -32,7 +32,7 @@ describe('actor.blueprint', () => {
       workers: [],
       reads: [],
       children: {},
-      queries: [],
+      operations: [],
       provides: [],
     });
     const { Checking, Anonymous, Authenticated } = blueprint.state;
@@ -74,11 +74,11 @@ describe('actor.blueprint', () => {
     ).toEqual({});
   });
 
-  it('keeps top-level Children at the top, and Workers and Queries where written', () => {
+  it('keeps top-level Children at the top, and Workers and Operations where written', () => {
     const Asked = Actor.define('Asked', {
       state: { On: {}, Off: {} },
       model: { ids: Schema.Array(Schema.String) },
-      queries: {
+      operations: {
         size: { result: Schema.Number },
         mood: { result: Schema.String },
       },
@@ -88,11 +88,11 @@ describe('actor.blueprint', () => {
         rows: Actor.child(Counter, { each: ({ model }) => model.ids }),
       },
       workers: { tick: { while: () => true, run: () => Effect.never } },
-      queries: { size: () => Effect.succeed(0) },
+      operations: { size: () => Effect.succeed(0) },
       states: {
         On: {
           children: { one: Actor.child(Counter, { key: () => 'k' }) },
-          queries: { mood: () => Effect.succeed('fine') },
+          operations: { mood: () => Effect.succeed('fine') },
         },
       },
     });
@@ -101,13 +101,13 @@ describe('actor.blueprint', () => {
       rows: { blueprint: Counter.blueprint, kind: 'each', keyed: false },
     });
     expect(top.workers).toEqual([{ name: 'tick', kind: 'while' }]);
-    expect(top.queries).toEqual(['size']);
+    expect(top.operations).toEqual(['size']);
     expect(state['On']!.children).toEqual({
       one: { blueprint: Counter.blueprint, kind: 'always', keyed: true },
     });
-    expect(state['On']!.queries).toEqual(['mood']);
+    expect(state['On']!.operations).toEqual(['mood']);
     expect(state['Off']!.children).toEqual({});
-    expect(Object.keys(Asked.blueprint.schemas.queries ?? {})).toEqual([
+    expect(Object.keys(Asked.blueprint.schemas.operations ?? {})).toEqual([
       'size',
       'mood',
     ]);

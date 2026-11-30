@@ -46,7 +46,7 @@ describe('the Blueprint as the Agent reads it', () => {
         '      workers: worker:sync',
         '      messages: message:Toggled { id }',
         '      children: child:items',
-        '      queries: left',
+        '      operations: left',
         '      requires: Store',
         '    App/Ready:list/items — One to-do',
         '      model: title, tags, tags.label, tags.tone',
@@ -79,7 +79,7 @@ describe('the Blueprint as the Agent reads it', () => {
       'message:Toggled.id',
       'child:items',
       'requires',
-      'queries',
+      'operations',
     ]);
   });
 
@@ -312,7 +312,7 @@ describe('a card', () => {
       ['Messages', false, 1],
       ['Children', false, 1],
       ['Requires', false, 1],
-      ['Queries', false, 1],
+      ['Operations', false, 1],
     ]);
     expect(card([], item).always.groups.map(({ title }) => title)).toEqual([
       'Messages',
@@ -344,7 +344,7 @@ describe('a card', () => {
       ['Messages', true, true],
       ['Children', false, false],
       ['Requires', false, false],
-      ['Queries', false, false],
+      ['Operations', false, false],
     ]);
   });
 

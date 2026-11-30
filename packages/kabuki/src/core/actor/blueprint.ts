@@ -2,7 +2,7 @@ import { Schema, SchemaAST } from 'effect';
 import type {
   ActorDefinition,
   DataSchemas,
-  QuerySchemas,
+  OperationSchemas,
 } from './definition/index.ts';
 
 /*
@@ -33,8 +33,8 @@ export interface BlueprintSchemas {
   readonly model: Schema.Top;
   readonly props?: Schema.Top;
   readonly emits?: Schema.Top;
-  /** Each Query's, by name. */
-  readonly queries?: Readonly<Record<string, QuerySchemas>>;
+  /** Each Operation's, by name. */
+  readonly operations?: Readonly<Record<string, OperationSchemas>>;
   /** Each data entry's, and what it holds before a value is set, by name. */
   readonly data?: Readonly<Record<string, DataSchemas>>;
 }
@@ -48,8 +48,8 @@ export interface BlueprintLevel {
   readonly reads: ReadonlyArray<BlueprintRead>;
   /** Its Children, by slot. */
   readonly children: Readonly<Record<string, BlueprintChild>>;
-  /** The Queries it answers, by name. */
-  readonly queries: ReadonlyArray<string>;
+  /** The Operations it answers, by name. */
+  readonly operations: ReadonlyArray<string>;
   /** The keys of the Capabilities it Provides to everything below it. */
   readonly provides: ReadonlyArray<string>;
 }
@@ -91,7 +91,7 @@ const NOTHING: BlueprintLevel = {
   workers: [],
   reads: [],
   children: {},
-  queries: [],
+  operations: [],
   provides: [],
 };
 
@@ -112,7 +112,7 @@ export const blueprintOf = (definition: ActorDefinition): Blueprint => {
       model: schemas.model ?? EMPTY,
       ...(schemas.props ? { props: schemas.props } : {}),
       ...(schemas.emits ? { emits: schemas.emits } : {}),
-      ...(schemas.queries ? { queries: schemas.queries } : {}),
+      ...(schemas.operations ? { operations: schemas.operations } : {}),
       ...(schemas.data ? { data: schemas.data } : {}),
     },
     requires: definition.requires.map(({ key }) => key),
@@ -156,8 +156,8 @@ export const blueprintOf = (definition: ActorDefinition): Blueprint => {
             { blueprint: blueprintOf(definition), kind, keyed },
           ]),
       ),
-      queries: Object.entries(definition.queries)
-        .filter(([, query]) => query.state === state)
+      operations: Object.entries(definition.operations)
+        .filter(([, operation]) => operation.state === state)
         .map(([name]) => name),
       provides: (provides?.capabilities ?? []).map(({ key }) => key),
     };

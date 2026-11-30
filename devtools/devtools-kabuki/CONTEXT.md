@@ -36,7 +36,7 @@ One Instance at one Step, whole, as `look` answers it: its State's data and Mode
 _Avoid_: graph, node, detail
 
 **Plan**:
-One place in the root's Blueprint, as `blueprint` answers it, with nothing running: its path, the root's name then each Child's slot, after the State it is written in and a `:` when it is written in one, as in `App/Inside:downloads/files`, which is an Instance's Address without its keys and counts; its Actor and description; the Shapes of its Input, Model and Props; its States, each with its data's Shape; the Messages it takes, each with its description and its payload's Shape; its Workers, Queries and what it Provides, each at the top or in the State it is written in; its Emits and Requires; and its Children by slot, each with its own Plan. An Actor that is its own Child below is not grown again: that Plan names the path it repeats and has no Children.
+One place in the root's Blueprint, as `blueprint` answers it, with nothing running: its path, the root's name then each Child's slot, after the State it is written in and a `:` when it is written in one, as in `App/Inside:downloads/files`, which is an Instance's Address without its keys and counts; its Actor and description; the Shapes of its Input, Model and Props; its States, each with its data's Shape; the Messages it takes, each with its description and its payload's Shape; its Workers, Operations and what it Provides, each at the top or in the State it is written in; its Emits and Requires; and its Children by slot, each with its own Plan. An Actor that is its own Child below is not grown again: that Plan names the path it repeats and has no Children.
 _Avoid_: tree, node, schema
 
 **Shape**:

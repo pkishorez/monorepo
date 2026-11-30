@@ -1,4 +1,4 @@
-import type { Effect, Layer, Scope } from 'effect';
+import type { Effect, Layer, Scope, Stream } from 'effect';
 import type { Command } from './command.ts';
 import type { ActorType as Actor, AnyActor, Types } from './actor.ts';
 import type {
@@ -13,7 +13,7 @@ import type { Self } from './self.ts';
 
 /*
  * How an Actor is written in its Shape's `build`: its Updates,
- * Workers, answers to its Queries and Children, level by level, what its
+ * Workers, answers to its Operations and Children, level by level, what its
  * needs bubble up as, and what the Actor's type keeps of it.
  */
 
@@ -139,49 +139,93 @@ export type Reads<Model, State, Props, R extends Requires, D> = [
       };
     };
 
-// Queries -------------------------------------------------------------------------
-
-/** What a Query reads of its Instance: a Worker's Self, without `send`. */
-export type QuerySelf<Model, State, Props = void, D = {}> = Omit<
-  Self<Model, State, never, Props, D>,
-  'send'
->;
-
-/** A Query as `define` declares it: what it is asked with, and what it answers. */
-export type Declared = { readonly args: unknown; readonly result: unknown };
-
-/** Every Query an Actor declares, by name. */
-export type DeclaredQueries = { readonly [name: string]: Declared };
+// Operations -------------------------------------------------------------------------
 
 /**
- * How an Instance answers a Query it declares: from what it holds and what
- * its Services know, without changing anything. It reads its Instance and
- * the Capabilities the Actor Requires, and never Sends. Written at the top
- * it is askable for as long as the Instance lives; in a State's block, only
- * while that State lasts. Its failure is its own; the Runtime adds `Stopped`
- * for the caller outside the tree.
+ * What became of a Message an Operation, or code outside the tree, Sent:
+ * `handled` by a rule, `ignored` with none for it in its State, `queued`
+ * behind one being played, or `refused`, with the Runtime stopped, its
+ * Instance gone, or the Message not matching its Schema.
+ */
+export type Sent = 'handled' | 'ignored' | 'queued' | 'refused';
+
+/**
+ * What an Operation reads of its Instance, and how it acts: a Worker's
+ * Self, whose `send` says what became of the Message, and `until`, which
+ * waits for what it holds to pass a test, read now and after every change.
+ */
+export type OperationSelf<Model, State, Msg, Props = void, D = {}> = Omit<
+  Self<Model, State, Msg, Props, D>,
+  'send'
+> & {
+  /** Send the Instance a Message, from this Operation, and say what became of it. */
+  readonly send: (message: Msg) => Effect.Effect<Sent>;
+  /** Wait until what it holds passes `test`, read now and after every change: what it holds then, narrowed as the test narrows it. */
+  readonly until: {
+    <N extends Held<Model, State, Props, D>>(
+      test: (held: Held<Model, State, Props, D>) => held is N,
+    ): Effect.Effect<N>;
+    (
+      test: (held: Held<Model, State, Props, D>) => boolean,
+    ): Effect.Effect<Held<Model, State, Props, D>>;
+  };
+};
+
+/**
+ * An Operation as `define` declares it: what it is asked with, what it
+ * answers, or each value of its stream, whether it is a stream, and its
+ * failure, when `define` names one.
+ */
+export type Declared = {
+  readonly args: unknown;
+  readonly result: unknown;
+  readonly stream: boolean;
+  readonly error?: unknown;
+};
+
+/** Every Operation an Actor declares, by name. */
+export type DeclaredOperations = { readonly [name: string]: Declared };
+
+/** How an Operation fails, as `define` names it, or anything its answer fails with. */
+type FailureOf<Q> = Q extends { readonly error: infer E } ? E : any;
+
+/**
+ * How an Instance answers an Operation it declares: an Effect with one
+ * answer, or a Stream of values for one declared with `stream`. It reads
+ * its Instance and the Capabilities the Actor Requires, Sends it Messages,
+ * and waits `until` what it holds passes a test. Written at the top it may
+ * start for as long as the Instance lives; in a State's block, only while
+ * that State lasts, and once started it runs until it ends, its asker stops
+ * waiting, or the Instance stops. Its failure is its own, or what `define`
+ * names; the Runtime adds `Stopped` for the asker.
  */
 export type Answer<
   Model,
   State,
+  Msg,
   R extends Requires,
   Props,
   Q extends Declared,
   D = {},
 > = (
-  self: QuerySelf<Model, State, Props, D>,
+  self: OperationSelf<Model, State, Msg, Props, D>,
   args: Q['args'],
-) => Effect.Effect<Q['result'], any, IdsOf<R>>;
+) => Q['stream'] extends true
+  ? Stream.Stream<Q['result'], FailureOf<Q>, IdsOf<R>>
+  : Effect.Effect<Q['result'], FailureOf<Q>, IdsOf<R>>;
 
-/** The answers of one level, by the name its Query is declared by. */
-export type Queries<
+/** The answers of one level, by the name its Operation is declared by. */
+export type Operations<
   Model,
   State,
+  Msg,
   R extends Requires,
   Props,
-  Qs extends DeclaredQueries,
+  Qs extends DeclaredOperations,
   D = {},
-> = { readonly [K in keyof Qs]?: Answer<Model, State, R, Props, Qs[K], D> };
+> = {
+  readonly [K in keyof Qs]?: Answer<Model, State, Msg, R, Props, Qs[K], D>;
+};
 
 // Children ------------------------------------------------------------------------
 
@@ -335,7 +379,7 @@ export type Level<
   R extends Requires,
   Next,
   Emits extends Tagged = never,
-  Qs extends DeclaredQueries = {},
+  Qs extends DeclaredOperations = {},
   D = {},
 > = {
   /**
@@ -356,8 +400,20 @@ export type Level<
   /** The Updates: per Message, the Model's changes, the next State, the Commands and what to Emit. */
   readonly on?: Rules<Model, State, Props, Msg, R, Next, Emits, D>;
   readonly workers?: Workers<Model, State, Msg, R, Props, D>;
-  /** How this level answers the Queries `define` declares, by name. */
-  readonly queries?: Queries<Model, State, R, Props, Qs, D>;
+  /**
+   * How this level answers the Operations `define` declares, by name. One
+   * written in a State may only start in it, but runs on past it, so it
+   * reads every State.
+   */
+  readonly operations?: Operations<
+    Model,
+    [Next] extends [never] ? State : Next,
+    Msg,
+    R,
+    Props,
+    Qs,
+    D
+  >;
 };
 
 export type ModelInit<Model> = {} extends Model
@@ -387,7 +443,7 @@ export type Behavior<
   Msg extends Tagged,
   R extends Requires,
   Emits extends Tagged = never,
-  Qs extends DeclaredQueries = {},
+  Qs extends DeclaredOperations = {},
   D = {},
 > =
   IsSingle<State> extends true
@@ -439,23 +495,23 @@ export type Unread<B, D> = B extends { readonly data: infer DB }
   : unknown;
 
 /** The names a level answers that `define` does not declare. */
-type ExtraQueries<L, Qs> = L extends { readonly queries: infer Q }
+type ExtraOperations<L, Qs> = L extends { readonly operations: infer Q }
   ? Exclude<keyof Q, keyof Qs>
   : never;
 
 /**
- * Refuses a behavior that answers a Query `define` does not declare, at the
+ * Refuses a behavior that answers an Operation `define` does not declare, at the
  * top or in any State's block, naming it; nothing for one that does not.
  */
 export type Undeclared<B, Qs> = [
-  | ExtraQueries<B, Qs>
+  | ExtraOperations<B, Qs>
   | (B extends { readonly states: infer S }
-      ? { [T in keyof S]-?: ExtraQueries<NonNullable<S[T]>, Qs> }[keyof S]
+      ? { [T in keyof S]-?: ExtraOperations<NonNullable<S[T]>, Qs> }[keyof S]
       : never),
 ] extends [infer Extra]
   ? [Extra] extends [never]
     ? unknown
-    : { readonly 'answers a Query `define` does not declare': Extra }
+    : { readonly 'answers an Operation `define` does not declare': Extra }
   : never;
 
 /**
@@ -580,7 +636,7 @@ export type OpenOfBehavior<R extends Requires, B> =
 
 /*
  * What an Actor's type keeps of its behavior is only what Views and code
- * outside the tree read: each Child's Actor and kind, each Query's args and
+ * outside the tree read: each Child's Actor and kind, each Operation's args and
  * answer. Never the behavior as written, which holds every function's type
  * and, through each Child, its whole subtree's: kept, it is printed again in
  * every hover, error and declaration file that names the Actor, once per
@@ -588,7 +644,7 @@ export type OpenOfBehavior<R extends Requires, B> =
  * Each map is written in place rather than named, so it is printed as its
  * plain shape, never as an alias of the behavior, and stays indexable while
  * its arguments are generic; `BuiltOf` maps over `KidsByState` and
- * `QueriesByState` in place for the same reason.
+ * `OperationsByState` in place for the same reason.
  */
 
 /** A Child as an Actor's type keeps it: its Actor, and whether it is one of `each` or there `while` a test holds. */
@@ -624,53 +680,69 @@ export type ChildAs<C, N> = C extends { readonly each: Function }
     ? N | undefined
     : N;
 
-/** The Queries of a level, as written: their answers by name. */
-export type QueriesOf<L> = L extends { readonly queries: infer Q } ? Q : {};
+/** The Operations of a level, as written: their answers by name. */
+export type OperationsOf<L> = L extends { readonly operations: infer Q }
+  ? Q
+  : {};
 
-/**
- * A Query as an Actor's type keeps it: what it is asked with and answers,
- * as `define` declares, and how it fails, as its answer does; not what its
- * `self` reads.
- */
-export type AskOf<F, Q> = F extends (
-  ...params: any
-) => Effect.Effect<any, infer E, any>
-  ? Q extends Declared
-    ? {
-        readonly args: Q['args'];
-        readonly result: Q['result'];
-        readonly error: E;
-      }
-    : never
+/** How an answer, an Effect or a Stream, fails. */
+type FailsWith<F> = F extends (...params: any) => infer O
+  ? O extends Effect.Effect<any, infer E, any>
+    ? E
+    : O extends Stream.Stream<any, infer E, any>
+      ? E
+      : never
   : never;
 
-/** The Queries per State tag, top-level ones in every State, for code outside the tree. */
-export type QueriesByState<State extends Tagged, B, Qs> = {
+/**
+ * An Operation as an Actor's type keeps it: what it is asked with and
+ * answers, whether it is a stream, as `define` declares, and how it fails,
+ * as `define` names or as its answer does; not what its `self` reads.
+ */
+export type AskOf<F, Q> = Q extends Declared
+  ? {
+      readonly args: Q['args'];
+      readonly result: Q['result'];
+      readonly stream: Q['stream'];
+      readonly error: Q extends { readonly error: infer E } ? E : FailsWith<F>;
+    }
+  : never;
+
+/** The Operations per State tag, top-level ones in every State, for code outside the tree. */
+export type OperationsByState<State extends Tagged, B, Qs> = {
   readonly [T in State['_tag']]: {
-    readonly [K in keyof (QueriesOf<B> & QueriesOf<BlockOf<B, T>>)]: AskOf<
-      (QueriesOf<B> & QueriesOf<BlockOf<B, T>>)[K],
+    readonly [
+      K in keyof (OperationsOf<B> & OperationsOf<BlockOf<B, T>>)
+    ]: AskOf<
+      (OperationsOf<B> & OperationsOf<BlockOf<B, T>>)[K],
       K extends keyof Qs ? Qs[K] : never
     >;
   };
 };
 
-/** An Actor's Queries in one State, as written: by name. */
-export type QueriesIn<A, T> = T extends keyof Types<A>['queries']
-  ? Types<A>['queries'][T]
+/** An Actor's Operations in one State, as written: by name. */
+export type OperationsIn<A, T> = T extends keyof Types<A>['operations']
+  ? Types<A>['operations'][T]
   : {};
 
 /**
- * A Query as code outside the tree asks it: its args, if it declares any,
- * to an Effect with its answer, failing with its own failure or `Stopped`,
- * and needing nothing, since the Instance supplies its Capabilities. `S` is
- * the Runtime's `Stopped`.
+ * An Operation as code outside the tree asks it: its args, if it declares
+ * any, to an Effect with its answer, or a Stream of its values, failing
+ * with its own failure or `Stopped`, and needing nothing, since the
+ * Instance supplies its Capabilities. `S` is the Runtime's `Stopped`.
  */
-export type QueryAs<Q, S> = Q extends {
+export type OperationAs<Q, S> = Q extends {
   readonly args: infer X;
   readonly result: infer Y;
+  readonly stream: infer T;
   readonly error: infer E;
 }
   ? [X] extends [void]
-    ? () => Effect.Effect<Y, E | S>
-    : (args: X) => Effect.Effect<Y, E | S>
+    ? () => AnswerAs<T, Y, E | S>
+    : (args: X) => AnswerAs<T, Y, E | S>
   : never;
+
+/** An answer as the asker gets it: a Stream of values, or an Effect with one. */
+type AnswerAs<T, Y, E> = T extends true
+  ? Stream.Stream<Y, E>
+  : Effect.Effect<Y, E>;

@@ -10,14 +10,14 @@ import type {
   DataOfWritten,
   DataWritten,
   DeclaredOf,
-  DeclaredQueries,
+  DeclaredOperations,
   Doubled,
   Defined,
   KidsByState,
   OpenOfBehavior,
   ProvidedOf,
-  QueriesByState,
-  QueryWritten,
+  OperationsByState,
+  OperationWritten,
   Reads,
   Refused,
   Requires,
@@ -98,7 +98,7 @@ export interface PageOptions<
   SW extends TaggedWritten | undefined,
   GW extends TaggedWritten | undefined,
   R extends Requires,
-  QW extends { readonly [name: string]: QueryWritten } = {},
+  QW extends { readonly [name: string]: OperationWritten } = {},
   DW extends { readonly [name: string]: DataWritten } = {},
 > {
   /** What the page is about, as `Actor.define`'s `description`: in its Blueprint. */
@@ -154,7 +154,7 @@ export interface PageOptions<
   /** Its Messages, as a tagged union's Schema or its cases by tag. */
   readonly message?: GW;
   /** The questions code outside the tree may ask it, by name: what each is asked with, and what it answers. */
-  readonly queries?: QW;
+  readonly operations?: QW;
 }
 
 type ModelOf<W> = [W] extends [undefined] ? {} : StructOf<W>;
@@ -216,7 +216,7 @@ export interface PageDefinition<
   State extends Tagged = any,
   Msg extends Tagged = any,
   R extends Requires = any,
-  Qs extends DeclaredQueries = any,
+  Qs extends DeclaredOperations = any,
   Own = any,
 >
   extends
@@ -250,7 +250,7 @@ export interface PageDefinition<
     readonly state: State;
     readonly message: Msg;
     readonly requires: R;
-    readonly queries: Qs;
+    readonly operations: Qs;
   };
 }
 
@@ -265,7 +265,7 @@ export interface PageBuilder<
   State extends Tagged,
   Msg extends Tagged,
   R extends Requires,
-  Qs extends DeclaredQueries,
+  Qs extends DeclaredOperations,
   Own,
 > {
   /**
@@ -339,7 +339,7 @@ interface PageTypes {
   readonly state: Tagged;
   readonly message: Tagged;
   readonly requires: Requires;
-  readonly queries: DeclaredQueries;
+  readonly operations: DeclaredOperations;
 }
 
 type PropsOf<T extends PageTypes> = PageProps<
@@ -371,7 +371,7 @@ export type PageBehaviorOf<D> = D extends {
         T['message'],
         RequiresOf<T>,
         never,
-        T['queries'],
+        T['operations'],
         DataOf<T>
       >,
       'data'
@@ -416,10 +416,10 @@ export type BuiltPage<D, B> = D extends {
         | OpenOfBehavior<RequiresOf<T>, B>
         | Exclude<PagesOpen<PagesIn<B>>, ProvidedOf<B>>,
         {
-          readonly [S in T['state']['_tag']]: QueriesByState<
+          readonly [S in T['state']['_tag']]: OperationsByState<
             T['state'],
             B,
-            T['queries']
+            T['operations']
           >[S];
         },
         never,
@@ -469,7 +469,7 @@ const define = <
   const SW extends TaggedWritten | undefined = undefined,
   const GW extends TaggedWritten | undefined = undefined,
   const R extends Requires = readonly [],
-  const QW extends { readonly [name: string]: QueryWritten } = {},
+  const QW extends { readonly [name: string]: OperationWritten } = {},
   const DW extends { readonly [name: string]: DataWritten } = {},
 >(
   options: PageOptions<P, Q, D, M, C, MW, SW, GW, R, QW, DW> &
@@ -485,7 +485,7 @@ const define = <
   StateOf<SW>,
   MessageOf<GW>,
   R,
-  DeclaredOf<{ readonly queries: QW }>,
+  DeclaredOf<{ readonly operations: QW }>,
   DataOfWritten<{ readonly data: DW }>
 > &
   PageBuilder<
@@ -498,7 +498,7 @@ const define = <
     StateOf<SW>,
     MessageOf<GW>,
     R,
-    DeclaredOf<{ readonly queries: QW }>,
+    DeclaredOf<{ readonly operations: QW }>,
     DataOfWritten<{ readonly data: DW }>
   > => {
   const params = (options.params ?? {}) as Fields;
@@ -528,7 +528,7 @@ const define = <
       ...(options.model ? { model: options.model } : {}),
       ...(options.state ? { state: options.state } : {}),
       ...(options.message ? { message: options.message } : {}),
-      ...(options.queries ? { queries: options.queries } : {}),
+      ...(options.operations ? { operations: options.operations } : {}),
       ...(Object.keys(data).length > 0 ? { data } : {}),
     },
   );

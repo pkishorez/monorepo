@@ -6,7 +6,7 @@ import { heard, run, scoped, settle } from './fixtures.ts';
 
 /*
  * Finding an Instance by its Address: in the Snapshot, from outside, and in
- * the live tree a Command or a Query runs in. Slots and keys that start
+ * the live tree a Command or an Operation runs in. Slots and keys that start
  * like one another, the same key in two slots, a Child held alone or in a
  * list, at the top or in a State, and text that only starts like an
  * Address each find exactly what they name.
@@ -19,7 +19,7 @@ const answer = Command.make('answer', {
 const Item = Actor.define('Item', {
   model: Schema.Struct({ count: Schema.Number, answered: Schema.Boolean }),
   message: Schema.TaggedUnion({ Bumped: {}, Asked: {}, Answered: {} }),
-  queries: { count: { result: Schema.Number } },
+  operations: { count: { result: Schema.Number } },
 }).build({
   init: () => ({ model: { count: 0, answered: false } }),
   on: {
@@ -27,7 +27,7 @@ const Item = Actor.define('Item', {
     Asked: () => ({ command: answer() }),
     Answered: (_, { model }) => ({ model: { ...model, answered: true } }),
   },
-  queries: {
+  operations: {
     count: (self) => Effect.map(self.get, ({ model }) => model.count),
   },
   workers: {
@@ -164,7 +164,7 @@ describe('finding an Instance by its Address', () => {
     expect(deep.root.children.a).toBe(first.root.children.a);
   });
 
-  it('runs a Command and answers a Query deep in lists, at that Instance alone', () =>
+  it('runs a Command and answers an Operation deep in lists, at that Instance alone', () =>
     run(
       Effect.orDie(
         Effect.gen(function* () {
@@ -176,8 +176,8 @@ describe('finding an Instance by its Address', () => {
           yield* settle;
           expect(deep.model).toEqual({ count: 1, answered: true });
           expect(near.model).toEqual({ count: 0, answered: false });
-          expect(yield* deep.queries.count()).toBe(1);
-          expect(yield* near.queries.count()).toBe(0);
+          expect(yield* deep.operations.count()).toBe(1);
+          expect(yield* near.operations.count()).toBe(0);
         }),
       ),
     ));
@@ -211,7 +211,7 @@ describe('the live tree following a list of Children', () => {
           const x = running.at(item('Tree/a[x]#1'))!;
           expect(x.model.count).toBe(1);
           x.send({ _tag: 'Bumped' });
-          expect(yield* x.queries.count()).toBe(2);
+          expect(yield* x.operations.count()).toBe(2);
           expect(running.at(item('Tree/a[xy]#1'))).toBeUndefined();
 
           heard.length = 0;
@@ -219,7 +219,7 @@ describe('the live tree following a list of Children', () => {
           running.root.send({ _tag: 'Set', ids: ['x', 'w', 'a b', 'xy'] });
           yield* settle;
           expect(heard).toEqual(['start Tree/a[xy]#2', 'start Tree/ab[xy]#2']);
-          expect(yield* x.queries.count()).toBe(2);
+          expect(yield* x.operations.count()).toBe(2);
         }),
       ),
     ));

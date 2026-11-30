@@ -13,6 +13,7 @@ import type {
   AnyHeld,
   DataEntry,
   Self,
+  Sent,
   Tagged,
 } from '../../actor/index.ts';
 import { heldOf } from '../../snapshot/index.ts';
@@ -32,8 +33,8 @@ import type { WorkFailure } from './work.ts';
 
 /** What the Runtime gives the Instances it runs. */
 export interface Host {
-  /** Hand a Message to any Instance, through the one Mailbox. */
-  readonly send: (to: Address, message: Tagged, from: From) => void;
+  /** Hand a Message to any Instance, through the one Mailbox, and say what became of it. */
+  readonly send: (to: Address, message: Tagged, from: From) => Sent;
   /** Keep a value a read set, through the one Mailbox, while `alive` says the read still runs. */
   readonly set: (
     to: Address,
@@ -85,12 +86,13 @@ export const makeOwn = (
     // Outside any Worker or Command, what the Instance Provides Sent it.
     send: (message) =>
       Effect.flatMap(Effect.service(Sending), (from) =>
-        Effect.sync(() =>
-          host.send(
-            instance.address,
-            message,
-            from ?? { kind: 'provides', instance: instance.address },
-          ),
+        Effect.sync(
+          () =>
+            void host.send(
+              instance.address,
+              message,
+              from ?? { kind: 'provides', instance: instance.address },
+            ),
         ),
       ),
     get: SubscriptionRef.get(data),
@@ -147,6 +149,9 @@ export const makeOwn = (
       Effect.runSyncWith(host.services)(
         SubscriptionRef.set(data, heldOf(definition, next)),
       ),
+    /** Send this Instance a Message as `from`, and say what became of it. */
+    deliver: (message: Tagged, from: From): Sent =>
+      host.send(instance.address, message, from),
     /** Keep a value a read of this Instance set, while `alive` says the read still runs. */
     keep: (name: string, key: string, value: unknown, alive: () => boolean) =>
       host.set(

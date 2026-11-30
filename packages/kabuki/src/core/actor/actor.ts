@@ -1,14 +1,14 @@
 import type {
   AnyChild,
   Behavior,
-  DeclaredQueries,
+  DeclaredOperations,
   Doubled,
   MakeChild,
   OpenOfBehavior,
   Undeclared,
   Unprovided,
   KidsByState,
-  QueriesByState,
+  OperationsByState,
   Unread,
 } from './build.ts';
 import type {
@@ -20,8 +20,8 @@ import type {
   DataSchemas,
   Encoding,
   ProvideDefinition,
-  QueryDefinition,
-  QuerySchemas,
+  OperationDefinition,
+  OperationSchemas,
   Requires,
   Single,
   SlotDefinition,
@@ -80,7 +80,7 @@ export interface ActorType<
     readonly message: Msg;
     readonly children: Kids;
     readonly open: Needs;
-    readonly queries: Qs;
+    readonly operations: Qs;
     readonly emits: Emits;
     readonly data: D;
   };
@@ -124,8 +124,8 @@ export type Types<A> =
         /** Slots per State tag. */
         children: Kids;
         open: Needs;
-        /** Queries per State tag. */
-        queries: Qs;
+        /** Operations per State tag. */
+        operations: Qs;
         /** What it Emits to its parent. */
         emits: Emits;
         /** Its data entries, by name, each as a `DataEntry`. */
@@ -147,13 +147,13 @@ export interface Defined<
   Msg extends Tagged,
   R extends Requires,
   Emits extends Tagged = never,
-  Qs extends DeclaredQueries = {},
+  Qs extends DeclaredOperations = {},
   D = {},
 > {
   readonly name: Name;
   readonly shape: Shape<Input, Props, Model, State, Msg, R, Emits>;
-  /** Its Queries' types, as declared: read by the types alone, never there. */
-  readonly '~queries'?: Qs;
+  /** Its Operations' types, as declared: read by the types alone, never there. */
+  readonly '~operations'?: Qs;
   /** Its data entries' types, each as a `DataEntry`: read by the types alone, never there. */
   readonly '~data'?: D;
 }
@@ -168,7 +168,7 @@ export interface Buildable<
   Msg extends Tagged,
   R extends Requires,
   Emits extends Tagged,
-  Qs extends DeclaredQueries,
+  Qs extends DeclaredOperations,
   D = {},
 > {
   /**
@@ -176,7 +176,7 @@ export interface Buildable<
    * `states` in one block per State for as long as that State lasts: its
    * Provides, the Capabilities it names and the Layer that builds them, its
    * Children, each made with `Actor.child` and each slot name used once,
-   * its Updates under `on`, its Workers, and its answers to its Queries;
+   * its Updates under `on`, its Workers, and its answers to its Operations;
    * and at the top, under `data`, how it reads each data entry.
    */
   build<
@@ -233,7 +233,7 @@ export interface Shape<
   /** What it tells its parent, which the parent's slot for it turns into the parent's own Messages. */
   readonly emits?: Codec<Emits>;
   /** The questions code outside the tree may ask it, by name: what each is asked with, and what it answers. */
-  readonly queries?: Readonly<Record<string, QuerySchemas>>;
+  readonly operations?: Readonly<Record<string, OperationSchemas>>;
   /** What it reads from outside, by name: each entry's Schema, and what it holds before a value is set. */
   readonly data?: Readonly<Record<string, DataSchemas>>;
 }
@@ -255,7 +255,7 @@ export interface Written {
   readonly message?: TaggedWritten;
   readonly emits?: TaggedWritten;
   /** The questions code outside the tree may ask it, by name. */
-  readonly queries?: { readonly [name: string]: QueryWritten };
+  readonly operations?: { readonly [name: string]: OperationWritten };
   /** What it reads from outside, by name; its Build says how. */
   readonly data?: { readonly [name: string]: DataWritten };
 }
@@ -270,13 +270,18 @@ export interface DataWritten {
 }
 
 /**
- * A Query as `define` takes it: what it is asked with, a struct's fields or
- * any Schema, none if it takes nothing; and the Schema of what it answers.
+ * An Operation as `define` takes it: what it is asked with, a struct's
+ * fields or any Schema, none if it takes nothing; the Schema of what it
+ * answers, one `result` or each value of a `stream`; and, if named, the
+ * Schema of how it fails.
  */
-export interface QueryWritten {
+export type OperationWritten = {
   readonly args?: StructWritten;
-  readonly result: Schema.Top;
-}
+  readonly error?: Schema.Top;
+} & (
+  | { readonly result: Schema.Top; readonly stream?: never }
+  | { readonly stream: Schema.Top; readonly result?: never }
+);
 
 type Field<W, K extends string> = W extends { readonly [P in K]: infer X }
   ? X
@@ -297,19 +302,30 @@ type StateOf<W> = [Field<W, 'state'>] extends [undefined]
 type TagsOf<W, K extends string> = [Field<W, K>] extends [undefined]
   ? never
   : TaggedOf<Field<W, K>>;
-/** The Queries `W` declares: each one's args, `void` if it takes none, and its answer. */
-export type DeclaredOf<W> = W extends { readonly queries: infer Q }
+/**
+ * The Operations `W` declares: each one's args, `void` if it takes none;
+ * its answer, or each value of its stream; whether it is a stream; and its
+ * failure, when `define` names one.
+ */
+export type DeclaredOf<W> = W extends { readonly operations: infer Q }
   ? {
       readonly [K in keyof Q]: {
         readonly args: Q[K] extends { readonly args: infer X }
           ? StructOf<X>
           : void;
-        readonly result: Q[K] extends { readonly result: infer Y }
-          ? Y extends Schema.Top
+        readonly result: Q[K] extends {
+          readonly stream: infer Y extends Schema.Top;
+        }
+          ? Y['Type']
+          : Q[K] extends { readonly result: infer Y extends Schema.Top }
             ? Y['Type']
-            : never
-          : never;
-      };
+            : never;
+        readonly stream: Q[K] extends { readonly stream: Schema.Top }
+          ? true
+          : false;
+      } & (Q[K] extends { readonly error: infer E extends Schema.Top }
+        ? { readonly error: E['Type'] }
+        : {});
     }
   : {};
 type RequiresOf<W> = W extends { readonly requires: infer R extends Requires }
@@ -384,12 +400,12 @@ export const shapeOf = (
     state: taggedOf(written.state),
     message: taggedOf(written.message),
     emits: taggedOf(written.emits),
-    queries:
-      written.queries &&
+    operations:
+      written.operations &&
       Object.fromEntries(
-        Object.entries(written.queries).map(([name, { args, result }]) => [
+        Object.entries(written.operations).map(([name, written]) => [
           name,
-          args === undefined ? { result } : { args: structOf(args)!, result },
+          operationOf(name, written),
         ]),
       ),
     data: written.data && dataOf(written.data),
@@ -417,6 +433,29 @@ const dataOf = (
       ];
     }),
   );
+
+/** One Operation as `define` takes it: one `result` or a `stream`, never both, and only the Schemas given. */
+const operationOf = (
+  name: string,
+  written: OperationWritten,
+): OperationSchemas => {
+  const { args, result, stream, error } = written as {
+    readonly args?: StructWritten;
+    readonly result?: Schema.Top;
+    readonly stream?: Schema.Top;
+    readonly error?: Schema.Top;
+  };
+  if ((result === undefined) === (stream === undefined))
+    throw new Error(
+      `[@kestack/kabuki] Operation "${name}" answers with one \`result\` or a \`stream\`: declare exactly one`,
+    );
+  return {
+    ...(args === undefined ? {} : { args: structOf(args)! }),
+    ...(result === undefined ? {} : { result }),
+    ...(stream === undefined ? {} : { stream }),
+    ...(error === undefined ? {} : { error }),
+  };
+};
 
 function define<const Name extends string, const W extends Written = {}>(
   name: Name,
@@ -472,7 +511,7 @@ export type BuiltOf<D, B> =
         // shape, never as an alias of `B`.
         { readonly [T in State['_tag']]: KidsByState<State, B>[T] },
         OpenOfBehavior<R, B>,
-        { readonly [T in State['_tag']]: QueriesByState<State, B, Qs>[T] },
+        { readonly [T in State['_tag']]: OperationsByState<State, B, Qs>[T] },
         Emits,
         D
       >
@@ -502,7 +541,7 @@ type Block = {
   readonly children?: Readonly<Record<string, AnyChild>>;
   readonly on?: Record<string, Function>;
   readonly workers?: Record<string, any>;
-  readonly queries?: Record<string, Function>;
+  readonly operations?: Record<string, Function>;
 };
 
 /** The Definition the engine works from, out of the Schemas and the levels. */
@@ -544,29 +583,33 @@ const definitionOf = (
     }
   };
 
-  const declared = shape.queries ?? {};
-  const queries: Record<string, QueryDefinition> = {};
+  const declared = shape.operations ?? {};
+  const operations: Record<string, OperationDefinition> = {};
   const addQueries = (from: Block, state: string | undefined) => {
-    for (const [query, run] of Object.entries(from.queries ?? {})) {
-      const schemas = declared[query];
+    for (const [operation, run] of Object.entries(from.operations ?? {})) {
+      const schemas = declared[operation];
       if (!schemas)
         throw new Error(
-          `[@kestack/kabuki] ${name}: Query "${query}" is answered but not declared in \`define\``,
+          `[@kestack/kabuki] ${name}: Operation "${operation}" is answered but not declared in \`define\``,
         );
       if (typeof run !== 'function')
         throw new Error(
-          `[@kestack/kabuki] ${name}: Query "${query}" is answered by a function \`(self, args) => Effect\``,
+          `[@kestack/kabuki] ${name}: Operation "${operation}" is answered by a function \`(self, args) => Effect\`, or a Stream`,
         );
-      if (queries[query])
+      if (operations[operation])
         throw new Error(
-          `[@kestack/kabuki] ${name}: Query "${query}" is written twice`,
+          `[@kestack/kabuki] ${name}: Operation "${operation}" is written twice`,
         );
       const check = {
         args: checkerOf(name)(schemas.args),
-        result: checkerOf(name)(schemas.result),
+        result: checkerOf(name)(schemas.stream ?? schemas.result),
+        error: checkerOf(name)(schemas.error),
       };
-      queries[query] =
-        state === undefined ? { run, check } : { state, run, check };
+      const stream = schemas.stream !== undefined;
+      operations[operation] =
+        state === undefined
+          ? { run, stream, check }
+          : { state, run, stream, check };
     }
   };
 
@@ -596,11 +639,11 @@ const definitionOf = (
           `[@kestack/kabuki] ${name}: Message "${tag}" has no rule at the top or in any State, so it is always ignored`,
         ),
       );
-  for (const query of Object.keys(declared))
-    if (!queries[query])
+  for (const operation of Object.keys(declared))
+    if (!operations[operation])
       Effect.runSync(
         Effect.logWarning(
-          `[@kestack/kabuki] ${name}: Query "${query}" is declared but answered nowhere, so asking it always fails`,
+          `[@kestack/kabuki] ${name}: Operation "${operation}" is declared but answered nowhere, so asking it always fails`,
         ),
       );
 
@@ -628,7 +671,7 @@ const definitionOf = (
           'state',
           'message',
           'emits',
-          'queries',
+          'operations',
           'data',
         ] as const
       ).flatMap((what) => (shape[what] ? [[what, shape[what]]] : [])),
@@ -643,7 +686,7 @@ const definitionOf = (
     update,
     workers,
     data,
-    queries,
+    operations,
     provides,
     stateProvides,
     children,
@@ -860,7 +903,7 @@ const workerOf = (worker: any, state: string | undefined): WorkerDefinition => {
 /**
  * An Actor, in two steps, which together are its Definition. `define` takes
  * its Shape: its Schemas and Requires, which fix every type, what it Emits
- * to its parent, and the Queries code outside the tree may ask it, each
+ * to its parent, and the Operations code outside the tree may ask it, each
  * with what it is asked with and what it answers. The Shape's own `build`
  * takes how it behaves. `child` makes each Child a level names, typed by
  * the level it is in.

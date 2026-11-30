@@ -145,7 +145,7 @@ const TITLE_OF: Readonly<Record<Section, string>> = {
   emits: 'Emits',
   requires: 'Requires',
   provides: 'Provides',
-  queries: 'Queries',
+  operations: 'Operations',
   input: 'Input',
   props: 'Props',
 };
@@ -231,7 +231,7 @@ const kindsOf = (plan: Plan, level: string | null, seen: Seen) =>
   );
 
 const servesOf = (plan: Plan, level: string | null, seen: Seen) =>
-  (['provides', 'queries'] as const).flatMap((list) =>
+  (['provides', 'operations'] as const).flatMap((list) =>
     group(level, list, seen, {
       lines: listedLines(
         plan[list]

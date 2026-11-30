@@ -54,7 +54,7 @@ const item: Plan = {
   ],
   requires: [],
   provides: [],
-  queries: [],
+  operations: [],
   children: [],
 };
 
@@ -73,7 +73,7 @@ const list: Plan = {
   emits: [],
   requires: ['Store'],
   provides: [],
-  queries: [{ name: 'left', result: { kind: 'number' } }],
+  operations: [{ name: 'left', result: { kind: 'number' }, stream: false }],
   children: [{ name: 'items', runs: 'each', keyed: false, plan: item }],
 };
 
@@ -102,7 +102,7 @@ export const plan: Plan = {
   emits: [],
   requires: [],
   provides: [{ name: 'Store', state: 'Ready' }],
-  queries: [],
+  operations: [],
   children: [
     { name: 'list', state: 'Ready', runs: 'always', keyed: false, plan: list },
   ],

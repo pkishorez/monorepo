@@ -69,7 +69,7 @@ const keyed = (shape: Shape | undefined, path: string | undefined) =>
   (shape !== undefined && rowsOf(shape).some(({ id }) => id === path));
 
 const EMIT = /^emits:([^/.]+)$/;
-const LISTS = ['requires', 'provides', 'queries'] as const;
+const LISTS = ['requires', 'provides', 'operations'] as const;
 
 export const resolve = (plan: Plan, ref: string): ReadonlyArray<string> => {
   const levelled = LEVELLED.exec(ref);
@@ -104,7 +104,7 @@ export const resolve = (plan: Plan, ref: string): ReadonlyArray<string> => {
       return plan.description === undefined ? [] : [ref];
     case 'requires':
     case 'provides':
-    case 'queries':
+    case 'operations':
       return plan[ref].length > 0 ? [ref] : [];
     default:
       return [];

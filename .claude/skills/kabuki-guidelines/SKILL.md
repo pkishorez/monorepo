@@ -9,7 +9,7 @@ An Actor folder has a fixed shape. Every name in it is given, so there is
 nothing to invent. If a thing has no place below, stop and ask; do not
 make a new folder or file name.
 
-Vocabulary (Actor, Shape, Model, State, Message, Command, Worker, Query,
+Vocabulary (Actor, Shape, Model, State, Message, Command, Worker, Operation,
 Child, Capability, Input, Props, Emit) is in
 [packages/kabuki/README.md](../../../packages/kabuki/README.md).
 
@@ -158,7 +158,7 @@ actor-folder-viewer/
 ├── index.ts         FolderViewer, FolderViewerView, the selectors its parent reads, and a few types
 ├── actor.tsx        wires the parts together; decides nothing
 ├── logic/
-│   ├── index.ts       what actor.tsx needs: the Shape, init, updates, workers, queries
+│   ├── index.ts       what actor.tsx needs: the Shape, init, updates, workers, operations
 │   ├── shared/        door: what view/, capabilities/ and the Children read
 │   │   ├── index.ts
 │   │   ├── shape.ts     Actor.define, every Schema, the type aliases other files name (required)
@@ -166,7 +166,7 @@ actor-folder-viewer/
 │   ├── updates.ts     init, and one pure function per Message, with their private helpers
 │   ├── commands.ts    Commands
 │   ├── workers.ts     Workers
-│   └── queries.ts     answers to its Queries
+│   └── operations.ts  answers to its Operations
 ├── view/
 │   ├── index.ts       exports the body, nothing else
 │   ├── view.tsx       the body: one pure component that lays out the Actor and its Children's slots

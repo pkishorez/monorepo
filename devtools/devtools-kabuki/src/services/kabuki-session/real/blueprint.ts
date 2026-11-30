@@ -54,7 +54,7 @@ const treeOf = (
       state: string | undefined,
     ) => ReadonlyArray<A>,
   ) => levels.flatMap(([state, level]) => read(level, state));
-  const { input, model, props, emits, queries } = print.schemas;
+  const { input, model, props, emits, operations } = print.schemas;
   return {
     path,
     actor: print.name,
@@ -87,16 +87,19 @@ const treeOf = (
     provides: each((level, state) =>
       level.provides.map((key) => ({ name: nameOf(key), ...writtenIn(state) })),
     ),
-    queries: each((level, state) =>
-      level.queries.map((name) => {
-        const asked = queries?.[name];
+    operations: each((level, state) =>
+      level.operations.map((name) => {
+        const asked = operations?.[name];
+        const answer = asked?.stream ?? asked?.result;
         return {
           name,
           ...writtenIn(state),
           ...(asked?.args ? { args: shapeOf(asked.args) } : {}),
-          result: asked
-            ? shapeOf(asked.result)
+          result: answer
+            ? shapeOf(answer)
             : { kind: 'json' as const, text: 'unknown' },
+          stream: asked?.stream !== undefined,
+          ...(asked?.error ? { error: shapeOf(asked.error) } : {}),
         };
       }),
     ),

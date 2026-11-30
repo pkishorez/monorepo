@@ -40,6 +40,8 @@ const originOf = (from: From, label: Label): string => {
       return `Sent by a Capability ${label(from.instance)} provides`;
     case 'data':
       return `Set by the ${from.name} read of ${label(from.instance)}`;
+    case 'operation':
+      return `Sent by the ${from.name} operation of ${label(from.instance)}`;
     case 'emit':
       return `Emitted ${from.name} by ${label(from.instance)}`;
     case 'outside':

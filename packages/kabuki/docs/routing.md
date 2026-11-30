@@ -91,7 +91,7 @@ A page is made in the two steps any Actor is. `Page.define` is
 `Actor.define` with a place in the URL, and every field is optional: `path`,
 `params`, `query`, `loader` (its Loader's Schema), `tags`, `render`,
 `staleTime`, `metadata` and `pages`, then the Actor's own `requires`,
-`data`, `model`, `state`, `message` and `queries`, each a Schema or what it
+`data`, `model`, `state`, `message` and `operations`, each a Schema or what it
 is made of, as `Actor.define` takes them. The definition's `build` takes how
 it behaves, at the top and per State, as any Actor's does. A page with
 nothing to do is still built, `Home.build()`, as long as it has no pages, no

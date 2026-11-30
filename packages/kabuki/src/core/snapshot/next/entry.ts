@@ -32,6 +32,12 @@ export type From =
       readonly name: string;
     }
   | {
+      readonly kind: 'operation';
+      readonly instance: Address;
+      /** The Operation that Sent it, as code outside the tree asked it. */
+      readonly name: string;
+    }
+  | {
       readonly kind: 'emit';
       /** The Child that Emitted it. */
       readonly instance: Address;
