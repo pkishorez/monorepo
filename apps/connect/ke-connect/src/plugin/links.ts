@@ -1,22 +1,28 @@
 import { Context, Effect, Layer, type Scope, type Stream } from 'effect';
 import { RpcClient, type Rpc, type RpcGroup } from 'effect/rpc';
 import type { PluginStatus } from '../server/rpc/heartbeat/contract/index.js';
-import type { PluginContract } from './plugin.js';
+import type { PluginContract, PluginTools } from './plugin.js';
 
-export interface PluginComputer {
-  readonly id: string;
+export interface PluginInstance {
+  readonly computer: string;
+  readonly computerName: string;
   readonly name: string;
   readonly status: PluginStatus | null;
   readonly reachable: boolean;
 }
 
+export interface InstanceAt {
+  readonly computer: string;
+  readonly name: string;
+}
+
 export interface PluginLinksService {
-  readonly computers: (
+  readonly instances: (
     plugin: string,
-  ) => Stream.Stream<ReadonlyArray<PluginComputer>>;
+  ) => Stream.Stream<ReadonlyArray<PluginInstance>>;
   readonly protocol: (
     plugin: string,
-    computer: string,
+    at: InstanceAt,
   ) => Layer.Layer<RpcClient.Protocol>;
 }
 
@@ -25,17 +31,17 @@ export class PluginLinks extends Context.Service<
   PluginLinksService
 >()('@kestack/connect/PluginLinks') {}
 
-export const computersOf = <Rpcs extends Rpc.Any>(
-  of: PluginContract<Rpcs>,
+export const instancesOf = <Rpcs extends Rpc.Any, Tools extends PluginTools>(
+  of: PluginContract<Rpcs, Tools>,
 ): Effect.Effect<
-  Stream.Stream<ReadonlyArray<PluginComputer>>,
+  Stream.Stream<ReadonlyArray<PluginInstance>>,
   never,
   PluginLinks
-> => Effect.map(PluginLinks, (links) => links.computers(of.name));
+> => Effect.map(PluginLinks, (links) => links.instances(of.name));
 
-export const clientOf = <Rpcs extends Rpc.Any>(
-  of: PluginContract<Rpcs>,
-  computer: string,
+export const clientOf = <Rpcs extends Rpc.Any, Tools extends PluginTools>(
+  of: PluginContract<Rpcs, Tools>,
+  at: InstanceAt,
 ): Effect.Effect<
   RpcClient.FromGroup<RpcGroup.RpcGroup<Rpcs>>,
   never,
@@ -43,6 +49,6 @@ export const clientOf = <Rpcs extends Rpc.Any>(
 > =>
   Effect.gen(function* () {
     const links = yield* PluginLinks;
-    const protocol = yield* Layer.build(links.protocol(of.name, computer));
+    const protocol = yield* Layer.build(links.protocol(of.name, at));
     return yield* RpcClient.make(of.api).pipe(Effect.provideContext(protocol));
   });

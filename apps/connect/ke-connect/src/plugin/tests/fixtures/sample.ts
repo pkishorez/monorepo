@@ -1,0 +1,79 @@
+import { Effect, Schema } from 'effect';
+import { Tool, Toolkit } from 'effect/ai';
+import { Rpc, RpcGroup } from 'effect/rpc';
+import { StdTable } from '@kestack/std-toolkit/db';
+import { EntityESchema } from '@kestack/std-toolkit/eschema';
+import { Directory, Plugin } from '../../index.js';
+
+export const SampleApi = RpcGroup.make(
+  Rpc.make('Echo', {
+    payload: { text: Schema.String },
+    success: Schema.String,
+  }),
+  Rpc.make('Remember', {
+    payload: { text: Schema.String },
+    success: Schema.Array(Schema.String),
+  }),
+  Rpc.make('Directory', { success: Directory, stream: true }),
+);
+
+const SampleTools = Toolkit.make(
+  Tool.make('echo', {
+    description: 'Says back the text it is given.',
+    parameters: Schema.Struct({ text: Schema.String }),
+    success: Schema.Struct({ text: Schema.String }),
+  }),
+);
+
+export const SamplePlugin = Plugin.define({
+  name: 'sample',
+  about: 'Says back what it is told, and remembers notes.',
+  api: SampleApi,
+  tools: SampleTools,
+});
+
+const notesTable = StdTable.make('notes').primary('pk', 'sk').build();
+
+const notes = notesTable
+  .entity(
+    EntityESchema.make('Note', 'id', {
+      list: Schema.String,
+      text: Schema.String,
+    }).build(),
+  )
+  .primary({ pk: ['list'] })
+  .build();
+
+export const sampleServer = Plugin.server(
+  SamplePlugin,
+  Effect.gen(function* () {
+    yield* Plugin.starting('opening its notes');
+    const table = yield* Plugin.table(notesTable);
+    const directory = yield* Plugin.directory;
+    const remember = (text: string) =>
+      Effect.gen(function* () {
+        yield* notes.insert({ id: crypto.randomUUID(), list: 'all', text });
+        const { items } = yield* notes.query('primary', {
+          pk: { list: 'all' },
+          '>=': null,
+        });
+        return items.map(({ value }) => value.text);
+      }).pipe(Effect.provideContext(table), Effect.orDie);
+    return {
+      api: {
+        Echo: ({ text }) => Effect.succeed(text),
+        Remember: ({ text }) => remember(text),
+        Directory: () => directory,
+      },
+      tools: { echo: ({ text }) => Effect.succeed({ text }) },
+    };
+  }),
+);
+
+export const brokenServer = Plugin.server(
+  SamplePlugin,
+  Effect.gen(function* () {
+    yield* Plugin.starting('reading its config');
+    return yield* Plugin.cannotRun('its config file is missing');
+  }),
+);

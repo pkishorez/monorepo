@@ -5,9 +5,6 @@
   "description": "The todos Plugin: a short list of to-dos kept on each Computer, with a Plugin API for its screens and a Plugin MCP for agents",
   "license": "MIT",
   "type": "module",
-  "connect": {
-    "enabledByDefault": false
-  },
   "exports": {
     "./contract": {
       "@kestack/source": "./src/contract/index.ts",

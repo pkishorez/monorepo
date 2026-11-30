@@ -1,10 +1,11 @@
 import { Schema } from 'effect';
 import { pluginPath } from '../../../../http/link/contract/index.js';
 import {
+  type InstanceStatuses,
   type ListedComputer,
   ONLINE_WITHIN,
   PluginName,
-  type PluginStatuses,
+  statusOf,
 } from '../../heartbeat/contract/index.js';
 import type { Directory, DirectoryComputer } from './host.js';
 
@@ -15,17 +16,22 @@ export interface DirectorySource {
       readonly url: string | null;
       readonly key: string;
     } | null;
-    readonly statuses: PluginStatuses;
+    readonly statuses: InstanceStatuses;
   };
   readonly computers: ReadonlyArray<ListedComputer>;
   readonly answeredAt: number | null;
   readonly at: number;
 }
 
-const isPluginName = Schema.is(PluginName);
+const isName = Schema.is(PluginName);
 
 const byName = (a: { readonly name: string }, b: { readonly name: string }) =>
   a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+
+const byPluginThenName = (
+  a: { readonly plugin: string; readonly name: string },
+  b: { readonly plugin: string; readonly name: string },
+) => (a.plugin < b.plugin ? -1 : a.plugin > b.plugin ? 1 : byName(a, b));
 
 const entryOf = (
   source: DirectorySource,
@@ -35,7 +41,6 @@ const entryOf = (
   const isSelf = listed.id === source.self.id;
   const own = isSelf ? source.self.address : null;
   const url = own === null ? listed.url : own.url;
-  const statuses = isSelf ? source.self.statuses : listed.statuses;
   return {
     id: listed.id,
     name: listed.name,
@@ -44,21 +49,27 @@ const entryOf = (
     lastSeen: listed.lastSeen,
     url,
     key: own === null ? listed.key : own.key,
-    plugins: Object.entries(listed.plugins)
-      .filter(([name]) => isPluginName(name))
-      .map(([name, plugin]) => ({
-        name,
-        hash: plugin.hash,
-        about: plugin.about,
-        mcp: plugin.mcp,
-        status: statuses[name] ?? null,
-        rpcUrl: url === null ? null : `${url}${pluginPath(name, plugin.hash)}`,
-        mcpUrl:
-          url === null || !plugin.mcp
+    instances: listed.instances
+      .filter(({ plugin, name }) => isName(plugin) && isName(name))
+      .map((instance) => ({
+        plugin: instance.plugin,
+        name: instance.name,
+        hash: instance.hash,
+        about: instance.about,
+        mcp: instance.mcp,
+        status: isSelf
+          ? statusOf(source.self.statuses, instance.plugin, instance.name)
+          : instance.status,
+        rpcUrl:
+          url === null
             ? null
-            : `${url}${pluginPath(name, plugin.hash, 'mcp')}`,
+            : `${url}${pluginPath(instance.plugin, instance.name, instance.hash)}`,
+        mcpUrl:
+          url === null || !instance.mcp
+            ? null
+            : `${url}${pluginPath(instance.plugin, instance.name, instance.hash, 'mcp')}`,
       }))
-      .sort(byName),
+      .sort(byPluginThenName),
   };
 };
 

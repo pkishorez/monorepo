@@ -14,19 +14,22 @@ import {
 const HASH = 'a'.repeat(64);
 
 describe('the Link', () => {
-  it('reads a Plugin, its Release and its door from the path, with or without a trailing slash', () => {
-    expect(pluginOfPath(pluginPath('code', HASH))).toEqual({
-      name: 'code',
+  it('reads a Plugin, its Instance, its Release and its door from the path, with or without a trailing slash', () => {
+    expect(pluginOfPath(pluginPath('code', 'default', HASH))).toEqual({
+      plugin: 'code',
+      instance: 'default',
       hash: HASH,
       door: 'rpc',
     });
-    expect(pluginOfPath(pluginPath('code', HASH, 'mcp'))).toEqual({
-      name: 'code',
+    expect(pluginOfPath(pluginPath('code', 'work', HASH, 'mcp'))).toEqual({
+      plugin: 'code',
+      instance: 'work',
       hash: HASH,
       door: 'mcp',
     });
-    expect(pluginOfPath(`/plugins/code/${HASH}/rpc/`)).toEqual({
-      name: 'code',
+    expect(pluginOfPath(`/plugins/code/default/${HASH}/rpc/`)).toEqual({
+      plugin: 'code',
+      instance: 'default',
       hash: HASH,
       door: 'rpc',
     });
@@ -35,13 +38,15 @@ describe('the Link', () => {
   it('reads no other path', () => {
     for (const path of [
       COMPUTER_PATH,
-      `/code/${HASH}/rpc`,
-      `/plugins/code/${HASH}`,
-      `/plugins/code/${HASH}/rpc/more`,
-      `/plugins/code/${HASH}/sse`,
-      `/plugins/Code/${HASH}/rpc`,
-      `/plugins/code/${'a'.repeat(63)}/rpc`,
-      `//plugins/code/${HASH}/rpc`,
+      `/code/default/${HASH}/rpc`,
+      `/plugins/code/${HASH}/rpc`,
+      `/plugins/code/default/${HASH}`,
+      `/plugins/code/default/${HASH}/rpc/more`,
+      `/plugins/code/default/${HASH}/sse`,
+      `/plugins/Code/default/${HASH}/rpc`,
+      `/plugins/code/Work/${HASH}/rpc`,
+      `/plugins/code/default/${'a'.repeat(63)}/rpc`,
+      `//plugins/code/default/${HASH}/rpc`,
       '/health',
     ])
       expect(pluginOfPath(path)).toBeNull();

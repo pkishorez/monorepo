@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import {
+  InstanceName,
   PluginHash,
   PluginName,
   PluginStatus,
@@ -8,8 +9,18 @@ import {
 
 export const HOST_PATH = '/rpc';
 
-export const DirectoryPlugin = Schema.Struct({
-  name: PluginName,
+const Detail = Schema.String.check(Schema.isMaxLength(2000));
+
+export const HostStatus = Schema.Union([
+  Schema.TaggedStruct('Starting', { line: Detail }),
+  Schema.TaggedStruct('Ready', {}),
+  Schema.TaggedStruct('Failed', { why: Detail }),
+]);
+export type HostStatus = typeof HostStatus.Type;
+
+export const DirectoryInstance = Schema.Struct({
+  plugin: PluginName,
+  name: InstanceName,
   hash: PluginHash,
   about: Schema.String,
   mcp: Schema.Boolean,
@@ -17,7 +28,7 @@ export const DirectoryPlugin = Schema.Struct({
   rpcUrl: Schema.NullOr(Schema.String),
   mcpUrl: Schema.NullOr(Schema.String),
 });
-export type DirectoryPlugin = typeof DirectoryPlugin.Type;
+export type DirectoryInstance = typeof DirectoryInstance.Type;
 
 export const DirectoryComputer = Schema.Struct({
   id: Schema.String,
@@ -27,7 +38,7 @@ export const DirectoryComputer = Schema.Struct({
   lastSeen: Schema.Finite,
   url: Schema.NullOr(Schema.String),
   key: Schema.String,
-  plugins: Schema.Array(DirectoryPlugin),
+  instances: Schema.Array(DirectoryInstance),
 });
 export type DirectoryComputer = typeof DirectoryComputer.Type;
 
@@ -36,13 +47,20 @@ export const Directory = Schema.Struct({
 });
 export type Directory = typeof Directory.Type;
 
-export const PluginSelf = Schema.Struct({
-  computer: Schema.Struct({ id: Schema.String, name: Schema.String }),
-  plugin: Schema.Struct({ name: PluginName, hash: PluginHash }),
-});
-export type PluginSelf = typeof PluginSelf.Type;
+export class UnknownToken extends Schema.TaggedError<UnknownToken>()(
+  'UnknownToken',
+  {},
+) {}
 
 export const HostApi = RpcGroup.make(
-  Rpc.make('Self', { success: PluginSelf }),
-  Rpc.make('Directory', { success: Directory, stream: true }),
+  Rpc.make('SetStatus', {
+    payload: { status: HostStatus },
+    success: Schema.Void,
+    error: UnknownToken,
+  }),
+  Rpc.make('Directory', {
+    success: Directory,
+    error: UnknownToken,
+    stream: true,
+  }),
 );

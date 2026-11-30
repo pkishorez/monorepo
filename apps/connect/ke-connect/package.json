@@ -43,6 +43,11 @@
       "@kestack/source": "./src/server/rpc/heartbeat/contract/index.ts",
       "types": "./dist/server/rpc/heartbeat/contract/index.d.ts",
       "default": "./dist/server/rpc/heartbeat/contract/index.js"
+    },
+    "./release-log": {
+      "@kestack/source": "./src/server/rpc/heartbeat/contract/release-log.ts",
+      "types": "./dist/server/rpc/heartbeat/contract/release-log.d.ts",
+      "default": "./dist/server/rpc/heartbeat/contract/release-log.js"
     }
   },
   "scripts": {

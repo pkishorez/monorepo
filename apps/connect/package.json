@@ -5,11 +5,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check:plugins": "node scripts/check-plugins.ts",
+    "check:plugins": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
     "dev:pr": "node scripts/dev-pr.ts",
     "dev:real": "node scripts/dev-real.ts",
-    "lint": "node scripts/check-plugins.ts",
-    "release:plugin": "node scripts/release-plugin.ts",
+    "lint": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
+    "release:plugin": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/release-plugin.ts",
     "test": "vitest run"
   },
   "engines": {

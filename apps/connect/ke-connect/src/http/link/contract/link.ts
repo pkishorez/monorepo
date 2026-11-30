@@ -20,28 +20,34 @@ export const COMPUTER_PATH = '/rpc';
 export type PluginDoor = 'rpc' | 'mcp';
 
 export interface PluginAt {
-  readonly name: string;
+  readonly plugin: string;
+  readonly instance: string;
   readonly hash: string;
   readonly door: PluginDoor;
 }
 
-const PATH =
-  /^\/plugins\/([a-z0-9][a-z0-9-]{0,62})\/([a-f0-9]{64})\/(rpc|mcp)\/?$/;
+const NAME = '[a-z0-9][a-z0-9-]{0,62}';
+
+const PATH = new RegExp(
+  `^/plugins/(${NAME})/(${NAME})/([a-f0-9]{64})/(rpc|mcp)/?$`,
+);
 
 export const pluginPath = (
-  name: string,
+  plugin: string,
+  instance: string,
   hash: string,
   door: PluginDoor = 'rpc',
-) => `/plugins/${name}/${hash}/${door}`;
+) => `/plugins/${plugin}/${instance}/${hash}/${door}`;
 
 export const pluginOfPath = (path: string): PluginAt | null => {
   const found = PATH.exec(path);
   return found === null
     ? null
     : {
-        name: found[1]!,
-        hash: found[2]!,
-        door: found[3] as PluginDoor,
+        plugin: found[1]!,
+        instance: found[2]!,
+        hash: found[3]!,
+        door: found[4] as PluginDoor,
       };
 };
 

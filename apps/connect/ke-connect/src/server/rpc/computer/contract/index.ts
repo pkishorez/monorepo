@@ -1,25 +1,34 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { PluginName, PluginStatuses } from '../../heartbeat/contract/index.js';
+import {
+  InstanceName,
+  InstanceStatuses,
+  PluginName,
+} from '../../heartbeat/contract/index.js';
 
-export class NoSuchPlugin extends Schema.TaggedError<NoSuchPlugin>()(
-  'NoSuchPlugin',
-  { plugin: Schema.String },
+export class NoSuchInstance extends Schema.TaggedError<NoSuchInstance>()(
+  'NoSuchInstance',
+  { plugin: Schema.String, name: Schema.String },
 ) {}
 
-const OfPlugin = Schema.Struct({ plugin: PluginName });
+export const OfInstance = Schema.Struct({
+  plugin: PluginName,
+  name: InstanceName,
+});
 
 export const ComputerApi = RpcGroup.make(
   Rpc.make('ReportNow', { success: Schema.Void }),
-  Rpc.make('Statuses', { success: PluginStatuses, stream: true }),
+  Rpc.make('Statuses', { success: InstanceStatuses, stream: true }),
   Rpc.make('Log', {
-    payload: OfPlugin,
+    payload: OfInstance,
     success: Schema.Array(Schema.String),
-    error: NoSuchPlugin,
+    error: NoSuchInstance,
   }),
   Rpc.make('Restart', {
-    payload: OfPlugin,
+    payload: OfInstance,
     success: Schema.Void,
-    error: NoSuchPlugin,
+    error: NoSuchInstance,
   }),
 );
+
+export type OfInstance = typeof OfInstance.Type;

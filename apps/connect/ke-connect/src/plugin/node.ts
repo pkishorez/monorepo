@@ -1,6 +1,6 @@
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
   Cause,
@@ -10,10 +10,18 @@ import {
   Fiber,
   Layer,
   Schedule,
+  Scope,
   Stream,
 } from 'effect';
 import { McpProtocol, McpServer } from 'effect/ai';
-import { HttpRouter } from 'effect/http';
+import {
+  FetchHttpClient,
+  HttpClient,
+  HttpClientRequest,
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerResponse,
+} from 'effect/http';
 import {
   type Rpc,
   RpcClient,
@@ -21,27 +29,35 @@ import {
   RpcSerialization,
   RpcServer,
 } from 'effect/rpc';
-import { NodeHttpClient, NodeHttpServer } from '@effect/platform-node';
+import { NodeHttpServer } from '@effect/platform-node';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import {
-  failedMessage,
+  DESCRIBE_FLAG,
   MCP_PATH,
   PluginEnv,
-  type PluginFolders,
-  READY,
   RPC_PATH,
-  stepMessage,
+  TOKEN_HEADER,
 } from '../http/plugin/contract/index.js';
-import { HOST_PATH, HostApi } from '../server/rpc/host/contract/index.js';
 import {
+  type Directory,
+  HOST_PATH,
+  HostApi,
+  type HostStatus,
+} from '../server/rpc/host/contract/index.js';
+import {
+  type AnyPluginServer,
   PluginCannotRun,
   PluginHost,
-  type PluginHostService,
-  type PluginServer,
+  whyOf,
 } from './plugin.js';
 
-export type Tell = (message: object) => Effect.Effect<void>;
+export interface PluginPlace {
+  readonly listen: string;
+  readonly data: string;
+  readonly connectUrl: string;
+  readonly token: string;
+}
 
 export class NotStartedByConnect extends Error {
   constructor(variable: string) {
@@ -53,26 +69,86 @@ export class NotStartedByConnect extends Error {
 
 const BUSY_TIMEOUT = 5_000;
 
+const TELL_TRIES = 10;
+
+const AGAIN_AFTER = '200 millis';
+
 const fromEnv = (variable: string) => {
   const value = process.env[variable];
   if (!value) throw new NotStartedByConnect(variable);
   return value;
 };
 
-const isPipe = (socket: string) => socket.startsWith('\\\\.\\pipe\\');
+export const placeFromEnv = (): PluginPlace => ({
+  listen: fromEnv(PluginEnv.listen),
+  data: fromEnv(PluginEnv.data),
+  connectUrl: fromEnv(PluginEnv.connectUrl),
+  token: fromEnv(PluginEnv.connectToken),
+});
 
-const messageOf = (cause: unknown) =>
-  cause instanceof Error ? cause.message : String(cause);
+const addressOf = (listen: string) => {
+  const at = listen.lastIndexOf(':');
+  const port = Number(listen.slice(at + 1));
+  if (at <= 0 || !Number.isInteger(port))
+    throw new Error(`${PluginEnv.listen} is not host:port: ${listen}`);
+  return { host: listen.slice(0, at).replace(/^\[(.*)\]$/, '$1'), port };
+};
 
-const toConnect: Tell = (message) =>
-  Effect.callback<void>((resume) => {
-    if (process.send === undefined) return resume(Effect.void);
-    process.send(message, () => resume(Effect.void));
+const hostClient = (place: PluginPlace) =>
+  Effect.gen(function* () {
+    const protocol = yield* Layer.build(
+      RpcClient.layerProtocolHttp({
+        url: `${place.connectUrl.replace(/\/+$/, '')}${HOST_PATH}`,
+        transformClient: HttpClient.mapRequest(
+          HttpClientRequest.setHeader(TOKEN_HEADER, place.token),
+        ),
+      }).pipe(
+        Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson]),
+      ),
+    );
+    const client = yield* RpcClient.make(HostApi).pipe(
+      Effect.provideContext(protocol),
+    );
+    const tell = (status: HostStatus) =>
+      client.SetStatus({ status }).pipe(
+        Effect.retry({
+          schedule: Schedule.spaced(AGAIN_AFTER),
+          times: TELL_TRIES,
+        }),
+      );
+    return {
+      tell,
+      directory: client
+        .Directory()
+        .pipe(
+          Stream.retry(Schedule.spaced(AGAIN_AFTER)),
+          Stream.repeat(Schedule.spaced(AGAIN_AFTER)),
+          Stream.changes,
+          Stream.orDie,
+        ),
+    };
   });
 
-export const routes = <Rpcs extends Rpc.Any, E, R>(
+const openDatabase = (data: string) =>
+  Effect.acquireRelease(
+    Effect.try({
+      try: () => {
+        mkdirSync(data, { recursive: true, mode: 0o700 });
+        return new DatabaseSync(join(data, 'plugin.db'), {
+          timeout: BUSY_TIMEOUT,
+        });
+      },
+      catch: (cause) =>
+        new PluginCannotRun({
+          why: `Its database in ${data} cannot be opened: ${whyOf(cause)}`,
+        }),
+    }),
+    (database) => Effect.sync(() => database.close()),
+  );
+
+const routesOf = <Rpcs extends Rpc.Any>(
   group: RpcGroup.RpcGroup<Rpcs>,
-  handlers: Layer.Layer<Rpc.ToHandler<Rpcs>, E, R>,
+  handlers: Layer.Layer<Rpc.ToHandler<Rpcs>>,
 ) =>
   Layer.mergeAll(
     RpcServer.layerHttp({ group, path: RPC_PATH, protocol: 'websocket' }).pipe(
@@ -97,123 +173,83 @@ const mcpOf = (name: string, about: string) =>
     allowSessionTermination: true,
   });
 
-const openDatabase = (folders: PluginFolders) =>
-  Effect.acquireRelease(
-    Effect.try({
-      try: () => {
-        mkdirSync(folders.data, { recursive: true, mode: 0o700 });
-        return new DatabaseSync(join(folders.data, 'plugin.db'), {
-          timeout: BUSY_TIMEOUT,
-        });
-      },
-      catch: (cause) =>
-        new PluginCannotRun({
-          why: `Its database in ${folders.data} cannot be opened: ${messageOf(cause)}`,
-        }),
-    }),
-    (database) => Effect.sync(() => database.close()),
+const onlyWithToken = (token: string) =>
+  HttpRouter.middleware(
+    (httpEffect) =>
+      Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
+        request.headers[TOKEN_HEADER] === token
+          ? httpEffect
+          : Effect.succeed(HttpServerResponse.empty({ status: 401 })),
+      ),
+    { global: true },
   );
 
-const SELF_TRIES = 50;
-
-const AGAIN_AFTER = '200 millis';
-
-type HostCalls = Pick<PluginHostService, 'self' | 'directory'>;
-
-const notStarted = (variable: string): HostCalls => ({
-  self: Effect.die(new NotStartedByConnect(variable)),
-  directory: Stream.die(new NotStartedByConnect(variable)),
-});
-
-const hostAt = (socket: string) =>
+const handlersOf = (server: AnyPluginServer, host: PluginHost['Service']) =>
   Effect.gen(function* () {
-    const protocol = yield* Layer.build(
-      RpcClient.layerProtocolHttp({ url: `http://localhost${HOST_PATH}` }).pipe(
-        Layer.provide([
-          NodeHttpClient.layerNodeHttpOptions({ socketPath: socket }),
-          RpcSerialization.layerNdjson,
-        ]),
-      ),
+    const { contract } = server;
+    const made = yield* server.make.pipe(
+      Effect.provideService(PluginHost, host),
     );
-    const client = yield* RpcClient.make(HostApi).pipe(
-      Effect.provideContext(protocol),
+    const rpc = routesOf(contract.api, contract.api.toLayer(made.api));
+    if (contract.tools === null) return rpc;
+    const tools = McpServer.toolkit(contract.tools).pipe(
+      Layer.provide(contract.tools.toLayer(made.tools)),
+      Layer.provideMerge(mcpOf(contract.name, contract.about)),
     );
-    return {
-      self: client.Self().pipe(
-        Effect.retry({
-          schedule: Schedule.spaced(AGAIN_AFTER),
-          times: SELF_TRIES,
-        }),
-        Effect.orDie,
-      ),
-      directory: client
-        .Directory()
-        .pipe(
-          Stream.retry(Schedule.spaced(AGAIN_AFTER)),
-          Stream.repeat(Schedule.spaced(AGAIN_AFTER)),
-          Stream.changes,
-          Stream.orDie,
-        ),
-    } satisfies HostCalls;
+    return Layer.mergeAll(rpc, tools);
   });
 
-export const listen = <Rpcs extends Rpc.Any, S, E>(
-  server: PluginServer<Rpcs, S, E>,
-  socket: string,
-  folders: PluginFolders,
-  tell: Tell = toConnect,
-  hostSocket: string | null = null,
+interface HostCalls {
+  readonly tell: (status: HostStatus) => Effect.Effect<void, unknown>;
+  readonly directory: Stream.Stream<Directory>;
+}
+
+const serving = (
+  server: AnyPluginServer,
+  place: PluginPlace,
+  connect: HostCalls,
 ) =>
   Effect.gen(function* () {
-    if (!isPipe(socket)) {
-      mkdirSync(dirname(socket), { recursive: true, mode: 0o700 });
-      rmSync(socket, { force: true });
-    }
-    const driver = makeNodeSQLite({ database: yield* openDatabase(folders) });
-    const calls =
-      hostSocket === null
-        ? notStarted(PluginEnv.host)
-        : yield* hostAt(hostSocket);
-    const host = PluginHost.of({
-      ...calls,
-      name: server.contract.name,
-      folders,
-      table: (source) =>
-        Layer.unwrap(
-          SQLite.setup(source, { database: driver, mode: 'persistent' }).pipe(
-            Effect.mapError(
-              (cause) =>
-                new PluginCannotRun({
-                  why: `Its table ${source.logicalName} cannot be opened: ${messageOf(cause)}`,
-                }),
-            ),
-            Effect.as(SQLite.make(source, { database: driver }).layer),
-          ),
-        ),
-      step: (text) => tell(stepMessage(text)),
-    });
-    const services = yield* Layer.build(
-      server.services.pipe(Layer.provide(Layer.succeed(PluginHost, host))),
+    const scope = yield* Effect.scope;
+    const { host, port } = addressOf(place.listen);
+    const database = yield* Effect.cached(
+      Effect.map(openDatabase(place.data), (opened) =>
+        makeNodeSQLite({ database: opened }),
+      ).pipe(Scope.provide(scope)),
     );
-    const given = Layer.succeedContext(services);
-    const rpc = routes(
-      server.contract.api,
-      server.api.pipe(Layer.provide(given)),
+    const routes = yield* handlersOf(
+      server,
+      PluginHost.of({
+        table: (source) =>
+          Effect.gen(function* () {
+            const driver = yield* database;
+            yield* SQLite.setup(source, {
+              database: driver,
+              mode: 'persistent',
+            }).pipe(
+              Effect.mapError(
+                (cause) =>
+                  new PluginCannotRun({
+                    why: `Its table ${source.logicalName} cannot be opened: ${whyOf(cause)}`,
+                  }),
+              ),
+            );
+            return yield* Layer.buildWithScope(
+              SQLite.make(source, { database: driver }).layer,
+              scope,
+            );
+          }),
+        starting: (line) =>
+          connect.tell({ _tag: 'Starting', line }).pipe(Effect.ignore),
+        directory: connect.directory,
+      }),
     );
-    const mcp =
-      server.mcp === null
-        ? Layer.empty
-        : server.mcp.pipe(
-            Layer.provide(given),
-            Layer.provideMerge(
-              mcpOf(server.contract.name, server.contract.about),
-            ),
-          );
     yield* Layer.build(
-      HttpRouter.serve(Layer.mergeAll(rpc, mcp) as Layer.Layer<never, E>).pipe(
+      HttpRouter.serve(Layer.mergeAll(routes, onlyWithToken(place.token))).pipe(
         Layer.provide(
           NodeHttpServer.layer(createServer, {
-            path: socket,
+            port,
+            host,
             gracefulShutdownTimeout: Duration.seconds(1),
           }),
         ),
@@ -221,35 +257,32 @@ export const listen = <Rpcs extends Rpc.Any, S, E>(
     );
   });
 
-const whyOf = (cause: Cause.Cause<unknown>) => {
-  const error = Cause.squash(cause);
-  return error instanceof PluginCannotRun ? error.why : messageOf(error);
-};
+export const listen = (
+  server: AnyPluginServer,
+  place: PluginPlace,
+): Effect.Effect<void, unknown, Scope.Scope> =>
+  Effect.gen(function* () {
+    const connect = yield* hostClient(place);
+    yield* serving(server, place, connect).pipe(
+      Effect.tapCause((cause) =>
+        Cause.hasInterruptsOnly(cause)
+          ? Effect.void
+          : connect
+              .tell({ _tag: 'Failed', why: whyOf(Cause.squash(cause)) })
+              .pipe(Effect.ignore),
+      ),
+    );
+    yield* connect.tell({ _tag: 'Ready' });
+  });
 
-export const serve = <Rpcs extends Rpc.Any, S, E>(
-  server: PluginServer<Rpcs, S, E>,
-): void => {
-  const name = server.contract.name;
-  const program = Effect.suspend(() =>
-    listen(
-      server,
-      fromEnv(PluginEnv.socket),
-      {
-        data: fromEnv(PluginEnv.data),
-        state: fromEnv(PluginEnv.state),
-        cache: fromEnv(PluginEnv.cache),
-      },
-      toConnect,
-      process.env[PluginEnv.host] || null,
-    ),
-  ).pipe(
-    Effect.andThen(toConnect(READY)),
+export const serve = (server: AnyPluginServer): void => {
+  const { name, about, mcp } = server.contract;
+  if (process.argv.includes(DESCRIBE_FLAG)) {
+    process.stdout.write(`${JSON.stringify({ name, about, mcp })}\n`);
+    return;
+  }
+  const program = Effect.suspend(() => listen(server, placeFromEnv())).pipe(
     Effect.andThen(Effect.never),
-    Effect.tapCause((cause) =>
-      Cause.hasInterruptsOnly(cause)
-        ? Effect.void
-        : toConnect(failedMessage(whyOf(cause))),
-    ),
     Effect.scoped,
   );
   const fiber = Effect.runFork(program);
@@ -257,7 +290,7 @@ export const serve = <Rpcs extends Rpc.Any, S, E>(
     Effect.runFork(Fiber.interrupt(fiber));
   };
   process.once('SIGTERM', stop);
-  process.once('disconnect', stop);
+  process.once('SIGINT', stop);
   fiber.addObserver((exit) => {
     const failed = Exit.isFailure(exit) && !Cause.hasInterruptsOnly(exit.cause);
     if (failed)

@@ -1,16 +1,12 @@
 import { Effect, Layer, type Scope, Stream } from 'effect';
-import type { RpcClient, Rpc } from 'effect/rpc';
+import type { RpcClient } from 'effect/rpc';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import { IDB } from '@kestack/std-toolkit/db/idb';
-import type {
-  Directory,
-  PluginSelf,
-} from '../server/rpc/host/contract/index.js';
+import type { Directory } from '../server/rpc/host/contract/index.js';
 import {
-  type PluginCannotRun,
+  type AnyPluginServer,
   PluginHost,
-  type PluginServer,
   type PluginTableSource,
 } from './plugin.js';
 
@@ -19,13 +15,8 @@ export interface InTabOptions {
   readonly table?: <Name extends string>(
     source: PluginTableSource<Name>,
   ) => Layer.Layer<StdTableService<Name>>;
-  readonly onStep?: (step: string) => void;
-  readonly host?: InTabHost;
-}
-
-export interface InTabHost {
-  readonly self: PluginSelf;
-  readonly directory: Stream.Stream<Directory>;
+  readonly onStarting?: (line: string) => void;
+  readonly directory?: Stream.Stream<Directory>;
 }
 
 const NO_DIRECTORY: Directory = { computers: [] };
@@ -39,38 +30,29 @@ const inIndexedDb =
       mode: 'disposable',
     }).layer;
 
-export const inTab = <Rpcs extends Rpc.Any, S, E>(
-  server: PluginServer<Rpcs, S, E>,
+export const inTab = (
+  server: AnyPluginServer,
   options: InTabOptions,
-): Effect.Effect<
-  Layer.Layer<RpcClient.Protocol>,
-  E | PluginCannotRun,
-  Scope.Scope
-> =>
+): Effect.Effect<Layer.Layer<RpcClient.Protocol>, unknown, Scope.Scope> =>
   Effect.gen(function* () {
+    const { contract } = server;
     yield* Effect.logDebug(
-      `kestack-fake: the ${server.contract.name} Plugin Server runs in this tab`,
+      `kestack-fake: the ${contract.name} Plugin Server runs in this tab`,
     );
-    const host = PluginHost.of({
-      name: server.contract.name,
-      folders: null,
-      table: options.table ?? inIndexedDb(options.database),
-      step: (text) => Effect.sync(() => options.onStep?.(text)),
-      self: Effect.succeed(
-        options.host?.self ?? {
-          computer: { id: 'tab', name: 'This tab' },
-          plugin: { name: server.contract.name, hash: '0'.repeat(64) },
-        },
+    const scope = yield* Effect.scope;
+    const tableOf = options.table ?? inIndexedDb(options.database);
+    const made = yield* server.make.pipe(
+      Effect.provideService(
+        PluginHost,
+        PluginHost.of({
+          table: (source) => Layer.buildWithScope(tableOf(source), scope),
+          starting: (line) => Effect.sync(() => options.onStarting?.(line)),
+          directory:
+            options.directory ??
+            Stream.concat(Stream.make(NO_DIRECTORY), Stream.never),
+        }),
       ),
-      directory:
-        options.host?.directory ??
-        Stream.concat(Stream.make(NO_DIRECTORY), Stream.never),
-    });
-    const services = yield* Layer.build(
-      server.services.pipe(Layer.provide(Layer.succeed(PluginHost, host))),
     );
-    const handlers = yield* Layer.build(
-      server.api.pipe(Layer.provide(Layer.succeedContext(services))),
-    );
-    return inProcess(server.contract.api, Layer.succeedContext(handlers));
+    const handlers = yield* Layer.build(contract.api.toLayer(made.api));
+    return inProcess(contract.api, Layer.succeedContext(handlers));
   });

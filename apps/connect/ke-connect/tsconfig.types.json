@@ -6,5 +6,9 @@
     "emitDeclarationOnly": true
   },
   "include": [],
-  "files": ["src/plugin/index.ts", "src/http/link/contract/index.ts"]
+  "files": [
+    "src/plugin/index.ts",
+    "src/http/link/contract/index.ts",
+    "src/server/rpc/heartbeat/contract/release-log.ts"
+  ]
 }
