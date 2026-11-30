@@ -11,14 +11,19 @@ import type {
 
 export type {
   ActorType,
+  Answers,
   AnyActor,
   BlueprintLevel,
   BlueprintRead,
   DataEntry,
   DefinedOf,
   Held,
+  Level,
+  OperationsAsked,
   Self,
   Single,
+  Slot,
+  Worker,
 } from './actor/index.ts';
 export type {
   Asked,

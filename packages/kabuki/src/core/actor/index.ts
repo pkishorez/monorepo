@@ -63,6 +63,7 @@ export type {
   IsSingle,
   KidsByState,
   KidsIn,
+  Level,
   MakeChild,
   Made,
   ModelInit,
