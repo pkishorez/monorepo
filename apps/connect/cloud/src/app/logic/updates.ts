@@ -1,13 +1,20 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { retry } from './commands.ts';
+import { forget, retry } from './commands.ts';
 import type { Device } from './shared/index.ts';
 
 export const init: InitOf<typeof Device> = () => ({
-  model: { who: null, heard: false, opened: 0 },
+  model: { who: null, signedIn: [], heard: false, opened: 0 },
 });
 
 export const updates: UpdatesOf<typeof Device> = {
-  AccountChanged: ({ who }) => ({ model: { who, heard: true } }),
+  AccountChanged: ({ who, signedIn }, { model }) => {
+    if (signedIn === null) return { model: { who, heard: true } };
+    const gone = model.signedIn.filter((id) => !signedIn.includes(id));
+    return {
+      model: { who, signedIn, heard: true },
+      ...(gone.length > 0 ? { command: forget({ accounts: gone }) } : {}),
+    };
+  },
   Cleared: (_, { model }) => ({ model: { opened: model.opened + 1 } }),
   Retried: () => ({ command: retry({}) }),
 };

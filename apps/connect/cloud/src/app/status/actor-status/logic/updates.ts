@@ -19,7 +19,6 @@ export const init: InitOf<typeof StatusShape> = ({
     asking: null,
     failed: null,
     deleting: false,
-    deleted: false,
   },
 });
 
@@ -51,12 +50,13 @@ export const updates: UpdatesOf<typeof StatusShape> = {
   DeleteOpened: () => ({ model: { deleting: true, failed: null } }),
   DeleteClosed: (_, { model }) =>
     model.asking === 'Delete' ? {} : { model: { deleting: false } },
-  Settled: ({ action }) => ({
-    model: {
-      asking: null,
-      ...(action === 'Delete' ? { deleting: false, deleted: true } : {}),
-    },
-  }),
+  Settled: ({ action }, { model }) =>
+    action === 'Delete'
+      ? {
+          model: { asking: null, deleting: false },
+          command: Router.backTo(router.Computer({ id: model.computer })),
+        }
+      : { model: { asking: null } },
   Failed: ({ action, reason }) => ({
     model: { asking: null, failed: { action, reason } },
   }),

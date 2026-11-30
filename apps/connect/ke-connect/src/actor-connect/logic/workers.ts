@@ -8,6 +8,7 @@ import {
   type Instance,
   ONLINE_WITHIN,
 } from '../../server/rpc/heartbeat/contract/index.js';
+import { sameSecret } from '../../http/plugin/contract/index.js';
 import { UnknownToken } from '../../server/rpc/host/contract/index.js';
 import { Cloud } from '../../services/cloud/contract/index.js';
 import { Computer } from '../../services/computer/contract/index.js';
@@ -39,8 +40,10 @@ const instancesChanged = (
 };
 
 const ownerOf = (model: Model, token: string): string | null => {
-  for (const key of instanceKeys(model))
-    if (model.places[key]?.token === token) return key;
+  for (const key of instanceKeys(model)) {
+    const held = model.places[key]?.token;
+    if (held !== undefined && sameSecret(token, held)) return key;
+  }
   return null;
 };
 

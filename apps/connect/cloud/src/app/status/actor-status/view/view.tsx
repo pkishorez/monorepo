@@ -1,11 +1,6 @@
-import { useEffect } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/routing';
-import {
-  StackBack,
-  StackScreen,
-  useStack,
-} from '@kestack/web-platform/ui/blocks/stack';
+import { StackBack, StackScreen } from '@kestack/web-platform/ui/blocks/stack';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { router } from '../../../logic/shared/index.ts';
 import { SavedBanner } from '../../../view/shared/index.ts';
@@ -26,12 +21,6 @@ export function Body(self: Self) {
   const saved = savedOf(self);
   const computer = computerOf(self);
   const instance = instanceOf(self);
-  const stack = useStack();
-  useEffect(() => {
-    if (!model.deleted) return;
-    if (stack?.hasBelow) stack.back();
-    else send({ _tag: 'Upped' });
-  }, [model.deleted]);
   return (
     <StackScreen
       start={

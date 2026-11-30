@@ -8,6 +8,7 @@ import {
   SavedComputers,
   SavedPlugins,
   signedInAs,
+  signedInIds,
 } from './shared/index.ts';
 
 export const workers: WorkersOf<typeof Device> = {
@@ -22,6 +23,7 @@ export const workers: WorkersOf<typeof Device> = {
               account === null
                 ? null
                 : { id: account.id, name: account.name, email: account.email },
+            signedIn: signedInIds(now),
           });
         }),
       ),

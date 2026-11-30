@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import { allowsOrigin } from '../../../http/link/contract/index.js';
 import {
@@ -6,6 +5,7 @@ import {
   KEY_HEADER,
   KEY_PREFIX,
 } from '../../../http/link/contract/index.js';
+import { sameSecret } from '../../../http/plugin/contract/index.js';
 
 export interface Refusal {
   readonly status: number;
@@ -22,12 +22,6 @@ const offered = (header: string | ReadonlyArray<string> | undefined) =>
     .split(',')
     .map((each) => each.trim())
     .filter((each) => each !== '');
-
-const same = (left: string, right: string) => {
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  return a.length === b.length && timingSafeEqual(a, b);
-};
 
 export const pathOf = (url: string | undefined) => (url ?? '').split('?')[0];
 
@@ -53,7 +47,7 @@ export const guard = (
     if (given.length === 0)
       return { status: 401, text: 'This Connection needs its key' };
     const held = keys();
-    return given.some((each) => held.some((key) => same(each, key)))
+    return given.some((each) => held.some((key) => sameSecret(each, key)))
       ? null
       : EXPIRED;
   };

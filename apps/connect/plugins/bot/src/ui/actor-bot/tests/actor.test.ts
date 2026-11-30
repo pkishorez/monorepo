@@ -67,7 +67,7 @@ const HostLive = Host.build({
     bot: Actor.child(Bot, {
       props: () => ({ initial: 'K' }),
       emits: {
-        Up: () => ({ _tag: 'Heard', what: 'Up' }),
+        Upped: () => ({ _tag: 'Heard', what: 'Upped' }),
         SettingsOpened: () => ({ _tag: 'Heard', what: 'SettingsOpened' }),
       },
     }),
@@ -270,7 +270,7 @@ describe('Bot', () => {
     20_000,
   );
 
-  it('emits Up and SettingsOpened for the App to route', () =>
+  it('emits Upped and SettingsOpened for the App to route', () =>
     run(
       Effect.gen(function* () {
         const { bot, host } = yield* open;
@@ -279,7 +279,7 @@ describe('Bot', () => {
         const heard = yield* host.until(
           ({ model }) => model.heard.length === 2,
         );
-        expect(heard.model.heard).toEqual(['Up', 'SettingsOpened']);
+        expect(heard.model.heard).toEqual(['Upped', 'SettingsOpened']);
       }),
     ));
 

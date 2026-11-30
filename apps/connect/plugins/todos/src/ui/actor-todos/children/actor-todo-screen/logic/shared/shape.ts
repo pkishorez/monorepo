@@ -72,7 +72,7 @@ export const TodoScreenShape = Actor.define('TodoScreen', {
     ),
   },
   emits: {
-    Up: {},
+    Upped: {},
     StatusOpened: { computer: Schema.String, instance: Schema.String },
   },
 });

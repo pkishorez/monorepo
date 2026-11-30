@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import { Page, Router } from '@kestack/kabuki/routing';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
+import { Copies } from '../../../services/copies/contract/index.ts';
 import { Network } from '../../../services/network/contract/index.ts';
 import { Reach } from '../../../services/reach/contract/index.ts';
 import { Store } from '@kestack/std-toolkit/replica';
@@ -54,9 +55,10 @@ export const Device = Page.define({
     Plugin: PluginPage,
     Settings: SettingsPage,
   },
-  requires: [Accounts, Cloud, Reach, Network, Store, Saved],
+  requires: [Accounts, Cloud, Reach, Network, Store, Saved, Copies],
   model: {
     who: Schema.NullOr(Who),
+    signedIn: Schema.Array(Schema.String),
     heard: Schema.Boolean,
     opened: Schema.Finite,
   },
@@ -66,7 +68,10 @@ export const Device = Page.define({
     online: { schema: Schema.Boolean, initial: true },
   },
   message: {
-    AccountChanged: { who: Schema.NullOr(Who) },
+    AccountChanged: {
+      who: Schema.NullOr(Who),
+      signedIn: Schema.NullOr(Schema.Array(Schema.String)),
+    },
     Cleared: {},
     Retried: {},
   },

@@ -177,7 +177,7 @@ A program Connect runs for one Instance, serving its Plugin API, its MCP or both
 _Avoid_: Plugin (alone, for the process), module, app
 
 **Runner**:
-What starts a Plugin Server, as the User picks for each Instance. Process runs `node` on this computer, on `127.0.0.1` and a free port. Docker runs `docker run --rm` attached, through the `docker` CLI, in a stock `node` image as the User's own uid, listening on `0.0.0.0:8080` inside and published only on `127.0.0.1`, with the Instance's data folder mounted at `/data`. Either gives back the log, when it exited and a way to stop it: SIGTERM, then SIGKILL after 10 seconds.
+What starts a Plugin Server, as the User picks for each Instance. Process runs `node` on this computer, on `127.0.0.1` and a free port. Docker runs `docker run --rm` attached, through the `docker` CLI, in a stock `node` image as the User's own uid, with no capabilities and a read-only root, listening on `0.0.0.0:8080` inside and published only on `127.0.0.1`, with the Instance's data folder mounted at `/data`. Either gives back the log, when it exited and a way to stop it: SIGTERM, then SIGKILL after 10 seconds.
 _Avoid_: driver, executor, sandbox
 
 **Computer API**:

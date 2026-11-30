@@ -37,6 +37,6 @@ export const updates: UpdatesOf<typeof BotShape> = {
     state: { _tag: 'Chatting', key, chat },
   }),
   ChatGone: () => ({ state: { _tag: 'Idle' } }),
-  UpAsked: () => ({ emit: { _tag: 'Up' } }),
+  UpAsked: () => ({ emit: { _tag: 'Upped' } }),
   SettingsAsked: () => ({ emit: { _tag: 'SettingsOpened' } }),
 };

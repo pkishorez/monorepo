@@ -25,7 +25,7 @@ export const Plugin = PluginShape.build({
       key: accountKey,
       props: ({ props }) => ({ pick: props.pick }),
       emits: {
-        Up: () => ({ _tag: 'Upped' }),
+        Upped: () => ({ _tag: 'Upped' }),
         StatusOpened: ({ computer, instance }) => ({
           _tag: 'StatusOpened',
           computer,
@@ -38,7 +38,7 @@ export const Plugin = PluginShape.build({
       key: accountKey,
       props: (data) => ({ initial: initialFor(data) }),
       emits: {
-        Up: () => ({ _tag: 'Upped' }),
+        Upped: () => ({ _tag: 'Upped' }),
         SettingsOpened: () => ({ _tag: 'SettingsOpened' }),
       },
     }),

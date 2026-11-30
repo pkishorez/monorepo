@@ -64,3 +64,10 @@ export const signedInAs = (state: AccountsState) =>
     : state._tag === 'Checking'
       ? (state.last ?? null)
       : null;
+
+export const signedInIds = (state: AccountsState) =>
+  state._tag === 'SignedIn'
+    ? [...new Set([state.active.id, ...state.accounts.map(({ id }) => id)])]
+    : state._tag === 'SignedOut'
+      ? []
+      : null;

@@ -28,7 +28,8 @@ import {
   type Runner,
 } from '@kestack/connect/heartbeat';
 import { Cloud } from './services/cloud/contract/index.ts';
-import { network, reachableOnly } from './services/cloud/fake/index.ts';
+import { cloud, reachableOnly } from './services/cloud/fake/index.ts';
+import { network } from './services/network/fake/index.ts';
 import { computers, reachInTab } from './services/reach/fake/index.ts';
 
 const YOU = 'you@kestack.test';
@@ -61,7 +62,7 @@ const savedSession = (): SignInState => {
   }
 };
 
-export const world = FakeWorld.make([signIn(), computers, network], {
+export const world = FakeWorld.make([signIn(), computers, network, cloud], {
   start: { signIn: savedSession() },
 });
 
@@ -149,8 +150,9 @@ const middle = Layer.unwrap(
         ),
       ),
     );
-    const cloud = yield* versionedClient(AppApi).pipe(
+    const reached = yield* versionedClient(AppApi).pipe(
       Effect.provideContext(app),
+      Effect.flatMap(reachableOnly),
     );
     const cloudAs = (signedIn: Principal) =>
       Effect.gen(function* () {
@@ -202,7 +204,7 @@ const middle = Layer.unwrap(
         };
       });
     return Layer.mergeAll(
-      Layer.succeed(Cloud, reachableOnly(cloud)),
+      Layer.succeed(Cloud, reached),
       reachInTab({ cloud: cloudAs, servers: SERVERS }),
     );
   }),

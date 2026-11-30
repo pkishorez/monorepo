@@ -27,7 +27,7 @@ export const Todos = TodosShape.build({
     screen: Actor.child(TodoScreen, {
       props: screenPropsOf,
       emits: {
-        Up: () => ({ _tag: 'UpAsked' }),
+        Upped: () => ({ _tag: 'UpAsked' }),
         StatusOpened: ({ computer, instance }) => ({
           _tag: 'StatusAsked',
           computer,

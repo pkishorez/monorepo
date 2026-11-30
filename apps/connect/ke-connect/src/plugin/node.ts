@@ -37,6 +37,7 @@ import {
   MCP_PATH,
   PluginEnv,
   RPC_PATH,
+  sameSecret,
   TOKEN_HEADER,
 } from '../http/plugin/contract/index.js';
 import {
@@ -177,7 +178,7 @@ const onlyWithToken = (token: string) =>
   HttpRouter.middleware(
     (httpEffect) =>
       Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
-        request.headers[TOKEN_HEADER] === token
+        sameSecret(request.headers[TOKEN_HEADER] ?? '', token)
           ? httpEffect
           : Effect.succeed(HttpServerResponse.empty({ status: 401 })),
       ),

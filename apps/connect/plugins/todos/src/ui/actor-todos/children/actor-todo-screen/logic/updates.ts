@@ -43,7 +43,7 @@ export const updates: UpdatesOf<typeof TodoScreenShape> = {
           },
         }
       : { model: { adding: null, problem: failed } },
-  UpAsked: () => ({ emit: { _tag: 'Up' } }),
+  UpAsked: () => ({ emit: { _tag: 'Upped' } }),
   StatusAsked: (_, data) => {
     const shown = shownOf(data);
     return shown === null

@@ -45,7 +45,6 @@ export const StatusShape = Actor.define('Status', {
       Schema.Struct({ action: Action, reason: Schema.String }),
     ),
     deleting: Schema.Boolean,
-    deleted: Schema.Boolean,
   },
   message: {
     AccountKnown: { account: Schema.NullOr(Schema.String) },

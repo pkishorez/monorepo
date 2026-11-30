@@ -19,7 +19,7 @@ export const updates: UpdatesOf<typeof TodosShape> = {
   }),
   ConnectionChanged: ({ online }) => ({ model: { online } }),
   Dropped: ({ keys }) => ({ model: { dropped: keys } }),
-  UpAsked: () => ({ emit: { _tag: 'Up' } }),
+  UpAsked: () => ({ emit: { _tag: 'Upped' } }),
   StatusAsked: ({ computer, instance }) => ({
     emit: { _tag: 'StatusOpened', computer, instance },
   }),

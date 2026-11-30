@@ -38,6 +38,6 @@ export {
   SettingsPage,
   StatusPage,
 } from './pages.ts';
-export { openedOf, savedOf, signedInAs } from './selectors.ts';
+export { openedOf, savedOf, signedInAs, signedInIds } from './selectors.ts';
 export { readSaved, retrySaved } from './data.ts';
 export type { Shown } from './saved.ts';

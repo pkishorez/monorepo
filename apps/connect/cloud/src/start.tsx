@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Context, Effect, Layer, Stream } from 'effect';
-import { Accounts } from '@kestack/auth-toolkit/client';
+import { Effect, Layer } from 'effect';
 import {
   browser,
   browserAccountsTable,
@@ -9,14 +8,16 @@ import { connect, KabukiDevtools } from '@kestack/devtools-kabuki/app';
 import type { KabukiDevtoolsProps } from '@kestack/devtools-kabuki/app';
 import { Start } from '@kestack/kabuki/start';
 import { IDB } from '@kestack/std-toolkit/db/idb';
-import { Replicas, Store } from '@kestack/std-toolkit/replica';
+import { Replicas } from '@kestack/std-toolkit/replica';
 import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 import { document } from '@kestack/web-platform/app/document';
 import { DeviceView, router, Theme } from './app/actor.tsx';
-import { SavedReplica, signedInAs } from './app/logic/shared/index.ts';
+import { SavedReplica } from './app/logic/shared/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
+import { copiesLayer } from './services/copies/real/index.ts';
 import { networkLayer } from './services/network/real/index.ts';
 import { reachLayer } from './services/reach/real/index.ts';
+
 import './styles.css';
 
 const remembered = Layer.unwrap(
@@ -31,7 +32,7 @@ const remembered = Layer.unwrap(
 
 const fakeMode = import.meta.env.DEV && import.meta.env.VITE_MODE === 'fake';
 
-const real = Layer.mergeAll(cloudLayer, reachLayer).pipe(
+const real = Layer.mergeAll(cloudLayer, reachLayer, networkLayer).pipe(
   Layer.provideMerge(
     Layer.unwrap(
       Effect.sync(() =>
@@ -50,61 +51,13 @@ const base = fakeMode
     )
   : real;
 
-const SIGNED_OUT = 'signed-out';
-
-const storePerAccount = (prefix: string) =>
-  Layer.effect(
-    Store,
-    Effect.gen(function* () {
-      const accounts = yield* Accounts;
-      const stores = new Map<string, Store['Service']>();
-      const storeOf = (account: string) => {
-        const kept = stores.get(account);
-        if (kept) return kept;
-        const made = Effect.runSync(
-          Effect.scoped(
-            Effect.map(
-              Layer.build(IdbStore.make({ name: `${prefix}/${account}` })),
-              (context) => Context.get(context, Store),
-            ),
-          ),
-        );
-        stores.set(account, made);
-        return made;
-      };
-      const first = yield* accounts.current;
-      let active = signedInAs(first)?.id ?? SIGNED_OUT;
-      yield* Effect.forkScoped(
-        Stream.runForEach(accounts.state, (now) =>
-          Effect.sync(() => {
-            active = signedInAs(now)?.id ?? SIGNED_OUT;
-          }),
-        ),
-      );
-      const owner = (instance: string) =>
-        /^connect·(.+)$/.exec(instance)?.[1] ?? active;
-      return Store.of({
-        get name() {
-          return `${prefix}/${active}`;
-        },
-        open: (instance, table) =>
-          storeOf(owner(instance)).open(instance, table),
-        list: Effect.suspend(() => storeOf(active).list),
-        remove: (replica, ...key) =>
-          Effect.suspend(() =>
-            storeOf(owner(replica.instanceName(key[0] as never))).remove(
-              replica,
-              ...key,
-            ),
-          ),
-        prune: (keep) => Effect.suspend(() => storeOf(active).prune(keep)),
-      });
-    }),
-  );
-
 const layer = Replicas.layer([SavedReplica]).pipe(
-  Layer.provideMerge(storePerAccount(fakeMode ? 'connect-fake' : 'connect')),
-  Layer.provideMerge(networkLayer),
+  Layer.provideMerge(
+    copiesLayer({
+      prefix: fakeMode ? 'connect-fake' : 'connect',
+      make: (name) => IdbStore.make({ name }),
+    }),
+  ),
   Layer.provideMerge(base),
 );
 

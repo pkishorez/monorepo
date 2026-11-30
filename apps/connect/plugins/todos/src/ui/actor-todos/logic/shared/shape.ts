@@ -185,7 +185,7 @@ export const TodosShape = Actor.define('Todos', {
     StatusAsked: { computer: Schema.String, instance: Schema.String },
   },
   emits: {
-    Up: {},
+    Upped: {},
     StatusOpened: { computer: Schema.String, instance: Schema.String },
   },
 });

@@ -176,5 +176,5 @@ export const BotShape = Actor.define('Bot', {
     UpAsked: asked({}, 'Leave the chats for the Connect home screen'),
     SettingsAsked: asked({}, 'Open Settings'),
   },
-  emits: { Up: {}, SettingsOpened: {} },
+  emits: { Upped: {}, SettingsOpened: {} },
 });
