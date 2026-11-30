@@ -2,8 +2,9 @@ import { Context, Effect, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { expectTypeOf } from 'vitest';
 import { Mutation, Query, QueryCache, QueryResult } from '../index.ts';
-import type { Command } from '../../core/actor/index.ts';
-import type { DataRead, DataShape } from '../types.ts';
+import { Actor } from '../../core/index.ts';
+import type { Command, DataEntry } from '../../core/actor/index.ts';
+import type { QueryData, QueryRead } from '../types.ts';
 
 /*
  * A Query's types follow from its Schemas and its run: no error Schema, no
@@ -65,18 +66,19 @@ expectTypeOf(GetWeather).toEqualTypeOf<
 >();
 expectTypeOf(GetNews).toEqualTypeOf<Query<{}, string, never, never>>();
 expectTypeOf(GetWeather.result).toEqualTypeOf<
-  DataShape<QueryResult<Weather, WeatherError>>
+  QueryData<Weather, WeatherError>
 >();
 expectTypeOf(
   GetWeather.follow(({ props }: { props: { city: string } }) => ({
     city: props.city,
   })),
 ).toEqualTypeOf<
-  DataRead<
+  QueryRead<
     { props: { city: string } },
     { readonly city: string },
-    QueryResult<Weather, WeatherError>,
-    QueryCache | WeatherApi
+    Weather,
+    WeatherError,
+    WeatherApi
   >
 >();
 expectTypeOf(GetWeather.reload({ city: 'Lisbon' })).toEqualTypeOf<
@@ -135,3 +137,50 @@ expectTypeOf(SaveNotes({ id: '1', notes: 'x' })).toEqualTypeOf<
 expectTypeOf(SaveNotes).toEqualTypeOf<
   Mutation<{ id: string; notes: string }, void, 'SaveError', TasksApi>
 >();
+
+// In an Actor: the Shape names the entry, the Build follows it, typed from the Shape.
+const Forecast = Actor.define('Forecast', {
+  requires: [QueryCache, WeatherApi],
+  props: { city: Schema.String },
+  message: { Looked: {} },
+  data: { weather: GetWeather.result },
+});
+
+const ForecastLive = Forecast.build({
+  data: {
+    weather: GetWeather.follow(({ props }) => {
+      expectTypeOf(props).toEqualTypeOf<{ readonly city: string }>();
+      return { city: props.city };
+    }),
+  },
+  on: {
+    Looked: (_, { data }) => {
+      expectTypeOf(data.weather).toEqualTypeOf<
+        DataEntry<
+          QueryResult<Weather, WeatherError>,
+          QueryResult<Weather, WeatherError>
+        >
+      >();
+      return {};
+    },
+  },
+});
+void ForecastLive;
+
+// Its args must be the Query's.
+Forecast.build({
+  data: {
+    // @ts-expect-error: a Query's args, not the Instance's
+    weather: GetWeather.follow(({ props }) => ({ town: props.city })),
+  },
+  on: { Looked: () => ({}) },
+});
+
+// Its Capabilities must be in the Actor's Requires.
+Actor.define('Unready', {
+  requires: [QueryCache],
+  data: { weather: GetWeather.result },
+}).build({
+  // @ts-expect-error: WeatherApi is not required
+  data: { weather: GetWeather.follow(() => ({ city: 'Lisbon' })) },
+});

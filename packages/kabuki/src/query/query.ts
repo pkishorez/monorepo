@@ -1,6 +1,7 @@
 import { Effect, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { Command } from '../core/actor/index.ts';
+import type { DataWritten } from '../core/actor/index.ts';
 import { QueryCache } from './cache.ts';
 import { QueryResult } from './result.ts';
 import type { Codec } from './result.ts';
@@ -17,22 +18,29 @@ import type { Codec } from './result.ts';
  * Worker, a Mutation or a Command of the app's own.
  */
 
-// These two mirror what core's `data` takes (ADR 0053), written here until
-// core gives them.
-
-/** A `data` entry in a Shape: its Schema and the value it holds before anything arrived. */
-export interface DataShape<A> {
-  readonly schema: Codec<A>;
-  readonly initial: A;
+/**
+ * A Query's entry in a Shape's `data`, as core's `define` takes one: the
+ * Schema of its results, and `initial`, `Pending`, or the placeholder's
+ * `Success` when the placeholder needs no args. An Instance reads it as
+ * `DataEntry<QueryResult<A, E>, QueryResult<A, E>>`: never `null`.
+ */
+export interface QueryData<A, E> extends DataWritten {
+  readonly schema: Codec<QueryResult<A, E>>;
+  readonly initial: QueryResult<A, E>;
 }
 
-/** A `data` entry in a Build: its args, worked out from what the Instance holds, and the read that sets each value. */
-export interface DataRead<Held, Args, A, R> {
+/**
+ * A Query's entry in a Build's `data`, as core's `build` takes one: `args`,
+ * worked out from what the Instance holds, and `read`, which follows the key
+ * in the Query cache. Its `args` stay typed in `read`, where a hand-written
+ * one is `any`.
+ */
+export interface QueryRead<Held, Args, A, E, R> {
   readonly args: (held: Held) => Args;
-  readonly read: (options: {
+  readonly read: (given: {
     readonly args: Args;
-    readonly set: (value: A) => Effect.Effect<void>;
-  }) => Effect.Effect<void, never, Scope.Scope | R>;
+    readonly set: (value: QueryResult<A, E>) => Effect.Effect<void>;
+  }) => Effect.Effect<never, never, Scope.Scope | QueryCache | R>;
 }
 
 /** What `Query.make` takes, besides the Query's name. */
@@ -76,11 +84,11 @@ export interface Query<Args, A, E = never, R = never> {
   readonly tags: ((args: Args) => ReadonlyArray<string>) | undefined;
   readonly persist: boolean;
   /** The `data` entry a Shape names: `data: { weather: GetWeather.result }`. */
-  readonly result: DataShape<QueryResult<A, E>>;
+  readonly result: QueryData<A, E>;
   /** The `data` entry a Build follows it with, its args worked out from what the Instance holds. */
   readonly follow: <Held>(
     args: (held: Held) => Args,
-  ) => DataRead<Held, Args, QueryResult<A, E>, QueryCache | R>;
+  ) => QueryRead<Held, Args, A, E, R>;
   /** A Command: fetches the key again, fresh or not. */
   readonly reload: (args: Args) => Command<void, QueryCache | R>;
   /** A Command: fetches the key if it has no answer or a stale one. */
