@@ -3,8 +3,9 @@
  * already has `@import 'tailwindcss'`: a page still drawn by the
  * deprecated UI imports this alone; an app on the new UI imports
  * `styles.css`, which adds Tailwind and the fonts. It also points Tailwind
- * at the components, and the surfaces they share, which sit in a package Tailwind doesn't scan
- * on its own, so the classes they draw with are made.
+ * at the components, the surfaces they share and the blocks, which sit in
+ * a package Tailwind doesn't scan on its own, so the classes they draw
+ * with are made.
  */
 @import './tokens/tokens.css';
 @import './type/type.css';
@@ -12,3 +13,4 @@
 @import './layers/layers.css';
 @source '../components';
 @source '../shared';
+@source '../blocks';

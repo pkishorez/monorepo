@@ -84,6 +84,11 @@
       "types": "./dist/ui/components/*/index.d.ts",
       "default": "./dist/ui/components/*/index.js"
     },
+    "./ui/blocks/*": {
+      "@kestack/source": "./src/ui/blocks/*/index.ts",
+      "types": "./dist/ui/blocks/*/index.d.ts",
+      "default": "./dist/ui/blocks/*/index.js"
+    },
     "./pwa": {
       "@kestack/source": "./src/pwa/page/index.ts",
       "types": "./dist/pwa/page/index.d.ts",

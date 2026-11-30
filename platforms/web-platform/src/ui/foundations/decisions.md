@@ -169,9 +169,12 @@ replaced it and why.
   200ms, 20 to 30% quicker, as the skill asks. Press, at 150ms, stays at
   150ms.
 - **One spring for anything that follows a finger,** from Motion:
-  `{ type: 'spring', visualDuration: 0.5, bounce: 0 }`. A spring carries
+  `{ type: 'spring', visualDuration: 0.2, bounce: 0 }`. A spring carries
   on from the finger's speed, where a curve starts again from rest. No
-  bounce in product screens.
+  bounce in product screens. It was 0.5s until the Gallery used it: a
+  photo flying open over half a second, or even a third of one, felt
+  heavy beside iOS Photos, which is done in about 200ms, and nothing else
+  used the spring yet.
 - **Move only position, scale and opacity.** Never width, height or
   margins.
 - **A press on a disabled control shakes it:** 4px side to side, each

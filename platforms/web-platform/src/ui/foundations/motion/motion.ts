@@ -84,7 +84,7 @@ export const DURATIONS = [
  */
 export const SPRING = {
   type: 'spring',
-  visualDuration: 0.5,
+  visualDuration: 0.2,
   bounce: 0,
 } as const;
 

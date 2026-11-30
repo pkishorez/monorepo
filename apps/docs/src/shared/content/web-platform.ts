@@ -1,6 +1,7 @@
 /*
  * web-platform's table of contents. Its docs follow the new UI as it is
- * built: its foundations, its components, then how they compose. Only
+ * built: its foundations, its components, its blocks, then how they
+ * compose. Only
  * written pages are listed, so a section appears once it has one. A
  * page's slug is its URL under /web-platform.
  */
@@ -190,6 +191,21 @@ const TABLE = [
             slug: 'scroll-area',
             title: 'Scroll area',
             summary: 'A region that scrolls inside itself, with a thin bar.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Blocks',
+    path: '@kestack/web-platform/ui/blocks/*',
+    groups: [
+      {
+        docs: [
+          {
+            slug: 'gallery',
+            title: 'Gallery',
+            summary: 'Things on the page, opened over it to look at closely.',
           },
         ],
       },

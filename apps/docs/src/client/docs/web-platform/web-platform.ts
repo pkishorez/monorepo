@@ -58,6 +58,9 @@ import skeleton, {
   headings as skeletonHeadings,
 } from './components/skeleton/skeleton.mdx';
 import empty, { headings as emptyHeadings } from './components/empty/empty.mdx';
+import gallery, {
+  headings as galleryHeadings,
+} from './blocks/gallery/gallery.mdx';
 import composition, {
   headings as compositionHeadings,
 } from '@kestack/web-platform/ui/composition.md';
@@ -93,5 +96,6 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   empty: page(empty, emptyHeadings),
   badge: page(badge, badgeHeadings),
   kbd: page(kbd, kbdHeadings),
+  gallery: page(gallery, galleryHeadings),
   composition: page(composition, compositionHeadings),
 };

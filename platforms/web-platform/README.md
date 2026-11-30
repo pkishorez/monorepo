@@ -8,7 +8,7 @@ Every kestack web app used to wire the same things by hand: the Document, the Th
 
 It has five modules, each depending only on the ones before it:
 
-- `ui`: the new UI, foundations first and then components; see [src/ui/README.md](./src/ui/README.md).
+- `ui`: the new UI, foundations first, then components, then blocks; see [src/ui/README.md](./src/ui/README.md).
 - `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures, keys, sounds), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
 - `recipes/*`: whole features built from `ui-deprecated`: the Frame, the Account Switcher, the Vim status line, Local sign-in, Kabuki's Devtools, the Thumb Picker, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
@@ -318,6 +318,14 @@ One path per component of the new UI, each built on UI SDK and documented on the
 | `badge`: `Badge`, `BADGE_VARIANTS`                                                                                                                                                                                                                              | A short label on something, such as "Beta" or "Failed".                    |
 | `kbd`: `Kbd`                                                                                                                                                                                                                                                    | A key or a shortcut as a key cap, written as this platform writes it.      |
 | `scroll-area`: `ScrollArea`, `createScrollAreaController`                                                                                                                                                                                                       | A region that scrolls inside itself, with a thin scrollbar of our own.     |
+
+### `@kestack/web-platform/ui/blocks/*`
+
+One path per block of the new UI: a whole interaction built from its components, documented on the docs site; the guide is [src/ui/README.md](./src/ui/README.md). Each row is one path, `ui/blocks/<name>`.
+
+| Export                              | What it does                                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `gallery`: `Gallery`, `GalleryItem` | Anything on the page, opened over it to zoom, pan, turn and swipe through, flying out of its place and back. |
 
 ### `@kestack/web-platform/pwa`
 

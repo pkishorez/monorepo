@@ -12,7 +12,7 @@ Any screen a kestack app needs should be buildable from this folder alone.
 Nothing is copied from a catalog because a catalog had it: a piece is here
 because a screen needed it, and it is documented before anything uses it.
 
-Three parts, each built only from the ones before it:
+Four parts, the first three each built only from the ones before it:
 
 1. **Foundations.** What everything stands on: the colors and the themes
    that give them values, the theme an app shows and how it switches, the
@@ -21,13 +21,17 @@ Three parts, each built only from the ones before it:
 2. **Components.** Behavior from [UI SDK](https://ui-sdk.dev)
    (`@ui-sdk/core`, `@ui-sdk/react`), drawn in the foundations. Each is
    imported on its own path: `@kestack/web-platform/ui/components/button`.
-3. **Composition.** How components combine into a screen, in
+3. **Blocks.** A whole interaction a screen drops in, built from the
+   components, such as the Gallery. Each is imported on its own path:
+   `@kestack/web-platform/ui/blocks/gallery`.
+4. **Composition.** How components combine into a screen, in
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
 Twenty components so far: Button, Menu and Command; Tabs; Field, Input and
 Select; Checkbox, Radio group and Switch; Popover, Dialog and Drawer; Toast
-and Spinner; Skeleton and Empty; Badge, Kbd and Scroll area.
+and Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. One block:
+the Gallery.
 
 ## Using it
 
@@ -104,11 +108,14 @@ The lists behind the CSS, for code that draws or checks them, are
   apply to the element marked `data-ui-theme` and what is inside it, and
   never to the rest of the page.
 - **Import a module's `index.ts`, never a file inside it.** Monoverse
-  checks it for all of `ui`: `shared/`, `foundations/` and each component
-  folder may be imported from beside them, so a Dialog imports Button the
-  way an app does. Foundations never import components.
+  checks it for all of `ui`: `shared/`, `foundations/`, each component
+  folder and each block folder may be imported from beside them, so a
+  Dialog imports Button the way an app does. Foundations never import
+  components or blocks, and components never import blocks.
 - **Apps never import UI SDK.** They import our components; a breaking
-  change in its beta then touches this folder alone.
+  change in its beta then touches this folder alone. A block uses a
+  component wherever one fits, and UI SDK's part only where a component's
+  looks would have to be undone, as the Gallery does with Dialog.
 
 ## Where things are
 
@@ -138,6 +145,13 @@ ui/
     menu/ command/ tabs/ field/ input/ select/ checkbox/ radio-group/ switch/
     popover/ dialog/ drawer/
     toast/ spinner/ skeleton/ empty/ badge/ kbd/ scroll-area/    the same shape, one folder each
+  blocks/
+    gallery/
+      index.ts           the block's one way in
+      gallery.tsx        Gallery and GalleryItem: the items on the page, and the dialog over it
+      styles.ts          every class they draw with
+      viewer/            the gallery over the page: the item's flights, zoom, pan, turn and swipes
+      tests/
 ```
 
 Each of `tokens/`, `type/` and `motion/` holds its list in TypeScript, a
@@ -155,6 +169,14 @@ generator is `scripts/generate-css.ts`, outside `src`.
 3. Add its rules for combining it to [composition.md](composition.md), and
    a page under Components on the docs site.
 
+## Adding a block
+
+1. Make `blocks/<name>/` with an `index.ts`, the block, and a `styles.ts`.
+   Build it from components; reach for UI SDK only where a component
+   would have to be undone.
+2. It follows every rule above: touch first, tokens, named layers.
+3. Add a page under Blocks on the docs site, with every case it handles.
+
 ## Adding a theme
 
 1. Copy a file in `foundations/tokens/themes/`, rename it and its `name`,
@@ -171,6 +193,7 @@ generator is `scripts/generate-css.ts`, outside `src`.
 | `@kestack/web-platform/ui/fonts.css`         | The two families alone, beside the deprecated UI                             |
 | `@kestack/web-platform/ui/foundations`       | The lists behind the CSS as data, the CSS renderers, `cn`, and `createTheme` |
 | `@kestack/web-platform/ui/components/<name>` | One component, such as `button`                                              |
+| `@kestack/web-platform/ui/blocks/<name>`     | One block, such as `gallery`                                                 |
 | `@kestack/web-platform/ui/composition.md`    | The composition principles, for the docs site                                |
 
 None of these overlaps an `@kestack/web-platform/ui-deprecated/...` path,
