@@ -18,6 +18,20 @@ export interface WorkerStatus {
   readonly since: number;
 }
 
+/** What a data entry's read is doing, live: one runs per entry, for the key its args give now. */
+export interface ReadStatus {
+  /** The data entry it reads. */
+  readonly name: string;
+  /** The key it reads for: its args' canonical JSON, `''` without args. */
+  readonly key: string;
+  /** `waiting` for the Capabilities above it, then `running`, until it has `finished` or `failed`. */
+  readonly status: 'waiting' | 'running' | 'finished' | 'failed';
+  /** How it failed, once it has. Being stopped is not failing. */
+  readonly failure?: string;
+  /** The app's Time it started running; waiting, the Time it was asked for. */
+  readonly since: number;
+}
+
 /** A Command still running, from the Time its Update asked for it. */
 export interface CommandStatus {
   readonly name: string;
@@ -36,18 +50,20 @@ export interface ProvideStatus {
 /** What one live Instance is doing. */
 export interface InstanceWork {
   readonly workers: ReadonlyArray<WorkerStatus>;
+  /** The read of each of its data entries, by entry name and key. */
+  readonly reads: ReadonlyArray<ReadStatus>;
   readonly commands: ReadonlyArray<CommandStatus>;
   /** Its Provides: the one at its top, then its current State's, those it has. */
   readonly provides: ReadonlyArray<ProvideStatus>;
 }
 
-/** A failure of a Worker, a Command, a Provide or the app's Layer, kept after its Instance stops. */
+/** A failure of a Worker, a read, a Command, a Provide or the app's Layer, kept after its Instance stops. */
 export interface WorkFailure {
   readonly address: Address;
-  readonly kind: 'worker' | 'command' | 'provides' | 'layer';
-  /** The Worker's or Command's name; for a Provide, the State it is written in, `''` at the top; `''` for the Layer. */
+  readonly kind: 'worker' | 'data' | 'command' | 'provides' | 'layer';
+  /** The Worker's, data entry's or Command's name; for a Provide, the State it is written in, `''` at the top; `''` for the Layer. */
   readonly name: string;
-  /** The key of an `each` Worker. */
+  /** The key of an `each` Worker, or the key a read was for when it is not `''`. */
   readonly key?: string;
   readonly failure: string;
   /** The app's Time it failed. */
@@ -63,7 +79,8 @@ export interface Work {
   /** The latest failures, oldest first. */
   readonly failures: ReadonlyArray<WorkFailure>;
   /**
-   * No Command running, no Provide or Layer building and no Worker waiting.
+   * No Command running, no Provide or Layer building and no Worker or read
+   * waiting.
    * An empty Mailbox is not the test: it drains before a Send returns, and
    * a Worker Sends whenever it likes.
    */

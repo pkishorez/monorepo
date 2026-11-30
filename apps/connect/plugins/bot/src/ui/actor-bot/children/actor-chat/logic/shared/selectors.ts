@@ -1,4 +1,4 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type {
   Mcp,
   McpPick,
@@ -6,7 +6,7 @@ import type {
 } from '../../../../../../server/rpc/bot/contract/index.ts';
 import type { ChatShape, Tool } from './shape.ts';
 
-type Data = DataOf<typeof ChatShape>;
+type Data = InstanceOf<typeof ChatShape>;
 type Shown = Session | null | undefined;
 
 const computerNameIn = (

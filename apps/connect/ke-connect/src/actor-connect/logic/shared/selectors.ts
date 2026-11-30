@@ -1,13 +1,13 @@
 import { join } from 'node:path';
 import { Equal } from 'effect';
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type Directory,
   directoryFrom,
 } from '../../../server/rpc/host/contract/index.js';
 import type { ConnectShape, Release } from './shape.js';
 
-type Data = DataOf<typeof ConnectShape>;
+type Data = InstanceOf<typeof ConnectShape>;
 type Model = Data['model'];
 
 const CONTROL = 'connect';

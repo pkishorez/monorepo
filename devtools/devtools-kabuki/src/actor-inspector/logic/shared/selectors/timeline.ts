@@ -1,8 +1,8 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { Entry, InspectorShape, Step, Tick, Timeline } from '../index.ts';
 import { nameOf } from './board.ts';
 
-type Data = DataOf<typeof InspectorShape>;
+type Data = InstanceOf<typeof InspectorShape>;
 
 const pathOf = (
   byId: ReadonlyMap<number, Entry>,

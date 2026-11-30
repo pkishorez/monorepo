@@ -1,4 +1,4 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 
 import {
   uncommittedBase,
@@ -6,7 +6,7 @@ import {
 } from '../../../../../../server/rpc/git/contract/index.js';
 import type { ProjectShape } from '../index.js';
 
-type Data = DataOf<typeof ProjectShape>;
+type Data = InstanceOf<typeof ProjectShape>;
 
 export const branchOf = ({ model, props }: Data): string | null =>
   props.branch ?? model.branches?.current ?? null;

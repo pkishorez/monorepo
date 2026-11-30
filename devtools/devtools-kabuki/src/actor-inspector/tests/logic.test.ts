@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   awayFromHead,
   boardOf,
@@ -17,7 +17,7 @@ import type {
   Played,
 } from '../logic/shared/index.ts';
 
-type Data = DataOf<typeof InspectorShape>;
+type Data = InstanceOf<typeof InspectorShape>;
 
 const node = (
   address: string,

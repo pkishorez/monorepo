@@ -3,6 +3,7 @@ import { Address, Blueprint } from '@kestack/kabuki';
 import type {
   BeforeAfter,
   Change,
+  HistoryEntry,
   Instance,
   Whole,
 } from '@kestack/kabuki/types';
@@ -72,6 +73,23 @@ export const encodedMessage = (
   trimmed(
     encoded(messagesOf(blueprintAt(root, to)).get(message._tag), message),
   );
+
+export const tagOf = (entry: HistoryEntry): string =>
+  'message' in entry ? entry.message._tag : `data ${entry.data.name}`;
+
+export const payloadOf = (entry: HistoryEntry | undefined): unknown =>
+  entry === undefined
+    ? undefined
+    : 'message' in entry
+      ? entry.message
+      : entry.data;
+
+export const encodedEntry = (root: Blueprint, entry: HistoryEntry) => {
+  if ('message' in entry) return encodedMessage(root, entry.to, entry.message);
+  const { name, key, value } = entry.data;
+  const schema = blueprintAt(root, entry.to)?.schemas.data?.[name]?.schema;
+  return trimmed({ name, key, value: encoded(schema, value) });
+};
 
 const fieldOf = (schema: Schema.Top | undefined, name: string) => {
   const fields = (schema as { readonly fields?: unknown } | undefined)?.fields;

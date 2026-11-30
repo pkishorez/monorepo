@@ -1,4 +1,4 @@
-import type { DataOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import type { InstanceOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { holding, idsOf, tracesListed } from './shared/index.js';
 import type { Filters, FeedShape } from './shared/index.js';
 
@@ -13,7 +13,7 @@ const PAGE_SIZE = 30;
 const sameIds = (left: ReadonlyArray<string>, right: ReadonlyArray<string>) =>
   left.length === right.length && left.every((id, at) => id === right[at]);
 
-const settled = (data: DataOf<typeof FeedShape>) => {
+const settled = (data: InstanceOf<typeof FeedShape>) => {
   const { model, props } = data;
   const listed = idsOf(tracesListed(data));
   const shown = new Set(model.shown);

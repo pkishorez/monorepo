@@ -4,12 +4,13 @@ import type {
   ProvideDefinition,
   SlotDefinition,
 } from '../../actor/index.ts';
-import { isMany } from '../../snapshot/index.ts';
+import { heldOf, isMany } from '../../snapshot/index.ts';
 import type { Address, Instance } from '../../snapshot/index.ts';
 import { runCommands } from './errand.ts';
 import { Asked, ask, Stopped } from './query.ts';
-import { dataOf, forkIn, makeOwn } from './host.ts';
+import { forkIn, makeOwn } from './host.ts';
 import type { Host, Own, Services } from './host.ts';
+import { makeReads } from './reads.ts';
 import { makeWorkers } from './worker.ts';
 import type {
   CommandStatus,
@@ -26,6 +27,7 @@ import type {
  *   Instance scope            lives as long as the Instance
  *   ├── its data              what its code reads as Self
  *   ├── its Provides
+ *   ├── its reads             one per data entry, for the key its args give
  *   ├── its Workers           each for as long as its Condition holds
  *   ├── Children written at the top
  *   └── State scope           lives as long as the current State
@@ -33,12 +35,15 @@ import type {
  *       └── Children written in that State
  *
  * 1. Start   open its Scope inside its parent's, then its data, its
- *            Provides, its Workers, its top Children and its State.
+ *            Provides, its reads, its Workers, its top Children and its
+ *            State.
  * 2. Follow  its next node. The same object: nothing to do, here or below.
  *            A new State: close the old State's Scope and open the new
  *            one. New data: hand it to Self, and start and stop Workers by
- *            their Conditions. Children: stop the ones gone, start the new
- *            ones, and have the rest follow theirs.
+ *            their Conditions. A new Model, State or Props: start a read for
+ *            each entry whose key changed, closing the one before.
+ *            Children: stop the ones gone, start the new ones, and have the
+ *            rest follow theirs.
  * 3. Stop    close its Scope: everything in it ends, Children first.
  *
  * Asked what it is doing, it says, for itself and every Instance below it:
@@ -72,7 +77,9 @@ export interface LiveTree {
 }
 
 /** What an Instance's own code reads; a change to any of it reaches its Self and its Workers. */
-const DATA = ['model', 'state', 'props'] as const;
+const HELD = ['model', 'state', 'props', 'data'] as const;
+/** What a data entry's args read; a change to any of it may change the key a read is for. */
+const OWN = ['model', 'state', 'props'] as const;
 
 /** Where Children hang: the Scope they live in and the Capabilities they get. */
 interface Place {
@@ -107,12 +114,14 @@ const start = (
   instance: Instance,
   parent: Place,
 ): Live => {
-  const own = makeOwn(instance, host, parent.services);
+  const own = makeOwn(definition, instance, host, parent.services);
   const inside = open(host, parent, definition.provides, own);
   const commands = new Set<CommandStatus>();
   const asked = new Asked();
+  const reads = makeReads(definition.data, own, inside.scope);
+  reads.sync(instance);
   const workers = makeWorkers(definition.workers, own, inside.scope);
-  workers.sync(dataOf(instance));
+  workers.sync(heldOf(definition, instance));
   const top = startChildren(
     host,
     slotsAt(definition, instance, 'top'),
@@ -161,9 +170,10 @@ const start = (
     current = next;
     const entered = before.state._tag !== next.state._tag;
     if (entered) state.leave();
-    if (DATA.some((field) => before[field] !== next[field])) {
+    if (HELD.some((field) => before[field] !== next[field])) {
       own.set(next);
-      workers.sync(dataOf(next));
+      if (OWN.some((field) => before[field] !== next[field])) reads.sync(next);
+      workers.sync(heldOf(definition, next));
     }
     if (entered) state = enter(next);
     else state.children.follow(next);
@@ -181,6 +191,7 @@ const start = (
     work: (into) => {
       into[instance.address] = {
         workers: workers.statuses(),
+        reads: reads.statuses(),
         commands: [...commands],
         provides: [inside.provides, state.provides].flatMap((provides) =>
           provides ? [provides()] : [],

@@ -1,5 +1,5 @@
 import { Effect, Option, Stream } from 'effect';
-import type { DataOf, WorkersOf } from '@kestack/kabuki/types';
+import type { InstanceOf, WorkersOf } from '@kestack/kabuki/types';
 import { Preferences } from '../../../../../services/preferences/contract/index.js';
 import { Telemetry } from '../../../../services/telemetry/contract/index.js';
 import { FeedPreferences } from './shared/index.js';
@@ -7,7 +7,7 @@ import type { FeedShape } from './shared/index.js';
 
 const PREFERENCES_KEY = 'lotel:feed';
 
-const preferencesOf = ({ model }: DataOf<typeof FeedShape>) => ({
+const preferencesOf = ({ model }: InstanceOf<typeof FeedShape>) => ({
   filters: model.filters,
   groupBy: model.groupBy,
   expanded: model.expanded,

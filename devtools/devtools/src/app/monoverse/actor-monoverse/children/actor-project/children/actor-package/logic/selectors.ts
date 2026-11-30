@@ -1,11 +1,11 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 
 import { foldersHolding } from '../../../logic/shared/index.js';
 import type { PackageShape } from './shared/index.js';
 
 export const treeInput = ({
   state,
-}: DataOf<typeof PackageShape, 'Contents'>) => ({
+}: InstanceOf<typeof PackageShape, 'Contents'>) => ({
   open: [
     ...new Set([
       ...foldersHolding(state.contents.path, state.contents.sourceRoots),
@@ -20,7 +20,7 @@ export const treeProps = ({
   model,
   props,
   state,
-}: DataOf<typeof PackageShape, 'Contents'>) => ({
+}: InstanceOf<typeof PackageShape, 'Contents'>) => ({
   base: state.contents.path,
   name: model.name,
   files: state.contents.files,

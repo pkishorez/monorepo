@@ -7,6 +7,7 @@ export type {
   Needs,
   OptionsFor,
   ProvideStatus,
+  ReadStatus,
   RuntimeOptions,
   RuntimeSettings,
   Sent,

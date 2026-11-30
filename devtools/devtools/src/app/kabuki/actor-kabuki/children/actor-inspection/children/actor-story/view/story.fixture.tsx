@@ -418,6 +418,7 @@ const open = (patch: Partial<Model>): Props => ({
     folder: '~/code/kestack-worktrees/story',
   },
   props: { shown: true },
+  data: {},
   send: () => {},
   root: { ref: undefined, style: undefined },
 });
@@ -519,6 +520,7 @@ export default {
     model: { ...model, plan: null, turns: [], at: null },
     state: { _tag: 'Choice' },
     props: { shown: true },
+    data: {},
     send: () => {},
     root: { ref: undefined, style: undefined },
   }),

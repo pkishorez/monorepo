@@ -13,7 +13,8 @@ import {
   blueprintAt,
   encodedChange,
   encodedData,
-  encodedMessage,
+  encodedEntry,
+  tagOf,
   keyOf,
 } from './encode.ts';
 import { askedOf, providesOf } from './levels.ts';
@@ -86,8 +87,8 @@ const whole = (
     message: {
       id: entry.id,
       to: entry.to,
-      tag: entry.message._tag,
-      message: encodedMessage(root, entry.to, entry.message),
+      tag: tagOf(entry),
+      message: encodedEntry(root, entry),
       from: entry.from,
       at: entry.at,
       outcome,

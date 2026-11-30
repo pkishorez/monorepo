@@ -24,6 +24,7 @@ import {
   scoped,
   seek,
   send,
+  tagOf,
 } from './fixtures.ts';
 
 /*
@@ -300,7 +301,7 @@ describe('the mailbox', () => {
 
         // The next queue is told alone: no entry is told twice.
         app.root.send({ _tag: 'Off' });
-        expect(told.map((batch) => batch.map((e) => e.message._tag))).toEqual([
+        expect(told.map((batch) => batch.map((e) => tagOf(e)))).toEqual([
           ['On', 'Echoed'],
           ['Off'],
         ]);
@@ -504,7 +505,7 @@ describe('made from a Snapshot', () => {
           { name: 'stream', status: 'running' },
         ]);
         yield* TestClock.adjust('20 millis');
-        expect(line(app).map((e) => [e.message._tag, e.at])).toEqual([
+        expect(line(app).map((e) => [tagOf(e), e.at])).toEqual([
           ['Chunk', 50],
           ['Chunk', 60],
         ]);

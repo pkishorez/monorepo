@@ -13,6 +13,7 @@ import {
   stop,
   to,
   scoped,
+  tagOf,
 } from './fixtures.ts';
 
 /*
@@ -313,7 +314,7 @@ describe('an Instance reached from outside', () => {
           yield* Effect.promise(() => running.follow(on, { restart: true }));
           expect(sent).toEqual(['refused']);
           expect(running.root.model).toEqual({ on: true, count: 0 });
-          expect(line(running).map((e) => e.message._tag)).toEqual([
+          expect(line(running).map((e) => tagOf(e))).toEqual([
             'Switched',
             'Switched',
           ]);
@@ -327,7 +328,7 @@ describe('an Instance reached from outside', () => {
           yield* Effect.promise(() => running.follow(on));
           expect(sent).toEqual(['queued']);
           expect(running.root.model).toEqual({ on: true, count: 1 });
-          expect(line(running).map((e) => e.message._tag)).toEqual([
+          expect(line(running).map((e) => tagOf(e))).toEqual([
             'Switched',
             'Switched',
             'Bumped',

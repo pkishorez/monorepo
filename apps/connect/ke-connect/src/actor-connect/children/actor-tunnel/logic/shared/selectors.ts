@@ -1,8 +1,8 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { Route } from '../../../../../services/server/contract/index.js';
 import type { TunnelShape } from './shape.js';
 
-type Data = DataOf<typeof TunnelShape>;
+type Data = InstanceOf<typeof TunnelShape>;
 
 export const UNREACHABLE_BEFORE_RESTART = 3;
 

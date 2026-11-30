@@ -5,7 +5,15 @@ import { describe, expect, it } from 'vitest';
 import { Actor, Address, History, Snapshot } from '../index.ts';
 import type { Runtime } from '../index.ts';
 import type { Instance } from '../types.ts';
-import { historyOf, line, scoped, seek, send } from './fixtures.ts';
+import {
+  historyOf,
+  line,
+  scoped,
+  seek,
+  send,
+  tagOf,
+  messageOf,
+} from './fixtures.ts';
 
 // A sign-in form that tells its parent who signed in ------------------------------
 
@@ -168,9 +176,9 @@ describe('Emits', () => {
         const app = yield* scoped(GateLive);
         send(app, LOGIN, { _tag: 'Submitted' });
         const [submitted, loggedIn] = line(app);
-        expect(submitted!.message).toEqual({ _tag: 'Submitted' });
+        expect(messageOf(submitted!)).toEqual({ _tag: 'Submitted' });
         expect(loggedIn!.to).toBe('Gate');
-        expect(loggedIn!.message).toEqual({ _tag: 'LoggedIn', user: '' });
+        expect(messageOf(loggedIn!)).toEqual({ _tag: 'LoggedIn', user: '' });
         expect(loggedIn!.from).toEqual({
           kind: 'emit',
           instance: LOGIN,
@@ -185,7 +193,7 @@ describe('Emits', () => {
         expect(
           line(app)
             .filter((entry) => entry.to === LOGIN)
-            .map((entry) => entry.message._tag),
+            .map((entry) => tagOf(entry)),
         ).toEqual(['Submitted']);
         expect(Snapshot.at(seek(app, null), LOGIN)).toBeDefined();
         expect(Snapshot.at(seek(app, submitted!.id), LOGIN)).toBeDefined();
@@ -218,7 +226,7 @@ describe('Emits', () => {
       Effect.gen(function* () {
         const app = yield* scoped(Middle);
         send(app, 'Middle/leaf#1', { _tag: 'Go' });
-        expect(line(app).map(({ to, message }) => [to, message._tag])).toEqual([
+        expect(line(app).map((e) => [e.to, tagOf(e)])).toEqual([
           ['Middle/leaf#1', 'Go'],
           ['Middle', 'HeardFirst'],
           ['Middle', 'HeardSecond'],
@@ -233,7 +241,7 @@ describe('Emits', () => {
       Effect.gen(function* () {
         const app = yield* scoped(Top);
         send(app, 'Top/middle#1/leaf#1', { _tag: 'Go' });
-        expect(line(app).map(({ to, message }) => [to, message._tag])).toEqual([
+        expect(line(app).map((e) => [e.to, tagOf(e)])).toEqual([
           ['Top/middle#1/leaf#1', 'Go'],
           ['Top/middle#1', 'HeardFirst'],
           ['Top', 'Upped'],

@@ -2,12 +2,13 @@ import type { ActorDefinition } from '../../actor/index.ts';
 import { Equal } from 'effect';
 import { childAddress, counterOf, keyOf } from '../address/index.ts';
 import type { Address } from '../address/index.ts';
-import { isMany } from '../instance/index.ts';
+import { heldOf, isMany } from '../instance/index.ts';
 import type { Instance } from '../instance/index.ts';
 
 /*
- * Invoke: each Child's Condition, read from the parent's data, says which
- * of its Instances exist, and the parent's data says what each is handed.
+ * Invoke: each Child's Condition, read from what the parent holds, its
+ * Model, State, Props and data, says which of its Instances exist, and what
+ * the parent holds says what each is handed.
  * Pure: Instances are created by running init, never by Effects.
  *
  * 1. Create  an Instance runs init from its Input and enters its State. The
@@ -85,11 +86,7 @@ export const follow = (
 ): Instance => {
   const slots = Object.entries(definition.children[instance.state._tag] ?? {});
   if (slots.length === 0) return instance;
-  const data = {
-    model: instance.model,
-    state: instance.state,
-    props: instance.props,
-  };
+  const now = heldOf(definition, instance);
   let invoked: Counters | undefined;
   let children: Record<string, Instance | ReadonlyArray<Instance>> | undefined;
   for (const [
@@ -104,14 +101,14 @@ export const follow = (
     const byKey = new Map(
       before.map((kept) => [keyOf(kept.address) ?? '', kept]),
     );
-    const wanted = keysOf(slot, keys(data));
+    const wanted = keysOf(slot, keys(now));
     // `each` is always held, as a list even when empty.
     let changed =
       wanted.length !== before.length || (many && held === undefined);
     const after = wanted.map((key, index) => {
       const kept = byKey.get(key);
       if (kept) {
-        const next = handedProps(child, kept, props(data, key));
+        const next = handedProps(child, kept, props(now, key));
         if (before[index] !== next) changed = true;
         return next;
       }
@@ -128,7 +125,7 @@ export const follow = (
       return create(
         child,
         childAddress(instance.address, state, slot, at, n),
-        { input: input(data, key), props: props(data, key) },
+        { input: input(now, key), props: props(now, key) },
         at,
       );
     });

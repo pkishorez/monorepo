@@ -1,8 +1,8 @@
 import type { PluginStatus } from '../../../../../server/rpc/heartbeat/contract/index.js';
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { PluginShape } from './shape.js';
 
-type State = DataOf<typeof PluginShape>['state'];
+type State = InstanceOf<typeof PluginShape>['state'];
 
 const MOST_DETAIL = 2000;
 

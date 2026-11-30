@@ -30,6 +30,7 @@ describe('actor.blueprint', () => {
     expect(blueprint.top).toEqual({
       on: {},
       workers: [],
+      reads: [],
       children: {},
       queries: [],
       provides: [],

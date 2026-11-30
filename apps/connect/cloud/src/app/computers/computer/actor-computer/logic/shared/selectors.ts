@@ -1,4 +1,4 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   BUILT_IN,
   findComputer,
@@ -7,7 +7,7 @@ import {
 } from '../../../../../logic/shared/index.ts';
 import type { ComputerShape } from './shape.ts';
 
-type Data = DataOf<typeof ComputerShape>;
+type Data = InstanceOf<typeof ComputerShape>;
 
 export const shownComputer = ({ model }: Data) => {
   const { account } = model;

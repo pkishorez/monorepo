@@ -1,9 +1,9 @@
 import { Effect } from 'effect';
-import type { DataOf, WorkersOf } from '@kestack/kabuki/types';
+import type { InstanceOf, WorkersOf } from '@kestack/kabuki/types';
 import { KabukiSession } from '../../../../services/kabuki-session/contract/index.ts';
 import type { InstanceShape } from './shared/index.ts';
 
-const lookKey = ({ props }: DataOf<typeof InstanceShape>) =>
+const lookKey = ({ props }: InstanceOf<typeof InstanceShape>) =>
   `${props.epoch}|${props.at === null ? `head#${props.revision}` : props.at}`;
 
 export const workers: WorkersOf<typeof InstanceShape> = {

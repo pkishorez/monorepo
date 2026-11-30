@@ -32,6 +32,7 @@ export type {
   CommandStatus,
   InstanceWork,
   ProvideStatus,
+  ReadStatus,
   Work,
   WorkerStatus,
   WorkFailure,
@@ -52,8 +53,9 @@ export type { Sent } from './mailbox.ts';
  *            follows; then the Commands its Update asked for run, and what
  *            it Emits is played next, before any Message already waiting,
  *            so one Message and the Emits it set off are played together.
- *            Only while it runs: stopped, a Send is refused and changes
- *            nothing.
+ *            A value a read sets goes in the same way, as a Data entry,
+ *            unless it is the value already kept for its key. Only while it
+ *            runs: stopped, a Send is refused and changes nothing.
  * 3. Follow  a Snapshot handed in: the tree changes only what differs, so
  *            work the old and the new Snapshot both ask for is not
  *            touched; or, asked to restart, all work stops and starts
@@ -232,6 +234,8 @@ const open = <A extends AnyActor>(
     if (!running) return 'dropped' as const;
     // Throws before anything changes when the Message or the Update does not fit.
     const next = Snapshot.next(actor, snapshot as Snapshot<A>, entry);
+    // A value already kept for its key, or for an Instance gone, makes no entry.
+    if ('data' in entry && next.outcome !== 'handled') return next.outcome;
     snapshot = next.snapshot;
     played.push(entry);
     running.follow(snapshot.root);
@@ -267,6 +271,7 @@ const open = <A extends AnyActor>(
 
   const host: Host = {
     send: post,
+    set: mailbox.set,
     now: time.now,
     services: environment,
     failed,
@@ -405,9 +410,10 @@ const open = <A extends AnyActor>(
     const settled =
       layered?.status !== 'building' &&
       Object.values(instances).every(
-        ({ workers, commands, provides }) =>
+        ({ workers, reads, commands, provides }) =>
           commands.length === 0 &&
           workers.every(({ status }) => status !== 'waiting') &&
+          reads.every(({ status }) => status !== 'waiting') &&
           provides.every(({ status }) => status !== 'building'),
       );
     return {

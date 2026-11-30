@@ -20,10 +20,11 @@ export function Body({
   model,
   state,
   props,
+  data,
   send,
 }: ViewPropsOf<typeof FeedShape>) {
   const { spans, filters } = model;
-  const listing = listingOf({ model, state, props });
+  const listing = listingOf({ model, state, props, data });
   const attributeKeys = useMemo(() => discoverAttributeKeys(spans), [spans]);
   const getAttributeValues = useCallback(
     (key: string) => discoverAttributeValues(spans, key),

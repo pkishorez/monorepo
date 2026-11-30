@@ -27,13 +27,17 @@ const isRuntime = (of: Runtime<any> | Snapshot<any>): of is Runtime<any> =>
 // One drawing per Runtime or Snapshot, so drawing one again keeps what its Views read.
 const drawings = new WeakMap<object, DrawnApp>();
 
-const drawingOf = (of: Runtime<any> | Snapshot<any>): DrawnApp => {
+const drawingOf = (
+  of: Runtime<any> | Snapshot<any>,
+  actor: AnyActor,
+): DrawnApp => {
   let drawn = drawings.get(of);
   if (drawn) return drawn;
   if (isRuntime(of)) {
     // What a server drew and the browser hydrates: the Snapshot it was first drawn at.
     const served = of.snapshot;
     drawn = makeDrawn(
+      of.actor.definition,
       () => of.snapshot,
       () => served,
       // A stopped Runtime takes no Message: a click then does nothing.
@@ -47,6 +51,7 @@ const drawingOf = (of: Runtime<any> | Snapshot<any>): DrawnApp => {
     );
   } else {
     drawn = makeDrawn(
+      actor.definition,
       () => of,
       () => of,
       () => {},
@@ -77,7 +82,7 @@ export const Kabuki = <A extends AnyActor>({
   of,
   view: RootView,
 }: KabukiProps<A>): ReactNode => (
-  <AppContext value={drawingOf(of)}>
+  <AppContext value={drawingOf(of, RootView.actor)}>
     <RootView instance={rootOf(RootView.actor)} />
   </AppContext>
 );

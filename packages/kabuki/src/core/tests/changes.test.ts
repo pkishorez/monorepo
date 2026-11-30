@@ -135,6 +135,7 @@ describe('Snapshot.changes', () => {
         actor: 'Desk',
         model: { title: { before: '', after: 'mine' } },
         props: {},
+        data: {},
         workers: NONE,
       },
     ]);
@@ -153,6 +154,7 @@ describe('Snapshot.changes', () => {
         },
         model: {},
         props: {},
+        data: {},
         workers: NONE,
       },
     ]);
@@ -173,6 +175,7 @@ describe('Snapshot.changes', () => {
         },
         model: {},
         props: {},
+        data: {},
         workers: { started: [], stopped: [{ name: 'tick' }] },
       },
       {
@@ -181,6 +184,7 @@ describe('Snapshot.changes', () => {
         actor: 'Counter',
         state: { _tag: 'Single' },
         model: { count: 0 },
+        data: {},
         workers: [],
       },
       {
@@ -189,6 +193,7 @@ describe('Snapshot.changes', () => {
         actor: 'Counter',
         state: { _tag: 'Single' },
         model: { count: 0 },
+        data: {},
         workers: [],
       },
     ]);
@@ -213,6 +218,7 @@ describe('Snapshot.changes', () => {
         actor: 'Desk',
         model: { lit: { before: 'a', after: 'b' } },
         props: {},
+        data: {},
         workers: NONE,
       },
       {
@@ -222,6 +228,7 @@ describe('Snapshot.changes', () => {
         key: 'a',
         model: {},
         props: { lit: { before: true, after: false } },
+        data: {},
         workers: { started: [], stopped: [{ name: 'glow' }] },
       },
       {
@@ -231,6 +238,7 @@ describe('Snapshot.changes', () => {
         key: 'b',
         model: {},
         props: { lit: { before: false, after: true } },
+        data: {},
         workers: { started: [{ name: 'glow' }], stopped: [] },
       },
     ]);
@@ -247,6 +255,7 @@ describe('Snapshot.changes', () => {
         state: { _tag: 'Single' },
         model: { count: 0 },
         props: { lit: false },
+        data: {},
         workers: [],
       },
       {
@@ -255,6 +264,7 @@ describe('Snapshot.changes', () => {
         actor: 'Counter',
         state: { _tag: 'Single' },
         model: { count: 0 },
+        data: {},
         workers: [],
       },
     ]);
@@ -273,6 +283,7 @@ describe('Snapshot.changes', () => {
         state: { _tag: 'Single' },
         model: { count: 1 },
         props: { lit: true },
+        data: {},
         workers: [{ name: 'glow' }],
       },
       {
@@ -281,6 +292,7 @@ describe('Snapshot.changes', () => {
         actor: 'Counter',
         state: { _tag: 'Single' },
         model: { count: 0 },
+        data: {},
         workers: [],
       },
     ]);
@@ -295,6 +307,7 @@ describe('Snapshot.changes', () => {
       actor: 'Counter',
       state: { _tag: 'Single' },
       model: { count: 0 },
+      data: {},
       workers: [],
     });
 
@@ -306,6 +319,7 @@ describe('Snapshot.changes', () => {
         actor: 'Counter',
         model: { count: { before: 0, after: 1 } },
         props: {},
+        data: {},
         workers: NONE,
       },
     ]);
@@ -315,6 +329,7 @@ describe('Snapshot.changes', () => {
       actor: 'Counter',
       state: { _tag: 'Single' },
       model: { count: 1 },
+      data: {},
       workers: [],
     });
     // Any two Snapshots compare, however many Messages apart.
@@ -335,6 +350,7 @@ describe('Snapshot.changes', () => {
           uploads: { before: ['x', 'y'], after: ['y', 'z'] },
         },
         props: {},
+        data: {},
         workers: {
           started: [{ name: 'upload', key: 'z' }],
           stopped: [{ name: 'upload', key: 'x' }],

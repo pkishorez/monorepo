@@ -1,8 +1,8 @@
-import type { DataOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import type { InstanceOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { type PluginShape, statusOf } from './shared/index.js';
 
-type Model = DataOf<typeof PluginShape>['model'];
-type State = DataOf<typeof PluginShape>['state'];
+type Model = InstanceOf<typeof PluginShape>['model'];
+type State = InstanceOf<typeof PluginShape>['state'];
 
 export const init: InitOf<typeof PluginShape> = (input) => ({
   model: { ...input, readyAt: null },

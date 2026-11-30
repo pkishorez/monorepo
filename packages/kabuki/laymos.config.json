@@ -12,6 +12,7 @@
     "src/core/runtime": ["src/core/actor", "src/core/snapshot"],
     "src/core/history": ["src/core/actor", "src/core/snapshot"],
     "src/react": ["src/core"],
+    "src/query": ["src/core"],
     "src/routing": ["src/core", "src/react"],
     "src/routing/router": [
       "src/routing/route",

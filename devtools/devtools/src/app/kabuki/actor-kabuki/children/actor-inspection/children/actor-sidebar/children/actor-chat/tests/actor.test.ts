@@ -2,7 +2,7 @@ import { Effect, Layer, Option } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import { Agent } from '../../../../../../../../../services/agent/contract/index.js';
 import { fakeAgent } from '../../../../../../../../../services/agent/fake/index.js';
 import type { Reply } from '../../../../../../../../../services/agent/fake/index.js';
@@ -61,7 +61,7 @@ const start = (
         settle,
       );
     const chat = () =>
-      app.snapshot.root as unknown as DataOf<typeof ChatShape> & {
+      app.snapshot.root as unknown as InstanceOf<typeof ChatShape> & {
         readonly state: { readonly _tag: string; readonly folder?: string };
       };
     return { agent, send, chat };

@@ -1,0 +1,702 @@
+import {
+  Cause,
+  Clock,
+  Context,
+  Deferred,
+  Effect,
+  Exit,
+  Layer,
+  Queue,
+  Schema,
+} from 'effect';
+import type { Fiber, Scope } from 'effect';
+import { Command } from '../core/actor/index.ts';
+import type { AnyQuery, Query, QueryPatch } from './query.ts';
+import type { QueryResult } from './result.ts';
+import type { QueryStore, StoredAnswer } from './store.ts';
+
+/*
+ * The Query cache: one entry per Query and key, the Query's name and the
+ * canonical JSON of its encoded args, kept in the browser outside the
+ * Snapshot.
+ *
+ * 1. Share     every reader of a key shares its entry and one fetch at a
+ *              time. A reload starts a new fetch in place of the one on its
+ *              way, whose answer, asked earlier, never lands.
+ * 2. Freshen   a copy younger than its `staleTime` is shown and not fetched;
+ *              an older one is shown `stale` and fetched behind it. A key
+ *              turns `stale` on its own when its time is up.
+ * 3. Forget    a key no one reads is dropped `gcTime` after its last reader
+ *              goes, and the least recently used past `maxEntries`, never
+ *              one being read.
+ * 4. Patch     a Mutation lays its patches over the keys it names, each run
+ *              its own layer, and lifts them: at once on a failure, as the
+ *              reload lands for a key its tags name, and into the value for
+ *              any other key once it succeeds.
+ * 5. Keep      a Query with `persist` writes each answer, encoded, to the
+ *              store, and a key first read takes its kept answer.
+ *
+ * A fetch runs in the cache's own Scope, with the Capabilities of whoever
+ * asked for it last: a reader leaving never stops it, and a reload by tag,
+ * which knows no Query's Capabilities, runs with its reader's.
+ */
+
+type AnyResult = QueryResult<unknown, unknown>;
+
+/** What a reader is handed on every change. */
+type Reader = (result: AnyResult) => void;
+
+/** One key: its last answer, its last failure, and who is reading it. */
+interface Entry {
+  readonly key: string;
+  readonly query: AnyQuery;
+  readonly args: unknown;
+  readonly tags: ReadonlyArray<string>;
+  /** The last answer and when it arrived. */
+  value: { readonly value: unknown; readonly at: number } | null;
+  /** The last fetch's failure, until an answer replaces it. */
+  error: { readonly error: unknown } | null;
+  failures: number;
+  /** Marked old by a reload with no one reading it. */
+  stale: boolean;
+  /** The fetch on its way, and what waits for its answer. */
+  fetch: {
+    readonly token: object;
+    readonly done: Deferred.Deferred<void>;
+    fiber?: Fiber.Fiber<unknown, unknown>;
+  } | null;
+  /** Who reads it, each with the Capabilities it reads with. */
+  readonly readers: Map<Reader, Context.Context<never>>;
+  /** The Mutations' patches over the value, oldest first. */
+  patches: Array<{ readonly id: number; readonly fn: (value: any) => any }>;
+  /** Patches to lift when the fetch on its way lands. */
+  readonly liftOnLand: Set<number>;
+  /** The Capabilities of the last to ask for a fetch, to fetch again with. */
+  context: Context.Context<never>;
+  gc: Fiber.Fiber<unknown, unknown> | null;
+  staleTimer: Fiber.Fiber<unknown, unknown> | null;
+}
+
+/** What `QueryCache.layer` takes. */
+export interface QueryCacheOptions {
+  /** How long an answer stays fresh, in milliseconds, unless its Query says: 0. */
+  readonly staleTime?: number;
+  /** How long a key no one reads is kept, in milliseconds, unless its Query says: 5 minutes. */
+  readonly gcTime?: number;
+  /** How many keys are kept at most, the least recently used dropped first: 50. */
+  readonly maxEntries?: number;
+  /** Where the answers of Queries with `persist` are kept. */
+  readonly store?: QueryStore;
+}
+
+/** What a Mutation run asks of the cache. */
+export interface Optimistic<A, E, R> {
+  readonly patches: ReadonlyArray<QueryPatch>;
+  readonly run: Effect.Effect<A, E, R>;
+  /** The tags whose keys load again once it succeeds, from its answer. */
+  readonly invalidates: (answer: A) => ReadonlyArray<string>;
+}
+
+/** The Query cache, as a Capability: what `QueryCache.layer` builds. */
+export interface QueryCacheShape {
+  /**
+   * Reads a key for as long as the Scope lasts: sets what the cache holds at
+   * once, when it holds a copy or a placeholder, and each change after;
+   * fetches it if it has no answer or a stale one. Never sets `Pending`, and
+   * never ends.
+   */
+  readonly follow: <Args, A, E, R>(
+    query: Query<Args, A, E, R>,
+    args: Args,
+    set: (result: QueryResult<A, E>) => Effect.Effect<void>,
+  ) => Effect.Effect<never, never, Scope.Scope | R>;
+  /** What a new reader of the key would be shown now, `Pending` if nothing. */
+  readonly result: <Args, A, E, R>(
+    query: Query<Args, A, E, R>,
+    args: Args,
+  ) => Effect.Effect<QueryResult<A, E>>;
+  /** Fetches the key again, fresh or not, and waits for the answer. */
+  readonly reload: <Args, A, E, R>(
+    query: Query<Args, A, E, R>,
+    args: Args,
+  ) => Effect.Effect<void, never, R>;
+  /** Fetches the key if it has no answer or a stale one, and waits for it. */
+  readonly prefetch: <Args, A, E, R>(
+    query: Query<Args, A, E, R>,
+    args: Args,
+  ) => Effect.Effect<void, never, R>;
+  /** Sets the key's answer, as if it had just arrived. */
+  readonly set: <Args, A, E, R>(
+    query: Query<Args, A, E, R>,
+    args: Args,
+    value: A,
+  ) => Effect.Effect<void>;
+  /** Changes the key's answer, if it has one. */
+  readonly patch: <Args, A, E, R>(
+    query: Query<Args, A, E, R>,
+    args: Args,
+    fn: (value: A) => A,
+  ) => Effect.Effect<void>;
+  /** Fetches again every key the tags name that is being read, and waits; marks the rest stale. */
+  readonly reloadTags: (tags: ReadonlyArray<string>) => Effect.Effect<void>;
+  /** Drops every answer, kept ones too, and fetches again the keys being read. */
+  readonly clear: Effect.Effect<void>;
+  /** Runs a Mutation: lays its patches, runs it, and reloads what it names. */
+  readonly optimistic: <A, E, R>(
+    mutation: Optimistic<A, E, R>,
+  ) => Effect.Effect<A, E, R>;
+}
+
+/** JSON with every object's keys sorted, so equal args give one key. */
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_, each: unknown) =>
+    each && typeof each === 'object' && !Array.isArray(each)
+      ? Object.fromEntries(
+          Object.entries(each).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+        )
+      : each,
+  );
+
+/** A key's name in the cache: its Query's name and its encoded args. */
+export const keyOf = (query: AnyQuery, args: unknown) =>
+  `${query.name}:${canonical(Schema.encodeUnknownSync(query.args)(args))}`;
+
+const build = (options: QueryCacheOptions | undefined) =>
+  Effect.gen(function* () {
+    const scope = yield* Effect.scope;
+    const store = options?.store;
+    const maxEntries = options?.maxEntries ?? 50;
+    const entries = new Map<string, Entry>();
+    const tagged = new Map<string, Set<Entry>>();
+    /** Answers the store kept, encoded, until their key is first read. */
+    const kept = new Map<string, StoredAnswer>(
+      store ? (yield* store.load).map((answer) => [answer.key, answer]) : [],
+    );
+    let mutations = 0;
+
+    const staleTimeOf = (entry: Entry) =>
+      entry.query.staleTime ?? options?.staleTime ?? 0;
+    const gcTimeOf = (entry: Entry) =>
+      entry.query.gcTime ?? options?.gcTime ?? 5 * 60_000;
+    const isStale = (entry: Entry, now: number) =>
+      entry.stale ||
+      entry.value === null ||
+      now - entry.value.at >= staleTimeOf(entry);
+
+    /** What a reader of the entry is shown, its patches laid over it. */
+    const resultOf = (entry: Entry, now: number): AnyResult => {
+      const fetching = entry.fetch !== null;
+      const show = (value: unknown) =>
+        entry.patches.reduce((each, { fn }) => fn(each), value);
+      if (entry.error)
+        return {
+          _tag: 'Failure',
+          error: entry.error.error,
+          value: entry.value ? show(entry.value.value) : null,
+          fetching,
+          failures: entry.failures,
+        };
+      if (entry.value)
+        return {
+          _tag: 'Success',
+          value: show(entry.value.value),
+          fetching,
+          placeholder: false,
+          stale: isStale(entry, now),
+          at: entry.value.at,
+        };
+      if (entry.query.placeholder)
+        return {
+          _tag: 'Success',
+          value: show(entry.query.placeholder(entry.args)),
+          fetching,
+          placeholder: true,
+          stale: true,
+          at: 0,
+        };
+      return { _tag: 'Pending' };
+    };
+
+    const notify = (entry: Entry) =>
+      Effect.map(Clock.currentTimeMillis, (now) => {
+        if (entry.readers.size === 0) return;
+        const result = resultOf(entry, now);
+        for (const reader of entry.readers.keys()) reader(result);
+      });
+
+    const interrupt = (fiber: Fiber.Fiber<unknown, unknown> | null) =>
+      fiber?.interruptUnsafe();
+
+    // 2. Freshen: tell the readers when the answer turns stale.
+    const timeStale = (entry: Entry) =>
+      Effect.gen(function* () {
+        interrupt(entry.staleTimer);
+        entry.staleTimer = null;
+        const now = yield* Clock.currentTimeMillis;
+        if (!entry.value || isStale(entry, now)) return;
+        const left = entry.value.at + staleTimeOf(entry) - now;
+        if (!Number.isFinite(left)) return;
+        entry.staleTimer = yield* Effect.forkIn(
+          Effect.andThen(Effect.sleep(left), notify(entry)),
+          scope,
+        );
+      });
+
+    // 3. Forget
+    const drop = (entry: Entry) => {
+      if (entries.get(entry.key) === entry) entries.delete(entry.key);
+      for (const tag of entry.tags) {
+        const keys = tagged.get(tag);
+        keys?.delete(entry);
+        if (keys?.size === 0) tagged.delete(tag);
+      }
+      interrupt(entry.gc);
+      interrupt(entry.staleTimer);
+      entry.gc = entry.staleTimer = null;
+      if (entry.fetch) {
+        interrupt(entry.fetch.fiber ?? null);
+        Deferred.doneUnsafe(entry.fetch.done, Exit.void);
+        entry.fetch = null;
+      }
+    };
+    /** Drops the key `gcTime` after its last reader went, unless one came back. */
+    const idle = (entry: Entry) =>
+      Effect.gen(function* () {
+        if (entry.readers.size > 0 || entry.gc) return;
+        const after = gcTimeOf(entry);
+        if (!Number.isFinite(after)) return;
+        entry.gc = yield* Effect.forkIn(
+          Effect.andThen(
+            Effect.sleep(after),
+            Effect.sync(() => {
+              entry.gc = null;
+              if (entry.readers.size === 0) drop(entry);
+            }),
+          ),
+          scope,
+        );
+      });
+    /** Drops the least recently used past `maxEntries`, never one being read nor the one just used. */
+    const evict = (used: Entry) => {
+      for (const entry of entries.values()) {
+        if (entries.size <= maxEntries) return;
+        if (entry !== used && entry.readers.size === 0) drop(entry);
+      }
+    };
+
+    /** The key's entry, made if new, and now the most recently used. */
+    const entryOf = (
+      query: AnyQuery,
+      args: unknown,
+      context?: Context.Context<never>,
+    ) => {
+      const key = keyOf(query, args);
+      let entry = entries.get(key);
+      if (entry) entries.delete(key);
+      else {
+        entry = {
+          key,
+          query,
+          args,
+          tags: query.tags?.(args) ?? [],
+          value: null,
+          error: null,
+          failures: 0,
+          stale: false,
+          fetch: null,
+          readers: new Map(),
+          patches: [],
+          liftOnLand: new Set(),
+          context: context ?? Context.empty(),
+          gc: null,
+          staleTimer: null,
+        };
+        // 5. Keep: a kept answer the Schema no longer reads is dropped.
+        const answer = query.persist ? kept.get(key) : undefined;
+        if (answer)
+          try {
+            const value = Schema.decodeUnknownSync(query.success)(answer.value);
+            entry.value = { value, at: answer.at };
+          } catch {
+            kept.delete(key);
+          }
+        for (const tag of entry.tags) {
+          const keys = tagged.get(tag) ?? new Set();
+          keys.add(entry);
+          tagged.set(tag, keys);
+        }
+      }
+      entries.set(key, entry);
+      if (context) entry.context = context;
+      evict(entry);
+      return entry;
+    };
+
+    const persist = (entry: Entry) =>
+      Effect.suspend(() => {
+        if (!store || !entry.query.persist || !entry.value) return Effect.void;
+        const answer: StoredAnswer = {
+          key: entry.key,
+          value: Schema.encodeUnknownSync(entry.query.success)(
+            entry.value.value,
+          ),
+          at: entry.value.at,
+        };
+        kept.set(entry.key, answer);
+        return store.save(answer);
+      });
+
+    const lift = (entry: Entry, id: number) => {
+      entry.patches = entry.patches.filter((patch) => patch.id !== id);
+      entry.liftOnLand.delete(id);
+    };
+
+    /** Settles the entry with how its fetch ended, unless a later fetch took its place. */
+    const land = (
+      entry: Entry,
+      token: object,
+      exit: Exit.Exit<unknown, unknown>,
+    ) =>
+      Effect.gen(function* () {
+        if (entry.fetch?.token !== token) return;
+        const { done } = entry.fetch;
+        entry.fetch = null;
+        const now = yield* Clock.currentTimeMillis;
+        if (Exit.isSuccess(exit)) {
+          entry.value = { value: exit.value, at: now };
+          entry.error = null;
+          entry.failures = 0;
+          entry.stale = false;
+          yield* persist(entry);
+        } else if (Cause.hasFails(exit.cause)) {
+          entry.error = { error: Cause.squash(exit.cause) };
+          entry.failures += 1;
+        } else if (!Cause.hasInterruptsOnly(exit.cause))
+          console.error(
+            `[@kestack/kabuki] Query ${entry.query.name} failed\n${Cause.pretty(exit.cause)}`,
+          );
+        for (const id of entry.liftOnLand) lift(entry, id);
+        yield* notify(entry);
+        yield* timeStale(entry);
+        Deferred.doneUnsafe(done, Exit.void);
+      });
+
+    // 1. Share
+    /**
+     * The entry's fetch: the one on its way, unless `again`, which starts
+     * one in its place. Gives what waits for its answer.
+     */
+    const fetch = (entry: Entry, again: boolean) =>
+      Effect.gen(function* () {
+        const going = entry.fetch;
+        if (going && !again) return going.done;
+        interrupt(going?.fiber ?? null);
+        const token = {};
+        const fetch: NonNullable<Entry['fetch']> = {
+          token,
+          done: going?.done ?? Deferred.makeUnsafe<void>(),
+        };
+        entry.fetch = fetch;
+        if (!going) yield* notify(entry);
+        fetch.fiber = yield* Effect.forkIn(
+          (entry.query.run(entry.args) as Effect.Effect<unknown, unknown>).pipe(
+            Effect.provideContext(entry.context),
+            Effect.exit,
+            Effect.flatMap((exit) => land(entry, token, exit)),
+          ),
+          scope,
+        );
+        return fetch.done;
+      });
+
+    const contextOf = Effect.context<never>();
+
+    const reload: QueryCacheShape['reload'] = (query, args) =>
+      Effect.gen(function* () {
+        const entry = entryOf(query, args, yield* contextOf);
+        const done = yield* fetch(entry, true);
+        yield* idle(entry);
+        yield* Deferred.await(done);
+      });
+
+    const prefetch: QueryCacheShape['prefetch'] = (query, args) =>
+      Effect.gen(function* () {
+        const entry = entryOf(query, args, yield* contextOf);
+        const now = yield* Clock.currentTimeMillis;
+        yield* idle(entry);
+        if (!isStale(entry, now) && !entry.error) return;
+        yield* Deferred.await(yield* fetch(entry, false));
+      });
+
+    const set: QueryCacheShape['set'] = (query, args, value) =>
+      Effect.gen(function* () {
+        const entry = entryOf(query, args);
+        entry.value = { value, at: yield* Clock.currentTimeMillis };
+        entry.error = null;
+        entry.failures = 0;
+        entry.stale = false;
+        yield* persist(entry);
+        yield* notify(entry);
+        yield* timeStale(entry);
+        yield* idle(entry);
+      });
+
+    const patch: QueryCacheShape['patch'] = (query, args, fn) =>
+      Effect.gen(function* () {
+        const entry = entries.get(keyOf(query, args));
+        if (!entry?.value) return;
+        entry.value = { ...entry.value, value: fn(entry.value.value as never) };
+        yield* persist(entry);
+        yield* notify(entry);
+      });
+
+    /** The keys the tags name. */
+    const named = (tags: ReadonlyArray<string>) =>
+      new Set(tags.flatMap((tag) => [...(tagged.get(tag) ?? [])]));
+
+    /**
+     * Fetches again each entry being read, lifting patch `id` when its answer
+     * lands; marks the rest stale, their patch lifted now. Gives what waits
+     * for the answers.
+     */
+    const invalidate = (keys: Iterable<Entry>, id?: number) =>
+      Effect.gen(function* () {
+        const waits: Array<Deferred.Deferred<void>> = [];
+        for (const entry of keys) {
+          if (entry.readers.size > 0) {
+            if (id !== undefined && entry.patches.some((p) => p.id === id))
+              entry.liftOnLand.add(id);
+            waits.push(yield* fetch(entry, true));
+          } else {
+            entry.stale = true;
+            if (id !== undefined) lift(entry, id);
+            yield* notify(entry);
+          }
+        }
+        return waits;
+      });
+
+    const reloadTags: QueryCacheShape['reloadTags'] = (tags) =>
+      Effect.flatMap(invalidate(named(tags)), (waits) =>
+        Effect.forEach(waits, Deferred.await, { discard: true }),
+      );
+
+    const clear: QueryCacheShape['clear'] = Effect.gen(function* () {
+      kept.clear();
+      if (store) yield* store.clear;
+      const read: Array<Entry> = [];
+      for (const entry of entries.values()) {
+        if (entry.readers.size === 0) {
+          drop(entry);
+          continue;
+        }
+        if (entry.fetch) {
+          interrupt(entry.fetch.fiber ?? null);
+          Deferred.doneUnsafe(entry.fetch.done, Exit.void);
+          entry.fetch = null;
+        }
+        interrupt(entry.staleTimer);
+        entry.staleTimer = null;
+        entry.value = entry.error = null;
+        entry.failures = 0;
+        entry.stale = false;
+        entry.patches = [];
+        entry.liftOnLand.clear();
+        read.push(entry);
+      }
+      for (const entry of read) yield* fetch(entry, true);
+    });
+
+    // 4. Patch
+    const optimistic: QueryCacheShape['optimistic'] = ({
+      patches,
+      run,
+      invalidates,
+    }) => {
+      const id = (mutations += 1);
+      const lay = Effect.gen(function* () {
+        const laid = new Set<Entry>();
+        for (const { query, args, fn } of patches) {
+          const entry = entries.get(keyOf(query, args));
+          if (!entry) continue;
+          entry.patches.push({ id, fn });
+          laid.add(entry);
+        }
+        for (const entry of laid) yield* notify(entry);
+        return laid;
+      });
+      return Effect.acquireUseRelease(
+        lay,
+        () => run,
+        (laid, exit) =>
+          Effect.gen(function* () {
+            if (!Exit.isSuccess(exit)) {
+              for (const entry of laid) {
+                lift(entry, id);
+                yield* notify(entry);
+              }
+              return;
+            }
+            const reloaded = named(invalidates(exit.value));
+            yield* invalidate(reloaded, id);
+            for (const entry of laid) {
+              if (reloaded.has(entry)) continue;
+              const mine = entry.patches.filter((each) => each.id === id);
+              if (entry.value)
+                entry.value = {
+                  ...entry.value,
+                  value: mine.reduce(
+                    (each, { fn }) => fn(each),
+                    entry.value.value,
+                  ),
+                };
+              lift(entry, id);
+              yield* persist(entry);
+              yield* notify(entry);
+            }
+          }),
+      );
+    };
+
+    const follow: QueryCacheShape['follow'] = (query, args, set) =>
+      Effect.gen(function* () {
+        const context = yield* contextOf;
+        const changes = yield* Queue.sliding<AnyResult>(1);
+        const reader: Reader = (result) =>
+          void Queue.offerUnsafe(changes, result);
+        const entry = yield* Effect.acquireRelease(
+          Effect.sync(() => {
+            const entry = entryOf(query, args, context);
+            entry.readers.set(reader, context);
+            interrupt(entry.gc);
+            entry.gc = null;
+            return entry;
+          }),
+          (entry) =>
+            Effect.suspend(() => {
+              entry.readers.delete(reader);
+              // Fetch again with the Capabilities of a reader still there.
+              const left = [...entry.readers.values()].at(-1);
+              if (left) entry.context = left;
+              return idle(entry);
+            }),
+        );
+        const now = yield* Clock.currentTimeMillis;
+        if (isStale(entry, now) || entry.error) yield* fetch(entry, false);
+        reader(resultOf(entry, now));
+        return yield* Effect.forever(
+          Effect.flatMap(Queue.take(changes), (result) =>
+            result._tag === 'Pending'
+              ? Effect.void
+              : set(result as QueryResult<never, never>),
+          ),
+        );
+      });
+
+    const result: QueryCacheShape['result'] = (query, args) =>
+      Effect.map(Clock.currentTimeMillis, (now) => {
+        const entry = entries.get(keyOf(query, args));
+        return (
+          entry
+            ? resultOf(entry, now)
+            : query.placeholder
+              ? resultOf(entryless(query, args), now)
+              : { _tag: 'Pending' }
+        ) as QueryResult<never, never>;
+      });
+
+    /** A key not in the cache, to work out what a reader would be shown. */
+    const entryless = (query: AnyQuery, args: unknown): Entry => ({
+      key: '',
+      query,
+      args,
+      tags: [],
+      value: null,
+      error: null,
+      failures: 0,
+      stale: false,
+      fetch: null,
+      readers: new Map(),
+      patches: [],
+      liftOnLand: new Set(),
+      context: Context.empty(),
+      gc: null,
+      staleTimer: null,
+    });
+
+    return QueryCache.of({
+      follow,
+      result,
+      reload,
+      prefetch,
+      set,
+      patch,
+      reloadTags,
+      clear,
+      optimistic,
+    });
+  });
+
+/**
+ * The Query cache, as a Capability: one entry per Query and key, shared by
+ * every reader, kept outside the Snapshot. Provided once, in the browser:
+ * `QueryCache.layer({ staleTime, gcTime, maxEntries, store })`.
+ */
+export class QueryCache extends Context.Service<QueryCache, QueryCacheShape>()(
+  '@kestack/kabuki/query/QueryCache',
+) {
+  /** The Query cache, living as long as the Layer. */
+  static get layer() {
+    return layer;
+  }
+  /** Reads a key for as long as the Scope lasts, setting each change: a `data` entry's `read`. */
+  static get follow() {
+    return follow;
+  }
+  /** A Command: fetches again every key the tags name. */
+  static get reload() {
+    return reloadCommand;
+  }
+  /** A Command: drops every answer, as a sign-out does. */
+  static get clear() {
+    return clearCommand;
+  }
+  /** As an Effect: fetches again every key the tags name, and waits for the ones being read. */
+  static get reloadEffect() {
+    return reloadEffect;
+  }
+  /** As an Effect: drops every answer, kept ones too. */
+  static get clearEffect() {
+    return clearEffect;
+  }
+}
+
+const layer = (options?: QueryCacheOptions): Layer.Layer<QueryCache> =>
+  Layer.effect(QueryCache, build(options));
+
+const follow = <Args, A, E, R>(
+  query: Query<Args, A, E, R>,
+  args: Args,
+  set: (result: QueryResult<A, E>) => Effect.Effect<void>,
+): Effect.Effect<never, never, Scope.Scope | QueryCache | R> =>
+  QueryCache.use((cache) => cache.follow(query, args, set));
+
+const reloadEffect = ({
+  tags,
+}: {
+  readonly tags: ReadonlyArray<string>;
+}): Effect.Effect<void, never, QueryCache> =>
+  QueryCache.use((cache) => cache.reloadTags(tags));
+
+const clearEffect: Effect.Effect<void, never, QueryCache> = QueryCache.use(
+  (cache) => cache.clear,
+);
+
+const reloadCommand = Command.make('reload the Query cache', {
+  args: Schema.Struct({ tags: Schema.Array(Schema.String) }),
+  run: reloadEffect,
+});
+
+const clearCommand = Command.make('clear the Query cache', {
+  run: () => clearEffect,
+});

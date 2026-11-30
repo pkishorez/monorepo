@@ -1,4 +1,4 @@
-import type { DataOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import type { InstanceOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
 
 import {
   analysisAt,
@@ -8,7 +8,7 @@ import {
 } from './shared/index.js';
 
 const viewedForChanges = (
-  { props, state }: DataOf<typeof ProjectShape>,
+  { props, state }: InstanceOf<typeof ProjectShape>,
   path: string,
 ) =>
   state._tag === 'Monorepo' &&

@@ -1,4 +1,4 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   BUILT_IN,
   isOnline,
@@ -7,7 +7,7 @@ import {
 } from '../../../../logic/shared/index.ts';
 import type { PluginsShape } from './shape.ts';
 
-type Data = DataOf<typeof PluginsShape>;
+type Data = InstanceOf<typeof PluginsShape>;
 
 export const pluginsListed = ({ model }: Data) =>
   BUILT_IN.map((plugin) => ({

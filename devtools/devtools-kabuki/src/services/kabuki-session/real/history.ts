@@ -10,6 +10,7 @@ import type {
   Now,
   Told,
 } from '../../../server/rpc/session/contract/index.ts';
+import { payloadOf, tagOf } from './encode.ts';
 import { playedOf } from './played.ts';
 
 const pageOf = () => globalThis.location?.href ?? '';
@@ -28,7 +29,7 @@ const entryOf = (
     id: entry.id,
     parent: entry.parent,
     to: entry.to,
-    tag: entry.message._tag,
+    tag: tagOf(entry),
     from: entry.from,
     at: entry.at,
     outcome,
@@ -59,10 +60,10 @@ const newestOf = (
 
 const grows = (lineage: Lineage, entries: ReadonlyArray<HistoryEntry>) =>
   entries.every(
-    ({ id, message }) =>
+    (entry) =>
       lineage.newest === null ||
-      id > lineage.newest ||
-      History.entry(lineage.seen, id)?.message === message,
+      entry.id > lineage.newest ||
+      payloadOf(History.entry(lineage.seen, entry.id)) === payloadOf(entry),
   );
 
 const lineageOf = (app: AppRuntime): Lineage => {

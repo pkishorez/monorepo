@@ -1,4 +1,4 @@
-import type { DataOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import type { InstanceOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import type { Plan, Shape } from '@kestack/devtools-kabuki/devtools';
 import type { JsonSchema } from '../../../../../../../services/agent/contract/index.js';
 import { ask, cancel, clear, followUp } from './commands.js';
@@ -24,7 +24,7 @@ import {
 } from './shared/index.js';
 import type { At, Explored, StoryShape, Turn } from './shared/index.js';
 
-type Data = DataOf<typeof StoryShape>;
+type Data = InstanceOf<typeof StoryShape>;
 
 export const SYSTEM = `You explain a Kabuki app to a developer as a story told on its Blueprint, one picture at a time. Whatever the question, answer only with Beats.
 

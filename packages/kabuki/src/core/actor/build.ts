@@ -2,7 +2,7 @@ import type { Effect, Layer, Scope } from 'effect';
 import type { Command } from './command.ts';
 import type { ActorType as Actor, AnyActor, Types } from './actor.ts';
 import type {
-  Data,
+  Held,
   IdsOf,
   Only,
   Requires,
@@ -26,10 +26,11 @@ export type Rules<
   R extends Requires,
   Next,
   Emits extends Tagged = never,
+  D = {},
 > = {
   readonly [K in Msg['_tag']]?: (
     message: Only<Msg, K>,
-    scope: Data<Model, State, Props> & {
+    scope: Held<Model, State, Props, D> & {
       /** The Message's Time, in milliseconds since the Runtime started. */
       readonly at: number;
     },
@@ -47,8 +48,8 @@ export type Rules<
 };
 
 /** A Worker's Effect: scoped, Sending its Instance, given the key it runs for. */
-export type Run<Model, State, Props, Msg, R extends Requires> = (
-  self: Self<Model, State, Msg, Props>,
+export type Run<Model, State, Props, Msg, R extends Requires, D = {}> = (
+  self: Self<Model, State, Msg, Props, D>,
   key: string,
 ) => Effect.Effect<unknown, never, IdsOf<R> | Scope.Scope>;
 
@@ -59,21 +60,30 @@ export type Run<Model, State, Props, Msg, R extends Requires> = (
  * in a State's block by that State. Inside that, it runs always, `while` a test is true, or once
  * per key `each` names. When the Condition stops holding, its Scope closes.
  */
-export type Worker<Model, State, Msg, R extends Requires, Props = void> =
+export type Worker<
+  Model,
+  State,
+  Msg,
+  R extends Requires,
+  Props = void,
+  D = {},
+> =
   | {
       readonly while?: never;
       readonly each?: never;
-      readonly run: Run<Model, State, Props, Msg, R>;
+      readonly run: Run<Model, State, Props, Msg, R, D>;
     }
   | {
-      readonly while: (data: Data<Model, State, Props>) => boolean;
+      readonly while: (held: Held<Model, State, Props, D>) => boolean;
       readonly each?: never;
-      readonly run: Run<Model, State, Props, Msg, R>;
+      readonly run: Run<Model, State, Props, Msg, R, D>;
     }
   | {
       readonly while?: never;
-      readonly each: (data: Data<Model, State, Props>) => ReadonlyArray<string>;
-      readonly run: Run<Model, State, Props, Msg, R>;
+      readonly each: (
+        held: Held<Model, State, Props, D>,
+      ) => ReadonlyArray<string>;
+      readonly run: Run<Model, State, Props, Msg, R, D>;
     };
 
 /** Every Worker of one level, by name. */
@@ -83,13 +93,57 @@ export type Workers<
   Msg,
   R extends Requires,
   Props = void,
-> = Readonly<Record<string, Worker<Model, State, Msg, R, Props>>>;
+  D = {},
+> = Readonly<Record<string, Worker<Model, State, Msg, R, Props, D>>>;
+
+// Data ----------------------------------------------------------------------------
+
+/** What a data entry holds once a value is set: what its `set` takes. */
+export type ValueOf<E> =
+  Extract<E, { readonly status: 'changing' | 'ready' }> extends {
+    readonly value: infer A;
+  }
+    ? A
+    : never;
+
+/**
+ * How one data entry is read: `args`, worked out from the Instance's Model,
+ * State and Props, never its data, and `read`, a scoped Effect handed them
+ * and `set`. The args are JSON-safe: their canonical JSON is the key a read
+ * runs for, `''` without `args`, so a read runs again only when they change.
+ * A one-shot read calls `set` once; one that follows a value calls it each
+ * time the value changes and never ends.
+ */
+export interface Read<Model, State, Props, A, R extends Requires> {
+  readonly args?: (held: {
+    readonly model: Model;
+    readonly state: State;
+    readonly props: Props;
+  }) => unknown;
+  readonly read: (given: {
+    /** What `args` gave, for the key this read runs for. */
+    readonly args: any;
+    /** Keep a value for this key, checked against the entry's Schema. */
+    readonly set: (value: A) => Effect.Effect<void>;
+  }) => Effect.Effect<unknown, never, IdsOf<R> | Scope.Scope>;
+}
+
+/** How the Build reads each data entry its Shape declares: every one, and no other. */
+export type Reads<Model, State, Props, R extends Requires, D> = [
+  keyof D,
+] extends [never]
+  ? { readonly data?: never }
+  : {
+      readonly data: {
+        readonly [K in keyof D]: Read<Model, State, Props, ValueOf<D[K]>, R>;
+      };
+    };
 
 // Queries -------------------------------------------------------------------------
 
 /** What a Query reads of its Instance: a Worker's Self, without `send`. */
-export type QuerySelf<Model, State, Props = void> = Omit<
-  Self<Model, State, never, Props>,
+export type QuerySelf<Model, State, Props = void, D = {}> = Omit<
+  Self<Model, State, never, Props, D>,
   'send'
 >;
 
@@ -113,8 +167,9 @@ export type Answer<
   R extends Requires,
   Props,
   Q extends Declared,
+  D = {},
 > = (
-  self: QuerySelf<Model, State, Props>,
+  self: QuerySelf<Model, State, Props, D>,
   args: Q['args'],
 ) => Effect.Effect<Q['result'], any, IdsOf<R>>;
 
@@ -125,7 +180,8 @@ export type Queries<
   R extends Requires,
   Props,
   Qs extends DeclaredQueries,
-> = { readonly [K in keyof Qs]?: Answer<Model, State, R, Props, Qs[K]> };
+  D = {},
+> = { readonly [K in keyof Qs]?: Answer<Model, State, R, Props, Qs[K], D> };
 
 // Children ------------------------------------------------------------------------
 
@@ -280,6 +336,7 @@ export type Level<
   Next,
   Emits extends Tagged = never,
   Qs extends DeclaredQueries = {},
+  D = {},
 > = {
   /**
    * The Capabilities this level gives everything below it: their keys, and
@@ -289,18 +346,18 @@ export type Level<
   readonly provides?: {
     readonly capabilities: Requires;
     readonly layer: (
-      self: Self<Model, State, Msg, Props>,
+      self: Self<Model, State, Msg, Props, D>,
     ) => Layer.Layer<any, never, IdsOf<R>>;
   };
   /** The Children of this level, each made with `Actor.child`, by name. */
   readonly children?: Readonly<
-    Record<string, Made<Data<Model, State, Props>, Msg>>
+    Record<string, Made<Held<Model, State, Props, D>, Msg>>
   >;
   /** The Updates: per Message, the Model's changes, the next State, the Commands and what to Emit. */
-  readonly on?: Rules<Model, State, Props, Msg, R, Next, Emits>;
-  readonly workers?: Workers<Model, State, Msg, R, Props>;
+  readonly on?: Rules<Model, State, Props, Msg, R, Next, Emits, D>;
+  readonly workers?: Workers<Model, State, Msg, R, Props, D>;
   /** How this level answers the Queries `define` declares, by name. */
-  readonly queries?: Queries<Model, State, R, Props, Qs>;
+  readonly queries?: Queries<Model, State, R, Props, Qs, D>;
 };
 
 export type ModelInit<Model> = {} extends Model
@@ -318,9 +375,9 @@ export type BlockOf<B, T extends PropertyKey> = B extends {
 export type IsSingle<State> = [State] extends [Single] ? true : false;
 
 /**
- * How an Actor is built: its init, and its levels, the top and one block per
- * State. What the levels Provide and Invoke, as written, becomes the
- * Actor's type.
+ * How an Actor is built: its init, its levels, the top and one block per
+ * State, and at the top how it reads each data entry. What the levels
+ * Provide and Invoke, as written, becomes the Actor's type.
  */
 export type Behavior<
   Input,
@@ -331,34 +388,55 @@ export type Behavior<
   R extends Requires,
   Emits extends Tagged = never,
   Qs extends DeclaredQueries = {},
+  D = {},
 > =
   IsSingle<State> extends true
-    ? Level<Model, Single, Props, Msg, R, never, Emits, Qs> & {
-        readonly states?: never;
-      } & ([Input] extends [void]
+    ? Level<Model, Single, Props, Msg, R, never, Emits, Qs, D> &
+        Reads<Model, Single, Props, R, D> & {
+          readonly states?: never;
+        } & ([Input] extends [void]
           ? {} extends Model
             ? { readonly init?: (input: Input) => ModelInit<Model> }
             : { readonly init: (input: Input) => ModelInit<Model> }
           : { readonly init: (input: Input) => ModelInit<Model> })
-    : Level<Model, State, Props, Msg, R, State, Emits, Qs> & {
-        /** The first Model and State, from the Input. */
-        readonly init: (
-          input: Input,
-        ) => { readonly state: State } & ModelInit<Model>;
-        /** One block per State, holding only while it lasts. */
-        readonly states?: {
-          readonly [T in State['_tag']]?: Level<
-            Model,
-            Only<State, T>,
-            Props,
-            Msg,
-            R,
-            State,
-            Emits,
-            Qs
-          >;
+    : Level<Model, State, Props, Msg, R, State, Emits, Qs, D> &
+        Reads<Model, State, Props, R, D> & {
+          /** The first Model and State, from the Input. */
+          readonly init: (
+            input: Input,
+          ) => { readonly state: State } & ModelInit<Model>;
+          /** One block per State, holding only while it lasts. */
+          readonly states?: {
+            readonly [T in State['_tag']]?: Level<
+              Model,
+              Only<State, T>,
+              Props,
+              Msg,
+              R,
+              State,
+              Emits,
+              Qs,
+              D
+            >;
+          };
         };
-      };
+
+/**
+ * Refuses a behavior that reads a data entry `define` does not declare,
+ * naming it; nothing for one that does not. One declared and not read is
+ * missing from its `data`.
+ */
+export type Unread<B, D> = B extends { readonly data: infer DB }
+  ? [Exclude<keyof DB, keyof D>] extends [never]
+    ? unknown
+    : {
+        readonly data: {
+          readonly [
+            K in Exclude<keyof DB, keyof D>
+          ]: 'is read but not declared in `define`';
+        };
+      }
+  : unknown;
 
 /** The names a level answers that `define` does not declare. */
 type ExtraQueries<L, Qs> = L extends { readonly queries: infer Q }

@@ -1,8 +1,8 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { StoryShape } from '../index.js';
 import { titleOf } from './turns.js';
 
-type Data = DataOf<typeof StoryShape>;
+type Data = InstanceOf<typeof StoryShape>;
 
 export const threadsOf = ({ model }: Data) => {
   const listed = model.threads.map(({ id, title }) => ({

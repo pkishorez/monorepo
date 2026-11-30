@@ -98,6 +98,7 @@ describe('The Work report', () => {
         const waiting = app.work();
         expect(waiting.instances['Slow']).toEqual({
           workers: [],
+          reads: [],
           commands: [],
           provides: [{ status: 'building' }],
         });

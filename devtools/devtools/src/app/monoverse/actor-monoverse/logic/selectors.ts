@@ -1,4 +1,4 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 
 import type { Model, MonoverseShape, Place, State } from './shared/index.js';
 
@@ -20,17 +20,20 @@ export const samePlace = (a: Place, b: Place) =>
   a.base === b.base &&
   a.changes === b.changes;
 
-export const isPicking = ({ model, state }: DataOf<typeof MonoverseShape>) =>
+export const isPicking = ({
+  model,
+  state,
+}: InstanceOf<typeof MonoverseShape>) =>
   state._tag === 'Picking' || model.switching;
 
-export const pickerKey = ({ state }: DataOf<typeof MonoverseShape>) =>
+export const pickerKey = ({ state }: InstanceOf<typeof MonoverseShape>) =>
   state._tag === 'Picking' ? 'page' : 'dialog';
 
 export const projectProps = ({
   model,
   props,
   state,
-}: DataOf<typeof MonoverseShape, 'Showing'>) => ({
+}: InstanceOf<typeof MonoverseShape, 'Showing'>) => ({
   name: model.projects?.find((one) => one.id === state.project)?.name ?? null,
   package: model.package,
   branch: model.branch,

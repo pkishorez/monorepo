@@ -1,4 +1,4 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   findComputer,
   isOnline,
@@ -6,7 +6,7 @@ import {
 } from '../../../../../logic/shared/index.ts';
 import type { StatusShape } from './shape.ts';
 
-type Data = DataOf<typeof StatusShape>;
+type Data = InstanceOf<typeof StatusShape>;
 
 export const computerOf = ({ model }: Data) =>
   findComputer(model.account, model.computer);

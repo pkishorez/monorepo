@@ -1,5 +1,5 @@
 import type { Tagged } from '../actor/index.ts';
-import type { Address, Entry, From } from '../snapshot/index.ts';
+import type { Address, DataSetEntry, Entry, From } from '../snapshot/index.ts';
 
 /*
  * The one Mailbox. A Message is stamped with its Time and played before
@@ -10,8 +10,11 @@ import type { Address, Entry, From } from '../snapshot/index.ts';
  * of a Message. What an Update Emitted is played next, before anything
  * already waiting, in the order it was Emitted: each Emit's own Emits play
  * before the next one, so a Child's entry is followed by its parent's, then
- * its grandparent's, depth first. Subscribers are told once the queue is
- * empty: many Messages make one render. A Message sent once the Mailbox is closed is refused.
+ * its grandparent's, depth first. A value a read set waits its turn as a
+ * Message does, and is let go when it comes if its read has stopped since,
+ * so a read that answers at once lands in the drain that started it.
+ * Subscribers are told once the queue is empty: many Messages make one
+ * render. A Message sent once the Mailbox is closed is refused.
  * One that does not match its Schemas, or whose Update gives data that does
  * not, changes nothing; the rest of the queue is still played, then the
  * `send` that drained it throws.
@@ -26,7 +29,12 @@ import type { Address, Entry, From } from '../snapshot/index.ts';
 export type Sent = 'handled' | 'ignored' | 'queued' | 'refused';
 
 type Waiting =
-  | { readonly entry: Entry; sent?: Sent }
+  | {
+      readonly entry: Entry;
+      /** For a value a read set: whether its read still runs, else it is let go. */
+      readonly alive?: () => boolean;
+      sent?: Sent;
+    }
   | { readonly task: () => void };
 
 export const makeMailbox = (
@@ -49,6 +57,7 @@ export const makeMailbox = (
         try {
           front = 0;
           if ('task' in next) next.task();
+          else if (next.alive && !next.alive()) next.sent = 'refused';
           else {
             const outcome = deliver(next.entry);
             next.sent = outcome === 'dropped' ? 'refused' : outcome;
@@ -89,6 +98,20 @@ export const makeMailbox = (
       else waiting.push(sent);
       drain();
       return sent.sent ?? 'queued';
+    },
+    /**
+     * Keep a value a read set, stamped now, behind those waiting: played in
+     * its turn while `alive` says its read still runs.
+     */
+    set: (
+      to: Address,
+      data: DataSetEntry['data'],
+      from: DataSetEntry['from'],
+      alive: () => boolean,
+    ): void => {
+      if (!open) return;
+      waiting.push({ entry: { to, data, from, at: now() }, alive });
+      drain();
     },
     /** Run a task in its turn: at once, or after the Message being played and the ones waiting. */
     run: (task: () => void) => {

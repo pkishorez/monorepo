@@ -365,7 +365,13 @@ export function Hero() {
         <Timeline
           count={branch.length}
           at={at}
-          label={landed?.message._tag ?? 'start'}
+          label={
+            landed === undefined
+              ? 'start'
+              : 'message' in landed
+                ? landed.message._tag
+                : landed.data.name
+          }
           atHead={seeking === null}
           onStep={showStep}
           onHead={toHead}

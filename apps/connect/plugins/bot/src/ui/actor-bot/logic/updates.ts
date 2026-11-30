@@ -1,8 +1,8 @@
-import type { DataOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import type { InstanceOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { chatKeyOf } from './shared/index.ts';
 import type { BotShape } from './shared/index.ts';
 
-const knownComputer = ({ model }: DataOf<typeof BotShape>, id: string) =>
+const knownComputer = ({ model }: InstanceOf<typeof BotShape>, id: string) =>
   model.computers.some((each) => each.id === id);
 
 export const init: InitOf<typeof BotShape> = () => ({

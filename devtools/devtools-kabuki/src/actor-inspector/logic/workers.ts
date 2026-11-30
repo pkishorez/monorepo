@@ -1,5 +1,5 @@
 import { Effect, Schedule, Stream } from 'effect';
-import type { DataOf, WorkersOf } from '@kestack/kabuki/types';
+import type { InstanceOf, WorkersOf } from '@kestack/kabuki/types';
 import type {
   Cursor,
   Entry,
@@ -15,7 +15,7 @@ const AGAIN = Schedule.spaced('2 seconds');
 
 const HEAD = 'head';
 
-const stepKey = ({ model }: DataOf<typeof InspectorShape>) =>
+const stepKey = ({ model }: InstanceOf<typeof InspectorShape>) =>
   model.now === null
     ? undefined
     : `${model.epoch}|${model.shown ?? `${HEAD}#${model.now.revision}`}`;

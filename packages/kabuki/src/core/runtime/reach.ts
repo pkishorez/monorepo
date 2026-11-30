@@ -3,6 +3,7 @@ import type {
   ActorDefinition,
   ActorOf,
   AnyActor,
+  AnyHeld,
   ChildAs,
   KidsIn,
   Only,
@@ -14,7 +15,13 @@ import type {
 import { Stopped } from './live/index.ts';
 import type { WorkerStatus } from './live/index.ts';
 import type { Sent } from './mailbox.ts';
-import { instanceAt, isMany, pathTo, tryMessage } from '../snapshot/index.ts';
+import {
+  heldOf,
+  instanceAt,
+  isMany,
+  pathTo,
+  tryMessage,
+} from '../snapshot/index.ts';
 import type { Address, From, Instance, Tried } from '../snapshot/index.ts';
 
 /*
@@ -23,7 +30,8 @@ import type { Address, From, Instance, Tried } from '../snapshot/index.ts';
  * straight at its Address, which reach the same Instance. Each one holds
  * only its Address and its Actor, and reads the rest from the Runtime's
  * Snapshot whenever it is read, so it is always live. One that has stopped
- * reads what it held when last read. While the Runtime runs, it can Send,
+ * reads what it held when last read, its data worked out from that. While
+ * the Runtime runs, it can Send,
  * from outside unless said otherwise, and ask the Queries its Actor answers
  * in its current State; it can wait `until` its data passes a test, and
  * `try` a Message, which says what it would do from the Snapshot alone,
@@ -50,6 +58,8 @@ type Typed<A> = {
     readonly state: Only<Types<A>['state'], T>;
     /** What its parent hands it now. */
     readonly props: Types<A>['props'];
+    /** Each data entry, as its status and value now. */
+    readonly data: Types<A>['data'];
     readonly children: {
       readonly [K in keyof KidsIn<A, T>]: ChildAs<
         KidsIn<A, T>[K],
@@ -111,6 +121,7 @@ interface Untyped {
   readonly model: unknown;
   readonly state: Tagged;
   readonly props: unknown;
+  readonly data: AnyHeld['data'];
   readonly children: Readonly<Record<string, Untyped | ReadonlyArray<Untyped>>>;
   readonly workers: ReadonlyArray<WorkerStatus>;
   readonly queries: Readonly<
@@ -181,6 +192,9 @@ const live = (
     },
     get props() {
       return now().props;
+    },
+    get data() {
+      return heldOf(definition, now()).data;
     },
     get children() {
       const { state, children } = now();

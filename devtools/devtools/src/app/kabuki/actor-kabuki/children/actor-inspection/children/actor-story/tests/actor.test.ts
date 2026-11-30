@@ -2,7 +2,7 @@ import { Effect, Layer, Option, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import { KabukiSession } from '@kestack/devtools-kabuki/devtools';
 import type {
   KabukiSessionCalls,
@@ -147,7 +147,7 @@ const start = (
       agent,
       app,
       story: () =>
-        app.snapshot.root as unknown as DataOf<typeof StoryShape> & {
+        app.snapshot.root as unknown as InstanceOf<typeof StoryShape> & {
           readonly state: unknown;
         },
     };
@@ -180,7 +180,7 @@ describe('Story', () => {
           project: PROJECT,
           folder: PROJECT,
         });
-        const open = first.story() as DataOf<typeof StoryShape, 'Open'>;
+        const open = first.story() as InstanceOf<typeof StoryShape, 'Open'>;
         expect(worktreesOf(open.state.folder, open.model.worktrees)).toEqual([
           { folder: PROJECT, label: 'main' },
           { folder: WORKTREE, label: 'detached @bbbbbbb' },
@@ -235,7 +235,7 @@ describe('Story', () => {
         app.root.send({ _tag: 'Chose', project: PROJECT });
         yield* settle;
         const story = () =>
-          app.snapshot.root as unknown as DataOf<typeof StoryShape>;
+          app.snapshot.root as unknown as InstanceOf<typeof StoryShape>;
         expect(story().model).toMatchObject({
           worktrees: null,
           worktreesProblem: 'git is gone',

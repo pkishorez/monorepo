@@ -1,6 +1,6 @@
 import type {
-  Data,
   Defined,
+  Held,
   IsSingle,
   ModelInit,
   Only,
@@ -13,7 +13,10 @@ export type {
   ActorType,
   AnyActor,
   BlueprintLevel,
+  BlueprintRead,
+  DataEntry,
   DefinedOf,
+  Held,
   Self,
   Single,
 } from './actor/index.ts';
@@ -21,9 +24,12 @@ export type {
   Asked,
   BeforeAfter,
   Change,
+  DataSetEntry,
   Entry,
   From,
   Instance,
+  Kept,
+  MessageEntry,
   SavedSnapshot,
   Tried,
   WantedWorker,
@@ -35,6 +41,7 @@ export type {
   LiveInstance,
   Needs,
   ProvideStatus,
+  ReadStatus,
   RuntimeOptions,
   Sent,
   Work,
@@ -60,7 +67,8 @@ type Parts<S> =
     infer Msg,
     infer R,
     infer Emits,
-    any
+    any,
+    infer D
   >
     ? {
         input: Input;
@@ -70,6 +78,7 @@ type Parts<S> =
         message: Msg;
         requires: R;
         emits: Emits;
+        data: D;
       }
     : never;
 
@@ -92,7 +101,8 @@ export type UpdatesOf<
   Parts<S>['message'],
   Parts<S>['requires'],
   IsSingle<Parts<S>['state']> extends true ? never : Parts<S>['state'],
-  Parts<S>['emits']
+  Parts<S>['emits'],
+  Parts<S>['data']
 >;
 
 /** Its Workers by name, at the top of `build`, or in State `T`'s block when given. */
@@ -104,7 +114,8 @@ export type WorkersOf<
   Only<Parts<S>['state'], T>,
   Parts<S>['message'],
   Parts<S>['requires'],
-  Parts<S>['props']
+  Parts<S>['props'],
+  Parts<S>['data']
 >;
 
 /** What its Workers and Provides hold of an Instance, in State `T` when given. */
@@ -115,11 +126,20 @@ export type SelfOf<
   Parts<S>['model'],
   Only<Parts<S>['state'], T>,
   Parts<S>['message'],
-  Parts<S>['props']
+  Parts<S>['props'],
+  Parts<S>['data']
 >;
 
-/** Its data, in State `T` when given: what a selector reads. */
-export type DataOf<
+/**
+ * What an Instance of it holds, in State `T` when given: its Model, State,
+ * Props and data, what a selector reads.
+ */
+export type InstanceOf<
   S,
   T extends Parts<S>['state']['_tag'] = Parts<S>['state']['_tag'],
-> = Data<Parts<S>['model'], Only<Parts<S>['state'], T>, Parts<S>['props']>;
+> = Held<
+  Parts<S>['model'],
+  Only<Parts<S>['state'], T>,
+  Parts<S>['props'],
+  Parts<S>['data']
+>;

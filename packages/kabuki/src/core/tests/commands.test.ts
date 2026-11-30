@@ -2,7 +2,7 @@ import { Effect, Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { Actor, Command, Snapshot } from '../index.ts';
-import { Login, line, scoped, send, timed, Timer } from './fixtures.ts';
+import { Login, line, scoped, send, timed, Timer, tagOf } from './fixtures.ts';
 
 /* Commands: errands an Update asks for, each ending with at most one Message. */
 
@@ -15,7 +15,7 @@ describe('Commands', () => {
         yield* TestClock.adjust('999 millis');
         expect(line(app).length).toBe(1);
         yield* TestClock.adjust('1 millis');
-        expect(line(app).map((e) => [e.message._tag, e.at])).toEqual([
+        expect(line(app).map((e) => [tagOf(e), e.at])).toEqual([
           ['Wait', 0],
           ['Rang', 1000],
         ]);
@@ -50,7 +50,7 @@ describe('Commands', () => {
         const app = yield* scoped(Liar);
         send(app, 'Liar', { _tag: 'Ask' });
         yield* TestClock.adjust('1 millis');
-        expect(line(app).map((entry) => entry.message._tag)).toEqual(['Ask']);
+        expect(line(app).map((entry) => tagOf(entry))).toEqual(['Ask']);
         expect(failed.mock.calls.join(' ')).toMatch(
           /Liar command answer failed[\s\S]*Message "Answered" does not match its Schema/,
         );
@@ -88,7 +88,7 @@ describe('Commands', () => {
         const app = yield* scoped(Form);
         send(app, 'Form', { _tag: 'Save' });
         yield* TestClock.adjust('1 millis');
-        expect(line(app).map((entry) => entry.message._tag)).toEqual(['Save']);
+        expect(line(app).map((entry) => tagOf(entry))).toEqual(['Save']);
         expect(failed.mock.calls.join(' ')).toMatch(
           /Form command save failed[\s\S]*Command save: its args do not match their Schema/,
         );
@@ -102,7 +102,7 @@ describe('Commands', () => {
         const app = yield* scoped(Timer);
         send(app, 'Timer', { _tag: 'Both' });
         yield* TestClock.adjust('1 second');
-        expect(line(app).map((e) => [e.message._tag, e.at])).toEqual([
+        expect(line(app).map((e) => [tagOf(e), e.at])).toEqual([
           ['Both', 0],
           ['Rang', 1000],
           ['Rang', 1000],

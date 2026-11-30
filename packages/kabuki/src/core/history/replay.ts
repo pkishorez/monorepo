@@ -1,14 +1,18 @@
 import { Effect } from 'effect';
 import type { ActorDefinition } from '../actor/index.ts';
 import { actorAt, actorFor, next } from '../snapshot/index.ts';
-import type { Entry, Snapshot } from '../snapshot/index.ts';
+import type {
+  DataSetEntry,
+  MessageEntry,
+  Snapshot,
+} from '../snapshot/index.ts';
 
 /*
  * Replay: the Snapshot right after any entry, from the History's start and
- * the Messages alone. Only Update runs; no Capabilities, Workers or
- * Commands. A Message for an Instance that is gone is dropped, as it was
- * live. One that no longer fits the code has diverged: it is warned of once
- * and skipped.
+ * the entries alone. Only Update runs; no Capabilities, Workers, reads or
+ * Commands: a Data entry gives the value its read set. An entry for an
+ * Instance that is gone is dropped, as it was live. One that no longer fits
+ * the code has diverged: it is warned of once and skipped.
  *
  * 1. Remember  the Snapshot after an entry, by the entry itself: an entry
  *              never changes, so neither does what follows it. Snapshots
@@ -21,13 +25,22 @@ import type { Entry, Snapshot } from '../snapshot/index.ts';
  *              that no longer fits the code.
  */
 
-/** An entry as a History keeps it: numbered, and pointing at the one before it. */
-export interface HistoryEntry extends Entry {
+/** Where an entry is in a History: its number, and the entry before it. */
+interface Numbered {
   /** Larger than every id before it; never reused while the History lives. */
   readonly id: number;
   /** The entry before it, or `null` right after the start. */
   readonly parent: number | null;
 }
+
+/** An entry as a History keeps it, a Message or a value a read set: numbered, and pointing at the one before it. */
+export type HistoryEntry =
+  | (MessageEntry & Numbered)
+  | (DataSetEntry & Numbered);
+
+/** What an entry is, for a warning: its Message's tag, or the data entry it set. */
+export const whatOf = (entry: HistoryEntry): string =>
+  'data' in entry ? `data "${entry.data?.name}"` : String(entry.message?._tag);
 
 /** Millis of playing between yields to the page. */
 const BUDGET = 8;
@@ -178,7 +191,7 @@ export const strict = (
 
 const mismatch = (entry: HistoryEntry, reason: string) =>
   new Error(
-    `[@kestack/kabuki] the saved History no longer fits the code at entry ${entry.id}, ${entry.message._tag} for ${entry.to}: ${reason}`,
+    `[@kestack/kabuki] the saved History no longer fits the code at entry ${entry.id}, ${whatOf(entry)} for ${entry.to}: ${reason}`,
   );
 
 const warned = new WeakSet<HistoryEntry>();
@@ -187,6 +200,6 @@ const diverged = (entry: HistoryEntry, error: unknown) => {
   if (warned.has(entry)) return;
   warned.add(entry);
   console.warn(
-    `[@kestack/kabuki] Replay diverged at entry ${entry.id}, ${entry.message._tag} for ${entry.to}, and skips it: ${(error as Error).message}`,
+    `[@kestack/kabuki] Replay diverged at entry ${entry.id}, ${whatOf(entry)} for ${entry.to}, and skips it: ${(error as Error).message}`,
   );
 };

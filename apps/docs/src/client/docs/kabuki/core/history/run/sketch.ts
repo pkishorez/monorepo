@@ -25,7 +25,9 @@ export const program = Effect.gen(function* () {
   yield* Console.log('now', seen(sketch));
   yield* Console.log(
     'kept',
-    History.entries(history).map((entry) => entry.message),
+    History.entries(history).map((entry) =>
+      'message' in entry ? entry.message : entry.data,
+    ),
   );
 
   // The Snapshot right after the first entry: the History plays the
@@ -49,7 +51,9 @@ export const program = Effect.gen(function* () {
   yield* Console.log('painted', seen(sketch));
   yield* Console.log(
     'what follows it',
-    History.children(history, first.id).map((entry) => entry.message),
+    History.children(history, first.id).map((entry) =>
+      'message' in entry ? entry.message : entry.data,
+    ),
   );
 
   // Saved, the History is plain JSON: its start, every entry, and its Head.

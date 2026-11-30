@@ -1,4 +1,4 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type {
   BeforeAfter,
   Entry,
@@ -10,7 +10,7 @@ import type {
 } from '../index.ts';
 import { nameOf } from './board.ts';
 
-type Data = DataOf<typeof InspectorShape>;
+type Data = InstanceOf<typeof InspectorShape>;
 
 export interface Link {
   readonly id: number;

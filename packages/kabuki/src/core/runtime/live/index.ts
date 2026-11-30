@@ -6,6 +6,7 @@ export type {
   CommandStatus,
   InstanceWork,
   ProvideStatus,
+  ReadStatus,
   Work,
   WorkerStatus,
   WorkFailure,

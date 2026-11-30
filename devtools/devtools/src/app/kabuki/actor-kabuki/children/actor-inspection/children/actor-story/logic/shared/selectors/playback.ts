@@ -1,9 +1,9 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { StoryShape, Turn } from '../index.js';
 import { pictureOf } from './picture.js';
 import type { Picture } from './picture.js';
 
-type Data = DataOf<typeof StoryShape>;
+type Data = InstanceOf<typeof StoryShape>;
 
 export const beatsOf = (turns: ReadonlyArray<Turn>, turn: number) =>
   turns[turn]?.answer?.beats ?? [];

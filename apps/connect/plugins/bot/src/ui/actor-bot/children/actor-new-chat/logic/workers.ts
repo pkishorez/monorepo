@@ -1,11 +1,11 @@
 import { Effect, Stream } from 'effect';
-import type { DataOf, WorkersOf } from '@kestack/kabuki/types';
+import type { InstanceOf, WorkersOf } from '@kestack/kabuki/types';
 import { clientOf } from '@kestack/connect/plugin';
 import { BotPlugin } from '../../../../../server/rpc/contract/index.ts';
 import { chosenOf } from './shared/index.ts';
 import type { NewChatShape } from './shared/index.ts';
 
-const listingOn = (data: DataOf<typeof NewChatShape>) => {
+const listingOn = (data: InstanceOf<typeof NewChatShape>) => {
   const chosen = chosenOf(data);
   return chosen !== null && chosen.reachable && data.model.unlisted === null
     ? [chosen.id]

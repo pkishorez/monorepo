@@ -1,7 +1,7 @@
-import type { DataOf, InitOf } from '@kestack/kabuki/types';
+import type { InstanceOf, InitOf } from '@kestack/kabuki/types';
 import type { TodosShape } from './shared/index.ts';
 
-type Ready = DataOf<typeof TodosShape, 'Ready'>;
+type Ready = InstanceOf<typeof TodosShape, 'Ready'>;
 
 const MANY = 50;
 

@@ -1,11 +1,11 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type {
   Mcp,
   Session,
 } from '../../../../server/rpc/bot/contract/index.ts';
 import type { BotShape } from './shape.ts';
 
-type Data = DataOf<typeof BotShape>;
+type Data = InstanceOf<typeof BotShape>;
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -31,7 +31,7 @@ export const keyOf = (chat: {
   readonly id: string;
 }) => `${chat.computer}/${chat.id}`;
 
-export const chatKeyOf = ({ state }: DataOf<typeof BotShape, 'Chatting'>) =>
+export const chatKeyOf = ({ state }: InstanceOf<typeof BotShape, 'Chatting'>) =>
   keyOf({ computer: state.computer, id: state.session });
 
 export const leftChatOf = <

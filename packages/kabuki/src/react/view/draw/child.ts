@@ -25,8 +25,11 @@ const readOf = (drawn: Drawable | undefined): Read | undefined => {
   if (!drawn) return undefined;
   let read = reads.get(drawn);
   if (!read) {
-    const { _tag, address, model, state, props } = drawn;
-    reads.set(drawn, (read = { _tag, address, model, state, props } as Read));
+    const { _tag, address, model, state, props, data } = drawn;
+    reads.set(
+      drawn,
+      (read = { _tag, address, model, state, props, data } as Read),
+    );
   }
   return read;
 };
@@ -112,7 +115,7 @@ interface UseChild {
 }
 
 /**
- * Reads one fixed Child from its parent's View: its Model, State and Props,
+ * Reads one fixed Child from its parent's View: its Model, State, Props and data,
  * at the Step drawn; `undefined` once the Child has stopped, unless its
  * parent stopped too, while its View is still drawn: then as last read. The
  * component re-renders when they change, or, given a selector, only when what it picks

@@ -229,7 +229,7 @@ describe('a saved Snapshot', () => {
   it('loads again to the same Snapshot, through JSON', () => {
     const saved = Snapshot.save(Shelf, open);
     expect(through(saved)).toEqual(saved);
-    expect(Object.keys(saved).sort()).toEqual(['at', 'root']);
+    expect(Object.keys(saved).sort()).toEqual(['at', 'root', 'version']);
     expect(saved.at).toBe(3);
     const loaded = Snapshot.load(Shelf, through(saved));
     expect(loaded).toEqual(open);

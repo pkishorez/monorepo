@@ -1,9 +1,9 @@
-import type { DataOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import type { InstanceOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { IDLE, KEPT, busyOf } from '../../../../../logic/shared/index.js';
 import { ask, cancel, clear, followUp } from './commands.js';
 import type { ChatShape } from './shared/index.js';
 
-type Model = DataOf<typeof ChatShape>['model'];
+type Model = InstanceOf<typeof ChatShape>['model'];
 
 const fresh = { turns: [], run: IDLE, pending: null, problem: null } as const;
 

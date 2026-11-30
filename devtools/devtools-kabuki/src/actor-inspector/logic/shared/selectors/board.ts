@@ -1,4 +1,4 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type {
   BeforeAfter,
   Board,
@@ -14,7 +14,7 @@ import type {
   Within,
 } from '../index.ts';
 
-type Data = DataOf<typeof InspectorShape>;
+type Data = InstanceOf<typeof InspectorShape>;
 
 type Removed = Extract<Change, { readonly _tag: 'Removed' }>;
 
@@ -244,6 +244,8 @@ const viaOf = (message: Played | null): string | null => {
       return `${from.name} command`;
     case 'worker':
       return `${from.name} worker`;
+    case 'data':
+      return `${from.name} read`;
     case 'provides':
       return 'capability';
     default:

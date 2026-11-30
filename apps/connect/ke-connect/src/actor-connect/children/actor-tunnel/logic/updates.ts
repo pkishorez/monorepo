@@ -1,11 +1,11 @@
-import type { DataOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import type { InstanceOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import {
   type TunnelShape,
   UNREACHABLE_BEFORE_RESTART,
   urlOf,
 } from './shared/index.js';
 
-type Data = DataOf<typeof TunnelShape>;
+type Data = InstanceOf<typeof TunnelShape>;
 
 export const init: InitOf<typeof TunnelShape> = (input) => ({
   model: {

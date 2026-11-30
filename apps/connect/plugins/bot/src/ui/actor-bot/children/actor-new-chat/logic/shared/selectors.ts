@@ -1,7 +1,7 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { NewChatShape } from './shape.ts';
 
-type Data = DataOf<typeof NewChatShape>;
+type Data = InstanceOf<typeof NewChatShape>;
 
 export const asksComputer = ({ props }: Data) => props.computers.length > 1;
 

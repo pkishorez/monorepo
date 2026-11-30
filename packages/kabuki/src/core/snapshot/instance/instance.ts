@@ -5,6 +5,7 @@ import type {
   Only,
   Tagged,
   Types,
+  ValueOf,
 } from '../../actor/index.ts';
 import type { Address } from '../address/index.ts';
 
@@ -40,6 +41,12 @@ interface Untyped {
    * the parent, never written by the Instance.
    */
   readonly props?: unknown;
+  /**
+   * Each data entry a value was set for: the last value, and the key its
+   * args gave when it was set. Absent until one is; its status is worked
+   * out from it, never kept.
+   */
+  readonly data?: { readonly [name: string]: Kept | undefined };
   /** A fixed Child by its slot; the Children of an `each` by their slot, in the order of their keys. */
   readonly children: Readonly<Record<string, Untyped | ReadonlyArray<Untyped>>>;
   /** How many times this Instance has Invoked each slot and key, for the next Address. */
@@ -55,6 +62,7 @@ type Typed<A> = {
     readonly state: Only<Types<A>['state'], T>;
     readonly model: Types<A>['model'];
     readonly props?: PropsOf<A>;
+    readonly data?: KeptOf<A>;
     readonly children: ChildrenOf<KidsIn<A, T>>;
     readonly invoked: Readonly<Record<string, number>>;
   };
@@ -79,6 +87,17 @@ type NameOf<A> = A extends { readonly name: infer N extends string }
 type PropsOf<A> = [Types<A>['props']] extends [void]
   ? never
   : Types<A>['props'];
+
+/** One data entry as a Snapshot keeps it: the last value set, and the key its args gave when it was set. */
+export interface Kept<A = unknown> {
+  readonly key: string;
+  readonly value: A;
+}
+
+/** Each data entry an Actor declares, as a Snapshot keeps it once a value is set. */
+type KeptOf<A> = {
+  readonly [K in keyof Types<A>['data']]?: Kept<ValueOf<Types<A>['data'][K]>>;
+};
 
 /** The slots of a Child there only `while` its test holds. */
 type Maybe<K> = {

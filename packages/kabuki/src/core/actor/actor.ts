@@ -9,11 +9,15 @@ import type {
   Unprovided,
   KidsByState,
   QueriesByState,
+  Unread,
 } from './build.ts';
 import type {
   ActorDefinition,
+  AnyHeld,
   Check,
-  Data,
+  DataDefinition,
+  DataEntry,
+  DataSchemas,
   Encoding,
   ProvideDefinition,
   QueryDefinition,
@@ -56,6 +60,7 @@ export interface ActorType<
   out Needs,
   out Qs = {},
   out Emits = never,
+  out D = {},
 > {
   readonly name: Name;
   /** What it is and does, as plain data: made the first time it is read. */
@@ -77,11 +82,13 @@ export interface ActorType<
     readonly open: Needs;
     readonly queries: Qs;
     readonly emits: Emits;
+    readonly data: D;
   };
 }
 
 export type AnyActor = ActorType<
   string,
+  any,
   any,
   any,
   any,
@@ -105,7 +112,8 @@ export type Types<A> =
     infer Kids,
     infer Needs,
     infer Qs,
-    infer Emits
+    infer Emits,
+    infer D
   >
     ? {
         input: Input;
@@ -120,6 +128,8 @@ export type Types<A> =
         queries: Qs;
         /** What it Emits to its parent. */
         emits: Emits;
+        /** Its data entries, by name, each as a `DataEntry`. */
+        data: D;
       }
     : never;
 
@@ -138,11 +148,14 @@ export interface Defined<
   R extends Requires,
   Emits extends Tagged = never,
   Qs extends DeclaredQueries = {},
+  D = {},
 > {
   readonly name: Name;
   readonly shape: Shape<Input, Props, Model, State, Msg, R, Emits>;
   /** Its Queries' types, as declared: read by the types alone, never there. */
   readonly '~queries'?: Qs;
+  /** Its data entries' types, each as a `DataEntry`: read by the types alone, never there. */
+  readonly '~data'?: D;
 }
 
 /** What `Actor.define` gives: the Shape, and its own `build`. */
@@ -156,24 +169,30 @@ export interface Buildable<
   R extends Requires,
   Emits extends Tagged,
   Qs extends DeclaredQueries,
+  D = {},
 > {
   /**
    * How it behaves, at the top for as long as the Instance lives and under
    * `states` in one block per State for as long as that State lasts: its
    * Provides, the Capabilities it names and the Layer that builds them, its
    * Children, each made with `Actor.child` and each slot name used once,
-   * its Updates under `on`, its Workers, and its answers to its Queries.
+   * its Updates under `on`, its Workers, and its answers to its Queries;
+   * and at the top, under `data`, how it reads each data entry.
    */
   build<
-    const B extends Behavior<Input, Props, Model, State, Msg, R, Emits, Qs>,
+    const B extends Behavior<Input, Props, Model, State, Msg, R, Emits, Qs, D>,
   >(
-    behavior: B & Undeclared<B, Qs> & Unprovided<B> & Doubled<B>,
-  ): BuiltOf<Defined<Name, Input, Props, Model, State, Msg, R, Emits, Qs>, B>;
+    behavior: B & Undeclared<B, Qs> & Unprovided<B> & Doubled<B> & Unread<B, D>,
+  ): BuiltOf<
+    Defined<Name, Input, Props, Model, State, Msg, R, Emits, Qs, D>,
+    B
+  >;
 }
 
 /** Any Actor's Shape, loosely. */
 export type AnyDefined = Defined<
   string,
+  any,
   any,
   any,
   any,
@@ -215,6 +234,8 @@ export interface Shape<
   readonly emits?: Codec<Emits>;
   /** The questions code outside the tree may ask it, by name: what each is asked with, and what it answers. */
   readonly queries?: Readonly<Record<string, QuerySchemas>>;
+  /** What it reads from outside, by name: each entry's Schema, and what it holds before a value is set. */
+  readonly data?: Readonly<Record<string, DataSchemas>>;
 }
 
 /**
@@ -235,6 +256,17 @@ export interface Written {
   readonly emits?: TaggedWritten;
   /** The questions code outside the tree may ask it, by name. */
   readonly queries?: { readonly [name: string]: QueryWritten };
+  /** What it reads from outside, by name; its Build says how. */
+  readonly data?: { readonly [name: string]: DataWritten };
+}
+
+/**
+ * A data entry as `define` takes it: the Schema of the value it holds, and
+ * what it holds before a value is set, `null` unless it gives `initial`.
+ */
+export interface DataWritten {
+  readonly schema: Codec<any>;
+  readonly initial?: unknown;
 }
 
 /**
@@ -284,6 +316,23 @@ type RequiresOf<W> = W extends { readonly requires: infer R extends Requires }
   ? R
   : readonly [];
 
+/** One data entry as an Instance reads it: an `initial` widened to its Schema's type when it is one. */
+type EntryOf<E> = E extends { readonly schema: infer S extends Schema.Top }
+  ? DataEntry<
+      S['Type'],
+      E extends { readonly initial: infer I }
+        ? [I] extends [S['Type']]
+          ? S['Type']
+          : I
+        : null
+    >
+  : never;
+
+/** The data entries `W` declares, each as a `DataEntry`. */
+export type DataOfWritten<W> = W extends { readonly data: infer DW }
+  ? { readonly [K in keyof DW]: EntryOf<DW[K]> }
+  : {};
+
 /** The Actor `define` gives for what it was written with, with its own `build`. */
 export type DefinedOf<Name extends string, W> = Defined<
   Name,
@@ -294,7 +343,8 @@ export type DefinedOf<Name extends string, W> = Defined<
   TagsOf<W, 'message'>,
   RequiresOf<W>,
   TagsOf<W, 'emits'>,
-  DeclaredOf<W>
+  DeclaredOf<W>,
+  DataOfWritten<W>
 > &
   Buildable<
     Name,
@@ -305,7 +355,8 @@ export type DefinedOf<Name extends string, W> = Defined<
     TagsOf<W, 'message'>,
     RequiresOf<W>,
     TagsOf<W, 'emits'>,
-    DeclaredOf<W>
+    DeclaredOf<W>,
+    DataOfWritten<W>
   >;
 
 /** Refuses a Model that is not a struct, and a State, Message or Emit that is not tagged. */
@@ -341,11 +392,31 @@ export const shapeOf = (
           args === undefined ? { result } : { args: structOf(args)!, result },
         ]),
       ),
+    data: written.data && dataOf(written.data),
   };
   return Object.fromEntries(
     Object.entries(shape).filter(([, value]) => value !== undefined),
   );
 };
+
+/** Each data entry as `define` takes it: its Schema, and its `initial` only when given. */
+const dataOf = (
+  written: NonNullable<Written['data']>,
+): Readonly<Record<string, DataSchemas>> =>
+  Object.fromEntries(
+    Object.entries(written).map(([name, entry]) => {
+      if (!entry || !Schema.isSchema(entry.schema))
+        throw new Error(
+          `[@kestack/kabuki] data "${name}" is declared with its Schema: \`{ schema, initial? }\``,
+        );
+      return [
+        name,
+        'initial' in entry
+          ? { schema: entry.schema, initial: entry.initial }
+          : { schema: entry.schema },
+      ];
+    }),
+  );
 
 function define<const Name extends string, const W extends Written = {}>(
   name: Name,
@@ -370,9 +441,10 @@ export type BehaviorOf<D> =
     infer Msg,
     infer R,
     infer Emits,
-    infer Qs
+    infer Qs,
+    infer D
   >
-    ? Behavior<Input, Props, Model, State, Msg, R, Emits, Qs>
+    ? Behavior<Input, Props, Model, State, Msg, R, Emits, Qs, D>
     : never;
 
 /** The Actor `D` defines, built with `B`. */
@@ -386,7 +458,8 @@ export type BuiltOf<D, B> =
     infer Msg,
     infer R,
     infer Emits,
-    infer Qs
+    infer Qs,
+    infer D
   >
     ? ActorType<
         Name,
@@ -400,7 +473,8 @@ export type BuiltOf<D, B> =
         { readonly [T in State['_tag']]: KidsByState<State, B>[T] },
         OpenOfBehavior<R, B>,
         { readonly [T in State['_tag']]: QueriesByState<State, B, Qs>[T] },
-        Emits
+        Emits,
+        D
       >
     : never;
 
@@ -423,6 +497,7 @@ function build(
 }
 
 type Block = {
+  readonly data?: unknown;
   readonly provides?: ProvideDefinition;
   readonly children?: Readonly<Record<string, AnyChild>>;
   readonly on?: Record<string, Function>;
@@ -443,6 +518,12 @@ const definitionOf = (
     throw new Error(
       `[@kestack/kabuki] ${name}: the blocks of its States are written under \`states\`, not \`state\``,
     );
+  for (const [tag, block] of Object.entries(behavior.states ?? {}))
+    if (block && 'data' in block)
+      throw new Error(
+        `[@kestack/kabuki] ${name}: data is read at the top of \`build\`, not in ${tag}`,
+      );
+  const data = readsOf(name, shape.data ?? {}, behavior.data);
   const blocks = behavior.states ?? {};
   const states = statesOf(shape.state, blocks);
   const top = slots(name, behavior.children);
@@ -548,6 +629,7 @@ const definitionOf = (
           'message',
           'emits',
           'queries',
+          'data',
         ] as const
       ).flatMap((what) => (shape[what] ? [[what, shape[what]]] : [])),
     ),
@@ -560,12 +642,68 @@ const definitionOf = (
     init: behavior.init ?? (() => ({})),
     update,
     workers,
+    data,
     queries,
     provides,
     stateProvides,
     children,
     lasting,
   };
+};
+
+/**
+ * Each data entry the Shape declares, with how the Build reads it: every
+ * one declared is read, and none other.
+ */
+const readsOf = (
+  name: string,
+  declared: Readonly<Record<string, DataSchemas>>,
+  written: unknown,
+): Readonly<Record<string, DataDefinition>> => {
+  if (written !== undefined && (typeof written !== 'object' || !written))
+    throw new Error(
+      `[@kestack/kabuki] ${name}: \`data\` is an object of reads, by the name each entry is declared by`,
+    );
+  const reads = (written ?? {}) as Readonly<Record<string, unknown>>;
+  for (const entry of Object.keys(reads))
+    if (!Object.hasOwn(declared, entry))
+      throw new Error(
+        `[@kestack/kabuki] ${name}: data "${entry}" is read but not declared in \`define\``,
+      );
+  return Object.fromEntries(
+    Object.entries(declared).map(([entry, { schema, initial }]) => {
+      const read = (Object.hasOwn(reads, entry) ? reads[entry] : undefined) as
+        | { readonly args?: unknown; readonly read?: unknown }
+        | undefined;
+      if (!read)
+        throw new Error(
+          `[@kestack/kabuki] ${name}: data "${entry}" is declared but not read: its Build says how, under \`data\``,
+        );
+      if (
+        typeof read.read !== 'function' ||
+        (read.args !== undefined && typeof read.args !== 'function')
+      )
+        throw new Error(
+          `[@kestack/kabuki] ${name}: data "${entry}" is read as \`{ args?: (held) => args, read: ({ args, set }) => Effect }\``,
+        );
+      const definition: DataDefinition = {
+        schema,
+        initial: initial === undefined ? null : initial,
+        read: read.read as Function,
+        check: checkerOf(name)(schema),
+        encoding: encodingOf(schema as Codec<unknown>),
+      };
+      return [
+        entry,
+        read.args === undefined
+          ? definition
+          : {
+              ...definition,
+              args: read.args as NonNullable<DataDefinition['args']>,
+            },
+      ];
+    }),
+  );
 };
 
 /** A level's Provides as written: the Capabilities it names, and the Layer that builds them. */
@@ -617,8 +755,8 @@ const NOTHING = () => undefined;
  */
 const slotOf = (child: AnyChild): SlotDefinition => {
   const exists = child.while;
-  const key = child.key as ((data: unknown) => string) | undefined;
-  const one: SlotDefinition['keys'] = key ? (data) => [key(data)] : () => ONE;
+  const key = child.key as ((held: unknown) => string) | undefined;
+  const one: SlotDefinition['keys'] = key ? (held) => [key(held)] : () => ONE;
   return {
     definition: child.actor.definition,
     kind: child.each ? 'each' : exists ? 'while' : 'always',
@@ -626,7 +764,7 @@ const slotOf = (child: AnyChild): SlotDefinition => {
     keys: child.each
       ? (child.each as SlotDefinition['keys'])
       : exists
-        ? (data) => (exists(data) ? one(data) : NONE)
+        ? (held) => (exists(held) ? one(held) : NONE)
         : one,
     input: (child.input ?? NOTHING) as SlotDefinition['input'],
     props: (child.props ?? NOTHING) as SlotDefinition['props'],
@@ -696,11 +834,11 @@ const tagsOf = (schema: Schema.Top | undefined): ReadonlyArray<string> => {
  */
 const workerOf = (worker: any, state: string | undefined): WorkerDefinition => {
   const { run } = worker;
-  const own: (data: Data<unknown, Tagged, unknown>) => ReadonlyArray<string> =
+  const own: (held: AnyHeld) => ReadonlyArray<string> =
     'each' in worker
       ? worker.each
       : 'while' in worker
-        ? (data) => (worker.while(data) ? ONE : NONE)
+        ? (held) => (worker.while(held) ? ONE : NONE)
         : () => ONE;
   const kind =
     'each' in worker
@@ -714,7 +852,7 @@ const workerOf = (worker: any, state: string | undefined): WorkerDefinition => {
   return {
     kind,
     state,
-    keys: (data) => (data.state._tag === state ? own(data) : NONE),
+    keys: (held) => (held.state._tag === state ? own(held) : NONE),
     run,
   };
 };

@@ -1,5 +1,5 @@
 import type { PluginComputer } from '@kestack/connect/plugin';
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountData,
   BUILT_IN,
@@ -9,7 +9,7 @@ import {
 } from '../../../../logic/shared/index.ts';
 import type { PluginShape } from './shape.ts';
 
-type Data = DataOf<typeof PluginShape>;
+type Data = InstanceOf<typeof PluginShape>;
 
 export const aboutOf = ({ model }: Data) =>
   BUILT_IN.find(({ name }) => name === model.plugin) ?? null;

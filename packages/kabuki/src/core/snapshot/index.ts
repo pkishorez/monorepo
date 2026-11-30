@@ -7,8 +7,12 @@ export { keyOf, within } from './address/index.ts';
 export {
   actorAt,
   actorFor,
+  argsFor,
+  canonical,
+  heldOf,
   instanceAt,
   isMany,
+  keyFor,
   pathTo,
   wanted,
 } from './instance/index.ts';
@@ -20,14 +24,17 @@ export type {
   BeforeAfter,
   Change,
   Instance,
+  Kept,
   WantedWorker,
   Whole,
 } from './instance/index.ts';
 export type {
   Asked,
+  DataSetEntry,
   Emitted,
   Entry,
   From,
+  MessageEntry,
   Played,
   Tried,
 } from './next/index.ts';

@@ -1,5 +1,9 @@
 import { Schema, SchemaAST } from 'effect';
-import type { ActorDefinition, QuerySchemas } from './definition/index.ts';
+import type {
+  ActorDefinition,
+  DataSchemas,
+  QuerySchemas,
+} from './definition/index.ts';
 
 /*
  * The Blueprint: what an Actor is and does, as plain data, with nothing
@@ -31,6 +35,8 @@ export interface BlueprintSchemas {
   readonly emits?: Schema.Top;
   /** Each Query's, by name. */
   readonly queries?: Readonly<Record<string, QuerySchemas>>;
+  /** Each data entry's, and what it holds before a value is set, by name. */
+  readonly data?: Readonly<Record<string, DataSchemas>>;
 }
 
 /** One level of an Actor: its top, or one State's block. */
@@ -38,6 +44,8 @@ export interface BlueprintLevel {
   /** The Messages it has an Update for, each with its Schema, by tag. */
   readonly on: Readonly<Record<string, Schema.Top>>;
   readonly workers: ReadonlyArray<BlueprintWorker>;
+  /** The data entries it reads, each with its Schema: only the top reads any. */
+  readonly reads: ReadonlyArray<BlueprintRead>;
   /** Its Children, by slot. */
   readonly children: Readonly<Record<string, BlueprintChild>>;
   /** The Queries it answers, by name. */
@@ -57,6 +65,14 @@ export interface BlueprintWorker {
   readonly kind: 'instance' | 'state' | 'while' | 'each';
 }
 
+/** One data entry: its name, its Schema, and whether its read is keyed by args. */
+export interface BlueprintRead {
+  readonly name: string;
+  readonly schema: Schema.Top;
+  /** Whether its Build gives `args`: without, it is read once, keyed `''`. */
+  readonly keyed: boolean;
+}
+
 /** One Child slot: the Child's Blueprint, its Condition, and whether it is held under a key. */
 export interface BlueprintChild {
   readonly blueprint: Blueprint;
@@ -73,6 +89,7 @@ const SINGLE = Schema.TaggedStruct('Single', {});
 const NOTHING: BlueprintLevel = {
   on: {},
   workers: [],
+  reads: [],
   children: {},
   queries: [],
   provides: [],
@@ -96,6 +113,7 @@ export const blueprintOf = (definition: ActorDefinition): Blueprint => {
       ...(schemas.props ? { props: schemas.props } : {}),
       ...(schemas.emits ? { emits: schemas.emits } : {}),
       ...(schemas.queries ? { queries: schemas.queries } : {}),
+      ...(schemas.data ? { data: schemas.data } : {}),
     },
     requires: definition.requires.map(({ key }) => key),
     top: NOTHING,
@@ -122,6 +140,14 @@ export const blueprintOf = (definition: ActorDefinition): Blueprint => {
       workers: Object.entries(definition.workers)
         .filter(([, worker]) => worker.state === state)
         .map(([name, { kind }]) => ({ name, kind })),
+      reads:
+        state === undefined
+          ? Object.entries(definition.data).map(([name, { schema, args }]) => ({
+              name,
+              schema,
+              keyed: args !== undefined,
+            }))
+          : [],
       children: Object.fromEntries(
         Object.entries(slots)
           .filter(([slot]) => lasting.has(slot) === (state === undefined))

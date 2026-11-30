@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Actor, History, Runtime, Snapshot } from '../index.ts';
 import type { Address } from '../index.ts';
 import type { Entry, SavedHistory } from '../types.ts';
-import { line, historyOf, scoped } from './fixtures.ts';
+import { line, historyOf, scoped, tagOf, messageOf } from './fixtures.ts';
 
 /*
  * The History: a plain value that starts from a Snapshot, grown, moved and
@@ -279,7 +279,7 @@ describe('a History started from a Snapshot', () => {
         expect(count(historyOf(app), null)).toEqual({ count: 2 });
         app.root.send({ _tag: 'Done' });
         expect(app.snapshot.root.state._tag).toBe('Idle');
-        expect(line(app).map((e) => e.message._tag)).toEqual(['Done']);
+        expect(line(app).map((e) => tagOf(e))).toEqual(['Done']);
         expect(line(app)[0]).toMatchObject({
           id: 0,
           parent: null,
@@ -392,7 +392,7 @@ describe('a saved History', () => {
             note: { at: new Date(9), text: Option.none() },
           });
           const saved = through(History.save(Diary, historyOf(app)));
-          expect(saved.entries.map((entry) => entry.message)).toEqual([
+          expect(saved.entries.map(messageOf)).toEqual([
             {
               _tag: 'Wrote',
               note: { at: new Date(5).toISOString(), text: 'hi' },
@@ -404,8 +404,8 @@ describe('a saved History', () => {
           ]);
           const loaded = History.load(Diary, saved);
           // In memory, every value is decoded again.
-          expect(History.all(loaded)[0]!.message).toEqual(
-            History.all(historyOf(app))[0]!.message,
+          expect(messageOf(History.all(loaded)[0]!)).toEqual(
+            messageOf(History.all(historyOf(app))[0]!),
           );
           expect(History.snapshot(Diary, loaded)).toEqual(app.snapshot);
           // Saved again, it is the same JSON.
@@ -442,7 +442,7 @@ describe('a saved History', () => {
       from: { kind: 'outside' },
       at: 0,
     });
-    expect(History.save(Counter, history).entries[0]!.message).toEqual({
+    expect(messageOf(History.save(Counter, history).entries[0]!)).toEqual({
       _tag: 'Whatever',
     });
     expect(History.snapshot(Counter, history).root).toBe(START.root);
@@ -491,9 +491,7 @@ describe('a saved History', () => {
 
 describe('a Window', () => {
   const tags = (history: History) =>
-    History.entries(history).map(
-      (entry) => `${entry.id} ${entry.message._tag}`,
-    );
+    History.entries(history).map((entry) => `${entry.id} ${tagOf(entry)}`);
 
   it("keeps that many entries on the Head's Branch, after a start moved forward to the Snapshot before them", () =>
     timed(

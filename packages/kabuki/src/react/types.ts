@@ -29,7 +29,8 @@ export type ViewPropsOf<S> =
     infer Msg,
     any,
     any,
-    any
+    any,
+    infer D
   >
     ? {
         [T in State['_tag']]: {
@@ -38,6 +39,8 @@ export type ViewPropsOf<S> =
           readonly state: Only<State, T>;
           /** What its parent hands it now. */
           readonly props: Props;
+          /** Each data entry, as its status and value. */
+          readonly data: D;
           readonly send: (message: Msg) => void;
           /** Spread on the element drawn as its root: `<li {...root}>`. */
           readonly root: Root;

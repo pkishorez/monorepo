@@ -1,7 +1,7 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { TodosShape } from './shape.ts';
 
-type Data = DataOf<typeof TodosShape>;
+type Data = InstanceOf<typeof TodosShape>;
 
 export const idsOf = ({ model }: Data) => model.todos.map(({ id }) => id);
 

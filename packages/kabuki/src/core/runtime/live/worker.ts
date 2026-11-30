@@ -1,6 +1,6 @@
 import { Cause, Effect, Exit } from 'effect';
 import type { Scope } from 'effect';
-import type { Data, Tagged, WorkerDefinition } from '../../actor/index.ts';
+import type { AnyHeld, WorkerDefinition } from '../../actor/index.ts';
 import { wanted } from '../../snapshot/index.ts';
 import { stopped } from './host.ts';
 import type { AnySelf, Own } from './host.ts';
@@ -91,8 +91,8 @@ export const makeWorkers = (
 
   return {
     /** Start the Workers whose keys appeared, and stop those whose keys went. */
-    sync: (data: Data<unknown, Tagged, unknown>) => {
-      for (const [name, keys] of wanted(definitions, data)) {
+    sync: (held: AnyHeld) => {
+      for (const [name, keys] of wanted(definitions, held)) {
         const asked = new Set(keys);
         const live = running.get(name)!;
         for (const [key, each] of live)

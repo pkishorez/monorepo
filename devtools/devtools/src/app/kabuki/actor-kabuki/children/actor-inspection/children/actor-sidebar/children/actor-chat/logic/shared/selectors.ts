@@ -1,7 +1,7 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { ChatShape } from './shape.js';
 
-export const threadsOf = ({ model }: DataOf<typeof ChatShape>) => {
+export const threadsOf = ({ model }: InstanceOf<typeof ChatShape>) => {
   const title = model.turns[0]?.question ?? '';
   const listed = model.threads.map(({ id, title: one }) => ({
     id,

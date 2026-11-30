@@ -1,9 +1,9 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import { inputOf, valueOf } from '../../../../logic/shared/index.ts';
 import type { Built, Draft, Input } from '../../../../logic/shared/index.ts';
 import type { Action, InstanceShape, Outcome } from './shape.ts';
 
-type Data = DataOf<typeof InstanceShape>;
+type Data = InstanceOf<typeof InstanceShape>;
 
 export const actionsOf = ({ model }: Data): ReadonlyArray<Action> =>
   (model.looked?.takes ?? []).map(

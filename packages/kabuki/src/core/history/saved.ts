@@ -5,8 +5,10 @@ import type { HistoryEntry } from './replay.ts';
 
 /*
  * Saved: a History as plain JSON. In memory every value is decoded; saved,
- * its start is a saved Snapshot, and each Message is its Actor's Schema's
- * encoded side. So only that side must be JSON-safe.
+ * its start is a saved Snapshot, and each Message, and each value a read
+ * set, is its Actor's Schema's encoded side. So only that side must be
+ * JSON-safe. A History saved another way, before entries could be values a
+ * read set, is refused with its start.
  *
  * 1. Encode  an entry, through the Schema of the Actor it is for, once per
  *            entry. One that does not fit is saved as it is: it never plays.
@@ -60,9 +62,9 @@ export const decodeEntry = (
 };
 
 /**
- * An entry with its Message through its Actor's Schema. A value that does
- * not fit is given back as it is: it was dropped live, or Replay skips it,
- * so it never plays.
+ * An entry with its Message, or the value a read set, through its Actor's
+ * Schema. A value that does not fit is given back as it is: it was dropped
+ * live, or Replay skips it, so it never plays.
  */
 const convert = (
   root: ActorDefinition,
@@ -71,10 +73,20 @@ const convert = (
 ): HistoryEntry => {
   try {
     const definition = actorFor(root, entry.to);
-    return definition
+    if (!definition) return entry;
+    if (!('data' in entry))
+      return {
+        ...entry,
+        message: definition.encoding.message[way](entry.message) as Tagged,
+      };
+    const { name } = entry.data;
+    const read = Object.hasOwn(definition.data, name)
+      ? definition.data[name]
+      : undefined;
+    return read
       ? {
           ...entry,
-          message: definition.encoding.message[way](entry.message) as Tagged,
+          data: { ...entry.data, value: read.encoding[way](entry.data.value) },
         }
       : entry;
   } catch {
@@ -95,6 +107,8 @@ export const checkSaved = (saved: SavedHistory): void => {
   let last = -1;
   saved.entries.forEach((entry, index) => {
     const id = entry?.id;
+    if (entry && !('message' in entry) && !('data' in entry))
+      fail(`entry ${index} is neither a Message nor a value a read set`);
     if (!(Number.isInteger(id) && id > last))
       fail(`entry ${index} has the id ${id}, not one after ${last}`);
     const { parent } = entry;

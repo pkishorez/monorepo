@@ -1,6 +1,7 @@
 import { Equal } from 'effect';
-import type { ActorDefinition, Tagged } from '../../actor/index.ts';
+import type { ActorDefinition, DataEntry, Tagged } from '../../actor/index.ts';
 import type { Address } from '../address/index.ts';
+import { heldOf } from './data.ts';
 import type { Instance } from './instance.ts';
 import { isMany } from './walk.ts';
 import { workersOf } from './wanted.ts';
@@ -14,9 +15,11 @@ import type { WantedWorker } from './wanted.ts';
  *             objects only on the path it changed, so nothing under it did.
  * 2. Data     an Instance in both, at the same Address, says what differs:
  *             its State, each Model field by `Object.is`, as an Update's
- *             fields are merged, and each Props field by `Equal.equals`, as
- *             a Child is handed them. New data may ask for other Workers,
- *             so the ones wanted before and after are compared too.
+ *             fields are merged, each Props field by `Equal.equals`, as
+ *             a Child is handed them, and each data entry, as it is read,
+ *             by its status and its value: a value set, or args that
+ *             changed, change it. New data may ask for other Workers, so
+ *             the ones wanted before and after are compared too.
  * 3. Children are matched by Address, slot by slot, skipping a slot that
  *             is the same object in both. One only before is removed, one
  *             only after is added, each with everything under it. An
@@ -33,6 +36,9 @@ export interface BeforeAfter<T = unknown> {
   readonly after: T;
 }
 
+/** One data entry as an Instance reads it, of any Actor. */
+type Entry = DataEntry<unknown, unknown>;
+
 /** An Instance as a Change shows it whole: its data, and the Workers that data asks for. */
 export interface Whole {
   readonly address: Address;
@@ -43,6 +49,8 @@ export interface Whole {
   readonly state: Tagged;
   readonly model: unknown;
   readonly props?: unknown;
+  /** Each data entry, as it reads it. */
+  readonly data: Readonly<Record<string, Entry>>;
   readonly workers: ReadonlyArray<WantedWorker>;
 }
 
@@ -64,6 +72,8 @@ export type Change =
       readonly model: Readonly<Record<string, BeforeAfter>>;
       /** Each Props field that differs. */
       readonly props: Readonly<Record<string, BeforeAfter>>;
+      /** Each data entry whose status or value differs, as it reads it. */
+      readonly data: Readonly<Record<string, BeforeAfter<Entry>>>;
       readonly workers: {
         readonly started: ReadonlyArray<WantedWorker>;
         readonly stopped: ReadonlyArray<WantedWorker>;
@@ -128,7 +138,8 @@ const dataOf = (
   if (
     before.state === after.state &&
     before.model === after.model &&
-    before.props === after.props
+    before.props === after.props &&
+    before.data === after.data
   )
     return undefined;
   const state = Equal.equals(before.state, after.state)
@@ -140,6 +151,15 @@ const dataOf = (
       };
   const model = fieldsOf(before.model, after.model, Object.is);
   const props = fieldsOf(before.props, after.props, Equal.equals);
+  const data = fieldsOf(
+    heldOf(definition, before).data,
+    heldOf(definition, after).data,
+    (a, b) => {
+      const was = a as Entry;
+      const now = b as Entry;
+      return was.status === now.status && Object.is(was.value, now.value);
+    },
+  ) as Readonly<Record<string, BeforeAfter<Entry>>>;
   const was = workersOf(definition, before);
   const now = workersOf(definition, after);
   const workers = { started: missing(now, was), stopped: missing(was, now) };
@@ -147,6 +167,7 @@ const dataOf = (
     !state &&
     Object.keys(model).length === 0 &&
     Object.keys(props).length === 0 &&
+    Object.keys(data).length === 0 &&
     workers.started.length === 0 &&
     workers.stopped.length === 0
   )
@@ -157,6 +178,7 @@ const dataOf = (
     ...(state ? { state } : {}),
     model,
     props,
+    data,
     workers,
   };
 };
@@ -175,6 +197,7 @@ const whole = (
     state,
     model,
     ...(props === undefined ? {} : { props }),
+    data: heldOf(definition, instance).data,
     workers: workersOf(definition, instance),
   });
   for (const [slot, held] of Object.entries(instance.children)) {

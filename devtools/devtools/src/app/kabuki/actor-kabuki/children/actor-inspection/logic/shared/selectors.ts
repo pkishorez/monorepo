@@ -1,10 +1,10 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { InspectionShape, Project, Run, Worktree } from './shape.js';
 
-export const tabOf = ({ props }: DataOf<typeof InspectionShape>) =>
+export const tabOf = ({ props }: InstanceOf<typeof InspectionShape>) =>
   props?.tab ?? 'inspector';
 
-export const storyShown = (data: DataOf<typeof InspectionShape>) =>
+export const storyShown = (data: InstanceOf<typeof InspectionShape>) =>
   tabOf(data) === 'story';
 
 export const busyOf = (pending: unknown, problem: string | null, run: Run) =>

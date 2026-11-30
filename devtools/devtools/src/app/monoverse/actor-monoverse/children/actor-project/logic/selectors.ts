@@ -1,4 +1,4 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 
 import {
   isWithin,
@@ -13,14 +13,14 @@ import {
   type ProjectShape,
 } from './shared/index.js';
 
-type Data = DataOf<typeof ProjectShape>;
+type Data = InstanceOf<typeof ProjectShape>;
 
 const nameIn = ({
   props,
   state,
 }:
-  | DataOf<typeof ProjectShape, 'Monorepo'>
-  | DataOf<typeof ProjectShape, 'Package'>) =>
+  | InstanceOf<typeof ProjectShape, 'Monorepo'>
+  | InstanceOf<typeof ProjectShape, 'Package'>) =>
   props.name ?? state.workspace.name;
 
 const awaitingChanges = (data: Data) =>
@@ -30,14 +30,16 @@ const awaitingChanges = (data: Data) =>
 
 export const treeInput = ({
   state,
-}: DataOf<typeof ProjectShape, 'Monorepo'>) => ({
+}: InstanceOf<typeof ProjectShape, 'Monorepo'>) => ({
   open: foldersHolding(
     '',
     state.workspace.packages.map(({ path }) => rootRelative(path)),
   ),
 });
 
-export const treeProps = (data: DataOf<typeof ProjectShape, 'Monorepo'>) => {
+export const treeProps = (
+  data: InstanceOf<typeof ProjectShape, 'Monorepo'>,
+) => {
   const { props, state } = data;
   return {
     base: '',
@@ -69,7 +71,9 @@ export const treeProps = (data: DataOf<typeof ProjectShape, 'Monorepo'>) => {
   };
 };
 
-export const singleInput = (data: DataOf<typeof ProjectShape, 'Package'>) => ({
+export const singleInput = (
+  data: InstanceOf<typeof ProjectShape, 'Package'>,
+) => ({
   root: data.model.root,
   path: '.',
   name: nameIn(data),
@@ -94,7 +98,7 @@ export const enteredInput = ({
   model,
   props,
   state,
-}: DataOf<typeof ProjectShape, 'Monorepo'>) => ({
+}: InstanceOf<typeof ProjectShape, 'Monorepo'>) => ({
   root: model.root,
   path: props.package ?? '.',
   name:

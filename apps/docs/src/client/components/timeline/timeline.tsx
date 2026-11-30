@@ -32,8 +32,11 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
   const go = (step: number) =>
     showStep(runtime, Math.max(0, Math.min(step, last)));
   const percent = (step: number) => (last === 0 ? 0 : (step / last) * 100);
-  const nameOf = (step: number) =>
-    step === 0 ? 'start' : branch[step - 1]!.message._tag;
+  const nameOf = (step: number) => {
+    if (step === 0) return 'start';
+    const entry = branch[step - 1]!;
+    return 'message' in entry ? entry.message._tag : entry.data.name;
+  };
 
   /** Shows the step nearest the pointer, if it is not the one shown. */
   const scrub = (event: PointerEvent) => {

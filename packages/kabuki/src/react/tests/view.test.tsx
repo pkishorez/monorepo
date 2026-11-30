@@ -330,6 +330,7 @@ describe('a parent View reading its Children', () => {
     expect(Object.keys(seenRows[0]!).sort()).toEqual([
       '_tag',
       'address',
+      'data',
       'model',
       'props',
       'state',
@@ -369,6 +370,7 @@ const counting = async (view: ViewOf<typeof List>) => {
   const runtime = Runtime.make(List);
   let following = 0;
   const drawn = makeDrawn(
+    List.definition,
     () => runtime.snapshot,
     () => undefined,
     (address, message) => {

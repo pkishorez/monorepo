@@ -1,8 +1,8 @@
-import type { DataOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import type { InstanceOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { save } from './commands.ts';
 import type { TodoShape } from './shared/index.ts';
 
-type Data<T extends DataOf<typeof TodoShape>['state']['_tag']> = DataOf<
+type Data<T extends InstanceOf<typeof TodoShape>['state']['_tag']> = InstanceOf<
   typeof TodoShape,
   T
 >;

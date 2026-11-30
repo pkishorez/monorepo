@@ -501,12 +501,11 @@ export const expectReady = (model: QueryModel | undefined) => {
 
 /** Every Message the app handled at an Instance whose id starts with `prefix`. */
 export const messagesAt = (app: RunningApp<World['Root']>, prefix: string) =>
-  History.entries(histories.get(app)!)
-    .filter((entry) => entry.to.startsWith(prefix))
-    .map(
-      (entry) =>
-        entry.message as { readonly _tag: string } & Record<string, unknown>,
-    );
+  History.entries(histories.get(app)!).flatMap((entry) =>
+    entry.to.startsWith(prefix) && 'message' in entry
+      ? [entry.message as { readonly _tag: string } & Record<string, unknown>]
+      : [],
+  );
 
 export const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));

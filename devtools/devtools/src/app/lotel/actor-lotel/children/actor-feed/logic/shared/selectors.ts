@@ -1,4 +1,4 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { OtelSpan } from '../../../../../services/telemetry/contract/index.js';
 import { groupByTrace } from '../../../../logic/shared/index.js';
 import type { TraceGroup } from '../../../../logic/shared/index.js';
@@ -259,10 +259,10 @@ function percentile(sorted: number[], p: number): number | null {
 
 export const tracesListed = ({
   model,
-}: DataOf<typeof FeedShape>): ReadonlyArray<TraceGroup> =>
+}: InstanceOf<typeof FeedShape>): ReadonlyArray<TraceGroup> =>
   listTraces(model.spans, model.filters, model.search);
 
-export const listedCount = (data: DataOf<typeof FeedShape>) =>
+export const listedCount = (data: InstanceOf<typeof FeedShape>) =>
   tracesListed(data).length;
 
 export const idsOf = (traces: ReadonlyArray<TraceGroup>) =>
@@ -275,7 +275,7 @@ export const holding = (
   opened: string | null,
 ) => ready && opened !== null && listed.some((id) => shown.has(id));
 
-export const listingOf = (data: DataOf<typeof FeedShape>) => {
+export const listingOf = (data: InstanceOf<typeof FeedShape>) => {
   const { model, props } = data;
   const listed = tracesListed(data);
   const shown = new Set(model.shown);

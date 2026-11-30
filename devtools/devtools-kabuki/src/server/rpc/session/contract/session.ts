@@ -30,6 +30,11 @@ export const From = Schema.Union([
   }),
   Schema.Struct({ kind: Schema.Literal('provides'), instance: Schema.String }),
   Schema.Struct({
+    kind: Schema.Literal('data'),
+    instance: Schema.String,
+    name: Schema.String,
+  }),
+  Schema.Struct({
     kind: Schema.Literal('emit'),
     instance: Schema.String,
     name: Schema.String,
@@ -275,7 +280,7 @@ export type Working = typeof Working.Type;
 
 export const Failed = Schema.Struct({
   address: Schema.String,
-  kind: Schema.Literals(['worker', 'command', 'provides', 'layer']),
+  kind: Schema.Literals(['worker', 'data', 'command', 'provides', 'layer']),
   name: Schema.String,
   key: Schema.optionalKey(Schema.String),
   failure: Schema.String,

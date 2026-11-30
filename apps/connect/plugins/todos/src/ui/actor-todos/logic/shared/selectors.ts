@@ -1,7 +1,7 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import type { TodosShape } from './shape.ts';
 
-type Data = DataOf<typeof TodosShape>;
+type Data = InstanceOf<typeof TodosShape>;
 
 export const shownComputer = ({ model }: Data) =>
   model.computers.find((each) => each.id === model.picked) ??

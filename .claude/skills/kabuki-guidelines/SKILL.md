@@ -225,7 +225,7 @@ types by hand:
 | `init`                       | `InitOf<typeof FolderViewerShape>`                                                     |
 | `updates`                    | `UpdatesOf<typeof FolderViewerShape>`, or `UpdatesOf<…, 'Open'>` for one State's block |
 | `workers`                    | `WorkersOf<typeof FolderViewerShape>`, or `WorkersOf<…, 'Open'>` for one State's block |
-| a selector's argument        | `DataOf<typeof FolderViewerShape>`, or `DataOf<…, 'Open'>` for one State               |
+| a selector's argument        | `InstanceOf<typeof FolderViewerShape>`, or `InstanceOf<…, 'Open'>` for one State       |
 | a Capability's `real/` Layer | `(self: SelfOf<typeof FolderViewerShape>) => Layer`                                    |
 | the body's props             | `ViewPropsOf<typeof FolderViewerShape> & { fileViewer: ReactNode }`                    |
 

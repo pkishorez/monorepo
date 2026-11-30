@@ -1,8 +1,8 @@
-import type { DataOf } from '@kestack/kabuki/types';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import { inputOf } from '../../../../logic/shared/index.ts';
 import type { Control, Fake, WorldShape } from './shape.ts';
 
-type Data = DataOf<typeof WorldShape>;
+type Data = InstanceOf<typeof WorldShape>;
 
 const WORD = /[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])/g;
 
