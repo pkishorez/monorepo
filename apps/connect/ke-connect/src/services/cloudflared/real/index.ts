@@ -6,7 +6,7 @@ import { Cloudflared, TunnelFailed } from '../contract/index.js';
 import { binary } from './binary.js';
 import { quickTunnel } from './quick-tunnel.js';
 
-export { CLOUDFLARED_KEY } from './binary.js';
+export { CLOUDFLARED_FILE } from './binary.js';
 
 const CHECK = Duration.seconds(10);
 

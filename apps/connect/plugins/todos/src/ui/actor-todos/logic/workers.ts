@@ -1,22 +1,29 @@
 import { Effect, Stream } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
-import { computersOf } from '@kestack/connect/plugin';
-import { TodosPlugin } from '../../../server/rpc/contract/index.ts';
+import { instancesOf } from '@kestack/connect/plugin';
+import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import type { TodosShape } from './shared/index.ts';
 
 export const workers: WorkersOf<typeof TodosShape> = {
-  computers: {
+  instances: {
     run: (self) =>
-      Effect.flatMap(computersOf(TodosPlugin), (computers) =>
-        Stream.runForEach(computers, (now) =>
+      Effect.flatMap(instancesOf(TodosPlugin), (instances) =>
+        Stream.runForEach(instances, (now) =>
           self.send({
-            _tag: 'ComputersChanged',
-            computers: now.map(({ id, name, status, reachable }) => ({
-              id,
-              name,
-              status,
-              reachable,
-            })),
+            _tag: 'InstancesChanged',
+            instances: now.map(
+              ({ computer, computerName, name, status, reachable }) => ({
+                id: `${computer}/${name}`,
+                computer,
+                name,
+                label:
+                  name === 'default'
+                    ? computerName
+                    : `${computerName} · ${name}`,
+                status,
+                reachable,
+              }),
+            ),
           }),
         ),
       ),

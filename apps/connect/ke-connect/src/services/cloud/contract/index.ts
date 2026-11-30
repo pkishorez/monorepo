@@ -1,6 +1,6 @@
 import { Context, Data, type Effect } from 'effect';
 import type {
-  EnabledPlugins,
+  Instance,
   ListedComputer,
   Report,
 } from '../../../server/rpc/heartbeat/contract/index.js';
@@ -19,8 +19,8 @@ export class Cloud extends Context.Service<
 
 export type ReportAnswer =
   | {
-      readonly _tag: 'Enabled';
-      readonly plugins: EnabledPlugins;
+      readonly _tag: 'Answered';
+      readonly instances: ReadonlyArray<Instance>;
       readonly computers: ReadonlyArray<ListedComputer>;
     }
   | { readonly _tag: 'Unsent'; readonly problem: string }

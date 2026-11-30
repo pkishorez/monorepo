@@ -3,9 +3,10 @@ import { Actor } from '@kestack/kabuki';
 import { Cloudflared } from '../../../../../services/cloudflared/contract/index.js';
 import { Server } from '../../../../../services/server/contract/index.js';
 
-export const PluginRoute = Schema.Struct({
+export const InstanceRoute = Schema.Struct({
   hash: Schema.String,
-  socket: Schema.String,
+  port: Schema.NullOr(Schema.Finite),
+  token: Schema.NullOr(Schema.String),
 });
 
 const Input = Schema.Struct({
@@ -17,11 +18,11 @@ const Input = Schema.Struct({
 
 export const TunnelShape = Actor.define('Tunnel', {
   description:
-    "The Connection's address: its local port, its Key, and the Cloudflare tunnel that reaches the port from outside",
+    "The Computer's address: its local port, its Key, and the Cloudflare tunnel that reaches the port from outside",
   requires: [Server, Cloudflared],
   input: Input,
   props: {
-    routes: Schema.Record(Schema.String, PluginRoute),
+    routes: Schema.Record(Schema.String, InstanceRoute),
     computer: Schema.String,
   },
   model: {

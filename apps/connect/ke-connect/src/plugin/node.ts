@@ -13,7 +13,7 @@ import {
   Scope,
   Stream,
 } from 'effect';
-import { McpProtocol, McpServer } from 'effect/ai';
+import { McpProtocol, McpServer, type Toolkit } from 'effect/ai';
 import {
   FetchHttpClient,
   HttpClient,
@@ -191,9 +191,11 @@ const handlersOf = (server: AnyPluginServer, host: PluginHost['Service']) =>
       Effect.provideService(PluginHost, host),
     );
     const rpc = routesOf(contract.api, contract.api.toLayer(made.api));
-    if (contract.tools === null) return rpc;
-    const tools = McpServer.toolkit(contract.tools).pipe(
-      Layer.provide(contract.tools.toLayer(made.tools)),
+    if (contract.tools === null || !('tools' in made)) return rpc;
+    const toolkit: Toolkit.Toolkit<any> =
+      contract.tools as Toolkit.Toolkit<any>;
+    const tools = McpServer.toolkit(toolkit).pipe(
+      Layer.provide(toolkit.toLayer(made.tools as Toolkit.HandlersFrom<any>)),
       Layer.provideMerge(mcpOf(contract.name, contract.about)),
     );
     return Layer.mergeAll(rpc, tools);

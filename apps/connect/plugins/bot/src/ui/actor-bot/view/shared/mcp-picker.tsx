@@ -13,6 +13,7 @@ import {
   byPlugin,
   isPicked,
   mcpKey,
+  mcpPlaceOf,
   picksFrom,
 } from '../../logic/shared/index.ts';
 import type { Mcp, McpPick } from '../../logic/shared/index.ts';
@@ -105,7 +106,7 @@ export function McpPicker(props: McpPickerProps) {
                         : 'text-body text-muted-foreground wrap-anywhere'
                     }
                   >
-                    {mcp.computerName}
+                    {mcpPlaceOf(mcp)}
                   </span>
                   {!mcp.available && (
                     <span className="text-caption text-pretty text-muted-foreground">

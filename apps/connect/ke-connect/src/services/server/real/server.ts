@@ -14,11 +14,10 @@ import {
   HEALTH,
   KEY_EXPIRED,
   KEY_HEADER,
-  mismatchReason,
-  PLUGIN_MISMATCH,
   pluginOfPath,
   PROTOCOL,
 } from '../../../http/link/contract/index.js';
+import { TOKEN_HEADER } from '../../../http/plugin/contract/index.js';
 import {
   corsOf,
   EXPIRED,
@@ -29,38 +28,45 @@ import {
 } from './guard.js';
 import { MOST_HELD, readFrames } from './frames.js';
 
-const HOST = '127.0.0.1';
+const LOCAL = '127.0.0.1';
 
-interface Mismatch {
-  readonly running: string | null;
+interface Passed {
+  readonly to: { readonly path: string } | { readonly port: number };
+  readonly path: string;
+  readonly token: string | null;
 }
-
-type Target =
-  | { readonly socket: string; readonly path: string }
-  | Refusal
-  | Mismatch;
-
-const targetOf = (url: string | undefined, options: ServerOptions): Target => {
-  const path = pathOf(url) ?? '';
-  const query = (url ?? '').slice(path.length);
-  if (path === COMPUTER_PATH || path === `${COMPUTER_PATH}/`)
-    return { socket: options.computer(), path: `${COMPUTER_PATH}${query}` };
-  const release = pluginOfPath(path);
-  if (release === null) return { status: 404, text: 'Not found' };
-  const route = options.route(release.name, release.hash);
-  if (route === null)
-    return {
-      status: 404,
-      text: `This Connection runs no Plugin ${release.name}`,
-    };
-  return 'socket' in route
-    ? { socket: route.socket, path: `/${release.door}${query}` }
-    : { running: route.running };
-};
 
 const STARTING: Refusal = {
   status: 503,
-  text: 'This Plugin is starting; try again shortly',
+  text: 'This Instance is starting; try again shortly',
+};
+
+const targetOf = (
+  url: string | undefined,
+  options: ServerOptions,
+): Passed | Refusal => {
+  const path = pathOf(url) ?? '';
+  const query = (url ?? '').slice(path.length);
+  if (path === COMPUTER_PATH || path === `${COMPUTER_PATH}/`)
+    return {
+      to: { path: options.computer() },
+      path: `${COMPUTER_PATH}${query}`,
+      token: null,
+    };
+  const asked = pluginOfPath(path);
+  if (asked === null) return { status: 404, text: 'Not found' };
+  const route = options.route(asked.plugin, asked.instance, asked.hash);
+  if (route === null)
+    return {
+      status: 404,
+      text: `This Computer runs no ${asked.plugin}/${asked.instance} at ${asked.hash}`,
+    };
+  if (route === 'starting') return STARTING;
+  return {
+    to: { port: route.port },
+    path: `/${asked.door}${query}`,
+    token: route.token,
+  };
 };
 
 const answer = (
@@ -81,15 +87,6 @@ const answerRaw = (socket: Socket, { status, text }: Refusal) => {
     `HTTP/1.1 ${status} ${STATUS_CODES[status]}\r\n` +
       `Content-Type: text/plain; charset=utf-8\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n${text}`,
   );
-};
-
-const answerMismatch = (
-  response: ServerResponse,
-  { running }: Mismatch,
-  cors: Record<string, string>,
-) => {
-  response.writeHead(409, { ...cors, 'content-type': 'application/json' });
-  response.end(mismatchReason(running));
 };
 
 const ACCEPT = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -141,21 +138,27 @@ const closeWith = (
   socket.on('data', reading);
 };
 
-const passedHeaders = (request: IncomingMessage) => {
+const passedHeaders = (request: IncomingMessage, token: string | null) => {
   const headers = { ...request.headers };
   const protocols = withoutKey(headers['sec-websocket-protocol']);
   if (protocols === undefined) delete headers['sec-websocket-protocol'];
   else headers['sec-websocket-protocol'] = protocols;
   delete headers[KEY_HEADER];
+  delete headers[TOKEN_HEADER];
+  if (token !== null) headers[TOKEN_HEADER] = token;
   return headers;
 };
 
-const headOf = (request: IncomingMessage, path: string) => {
-  const lines = [`${request.method} ${path} HTTP/${request.httpVersion}`];
+const headOf = (request: IncomingMessage, target: Passed) => {
+  const lines = [
+    `${request.method} ${target.path} HTTP/${request.httpVersion}`,
+  ];
+  if (target.token !== null) lines.push(`${TOKEN_HEADER}: ${target.token}`);
   const raw = request.rawHeaders;
   for (let at = 0; at < raw.length; at += 2) {
     const name = raw[at]!;
-    if (name.toLowerCase() === KEY_HEADER) continue;
+    const lower = name.toLowerCase();
+    if (lower === KEY_HEADER || lower === TOKEN_HEADER) continue;
     if (name.toLowerCase() !== 'sec-websocket-protocol') {
       lines.push(`${name}: ${raw[at + 1]}`);
       continue;
@@ -169,15 +172,17 @@ const headOf = (request: IncomingMessage, path: string) => {
 const pass = (
   request: IncomingMessage,
   response: ServerResponse,
-  target: { readonly socket: string; readonly path: string },
+  target: Passed,
   cors: Record<string, string>,
 ) => {
   const upstream = httpRequest(
     {
-      socketPath: target.socket,
+      ...('port' in target.to
+        ? { host: LOCAL, port: target.to.port }
+        : { socketPath: target.to.path }),
       path: target.path,
       method: request.method,
-      headers: passedHeaders(request),
+      headers: passedHeaders(request, target.token),
     },
     (answered) => {
       response.writeHead(answered.statusCode ?? 502, {
@@ -198,15 +203,18 @@ const passUpgrade = (
   request: IncomingMessage,
   socket: Socket,
   head: Buffer,
-  target: { readonly socket: string; readonly path: string },
+  target: Passed,
   open: Set<Socket>,
 ) => {
-  const upstream = connect({ path: target.socket });
+  const upstream =
+    'port' in target.to
+      ? connect({ host: LOCAL, port: target.to.port })
+      : connect({ path: target.to.path });
   open.add(upstream);
   let connected = false;
   upstream.once('connect', () => {
     connected = true;
-    upstream.write(headOf(request, target.path));
+    upstream.write(headOf(request, target));
     if (head.length > 0) upstream.write(head);
     socket.pipe(upstream).pipe(socket);
   });
@@ -248,7 +256,6 @@ export const listen = (options: ServerOptions) =>
         }
         const target = targetOf(request.url, options);
         if ('status' in target) return answer(response, target, cors);
-        if ('running' in target) return answerMismatch(response, target, cors);
         pass(request, response, target, cors);
       });
       listener.on(
@@ -263,13 +270,6 @@ export const listen = (options: ServerOptions) =>
           if (refused !== null) return answerRaw(socket, refused);
           const target = targetOf(request.url, options);
           if ('status' in target) return answerRaw(socket, target);
-          if ('running' in target)
-            return closeWith(
-              request,
-              socket,
-              PLUGIN_MISMATCH,
-              mismatchReason(target.running),
-            );
           passUpgrade(request, socket, head, target, open);
         },
       );
@@ -277,12 +277,12 @@ export const listen = (options: ServerOptions) =>
         resume(
           Effect.fail(
             new PortFailed({
-              message: `Could not listen on ${HOST}:${options.port}: ${error.message}`,
+              message: `Could not listen on ${LOCAL}:${options.port}: ${error.message}`,
             }),
           ),
         ),
       );
-      listener.listen({ port: options.port, host: HOST }, () => {
+      listener.listen({ port: options.port, host: LOCAL }, () => {
         const address = listener.address();
         const port =
           typeof address === 'object' && address !== null

@@ -27,7 +27,7 @@ export class Downloads extends Context.Service<
     readonly ensure: <E>(
       made: Made<E>,
     ) => Effect.Effect<string, E | CacheError>;
-    readonly use: (key: string) => Effect.Effect<void, CacheError>;
+    readonly use: (file: string) => Effect.Effect<void, CacheError>;
     readonly prune: (options: {
       readonly olderThan: Duration.Input;
       readonly keep?: ReadonlyArray<string>;
@@ -42,10 +42,9 @@ export interface Progress {
 export interface Download {
   readonly url: string;
   readonly sha256: string;
-  readonly name?: string;
+  readonly file: string;
 }
 export interface Made<E> {
-  readonly key: string;
-  readonly name?: string;
+  readonly file: string;
   readonly produce: (file: string) => Effect.Effect<void, E>;
 }

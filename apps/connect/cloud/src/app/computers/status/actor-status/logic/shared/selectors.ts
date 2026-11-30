@@ -1,7 +1,9 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   findComputer,
+  findInstance,
   isOnline,
+  keyOf,
   secondsAgo,
 } from '../../../../../logic/shared/index.ts';
 import type { StatusShape } from './shape.ts';
@@ -11,15 +13,18 @@ type Data = InstanceOf<typeof StatusShape>;
 export const computerOf = ({ model }: Data) =>
   findComputer(model.account, model.computer);
 
-export const statusOf = (data: Data) =>
-  data.model.live ?? computerOf(data)?.statuses[data.model.plugin] ?? null;
+export const instanceOf = (data: Data) =>
+  findInstance(computerOf(data), data.model.plugin, data.model.instance);
 
-export const enabledOf = (data: Data) =>
-  computerOf(data)?.enabled.includes(data.model.plugin) ?? false;
+export const statusOf = (data: Data) =>
+  data.model.live ?? instanceOf(data)?.status ?? null;
 
 export const busyOf = (data: Data) =>
   data.model.busy ||
-  (computerOf(data)?.busy.includes(data.model.plugin) ?? false);
+  (computerOf(data)?.busy.includes(
+    keyOf({ plugin: data.model.plugin, name: data.model.instance }),
+  ) ??
+    false);
 
 export const onlineOf = (data: Data) => {
   const computer = computerOf(data);

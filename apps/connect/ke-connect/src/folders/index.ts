@@ -24,9 +24,8 @@ const basesOf = ({
     const local = env['LOCALAPPDATA'] || win32.join(home, 'AppData', 'Local');
     return {
       join: win32.join,
-      data: win32.join(local, 'kestack'),
-      state: win32.join(local, 'kestack', 'state'),
-      cache: win32.join(local, 'kestack', 'cache'),
+      data: win32.join(local, 'kestack', APP),
+      cache: win32.join(local, 'kestack', 'cache', APP),
       runtime: null,
     };
   }
@@ -39,9 +38,8 @@ const basesOf = ({
   const runtime = env['XDG_RUNTIME_DIR'];
   return {
     join: posix.join,
-    data: posix.join(base('XDG_DATA_HOME', '.local/share'), 'kestack'),
-    state: posix.join(base('XDG_STATE_HOME', '.local/state'), 'kestack'),
-    cache: posix.join(base('XDG_CACHE_HOME', '.cache'), 'kestack'),
+    data: posix.join(base('XDG_DATA_HOME', '.local/share'), 'kestack', APP),
+    cache: posix.join(base('XDG_CACHE_HOME', '.cache'), 'kestack', APP),
     runtime:
       runtime && posix.isAbsolute(runtime)
         ? posix.join(runtime, 'kestack')
@@ -52,48 +50,48 @@ const basesOf = ({
 export const checkName = (name: string) => {
   if (!NAME.test(name))
     throw new FolderError(
-      `"${name}" is not a Connection name: use lowercase letters, digits and dashes, 63 at most`,
+      `"${name}" is not a Computer name: use lowercase letters, digits and dashes, 63 at most`,
     );
 };
 
-export const connectionFolders = (name: string, where: Where = {}) => {
-  checkName(name);
-  const base = basesOf(where);
-  const own = (folder: string) => base.join(folder, APP, 'connections', name);
+const socketsOf = (base: ReturnType<typeof basesOf>, name: string) => {
   const short = createHash('sha256').update(name).digest('hex').slice(0, 8);
-  const sockets =
-    base.runtime === null
-      ? { prefix: `${PIPES}kestack-${short}-`, suffix: '' }
-      : { prefix: `${posix.join(base.runtime, short)}/`, suffix: '.sock' };
-  const control = `${sockets.prefix}connect${sockets.suffix}`;
-  if (base.runtime !== null && Buffer.byteLength(control) > MOST_SOCKET)
+  if (base.runtime === null)
+    return {
+      folder: null,
+      control: `${PIPES}kestack-${short}-connect`,
+      computer: `${PIPES}kestack-${short}-computer`,
+    };
+  const folder = posix.join(base.runtime, short);
+  const control = posix.join(folder, 'connect.sock');
+  if (Buffer.byteLength(control) > MOST_SOCKET)
     throw new FolderError(
       `Socket paths under ${base.runtime} would be longer than ${MOST_SOCKET} bytes: set XDG_RUNTIME_DIR to a shorter folder`,
     );
-  const data = own(base.data);
-  const state = own(base.state);
+  return { folder, control, computer: posix.join(folder, 'computer.sock') };
+};
+
+export const computerFolders = (name: string, where: Where = {}) => {
+  checkName(name);
+  const base = basesOf(where);
+  const home = base.join(base.data, name);
   return {
     name,
-    data,
-    state,
+    home,
+    db: base.join(home, 'ke-connect.db'),
+    backups: base.join(home, 'backups'),
+    log: base.join(home, 'connect.log'),
+    plugins: base.join(home, 'plugins'),
     cache: base.cache,
-    sockets,
-    socketFolder:
-      base.runtime === null ? null : posix.join(base.runtime, short),
-    control,
-    db: base.join(data, 'ke-connect.db'),
-    backups: base.join(data, 'backups'),
-    plugins: base.join(data, 'plugins'),
-    log: base.join(state, 'connect.log'),
+    sockets: socketsOf(base, name),
   };
 };
 
-export const connectionNames = (where: Where = {}): ReadonlyArray<string> => {
-  const base = basesOf(where);
-  const all = base.join(base.data, APP, 'connections');
-  return existsSync(all)
-    ? readdirSync(all, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
+export const computerNames = (where: Where = {}): ReadonlyArray<string> => {
+  const { data } = basesOf(where);
+  return existsSync(data)
+    ? readdirSync(data, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && NAME.test(entry.name))
         .map((entry) => entry.name)
         .sort()
     : [];
@@ -119,4 +117,4 @@ export interface Where {
   readonly tmp?: string;
   readonly uid?: number;
 }
-export type ConnectionFolders = ReturnType<typeof connectionFolders>;
+export type ComputerFolders = ReturnType<typeof computerFolders>;

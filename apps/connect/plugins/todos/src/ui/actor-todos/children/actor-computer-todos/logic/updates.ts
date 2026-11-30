@@ -1,12 +1,13 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { add, mark, remove } from './commands.ts';
-import type { ComputerTodosShape } from './shared/index.ts';
+import { atOf, type ComputerTodosShape } from './shared/index.ts';
 
 export const init: InitOf<typeof ComputerTodosShape> = ({
   computer,
-  name,
+  instance,
+  label,
 }) => ({
-  model: { computer, name, todos: [], problem: null },
+  model: { computer, instance, label, todos: [], problem: null },
   state: { _tag: 'Loading' },
 });
 
@@ -22,17 +23,17 @@ export const updates: UpdatesOf<typeof ComputerTodosShape> = {
   Added: ({ title }, { model }) =>
     title.trim() === ''
       ? {}
-      : { command: add({ computer: model.computer, title: title.trim() }) },
+      : { command: add({ ...atOf(model), title: title.trim() }) },
   Marked: ({ id, done }, { model }) => ({
     model: {
       todos: model.todos.map((each) =>
         each.id === id ? { ...each, done } : each,
       ),
     },
-    command: mark({ computer: model.computer, id, done }),
+    command: mark({ ...atOf(model), id, done }),
   }),
   Removed: ({ id }, { model }) => ({
     model: { todos: model.todos.filter((each) => each.id !== id) },
-    command: remove({ computer: model.computer, id }),
+    command: remove({ ...atOf(model), id }),
   }),
 };

@@ -31,16 +31,21 @@ export const workers: WorkersOf<typeof StatusShape> = {
           Effect.provideContext(protocol),
         );
         const statuses = Stream.runForEach(computer.Statuses(), (all) =>
-          self.send({ _tag: 'Heard', status: all[model.plugin] ?? null }),
+          self.send({
+            _tag: 'Heard',
+            status: all[model.plugin]?.[model.instance] ?? null,
+          }),
         );
-        const log = computer.Log({ plugin: model.plugin }).pipe(
-          Effect.flatMap((lines) => self.send({ _tag: 'LogRead', lines })),
-          Effect.catchTag('NoSuchPlugin', () =>
-            self.send({ _tag: 'LogRead', lines: [] }),
-          ),
-          Effect.andThen(Effect.sleep(LIST_EVERY)),
-          Effect.forever,
-        );
+        const log = computer
+          .Log({ plugin: model.plugin, name: model.instance })
+          .pipe(
+            Effect.flatMap((lines) => self.send({ _tag: 'LogRead', lines })),
+            Effect.catchTag('NoSuchInstance', () =>
+              self.send({ _tag: 'LogRead', lines: [] }),
+            ),
+            Effect.andThen(Effect.sleep(LIST_EVERY)),
+            Effect.forever,
+          );
         yield* Effect.all([statuses, log], { concurrency: 2 });
       }).pipe(
         Effect.scoped,

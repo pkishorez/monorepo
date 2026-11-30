@@ -55,7 +55,7 @@ export interface PluginServer<
   >;
 }
 
-export type AnyPluginServer = PluginServer<any, any>;
+export type AnyPluginServer = PluginServer<any, any> | PluginServer<any, never>;
 
 const define = <
   Rpcs extends Rpc.Any,

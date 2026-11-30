@@ -1,9 +1,8 @@
 import { createServer } from 'node:http';
-import { rmSync } from 'node:fs';
 
-const socket = process.env.KE_SOCKET;
-rmSync(socket, { force: true });
+const listen = process.env.PLUGIN_LISTEN ?? '';
+const at = listen.lastIndexOf(':');
 createServer((request, response) => {
   response.writeHead(200, { 'content-type': 'application/json' });
   response.end(JSON.stringify({ path: request.url, headers: request.headers }));
-}).listen(socket, () => process.send?.({ ready: true }));
+}).listen(Number(listen.slice(at + 1)), listen.slice(0, at));

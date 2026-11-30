@@ -2,7 +2,7 @@
   "name": "@kestack/connect",
   "version": "0.0.6",
   "private": true,
-  "description": "Connects a computer to the cloud so its User reaches it from anywhere: ke-connect signs in, opens a Cloudflare tunnel, reports its Heartbeat and runs the Plugins Connect Cloud enables",
+  "description": "Connects a computer to the cloud so its User reaches it from anywhere: ke-connect signs in, opens a Cloudflare tunnel, reports its Heartbeat and runs the Instances Connect Cloud lists for it",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -43,6 +43,11 @@
       "@kestack/source": "./src/server/rpc/heartbeat/contract/index.ts",
       "types": "./dist/server/rpc/heartbeat/contract/index.d.ts",
       "default": "./dist/server/rpc/heartbeat/contract/index.js"
+    },
+    "./host": {
+      "@kestack/source": "./src/server/rpc/host/contract/index.ts",
+      "types": "./dist/server/rpc/host/contract/index.d.ts",
+      "default": "./dist/server/rpc/host/contract/index.js"
     },
     "./release-log": {
       "@kestack/source": "./src/server/rpc/heartbeat/contract/release-log.ts",

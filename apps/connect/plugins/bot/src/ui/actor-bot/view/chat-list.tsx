@@ -7,9 +7,9 @@ import {
 } from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { keyOf } from '../logic/shared/index.ts';
-import type { Session } from '../logic/shared/index.ts';
+import type { Chat as Stored } from '../logic/shared/index.ts';
 
-export type Chat = Session & { readonly computer: string };
+export type Chat = Stored & { readonly computer: string };
 
 type ChatListProps = {
   readonly chats: ReadonlyArray<Chat>;

@@ -1,5 +1,5 @@
-import { BotPlugin } from '@kestack/connect-plugin-bot/contract';
-import { TodosPlugin } from '@kestack/connect-plugin-todos/contract';
+import { BotPlugin } from '@kestack/connect-plugin-bot/api';
+import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 
 export const BUILT_IN: ReadonlyArray<{
   readonly name: string;

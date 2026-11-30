@@ -1,147 +1,144 @@
 import { join } from 'node:path';
-import { Equal } from 'effect';
+import { Schema } from 'effect';
 import type { InstanceOf } from '@kestack/kabuki/types';
+import {
+  type Instance,
+  type InstanceStatuses,
+  InstanceName,
+  PluginName,
+  type PluginStatus,
+} from '../../../server/rpc/heartbeat/contract/index.js';
 import {
   type Directory,
   directoryFrom,
 } from '../../../server/rpc/host/contract/index.js';
-import type { ConnectShape, Release } from './shape.js';
+import type { ConnectShape } from './shape.js';
 
 type Data = InstanceOf<typeof ConnectShape>;
 type Model = Data['model'];
 
-const CONTROL = 'connect';
+export const idOf = (plugin: string, name: string) => `${plugin}/${name}`;
 
-const COMPUTER = 'computer';
+export const keyOf = (instance: Instance, restarts = 0) =>
+  instance.running
+    ? `${idOf(instance.plugin, instance.name)}@${instance.release.hash}#${restarts}`
+    : `${idOf(instance.plugin, instance.name)}@stopped`;
 
-const RESERVED = new Set([CONTROL, COMPUTER]);
+export const idOfKey = (key: string) => key.slice(0, key.indexOf('@'));
 
-export const keyOf = (name: string, hash: string, restarts = 0) =>
-  `${name}@${hash}#${restarts}`;
-
-export const nameOfKey = (key: string) => key.slice(0, key.indexOf('@'));
-
-const MOST_SOCKET_BYTES = 103;
-
-const PLUGIN_NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
-
-type Homed = Pick<Model, 'settings'>;
-
-const socketFits = (model: Homed, name: string) =>
-  model.settings.pluginHome.sockets.suffix === '' ||
-  new TextEncoder().encode(hostSocketOf(model, name)).length <=
-    MOST_SOCKET_BYTES;
-
-const refusalOf = (model: Homed, name: string) =>
-  !PLUGIN_NAME.test(name)
-    ? 'its name is no folder name'
-    : RESERVED.has(name)
-      ? 'its name is taken by ke-connect'
-      : !socketFits(model, name)
-        ? `its Host socket ${hostSocketOf(model, name)} is longer than ${MOST_SOCKET_BYTES} bytes`
-        : null;
-
-export const refusedOf = (
-  model: Homed,
-  plugins: Model['plugins'],
-): Model['refused'] =>
-  Object.fromEntries(
-    Object.keys(plugins).flatMap((name) => {
-      const why = refusalOf(model, name);
-      return why === null ? [] : [[name, why]];
-    }),
-  );
-
-export const runnable = (model: Homed, plugins: Model['plugins']) =>
-  Object.fromEntries(
-    Object.entries(plugins).filter(([name]) => refusalOf(model, name) === null),
-  );
-
-export const samePlugins = (a: Model['plugins'], b: Model['plugins']) => {
-  const left = Object.entries(a);
-  return (
-    left.length === Object.keys(b).length &&
-    left.every(([name, release]) => b[name]?.hash === release.hash)
-  );
+const partsOf = (id: string) => {
+  const at = id.indexOf('/');
+  return { plugin: id.slice(0, at), name: id.slice(at + 1) };
 };
 
-export const enabledChanged = (
-  model: Pick<Model, 'settings' | 'plugins' | 'refused'>,
-  plugins: Model['plugins'],
-) =>
-  !samePlugins(model.plugins, runnable(model, plugins)) ||
-  !Equal.equals(model.refused, refusedOf(model, plugins));
+const isPlugin = Schema.is(PluginName);
+const isInstance = Schema.is(InstanceName);
 
-export const socketOf = (model: Homed, name: string) => {
-  const { prefix, suffix } = model.settings.pluginHome.sockets;
-  return `${prefix}${name}${suffix}`;
+const refusalOf = (instance: Instance) =>
+  !isPlugin(instance.plugin)
+    ? `its Plugin's name, ${JSON.stringify(instance.plugin)}, is no folder name`
+    : !isInstance(instance.name)
+      ? `its name, ${JSON.stringify(instance.name)}, is no folder name`
+      : null;
+
+export const listedOf = (
+  answered: ReadonlyArray<Instance>,
+): Pick<Model, 'instances' | 'refused'> => {
+  const instances: Record<string, Instance> = {};
+  const refused: Record<string, string> = {};
+  for (const instance of answered) {
+    const id = idOf(instance.plugin, instance.name);
+    const why = refusalOf(instance);
+    if (why === null) instances[id] = instance;
+    else refused[id] = why;
+  }
+  return { instances, refused };
 };
 
-const hostSocketOf = (model: Homed, name: string) =>
-  socketOf(model, `${name}.host`);
+const PREPARING: PluginStatus = { _tag: 'Preparing' };
+const STOPPED: PluginStatus = { _tag: 'Stopped' };
 
-export const controlOf = (model: Homed) => socketOf(model, CONTROL);
-
-export const computerOf = (model: Homed) => socketOf(model, COMPUTER);
-
-export const logFileOf = (model: Homed, name: string) =>
-  join(model.settings.pluginHome.state, `${name}.log`);
-
-export const pluginKeys = (model: Model) =>
-  Object.entries(model.plugins).map(([name, release]) =>
-    keyOf(name, release.hash, model.restarts[name] ?? 0),
-  );
-
-const DOWNLOADING = { state: 'Downloading', detail: null } as const;
-
-export const statusesAfter = (
-  model: Pick<Model, 'plugins' | 'statuses'>,
-  plugins: Model['plugins'],
-): Model['statuses'] =>
-  Object.fromEntries(
-    Object.entries(plugins).map(([name, release]) => {
-      const kept = model.statuses[name];
-      return [
-        name,
-        kept !== undefined && model.plugins[name]?.hash === release.hash
-          ? kept
-          : DOWNLOADING,
-      ];
-    }),
-  );
-
-export const downloading = DOWNLOADING;
-
-export const sameStatuses = (a: Model['statuses'], b: Model['statuses']) => {
-  const left = Object.entries(a);
-  return (
-    left.length === Object.keys(b).length &&
-    left.every(
-      ([name, status]) =>
-        b[name]?.state === status.state && b[name]?.detail === status.detail,
-    )
-  );
-};
-
-export const pluginInputOf = (model: Model, key: string) => {
-  const name = nameOfKey(key);
-  const release: Release = model.plugins[name]!;
-  const home = model.settings.pluginHome;
+export const withStatus = (
+  statuses: InstanceStatuses,
+  id: string,
+  status: PluginStatus,
+): InstanceStatuses => {
+  const { plugin, name } = partsOf(id);
   return {
-    name,
-    release,
-    home: {
-      folders: {
-        data: join(home.data, name),
-        state: join(home.state, name),
-        cache: join(home.cache, name),
-      },
-      socket: socketOf(model, name),
-      host: hostSocketOf(model, name),
-      logFile: logFileOf(model, name),
-    },
+    ...statuses,
+    [plugin]: { ...statuses[plugin], [name]: status },
   };
 };
+
+const keptStatus = (model: Model, id: string, instance: Instance) => {
+  const before = model.instances[id];
+  const { plugin, name } = partsOf(id);
+  const kept = model.statuses[plugin]?.[name];
+  return before !== undefined &&
+    kept !== undefined &&
+    keyOf(before, model.restarts[id] ?? 0) ===
+      keyOf(instance, model.restarts[id] ?? 0)
+    ? kept
+    : instance.running
+      ? PREPARING
+      : STOPPED;
+};
+
+export const statusesAfter = (
+  model: Model,
+  next: Pick<Model, 'instances' | 'refused'>,
+): InstanceStatuses => {
+  let statuses: InstanceStatuses = {};
+  for (const [id, instance] of Object.entries(next.instances))
+    statuses = withStatus(statuses, id, keptStatus(model, id, instance));
+  for (const [id, why] of Object.entries(next.refused))
+    statuses = withStatus(statuses, id, { _tag: 'Failed', why });
+  return statuses;
+};
+
+export const saidOf = (model: Pick<Model, 'said'>, key: string) =>
+  model.said[key] ?? null;
+
+export const instanceKeys = (model: Pick<Model, 'instances' | 'restarts'>) =>
+  Object.entries(model.instances).map(([id, instance]) =>
+    keyOf(instance, model.restarts[id] ?? 0),
+  );
+
+export const homeOf = (
+  model: Pick<Model, 'settings'>,
+  plugin: string,
+  name: string,
+) => {
+  const folder = join(model.settings.home, 'plugins', plugin, name);
+  return { data: join(folder, 'data'), log: join(folder, 'plugin.log') };
+};
+
+export const instanceInputOf = (model: Model, key: string) => {
+  const instance = model.instances[idOfKey(key)]!;
+  return {
+    ...instance,
+    computer: model.connection.name,
+    version: model.connection.version,
+    home: homeOf(model, instance.plugin, instance.name),
+  };
+};
+
+export const routesOf = (model: Model) =>
+  Object.fromEntries(
+    Object.entries(model.instances)
+      .filter(([, instance]) => instance.running)
+      .map(([id, instance]) => {
+        const place = model.places[keyOf(instance, model.restarts[id] ?? 0)];
+        return [
+          id,
+          {
+            hash: instance.release.hash,
+            port: place?.port ?? null,
+            token: place?.token ?? null,
+          },
+        ];
+      }),
+  );
 
 type Listed = Pick<
   Model,
@@ -155,14 +152,6 @@ export const directoryOf = (model: Listed, selfId: string): Directory =>
     answeredAt: model.answeredAt,
     at: model.checkedAt,
   });
-
-export const routesOf = (model: Model) =>
-  Object.fromEntries(
-    Object.entries(model.plugins).map(([name, release]) => [
-      name,
-      { hash: release.hash, socket: socketOf(model, name) },
-    ]),
-  );
 
 const MOST_BACKOFF = 60_000;
 

@@ -1,5 +1,5 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { PROMPT_MAX } from '../../../../../server/rpc/bot/contract/index.ts';
+import { PROMPT_MAX } from '@kestack/connect-plugin-bot/api';
 import { cancel, deliver, repick } from './commands.ts';
 import type { ChatShape } from './shared/index.ts';
 

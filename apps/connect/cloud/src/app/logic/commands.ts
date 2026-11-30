@@ -4,7 +4,7 @@ import { Command } from '@kestack/kabuki';
 import { ComputerApi } from '@kestack/connect/computer';
 import { Cloud } from '../../services/cloud/contract/index.ts';
 import { Reach } from '../../services/reach/contract/index.ts';
-import { reasonOf } from './shared/index.ts';
+import { InstanceChange, keyOf, reasonOf } from './shared/index.ts';
 
 const Target = Schema.Struct({
   id: Schema.String,
@@ -22,26 +22,43 @@ const reportNow = (target: typeof Target.Type) =>
     yield* computer.ReportNow();
   }).pipe(Effect.scoped, Effect.timeout(Duration.seconds(5)), Effect.ignore);
 
-export const toggle = Command.make('toggle', {
+const asked = (id: string, change: InstanceChange) =>
+  Effect.gen(function* () {
+    const cloud = yield* Cloud;
+    const at = { id, plugin: change.plugin, name: change.name };
+    switch (change._tag) {
+      case 'Add':
+        return yield* cloud.AddInstance({ ...at, runner: change.runner });
+      case 'Stop':
+        return yield* cloud.StopInstance(at);
+      case 'Start':
+        return yield* cloud.StartInstance(at);
+      case 'Delete':
+        return yield* cloud.DeleteInstance(at);
+    }
+  });
+
+export const change = Command.make('change', {
   args: Schema.Struct({
     computer: Schema.String,
-    plugin: Schema.String,
-    enabled: Schema.Boolean,
+    change: InstanceChange,
     target: Schema.NullOr(Target),
   }),
-  run: ({ computer, plugin, enabled, target }) =>
+  run: ({ computer, change, target }) =>
     Effect.gen(function* () {
-      const cloud = yield* Cloud;
-      const choice = { id: computer, plugin };
-      yield* enabled ? cloud.EnablePlugin(choice) : cloud.DisablePlugin(choice);
+      yield* asked(computer, change);
       if (target !== null) yield* reportNow(target);
-      return { _tag: 'ToggleSettled' as const, computer, plugin };
+      return {
+        _tag: 'ChangeSettled' as const,
+        computer,
+        key: keyOf(change),
+      };
     }).pipe(
       Effect.catch((error) =>
         Effect.succeed({
-          _tag: 'ToggleFailed' as const,
+          _tag: 'ChangeFailed' as const,
           computer,
-          plugin,
+          key: keyOf(change),
           reason: reasonOf(error),
         }),
       ),

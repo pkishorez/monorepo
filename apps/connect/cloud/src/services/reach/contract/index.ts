@@ -8,8 +8,7 @@ export class Reach extends Context.Service<
     readonly computer: (target: Target) => Layer.Layer<RpcClient.Protocol>;
     readonly plugin: (
       target: Target,
-      plugin: string,
-      hash: string,
+      at: InstanceRelease,
     ) => Layer.Layer<RpcClient.Protocol>;
   }
 >()('Connect/service/Reach') {}
@@ -18,4 +17,10 @@ export interface Target {
   readonly id: string;
   readonly url: string;
   readonly key: string;
+}
+
+export interface InstanceRelease {
+  readonly plugin: string;
+  readonly name: string;
+  readonly hash: string;
 }

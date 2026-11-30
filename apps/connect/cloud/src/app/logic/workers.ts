@@ -6,6 +6,7 @@ import {
   computerOf,
   type Device,
   LIST_EVERY,
+  offeredOf,
   reasonOf,
 } from './shared/index.ts';
 
@@ -26,23 +27,14 @@ export const workers: WorkersOf<typeof Device> = {
     run: (self) =>
       Effect.gen(function* () {
         const cloud = yield* Cloud;
-        const connections = yield* cloud.List();
-        const computers = yield* Effect.forEach(
-          connections,
-          (connection) =>
-            Effect.map(cloud.Plugins({ id: connection.id }), (plugins) =>
-              computerOf(
-                connection,
-                plugins
-                  .filter(({ enabled }) => enabled)
-                  .map(({ name }) => name),
-              ),
-            ),
-          { concurrency: 4 },
+        const [connections, catalog] = yield* Effect.all(
+          [cloud.List(), cloud.Catalog()],
+          { concurrency: 2 },
         );
         yield* self.send({
           _tag: 'Listed',
-          computers,
+          computers: connections.map(computerOf),
+          catalog: offeredOf(catalog),
           at: yield* Clock.currentTimeMillis,
         });
       }).pipe(

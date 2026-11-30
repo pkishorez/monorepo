@@ -1,5 +1,6 @@
 import { register } from 'tsx/esm/api';
 
 register();
-const { runEcho } = await import('./echo.ts');
-runEcho();
+const { serve } = await import('../../plugin/node.ts');
+const { echoServer } = await import('./echo.ts');
+serve(echoServer);

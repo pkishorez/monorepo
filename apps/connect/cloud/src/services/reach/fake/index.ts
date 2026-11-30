@@ -71,15 +71,15 @@ export const reachInTab = (options: RunnerOptions) =>
           Layer.unwrap(
             Effect.map(runnerOf(target.id), ({ computer }) => computer),
           ),
-        plugin: (target, plugin, hash) =>
+        plugin: (target, at) =>
           Layer.unwrap(
             Effect.gen(function* () {
               const found = yield* runnerOf(target.id);
-              return (yield* runningOf(found, plugin, hash)).protocol;
+              return (yield* runningOf(found, at)).protocol;
             }),
           ),
       });
     }),
   );
 
-export type { Reporter, RunnerOptions } from './runner.ts';
+export type { FakeCloud, RunnerOptions } from './runner.ts';

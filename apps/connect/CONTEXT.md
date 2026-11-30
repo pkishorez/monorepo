@@ -91,7 +91,7 @@ _Avoid_: owner, member, customer
 **Plugin**:
 One piece of functionality a Computer offers, always ours: a Plugin Server
 and, optionally, a Plugin UI in the App. One package,
-`apps/connect/plugins/<name>/`, with the doors `contract` and `server`, `ui`
+`apps/connect/plugins/<name>/`, with the doors `api` and `server`, `ui`
 when it has screens, and `fake` when it has Edges, and its Release Log.
 _Avoid_: app, module, extension, integration
 
@@ -225,6 +225,7 @@ _Avoid_: KE Bot, assistant, agent (that is Claude Code), chatbot
 
 **Chat**:
 One conversation with Claude Code in `bot`, kept by the Instance it runs on,
-with the MCPs picked for it. Kept in memory for now: a restart of `bot` loses
-every Chat. A `Session` in its Plugin API.
-_Avoid_: thread, conversation, Claude session (that is Claude Code's own id)
+with the Instances whose MCPs it may use, its title and its last activity.
+Kept in the Instance's data folder with its Messages, so it survives a
+restart; the User renames and deletes it.
+_Avoid_: thread, conversation, session, Claude session (that is Claude Code's own id)

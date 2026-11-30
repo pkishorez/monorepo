@@ -2,20 +2,20 @@ import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import type { TodosShape } from './shared/index.ts';
 
 export const init: InitOf<typeof TodosShape> = () => ({
-  model: { computers: [], heard: false, picked: null },
+  model: { instances: [], heard: false, picked: null },
 });
 
 export const updates: UpdatesOf<typeof TodosShape> = {
-  ComputersChanged: ({ computers }, { model }) => ({
+  InstancesChanged: ({ instances }, { model }) => ({
     model: {
-      computers,
+      instances,
       heard: true,
       picked:
-        model.picked ?? computers.find((each) => each.reachable)?.id ?? null,
+        model.picked ?? instances.find((each) => each.reachable)?.id ?? null,
     },
   }),
-  Picked: ({ computer }, { model }) =>
-    model.computers.some((each) => each.id === computer)
-      ? { model: { picked: computer } }
+  Picked: ({ instance }, { model }) =>
+    model.instances.some((each) => each.id === instance)
+      ? { model: { picked: instance } }
       : {},
 };

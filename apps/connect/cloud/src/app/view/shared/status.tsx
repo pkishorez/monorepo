@@ -23,7 +23,7 @@ export function StatusLine({
 }: {
   readonly status: PluginStatus | null | undefined;
 }) {
-  const state = status?.state ?? null;
+  const state = status?._tag ?? null;
   return (
     <span
       className={
@@ -38,7 +38,7 @@ export function StatusLine({
             ? 'on'
             : state === 'Failed'
               ? 'bad'
-              : state === null
+              : state === null || state === 'Stopped'
                 ? 'off'
                 : 'busy'
         }

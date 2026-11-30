@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Schema, Struct } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Authz, type Guarded } from '@kestack/auth-toolkit';
 import { ESchema } from '@kestack/std-toolkit/eschema';
@@ -6,12 +6,33 @@ import {
   Address,
   PluginHash,
   PluginName,
-  PluginStatuses,
+  PluginStatus,
+  Runner,
 } from '@kestack/connect/heartbeat';
 
 export const APP_PATH = '/rpc/app';
 
 export const DISPLAY_NAME_MAX = 64;
+
+const DEFAULT = 'default';
+
+const OldStatuses = Schema.Record(
+  Schema.String,
+  Schema.Struct({
+    state: Schema.Literals(['Downloading', 'Starting', 'Ready', 'Failed']),
+    detail: Schema.NullOr(Schema.String.check(Schema.isMaxLength(2000))),
+  }),
+);
+
+export const ComputerInstance = Schema.Struct({
+  plugin: Schema.String,
+  name: Schema.String,
+  runner: Runner,
+  running: Schema.Boolean,
+  hash: PluginHash,
+  status: Schema.NullOr(PluginStatus),
+});
+export type ComputerInstance = typeof ComputerInstance.Type;
 
 export const Connection = ESchema.make('Connection', {
   id: Schema.String,
@@ -24,19 +45,41 @@ export const Connection = ESchema.make('Connection', {
   outdated: Schema.Boolean,
   plugins: Schema.Record(Schema.String, PluginHash),
 })
-  .evolve('v2', { statuses: PluginStatuses }, (v1) => ({
+  .evolve('v2', { statuses: OldStatuses }, (v1) => ({
     ...v1,
     statuses: {},
   }))
+  .evolve(
+    'v3',
+    {
+      plugins: null,
+      statuses: null,
+      instances: Schema.Array(ComputerInstance),
+    },
+    (v2) => ({
+      ...Struct.omit(v2, ['plugins', 'statuses']),
+      instances: Object.entries(v2.plugins).map(([plugin, hash]) => ({
+        plugin,
+        name: DEFAULT,
+        runner: 'process' as const,
+        running: true,
+        hash,
+        status: null,
+      })),
+    }),
+  )
   .build();
 export type Connection = typeof Connection.Type;
 
-export const Plugin = ESchema.make('Plugin', {
+export const CatalogPlugin = ESchema.make('CatalogPlugin', {
   name: PluginName,
   enabledByDefault: Schema.Boolean,
-  enabled: Schema.Boolean,
+  hash: PluginHash,
+  minConnect: Schema.String,
+  about: Schema.String,
+  mcp: Schema.Boolean,
 }).build();
-export type Plugin = typeof Plugin.Type;
+export type CatalogPlugin = typeof CatalogPlugin.Type;
 
 export class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()(
   'ConnectionNotFound',
@@ -48,6 +91,21 @@ export class PluginNotFound extends Schema.TaggedError<PluginNotFound>()(
   { name: Schema.String },
 ) {}
 
+export class InvalidInstanceName extends Schema.TaggedError<InvalidInstanceName>()(
+  'InvalidInstanceName',
+  { name: Schema.String },
+) {}
+
+export class InstanceExists extends Schema.TaggedError<InstanceExists>()(
+  'InstanceExists',
+  { plugin: Schema.String, name: Schema.String },
+) {}
+
+export class InstanceNotFound extends Schema.TaggedError<InstanceNotFound>()(
+  'InstanceNotFound',
+  { plugin: Schema.String, name: Schema.String },
+) {}
+
 const ById = ESchema.make('ById', { id: Schema.NonEmptyString }).build();
 
 const RenamePayload = ESchema.make('RenamePayload', {
@@ -57,10 +115,26 @@ const RenamePayload = ESchema.make('RenamePayload', {
   ),
 }).build();
 
-const PluginPayload = ESchema.make('PluginPayload', {
+const Named = Schema.String.check(Schema.isMaxLength(128));
+
+const AddPayload = ESchema.make('AddPayload', {
   id: Schema.NonEmptyString,
-  plugin: PluginName,
+  plugin: Named,
+  name: Named,
+  runner: Runner,
 }).build();
+
+const InstancePayload = ESchema.make('InstancePayload', {
+  id: Schema.NonEmptyString,
+  plugin: Named,
+  name: Named,
+}).build();
+
+const Changed = Schema.Union([
+  ConnectionNotFound,
+  PluginNotFound,
+  InstanceNotFound,
+]);
 
 const Rpcs = RpcGroup.make(
   Rpc.make('List', {
@@ -75,20 +149,38 @@ const Rpcs = RpcGroup.make(
     payload: ById.schema,
     success: Schema.Void,
   }),
-  Rpc.make('Plugins', {
+  Rpc.make('Catalog', {
+    success: Schema.Array(CatalogPlugin.schema),
+  }),
+  Rpc.make('Instances', {
     payload: ById.schema,
-    success: Schema.Array(Plugin.schema),
+    success: Schema.Array(ComputerInstance),
     error: ConnectionNotFound,
   }),
-  Rpc.make('EnablePlugin', {
-    payload: PluginPayload.schema,
+  Rpc.make('AddInstance', {
+    payload: AddPayload.schema,
     success: Schema.Void,
-    error: Schema.Union([ConnectionNotFound, PluginNotFound]),
+    error: Schema.Union([
+      ConnectionNotFound,
+      PluginNotFound,
+      InvalidInstanceName,
+      InstanceExists,
+    ]),
   }),
-  Rpc.make('DisablePlugin', {
-    payload: PluginPayload.schema,
+  Rpc.make('DeleteInstance', {
+    payload: InstancePayload.schema,
     success: Schema.Void,
-    error: Schema.Union([ConnectionNotFound, PluginNotFound]),
+    error: Changed,
+  }),
+  Rpc.make('StopInstance', {
+    payload: InstancePayload.schema,
+    success: Schema.Void,
+    error: Changed,
+  }),
+  Rpc.make('StartInstance', {
+    payload: InstancePayload.schema,
+    success: Schema.Void,
+    error: Changed,
   }),
 );
 

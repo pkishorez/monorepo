@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import type { ListedComputer } from '@kestack/connect/heartbeat';
-import { directoryOf } from '../fake/runner.ts';
+import type {
+  InstanceStatuses,
+  ListedComputer,
+} from '@kestack/connect/heartbeat';
+import { databaseOf, directoryOf } from '../fake/runner.ts';
 
 const TODOS = 'a'.repeat(64);
 const BOT = 'b'.repeat(64);
 
+const READY = { _tag: 'Ready' } as const;
+
 const listed = (
   id: string,
   url: string | null,
-  statuses: ListedComputer['statuses'] = {},
+  statuses: InstanceStatuses = {},
 ): ListedComputer => ({
   id,
   name: id,
@@ -16,25 +21,38 @@ const listed = (
   key: `key-${id}`,
   lastSeen: 1_000,
   reachable: url !== null,
-  plugins: {
-    todos: { hash: TODOS, about: 'To-dos.', mcp: true },
-    bot: { hash: BOT, about: 'Chats.', mcp: false },
-    '../escape': { hash: BOT, about: '', mcp: false },
-  },
-  statuses,
+  instances: [
+    ['todos', 'work', TODOS, 'To-dos.', true],
+    ['todos', 'default', TODOS, 'To-dos.', true],
+    ['bot', 'default', BOT, 'Chats.', false],
+    ['../escape', 'default', BOT, '', false],
+  ].map(([plugin, name, hash, about, mcp]) => ({
+    plugin: plugin as string,
+    name: name as string,
+    hash: hash as string,
+    about: about as string,
+    mcp: mcp as boolean,
+    status: statuses[plugin as string]?.[name as string] ?? null,
+  })),
 });
 
-const home = { id: 'home', name: 'home', email: 'ada@kestack.test' };
+const home = {
+  id: 'home',
+  name: 'home',
+  email: 'ada@kestack.test',
+  docker: true,
+};
 
 describe('the Directory a fake Computer hands its Plugins', () => {
-  it('is the one ke-connect would build: itself first at its own address, the rest by name, each Plugin by name', () => {
-    const ready = { state: 'Ready', detail: null } as const;
+  it('is the one ke-connect would build: itself first at its own address, the rest by name, each Instance by Plugin then name', () => {
     const { computers } = directoryOf(
       home,
-      { todos: ready },
+      { todos: { work: READY } },
       [
         listed('zed', 'https://zed.computers.fake'),
-        listed('home', 'https://stale.computers.fake', { bot: ready }),
+        listed('home', 'https://stale.computers.fake', {
+          bot: { default: READY },
+        }),
         listed('away', null),
       ],
       5_000,
@@ -48,32 +66,55 @@ describe('the Directory a fake Computer hands its Plugins', () => {
       url: 'https://home.computers.fake',
       key: 'fake-key',
     });
-    expect(computers[0]!.plugins).toEqual([
+    expect(computers[0]!.instances).toEqual([
       {
-        name: 'bot',
+        plugin: 'bot',
+        name: 'default',
         hash: BOT,
         about: 'Chats.',
         mcp: false,
         status: null,
-        rpcUrl: `https://home.computers.fake/plugins/bot/${BOT}/rpc`,
+        rpcUrl: `https://home.computers.fake/plugins/bot/default/${BOT}/rpc`,
         mcpUrl: null,
       },
       {
-        name: 'todos',
+        plugin: 'todos',
+        name: 'default',
         hash: TODOS,
         about: 'To-dos.',
         mcp: true,
-        status: ready,
-        rpcUrl: `https://home.computers.fake/plugins/todos/${TODOS}/rpc`,
-        mcpUrl: `https://home.computers.fake/plugins/todos/${TODOS}/mcp`,
+        status: null,
+        rpcUrl: `https://home.computers.fake/plugins/todos/default/${TODOS}/rpc`,
+        mcpUrl: `https://home.computers.fake/plugins/todos/default/${TODOS}/mcp`,
+      },
+      {
+        plugin: 'todos',
+        name: 'work',
+        hash: TODOS,
+        about: 'To-dos.',
+        mcp: true,
+        status: READY,
+        rpcUrl: `https://home.computers.fake/plugins/todos/work/${TODOS}/rpc`,
+        mcpUrl: `https://home.computers.fake/plugins/todos/work/${TODOS}/mcp`,
       },
     ]);
     expect(
-      computers[1]!.plugins.map(({ rpcUrl, mcpUrl }) => ({ rpcUrl, mcpUrl })),
+      computers[1]!.instances.map(({ rpcUrl, mcpUrl }) => ({ rpcUrl, mcpUrl })),
     ).toEqual([
+      { rpcUrl: null, mcpUrl: null },
       { rpcUrl: null, mcpUrl: null },
       { rpcUrl: null, mcpUrl: null },
     ]);
     expect(computers[2]!.reachable).toBe(true);
+  });
+
+  it('gives each Instance its own database, named by Computer, Plugin and Instance', () => {
+    const names = [
+      { plugin: 'todos', name: 'default' },
+      { plugin: 'todos', name: 'work' },
+      { plugin: 'bot', name: 'work' },
+    ].map((at) => databaseOf(home, at));
+    expect(new Set(names).size).toBe(3);
+    expect(names[1]).toBe('connect-fake:home:todos:work');
   });
 });

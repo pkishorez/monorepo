@@ -66,13 +66,13 @@ export function Body(self: BodyProps) {
                     <span className="text-label capitalize">{plugin.name}</span>
                     {plugin.on.length === 0 ? (
                       <span className="truncate text-caption text-muted-foreground">
-                        Off · tap to turn on
+                        No Instances · tap to add one
                       </span>
                     ) : plugin.on.length === 1 ? (
                       <StatusLine status={plugin.on[0]?.status} />
                     ) : (
                       <span className="text-caption text-muted-foreground tabular-nums">
-                        On {plugin.on.length} Computers
+                        {plugin.on.length} Instances
                       </span>
                     )}
                   </span>
@@ -117,7 +117,7 @@ export function Body(self: BodyProps) {
                         seen={computer.seen}
                       />
                       <span className="text-caption text-muted-foreground tabular-nums">
-                        {computer.plugins}
+                        {computer.instances}
                       </span>
                     </span>
                   </span>

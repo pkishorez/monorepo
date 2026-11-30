@@ -1,19 +1,18 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import {
-  EnabledPlugins,
+  Instance,
+  InstanceStatuses,
   ListedComputer,
   PluginStatus,
-  PluginStatuses,
-  Release,
 } from '../../../server/rpc/heartbeat/contract/index.js';
+import { HostStatus } from '../../../server/rpc/host/contract/index.js';
 import { Cloud } from '../../../services/cloud/contract/index.js';
 import { Computer } from '../../../services/computer/contract/index.js';
 import { Control } from '../../../services/control/contract/index.js';
+import { Plugins } from '../../../services/plugins/contract/index.js';
 import { SignIn } from '../../../services/sign-in/contract/index.js';
 import { Store } from '../../../services/store/contract/index.js';
-
-export { Release };
 
 export const Connection = Schema.Struct({
   name: Schema.String,
@@ -29,18 +28,12 @@ export const TunnelSettings = Schema.Struct({
   rotateKeyEvery: Schema.Finite,
 });
 
-export const PluginHome = Schema.Struct({
-  data: Schema.String,
-  state: Schema.String,
-  cache: Schema.String,
-  sockets: Schema.Struct({ prefix: Schema.String, suffix: Schema.String }),
-});
-
 export const Settings = Schema.Struct({
   heartbeatEvery: Schema.Finite,
   firstRetryAfter: Schema.Finite,
   tunnel: TunnelSettings,
-  pluginHome: PluginHome,
+  home: Schema.String,
+  computerSocket: Schema.String,
 });
 export type Settings = typeof Settings.Type;
 
@@ -70,17 +63,19 @@ export const Why = Schema.TaggedUnion({
 });
 export type Why = typeof Why.Type;
 
+const Place = Schema.Struct({ port: Schema.Finite, token: Schema.String });
+
 export const ConnectShape = Actor.define('Connect', {
   description:
-    'One Connection on this computer: signed in, reachable through its Tunnel, running the Plugins Connect Cloud enables for it',
-  requires: [SignIn, Store, Cloud, Control, Computer],
+    'One Computer on this machine: signed in, reachable through its Tunnel, running the Instances Connect Cloud lists for it',
+  requires: [SignIn, Store, Cloud, Control, Computer, Plugins],
   input: Input,
   model: {
     ...Input.fields,
     address: Schema.NullOr(Address),
-    plugins: EnabledPlugins,
+    instances: Schema.Record(Schema.String, Instance),
     refused: Schema.Record(Schema.String, Schema.String),
-    statuses: PluginStatuses,
+    statuses: InstanceStatuses,
     computers: Schema.Array(ListedComputer),
     answeredAt: Schema.NullOr(Schema.Finite),
     checkedAt: Schema.Finite,
@@ -90,6 +85,9 @@ export const ConnectShape = Actor.define('Connect', {
       at: Schema.NullOr(Schema.Finite),
       refusals: Schema.Finite,
     }),
+    hostPort: Schema.NullOr(Schema.Finite),
+    places: Schema.Record(Schema.String, Place),
+    said: Schema.Record(Schema.String, HostStatus),
   },
   state: {
     SigningIn: { who: Schema.NullOr(Who) },
@@ -102,14 +100,21 @@ export const ConnectShape = Actor.define('Connect', {
     SignedOut: {},
     ConnectionRemoved: {},
     CliOutdated: { line: Schema.String },
-    EnabledPluginsChanged: { plugins: EnabledPlugins },
+    InstancesChanged: { instances: Schema.Array(Instance) },
     CloudAnswered: { computers: Schema.Array(ListedComputer) },
     AnswerAged: {},
     TunnelAddressChanged: Address,
     TunnelFailed: { reason: Schema.String },
-    PluginStatusChanged: { name: Schema.String, status: PluginStatus },
+    HostOpened: { port: Schema.Finite },
+    InstancePrepared: {
+      key: Schema.String,
+      port: Schema.Finite,
+      token: Schema.String,
+    },
+    StatusSet: { key: Schema.String, status: HostStatus },
+    StatusChanged: { key: Schema.String, status: PluginStatus },
     ReportRequested: {},
-    RestartRequested: { plugin: Schema.String },
+    RestartRequested: { plugin: Schema.String, name: Schema.String },
     StopRequested: {},
   },
 });

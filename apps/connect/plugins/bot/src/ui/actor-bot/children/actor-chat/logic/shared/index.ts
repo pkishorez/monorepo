@@ -22,9 +22,6 @@ export {
   DeliverArgs,
   RepickArgs,
 } from './shape.ts';
-export { PROMPT_MAX } from '../../../../../../server/rpc/bot/contract/index.ts';
+export { PROMPT_MAX } from '@kestack/connect-plugin-bot/api';
 export type { Tool } from './shape.ts';
-export type {
-  Message,
-  Session,
-} from '../../../../../../server/rpc/bot/contract/index.ts';
+export type { Message, Chat } from '@kestack/connect-plugin-bot/api';

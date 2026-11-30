@@ -6,7 +6,7 @@ import {
 } from './children/actor-computer-todos/index.ts';
 import {
   init,
-  nameOf,
+  listInputOf,
   shownIds,
   TodosShape,
   updates,
@@ -21,7 +21,7 @@ export const Todos = TodosShape.build({
   children: {
     lists: Actor.child(ComputerTodos, {
       each: shownIds,
-      input: (data, id) => ({ computer: id, name: nameOf(data, id) }),
+      input: listInputOf,
     }),
   },
 });

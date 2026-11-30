@@ -27,14 +27,27 @@ const CLOUD = 'https://connect.test';
 const AUTH_INFO = { url: 'https://auth.test' };
 const MIN_CONNECT = '0.0.9';
 
-const CODE = { hash: 'a'.repeat(64), url: 'https://files.test/code' };
-const NOTES = { hash: 'b'.repeat(64), url: 'https://files.test/notes' };
+const CODE = {
+  hash: 'a'.repeat(64),
+  url: 'https://files.test/code',
+  minConnect: '0.0.6',
+};
+const NOTES = {
+  hash: 'b'.repeat(64),
+  url: 'https://files.test/notes',
+  minConnect: '0.1.0',
+};
 const CATALOG = {
-  code: { ...CODE, enabledByDefault: true },
-  notes: { ...NOTES, enabledByDefault: false },
+  code: { ...CODE, enabledByDefault: true, about: 'Writes code.', mcp: true },
+  notes: { ...NOTES, enabledByDefault: false, about: 'Notes.', mcp: false },
 };
 
-const CONTRACTS = [{ name: 'code', about: 'Writes code.', mcp: true }];
+const running = (
+  plugin: string,
+  release: typeof CODE,
+  name = 'default',
+  runner: 'process' | 'docker' = 'process',
+) => ({ plugin, name, runner, running: true, release });
 
 const FILE_KEY = `releases/code/${'c'.repeat(64)}.mjs`;
 const FILE = 'export {};\n';
@@ -82,7 +95,6 @@ const answerAs = (
     origins: ORIGINS,
     driver,
     catalog: CATALOG,
-    contracts: CONTRACTS,
     files,
     ...options,
   });
@@ -150,25 +162,42 @@ const reportOf = (id: string, name = 'laptop'): Report => ({
   url: `https://${id}.tunnel.test`,
 });
 
-const enabledBy = (m: Both, report: Report) =>
-  Effect.map(m.Report(report), ({ plugins }) => plugins);
+const instancesBy = (m: Both, report: Report) =>
+  Effect.map(m.Report(report), ({ instances }) => instances);
 
-const pluginsListed = (user: { readonly principal: Principal }) =>
-  as(user, (m) => m.List()).then((all) => all.map(({ plugins }) => plugins));
+const instancesListed = (user: { readonly principal: Principal }) =>
+  as(user, (m) => m.List()).then((all) =>
+    all.map(({ instances }) =>
+      instances.map(
+        ({ plugin, name, running }) =>
+          `${plugin}/${name}${running ? '' : ' stopped'}`,
+      ),
+    ),
+  );
 
 describe('a Report', () => {
-  it('records a first Report, answers the default Plugins, and lists it', async () => {
+  it('records a first Report, answers the default Instances, and lists it', async () => {
     const ada = signIn('ada');
     const before = Date.now();
-    expect(await as(ada, (m) => enabledBy(m, reportOf('m1')))).toEqual({
-      code: CODE,
-    });
+    expect(await as(ada, (m) => instancesBy(m, reportOf('m1')))).toEqual([
+      running('code', CODE),
+    ]);
     const [first] = await as(ada, (m) => m.List());
+    const { statuses: _, ...reported } = reportOf('m1');
     expect(first).toMatchObject({
-      ...reportOf('m1'),
+      ...reported,
       displayName: null,
       outdated: false,
-      plugins: { code: CODE.hash },
+      instances: [
+        {
+          plugin: 'code',
+          name: 'default',
+          runner: 'process',
+          running: true,
+          hash: CODE.hash,
+          status: null,
+        },
+      ],
     });
     expect(first!.lastSeen).toBeGreaterThanOrEqual(before);
     await as(ada, (m) => m.Report(reportOf('m1', 'renamed')));
@@ -199,9 +228,9 @@ describe('a Report', () => {
       await as(ada, (m) => Effect.flip(m.Report(reportOf('fresh')))),
     ).toMatchObject({ _tag: 'ConnectionRemoved', id: 'fresh' });
     const elsewhere = anotherSignIn(ada, 2);
-    expect(await as(elsewhere, (m) => enabledBy(m, reportOf('fresh')))).toEqual(
-      { code: CODE },
-    );
+    expect(
+      await as(elsewhere, (m) => instancesBy(m, reportOf('fresh'))),
+    ).toEqual([running('code', CODE)]);
     expect(
       await as(elsewhere, (m) => Effect.flip(m.Report(reportOf('gone')))),
     ).toMatchObject({ _tag: 'ConnectionRemoved' });
@@ -227,9 +256,9 @@ describe('a Report', () => {
 describe('the Heartbeat answer', () => {
   afterEach(() => vi.useRealTimers());
 
-  const READY = { state: 'Ready', detail: null } as const;
+  const READY = { _tag: 'Ready' } as const;
 
-  it("lists the caller's live Computers, each with its Enabled Plugins, their Contracts and statuses", async () => {
+  it("lists the caller's live Computers, each with its Instances, their Release Log's about and MCP, and their Statuses", async () => {
     const ada = signIn('ada');
     const bob = signIn('bob');
     await as(bob, (m) => m.Report(reportOf('bob-only')));
@@ -238,12 +267,19 @@ describe('the Heartbeat answer', () => {
     await as(gone, (m) => m.Remove({ id: 'ada-gone' }));
     await as(ada, (m) => m.Report({ ...reportOf('ada-home'), url: null }));
     await as(ada, (m) => m.Rename({ id: 'ada-home', displayName: 'Home' }));
-    await as(ada, (m) => m.EnablePlugin({ id: 'ada-home', plugin: 'notes' }));
+    await as(ada, (m) =>
+      m.AddInstance({
+        id: 'ada-home',
+        plugin: 'notes',
+        name: 'work',
+        runner: 'docker',
+      }),
+    );
     const before = Date.now();
     const { computers } = await as(ada, (m) =>
       m.Report({
         ...reportOf('ada-work', 'Work-Mac'),
-        statuses: { code: READY },
+        statuses: { code: { default: READY }, gone: { default: READY } },
       }),
     );
     const sorted = [...computers].sort((a, b) => a.id.localeCompare(b.id));
@@ -255,11 +291,24 @@ describe('the Heartbeat answer', () => {
         key: 'key-ada-home',
         lastSeen: expect.any(Number),
         reachable: false,
-        plugins: {
-          code: { hash: CODE.hash, about: 'Writes code.', mcp: true },
-          notes: { hash: NOTES.hash, about: '', mcp: false },
-        },
-        statuses: {},
+        instances: [
+          {
+            plugin: 'code',
+            name: 'default',
+            hash: CODE.hash,
+            about: 'Writes code.',
+            mcp: true,
+            status: null,
+          },
+          {
+            plugin: 'notes',
+            name: 'work',
+            hash: NOTES.hash,
+            about: 'Notes.',
+            mcp: false,
+            status: null,
+          },
+        ],
       },
       {
         id: 'ada-work',
@@ -268,10 +317,16 @@ describe('the Heartbeat answer', () => {
         key: 'key-ada-work',
         lastSeen: expect.any(Number),
         reachable: true,
-        plugins: {
-          code: { hash: CODE.hash, about: 'Writes code.', mcp: true },
-        },
-        statuses: { code: READY },
+        instances: [
+          {
+            plugin: 'code',
+            name: 'default',
+            hash: CODE.hash,
+            about: 'Writes code.',
+            mcp: true,
+            status: READY,
+          },
+        ],
       },
     ]);
     expect(sorted[1]!.lastSeen).toBeGreaterThanOrEqual(before);
@@ -299,40 +354,73 @@ describe('the Heartbeat answer', () => {
   });
 });
 
-describe('Plugins', () => {
-  it('changes the next Report and the list when one is enabled or disabled', async () => {
+describe('Instances', () => {
+  const at = (id: string, plugin: string, name: string) => ({
+    id,
+    plugin,
+    name,
+  });
+
+  it('changes the next Report and the list as one is added, stopped, started and deleted', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('p1')));
-    await as(ada, (m) => m.EnablePlugin({ id: 'p1', plugin: 'notes' }));
-    expect(await as(ada, (m) => enabledBy(m, reportOf('p1')))).toEqual({
-      code: CODE,
-      notes: NOTES,
-    });
-    expect(await pluginsListed(ada)).toEqual([
-      { code: CODE.hash, notes: NOTES.hash },
+    await as(ada, (m) =>
+      m.AddInstance({ ...at('p1', 'notes', 'work'), runner: 'docker' }),
+    );
+    expect(await as(ada, (m) => instancesBy(m, reportOf('p1')))).toEqual([
+      running('code', CODE),
+      running('notes', NOTES, 'work', 'docker'),
     ]);
-    await as(ada, (m) => m.DisablePlugin({ id: 'p1', plugin: 'notes' }));
-    expect(await as(ada, (m) => enabledBy(m, reportOf('p1')))).toEqual({
-      code: CODE,
-    });
+    await as(ada, (m) => m.StopInstance(at('p1', 'notes', 'work')));
+    expect(await instancesListed(ada)).toEqual([
+      ['code/default', 'notes/work stopped'],
+    ]);
+    expect(
+      (await as(ada, (m) => instancesBy(m, reportOf('p1'))))[1],
+    ).toMatchObject({ name: 'work', running: false, runner: 'docker' });
+    await as(ada, (m) => m.StartInstance(at('p1', 'notes', 'work')));
+    expect(await instancesListed(ada)).toEqual([
+      ['code/default', 'notes/work'],
+    ]);
+    await as(ada, (m) => m.DeleteInstance(at('p1', 'notes', 'work')));
+    expect(await as(ada, (m) => instancesBy(m, reportOf('p1')))).toEqual([
+      running('code', CODE),
+    ]);
   });
 
-  it('runs no default Plugin its User disabled', async () => {
+  it('lists one Computer’s Instances with their Statuses', async () => {
+    const ada = signIn('ada');
+    const failed = { _tag: 'Failed', why: 'Docker is not available' } as const;
+    await as(ada, (m) =>
+      m.Report({ ...reportOf('st'), statuses: { code: { default: failed } } }),
+    );
+    expect(await as(ada, (m) => m.Instances({ id: 'st' }))).toEqual([
+      {
+        plugin: 'code',
+        name: 'default',
+        runner: 'process',
+        running: true,
+        hash: CODE.hash,
+        status: failed,
+      },
+    ]);
+  });
+
+  it('runs no default Instance its User deleted, not even after another Report', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('quiet')));
-    await as(ada, (m) => m.DisablePlugin({ id: 'quiet', plugin: 'code' }));
-    expect(await as(ada, (m) => enabledBy(m, reportOf('quiet')))).toEqual({});
-    expect(await pluginsListed(ada)).toEqual([{}]);
-    expect(await as(ada, (m) => m.Plugins({ id: 'quiet' }))).toEqual([
-      { name: 'code', enabledByDefault: true, enabled: false },
-      { name: 'notes', enabledByDefault: false, enabled: false },
-    ]);
+    await as(ada, (m) => m.DeleteInstance(at('quiet', 'code', 'default')));
+    expect(await as(ada, (m) => instancesBy(m, reportOf('quiet')))).toEqual([]);
+    expect(await as(ada, (m) => instancesBy(m, reportOf('quiet')))).toEqual([]);
+    expect(await instancesListed(ada)).toEqual([[]]);
   });
 
-  it('ignores a choice for a Plugin the Catalog no longer has', async () => {
+  it('ignores an Instance of a Plugin the Catalog no longer has', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('older')));
-    await as(ada, (m) => m.EnablePlugin({ id: 'older', plugin: 'notes' }));
+    await as(ada, (m) =>
+      m.AddInstance({ ...at('older', 'notes', 'default'), runner: 'process' }),
+    );
     const narrower = serveOver({
       guard: fakeGuard.rpc({ as: ada.principal }),
       authInfo: AUTH_INFO,
@@ -341,45 +429,88 @@ describe('Plugins', () => {
       catalog: { code: CATALOG.code },
     });
     expect(
-      await callOn(narrower, (m) => enabledBy(m, reportOf('older'))),
-    ).toEqual({ code: CODE });
-    expect(await callOn(narrower, (m) => m.Plugins({ id: 'older' }))).toEqual([
-      { name: 'code', enabledByDefault: true, enabled: true },
-    ]);
+      await callOn(narrower, (m) => instancesBy(m, reportOf('older'))),
+    ).toEqual([running('code', CODE)]);
+    expect(await callOn(narrower, (m) => m.Instances({ id: 'older' }))).toEqual(
+      [expect.objectContaining({ plugin: 'code', name: 'default' })],
+    );
   });
 
-  it('refuses a Plugin not in the Catalog, and a Connection not the caller’s', async () => {
+  it('refuses an unknown Plugin, a bad name, a name taken, an Instance not there, and a Connection not the caller’s', async () => {
     const ada = signIn('ada');
     const bob = signIn('bob');
     await as(ada, (m) => m.Report(reportOf('mine-p')));
+    const refused = (call: (m: Both) => Effect.Effect<unknown, unknown>) =>
+      as(ada, (m) => Effect.flip(call(m)));
     expect(
-      await as(ada, (m) =>
-        Effect.flip(m.EnablePlugin({ id: 'mine-p', plugin: 'nowhere' })),
+      await refused((m) =>
+        m.AddInstance({ ...at('mine-p', 'nowhere', 'a'), runner: 'process' }),
       ),
     ).toMatchObject({ _tag: 'PluginNotFound', name: 'nowhere' });
     expect(
-      await as(ada, (m) =>
-        Effect.flip(m.DisablePlugin({ id: 'mine-p', plugin: 'nowhere' })),
+      await refused((m) =>
+        m.AddInstance({
+          ...at('mine-p', 'notes', 'My Notes'),
+          runner: 'process',
+        }),
       ),
+    ).toMatchObject({ _tag: 'InvalidInstanceName', name: 'My Notes' });
+    expect(
+      await refused((m) =>
+        m.AddInstance({ ...at('mine-p', 'code', 'default'), runner: 'docker' }),
+      ),
+    ).toMatchObject({
+      _tag: 'InstanceExists',
+      plugin: 'code',
+      name: 'default',
+    });
+    for (const call of [
+      (m: Both) => m.DeleteInstance(at('mine-p', 'notes', 'default')),
+      (m: Both) => m.StopInstance(at('mine-p', 'code', 'other')),
+      (m: Both) => m.StartInstance(at('mine-p', 'code', 'other')),
+    ])
+      expect(await refused(call)).toMatchObject({ _tag: 'InstanceNotFound' });
+    expect(
+      await refused((m) => m.StopInstance(at('mine-p', 'nowhere', 'default'))),
     ).toMatchObject({ _tag: 'PluginNotFound' });
     for (const call of [
-      (m: Both) => m.EnablePlugin({ id: 'mine-p', plugin: 'notes' }),
-      (m: Both) => m.DisablePlugin({ id: 'mine-p', plugin: 'code' }),
-      (m: Both) => m.Plugins({ id: 'mine-p' }),
+      (m: Both): Effect.Effect<unknown, unknown> =>
+        m.AddInstance({ ...at('mine-p', 'notes', 'a'), runner: 'process' }),
+      (m: Both) => m.DeleteInstance(at('mine-p', 'code', 'default')),
+      (m: Both) => m.StopInstance(at('mine-p', 'code', 'default')),
+      (m: Both) => m.Instances({ id: 'mine-p' }),
     ])
       expect(await as(bob, (m) => Effect.flip(call(m)))).toMatchObject({
         _tag: 'ConnectionNotFound',
         id: 'mine-p',
       });
-    expect(
-      await as(ada, (m) => Effect.flip(m.Plugins({ id: 'unknown' }))),
-    ).toMatchObject({ _tag: 'ConnectionNotFound' });
+    expect(await instancesListed(ada)).toEqual([['code/default']]);
     await as(ada, (m) => m.Remove({ id: 'mine-p' }));
     expect(
-      await as(ada, (m) =>
-        Effect.flip(m.EnablePlugin({ id: 'mine-p', plugin: 'notes' })),
-      ),
+      await refused((m) => m.StartInstance(at('mine-p', 'code', 'default'))),
     ).toMatchObject({ _tag: 'ConnectionNotFound' });
+  });
+
+  it('lists the Catalog, each Plugin at its latest Release with its minConnect', async () => {
+    const ada = signIn('ada');
+    expect(await as(ada, (m) => m.Catalog())).toEqual([
+      {
+        name: 'code',
+        enabledByDefault: true,
+        hash: CODE.hash,
+        minConnect: '0.0.6',
+        about: 'Writes code.',
+        mcp: true,
+      },
+      {
+        name: 'notes',
+        enabledByDefault: false,
+        hash: NOTES.hash,
+        minConnect: '0.1.0',
+        about: 'Notes.',
+        mcp: false,
+      },
+    ]);
   });
 });
 
@@ -638,10 +769,10 @@ describe('a ke-connect below the Minimum Connect', () => {
       expect(
         await callOn(
           answerAs(ada.principal),
-          (m) => enabledBy(m, reportOf(`at-${version}`)),
+          (m) => instancesBy(m, reportOf(`at-${version}`)),
           { version },
         ),
-      ).toEqual({ code: CODE });
+      ).toEqual([running('code', CODE)]);
   });
 
   it('checks no version when there is no Minimum Connect', async () => {

@@ -4,7 +4,7 @@ import {
   Duration,
   Effect,
   Fiber,
-  Layer,
+  type Layer,
   Option,
   Queue,
   type Scope,
@@ -14,7 +14,17 @@ import {
 import type { RpcClient } from 'effect/rpc';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeSignIn } from '@kestack/auth-toolkit/fake';
-import { ComputerApi, NoSuchPlugin } from '@kestack/connect/computer';
+import { ComputerApi, NoSuchInstance } from '@kestack/connect/computer';
+import {
+  type Answer,
+  belowMinimum,
+  type Instance,
+  type InstanceStatuses,
+  type ListedComputer,
+  type PluginStatus,
+  type Report,
+  sameComputers,
+} from '@kestack/connect/heartbeat';
 import {
   type AnyPluginServer,
   type Directory,
@@ -22,23 +32,18 @@ import {
 } from '@kestack/connect/plugin';
 import { inTab } from '@kestack/connect/plugin/tab';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
-import {
-  type Answer,
-  type EnabledPlugins,
-  type ListedComputer,
-  type PluginStatus,
-  type PluginStatuses,
-  type Report,
-  sameComputers,
-} from '@kestack/connect/heartbeat';
+import type { InstanceRelease } from '../contract/index.ts';
 import type { FakeComputer } from './computers.ts';
 
-export type Reporter = (report: Report) => Effect.Effect<Answer>;
+export interface FakeCloud {
+  readonly report: (report: Report) => Effect.Effect<Answer>;
+  readonly seed: (computer: string) => Effect.Effect<void>;
+}
 
 export interface RunnerOptions {
-  readonly reporter: (
+  readonly cloud: (
     signIn: Principal,
-  ) => Effect.Effect<Reporter, never, Scope.Scope>;
+  ) => Effect.Effect<FakeCloud, never, Scope.Scope>;
   readonly servers: Readonly<Record<string, AnyPluginServer>>;
 }
 
@@ -49,22 +54,40 @@ interface Running {
 
 export interface Runner {
   readonly computer: Layer.Layer<RpcClient.Protocol>;
-  readonly plugins: SubscriptionRef.SubscriptionRef<
+  readonly instances: SubscriptionRef.SubscriptionRef<
     ReadonlyMap<string, Running>
   >;
 }
 
+interface Life {
+  readonly instance: Instance;
+  readonly fiber: Fiber.Fiber<void>;
+}
+
 const BEAT = Duration.seconds(5);
 const LOG_LINES = 200;
-const VERSION = '0.0.0-fake';
+const VERSION = '0.0.6';
 const KEY = 'fake-key';
+
+const keyOf = (at: { readonly plugin: string; readonly name: string }) =>
+  `${at.plugin}/${at.name}`;
+
+const sameLife = (a: Instance, b: Instance) =>
+  a.release.hash === b.release.hash &&
+  a.runner === b.runner &&
+  a.running === b.running;
 
 export const addressOf = (computer: FakeComputer) =>
   `https://${computer.id}.computers.fake`;
 
+export const databaseOf = (
+  computer: FakeComputer,
+  at: { readonly plugin: string; readonly name: string },
+) => `connect-fake:${computer.id}:${at.plugin}:${at.name}`;
+
 export const directoryOf = (
   computer: FakeComputer,
-  statuses: PluginStatuses,
+  statuses: InstanceStatuses,
   computers: ReadonlyArray<ListedComputer>,
   at: number,
 ): Directory =>
@@ -81,11 +104,16 @@ export const directoryOf = (
 
 const clockTime = () => new Date().toLocaleTimeString([], { hour12: false });
 
+const whyOf = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'why' in error
+    ? String(error.why)
+    : String(error);
+
 export const runner = (computer: FakeComputer, options: RunnerOptions) =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
-    const statuses = yield* SubscriptionRef.make<PluginStatuses>({});
-    const plugins = yield* SubscriptionRef.make<ReadonlyMap<string, Running>>(
+    const statuses = yield* SubscriptionRef.make<InstanceStatuses>({});
+    const instances = yield* SubscriptionRef.make<ReadonlyMap<string, Running>>(
       new Map(),
     );
     const directory = yield* SubscriptionRef.make<Directory>({
@@ -94,108 +122,116 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
     let listed: ReadonlyArray<ListedComputer> = [];
     const nudges = yield* Queue.sliding<void>(1);
     const logs = new Map<string, ReadonlyArray<string>>();
-    const lives = new Map<
-      string,
-      { readonly hash: string; readonly fiber: Fiber.Fiber<void> }
-    >();
+    const lives = new Map<string, Life>();
 
-    const log = (name: string, line: string) =>
+    const log = (key: string, line: string) =>
       logs.set(
-        name,
-        [...(logs.get(name) ?? []), `${clockTime()} ${line}`].slice(-LOG_LINES),
+        key,
+        [...(logs.get(key) ?? []), `${clockTime()} ${line}`].slice(-LOG_LINES),
       );
 
-    const setStatus = (name: string, status: PluginStatus | null) =>
+    const setStatus = (
+      at: { readonly plugin: string; readonly name: string },
+      status: PluginStatus | null,
+    ) =>
       SubscriptionRef.update(statuses, (now) => {
-        const { [name]: _, ...rest } = now;
-        return status === null ? rest : { ...rest, [name]: status };
+        const { [at.name]: _, ...others } = now[at.plugin] ?? {};
+        const { [at.plugin]: __, ...rest } = now;
+        const of = status === null ? others : { ...others, [at.name]: status };
+        return Object.keys(of).length === 0
+          ? rest
+          : { ...rest, [at.plugin]: of };
       });
 
-    const setRunning = (name: string, running: Running | null) =>
-      SubscriptionRef.update(plugins, (now) => {
+    const setRunning = (key: string, running: Running | null) =>
+      SubscriptionRef.update(instances, (now) => {
         const next = new Map(now);
-        if (running === null) next.delete(name);
-        else next.set(name, running);
+        if (running === null) next.delete(key);
+        else next.set(key, running);
         return next;
       });
 
-    const life = (name: string, hash: string) =>
+    const life = (instance: Instance) =>
       Effect.gen(function* () {
-        const server = options.servers[name];
-        yield* setStatus(name, { state: 'Downloading', detail: null });
-        log(name, `Downloading ${name} ${hash.slice(0, 12)}`);
+        const key = keyOf(instance);
+        const { plugin, release } = instance;
+        if (!instance.running) {
+          log(key, `${key} is stopped`);
+          yield* setStatus(instance, { _tag: 'Stopped' });
+          return yield* Effect.never;
+        }
+        yield* setStatus(instance, { _tag: 'Preparing' });
+        log(key, `Preparing ${key} ${release.hash.slice(0, 12)}`);
+        if (belowMinimum(VERSION, release.minConnect))
+          return yield* Effect.fail(
+            `This Release needs ke-connect ${release.minConnect} or newer: run \`npm i -g @kestack/connect@latest\``,
+          );
+        if (instance.runner === 'docker' && !computer.docker)
+          return yield* Effect.fail('Docker is not available');
+        const server = options.servers[plugin];
         if (server === undefined)
-          return yield* Effect.fail(`This tab has no ${name} Plugin Server`);
-        yield* setStatus(name, { state: 'Starting', detail: null });
-        log(name, `Starting ${name}`);
+          return yield* Effect.fail(`This tab has no ${plugin} Plugin Server`);
+        yield* setStatus(instance, { _tag: 'Starting', line: null });
+        log(key, `Starting ${key} as a ${instance.runner}`);
         const protocol = yield* inTab(server, {
-          database: `connect-fake:${computer.id}:${name}`,
-          onStep: (step) => {
-            log(name, step);
-            Effect.runFork(
-              setStatus(name, { state: 'Starting', detail: step }),
-            );
+          database: databaseOf(computer, instance),
+          onStarting: (line) => {
+            log(key, line);
+            Effect.runFork(setStatus(instance, { _tag: 'Starting', line }));
           },
-          host: {
-            self: {
-              computer: { id: computer.id, name: computer.name },
-              plugin: { name, hash },
-            },
-            directory: SubscriptionRef.changes(directory).pipe(Stream.changes),
-          },
-        }).pipe(
-          Effect.mapError((error) =>
-            typeof error === 'object' && error !== null && 'why' in error
-              ? String(error.why)
-              : String(error),
-          ),
-        );
-        yield* setRunning(name, { hash, protocol });
-        yield* setStatus(name, { state: 'Ready', detail: null });
-        log(name, `${name} is ready`);
+          directory: SubscriptionRef.changes(directory).pipe(Stream.changes),
+        }).pipe(Effect.mapError(whyOf));
+        yield* setRunning(key, { hash: release.hash, protocol });
+        yield* setStatus(instance, { _tag: 'Ready' });
+        log(key, `${key} is ready`);
         return yield* Effect.never;
       }).pipe(
         Effect.scoped,
         Effect.catchCause((cause) => {
           if (Cause.hasInterruptsOnly(cause)) return Effect.void;
           const why = String(Cause.squash(cause));
-          log(name, `Failed: ${why}`);
-          return setStatus(name, { state: 'Failed', detail: why });
+          log(keyOf(instance), `Failed: ${why}`);
+          return setStatus(instance, { _tag: 'Failed', why });
         }),
-        Effect.ensuring(setRunning(name, null)),
+        Effect.ensuring(setRunning(keyOf(instance), null)),
       );
 
-    const start = (name: string, hash: string) =>
+    const start = (instance: Instance) =>
       Effect.gen(function* () {
-        const fiber = yield* Effect.forkIn(life(name, hash), scope);
-        lives.set(name, { hash, fiber });
+        const fiber = yield* Effect.forkIn(life(instance), scope);
+        lives.set(keyOf(instance), { instance, fiber });
       });
 
-    const stop = (name: string) =>
+    const stop = (key: string) =>
       Effect.gen(function* () {
-        const held = lives.get(name);
-        lives.delete(name);
+        const held = lives.get(key);
+        lives.delete(key);
         if (held !== undefined) yield* Fiber.interrupt(held.fiber);
       });
 
-    const follow = (enabled: EnabledPlugins) =>
+    const follow = (wanted: ReadonlyArray<Instance>) =>
       Effect.gen(function* () {
-        for (const [name, held] of Array.from(lives)) {
-          if (enabled[name]?.hash === held.hash) continue;
-          yield* stop(name);
-          yield* setStatus(name, null);
-          log(name, `Stopped ${name}`);
+        const byKey = new Map(wanted.map((each) => [keyOf(each), each]));
+        for (const [key, held] of Array.from(lives)) {
+          const now = byKey.get(key);
+          if (now !== undefined && sameLife(now, held.instance)) continue;
+          yield* stop(key);
+          if (now === undefined) {
+            yield* setStatus(held.instance, null);
+            log(key, `Deleted ${key}: its data stays on this Computer`);
+          }
         }
-        for (const [name, release] of Object.entries(enabled))
-          if (!lives.has(name)) yield* start(name, release.hash);
+        for (const instance of wanted)
+          if (!lives.has(keyOf(instance))) yield* start(instance);
       });
 
     const signIn = fakeSignIn(computer.email, `fake-sign-in-${computer.id}`);
     if (signIn !== null) {
-      const report = yield* options.reporter(signIn);
+      const cloud = yield* options.cloud(signIn);
+      let seeded = false;
       const beat = Effect.gen(function* () {
         const reported = yield* SubscriptionRef.get(statuses);
-        const answer = yield* report({
+        const answer = yield* cloud.report({
           id: computer.id,
           name: computer.name,
           version: VERSION,
@@ -203,6 +239,11 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
           key: KEY,
           statuses: reported,
         });
+        if (!seeded) {
+          seeded = true;
+          yield* cloud.seed(computer.id);
+          yield* Queue.offer(nudges, undefined);
+        }
         if (!sameComputers(listed, answer.computers)) listed = answer.computers;
         yield* SubscriptionRef.set(
           directory,
@@ -213,7 +254,7 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
             yield* Clock.currentTimeMillis,
           ),
         );
-        yield* follow(answer.plugins);
+        yield* follow(answer.instances);
       }).pipe(
         Effect.catchCause((cause) =>
           Effect.logWarning(
@@ -238,43 +279,43 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
       );
     }
 
-    const restart = (plugin: string) =>
+    const restart = (at: { readonly plugin: string; readonly name: string }) =>
       Effect.gen(function* () {
-        const held = lives.get(plugin);
-        if (held === undefined) return yield* new NoSuchPlugin({ plugin });
-        log(plugin, `Restarting ${plugin}`);
-        yield* stop(plugin);
-        yield* start(plugin, held.hash);
+        const key = keyOf(at);
+        const held = lives.get(key);
+        if (held === undefined) return yield* new NoSuchInstance(at);
+        log(key, `Restarting ${key}`);
+        yield* stop(key);
+        yield* start(held.instance);
       });
 
     const handlers = ComputerApi.toLayer({
       ReportNow: () => Effect.asVoid(Queue.offer(nudges, undefined)),
       Statuses: () => SubscriptionRef.changes(statuses),
-      Log: ({ plugin }) => {
-        const lines = logs.get(plugin);
+      Log: (at) => {
+        const lines = logs.get(keyOf(at));
         return lines === undefined
-          ? Effect.fail(new NoSuchPlugin({ plugin }))
+          ? Effect.fail(new NoSuchInstance(at))
           : Effect.succeed(lines);
       },
-      Restart: ({ plugin }) => restart(plugin),
+      Restart: (at) => restart(at),
     });
 
     return {
       computer: inProcess(ComputerApi, handlers),
-      plugins,
+      instances,
     } satisfies Runner;
   });
 
 export const runningOf = (
   runner: Runner,
-  plugin: string,
-  hash: string,
+  at: InstanceRelease,
 ): Effect.Effect<Running> =>
-  SubscriptionRef.changes(runner.plugins).pipe(
-    Stream.map((now) => now.get(plugin)),
+  SubscriptionRef.changes(runner.instances).pipe(
+    Stream.map((now) => now.get(keyOf(at))),
     Stream.filter(
       (running): running is Running =>
-        running !== undefined && running.hash === hash,
+        running !== undefined && running.hash === at.hash,
     ),
     Stream.runHead,
     Effect.flatMap((found) =>

@@ -1,11 +1,12 @@
 import { Context } from 'effect';
-import type { Effect } from 'effect';
+import type { Effect, Result } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
 import type {
   ConnectionRemoved,
   ConnectionTaken,
-  PluginStatuses,
+  InstanceStatuses,
   Report,
+  Runner,
 } from '@kestack/connect/heartbeat';
 import type { ConnectionNotFound } from '../../../rpc/app/contract/index.js';
 
@@ -14,9 +15,17 @@ export class Connections extends Context.Service<
   ConnectionsCalls
 >()('ConnectCloud/server/Connections') {}
 
-export type Choice = 'enabled' | 'disabled';
-export type Choices = Readonly<Record<string, Choice>>;
-export interface KeptConnection {
+export interface KeptInstance {
+  readonly plugin: string;
+  readonly name: string;
+  readonly runner: Runner;
+  readonly running: boolean;
+}
+export interface KeptInstances {
+  readonly instances: ReadonlyArray<KeptInstance>;
+  readonly deletedDefaults: ReadonlyArray<string>;
+}
+export interface KeptConnection extends KeptInstances {
   readonly id: string;
   readonly name: string;
   readonly displayName: string | null;
@@ -24,14 +33,16 @@ export interface KeptConnection {
   readonly url: string | null;
   readonly key: string;
   readonly lastSeen: number;
-  readonly choices: Choices;
-  readonly statuses: PluginStatuses;
+  readonly statuses: InstanceStatuses;
 }
+export type InstancesChange<E> = (
+  kept: KeptInstances,
+) => Result.Result<KeptInstances, E>;
 export interface ConnectionsCalls {
   readonly report: (
     principal: Principal,
     report: Report,
-  ) => Effect.Effect<Choices, ConnectionRemoved | ConnectionTaken>;
+  ) => Effect.Effect<KeptConnection, ConnectionRemoved | ConnectionTaken>;
   readonly list: (
     principal: Principal,
   ) => Effect.Effect<ReadonlyArray<KeptConnection>>;
@@ -45,10 +56,9 @@ export interface ConnectionsCalls {
     displayName: string | null,
   ) => Effect.Effect<void, ConnectionNotFound>;
   readonly remove: (principal: Principal, id: string) => Effect.Effect<void>;
-  readonly choose: (
+  readonly change: <E>(
     principal: Principal,
     id: string,
-    plugin: string,
-    choice: Choice,
-  ) => Effect.Effect<void, ConnectionNotFound>;
+    change: InstancesChange<E>,
+  ) => Effect.Effect<void, ConnectionNotFound | E>;
 }

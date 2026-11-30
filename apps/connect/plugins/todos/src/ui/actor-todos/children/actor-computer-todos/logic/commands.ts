@@ -1,7 +1,9 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { clientOf } from '@kestack/connect/plugin';
-import { TodosPlugin } from '../../../../../server/rpc/contract/index.ts';
+import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
+
+const At = { computer: Schema.String, name: Schema.String };
 
 const reasonOf = (error: unknown) =>
   typeof error === 'object' && error !== null && '_tag' in error
@@ -18,34 +20,30 @@ const settle = <E, R>(call: Effect.Effect<unknown, E, R>) =>
   );
 
 export const add = Command.make('add', {
-  args: Schema.Struct({ computer: Schema.String, title: Schema.String }),
-  run: ({ computer, title }) =>
+  args: Schema.Struct({ ...At, title: Schema.String }),
+  run: ({ computer, name, title }) =>
     settle(
-      Effect.flatMap(clientOf(TodosPlugin, computer), (todos) =>
+      Effect.flatMap(clientOf(TodosPlugin, { computer, name }), (todos) =>
         todos.Add({ title }),
       ),
     ),
 });
 
 export const mark = Command.make('mark', {
-  args: Schema.Struct({
-    computer: Schema.String,
-    id: Schema.String,
-    done: Schema.Boolean,
-  }),
-  run: ({ computer, id, done }) =>
+  args: Schema.Struct({ ...At, id: Schema.String, done: Schema.Boolean }),
+  run: ({ computer, name, id, done }) =>
     settle(
-      Effect.flatMap(clientOf(TodosPlugin, computer), (todos) =>
+      Effect.flatMap(clientOf(TodosPlugin, { computer, name }), (todos) =>
         todos.SetDone({ id, done }),
       ),
     ),
 });
 
 export const remove = Command.make('remove', {
-  args: Schema.Struct({ computer: Schema.String, id: Schema.String }),
-  run: ({ computer, id }) =>
+  args: Schema.Struct({ ...At, id: Schema.String }),
+  run: ({ computer, name, id }) =>
     settle(
-      Effect.flatMap(clientOf(TodosPlugin, computer), (todos) =>
+      Effect.flatMap(clientOf(TodosPlugin, { computer, name }), (todos) =>
         todos.Remove({ id }),
       ),
     ),

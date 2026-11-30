@@ -64,13 +64,13 @@ const flat = (node: Node): ReadonlyArray<Node> => [
 const tree = (node: Node): Record<string, string> =>
   Object.fromEntries(
     flat(node).map((each) => [
-      each.actor === 'Plugin' ? `Plugin ${each.key}` : each.actor,
+      each.actor === 'Instance' ? `Instance ${each.key}` : each.actor,
       each.state,
     ]),
   );
 
-const short = (name: string, release: number, restarts = 0) =>
-  `${name}@${hashOf(name, release)}#${restarts}`;
+const short = (plugin: string, release: number, restarts = 0) =>
+  `${plugin}/default@${hashOf(plugin, release)}#${restarts}`;
 
 const connected = (origin: string) =>
   Effect.gen(function* () {
@@ -177,7 +177,6 @@ describe('Connect in DevTools, on its Fakes', () => {
             'server',
             'control',
             'computer',
-            'host',
             'store',
           ]);
 
@@ -198,65 +197,82 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('echo', 1)}`]: 'Ready',
+            [`Instance ${short('echo', 1)}`]: 'Ready',
           });
           expect((yield* fakeState('cloud'))?.['last']).toMatchObject({
             url: 'https://fake-1.trycloudflare.com',
-            answer: 'Enabled',
+            answer: 'Answered',
           });
 
-          yield* run('cloud', 'EnablePlugin', { name: 'notes' });
+          yield* run('cloud', 'AddInstance', {
+            plugin: 'notes',
+            name: 'default',
+            runner: 'process',
+          });
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('echo', 1)}`]: 'Ready',
-            [`Plugin ${short('notes', 1)}`]: 'Ready',
+            [`Instance ${short('echo', 1)}`]: 'Ready',
+            [`Instance ${short('notes', 1)}`]: 'Ready',
           });
 
-          yield* run('cloud', 'DisablePlugin', { name: 'echo' });
-          yield* run('cloud', 'PublishRelease', { name: 'notes' });
+          yield* run('cloud', 'DeleteInstance', {
+            plugin: 'echo',
+            name: 'default',
+          });
+          yield* run('cloud', 'PublishRelease', { plugin: 'notes' });
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Ready',
+            [`Instance ${short('notes', 2)}`]: 'Ready',
           });
 
-          yield* run('plugins', 'FailStarts', { name: 'notes' });
-          yield* run('plugins', 'Crash', { name: 'notes' });
+          yield* run('plugins', 'FailStarts', { instance: 'notes/default' });
+          yield* run('plugins', 'Crash', { instance: 'notes/default' });
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Failed',
+            [`Instance ${short('notes', 2)}`]: 'Failed',
           });
-          yield* run('plugins', 'FixStarts', { name: 'notes' });
+          yield* run('plugins', 'FixStarts', { instance: 'notes/default' });
           yield* Effect.sleep('100 millis');
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2)}`]: 'Failed',
+            [`Instance ${short('notes', 2)}`]: 'Failed',
           });
-          yield* run('computer', 'Restart', { plugin: 'notes' });
+          yield* run('computer', 'Restart', {
+            plugin: 'notes',
+            name: 'default',
+          });
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
+            [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
 
-          yield* run('cloud', 'EnablePlugin', { name: '../escape' });
+          yield* run('cloud', 'AddInstance', {
+            plugin: 'notes',
+            name: '../escape',
+            runner: 'process',
+          });
           yield* Effect.sleep('100 millis');
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
+            [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
-          yield* run('cloud', 'DisablePlugin', { name: '../escape' });
+          yield* run('cloud', 'DeleteInstance', {
+            plugin: 'notes',
+            name: '../escape',
+          });
 
           yield* run('cloudflared', 'DropTunnel');
           yield* Effect.sleep('100 millis');
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
+            [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
           expect((yield* fakeState('cloudflared'))?.['url']).toBe(
             'https://fake-2.trycloudflare.com',
@@ -268,7 +284,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
+            [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
           expect(
             Number((yield* fakeState('cloudflared'))?.['opened']),
@@ -282,7 +298,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
+            [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
           yield* run('cloud', 'ComeOnline');
 
@@ -293,7 +309,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
+            [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
 
           const signedIn = (yield* session
@@ -312,7 +328,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Plugin ${short('notes', 2, 1)}`]: 'Ready',
+            [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
           yield* run('cloud', 'RemoveConnection');
           yield* until({ Connect: 'Stopped' });

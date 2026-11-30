@@ -1,20 +1,48 @@
-import { Duration, Effect, Stream } from 'effect';
-import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
-import { NoSuchPlugin } from '../../server/rpc/computer/contract/index.js';
-import { ONLINE_WITHIN } from '../../server/rpc/heartbeat/contract/index.js';
+import { Duration, Effect, Equal, Schedule, Stream } from 'effect';
+import type { InstanceOf, SelfOf, WorkersOf } from '@kestack/kabuki/types';
+import {
+  NoSuchInstance,
+  type OfInstance,
+} from '../../server/rpc/computer/contract/index.js';
+import {
+  type Instance,
+  ONLINE_WITHIN,
+} from '../../server/rpc/heartbeat/contract/index.js';
+import { UnknownToken } from '../../server/rpc/host/contract/index.js';
 import { Cloud } from '../../services/cloud/contract/index.js';
 import { Computer } from '../../services/computer/contract/index.js';
 import { Control } from '../../services/control/contract/index.js';
+import { Plugins } from '../../services/plugins/contract/index.js';
 import { SignIn, SignInFailed } from '../../services/sign-in/contract/index.js';
 import { Store } from '../../services/store/contract/index.js';
 import {
   backoffAfter,
-  computerOf,
   type ConnectShape,
-  enabledChanged,
-  logFileOf,
-  sameStatuses,
+  directoryOf,
+  homeOf,
+  idOf,
+  instanceKeys,
+  listedOf,
 } from './shared/index.js';
+
+type Model = InstanceOf<typeof ConnectShape>['model'];
+
+const instancesChanged = (
+  model: Pick<Model, 'instances' | 'refused'>,
+  answered: ReadonlyArray<Instance>,
+) => {
+  const next = listedOf(answered);
+  return (
+    !Equal.equals(model.instances, next.instances) ||
+    !Equal.equals(model.refused, next.refused)
+  );
+};
+
+const ownerOf = (model: Model, token: string): string | null => {
+  for (const key of instanceKeys(model))
+    if (model.places[key]?.token === token) return key;
+  return null;
+};
 
 type ConnectSelf = SelfOf<typeof ConnectShape>;
 type SigningInSelf = SelfOf<typeof ConnectShape, 'SigningIn'>;
@@ -84,12 +112,12 @@ const report = (self: SignedInSelf) =>
       statuses: model.statuses,
     });
     switch (answer._tag) {
-      case 'Enabled': {
+      case 'Answered': {
         const now = yield* self.get;
-        if (enabledChanged(now.model, answer.plugins))
+        if (instancesChanged(now.model, answer.instances))
           yield* self.send({
-            _tag: 'EnabledPluginsChanged',
-            plugins: answer.plugins,
+            _tag: 'InstancesChanged',
+            instances: [...answer.instances],
           });
         return yield* self.send({
           _tag: 'CloudAnswered',
@@ -126,8 +154,8 @@ const heartbeat = (self: SignedInSelf) =>
     );
     const moved = self.changes.pipe(
       Stream.map(({ model: now }) => now.statuses),
-      Stream.filter((now) => !sameStatuses(now, model.statuses)),
-      Stream.changesWith(sameStatuses),
+      Stream.filter((now) => !Equal.equals(now, model.statuses)),
+      Stream.changes,
     );
     return ticks.pipe(
       Stream.merge(asked),
@@ -142,40 +170,89 @@ const aging = (self: SignedInSelf) =>
     Effect.andThen(self.send({ _tag: 'AnswerAged' })),
   );
 
-const refusal = (self: SignedInSelf, name: string) =>
+const refusal = (self: SignedInSelf, id: string) =>
   Effect.flatMap(self.get, ({ model }) =>
-    Effect.logWarning(`Plugin ${name} is not run: ${model.refused[name]}`),
+    Effect.logWarning(`Instance ${id} is not run: ${model.refused[id]}`),
   );
+
+const HOST_AGAIN = Schedule.min([
+  Schedule.exponential('200 millis'),
+  Schedule.spaced('10 seconds'),
+]);
+
+const host = (self: SignedInSelf) =>
+  Effect.gen(function* () {
+    const plugins = yield* Plugins;
+    const known = (token: string) =>
+      Effect.flatMap(self.get, ({ model }) => {
+        const key = ownerOf(model, token);
+        return key === null
+          ? Effect.fail(new UnknownToken())
+          : Effect.succeed(key);
+      });
+    const directories = Stream.concat(
+      Stream.fromEffect(self.get),
+      self.changes,
+    ).pipe(
+      Stream.map(({ model, state }) =>
+        directoryOf(model, state.who.connection.id),
+      ),
+      Stream.changes,
+    );
+    const port = yield* plugins
+      .host({
+        setStatus: (token, status) =>
+          Effect.flatMap(known(token), (key) =>
+            self.send({ _tag: 'StatusSet', key, status }),
+          ),
+        directory: (token) =>
+          Stream.unwrap(Effect.as(known(token), directories)),
+      })
+      .pipe(
+        Effect.tapError((failed) =>
+          Effect.logWarning(`${failed.message}; trying again`),
+        ),
+        Effect.retry(HOST_AGAIN),
+        Effect.orDie,
+      );
+    yield* Effect.log(`The Host API answers on port ${port}`);
+    yield* self.send({ _tag: 'HostOpened', port });
+    return yield* Effect.never;
+  }).pipe(Effect.scoped);
 
 const computer = (self: SignedInSelf) =>
   Effect.gen(function* () {
     const api = yield* Computer;
     const { model } = yield* self.get;
-    const known = (plugin: string) =>
+    const socket = model.settings.computerSocket;
+    const known = ({ plugin, name }: OfInstance) =>
       Effect.flatMap(self.get, ({ model: now }) =>
-        Object.hasOwn(now.plugins, plugin)
+        Object.hasOwn(now.instances, idOf(plugin, name))
           ? Effect.succeed(now)
-          : Effect.fail(new NoSuchPlugin({ plugin })),
+          : Effect.fail(new NoSuchInstance({ plugin, name })),
       );
     const answering = yield* Effect.result(
-      api.answer(computerOf(model), {
+      api.answer(socket, {
         reportNow: Effect.asVoid(self.send({ _tag: 'ReportRequested' })),
         statuses: Stream.concat(Stream.fromEffect(self.get), self.changes).pipe(
           Stream.map(({ model: now }) => now.statuses),
-          Stream.changesWith(sameStatuses),
+          Stream.changes,
         ),
-        logFile: (plugin) =>
-          Effect.map(known(plugin), (now) => logFileOf(now, plugin)),
-        restart: (plugin) =>
+        logFile: (instance) =>
+          Effect.map(
+            known(instance),
+            (now) => homeOf(now, instance.plugin, instance.name).log,
+          ),
+        restart: (instance) =>
           Effect.andThen(
-            known(plugin),
-            Effect.asVoid(self.send({ _tag: 'RestartRequested', plugin })),
+            known(instance),
+            Effect.asVoid(self.send({ _tag: 'RestartRequested', ...instance })),
           ),
       }),
     );
     if (answering._tag === 'Failure')
       return yield* Effect.logWarning(answering.failure.message);
-    yield* Effect.log(`The Computer API answers on ${computerOf(model)}`);
+    yield* Effect.log(`The Computer API answers on ${socket}`);
     return yield* Effect.never;
   }).pipe(Effect.scoped);
 
@@ -212,5 +289,6 @@ export const signedInWorkers: WorkersOf<typeof ConnectShape, 'SignedIn'> = {
     each: ({ model }) => Object.keys(model.refused),
     run: refusal,
   },
+  host: { run: host },
   computer: { run: computer },
 };

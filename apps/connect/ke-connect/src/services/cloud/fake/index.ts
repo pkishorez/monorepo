@@ -1,17 +1,26 @@
 import { createHash } from 'node:crypto';
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import type {
-  EnabledPlugins,
-  ListedComputer,
-  Report,
+import {
+  type Instance,
+  type ListedComputer,
+  type Report,
+  Runner,
+  statusOf,
 } from '../../../server/rpc/heartbeat/contract/index.js';
 import { Cloud, type ReportAnswer } from '../contract/index.js';
 
 const Plugin = Schema.Struct({
   name: Schema.String,
   release: Schema.Finite,
-  enabled: Schema.Boolean,
+  minConnect: Schema.String,
+});
+
+const Added = Schema.Struct({
+  plugin: Schema.String,
+  name: Schema.String,
+  runner: Runner,
+  running: Schema.Boolean,
 });
 
 export const CloudState = Schema.Struct({
@@ -20,6 +29,7 @@ export const CloudState = Schema.Struct({
   removed: Schema.Boolean,
   outdated: Schema.Boolean,
   plugins: Schema.Array(Plugin),
+  instances: Schema.Array(Added),
   reports: Schema.Finite,
   last: Schema.NullOr(
     Schema.Struct({
@@ -34,22 +44,26 @@ export const CloudState = Schema.Struct({
 export const hashOf = (name: string, release: number) =>
   createHash('sha256').update(`${name}@${release}`).digest('hex');
 
-const enabledOf = (state: CloudState): EnabledPlugins =>
-  Object.fromEntries(
-    state.plugins
-      .filter(({ enabled }) => enabled)
-      .map(({ name, release }) => {
-        const hash = hashOf(name, release);
-        return [
-          name,
-          { hash, url: `https://releases.fake/${name}/${hash}.mjs` },
-        ];
-      }),
-  );
+const instancesOf = (state: CloudState): ReadonlyArray<Instance> =>
+  state.instances.flatMap((added) => {
+    const plugin = state.plugins.find((each) => each.name === added.plugin);
+    if (plugin === undefined) return [];
+    const hash = hashOf(plugin.name, plugin.release);
+    return [
+      {
+        ...added,
+        release: {
+          hash,
+          url: `https://releases.fake/${plugin.name}/${hash}.mjs`,
+          minConnect: plugin.minConnect,
+        },
+      },
+    ];
+  });
 
 const listedOf = (
   report: Report,
-  plugins: EnabledPlugins,
+  instances: ReadonlyArray<Instance>,
   at: number,
 ): ListedComputer => ({
   id: report.id,
@@ -58,13 +72,14 @@ const listedOf = (
   key: report.key,
   lastSeen: at,
   reachable: report.url !== null,
-  plugins: Object.fromEntries(
-    Object.entries(plugins).map(([name, { hash }]) => [
-      name,
-      { hash, about: `The fake ${name} Plugin.`, mcp: true },
-    ]),
-  ),
-  statuses: report.statuses,
+  instances: instances.map(({ plugin, name, release }) => ({
+    plugin,
+    name,
+    hash: release.hash,
+    about: `The fake ${plugin} Plugin.`,
+    mcp: true,
+    status: statusOf(report.statuses, plugin, name),
+  })),
 });
 
 const answerOf = (
@@ -81,45 +96,65 @@ const answerOf = (
     };
   if (state.removed) return { _tag: 'Removed' };
   if (state.expiring) return { _tag: 'SignedOut' };
-  const plugins = enabledOf(state);
+  const instances = instancesOf(state);
   return {
-    _tag: 'Enabled',
-    plugins,
-    computers: [listedOf(report, plugins, at)],
+    _tag: 'Answered',
+    instances,
+    computers: [listedOf(report, instances, at)],
   };
 };
 
-const NAME = Schema.Struct({ name: Schema.String });
+const OF_INSTANCE = Schema.Struct({
+  plugin: Schema.String,
+  name: Schema.String,
+});
 
-const withPlugin =
-  (
-    name: string,
-    change: (
-      plugin: typeof Plugin.Type | undefined,
-    ) => typeof Plugin.Type | null,
-  ) =>
-  (state: SubscriptionRef.SubscriptionRef<CloudState>) =>
-    SubscriptionRef.update(state, (now) => {
-      const found = now.plugins.find((each) => each.name === name);
-      const next = change(found);
-      const others = now.plugins.filter((each) => each.name !== name);
-      return { ...now, plugins: next === null ? others : [...others, next] };
-    });
+const OF_PLUGIN = Schema.Struct({ plugin: Schema.String });
 
-const known = (
-  state: SubscriptionRef.SubscriptionRef<CloudState>,
+type State = SubscriptionRef.SubscriptionRef<CloudState>;
+
+const sameInstance =
+  (plugin: string, name: string) => (added: typeof Added.Type) =>
+    added.plugin === plugin && added.name === name;
+
+const withInstance = (
+  state: State,
+  plugin: string,
   name: string,
+  change: (added: typeof Added.Type) => typeof Added.Type | null,
+) =>
+  Effect.flatMap(SubscriptionRef.get(state), (now) => {
+    const found = now.instances.find(sameInstance(plugin, name));
+    if (found === undefined)
+      return Effect.fail(`Connect Cloud has no Instance ${plugin}/${name}`);
+    const next = change(found);
+    const others = now.instances.filter(
+      (each) => !sameInstance(plugin, name)(each),
+    );
+    return SubscriptionRef.set(state, {
+      ...now,
+      instances: next === null ? others : [...others, next],
+    });
+  });
+
+const withPlugin = (
+  state: State,
+  name: string,
+  change: (plugin: typeof Plugin.Type) => typeof Plugin.Type,
 ) =>
   Effect.flatMap(SubscriptionRef.get(state), (now) =>
     now.plugins.some((each) => each.name === name)
-      ? Effect.void
+      ? SubscriptionRef.set(state, {
+          ...now,
+          plugins: now.plugins.map((each) =>
+            each.name === name ? change(each) : each,
+          ),
+        })
       : Effect.fail(`Connect Cloud has no Plugin ${name}`),
   );
 
-const set =
-  (change: Partial<CloudState>) =>
-  (_: unknown, state: SubscriptionRef.SubscriptionRef<CloudState>) =>
-    SubscriptionRef.update(state, (now) => ({ ...now, ...change }));
+const set = (change: Partial<CloudState>) => (_: unknown, state: State) =>
+  SubscriptionRef.update(state, (now) => ({ ...now, ...change }));
 
 export const cloud = Fake.make({
   name: 'cloud',
@@ -130,34 +165,70 @@ export const cloud = Fake.make({
     removed: false,
     outdated: false,
     plugins: [
-      { name: 'echo', release: 1, enabled: true },
-      { name: 'notes', release: 1, enabled: false },
+      { name: 'echo', release: 1, minConnect: '0.0.0' },
+      { name: 'notes', release: 1, minConnect: '0.0.0' },
+    ],
+    instances: [
+      { plugin: 'echo', name: 'default', runner: 'process', running: true },
     ],
     reports: 0,
     last: null,
   },
   controls: {
-    EnablePlugin: Fake.control(CloudState, NAME, ({ name }, state) =>
-      withPlugin(name.trim(), (found) => ({
-        name: name.trim(),
-        release: found?.release ?? 1,
-        enabled: true,
-      }))(state),
+    AddInstance: Fake.control(
+      CloudState,
+      Schema.Struct({
+        plugin: Schema.String,
+        name: Schema.String,
+        runner: Runner,
+      }),
+      ({ plugin, name, runner }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          instances: [
+            ...now.instances.filter(
+              (each) => !sameInstance(plugin, name)(each),
+            ),
+            { plugin, name, runner, running: true },
+          ],
+        })),
     ),
-    DisablePlugin: Fake.control(CloudState, NAME, ({ name }, state) =>
-      Effect.andThen(
-        known(state, name),
-        withPlugin(name, (found) => ({ ...found!, enabled: false }))(state),
-      ),
+    DeleteInstance: Fake.control(
+      CloudState,
+      OF_INSTANCE,
+      ({ plugin, name }, state) =>
+        withInstance(state, plugin, name, () => null),
     ),
-    PublishRelease: Fake.control(CloudState, NAME, ({ name }, state) =>
-      Effect.andThen(
-        known(state, name),
-        withPlugin(name, (found) => ({
-          ...found!,
-          release: found!.release + 1,
-        }))(state),
-      ),
+    StopInstance: Fake.control(
+      CloudState,
+      OF_INSTANCE,
+      ({ plugin, name }, state) =>
+        withInstance(state, plugin, name, (added) => ({
+          ...added,
+          running: false,
+        })),
+    ),
+    StartInstance: Fake.control(
+      CloudState,
+      OF_INSTANCE,
+      ({ plugin, name }, state) =>
+        withInstance(state, plugin, name, (added) => ({
+          ...added,
+          running: true,
+        })),
+    ),
+    PublishRelease: Fake.control(CloudState, OF_PLUGIN, ({ plugin }, state) =>
+      withPlugin(state, plugin, (found) => ({
+        ...found,
+        release: found.release + 1,
+      })),
+    ),
+    NeedNewerConnect: Fake.control(CloudState, OF_PLUGIN, ({ plugin }, state) =>
+      withPlugin(state, plugin, (found) => ({
+        ...found,
+        release: found.release + 1,
+        minConnect: '99.0.0',
+      })),
     ),
     GoOffline: Fake.control(
       CloudState,

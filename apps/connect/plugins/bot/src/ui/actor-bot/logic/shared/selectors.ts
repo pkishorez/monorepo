@@ -1,8 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import type {
-  Mcp,
-  Session,
-} from '../../../../server/rpc/bot/contract/index.ts';
+import type { Chat, Mcp, McpPick } from '@kestack/connect-plugin-bot/api';
 import type { BotShape } from './shape.ts';
 
 type Data = InstanceOf<typeof BotShape>;
@@ -49,7 +46,7 @@ export const openedOf = ({ state }: Data) =>
 export const waitsOnChats = (data: Data, listing: boolean | undefined) =>
   !data.model.heard || (listing ?? listsChats(data));
 
-export const chatTitleOf = (chat: Session) =>
+export const chatTitleOf = (chat: Chat) =>
   chat.title.trim() === '' ? 'New chat' : chat.title;
 
 export const ago = (at: number, now: number) => {
@@ -84,7 +81,13 @@ export const byPlugin = (mcps: ReadonlyArray<Mcp>) => {
 export const mcpKey = (mcp: {
   readonly computer: string;
   readonly plugin: string;
-}) => `${mcp.computer}/${mcp.plugin}`;
+  readonly instance: string;
+}) => `${mcp.computer}/${mcp.plugin}/${mcp.instance}`;
+
+export const mcpPlaceOf = (mcp: Mcp) =>
+  mcp.instance === 'default'
+    ? mcp.computerName
+    : `${mcp.computerName} · ${mcp.instance}`;
 
 export const picksFrom = (
   mcps: ReadonlyArray<Mcp>,
@@ -92,12 +95,12 @@ export const picksFrom = (
 ) =>
   mcps
     .filter((mcp) => mcp.available && keys.includes(mcpKey(mcp)))
-    .map(({ computer, plugin }) => ({ computer, plugin }));
+    .map(({ computer, plugin, instance }) => ({ computer, plugin, instance }));
 
-export const isPicked = (
-  picked: ReadonlyArray<{ readonly computer: string; readonly plugin: string }>,
-  mcp: { readonly computer: string; readonly plugin: string },
-) =>
+export const isPicked = (picked: ReadonlyArray<McpPick>, mcp: McpPick) =>
   picked.some(
-    (each) => each.computer === mcp.computer && each.plugin === mcp.plugin,
+    (each) =>
+      each.computer === mcp.computer &&
+      each.plugin === mcp.plugin &&
+      each.instance === mcp.instance,
   );

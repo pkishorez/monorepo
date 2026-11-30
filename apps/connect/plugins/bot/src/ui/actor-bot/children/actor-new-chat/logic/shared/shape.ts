@@ -1,10 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { PluginLinks } from '@kestack/connect/plugin';
-import {
-  Mcp,
-  McpPick,
-} from '../../../../../../server/rpc/bot/contract/index.ts';
+import { Mcp, McpPick } from '@kestack/connect-plugin-bot/api';
 import { BotReplica, Computer } from '../../../../logic/shared/index.ts';
 
 export const CreateArgs = Schema.Struct({

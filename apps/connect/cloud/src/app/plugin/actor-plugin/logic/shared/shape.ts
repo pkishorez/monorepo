@@ -6,7 +6,7 @@ import { Reach } from '../../../../../services/reach/contract/index.ts';
 
 export const PluginShape = Actor.define('Plugin', {
   description:
-    "One Plugin's own screens, handed every Computer it is turned on for.",
+    "One Plugin's own screens, handed every Instance of it on every Computer.",
   requires: [Account, Reach],
   input: Schema.Struct({ plugin: Schema.String }),
   model: {
@@ -18,7 +18,7 @@ export const PluginShape = Actor.define('Plugin', {
     AccountRead: { account: Schema.NullOr(AccountData) },
     TurnedOn: Schema.Struct({ computer: Schema.String }).annotate({
       description:
-        'Turn this Plugin on for one Computer, which downloads and runs it',
+        "Add this Plugin's default Instance to one Computer, which downloads and runs it",
     }),
     Asked: {},
   },

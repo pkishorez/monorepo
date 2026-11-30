@@ -3,11 +3,8 @@ import { eq } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { PluginLinks } from '@kestack/connect/plugin';
 import { Replica } from '@kestack/std-toolkit/replica';
-import {
-  Mcp,
-  McpPick,
-} from '../../../../../../server/rpc/bot/contract/index.ts';
-import type { Part } from '../../../../../../server/rpc/bot/contract/index.ts';
+import { Mcp, McpPick } from '@kestack/connect-plugin-bot/api';
+import type { Part } from '@kestack/connect-plugin-bot/api';
 import { BotReplica } from '../../../../logic/shared/index.ts';
 
 export type Tool = Extract<Part, { readonly _tag: 'Tool' }>;
@@ -49,7 +46,7 @@ export const ChatMessages = Replica.read('ChatMessages', {
     (q) =>
       q
         .from({ message: BotReplica.at(computer).messages })
-        .where(({ message }) => eq(message.session, session))
+        .where(({ message }) => eq(message.chat, session))
         .orderBy(({ message }) => message.createdAt, 'asc'),
 });
 

@@ -4,7 +4,6 @@ import { cloud } from './services/cloud/fake/index.js';
 import { cloudflared } from './services/cloudflared/fake/index.js';
 import { computer } from './services/computer/fake/index.js';
 import { control } from './services/control/fake/index.js';
-import { host } from './services/host/fake/index.js';
 import { plugins } from './services/plugins/fake/index.js';
 import { server } from './services/server/fake/index.js';
 import { signIn } from './services/sign-in/fake/index.js';
@@ -18,7 +17,6 @@ export const fakes = [
   server,
   control,
   computer,
-  host,
   store,
 ] as const;
 
@@ -33,11 +31,13 @@ export const devInput = (
     name: 'dev',
     computerName: 'Fake-MacBook',
     cloud: 'https://connect.fake',
-    version: '0.0.0-dev',
+    version: '0.0.1',
   },
   settings: {
     heartbeatEvery: 2_000,
     firstRetryAfter: 1_000,
+    home: '/fake/share/kestack/connect/dev',
+    computerSocket: '/fake/run/computer.sock',
     ...settings,
     tunnel: {
       port: 0,
@@ -45,13 +45,6 @@ export const devInput = (
       reachEvery: 5_000,
       rotateKeyEvery: 5 * 60 * 1000,
       ...settings.tunnel,
-    },
-    pluginHome: {
-      data: '/fake/data/plugins',
-      state: '/fake/state/plugins',
-      cache: '/fake/cache/plugins',
-      sockets: { prefix: '/fake/run/', suffix: '.sock' },
-      ...settings.pluginHome,
     },
   },
 });

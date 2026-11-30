@@ -9,6 +9,7 @@ export {
   leftChatOf,
   listsChats,
   mcpKey,
+  mcpPlaceOf,
   nameOf,
   offlineOf,
   openedOf,
@@ -23,9 +24,7 @@ export {
   encodeMessage,
   encodeSession,
   failedOf,
+  instanceAt,
+  instanceKeyOf,
 } from './shape.ts';
-export type {
-  Mcp,
-  McpPick,
-  Session,
-} from '../../../../server/rpc/bot/contract/index.ts';
+export type { Mcp, McpPick, Chat } from '@kestack/connect-plugin-bot/api';

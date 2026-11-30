@@ -1,13 +1,14 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { toggle } from './commands.ts';
+import { change } from './commands.ts';
 import {
+  askedOver,
   type Device,
   findComputer,
   freshAccount,
+  keyOf,
   listedOver,
   settledOver,
   targetOf,
-  toggledOver,
 } from './shared/index.ts';
 
 export const init: InitOf<typeof Device> = () => ({
@@ -19,37 +20,41 @@ export const updates: UpdatesOf<typeof Device> = {
     id === (model.account?.id ?? null)
       ? {}
       : { model: { account: id === null ? null : freshAccount(id) } },
-  Listed: ({ computers, at }, { model }) =>
+  Listed: ({ computers, catalog, at }, { model }) =>
     model.account === null
       ? {}
-      : { model: { account: listedOver(model.account, computers, at) } },
+      : {
+          model: {
+            account: listedOver(model.account, computers, catalog, at),
+          },
+        },
   ListFailed: ({ reason }, { model }) =>
     model.account === null
       ? {}
       : { model: { account: { ...model.account, problem: reason } } },
-  Toggled: ({ computer, plugin, enabled }, { model }) => {
+  InstanceChanged: ({ computer, change: asked }, { model }) => {
     if (model.account === null) return {};
     const found = findComputer(model.account, computer);
     if (found === null) return {};
     return {
       model: {
-        account: toggledOver(model.account, computer, plugin, enabled),
+        account: askedOver(model.account, computer, keyOf(asked)),
       },
-      command: toggle({ computer, plugin, enabled, target: targetOf(found) }),
+      command: change({ computer, change: asked, target: targetOf(found) }),
     };
   },
-  ToggleSettled: ({ computer, plugin }, { model }) =>
+  ChangeSettled: ({ computer, key }, { model }) =>
     model.account === null
       ? {}
-      : { model: { account: settledOver(model.account, computer, plugin) } },
-  ToggleFailed: ({ computer, plugin, reason }, { model }) =>
+      : { model: { account: settledOver(model.account, computer, key) } },
+  ChangeFailed: ({ computer, key, reason }, { model }) =>
     model.account === null
       ? {}
       : {
           model: {
             account: {
-              ...settledOver(model.account, computer, plugin),
-              problem: `Couldn’t change ${plugin}: ${reason}`,
+              ...settledOver(model.account, computer, key),
+              problem: `Couldn’t change ${key}: ${reason}`,
             },
           },
         },

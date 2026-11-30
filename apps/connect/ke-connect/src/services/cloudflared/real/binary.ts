@@ -4,16 +4,15 @@ import { Downloads } from '../../downloads/contract/index.js';
 
 const VERSION = '2026.10.3';
 
-export const CLOUDFLARED_KEY = `cloudflared-${VERSION}`;
+const NAME = process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared';
+
+export const CLOUDFLARED_FILE = `cloudflared-${VERSION}/${NAME}`;
 
 const DOWNLOAD = Duration.minutes(10);
 
-const NAME = process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared';
-
 export const binary = Effect.flatMap(Downloads, (downloads) =>
   downloads.ensure({
-    key: CLOUDFLARED_KEY,
-    name: NAME,
+    file: CLOUDFLARED_FILE,
     produce: (file) =>
       Effect.tryPromise({
         try: () => install(file, VERSION),

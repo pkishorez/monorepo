@@ -2,7 +2,7 @@ export { init, updates } from './updates.js';
 export { newKey, workers } from './workers.js';
 export {
   keysOf,
-  PluginRoute,
+  InstanceRoute,
   TunnelShape,
   routeOf,
   UNREACHABLE_BEFORE_RESTART,

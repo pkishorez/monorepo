@@ -1,8 +1,8 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
-  BUILT_IN,
   findComputer,
   isOnline,
+  keyOf,
   secondsAgo,
 } from '../../../../../logic/shared/index.ts';
 import type { ComputerShape } from './shape.ts';
@@ -17,11 +17,11 @@ export const shownComputer = ({ model }: Data) => {
     ...computer,
     online: isOnline(computer, account.at),
     seen: secondsAgo(account, computer),
-    plugins: BUILT_IN.map((plugin) => ({
-      ...plugin,
-      enabled: computer.enabled.includes(plugin.name),
-      busy: computer.busy.includes(plugin.name),
-      status: computer.statuses[plugin.name] ?? null,
+    catalog: account.catalog,
+    instances: computer.instances.map((instance) => ({
+      ...instance,
+      key: keyOf(instance),
+      busy: computer.busy.includes(keyOf(instance)),
     })),
   };
 };

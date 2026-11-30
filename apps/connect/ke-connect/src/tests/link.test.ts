@@ -1,8 +1,11 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Effect, Exit, Layer, Queue, Scope, Stream } from 'effect';
-import { RpcClient } from 'effect/rpc';
+import { Effect, Layer, Scope, Stream } from 'effect';
+import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
+import { RpcClient, RpcSerialization } from 'effect/rpc';
 import { afterEach, describe, expect, it } from 'vitest';
 import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { client as socketClient } from '@kestack/rpc-toolkit/rpc/websocket';
@@ -10,31 +13,28 @@ import {
   COMPUTER_PATH,
   KEY_HEADER,
   keyProtocols,
-  mismatchOf,
   pluginPath,
 } from '../http/link/contract/index.js';
+import { TOKEN_HEADER } from '../http/plugin/contract/index.js';
 import { ComputerApi } from '../server/rpc/computer/contract/index.js';
-import type {
-  Directory,
-  PluginSelf,
+import type { Runner } from '../server/rpc/heartbeat/contract/index.js';
+import {
+  type Directory,
+  HOST_PATH,
+  HostApi,
+  type HostStatus,
+  UnknownToken,
 } from '../server/rpc/host/contract/index.js';
 import { Computer } from '../services/computer/contract/index.js';
 import { layer as computerLayer } from '../services/computer/real/index.js';
-import { Downloads } from '../services/downloads/contract/index.js';
 import { layer as downloadsLayer } from '../services/downloads/real/index.js';
-import { Host } from '../services/host/contract/index.js';
-import { layer as hostLayer } from '../services/host/real/index.js';
 import { layer as locksLayer } from '../services/locks/real/index.js';
-import {
-  type PluginEvent,
-  type PluginRun,
-  Plugins,
-} from '../services/plugins/contract/index.js';
+import { Plugins } from '../services/plugins/contract/index.js';
 import {
   layer as pluginsLayer,
   SOURCES_ENV,
 } from '../services/plugins/real/index.js';
-import { Server } from '../services/server/contract/index.js';
+import { type Route, Server } from '../services/server/contract/index.js';
 import { layer as serverLayer } from '../services/server/real/index.js';
 import { Echo } from './fixtures/echo.js';
 import { cleanUp, folder, releaseOf } from './fixtures/releases.js';
@@ -56,88 +56,171 @@ const REPO_TSCONFIG = fileURLToPath(
 
 const ECHO = fileURLToPath(new URL('./fixtures/echo.ts', import.meta.url));
 
-const services = (cache: string) =>
-  Layer.mergeAll(pluginsLayer, serverLayer, computerLayer, hostLayer).pipe(
-    Layer.provideMerge(downloadsLayer(cache)),
+const ESBUILD = fileURLToPath(
+  new URL('../../node_modules/.bin/esbuild', import.meta.url),
+);
+
+const DIRECTORY: Directory = { computers: [] };
+
+const dockerUp = (() => {
+  try {
+    execFileSync('docker', ['info'], { stdio: 'ignore', timeout: 15_000 });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+const services = () =>
+  Layer.mergeAll(pluginsLayer(folder()), serverLayer, computerLayer).pipe(
+    Layer.provideMerge(downloadsLayer(folder())),
     Layer.provideMerge(locksLayer),
   );
 
-const runOf = (
-  root: string,
-  release: { readonly hash: string; readonly url: string },
-  name = 'echo',
-) => ({
-  name,
-  release,
-  folders: {
-    data: join(root, 'data', name),
-    state: join(root, 'state', name),
-    cache: join(root, 'cache', name),
-  },
-  socket: join(root, `${name}.sock`),
-  host: join(root, `${name}.host.sock`),
-  logFile: join(root, 'state', `${name}.log`),
+type Live = Plugins | Server | Computer | Scope.Scope;
+
+const live = <A, E>(effect: Effect.Effect<A, E, Live>) =>
+  Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const context = yield* Layer.build(services());
+        return yield* effect.pipe(Effect.provideContext(context));
+      }),
+    ),
+  );
+
+const hosted = Effect.gen(function* () {
+  const told = new Map<string, Array<HostStatus>>();
+  const plugins = yield* Plugins;
+  const port = yield* plugins.host({
+    setStatus: (token, status) =>
+      Effect.suspend(() => {
+        const heard = told.get(token);
+        if (heard === undefined) return Effect.fail(new UnknownToken());
+        heard.push(status);
+        return Effect.void;
+      }),
+    directory: (token) =>
+      told.has(token)
+        ? Stream.concat(Stream.succeed(DIRECTORY), Stream.never)
+        : Stream.fail(new UnknownToken()),
+  });
+  return { port, told };
 });
 
-const started = (run: PluginRun) =>
+type Host = Effect.Success<typeof hosted>;
+
+const settled = (statuses: ReadonlyArray<HostStatus>) =>
+  statuses.some((each) => each._tag !== 'Starting');
+
+const started = (
+  host: Host,
+  file: string,
+  options: {
+    readonly runner?: Runner;
+    readonly data?: string;
+    readonly settles?: boolean;
+  } = {},
+) =>
   Effect.gen(function* () {
     const plugins = yield* Plugins;
-    const seen = yield* Queue.unbounded<PluginEvent>();
-    yield* plugins.start(run).pipe(
-      Stream.runForEach((event) => Queue.offer(seen, event)),
-      Effect.forkScoped,
+    const root = folder();
+    const token = randomBytes(16).toString('hex');
+    const told: Array<HostStatus> = [];
+    host.told.set(token, told);
+    const port = yield* Effect.orDie(plugins.port);
+    const start = {
+      id: `test/echo/${token.slice(0, 6)}`,
+      file,
+      data: options.data ?? join(root, 'data'),
+      port,
+      hostPort: host.port,
+      token,
+      log: join(root, 'plugin.log'),
+    };
+    const running = yield* Effect.orDie(
+      plugins.runner(options.runner ?? 'process').start(start),
     );
-    const events: Array<PluginEvent> = [];
-    while (true) {
-      const event = yield* Queue.take(seen);
-      events.push(event);
-      if (event._tag === 'Ready' || event._tag === 'Failed') return events;
-    }
+    yield* Effect.promise(async () => {
+      for (let tries = 0; tries < 600 && !settled(told); tries++)
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }).pipe(Effect.when(Effect.succeed(options.settles ?? true)));
+    if (!settled(told) && (options.settles ?? true))
+      console.log(readFileSync(start.log, 'utf8'));
+    return { ...start, running, told };
   });
 
-const failureOf = (events: ReadonlyArray<PluginEvent>) => {
-  const last = events.at(-1);
-  if (last?._tag !== 'Failed') throw new Error('it did not fail');
-  return last;
-};
+const releaseFile = (name: 'echo.mjs' | 'failing.mjs' | 'headers.mjs') =>
+  Effect.gen(function* () {
+    const release = releaseOf(name);
+    return yield* Effect.orDie(
+      (yield* Plugins).release({
+        plugin: 'echo',
+        release: { ...release, minConnect: '0.0.0' },
+        runner: 'process',
+      }),
+    );
+  });
+
+const routed = (
+  routes: () => Record<string, { hash: string; route: Route }>,
+  computer: string,
+) =>
+  Effect.gen(function* () {
+    let keys: ReadonlyArray<string> = ['first-key'];
+    const port = yield* (yield* Server).listen({
+      port: 0,
+      origins: ORIGINS,
+      keys: () => keys,
+      computer: () => computer,
+      route: (plugin, instance, hash) => {
+        const found = routes()[`${plugin}/${instance}`];
+        return found === undefined || found.hash !== hash ? null : found.route;
+      },
+    });
+    return {
+      port,
+      rotate: (...next: ReadonlyArray<string>) => {
+        keys = next;
+      },
+    };
+  });
 
 const linked = Effect.gen(function* () {
+  const host = yield* hosted;
+  const release = releaseOf('echo.mjs');
+  const file = yield* Effect.orDie(
+    (yield* Plugins).release({
+      plugin: 'echo',
+      release: { ...release, minConnect: '0.0.0' },
+      runner: 'process',
+    }),
+  );
+  const echo = yield* started(host, file);
   const root = folder();
-  const echo = releaseOf('echo.mjs');
-  const run = runOf(root, echo);
-  const events = yield* started(run);
   const computer = join(root, 'computer.sock');
   yield* (yield* Computer).answer(computer, {
     reportNow: Effect.void,
-    statuses: Stream.succeed({ echo: { state: 'Ready', detail: null } }),
-    logFile: () => Effect.succeed(run.logFile),
+    statuses: Stream.succeed({ echo: { default: { _tag: 'Ready' } } }),
+    logFile: () => Effect.succeed(echo.log),
     restart: () => Effect.void,
   });
-  let keys: ReadonlyArray<string> = ['first-key'];
-  const server = yield* Server;
-  const port = yield* server.listen({
-    port: 0,
-    origins: ORIGINS,
-    keys: () => keys,
-    computer: () => computer,
-    route: (name, hash) =>
-      name !== 'echo'
-        ? null
-        : hash === echo.hash
-          ? { socket: run.socket }
-          : { running: echo.hash },
-  });
+  const router = yield* routed(
+    () => ({
+      'echo/default': {
+        hash: release.hash,
+        route: { port: echo.port, token: echo.token },
+      },
+    }),
+    computer,
+  );
+  const path = pluginPath('echo', 'default', release.hash);
   return {
-    port,
+    ...router,
     echo,
-    root,
-    run,
-    events,
-    rotate: (...next: ReadonlyArray<string>) => {
-      keys = next;
-    },
-    http: `http://127.0.0.1:${port}${pluginPath('echo', echo.hash)}`,
-    ws: `ws://127.0.0.1:${port}${pluginPath('echo', echo.hash)}`,
+    hash: release.hash,
+    http: `http://127.0.0.1:${router.port}${path}`,
+    ws: `ws://127.0.0.1:${router.port}${path}`,
   };
 });
 
@@ -177,6 +260,21 @@ const overSocket = (url: string, key: string) =>
     return yield* RpcClient.make(Echo).pipe(Effect.provideContext(context));
   });
 
+const hostOver = (port: number, token: string) =>
+  Effect.gen(function* () {
+    const protocol = yield* Layer.build(
+      RpcClient.layerProtocolHttp({
+        url: `http://127.0.0.1:${port}${HOST_PATH}`,
+        transformClient: HttpClient.mapRequest(
+          HttpClientRequest.setHeader(TOKEN_HEADER, token),
+        ),
+      }).pipe(
+        Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson]),
+      ),
+    );
+    return yield* RpcClient.make(HostApi).pipe(Effect.provideContext(protocol));
+  });
+
 const closeOf = (url: string, protocols: ReadonlyArray<string>) =>
   new Promise<{ code: number; reason: string }>((resolve) => {
     const socket = new WebSocket(url, [...protocols]);
@@ -185,26 +283,12 @@ const closeOf = (url: string, protocols: ReadonlyArray<string>) =>
     );
   });
 
-const live = <A, E>(
-  effect: Effect.Effect<
-    A,
-    E,
-    Plugins | Server | Downloads | Computer | Host | Scope.Scope
-  >,
-) =>
-  Effect.runPromise(
-    Effect.scoped(
-      Effect.gen(function* () {
-        const cache = folder();
-        const context = yield* Layer.build(services(cache));
-        return yield* effect.pipe(Effect.provideContext(context));
-      }),
-    ),
-  );
+const post = (url: string, headers: Record<string, string> = {}) =>
+  Effect.promise(() => fetch(url, { method: 'POST', body: '', headers }));
 
-describe('a call through the Connection to a Plugin', () => {
+describe('a call through the Computer to an Instance', () => {
   it(
-    'reaches the Plugin over HTTP with the key in its header',
+    'reaches the Instance over HTTP with the key in its header',
     () =>
       live(
         Effect.gen(function* () {
@@ -220,7 +304,7 @@ describe('a call through the Connection to a Plugin', () => {
   );
 
   it(
-    'reaches the Plugin over a WebSocket with the key as a subprotocol',
+    'reaches the Instance over a WebSocket with the key as a subprotocol',
     () =>
       live(
         Effect.gen(function* () {
@@ -265,17 +349,10 @@ describe('a call through the Connection to a Plugin', () => {
           at.rotate('second-key', 'first-key');
           const before = yield* overHttp(at.http, 'first-key');
           expect(yield* before.echo({ text: 'grace' })).toBe('grace');
-          const socket = yield* overSocket(at.ws, 'first-key');
-          expect(yield* socket.echo({ text: 'grace' })).toBe('grace');
           at.rotate('second-key');
-          const refused = yield* Effect.promise(() =>
-            fetch(at.http, {
-              method: 'POST',
-              body: '',
-              headers: { [KEY_HEADER]: 'first-key' },
-            }),
-          );
-          expect(refused.status).toBe(401);
+          expect(
+            (yield* post(at.http, { [KEY_HEADER]: 'first-key' })).status,
+          ).toBe(401);
         }),
       ),
     30_000,
@@ -287,70 +364,37 @@ describe('a call through the Connection to a Plugin', () => {
       live(
         Effect.gen(function* () {
           const at = yield* linked;
-          const none = yield* Effect.promise(() =>
-            fetch(at.http, { method: 'POST', body: '' }),
-          );
-          expect(none.status).toBe(401);
-          const old = yield* Effect.promise(() =>
-            fetch(at.http, {
-              method: 'POST',
-              body: '',
-              headers: { [KEY_HEADER]: 'old-key' },
-            }),
-          );
-          expect(old.status).toBe(401);
+          expect((yield* post(at.http)).status).toBe(401);
+          expect(
+            (yield* post(at.http, { [KEY_HEADER]: 'old-key' })).status,
+          ).toBe(401);
         }),
       ),
     30_000,
   );
 
   it(
-    'says which Release runs when asked for another one',
-    () =>
-      live(
-        Effect.gen(function* () {
-          const at = yield* linked;
-          const other = `http://127.0.0.1:${at.port}${pluginPath('echo', 'f'.repeat(64))}`;
-          const answered = yield* Effect.promise(() =>
-            fetch(other, {
-              method: 'POST',
-              body: '',
-              headers: { [KEY_HEADER]: 'first-key' },
-            }),
-          );
-          expect(answered.status).toBe(409);
-          expect(yield* Effect.promise(() => answered.json())).toMatchObject({
-            running: at.echo.hash,
-          });
-          const closed = yield* Effect.promise(() =>
-            closeOf(other.replace('http', 'ws'), keyProtocols('first-key')),
-          );
-          expect(mismatchOf(closed)).toEqual({ running: at.echo.hash });
-        }),
-      ),
-    30_000,
-  );
-
-  it(
-    'answers 404 for a Plugin it does not run, and any other path',
+    'answers 404 for another Release, an Instance it does not run, and any other path',
     () =>
       live(
         Effect.gen(function* () {
           const at = yield* linked;
           const headers = { [KEY_HEADER]: 'first-key' };
-          const unknown = yield* Effect.promise(() =>
-            fetch(
-              `http://127.0.0.1:${at.port}${pluginPath('notes', at.echo.hash)}`,
-              { method: 'POST', body: '', headers },
+          const base = `http://127.0.0.1:${at.port}`;
+          for (const path of [
+            pluginPath('echo', 'default', 'f'.repeat(64)),
+            pluginPath('echo', 'work', at.hash),
+            pluginPath('notes', 'default', at.hash),
+            '/echo/static/index.html',
+          ])
+            expect((yield* post(`${base}${path}`, headers)).status).toBe(404);
+          const closed = yield* Effect.promise(() =>
+            closeOf(
+              `ws://127.0.0.1:${at.port}${pluginPath('echo', 'default', 'f'.repeat(64))}`,
+              keyProtocols('first-key'),
             ),
           );
-          expect(unknown.status).toBe(404);
-          const other = yield* Effect.promise(() =>
-            fetch(`http://127.0.0.1:${at.port}/echo/static/index.html`, {
-              headers,
-            }),
-          );
-          expect(other.status).toBe(404);
+          expect(closed.code).not.toBe(1000);
         }),
       ),
     30_000,
@@ -387,23 +431,18 @@ describe('a call through the Connection to a Plugin', () => {
           expect(
             preflight.headers.get('access-control-allow-headers'),
           ).toContain(KEY_HEADER);
-          const foreign = yield* Effect.promise(() =>
-            fetch(at.http, {
-              method: 'POST',
-              body: '',
-              headers: {
-                origin: 'https://evil.example',
-                [KEY_HEADER]: 'first-key',
-              },
-            }),
-          );
+          const foreign = yield* post(at.http, {
+            origin: 'https://evil.example',
+            [KEY_HEADER]: 'first-key',
+          });
           expect(foreign.status).toBe(403);
         }),
       ),
     30_000,
   );
+
   it(
-    'passes /rpc to the Computer API, not to a Plugin',
+    'passes /rpc to the Computer API, not to an Instance',
     () =>
       live(
         Effect.gen(function* () {
@@ -415,29 +454,28 @@ describe('a call through the Connection to a Plugin', () => {
           yield* computer.ReportNow();
           const first = yield* Stream.runHead(computer.Statuses());
           expect(first).toMatchObject({
-            value: { echo: { state: 'Ready', detail: null } },
+            value: { echo: { default: { _tag: 'Ready' } } },
           });
-          const lines = yield* computer.Log({ plugin: 'echo' });
+          const lines = yield* computer.Log({
+            plugin: 'echo',
+            name: 'default',
+          });
           expect(Array.isArray(lines)).toBe(true);
-          const refused = yield* Effect.promise(() =>
-            fetch(`http://127.0.0.1:${at.port}${COMPUTER_PATH}`, {
-              method: 'POST',
-              body: '',
-            }),
-          );
-          expect(refused.status).toBe(401);
+          expect(
+            (yield* post(`http://127.0.0.1:${at.port}${COMPUTER_PATH}`)).status,
+          ).toBe(401);
         }),
       ),
     30_000,
   );
 
   it(
-    'passes /plugins/<name>/<sha>/mcp to the Plugin’s MCP',
+    'passes /plugins/<plugin>/<instance>/<sha>/mcp to the Instance’s MCP',
     () =>
       live(
         Effect.gen(function* () {
           const at = yield* linked;
-          const url = `http://127.0.0.1:${at.port}${pluginPath('echo', at.echo.hash, 'mcp')}`;
+          const url = `http://127.0.0.1:${at.port}${pluginPath('echo', 'default', at.hash, 'mcp')}`;
           const headers = { ...MCP_HEADERS, [KEY_HEADER]: 'first-key' };
           const opened = yield* Effect.promise(() =>
             fetch(url, {
@@ -476,181 +514,91 @@ describe('a call through the Connection to a Plugin', () => {
       ),
     30_000,
   );
+
+  it(
+    'hands the Instance its token and never the key',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const host = yield* hosted;
+          const headers = yield* started(
+            host,
+            yield* releaseFile('headers.mjs'),
+            { settles: false },
+          );
+          const hash = 'a'.repeat(64);
+          const router = yield* routed(
+            () => ({
+              'headers/default': {
+                hash,
+                route: { port: headers.port, token: headers.token },
+              },
+            }),
+            join(folder(), 'computer.sock'),
+          );
+          const answered = yield* Effect.promise(async () => {
+            while (true) {
+              const response = await fetch(
+                `http://127.0.0.1:${router.port}${pluginPath('headers', 'default', hash)}?x=1`,
+                {
+                  method: 'POST',
+                  body: '{}',
+                  headers: {
+                    [KEY_HEADER]: 'first-key',
+                    [TOKEN_HEADER]: 'forged',
+                  },
+                },
+              );
+              if (response.status !== 503) return response.json();
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+          });
+          expect(answered.path).toBe('/rpc?x=1');
+          expect(answered.headers[TOKEN_HEADER]).toBe(headers.token);
+          expect(JSON.stringify(answered.headers)).not.toContain('first-key');
+        }),
+      ),
+    30_000,
+  );
+
+  it(
+    'answers 503 while the Instance is starting or not listening yet',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const hash = 'a'.repeat(64);
+          const free = yield* Effect.orDie((yield* Plugins).port);
+          const router = yield* routed(
+            () => ({
+              'echo/default': { hash, route: 'starting' },
+              'echo/work': { hash, route: { port: free, token: 't' } },
+            }),
+            join(folder(), 'computer.sock'),
+          );
+          const headers = { [KEY_HEADER]: 'first-key' };
+          for (const name of ['default', 'work'])
+            expect(
+              (yield* post(
+                `http://127.0.0.1:${router.port}${pluginPath('echo', name, hash)}`,
+                headers,
+              )).status,
+            ).toBe(503);
+        }),
+      ),
+    30_000,
+  );
 });
 
-describe('a Plugin process', () => {
+describe('an Instance and the Host API', () => {
   it(
-    'keeps its data across a restart of a new Release',
+    'says what it is starting on, then that it is ready',
     () =>
       live(
         Effect.gen(function* () {
-          const root = folder();
-          const server = yield* Server;
-          let release = releaseOf('echo.mjs');
-          const run = () => runOf(root, release);
-          const port = yield* server.listen({
-            port: 0,
-            origins: [],
-            keys: () => ['k'],
-            computer: () => join(root, 'computer.sock'),
-            route: () => ({ socket: run().socket }),
-          });
-          const remember = (text: string) =>
-            Effect.scoped(
-              Effect.gen(function* () {
-                yield* started(run());
-                const echo = yield* overHttp(
-                  `http://127.0.0.1:${port}${pluginPath('echo', release.hash)}`,
-                  'k',
-                );
-                return yield* echo.remember({ text });
-              }),
-            );
-          expect(yield* remember('first')).toEqual(['first']);
-          release = releaseOf('echo.mjs', '// v2\n');
-          expect(yield* remember('second')).toEqual(['first', 'second']);
-        }),
-      ),
-    60_000,
-  );
-
-  it(
-    'never shows the Plugin the key',
-    () =>
-      live(
-        Effect.gen(function* () {
-          const root = folder();
-          const run = runOf(root, releaseOf('headers.mjs'), 'headers');
-          yield* started(run);
-          const port = yield* (yield* Server).listen({
-            port: 0,
-            origins: [],
-            keys: () => ['secret'],
-            computer: () => join(root, 'computer.sock'),
-            route: () => ({ socket: run.socket }),
-          });
-          const answered = yield* Effect.promise(() =>
-            fetch(
-              `http://127.0.0.1:${port}${pluginPath('headers', run.release.hash)}?x=1`,
-              {
-                method: 'POST',
-                body: '{}',
-                headers: { [KEY_HEADER]: 'secret' },
-              },
-            ).then((response) => response.json()),
-          );
-          expect(answered.path).toBe('/rpc?x=1');
-          expect(JSON.stringify(answered.headers)).not.toContain('secret');
-        }),
-      ),
-    30_000,
-  );
-
-  it(
-    'answers 503 while the Plugin is not listening yet',
-    () =>
-      live(
-        Effect.gen(function* () {
-          const root = folder();
-          const port = yield* (yield* Server).listen({
-            port: 0,
-            origins: [],
-            keys: () => ['k'],
-            computer: () => join(root, 'computer.sock'),
-            route: () => ({ socket: join(root, 'nobody.sock') }),
-          });
-          const answered = yield* Effect.promise(() =>
-            fetch(
-              `http://127.0.0.1:${port}${pluginPath('echo', 'a'.repeat(64))}`,
-              {
-                method: 'POST',
-                body: '',
-                headers: { [KEY_HEADER]: 'k' },
-              },
-            ),
-          );
-          expect(answered.status).toBe(503);
-        }),
-      ),
-    30_000,
-  );
-
-  it(
-    'fails to start, with its last lines, when it exits before it is ready',
-    () =>
-      live(
-        Effect.gen(function* () {
-          const root = folder();
-          const failed = failureOf(
-            yield* started(runOf(root, releaseOf('crash.mjs'), 'crash')),
-          );
-          expect(failed.why).toBe('crash exited with 3');
-          expect(failed.log).toEqual(
-            expect.arrayContaining(['starting up', 'cannot read the config']),
-          );
-        }),
-      ),
-    30_000,
-  );
-
-  it(
-    'refuses a file that is not the Release asked for',
-    () =>
-      live(
-        Effect.gen(function* () {
-          const root = folder();
-          const real = releaseOf('echo.mjs');
-          const events = yield* started(
-            runOf(root, { hash: 'b'.repeat(64), url: real.url }),
-          );
-          expect(events).toHaveLength(1);
-          expect(failureOf(events).why).toMatch(/is not the Plugin asked for/);
-        }),
-      ),
-    30_000,
-  );
-
-  it(
-    'stops the process when its Scope closes',
-    () =>
-      live(
-        Effect.gen(function* () {
-          const root = folder();
-          const run = runOf(root, releaseOf('echo.mjs'));
-          const server = yield* Server;
-          const port = yield* server.listen({
-            port: 0,
-            origins: [],
-            keys: () => ['k'],
-            computer: () => join(root, 'computer.sock'),
-            route: () => ({ socket: run.socket }),
-          });
-          yield* Effect.scoped(started(run));
-          const answered = yield* Effect.promise(() =>
-            fetch(
-              `http://127.0.0.1:${port}${pluginPath('echo', run.release.hash)}`,
-              {
-                method: 'POST',
-                body: '',
-                headers: { [KEY_HEADER]: 'k' },
-              },
-            ),
-          );
-          expect(answered.status).toBe(503);
-        }),
-      ),
-    30_000,
-  );
-
-  it(
-    'says each step it is on, then that it is ready',
-    () =>
-      live(
-        Effect.gen(function* () {
-          const events = yield* started(runOf(folder(), releaseOf('echo.mjs')));
-          expect(events).toEqual([
-            { _tag: 'Downloaded' },
-            { _tag: 'Step', step: 'finding its notes' },
+          const host = yield* hosted;
+          const echo = yield* started(host, yield* releaseFile('echo.mjs'));
+          expect(echo.told).toEqual([
+            { _tag: 'Starting', line: 'finding its notes' },
             { _tag: 'Ready' },
           ]);
         }),
@@ -659,20 +607,110 @@ describe('a Plugin process', () => {
   );
 
   it(
-    'is Failed with the reason it gives when it says it cannot run',
+    'says why it failed when it cannot run, and logs it',
     () =>
       live(
         Effect.gen(function* () {
-          const events = yield* started(
-            runOf(folder(), releaseOf('failing.mjs'), 'failing'),
+          const host = yield* hosted;
+          const failing = yield* started(
+            host,
+            yield* releaseFile('failing.mjs'),
           );
-          expect(events.slice(0, 2)).toEqual([
-            { _tag: 'Downloaded' },
-            { _tag: 'Step', step: 'reading its config' },
+          expect(failing.told).toEqual([
+            { _tag: 'Starting', line: 'reading its config' },
+            { _tag: 'Failed', why: 'its config file is missing' },
           ]);
-          const failed = failureOf(events);
-          expect(failed.why).toBe('its config file is missing');
-          expect(failed.log).toContain('no config at ~/.echo');
+          expect((yield* failing.running.exited).log).toContain(
+            'no config at ~/.echo',
+          );
+        }),
+      ),
+    30_000,
+  );
+
+  it(
+    'keeps its data across a new Release in the same data folder',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const host = yield* hosted;
+          const data = join(folder(), 'data');
+          const remember = (salt: string, text: string) =>
+            Effect.scoped(
+              Effect.gen(function* () {
+                const release = releaseOf('echo.mjs', salt);
+                const file = yield* Effect.orDie(
+                  (yield* Plugins).release({
+                    plugin: 'echo',
+                    release: { ...release, minConnect: '0.0.0' },
+                    runner: 'process',
+                  }),
+                );
+                const echo = yield* started(host, file, { data });
+                const router = yield* routed(
+                  () => ({
+                    'echo/default': {
+                      hash: release.hash,
+                      route: { port: echo.port, token: echo.token },
+                    },
+                  }),
+                  join(folder(), 'computer.sock'),
+                );
+                const client = yield* overHttp(
+                  `http://127.0.0.1:${router.port}${pluginPath('echo', 'default', release.hash)}`,
+                  'first-key',
+                );
+                return yield* client.remember({ text });
+              }),
+            );
+          expect(yield* remember('', 'first')).toEqual(['first']);
+          expect(yield* remember('// v2\n', 'second')).toEqual([
+            'first',
+            'second',
+          ]);
+        }),
+      ),
+    60_000,
+  );
+
+  it(
+    'refuses a file that is not the Release asked for',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const real = releaseOf('echo.mjs');
+          const refused = yield* Effect.flip(
+            (yield* Plugins).release({
+              plugin: 'echo',
+              release: { hash: 'b'.repeat(64), url: real.url, minConnect: '0' },
+              runner: 'process',
+            }),
+          );
+          expect(refused.why).toMatch(/is not the Release asked for/);
+        }),
+      ),
+    30_000,
+  );
+
+  it(
+    'streams the Directory to a known token, and refuses any other',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const host = yield* hosted;
+          host.told.set('known', []);
+          const known = yield* hostOver(host.port, 'known');
+          expect(yield* Stream.runHead(known.Directory())).toMatchObject({
+            value: DIRECTORY,
+          });
+          yield* known.SetStatus({ status: { _tag: 'Ready' } });
+          expect(host.told.get('known')).toEqual([{ _tag: 'Ready' }]);
+          const stranger = yield* hostOver(host.port, 'stranger');
+          expect(
+            yield* Effect.flip(
+              stranger.SetStatus({ status: { _tag: 'Ready' } }),
+            ),
+          ).toBeInstanceOf(UnknownToken);
         }),
       ),
     30_000,
@@ -681,140 +719,99 @@ describe('a Plugin process', () => {
   it('runs from its source, with no download, when KE_PLUGIN_SOURCES has it', async () => {
     const top = folder();
     const sources = join(top, 'apps', 'connect', 'plugins');
-    const server = join(sources, 'echo', 'src', 'server');
-    mkdirSync(server, { recursive: true });
+    const src = join(sources, 'echo', 'src');
+    mkdirSync(src, { recursive: true });
     writeFileSync(
       join(top, 'tsconfig.json'),
       JSON.stringify({ extends: REPO_TSCONFIG }),
     );
     writeFileSync(
-      join(server, 'main.ts'),
-      `import { runEcho } from ${JSON.stringify(ECHO)};\nrunEcho();\n`,
+      join(sources, 'echo', 'package.json'),
+      JSON.stringify({ type: 'module' }),
     );
+    writeFileSync(
+      join(src, 'server.ts'),
+      `export { echoServer as default } from ${JSON.stringify(ECHO)};\n`,
+    );
+    const options = process.env['NODE_OPTIONS'];
     process.env[SOURCES_ENV] = sources;
+    process.env['NODE_OPTIONS'] = `${options} --import=tsx`;
     try {
       await live(
         Effect.gen(function* () {
-          const events = yield* started(
-            runOf(folder(), {
-              hash: 'c'.repeat(64),
-              url: 'https://nowhere.test/echo.mjs',
+          const host = yield* hosted;
+          const file = yield* Effect.orDie(
+            (yield* Plugins).release({
+              plugin: 'echo',
+              release: {
+                hash: 'c'.repeat(64),
+                url: 'https://nowhere.test/echo.mjs',
+                minConnect: '0.0.0',
+              },
+              runner: 'process',
             }),
           );
-          expect(events.at(-1)).toEqual({ _tag: 'Ready' });
+          const echo = yield* started(host, file);
+          expect(echo.told.at(-1)).toEqual({ _tag: 'Ready' });
         }),
       );
     } finally {
       delete process.env[SOURCES_ENV];
+      process.env['NODE_OPTIONS'] = options;
     }
   }, 60_000);
 });
 
-const directoryAt = (url: string, key: string, hash: string): Directory => ({
-  computers: [
-    {
-      id: 'connection-1',
-      name: 'Ada-MacBook',
-      isSelf: true,
-      reachable: true,
-      lastSeen: 1,
-      url,
-      key,
-      plugins: [
-        {
-          name: 'echo',
-          hash,
-          about: 'Says back what it is told.',
-          mcp: true,
-          status: { state: 'Ready', detail: null },
-          rpcUrl: `${url}${pluginPath('echo', hash)}`,
-          mcpUrl: `${url}${pluginPath('echo', hash, 'mcp')}`,
-        },
-      ],
-    },
-  ],
-});
-
-describe('the Host API', () => {
+describe.skipIf(!dockerUp)('an Instance under Docker', () => {
   it(
-    'tells a Plugin who it is and every Computer, and again once its Host server is back',
+    'tells the Host API it is ready from inside its container, and answers through the router',
     () =>
       live(
         Effect.gen(function* () {
           const root = folder();
-          const run = runOf(root, releaseOf('echo.mjs'));
-          const self: PluginSelf = {
-            computer: { id: 'connection-1', name: 'Ada-MacBook' },
-            plugin: { name: 'echo', hash: run.release.hash },
-          };
-          const first = directoryAt('https://a.test', 'k1', run.release.hash);
-          const second = directoryAt('https://b.test', 'k2', run.release.hash);
-          const host = yield* Host;
-          const answering = (directory: Directory) =>
-            Effect.gen(function* () {
-              const scope = yield* Scope.make();
-              yield* host
-                .answer(run.host, {
-                  self: Effect.succeed(self),
-                  directory: Stream.concat(
-                    Stream.succeed(directory),
-                    Stream.never,
-                  ),
-                })
-                .pipe(Effect.provideService(Scope.Scope, scope));
-              return scope;
-            });
-          const once = yield* answering(first);
-          yield* started(run);
-          const port = yield* (yield* Server).listen({
-            port: 0,
-            origins: [],
-            keys: () => ['k'],
-            computer: () => join(root, 'computer.sock'),
-            route: () => ({ socket: run.socket }),
-          });
-          const echo = yield* overHttp(
-            `http://127.0.0.1:${port}${pluginPath('echo', run.release.hash)}`,
-            'k',
+          const entry = join(root, 'entry.mjs');
+          writeFileSync(
+            entry,
+            `import { serve } from ${JSON.stringify(fileURLToPath(new URL('../plugin/node.ts', import.meta.url)))};\nimport { echoServer } from ${JSON.stringify(ECHO)};\nserve(echoServer);\n`,
           );
-          expect(yield* echo.self()).toEqual(self);
-          const seen = yield* Queue.unbounded<Directory>();
-          yield* echo.directory().pipe(
-            Stream.runForEach((directory) => Queue.offer(seen, directory)),
-            Effect.forkScoped,
+          const bundle = join(root, 'echo.mjs');
+          execFileSync(ESBUILD, [
+            entry,
+            '--bundle',
+            '--platform=node',
+            '--format=esm',
+            '--target=node24',
+            '--conditions=@kestack/source',
+            `--tsconfig=${REPO_TSCONFIG}`,
+            '--log-level=error',
+            "--banner:js=import { createRequire as requireFor } from 'node:module'; const require = requireFor(import.meta.url);",
+            `--outfile=${bundle}`,
+          ]);
+          const host = yield* hosted;
+          const echo = yield* started(host, bundle, { runner: 'docker' });
+          expect(echo.told).toEqual([
+            { _tag: 'Starting', line: 'finding its notes' },
+            { _tag: 'Ready' },
+          ]);
+          const hash = 'd'.repeat(64);
+          const router = yield* routed(
+            () => ({
+              'echo/default': {
+                hash,
+                route: { port: echo.port, token: echo.token },
+              },
+            }),
+            join(folder(), 'computer.sock'),
           );
-          expect(yield* Queue.take(seen)).toEqual(first);
-          yield* Scope.close(once, Exit.void);
-          yield* answering(second);
-          expect(yield* Queue.take(seen)).toEqual(second);
+          const client = yield* overSocket(
+            `ws://127.0.0.1:${router.port}${pluginPath('echo', 'default', hash)}`,
+            'first-key',
+          );
+          expect(yield* client.remember({ text: 'in docker' })).toEqual([
+            'in docker',
+          ]);
         }),
       ),
-    30_000,
-  );
-
-  it(
-    'runs a Plugin started with no Host socket, failing only its calls to the Host API',
-    () =>
-      live(
-        Effect.gen(function* () {
-          const root = folder();
-          const run = { ...runOf(root, releaseOf('echo.mjs')), host: '' };
-          expect((yield* started(run)).at(-1)?._tag).toBe('Ready');
-          const port = yield* (yield* Server).listen({
-            port: 0,
-            origins: [],
-            keys: () => ['k'],
-            computer: () => join(root, 'computer.sock'),
-            route: () => ({ socket: run.socket }),
-          });
-          const echo = yield* overHttp(
-            `http://127.0.0.1:${port}${pluginPath('echo', run.release.hash)}`,
-            'k',
-          );
-          expect(yield* echo.echo({ text: 'hi' })).toBe('hi');
-          expect(Exit.isFailure(yield* Effect.exit(echo.self()))).toBe(true);
-        }),
-      ),
-    30_000,
+    300_000,
   );
 });

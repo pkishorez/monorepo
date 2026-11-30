@@ -1,4 +1,4 @@
-export { PluginRoute, TunnelShape } from './shape.js';
+export { InstanceRoute, TunnelShape } from './shape.js';
 export {
   keysOf,
   routeOf,

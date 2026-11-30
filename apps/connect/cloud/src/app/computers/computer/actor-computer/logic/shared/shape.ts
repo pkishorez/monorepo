@@ -1,11 +1,14 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Account } from '../../../../../capabilities/account/contract/index.ts';
-import { AccountData } from '../../../../../logic/shared/index.ts';
+import {
+  AccountData,
+  InstanceChange,
+} from '../../../../../logic/shared/index.ts';
 
 export const ComputerShape = Actor.define('Computer', {
   description:
-    'One Computer: whether it is online, and every Plugin of the App with whether it runs it.',
+    'One Computer: whether it is online, and its Instances, each with its Runner and Status, to add, stop, start or delete.',
   requires: [Account],
   input: Schema.Struct({ id: Schema.String }),
   model: {
@@ -15,12 +18,9 @@ export const ComputerShape = Actor.define('Computer', {
   },
   message: {
     AccountRead: { account: Schema.NullOr(AccountData) },
-    Toggled: Schema.Struct({
-      plugin: Schema.String,
-      enabled: Schema.Boolean,
-    }).annotate({
+    InstanceChanged: Schema.Struct({ change: InstanceChange }).annotate({
       description:
-        'Turn a Plugin on or off for this Computer: it downloads and runs it, or stops it, keeping its data',
+        'Add, stop, start or delete one Instance on this Computer. Deleting stops it and keeps its data on the Computer',
     }),
     Asked: {},
   },

@@ -14,12 +14,16 @@ export class Server extends Context.Service<
 >()('Connect/service/Server') {}
 
 export type Route =
-  | { readonly socket: string }
-  | { readonly running: string | null };
+  | { readonly port: number; readonly token: string }
+  | 'starting';
 export interface ServerOptions {
   readonly port: number;
   readonly origins: ReadonlyArray<string>;
   readonly keys: () => ReadonlyArray<string>;
   readonly computer: () => string;
-  readonly route: (name: string, hash: string) => Route | null;
+  readonly route: (
+    plugin: string,
+    instance: string,
+    hash: string,
+  ) => Route | null;
 }

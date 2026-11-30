@@ -60,20 +60,20 @@ describe('Downloads', () => {
         requests.length = 0;
         const progress: Array<number> = [];
         const file = yield* downloads.fetch(
-          { url: `${base}/plugin`, sha256, name: 'plugin.mjs' },
+          { url: `${base}/plugin`, sha256, file: `releases/${sha256}.mjs` },
           ({ received, total }) =>
             Effect.sync(() => {
               expect(total).toBe(content.length);
               progress.push(received);
             }),
         );
-        expect(file).toBe(join(cache, 'downloads', sha256, 'plugin.mjs'));
+        expect(file).toBe(join(cache, 'releases', `${sha256}.mjs`));
         expect(readFileSync(file)).toEqual(content);
         expect(progress.at(-1)).toBe(content.length);
         const again = yield* downloads.fetch({
           url: `${base}/plugin`,
           sha256,
-          name: 'plugin.mjs',
+          file: `releases/${sha256}.mjs`,
         });
         expect(again).toBe(file);
         expect(requests).toEqual(['/plugin']);
@@ -84,13 +84,17 @@ describe('Downloads', () => {
     withCache((downloads, cache) =>
       Effect.gen(function* () {
         const failed = yield* Effect.flip(
-          downloads.fetch({ url: `${base}/wrong`, sha256 }),
+          downloads.fetch({
+            url: `${base}/wrong`,
+            sha256,
+            file: `releases/${sha256}.mjs`,
+          }),
         );
         expect(failed).toMatchObject({
           _tag: 'HashMismatch',
           expected: sha256,
         });
-        expect(readdirSync(join(cache, 'downloads'))).toEqual([]);
+        expect(readdirSync(join(cache, 'releases'))).toEqual([]);
       }),
     ));
 
@@ -103,10 +107,10 @@ describe('Downloads', () => {
         const url = pathToFileURL(at).href;
         const progress: Array<number> = [];
         const file = yield* downloads.fetch(
-          { url, sha256, name: 'plugin.mjs' },
+          { url, sha256, file: `releases/${sha256}.mjs` },
           ({ received }) => Effect.sync(() => void progress.push(received)),
         );
-        expect(file).toBe(join(cache, 'downloads', sha256, 'plugin.mjs'));
+        expect(file).toBe(join(cache, 'releases', `${sha256}.mjs`));
         expect(readFileSync(file)).toEqual(content);
         expect(progress.at(-1)).toBe(content.length);
 
@@ -115,15 +119,25 @@ describe('Downloads', () => {
         const other = 'b'.repeat(64);
         expect(
           yield* Effect.flip(
-            downloads.fetch({ url: pathToFileURL(wrong).href, sha256: other }),
+            downloads.fetch({
+              url: pathToFileURL(wrong).href,
+              sha256: other,
+              file: `releases/${other}.mjs`,
+            }),
           ),
         ).toMatchObject({ _tag: 'HashMismatch', expected: other });
 
         const gone = pathToFileURL(join(shelf, 'gone.mjs')).href;
         expect(
-          yield* Effect.flip(downloads.fetch({ url: gone, sha256: other })),
+          yield* Effect.flip(
+            downloads.fetch({
+              url: gone,
+              sha256: other,
+              file: `releases/${other}.mjs`,
+            }),
+          ),
         ).toMatchObject({ _tag: 'DownloadFailed', url: gone, missing: true });
-        expect(readdirSync(join(cache, 'downloads'))).toEqual([sha256]);
+        expect(readdirSync(join(cache, 'releases'))).toEqual([`${sha256}.mjs`]);
       }),
     ));
 
@@ -131,7 +145,11 @@ describe('Downloads', () => {
     withCache((downloads) =>
       Effect.gen(function* () {
         requests.length = 0;
-        const fetchIt = downloads.fetch({ url: `${base}/both`, sha256 });
+        const fetchIt = downloads.fetch({
+          url: `${base}/both`,
+          sha256,
+          file: `releases/${sha256}.mjs`,
+        });
         const [a, b] = yield* Effect.all([fetchIt, fetchIt], {
           concurrency: 'unbounded',
         });
@@ -145,8 +163,7 @@ describe('Downloads', () => {
       Effect.gen(function* () {
         let made = 0;
         const ensureIt = downloads.ensure({
-          key: 'cloudflared-2026.1.0',
-          name: 'cloudflared',
+          file: 'cloudflared-2026.1.0/cloudflared',
           produce: (file) =>
             Effect.sync(() => {
               made++;
@@ -164,9 +181,7 @@ describe('Downloads', () => {
         const file = yield* ensureIt;
         yield* ensureIt;
         expect(made).toBe(1);
-        expect(file).toBe(
-          join(cache, 'downloads', 'cloudflared-2026.1.0', 'cloudflared'),
-        );
+        expect(file).toBe(join(cache, 'cloudflared-2026.1.0', 'cloudflared'));
         expect(readFileSync(file, 'utf8')).toBe('binary');
       }),
     ));
@@ -176,7 +191,7 @@ describe('Downloads', () => {
       Effect.gen(function* () {
         const make = (key: string) =>
           downloads.ensure({
-            key,
+            file: `tools/${key}`,
             produce: (file) =>
               Effect.promise(() =>
                 import('node:fs/promises').then((fs) =>
@@ -187,15 +202,15 @@ describe('Downloads', () => {
         for (const key of ['old', 'kept', 'recent']) yield* make(key);
         const longAgo = new Date(Date.now() - 10 * 24 * 3600_000);
         for (const key of ['old', 'kept'])
-          utimesSync(join(cache, 'downloads', key, 'used'), longAgo, longAgo);
+          utimesSync(join(cache, 'tools', key), longAgo, longAgo);
         const removed = yield* downloads.prune({
           olderThan: '7 days',
-          keep: ['kept'],
+          keep: ['tools/kept'],
         });
-        expect(removed).toEqual(['old']);
-        expect(existsSync(join(cache, 'downloads', 'old'))).toBe(false);
-        expect(existsSync(join(cache, 'downloads', 'kept'))).toBe(true);
-        expect(existsSync(join(cache, 'downloads', 'recent'))).toBe(true);
+        expect(removed).toEqual(['tools/old']);
+        expect(existsSync(join(cache, 'tools', 'old'))).toBe(false);
+        expect(existsSync(join(cache, 'tools', 'kept'))).toBe(true);
+        expect(existsSync(join(cache, 'tools', 'recent'))).toBe(true);
       }),
     ));
 
@@ -203,7 +218,7 @@ describe('Downloads', () => {
     withCache((downloads, cache) =>
       Effect.gen(function* () {
         yield* downloads.ensure({
-          key: 'running',
+          file: 'releases/running.mjs',
           produce: (file) =>
             Effect.promise(() =>
               import('node:fs/promises').then((fs) =>
@@ -212,16 +227,12 @@ describe('Downloads', () => {
             ),
         });
         const longAgo = new Date(Date.now() - 40 * 24 * 3600_000);
-        utimesSync(
-          join(cache, 'downloads', 'running', 'used'),
-          longAgo,
-          longAgo,
-        );
-        yield* downloads.use('running');
-        yield* downloads.use('missing');
+        utimesSync(join(cache, 'releases', 'running.mjs'), longAgo, longAgo);
+        yield* downloads.use('releases/running.mjs');
+        yield* downloads.use('releases/missing.mjs');
         expect(yield* downloads.prune({ olderThan: '30 days' })).toEqual([]);
-        expect(existsSync(join(cache, 'downloads', 'running'))).toBe(true);
-        expect(existsSync(join(cache, 'downloads', 'missing'))).toBe(false);
+        expect(existsSync(join(cache, 'releases', 'running.mjs'))).toBe(true);
+        expect(existsSync(join(cache, 'releases', 'missing.mjs'))).toBe(false);
       }),
     ));
 });

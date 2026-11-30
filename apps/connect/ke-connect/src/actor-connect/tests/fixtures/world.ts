@@ -1,7 +1,11 @@
 import { Deferred, Effect, Layer, Logger, Option, Stream } from 'effect';
 import { vi } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
-import type { Report } from '../../../server/rpc/heartbeat/contract/index.js';
+import type {
+  Instance,
+  Report,
+  Runner,
+} from '../../../server/rpc/heartbeat/contract/index.js';
 import {
   Cloud,
   type ReportAnswer,
@@ -20,12 +24,9 @@ import {
 } from '../../../services/control/contract/index.js';
 import {
   type HostAnswers,
-  Host,
-  HostApiFailed,
-} from '../../../services/host/contract/index.js';
-import {
-  type PluginEvent,
+  HostFailed,
   Plugins,
+  ReleaseUnavailable,
 } from '../../../services/plugins/contract/index.js';
 import {
   PortFailed,
@@ -44,10 +45,29 @@ export const ADA: User = { id: 'ada', email: 'ada@kestack.test' };
 
 export const hash = (letter: string) => letter.repeat(64);
 
-export const release = (letter: string) => ({
+export const release = (letter: string, minConnect = '0.0.0') => ({
   hash: hash(letter),
   url: `https://releases.test/${letter}.mjs`,
+  minConnect,
 });
+
+export const instance = (
+  plugin: string,
+  letter: string,
+  more: Partial<Omit<Instance, 'plugin' | 'release'>> & {
+    readonly minConnect?: string;
+  } = {},
+): Instance => ({
+  plugin,
+  name: more.name ?? 'default',
+  runner: more.runner ?? 'process',
+  running: more.running ?? true,
+  release: release(letter, more.minConnect),
+});
+
+export const answering =
+  (...instances: ReadonlyArray<Instance>) =>
+  (): ReportAnswer => ({ _tag: 'Answered', instances, computers: [] });
 
 export interface WorldOptions {
   readonly saved?: User | null;
@@ -56,8 +76,10 @@ export interface WorldOptions {
   readonly answer?: (count: number, report: Report) => ReportAnswer;
   readonly portFails?: boolean;
   readonly openFails?: number;
-  readonly startFails?: (name: string) => boolean;
+  readonly startFails?: (plugin: string) => boolean;
   readonly hostFails?: number;
+  readonly dockerDown?: boolean;
+  readonly noRelease?: (plugin: string) => boolean;
 }
 
 export const world = (options: WorldOptions = {}) => {
@@ -68,14 +90,21 @@ export const world = (options: WorldOptions = {}) => {
   let answers: Answers | null = null;
   let computerAt: string | null = null;
   let computerAnswers: ComputerAnswers | null = null;
-  const hosts = new Map<string, HostAnswers>();
+  let host: HostAnswers | null = null;
+  let hostPort: number | null = null;
+  let ports = 41000;
+  const tokens = new Map<string, string>();
   const warnings: Array<string> = [];
   let opens = 0;
   let hostTries = 0;
   const state = {
     answer:
       options.answer ??
-      (() => ({ _tag: 'Enabled', plugins: {}, computers: [] }) as ReportAnswer),
+      ((): ReportAnswer => ({
+        _tag: 'Answered',
+        instances: [],
+        computers: [],
+      })),
     reachable: true,
     startFails: options.startFails ?? (() => false),
   };
@@ -160,50 +189,85 @@ export const world = (options: WorldOptions = {}) => {
     reachable: () => Effect.sync(() => state.reachable),
   });
 
+  const runnerOf = (kind: Runner) => ({
+    available: Effect.sync(() =>
+      kind === 'docker' && options.dockerDown
+        ? ({ _tag: 'Unavailable', why: 'Docker is not available' } as const)
+        : ({ _tag: 'Available' } as const),
+    ),
+    start: (start: {
+      readonly id: string;
+      readonly file: string;
+      readonly token: string;
+      readonly hostPort: number;
+    }) =>
+      Effect.gen(function* () {
+        const plugin = start.id.split('/')[1] ?? '';
+        const key = `${start.id.split('/').slice(1).join('/')}@${start.file.split('/').at(-1)?.[0] ?? ''}`;
+        events.push(`start ${key} on ${kind}`);
+        tokens.set(key, start.token);
+        const exited = yield* Deferred.make<number>();
+        running.set(key, exited);
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            running.delete(key);
+            events.push(`stop ${key}`);
+          }),
+        );
+        const tell = host;
+        if (tell !== null)
+          yield* Effect.forkScoped(
+            Effect.gen(function* () {
+              yield* tell.setStatus(start.token, {
+                _tag: 'Starting',
+                line: 'warming up',
+              });
+              yield* tell.setStatus(
+                start.token,
+                state.startFails(plugin)
+                  ? { _tag: 'Failed', why: `${plugin} would not start` }
+                  : { _tag: 'Ready' },
+              );
+            }).pipe(Effect.ignore),
+          );
+        return {
+          exited: Effect.map(Deferred.await(exited), (code) => ({
+            code,
+            log: ['crashed'],
+          })),
+          tail: Effect.succeed(['boom']),
+          stop: Effect.void,
+        };
+      }),
+  });
+
   const plugins = Plugins.of({
-    start: (run) =>
-      Stream.unwrap(
-        Effect.gen(function* () {
-          const key = `${run.name}@${run.release.hash.slice(0, 1)}`;
-          events.push(`start ${key}`);
-          const downloaded = Stream.succeed<PluginEvent>({
-            _tag: 'Downloaded',
-          });
-          if (state.startFails(run.name))
-            return Stream.concat(
-              downloaded,
-              Stream.succeed<PluginEvent>({
-                _tag: 'Failed',
-                why: `${run.name} would not start`,
-                log: ['boom'],
-              }),
-            );
-          const exited = yield* Deferred.make<number>();
-          running.set(key, exited);
-          yield* Effect.addFinalizer(() =>
-            Effect.sync(() => {
-              running.delete(key);
-              events.push(`stop ${key}`);
+    release: ({ plugin, release: asked }) =>
+      options.noRelease?.(plugin)
+        ? Effect.fail(
+            new ReleaseUnavailable({
+              why: `${plugin} has no file; run the build`,
             }),
-          );
-          return downloaded.pipe(
-            Stream.concat(
-              Stream.make<Array<PluginEvent>>(
-                { _tag: 'Step', step: 'warming up' },
-                { _tag: 'Ready' },
-              ),
+          )
+        : Effect.succeed(`/cache/releases/${asked.hash}.mjs`),
+    runner: runnerOf,
+    port: Effect.sync(() => ports++),
+    host: (given) =>
+      Effect.suspend(() =>
+        ++hostTries <= (options.hostFails ?? 0)
+          ? Effect.fail(new HostFailed({ message: 'port 2 is still in use' }))
+          : Effect.acquireRelease(
+              Effect.sync(() => {
+                host = given;
+                hostPort = 4343;
+                return 4343;
+              }),
+              () =>
+                Effect.sync(() => {
+                  host = null;
+                  hostPort = null;
+                }),
             ),
-            Stream.concat(
-              Stream.fromEffect(
-                Effect.map(Deferred.await(exited), (code): PluginEvent => ({
-                  _tag: 'Failed',
-                  why: `${run.name} exited with ${code}`,
-                  log: ['crashed'],
-                })),
-              ),
-            ),
-          );
-        }),
       ),
   });
 
@@ -222,25 +286,6 @@ export const world = (options: WorldOptions = {}) => {
       ),
   });
 
-  const host = Host.of({
-    answer: (socket, given) =>
-      Effect.suspend(() =>
-        ++hostTries <= (options.hostFails ?? 0)
-          ? Effect.fail(
-              new HostApiFailed({ message: `${socket} is still in use` }),
-            )
-          : Effect.acquireRelease(
-              Effect.sync(() => {
-                hosts.set(socket, given);
-              }),
-              () =>
-                Effect.sync(() => {
-                  hosts.delete(socket);
-                }),
-            ),
-      ),
-  });
-
   const layer = Layer.mergeAll(
     Layer.succeed(SignIn, signIn),
     Layer.succeed(Store, store),
@@ -250,7 +295,6 @@ export const world = (options: WorldOptions = {}) => {
     Layer.succeed(Cloudflared, cloudflared),
     Layer.succeed(Plugins, plugins),
     Layer.succeed(Computer, computer),
-    Layer.succeed(Host, host),
     Logger.layer(
       [
         Logger.make(({ logLevel, message }) => {
@@ -275,7 +319,9 @@ export const world = (options: WorldOptions = {}) => {
     server: () => server,
     answers: () => answers,
     computer: () => ({ socket: computerAt, answers: computerAnswers }),
-    host: (socket: string) => hosts.get(socket) ?? null,
+    host: () => host,
+    hostPort: () => hostPort,
+    token: (key: string) => tokens.get(key) ?? null,
     crash: (key: string, code = 1) =>
       Effect.suspend(() => {
         const exited = running.get(key);
@@ -310,12 +356,8 @@ export const inputOf = (settings: SettingsGiven = {}): Input => ({
       rotateKeyEvery: 60 * 60 * 1000,
       ...settings.tunnel,
     },
-    pluginHome: {
-      data: '/data/plugins',
-      state: '/state/plugins',
-      cache: '/cache/plugins',
-      sockets: { prefix: '/run/k/', suffix: '.sock' },
-    },
+    home: '/share/kestack/connect/main',
+    computerSocket: '/run/k/computer.sock',
   },
 });
 

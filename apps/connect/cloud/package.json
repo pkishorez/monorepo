@@ -2,7 +2,7 @@
   "name": "@kestack/connect-cloud",
   "version": "0.0.0",
   "private": true,
-  "description": "Connect Cloud on one Cloudflare Worker: the App, where a User reaches their Computers and their Plugins, and the Cloud API, where each Computer reports its Heartbeat and the App lists Computers and turns Plugins on or off",
+  "description": "Connect Cloud on one Cloudflare Worker: the App, where a User reaches their Computers and their Plugins, and the Cloud API, where each Computer reports its Heartbeat and the App lists Computers and adds, stops, starts and deletes their Instances",
   "license": "MIT",
   "type": "module",
   "exports": {

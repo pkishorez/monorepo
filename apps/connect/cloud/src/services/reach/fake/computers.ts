@@ -12,6 +12,7 @@ const FakeComputer = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   email: Schema.String,
+  docker: Schema.Boolean,
 });
 export type FakeComputer = typeof FakeComputer.Type;
 
@@ -44,11 +45,15 @@ export const computers = Fake.make({
   controls: {
     AddComputer: Fake.control(
       ComputersState,
-      Schema.Struct({ name: Schema.String, email: Schema.String }).annotate({
+      Schema.Struct({
+        name: Schema.String,
+        email: Schema.String,
+        withoutDocker: Schema.Boolean,
+      }).annotate({
         description:
-          'Sets up ke-connect on a new computer named name (blank for Ada-MacBook), signed in as email at kestack.test (blank for you@, as Sign in as… signs in).',
+          'Sets up ke-connect on a new computer named name (blank for Ada-MacBook), signed in as email at kestack.test (blank for you@, as Sign in as… signs in). It has a few Instances: todos default and work (on Docker), bot default, and todos old (stopped). withoutDocker leaves Docker off it, so its Docker Instance is Failed.',
       }),
-      ({ name, email }, state) =>
+      ({ name, email, withoutDocker }, state) =>
         SubscriptionRef.modifyEffect(state, (now) => {
           const named = name.trim() === '' ? DEFAULT_NAME : name.trim();
           const id = idOf(named);
@@ -61,7 +66,12 @@ export const computers = Fake.make({
             {
               computers: [
                 ...now.computers,
-                { id, name: named, email: emailOf(email) },
+                {
+                  id,
+                  name: named,
+                  email: emailOf(email),
+                  docker: !withoutDocker,
+                },
               ],
             },
           ] as const);

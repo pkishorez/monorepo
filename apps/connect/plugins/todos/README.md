@@ -6,41 +6,41 @@ The todos Plugin: a short list of to-dos kept on each Computer, with a Plugin AP
 
 The first Plugin, and the one to copy. It is small on purpose: one table, an
 API, an MCP and a Plugin UI, so every part of a Plugin can be seen working
-end to end without a Plugin's own complexity in the way. What a Plugin,
-its Contract, its Server and its Release are is in
+end to end without a Plugin's own complexity in the way. What a Plugin, its
+Contract, its Server, an Instance and a Release are is in
 [../../CONTEXT.md](../../CONTEXT.md); why it is shaped this way is in
-[../../docs/adr/](../../docs/adr/), above all 0008 (one package, its doors),
-0012 (it keeps its own data), 0014 (one file per Release) and 0016 (the API
-and the MCP are two doors over its services).
+[../../docs/adr/](../../docs/adr/), above all 0012 (it keeps its own data),
+0014 (one file per Release), 0020 (a server on the address it is given) and
+0022 (it runs as named Instances).
 
-The logic lives once, in the `Todos` service (`src/server/services/todos/`),
-over one Std Table: SQLite in the Computer's Plugin data, IndexedDB when it
-runs in a tab in fake mode. The Plugin API (`src/server/rpc/todos/`) and the
-MCP tools (`src/server/mcp/todos/`) each turn their calls into that service
-in a line. A change from either reaches every open `Watch`.
+It is built on the plugin kit in `@kestack/connect/plugin`: `Plugin.define`
+says what it is, `Plugin.server` how it runs, and `Plugin.table` hands it a
+Std Table, SQLite in `PLUGIN_DATA/plugin.db` under `ke-connect`, IndexedDB
+when it runs in a tab in fake mode. The Plugin API and the MCP tools call the
+same to-dos, so a change from either reaches every open `Watch`.
 
-`ke-connect` runs `dist/todos.mjs`, the Release, in its own process; under
-`pnpm -F connect dev:real` it runs `src/server/main.ts` from source instead.
-Connect Cloud's App imports `./contract` and `./ui`.
+`ke-connect` runs `dist/todos.mjs`, the Release; Connect Cloud's App imports
+`./api` and `./ui`, and its fake mode runs `./server` in the tab.
 
 ## Exports
 
-### `./contract`
+### `./api`
 
 | Export         | What it does                                                                               |
 | -------------- | ------------------------------------------------------------------------------------------ |
-| `TodosPlugin`  | The Plugin Contract: its name, what it is about, its API, and that it has an MCP and a UI. |
+| `TodosPlugin`  | The Plugin Contract: its name, what it is about, its API and its MCP tools.                |
 | `TodosApi`     | The Plugin API: `Watch`, `Add`, `SetDone` and `Remove`.                                    |
+| `TodosTools`   | The MCP tools: `list_todos`, `add_todo`, `complete_todo`, `reopen_todo` and `remove_todo`. |
 | `Todo`         | One to-do: its id, title, whether it is done, and when it was added.                       |
-| `TodoNotFound` | The error for a to-do the Computer does not have.                                          |
+| `TodoNotFound` | The error for a to-do the Instance does not have.                                          |
 | `Title`        | A to-do's title: trimmed, one to 200 characters.                                           |
 | `TITLE_MAX`    | The longest a title may be, 200.                                                           |
 
 ### `./server`
 
-| Export        | What it does                                                                    |
-| ------------- | ------------------------------------------------------------------------------- |
-| `TodosServer` | The Plugin Server: its services, API handlers and MCP tools, for a host to run. |
+| Export    | What it does                                                                      |
+| --------- | --------------------------------------------------------------------------------- |
+| `default` | The Plugin Server: its table, API handlers and MCP tools, for `serve` or `inTab`. |
 
 ### `./ui`
 
@@ -48,44 +48,56 @@ The Plugin UI, which the App mounts at `/plugins/todos`; its exports are listed 
 
 ## Usage
 
-### Write a Plugin like this one
+### Lay out a Plugin like this one
 
-A Plugin Server is its Contract, the services that hold its logic, and two
-thin doors over them. Lifted from `src/server/`.
+Every Plugin has the same four parts in `src/`: `plugin.ts`, what it is;
+`server.ts`, how it runs; one plainly named folder for its own logic, here
+`todos/`; and `ui/`, its screens. The server is lifted from `src/server.ts`.
 
 ```ts
-// rpc/todos/real: the Plugin API, for its screens
-export const todosHandlers = TodosApi.toLayer(
-  Effect.map(Todos, (todos) => ({
-    Watch: () => todos.watch,
-    Add: ({ title }) => todos.add(title),
-    SetDone: ({ id, done }) => todos.setDone(id, done),
-    Remove: ({ id }) => todos.remove(id),
-  })),
-);
-
-// services/todos/real: its table comes from whatever runs it
-export const todosLive = todosOver(
-  Layer.unwrap(
-    Effect.as(Plugin.step('opening database'), Plugin.table(todosTable)),
-  ),
-);
-
-// index.ts and main.ts
-export const TodosServer = Plugin.server(TodosPlugin, {
-  services: todosLive,
-  api: todosHandlers,
-  mcp: todosTools,
+// src/plugin.ts: the Plugin Contract, the ./api door
+export const TodosPlugin = Plugin.define({
+  name: 'todos',
+  about: 'A short list of to-dos kept on each Computer: …',
+  api: TodosApi,
+  tools: TodosTools,
 });
-serve(TodosServer);
+
+// src/server.ts: the default export is the Plugin Server
+export default Plugin.server(
+  TodosPlugin,
+  Effect.gen(function* () {
+    yield* Plugin.starting('opening its to-dos');
+    const table = yield* Plugin.table(todosTable);
+    const todos = yield* openTodos.pipe(Effect.provideContext(table));
+    return {
+      api: {
+        Watch: () => todos.watch,
+        Add: ({ title }) => todos.add(title),
+        SetDone: ({ id, done }) => todos.setDone(id, done),
+        Remove: ({ id }) => todos.remove(id),
+      },
+      tools: {
+        list_todos: () => Effect.map(todos.list, (all) => ({ todos: all })),
+        add_todo: ({ title }) => todos.add(title),
+        complete_todo: ({ id }) => todos.setDone(id, true),
+        reopen_todo: ({ id }) => todos.setDone(id, false),
+        remove_todo: ({ id }) => Effect.as(todos.remove(id), { removed: id }),
+      },
+    };
+  }),
+);
 ```
 
-- `Plugin.table` asks the host for the table: `serve` gives SQLite in
-  `<data>/plugin.db`, `inTab` gives IndexedDB.
-- `Plugin.step` is shown as the Plugin's Status while it starts; it is Ready
-  once its services are built and its socket listens.
-- The MCP's tools (`mcp/todos/`) call the same `Todos`, so an agent's add
-  shows on every open `Watch`.
+- `package.json` exports `./api` (`src/plugin.ts`), `./server`
+  (`src/server.ts`) and `./ui`; a Plugin with a Plugin Fake adds `./fake`.
+  The UI imports the Contract through `./api`, as another Plugin would.
+- There is no `main.ts`: `vite.config.ts` uses `pluginPack` from
+  `../../scripts/plugin-pack.ts`, which wraps `src/server.ts` in `serve`.
+- `Plugin.starting` is the Instance's Status while it starts; it is Ready
+  once `make` returns and it listens. `Plugin.cannotRun(why)` fails it.
+- `src/tests/server.test.ts` runs the server with `listen` against a temp
+  `PLUGIN_DATA` and a fake Host API, and calls it over RPC and MCP.
 
 ### Release it
 
@@ -104,6 +116,3 @@ pnpm -F connect check:plugins   # run by lint: fails when the build is not the l
 - `check:plugins` builds every Plugin twice, fails when the two differ, and
   fails when the build is not the latest in its Release Log, so the App's
   Plugin UI never ships ahead of the server Computers run.
-- A deploy publishes the latest Release to R2 and refuses a mismatched build;
-  `alchemy dev` offers it unpublished instead, since `ke-connect` runs the
-  source there.

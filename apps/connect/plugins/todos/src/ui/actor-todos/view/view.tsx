@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@kestack/web-platform/ui/components/select';
-import { shownComputer } from '../logic/shared/index.ts';
+import { shownInstance, whyNotShown } from '../logic/shared/index.ts';
 import type { TodosShape } from '../logic/shared/index.ts';
 
 type BodyProps = ViewPropsOf<typeof TodosShape> & {
@@ -17,22 +17,13 @@ type BodyProps = ViewPropsOf<typeof TodosShape> & {
   }>;
 };
 
-const why = (
-  status: { readonly state: string; readonly detail: string | null } | null,
-) =>
-  status === null
-    ? 'hasn’t reported todos yet'
-    : status.detail === null
-      ? `is ${status.state.toLowerCase()}`
-      : `is ${status.state.toLowerCase()}: ${status.detail}`;
-
 export function Body(self: BodyProps) {
   const { model, send } = self;
-  const shown = shownComputer(self);
-  const several = model.computers.length > 1;
-  const items = model.computers.map((each) => ({
+  const shown = shownInstance(self);
+  const several = model.instances.length > 1;
+  const items = model.instances.map((each) => ({
     value: each.id,
-    label: each.name,
+    label: each.label,
   }));
   return (
     <section className="flex w-full max-w-2xl flex-col gap-4 self-center pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -44,10 +35,10 @@ export function Body(self: BodyProps) {
             value={shown.id}
             onValueChange={(value) => {
               if (typeof value === 'string')
-                send({ _tag: 'Picked', computer: value });
+                send({ _tag: 'Picked', instance: value });
             }}
           >
-            <SelectTrigger aria-label="Computer" className="w-auto max-w-48">
+            <SelectTrigger aria-label="Instance" className="w-auto max-w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -60,14 +51,14 @@ export function Body(self: BodyProps) {
           </Select>
         )}
       </header>
-      {model.heard && model.computers.length === 0 && (
+      {model.heard && model.instances.length === 0 && (
         <p className="text-body text-muted-foreground">
           No Computer runs todos yet.
         </p>
       )}
       {shown !== null && !shown.reachable && (
         <p className="text-body text-muted-foreground">
-          {shown.name} {why(shown.status)}.
+          {shown.label} {whyNotShown(shown.status)}.
         </p>
       )}
       {self.lists.map(({ key, view }) => (

@@ -1,11 +1,10 @@
 import { Effect, Layer } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeGuard, fakeSigning, signIn } from '@kestack/auth-toolkit/fake';
-import { BotPlugin } from '@kestack/connect-plugin-bot/contract';
-import { fakeAgent } from '@kestack/connect-plugin-bot/fake';
-import { botServer } from '@kestack/connect-plugin-bot/server';
-import { TodosPlugin } from '@kestack/connect-plugin-todos/contract';
-import { TodosServer } from '@kestack/connect-plugin-todos/server';
+import { BotPlugin } from '@kestack/connect-plugin-bot/api';
+import { fakeServer as botServer } from '@kestack/connect-plugin-bot/fake';
+import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
+import todosServer from '@kestack/connect-plugin-todos/server';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
@@ -18,13 +17,31 @@ import {
   heartbeatHandlers,
 } from './server/index.ts';
 import { AppApi } from './server/rpc/app/contract/index.ts';
-import { HeartbeatApi, type Report } from '@kestack/connect/heartbeat';
+import {
+  HeartbeatApi,
+  type Report,
+  type Runner,
+} from '@kestack/connect/heartbeat';
 import { Cloud } from './services/cloud/contract/index.ts';
 import { computers, reachInTab } from './services/reach/fake/index.ts';
 
 export const world = FakeWorld.make([signIn(), computers]);
 
-const SERVERS = { todos: TodosServer, bot: botServer(fakeAgent) };
+const SERVERS = { todos: todosServer, bot: botServer };
+
+const CONTRACTS = { todos: TodosPlugin, bot: BotPlugin };
+
+const SEEDS: ReadonlyArray<{
+  readonly plugin: string;
+  readonly name: string;
+  readonly runner: Runner;
+  readonly running: boolean;
+}> = [
+  { plugin: 'todos', name: 'default', runner: 'process', running: true },
+  { plugin: 'todos', name: 'work', runner: 'docker', running: true },
+  { plugin: 'bot', name: 'default', runner: 'process', running: true },
+  { plugin: 'todos', name: 'old', runner: 'process', running: false },
+];
 
 const fakeHash = (name: string) =>
   Array.from(new TextEncoder().encode(name), (byte) =>
@@ -35,12 +52,15 @@ const fakeHash = (name: string) =>
     .slice(0, 64);
 
 const catalog = Object.fromEntries(
-  Object.keys(SERVERS).map((name) => [
+  Object.values(CONTRACTS).map(({ name, about, mcp }) => [
     name,
     {
       hash: fakeHash(name),
       url: `https://connect.fake/releases/${name}/${fakeHash(name)}.mjs`,
+      minConnect: '0.0.6',
       enabledByDefault: false,
+      about,
+      mcp,
     },
   ]),
 );
@@ -60,11 +80,7 @@ const middle = Layer.unwrap(
     yield* Effect.logDebug('kestack-fake: Connect Cloud runs in this tab');
     const services = yield* Layer.build(
       Layer.mergeAll(
-        catalogLayer({
-          catalog,
-          files: undefined,
-          contracts: [TodosPlugin, BotPlugin],
-        }),
+        catalogLayer({ catalog, files: undefined }),
         connectionsOver(table),
       ),
     );
@@ -81,7 +97,7 @@ const middle = Layer.unwrap(
     const cloud = yield* versionedClient(AppApi).pipe(
       Effect.provideContext(app),
     );
-    const reporter = (signedIn: Principal) =>
+    const cloudAs = (signedIn: Principal) =>
       Effect.gen(function* () {
         const protocol = yield* Layer.build(
           inProcess(
@@ -96,11 +112,43 @@ const middle = Layer.unwrap(
           Effect.provideContext(protocol),
           Effect.provide(fakeSigning(signedIn)),
         );
-        return (report: Report) => beat.Report(report).pipe(Effect.orDie);
+        const appProtocol = yield* Layer.build(
+          inProcess(
+            AppApi,
+            Layer.mergeAll(
+              appHandlers(null).pipe(Layer.provide(given)),
+              fakeGuard.rpc({ as: signedIn }),
+            ),
+          ),
+        );
+        const user = yield* versionedClient(AppApi).pipe(
+          Effect.provideContext(appProtocol),
+          Effect.provide(fakeSigning(signedIn)),
+        );
+        const seed = (id: string) =>
+          Effect.forEach(
+            SEEDS,
+            ({ running, ...instance }) =>
+              Effect.andThen(
+                user.AddInstance({ id, ...instance }),
+                running
+                  ? Effect.void
+                  : user.StopInstance({
+                      id,
+                      plugin: instance.plugin,
+                      name: instance.name,
+                    }),
+              ),
+            { discard: true },
+          ).pipe(Effect.ignore);
+        return {
+          report: (report: Report) => beat.Report(report).pipe(Effect.orDie),
+          seed,
+        };
       });
     return Layer.mergeAll(
       Layer.succeed(Cloud, cloud),
-      reachInTab({ reporter, servers: SERVERS }),
+      reachInTab({ cloud: cloudAs, servers: SERVERS }),
     );
   }),
 );

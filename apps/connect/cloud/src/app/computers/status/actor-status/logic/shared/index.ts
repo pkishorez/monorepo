@@ -1,7 +1,7 @@
 export {
   busyOf,
   computerOf,
-  enabledOf,
+  instanceOf,
   onlineOf,
   statusOf,
   targetKey,

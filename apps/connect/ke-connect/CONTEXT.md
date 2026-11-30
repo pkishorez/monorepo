@@ -33,15 +33,17 @@ Connect                                          (root)
 │   │   └── sends AnswerAged                     stays; every other Computer in the Directory is not reachable
 │   ├── worker refusal × instance                warns once of each Instance it cannot run, and why
 │   ├── worker host                              answers the Host API on one port, knowing each Instance by its token
-│   │   └── sends StatusSet { instance, status } passed to that Instance child
+│   │   ├── sends HostOpened { port }            stays; no Instance starts before it
+│   │   └── sends StatusSet { key, status }      stays; kept in said, handed to that Instance child as a Prop
 │   ├── worker computer                          answers the Computer API on its own socket
 │   │   ├── sends ReportRequested                stays; the Heartbeat reports at once
-│   │   └── sends RestartRequested { instance }  stays; a fresh Instance child, its restarts one more
+│   │   └── sends RestartRequested { plugin, name } stays; a fresh Instance child, its restarts one more
 │   ├── child Tunnel
 │   │   ├── emits TunnelAddressChanged           stays; the Heartbeat reports at once
 │   │   └── emits TunnelFailed { reason }        → Stopped{Failed}
-│   └── child Instance × plugin/instance@sha#restarts
-│       └── emits StatusChanged { instance, status } stays; kept in statuses, sent in each Report
+│   └── child Instance × plugin/instance@sha#restarts, or plugin/instance@stopped
+│       ├── emits Prepared { port, token }       stays; kept in places, for the router and the Host API
+│       └── emits StatusChanged { status }       stays; kept in statuses, sent in each Report
 └── Stopped { why }                              Requested | Removed | Outdated{line} | Failed{reason}
 
 Tunnel
@@ -64,17 +66,18 @@ Tunnel
 
 Instance
 ├── Preparing, Starting { line }, Ready
-│   ├── worker run                               the Runner can run here, the Release is new enough, download, check the sha, start, watch
-│   │   ├── sends Prepared                       → Starting
-│   │   ├── sends Exited { code, log }           → Failed: `exited with <code>`
-│   │   └── sends TimedOut                       → Failed: not ready within a minute
-│   └── on StatusSet from the host worker
-│       ├── starting { line }                    stays Starting, on the line the Plugin Server gave
-│       ├── ready                                → Ready
-│       └── failed { why }                       → Failed: the reason the Plugin Server gave
+│   └── worker run, once the Host API listens    the Runner can run here, the Release is new enough, download, check the sha, pick a port and a token, start, watch
+│       ├── sends StartFailed { why }            → Failed: Docker is not available, the version it needs, or why the Release cannot be had
+│       ├── sends Prepared { port, token }       → Starting
+│       ├── sends Exited { code, log }           → Failed: `exited with <code>`
+│       ├── sends TimedOut { log }               → Failed: not ready within 1 minute
+│       └── sends StatusSet { status, log }      each time the said Prop changes:
+│           ├── starting { line }                stays Starting, on the line the Plugin Server gave
+│           ├── ready                            → Ready
+│           └── failed { why }                   → Failed: the reason the Plugin Server gave
 │                                                emits StatusChanged on every move
-├── Failed { why, log }                          stays until the User restarts it over the Computer API, which Invokes a fresh Instance, or a new Release arrives
-└── Stopped                                      the User stopped it in the App
+├── Failed { why, log }                          stays until the User restarts it over the Computer API, which Invokes a fresh Instance, or a new Release arrives; its Plugin Server is stopped
+└── Stopped                                      the User stopped it in the App; never run
 ```
 
 ## The model
@@ -93,17 +96,21 @@ Connect
 │   ├── heartbeatEvery         between Reports
 │   ├── firstRetryAfter        the first wait before signing in again; it doubles each time
 │   ├── tunnel                 handed to the Tunnel as its Input
-│   └── home                   this Computer's one folder; each Instance's is plugins/<plugin>/<instance>/, its Releases come from the shared cache
+│   ├── home                   this Computer's one folder; each Instance's is plugins/<plugin>/<instance>/, its Releases come from the shared cache
+│   └── computerSocket         where the Computer API answers, for the Tunnel's router
 ├── address                    the Tunnel's last URL and Key
-├── instances                  what Connect Cloud lists and this computer can run, plugin/instance → { Release, Runner, runs }
-├── refused                    what Connect Cloud lists that this computer cannot run, plugin/instance → why
-├── statuses                   each of those Instances' Status, plugin/instance → { state, detail }
+├── instances                  what Connect Cloud lists whose names can be folders, plugin/instance → { Release, Runner, running }
+├── refused                    what Connect Cloud lists whose names cannot, plugin/instance → why
+├── statuses                   every listed Instance's Status, plugin → instance → Status, sent in each Report
 ├── computers                  every Computer of the User as the last Answer that changed more than Last Seen lists them, this one too; the Directory is made from them, with this Computer's own Address and statuses
 ├── answeredAt                 when Connect Cloud last answered a Report
 ├── checkedAt                  when that answer's age was last read: at each answer, and 45s after it
 ├── restarts                   how many times the User restarted each Instance, in its child's key
 ├── reportsAsked               how many times the Computer API asked for a Report now
-└── signIn                     when it last signed in, and how often Connect Cloud refused it soon after
+├── signIn                     when it last signed in, and how often Connect Cloud refused it soon after
+├── hostPort                   the Host API's port, once it listens
+├── places                     each running Instance child's port and token, by its key
+└── said                       the last Status each Instance child's Plugin Server set on the Host API, by its key
 
 Tunnel
 ├── settings
@@ -118,8 +125,10 @@ Tunnel
 └── unreachable                failed reach checks in a row
 
 Instance
-├── plugin, name, release, runner
+├── plugin, name, release, runner, running
+├── computer, version          this Computer's name, for its container's, and ke-connect's version, for the Release's minConnect
 ├── home                       its data folder and log file
+├── props                      hostPort, for CONNECT_URL, and said, what its Plugin Server last set
 ├── port                       where its Plugin Server listens, picked when it is prepared
 ├── token                      new on every start: how the Host API knows it, and what it checks on every call
 └── readyAt                    when it last said it was ready
@@ -168,7 +177,7 @@ A program Connect runs for one Instance, serving its Plugin API, its MCP or both
 _Avoid_: Plugin (alone, for the process), module, app
 
 **Runner**:
-What starts a Plugin Server, as the User picks for each Instance. Process runs `node` on this computer, on `127.0.0.1` and a free port. Docker runs `docker run --rm` attached, through the `docker` CLI, in a stock `node` image as the User's own uid, listening on `0.0.0.0:8080` inside and published only on `127.0.0.1`, with the Instance's data folder mounted at `/data`. Either gives back the log, when it exited and a way to stop it.
+What starts a Plugin Server, as the User picks for each Instance. Process runs `node` on this computer, on `127.0.0.1` and a free port. Docker runs `docker run --rm` attached, through the `docker` CLI, in a stock `node` image as the User's own uid, listening on `0.0.0.0:8080` inside and published only on `127.0.0.1`, with the Instance's data folder mounted at `/data`. Either gives back the log, when it exited and a way to stop it: SIGTERM, then SIGKILL after 10 seconds.
 _Avoid_: driver, executor, sandbox
 
 **Computer API**:
@@ -176,7 +185,7 @@ The Effect RPC Connect itself serves at `/rpc` on the Tunnel, behind the Key, fo
 _Avoid_: control (that is the local socket), Connect API
 
 **Host API**:
-The Effect RPC Connect serves every Plugin Server over HTTP on one port, at `CONNECT_URL`, knowing each caller by its `CONNECT_TOKEN`: `SetStatus`, starting with a line, ready, or failed with why; and `Directory`, a stream. A call with a token no running Instance holds is refused, so a Plugin Server left from before a restart cannot speak for the new one.
+The Effect RPC Connect serves every Plugin Server over HTTP on one port, at `CONNECT_URL`, knowing each caller by its `CONNECT_TOKEN`: `SetStatus`, starting with a line, ready, or failed with why; and `Directory`, a stream. A call with a token no running Instance holds is refused, so a Plugin Server left from before a restart cannot speak for the new one. It listens on `127.0.0.1`, and on Linux on `0.0.0.0`, where a container reaches the host through the Docker bridge.
 _Avoid_: Connect API, Computer API (that is the App's), control socket
 
 **Directory**:

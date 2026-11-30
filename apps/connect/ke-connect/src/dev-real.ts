@@ -7,9 +7,10 @@ const DEV_HOME = resolve(
     fileURLToPath(new URL('../../.dev/', import.meta.url)),
 );
 
-process.env['XDG_DATA_HOME'] = join(DEV_HOME, 'data');
-process.env['XDG_STATE_HOME'] = join(DEV_HOME, 'state');
+process.env['XDG_DATA_HOME'] = join(DEV_HOME, 'share');
 process.env['XDG_CACHE_HOME'] = join(DEV_HOME, 'cache');
 process.env['LOCALAPPDATA'] = join(DEV_HOME, 'local');
+if (process.env['TSX_TSCONFIG_PATH'])
+  process.env['TSX_TSCONFIG_PATH'] = resolve(process.env['TSX_TSCONFIG_PATH']);
 
 main();

@@ -3,7 +3,7 @@ import { Accounts } from '@kestack/auth-toolkit/client';
 import { Page, Router } from '@kestack/kabuki/routing';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { Reach } from '../../../services/reach/contract/index.ts';
-import { AccountData, Computer } from './account.ts';
+import { AccountData, Computer, InstanceChange, Offered } from './account.ts';
 
 export const PluginsPage = Page.define({
   path: '/',
@@ -23,9 +23,11 @@ export const ComputerPage = Page.define({
 });
 
 export const StatusPage = Page.define({
-  path: '/:id/plugins/:name',
-  params: { id: Schema.String, name: Schema.String },
-  metadata: ({ name }) => ({ title: `${name} status · Connect` }),
+  path: '/:id/plugins/:name/:instance',
+  params: { id: Schema.String, name: Schema.String, instance: Schema.String },
+  metadata: ({ name, instance }) => ({
+    title: `${name}/${instance} status · Connect`,
+  }),
 });
 
 export const ComputersPage = Page.define({
@@ -51,20 +53,20 @@ export const Device = Page.define({
   model: { account: Schema.NullOr(AccountData) },
   message: {
     AccountChanged: { id: Schema.NullOr(Schema.String) },
-    Listed: { computers: Schema.Array(Computer), at: Schema.Finite },
+    Listed: {
+      computers: Schema.Array(Computer),
+      catalog: Schema.Array(Offered),
+      at: Schema.Finite,
+    },
     ListFailed: { reason: Schema.String },
-    Toggled: asked(
-      {
-        computer: Schema.String,
-        plugin: Schema.String,
-        enabled: Schema.Boolean,
-      },
-      'Turn a Plugin on or off for one Computer: it downloads and runs it, or stops it, keeping its data',
+    InstanceChanged: asked(
+      { computer: Schema.String, change: InstanceChange },
+      'Add, stop, start or delete one Instance on one Computer. Deleting stops it and keeps its data on the Computer, so adding one of the same name finds it again',
     ),
-    ToggleSettled: { computer: Schema.String, plugin: Schema.String },
-    ToggleFailed: {
+    ChangeSettled: { computer: Schema.String, key: Schema.String },
+    ChangeFailed: {
       computer: Schema.String,
-      plugin: Schema.String,
+      key: Schema.String,
       reason: Schema.String,
     },
   },

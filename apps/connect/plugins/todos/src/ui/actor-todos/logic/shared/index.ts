@@ -1,2 +1,7 @@
-export { nameOf, shownComputer, shownIds } from './selectors.ts';
-export { Computer, TodosShape } from './shape.ts';
+export {
+  listInputOf,
+  shownIds,
+  shownInstance,
+  whyNotShown,
+} from './selectors.ts';
+export { Instance, TodosShape } from './shape.ts';

@@ -9,7 +9,7 @@ export const chatsOf = (data: Data) => {
   const result = resultOf(data);
   return result._tag === 'Pending'
     ? []
-    : (result.value ?? []).toSorted((a, b) => b.createdAt - a.createdAt);
+    : (result.value ?? []).toSorted((a, b) => b.lastActivity - a.lastActivity);
 };
 
 export const chatsProblem = (data: Data) => {

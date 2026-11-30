@@ -1,13 +1,18 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { PluginStatuses } from '../../../server/rpc/heartbeat/contract/index.js';
+import {
+  InstanceStatuses,
+  statusOf,
+} from '../../../server/rpc/heartbeat/contract/index.js';
 import { Computer } from '../contract/index.js';
 
 export const ComputerState = Schema.Struct({
   socket: Schema.NullOr(Schema.String),
-  statuses: PluginStatuses,
+  statuses: InstanceStatuses,
   reportsAsked: Schema.Finite,
-  restartAsked: Schema.NullOr(Schema.String),
+  restartAsked: Schema.NullOr(
+    Schema.Struct({ plugin: Schema.String, name: Schema.String }),
+  ),
 });
 
 const notAnswering = 'Connect is not answering its Computer API';
@@ -29,14 +34,17 @@ export const computer = Fake.make({
     ),
     Restart: Fake.control(
       ComputerState,
-      Schema.Struct({ plugin: Schema.String }),
-      ({ plugin }, state) =>
+      Schema.Struct({ plugin: Schema.String, name: Schema.String }),
+      ({ plugin, name }, state) =>
         Effect.flatMap(SubscriptionRef.get(state), (now) =>
           now.socket === null
             ? Effect.fail(notAnswering)
-            : Object.hasOwn(now.statuses, plugin)
-              ? SubscriptionRef.set(state, { ...now, restartAsked: plugin })
-              : Effect.fail(`This Computer runs no Plugin ${plugin}`),
+            : statusOf(now.statuses, plugin, name) !== null
+              ? SubscriptionRef.set(state, {
+                  ...now,
+                  restartAsked: { plugin, name },
+                })
+              : Effect.fail(`This Computer runs no Instance ${plugin}/${name}`),
         ),
     ),
   },
@@ -72,10 +80,10 @@ export const computer = Fake.make({
             yield* SubscriptionRef.changes(state).pipe(
               Stream.map((now) => now.restartAsked),
               Stream.changes,
-              Stream.filter((plugin) => plugin !== null),
-              Stream.runForEach((plugin) =>
+              Stream.filter((asked) => asked !== null),
+              Stream.runForEach((asked) =>
                 Effect.andThen(
-                  Effect.ignore(answers.restart(plugin)),
+                  Effect.ignore(answers.restart(asked)),
                   SubscriptionRef.update(state, (now) => ({
                     ...now,
                     restartAsked: null,

@@ -2,12 +2,13 @@ import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { clientOf } from '@kestack/connect/plugin';
 import { Replica } from '@kestack/std-toolkit/replica';
-import { BotPlugin } from '../../../../../server/rpc/contract/index.ts';
+import { BotPlugin } from '@kestack/connect-plugin-bot/api';
 import {
   BotReplica,
   encodeMessage,
   encodeSession,
   failedOf,
+  instanceAt,
 } from '../../../logic/shared/index.ts';
 import { DeliverArgs, RepickArgs } from './shared/index.ts';
 
@@ -18,11 +19,11 @@ const tagOf = (error: unknown) =>
 
 const plainly = (error: unknown) => {
   switch (tagOf(error)) {
-    case 'SessionBusy':
+    case 'ChatBusy':
       return new Error(
         'Claude is still answering. Wait for it, or stop it, then send again.',
       );
-    case 'SessionNotFound':
+    case 'ChatNotFound':
       return new Error(
         'This chat is gone from its Computer, which may have restarted.',
       );
@@ -38,7 +39,7 @@ const Deliver = Replica.mutation('Deliver', {
   optimistic: ({ computer, session, id, text }: typeof DeliverArgs.Type) =>
     BotReplica.at(computer).messages.insert({
       id,
-      session,
+      chat: session,
       role: 'user',
       parts: [{ _tag: 'Text', text }],
       state: 'done',
@@ -46,9 +47,9 @@ const Deliver = Replica.mutation('Deliver', {
     }),
   run: ({ computer, session, id, text }) =>
     Effect.gen(function* () {
-      const client = yield* clientOf(BotPlugin, computer);
+      const client = yield* clientOf(BotPlugin, instanceAt(computer));
       const sent = yield* client
-        .Send({ session, id, text })
+        .Send({ chat: session, id, text })
         .pipe(Effect.mapError(plainly));
       return [yield* encodeMessage(sent)];
     }).pipe(Effect.scoped),
@@ -62,9 +63,9 @@ const Repick = Replica.mutation('Repick', {
     }),
   run: ({ computer, session, mcps }) =>
     Effect.gen(function* () {
-      const client = yield* clientOf(BotPlugin, computer);
+      const client = yield* clientOf(BotPlugin, instanceAt(computer));
       const saved = yield* client
-        .SetMcps({ session, mcps })
+        .SetMcps({ chat: session, mcps })
         .pipe(Effect.mapError(plainly));
       return [yield* encodeSession(saved)];
     }).pipe(Effect.scoped),
@@ -93,8 +94,8 @@ export const repick = Command.make('repick', {
 export const cancel = Command.make('cancel', {
   args: Schema.Struct({ computer: Schema.String, session: Schema.String }),
   run: ({ computer, session }) =>
-    Effect.flatMap(clientOf(BotPlugin, computer), (client) =>
-      client.Cancel({ session }),
+    Effect.flatMap(clientOf(BotPlugin, instanceAt(computer)), (client) =>
+      client.Cancel({ chat: session }),
     ).pipe(
       Effect.as({ _tag: 'Cancelled' as const }),
       Effect.scoped,

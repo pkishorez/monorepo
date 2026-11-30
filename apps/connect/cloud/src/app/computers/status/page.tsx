@@ -6,10 +6,13 @@ import { Status, StatusView } from './actor-status/index.ts';
 export const StatusPageLive = StatusPage.build({
   children: {
     status: Actor.child(Status, {
-      each: ({ props }) => [`${props.params.id}/${props.params.name}`],
+      each: ({ props }) => [
+        `${props.params.id}/${props.params.name}/${props.params.instance}`,
+      ],
       input: ({ props }) => ({
         computer: props.params.id,
         plugin: props.params.name,
+        instance: props.params.instance,
       }),
     }),
   },

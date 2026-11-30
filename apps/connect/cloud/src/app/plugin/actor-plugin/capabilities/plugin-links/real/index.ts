@@ -19,15 +19,15 @@ export const pluginLinksLayer = (self: SelfOf<typeof PluginShape>) =>
         self.changes,
       ).pipe(Stream.map(({ model }) => model.account));
       return PluginLinks.of({
-        computers: (plugin) =>
+        instances: (plugin) =>
           accounts.pipe(
             Stream.map((account) => linksOf(account, plugin)),
             Stream.changesWith(sameLinks),
           ),
-        protocol: (plugin, computer) =>
+        protocol: (plugin, at) =>
           Layer.unwrap(
             accounts.pipe(
-              Stream.map((account) => releaseOf(account, plugin, computer)),
+              Stream.map((account) => releaseOf(account, plugin, at)),
               Stream.filter((found) => found !== null),
               Stream.runHead,
               Effect.flatMap((found) =>
@@ -39,8 +39,7 @@ export const pluginLinksLayer = (self: SelfOf<typeof PluginShape>) =>
                           url: found.value.computer.url ?? '',
                           key: found.value.computer.key,
                         },
-                        plugin,
-                        found.value.hash,
+                        { plugin, name: at.name, hash: found.value.hash },
                       ),
                     )
                   : Effect.never,

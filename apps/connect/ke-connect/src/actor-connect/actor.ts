@@ -1,14 +1,13 @@
 import { Actor } from '@kestack/kabuki';
-import { Plugin } from './children/actor-plugin/index.js';
+import { Instance } from './children/actor-instance/index.js';
 import { Tunnel } from './children/actor-tunnel/index.js';
 import {
   ConnectShape,
-  computerOf,
-  directoryOf,
   init,
-  pluginInputOf,
-  pluginKeys,
+  instanceInputOf,
+  instanceKeys,
   routesOf,
+  saidOf,
   signedInUpdates,
   signedInWorkers,
   signingInUpdates,
@@ -31,7 +30,7 @@ export const Connect = ConnectShape.build({
           input: ({ model }) => model.settings.tunnel,
           props: ({ model }) => ({
             routes: routesOf(model),
-            computer: computerOf(model),
+            computer: model.settings.computerSocket,
           }),
           emits: {
             TunnelAddressChanged: ({ url, key }) => ({
@@ -42,17 +41,23 @@ export const Connect = ConnectShape.build({
             TunnelFailed: ({ reason }) => ({ _tag: 'TunnelFailed', reason }),
           },
         }),
-        plugins: Actor.child(Plugin, {
-          each: ({ model }) => pluginKeys(model),
-          input: ({ model }, key) => pluginInputOf(model, key),
-          props: ({ model, state }) => ({
-            computer: state.who.connection,
-            directory: directoryOf(model, state.who.connection.id),
+        instances: Actor.child(Instance, {
+          each: ({ model }) => instanceKeys(model),
+          input: ({ model }, key) => instanceInputOf(model, key),
+          props: ({ model }, key) => ({
+            hostPort: model.hostPort,
+            said: saidOf(model, key),
           }),
           emits: {
-            StatusChanged: ({ name, status }) => ({
-              _tag: 'PluginStatusChanged',
-              name,
+            Prepared: ({ port, token }, key) => ({
+              _tag: 'InstancePrepared',
+              key,
+              port,
+              token,
+            }),
+            StatusChanged: ({ status }, key) => ({
+              _tag: 'StatusChanged',
+              key,
               status,
             }),
           },

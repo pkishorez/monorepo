@@ -1,7 +1,5 @@
 import { Schema } from 'effect';
 import start from 'virtual:kabuki-start/worker';
-import { BotPlugin } from '@kestack/connect-plugin-bot/contract';
-import { TodosPlugin } from '@kestack/connect-plugin-todos/contract';
 import { AUTH_PATH, RELEASE_PATH, Release } from '@kestack/connect/heartbeat';
 import { serve } from './server/index.js';
 
@@ -18,7 +16,12 @@ interface Env {
 const CatalogJson = Schema.fromJsonString(
   Schema.Record(
     Schema.String,
-    Schema.Struct({ ...Release.fields, enabledByDefault: Schema.Boolean }),
+    Schema.Struct({
+      ...Release.fields,
+      enabledByDefault: Schema.Boolean,
+      about: Schema.String,
+      mcp: Schema.Boolean,
+    }),
   ),
 );
 
@@ -35,7 +38,6 @@ const make = (env: Env) => {
     catalog: env.CATALOG
       ? Schema.decodeUnknownSync(CatalogJson)(env.CATALOG)
       : {},
-    contracts: [TodosPlugin, BotPlugin],
     ...(env.MIN_CONNECT ? { minConnect: env.MIN_CONNECT } : {}),
     ...(env.RELEASE_FILES === undefined ? {} : { files: env.RELEASE_FILES }),
   });

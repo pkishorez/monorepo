@@ -61,8 +61,8 @@ export const layer = (options: CloudOptions) =>
         report: (report) =>
           heartbeat.Report(report).pipe(
             Effect.map((answer): ReportAnswer => ({
-              _tag: 'Enabled',
-              plugins: answer.plugins,
+              _tag: 'Answered',
+              instances: answer.instances,
               computers: answer.computers,
             })),
             Effect.catch((error) => Effect.succeed(answerOf(error))),

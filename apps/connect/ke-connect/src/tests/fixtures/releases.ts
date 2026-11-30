@@ -20,7 +20,7 @@ const fixture = (name: string) =>
   fileURLToPath(new URL(`./${name}`, import.meta.url));
 
 export const releaseOf = (
-  name: 'echo.mjs' | 'crash.mjs' | 'headers.mjs' | 'failing.mjs',
+  name: 'echo.mjs' | 'crash.mjs' | 'headers.mjs' | 'failing.mjs' | 'bare.mjs',
   salt = '',
 ) => {
   const content = `${salt}await import(${JSON.stringify(pathToFileURL(fixture(name)).href)});\n`;

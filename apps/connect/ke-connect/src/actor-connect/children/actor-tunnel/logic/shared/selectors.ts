@@ -11,14 +11,15 @@ export const urlOf = ({ state }: Pick<Data, 'state'>) =>
 
 export const routeOf = (
   routes: Data['props']['routes'],
-  name: string,
+  plugin: string,
+  instance: string,
   hash: string,
 ): Route | null => {
-  const route = routes[name];
-  if (route === undefined) return null;
-  return route.hash === hash
-    ? { socket: route.socket }
-    : { running: route.hash };
+  const route = routes[`${plugin}/${instance}`];
+  if (route === undefined || route.hash !== hash) return null;
+  return route.port === null || route.token === null
+    ? 'starting'
+    : { port: route.port, token: route.token };
 };
 
 export const keysOf = ({ model }: Pick<Data, 'model'>): ReadonlyArray<string> =>

@@ -1,19 +1,21 @@
 # @kestack/connect-cloud
 
-Connect Cloud on one Cloudflare Worker: the App, where a User reaches their Computers and their Plugins, and the Cloud API, where each Computer reports its Heartbeat and the App lists Computers and turns Plugins on or off
+Connect Cloud on one Cloudflare Worker: the App, where a User reaches their Computers and their Plugins, and the Cloud API, where each Computer reports its Heartbeat and the App lists Computers and adds, stops, starts and deletes their Instances
 
 ## Big picture
 
 Connect Cloud is the part of Connect that lives in the cloud. `ke-connect`
 (in [`@kestack/connect`](../ke-connect/README.md)) sends it a Report on every
-Heartbeat, with each of its Plugins' Status, and is answered with its
-Enabled Plugins and every Computer of its User, each with its Enabled
-Plugins, their Plugin Contracts' about and MCP, and their Statuses, from
-which `ke-connect` builds the Directory. The App, a Kabuki Start app on the Web Platform served by
-the same Worker, lists a User's Computers, turns Plugins on or off for each,
-shows each Plugin's Status Page, and draws each Plugin's own screens, which
-talk to the Computer directly over its tunnel. The words are in
-[CONTEXT.md](CONTEXT.md) and the decisions in [../docs/adr/](../docs/adr/).
+Heartbeat, with each of its Instances' Status, and is answered with its
+Instances, each at its Plugin's latest Release and that Release's
+`minConnect`, and with every Computer of its User, each with its Instances,
+what their Release Logs say they are about, and their Statuses, from which
+`ke-connect` builds the Directory. The App, a Kabuki Start app on the Web
+Platform served by the same Worker, lists a User's Computers, adds, stops,
+starts and deletes Instances on each, shows each Instance's Status Page, and
+draws each Plugin's own screens, which talk to each Instance directly over
+its Computer's tunnel. The words are in [CONTEXT.md](CONTEXT.md) and the
+decisions in [../docs/adr/](../docs/adr/).
 
 It keeps every Computer in one std-toolkit table on D1, checks each caller
 with auth-toolkit, and serves Release Files from R2. The Heartbeat's
@@ -32,10 +34,14 @@ every other path to the App.
 
 `pnpm dev` is fake mode: the App, the Cloud API and every Computer in one
 browser tab, nothing else running. Open the DevTools button, run Sign in's
-**Sign in as…**, then Computers' **Add computer…**; each fake Computer runs
-its Enabled Plugins' real servers in the tab, over IndexedDB, each given
-a Directory built from that Computer's latest Heartbeat answer by the same
-`directoryFrom` `ke-connect` uses, so it is the one real mode would hand them.
+**Sign in as…**, then Computers' **Add computer…**. Each new fake Computer
+gets a few Instances: `todos/default`, `todos/work` on Docker, `bot/default`,
+and `todos/old`, stopped; **withoutDocker** leaves Docker off it, so
+`todos/work` is Failed there. Each fake Computer runs one real Plugin Server
+per Instance in the tab, through `inTab` from `@kestack/connect/plugin/tab`,
+each over its own IndexedDB database named by Computer, Plugin and Instance,
+and each given a Directory built from that Computer's latest Heartbeat
+answer by the same `directoryFrom` `ke-connect` uses.
 
 `pnpm dev:real` runs the Worker on this machine under `alchemy dev`, at the
 URL `portless get connect.kishore` prints for this branch, with a local D1
@@ -63,10 +69,12 @@ const answer = serveOver({
     code: {
       hash: 'a'.repeat(64),
       url: 'https://files.test/code',
+      minConnect: '0.0.6',
       enabledByDefault: true,
+      about: 'Writes code.',
+      mcp: true,
     },
   },
-  contracts: [{ name: 'code', about: 'Writes code.', mcp: true }],
   minConnect: '0.0.9',
 });
 
@@ -75,15 +83,17 @@ const response = await answer(new Request('https://connect.test/auth'));
 
 - `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/app` and `/releases/…` as one
   `(request) => Promise<Response>`.
-- `contracts` are the Plugin Contracts the Heartbeat answer reads each
-  Plugin's about and MCP from; the Worker passes every built-in Plugin's.
-  A Plugin with none is about nothing and has no MCP.
+- `catalog` is the Catalog, each Plugin at its latest Release with what its
+  Release Log says it is about and whether it has an MCP; the Worker reads
+  it from `CATALOG`, which the deploy builds.
 - The table must be set up first; a Worker's is set up at deploy.
 
 ### Deploy it
 
 `pnpm deploy` runs `alchemy.run.ts`: the Worker at `connect.kishore.app`,
 its D1 database `connect-cloud-<stage>`, and an R2 bucket of Release
-Files. The Catalog comes from every `../plugins/*/releases.json`, and the
-Minimum Connect from `minConnect` in the connect package's `package.json`,
+Files. The Catalog comes from every `../plugins/*/releases.json`, read
+through the `ReleaseLog` Schema from `@kestack/connect/release-log`, each
+Plugin at its latest Release; no Plugin's code is imported. The Minimum
+Connect comes from `minConnect` in the connect package's `package.json`,
 when it names one.

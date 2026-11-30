@@ -1,7 +1,8 @@
 import { Effect, Stream } from 'effect';
 import type { InstanceOf, WorkersOf } from '@kestack/kabuki/types';
 import { clientOf } from '@kestack/connect/plugin';
-import { BotPlugin } from '../../../../../server/rpc/contract/index.ts';
+import { BotPlugin } from '@kestack/connect-plugin-bot/api';
+import { instanceAt } from '../../../logic/shared/index.ts';
 import { chosenOf } from './shared/index.ts';
 import type { NewChatShape } from './shared/index.ts';
 
@@ -17,7 +18,7 @@ export const workers: WorkersOf<typeof NewChatShape> = {
     each: listingOn,
     run: (self, computer) =>
       Effect.gen(function* () {
-        const bot = yield* clientOf(BotPlugin, computer);
+        const bot = yield* clientOf(BotPlugin, instanceAt(computer));
         yield* Stream.runForEach(bot.Mcps(), (mcps) =>
           self.send({ _tag: 'McpsListed', mcps }),
         );

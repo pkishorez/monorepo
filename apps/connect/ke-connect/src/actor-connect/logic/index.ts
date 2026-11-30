@@ -1,28 +1,10 @@
 export { init, signedInUpdates, signingInUpdates, updates } from './updates.js';
 export { signedInWorkers, signingInWorkers, workers } from './workers.js';
 export {
-  Address,
-  Connection,
   ConnectShape,
-  Input,
-  PluginHome,
-  Release,
-  Settings,
-  TunnelSettings,
-  Who,
-  Why,
-  backoffAfter,
-  computerOf,
-  controlOf,
-  directoryOf,
-  keyOf,
-  nameOfKey,
-  pluginInputOf,
-  pluginKeys,
-  refusalsAfterSignOut,
+  instanceInputOf,
+  instanceKeys,
   routesOf,
-  runnable,
-  samePlugins,
-  sameStatuses,
-  socketOf,
+  saidOf,
 } from './shared/index.js';
+export type { Input, Settings, Why } from './shared/index.js';

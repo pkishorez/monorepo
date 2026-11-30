@@ -6,12 +6,9 @@ import { Action, Stage } from 'alchemy';
 import { R2 } from '@alchemy.run/cloudflare';
 import * as Output from 'alchemy/Output';
 import { Effect, Schema } from 'effect';
-import {
-  belowMinimum,
-  PluginHash,
-  RELEASE_PATH,
-  releaseKey,
-} from '@kestack/connect/heartbeat';
+import { belowMinimum } from '@kestack/connect/heartbeat';
+import { ReleaseLog } from '@kestack/connect/release-log';
+import { catalogEntryOf, releaseFileKey } from '../src/server/index.ts';
 import { where } from './stage.ts';
 
 const PLUGINS = fileURLToPath(new URL('../../plugins/', import.meta.url));
@@ -23,23 +20,13 @@ const CONNECT_PACKAGE = new URL(
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
-const ReleaseLog = Schema.Array(
-  Schema.Struct({ hash: PluginHash, line: Schema.NonEmptyString }),
-);
-
-const PluginPackage = Schema.Struct({
-  connect: Schema.Struct({ enabledByDefault: Schema.Boolean }),
-});
-
 const ConnectPackage = Schema.Struct({
   version: Schema.String,
   minConnect: Schema.optional(Schema.String),
 });
 
 interface Offered {
-  readonly name: string;
-  readonly hash: string;
-  readonly enabledByDefault: boolean;
+  readonly log: ReleaseLog;
   readonly file: string;
 }
 
@@ -50,29 +37,20 @@ const readJson = <T, E>(schema: Schema.Codec<T, E>, file: string): T =>
 
 const bundleFile = (name: string) => join(PLUGINS, name, 'dist', `${name}.mjs`);
 
+const offeredFrom = (folder: string): Offered => {
+  const log = readJson(ReleaseLog, join(PLUGINS, folder, 'releases.json'));
+  if (log.name !== folder)
+    throw new Error(
+      `${folder}/releases.json names the Plugin ${log.name}, not its folder's name`,
+    );
+  return { log, file: bundleFile(folder) };
+};
+
 const offered = (): ReadonlyArray<Offered> =>
   existsSync(PLUGINS)
     ? readdirSync(PLUGINS)
         .filter((name) => existsSync(join(PLUGINS, name, 'releases.json')))
-        .flatMap((name) => {
-          const latest = readJson(
-            ReleaseLog,
-            join(PLUGINS, name, 'releases.json'),
-          ).at(-1);
-          if (latest === undefined) return [];
-          const { connect } = readJson(
-            PluginPackage,
-            join(PLUGINS, name, 'package.json'),
-          );
-          return [
-            {
-              name,
-              hash: latest.hash,
-              enabledByDefault: connect.enabledByDefault,
-              file: bundleFile(name),
-            },
-          ];
-        })
+        .map(offeredFrom)
     : [];
 
 const sha256 = (file: string) =>
@@ -112,25 +90,18 @@ const PublishRelease = Action(
   }).pipe(Effect.provide(R2.ReadWriteBucketLocal)),
 );
 
-const whyUnpublishable = (plugin: Offered) =>
-  !existsSync(plugin.file)
-    ? `${plugin.file} is missing: build the ${plugin.name} Plugin before deploying`
-    : sha256(plugin.file) !== plugin.hash
-      ? `${plugin.file} is not the latest Release in its releases.json, ${plugin.hash}`
+const whyUnpublishable = (name: string, hash: string, file: string) =>
+  !existsSync(file)
+    ? `${file} is missing: build the ${name} Plugin before deploying`
+    : sha256(file) !== hash
+      ? `${file} is not the latest Release in its releases.json, ${hash}`
       : null;
 
-const published = (origin: string, plugin: Offered, dev: boolean) =>
+const published = (origin: string, { log, file }: Offered, dev: boolean) =>
   Effect.gen(function* () {
-    const path = `${RELEASE_PATH}/${releaseKey(plugin.name, plugin.hash)}`;
-    const entry = [
-      plugin.name,
-      {
-        hash: plugin.hash,
-        url: `${origin.replace(/\/+$/, '')}${path}`,
-        enabledByDefault: plugin.enabledByDefault,
-      },
-    ] as const;
-    const why = whyUnpublishable(plugin);
+    const offer = catalogEntryOf(log, origin);
+    const entry = [log.name, offer] as const;
+    const why = whyUnpublishable(log.name, offer.hash, file);
     if (why !== null && dev) {
       yield* Effect.logWarning(
         `${why}. Offered unpublished: ke-connect runs it from source under dev:real.`,
@@ -138,9 +109,9 @@ const published = (origin: string, plugin: Offered, dev: boolean) =>
       return Output.literal(entry);
     }
     if (why !== null) return yield* Effect.die(new Error(why));
-    const key = yield* PublishRelease(`PublishRelease-${plugin.name}`, {
-      key: path.slice(1),
-      file: plugin.file,
+    const key = yield* PublishRelease(`PublishRelease-${log.name}`, {
+      key: releaseFileKey(log.name, offer.hash),
+      file,
     });
     return Output.map(key, () => entry);
   });

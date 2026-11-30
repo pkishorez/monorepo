@@ -1,19 +1,34 @@
-import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import { sameComputers } from '../../server/rpc/heartbeat/contract/index.js';
 import {
   type ConnectShape,
-  downloading,
+  idOf,
+  idOfKey,
+  instanceKeys,
+  listedOf,
   refusalsAfterSignOut,
-  refusedOf,
-  runnable,
   statusesAfter,
+  withStatus,
 } from './shared/index.js';
+
+type Model = InstanceOf<typeof ConnectShape>['model'];
+
+const keptFor = <A>(
+  record: Readonly<Record<string, A>>,
+  keys: ReadonlyArray<string>,
+): Record<string, A> =>
+  Object.fromEntries(
+    Object.entries(record).filter(([key]) => keys.includes(key)),
+  );
+
+const isCurrent = (model: Model, key: string) =>
+  instanceKeys(model).includes(key);
 
 export const init: InitOf<typeof ConnectShape> = (input) => ({
   model: {
     ...input,
     address: null,
-    plugins: {},
+    instances: {},
     refused: {},
     statuses: {},
     computers: [],
@@ -22,6 +37,9 @@ export const init: InitOf<typeof ConnectShape> = (input) => ({
     restarts: {},
     reportsAsked: 0,
     signIn: { at: null, refusals: 0 },
+    hostPort: null,
+    places: {},
+    said: {},
   },
   state: { _tag: 'SigningIn', who: null },
 });
@@ -47,11 +65,14 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
   SignedOut: (_, data) => ({
     model: {
       address: null,
-      plugins: {},
+      instances: {},
       refused: {},
       statuses: {},
       computers: [],
       answeredAt: null,
+      hostPort: null,
+      places: {},
+      said: {},
       signIn: {
         ...data.model.signIn,
         refusals: refusalsAfterSignOut(data.model, data.at),
@@ -65,13 +86,15 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
   CliOutdated: ({ line }) => ({
     state: { _tag: 'Stopped', why: { _tag: 'Outdated', line } },
   }),
-  EnabledPluginsChanged: ({ plugins }, { model }) => {
-    const next = runnable(model, plugins);
+  InstancesChanged: ({ instances }, { model }) => {
+    const next = listedOf(instances);
+    const keys = instanceKeys({ ...model, ...next });
     return {
       model: {
-        plugins: next,
-        refused: refusedOf(model, plugins),
+        ...next,
         statuses: statusesAfter(model, next),
+        places: keptFor(model.places, keys),
+        said: keptFor(model.said, keys),
       },
     };
   },
@@ -81,25 +104,40 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
       : { computers, answeredAt: at, checkedAt: at },
   }),
   AnswerAged: (_, { at }) => ({ model: { checkedAt: at } }),
-  PluginStatusChanged: ({ name, status }, { model }) =>
-    Object.hasOwn(model.plugins, name)
-      ? { model: { statuses: { ...model.statuses, [name]: status } } }
+  HostOpened: ({ port }) => ({ model: { hostPort: port } }),
+  InstancePrepared: ({ key, port, token }, { model }) =>
+    isCurrent(model, key)
+      ? { model: { places: { ...model.places, [key]: { port, token } } } }
+      : {},
+  StatusSet: ({ key, status }, { model }) =>
+    isCurrent(model, key)
+      ? { model: { said: { ...model.said, [key]: status } } }
+      : {},
+  StatusChanged: ({ key, status }, { model }) =>
+    isCurrent(model, key)
+      ? {
+          model: { statuses: withStatus(model.statuses, idOfKey(key), status) },
+        }
       : {},
   ReportRequested: (_, { model }) => ({
     model: { reportsAsked: model.reportsAsked + 1 },
   }),
-  RestartRequested: ({ plugin }, { model }) =>
-    Object.hasOwn(model.plugins, plugin)
-      ? {
-          model: {
-            restarts: {
-              ...model.restarts,
-              [plugin]: (model.restarts[plugin] ?? 0) + 1,
-            },
-            statuses: { ...model.statuses, [plugin]: downloading },
-          },
-        }
-      : {},
+  RestartRequested: ({ plugin, name }, { model }) => {
+    const id = idOf(plugin, name);
+    if (!Object.hasOwn(model.instances, id)) return {};
+    const restarts = { ...model.restarts, [id]: (model.restarts[id] ?? 0) + 1 };
+    const keys = instanceKeys({ ...model, restarts });
+    return {
+      model: {
+        restarts,
+        statuses: model.instances[id]!.running
+          ? withStatus(model.statuses, id, { _tag: 'Preparing' })
+          : model.statuses,
+        places: keptFor(model.places, keys),
+        said: keptFor(model.said, keys),
+      },
+    };
+  },
   TunnelAddressChanged: ({ url, key }) => ({
     model: { address: { url, key } },
   }),

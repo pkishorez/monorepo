@@ -2,34 +2,33 @@ import { Effect, Layer, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
-import { PluginLinks, type PluginComputer } from '@kestack/connect/plugin';
+import {
+  type AnyPluginServer,
+  PluginLinks,
+  type PluginInstance,
+} from '@kestack/connect/plugin';
 import { inTab } from '@kestack/connect/plugin/tab';
-import { fakeAgent } from '../../../server/services/agent/fake/index.ts';
-import { botServer } from '../../../server/index.ts';
+import { Memory } from '@kestack/std-toolkit/db/memory';
+import { fakeServer } from '../../../fake.ts';
 import { Bot } from '../index.ts';
 
-const ADA: PluginComputer = {
-  id: 'ada',
-  name: 'Ada-MacBook',
-  status: { state: 'Ready', detail: null },
+const ADA: PluginInstance = {
+  computer: 'ada',
+  computerName: 'Ada-MacBook',
+  name: 'default',
+  status: { _tag: 'Ready' },
   reachable: true,
 };
 
 const links = Layer.effect(
   PluginLinks,
   Effect.gen(function* () {
-    const protocol = yield* inTab(botServer(fakeAgent), {
+    const protocol = yield* inTab(fakeServer as unknown as AnyPluginServer, {
       database: 'bot-ui-test',
-      host: {
-        self: {
-          computer: { id: ADA.id, name: ADA.name },
-          plugin: { name: 'bot', hash: '0'.repeat(64) },
-        },
-        directory: Stream.concat(Stream.make({ computers: [] }), Stream.never),
-      },
+      table: (source) => Memory.make(source).layer,
     }).pipe(Effect.orDie);
     return PluginLinks.of({
-      computers: () => Stream.concat(Stream.make([ADA]), Stream.never),
+      instances: () => Stream.concat(Stream.make([ADA]), Stream.never),
       protocol: () => protocol,
     });
   }),
@@ -68,7 +67,7 @@ describe('the Bot', () => {
           );
           if (chatting._tag !== 'Chatting') throw new Error('not chatting');
           expect(chatting.state).toMatchObject({
-            computer: 'ada',
+            computer: 'ada/default',
             session: 'chat-1',
           });
 
@@ -80,7 +79,7 @@ describe('the Bot', () => {
           const listed = chats.children.chats;
           expect(listed && rowsOf(listed.data.chats.value)[0]).toMatchObject({
             id: 'chat-1',
-            computer: 'ada',
+            computer: 'ada/default',
           });
 
           const chat = chatting.children.chat;
@@ -112,10 +111,10 @@ describe('the Bot', () => {
 
           chat.send({ _tag: 'Left' });
           const back = yield* app.root.until((bot) => bot._tag === 'Browsing');
-          expect(back.model.left).toBe('ada/chat-1');
+          expect(back.model.left).toBe('ada/default/chat-1');
           app.root.send({
             _tag: 'ChatOpened',
-            computer: 'ada',
+            computer: 'ada/default',
             session: 'chat-1',
           });
           const again = yield* app.root.until((bot) => bot._tag === 'Chatting');

@@ -1,13 +1,13 @@
 import {
   appendFileSync,
   existsSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
   truncateSync,
 } from 'node:fs';
 import { hostname } from 'node:os';
-import { join } from 'node:path';
 import {
   Console,
   Data,
@@ -28,10 +28,10 @@ import {
   type ServeFlags,
 } from './commands/index.js';
 import {
-  type ConnectionFolders,
+  type ComputerFolders,
+  computerFolders,
   computerName,
-  connectionFolders,
-  connectionNames,
+  computerNames,
   createFolders,
   hostName,
 } from './folders/index.js';
@@ -39,11 +39,10 @@ import { layer as cloudLayer } from './services/cloud/real/index.js';
 import { Cloud } from './services/cloud/contract/index.js';
 import { layer as computerLayer } from './services/computer/real/index.js';
 import {
-  CLOUDFLARED_KEY,
+  CLOUDFLARED_FILE,
   layer as cloudflaredLayer,
 } from './services/cloudflared/real/index.js';
 import { hold, reach } from './services/control/real/index.js';
-import { layer as hostLayer } from './services/host/real/index.js';
 import { Control } from './services/control/contract/index.js';
 import { Downloads } from './services/downloads/contract/index.js';
 import { layer as downloadsLayer } from './services/downloads/real/index.js';
@@ -90,7 +89,7 @@ const logsTo = (file: string) =>
     { mergeWithExisting: true },
   ) satisfies Layer.Layer<never>;
 
-const accountLayer = (own: ConnectionFolders, cloud: string) => {
+const accountLayer = (own: ComputerFolders, cloud: string) => {
   const store = storeLayer({
     db: own.db,
     backups: own.backups,
@@ -104,22 +103,21 @@ const accountLayer = (own: ConnectionFolders, cloud: string) => {
   return cloudLayer({ cloud, version }).pipe(Layer.provideMerge(signIn));
 };
 
-const runningLayer = (own: ConnectionFolders) => {
+const runningLayer = (own: ComputerFolders) => {
   const locks = locksLayer;
   const downloads = downloadsLayer(own.cache).pipe(Layer.provideMerge(locks));
   return Layer.mergeAll(
     serverLayer,
     cloudflaredLayer,
-    pluginsLayer,
+    pluginsLayer(own.cache),
     computerLayer,
-    hostLayer,
   ).pipe(Layer.provideMerge(downloads));
 };
 
 const prune = Effect.flatMap(Downloads, (downloads) =>
   downloads.prune({
     olderThan: UNUSED,
-    keep: [CLOUDFLARED_KEY],
+    keep: [CLOUDFLARED_FILE],
   }),
 ).pipe(
   Effect.flatMap((removed) =>
@@ -156,7 +154,7 @@ const stoppedBecause = (why: Why, name: string) =>
 
 const foldersOf = (name: string) =>
   Effect.try({
-    try: () => connectionFolders(name),
+    try: () => computerFolders(name),
     catch: (cause) =>
       new ConnectionStopped({
         message: cause instanceof Error ? cause.message : String(cause),
@@ -166,7 +164,7 @@ const foldersOf = (name: string) =>
 const serve = (flags: ServeFlags) =>
   Effect.gen(function* () {
     const own = yield* foldersOf(flags.name);
-    const held = yield* hold(own.control, flags.name).pipe(
+    const held = yield* hold(own.sockets.control, flags.name).pipe(
       Effect.provide(locksLayer),
       Effect.mapError(
         (error) =>
@@ -184,10 +182,10 @@ const serve = (flags: ServeFlags) =>
         `${flags.name} is already running at ${url ?? 'no address yet'}`,
       );
     }
-    createFolders([own.data, own.state, own.cache, own.socketFolder]);
+    createFolders([own.home, own.cache, own.sockets.folder]);
     const serving = Effect.gen(function* () {
       yield* Effect.log(`ke-connect ${version}: ${flags.name}`);
-      yield* Effect.log(`Data in ${own.data}`);
+      yield* Effect.log(`Its folder is ${own.home}`);
       const context = yield* Layer.build(
         Layer.mergeAll(
           accountLayer(own, flags.cloud),
@@ -214,12 +212,8 @@ const serve = (flags: ServeFlags) =>
               reachEvery: REACH_EVERY,
               rotateKeyEvery: ROTATE_KEY_EVERY,
             },
-            pluginHome: {
-              data: own.plugins,
-              state: join(own.state, 'plugins'),
-              cache: join(own.cache, 'plugins'),
-              sockets: own.sockets,
-            },
+            home: own.home,
+            computerSocket: own.sockets.computer,
           },
         } satisfies Input,
         layer: Layer.succeedContext(context),
@@ -255,8 +249,8 @@ const serve = (flags: ServeFlags) =>
     ).pipe(Effect.provide(logsTo(own.log)));
   }).pipe(Effect.scoped);
 
-const statusOf = (own: ConnectionFolders) =>
-  reach(own.control).pipe(
+const statusOf = (own: ComputerFolders) =>
+  reach(own.sockets.control).pipe(
     Effect.flatMap((client) => client.status()),
     Effect.map((status) =>
       Option.some<{ readonly url: string | null }>(status),
@@ -268,10 +262,10 @@ const statusOf = (own: ConnectionFolders) =>
 
 const list = () =>
   Effect.gen(function* () {
-    const names = connectionNames();
+    const names = computerNames();
     if (names.length === 0)
       return yield* Console.log(
-        'No Connections yet; `ke-connect serve` makes one.',
+        'No Computers yet; `ke-connect serve` makes one.',
       );
     for (const name of names) {
       const own = yield* foldersOf(name);
@@ -292,9 +286,9 @@ const list = () =>
     }
   });
 
-const stopRunning = (own: ConnectionFolders) =>
+const stopRunning = (own: ComputerFolders) =>
   Effect.gen(function* () {
-    yield* reach(own.control).pipe(
+    yield* reach(own.sockets.control).pipe(
       Effect.flatMap((client) => client.stop()),
       Effect.ignore,
       Effect.scoped,
@@ -321,7 +315,7 @@ const stop = (name: string) =>
     yield* Console.log(`Stopped ${name}`);
   });
 
-const forgetEverywhere = (own: ConnectionFolders, cloud: string) =>
+const forgetEverywhere = (own: ComputerFolders, cloud: string) =>
   Effect.gen(function* () {
     const store = yield* Store;
     const kept = yield* store.connection;
@@ -341,8 +335,8 @@ const forgetEverywhere = (own: ConnectionFolders, cloud: string) =>
 const remove = (name: string, deleteData: boolean) =>
   Effect.gen(function* () {
     const own = yield* foldersOf(name);
-    if (!existsSync(own.data) && !existsSync(own.state))
-      return yield* Effect.fail(new Error(`There is no Connection ${name}`));
+    if (!existsSync(own.home))
+      return yield* Effect.fail(new Error(`There is no Computer ${name}`));
     if (Option.isSome(yield* statusOf(own))) {
       yield* Console.log(`Stopping ${name}`);
       yield* stopRunning(own);
@@ -356,22 +350,25 @@ const remove = (name: string, deleteData: boolean) =>
           Effect.logWarning(`Could not sign ${name} out`, error),
         ),
       );
-    const deleted = [
-      own.db,
-      `${own.db}-journal`,
-      `${own.db}-wal`,
-      `${own.db}-shm`,
-      own.backups,
-      own.state,
-      own.socketFolder,
-      ...(deleteData ? [own.data] : []),
-    ];
+    const deleted = deleteData
+      ? [own.home, own.sockets.folder]
+      : [
+          own.db,
+          `${own.db}-journal`,
+          `${own.db}-wal`,
+          `${own.db}-shm`,
+          own.backups,
+          own.log,
+          own.sockets.folder,
+        ];
     for (const path of deleted)
       if (path !== null) rmSync(path, { recursive: true, force: true });
+    if (existsSync(own.home) && readdirSync(own.home).length === 0)
+      rmSync(own.home, { recursive: true, force: true });
     yield* Console.log(
       deleteData || !existsSync(own.plugins)
         ? `Removed ${name}`
-        : `Removed ${name}; its Plugins' data is kept in ${own.plugins}`,
+        : `Removed ${name}; its Instances' data is kept in ${own.plugins}`,
     );
   });
 

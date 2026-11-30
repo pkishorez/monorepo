@@ -1,9 +1,13 @@
 export {
   AppApi,
+  CatalogPlugin,
+  ComputerInstance,
   Connection,
   ConnectionNotFound,
   DISPLAY_NAME_MAX,
-  Plugin,
+  InstanceExists,
+  InstanceNotFound,
+  InvalidInstanceName,
   PluginNotFound,
   APP_PATH,
 } from './app.js';

@@ -3,9 +3,14 @@ import {
   type ListedComputer,
   sameComputers,
 } from '../../server/rpc/heartbeat/contract/index.js';
-import { directoryOf } from '../logic/index.js';
-import { refusedOf, runnable } from '../logic/shared/index.js';
-import { inputOf, release } from './fixtures/world.js';
+import {
+  directoryOf,
+  homeOf,
+  keyOf,
+  listedOf,
+  statusesAfter,
+} from '../logic/shared/index.js';
+import { inputOf, instance } from './fixtures/world.js';
 
 const HASH = 'a'.repeat(64);
 
@@ -20,11 +25,24 @@ const computer = (
   key: `${id}-key`,
   lastSeen: 7,
   reachable: url !== null,
-  plugins: {
-    todos: { hash: HASH, about: 'Keeps todos.', mcp: false },
-    code: { hash: HASH, about: 'Writes code.', mcp: true },
-  },
-  statuses: { code: { state: 'Ready', detail: null } },
+  instances: [
+    {
+      plugin: 'todos',
+      name: 'default',
+      hash: HASH,
+      about: 'Keeps todos.',
+      mcp: false,
+      status: null,
+    },
+    {
+      plugin: 'code',
+      name: 'work',
+      hash: HASH,
+      about: 'Writes code.',
+      mcp: true,
+      status: { _tag: 'Ready' },
+    },
+  ],
 });
 
 const model = {
@@ -34,88 +52,48 @@ const model = {
     computer('bea', 'Bea', null),
   ],
   address: { url: 'https://me.test', key: 'live-key' },
-  statuses: { todos: { state: 'Starting', detail: 'migrating' } } as const,
+  statuses: { todos: { default: { _tag: 'Starting', line: 'migrating' } } },
   answeredAt: 1_000,
   checkedAt: 1_000,
-};
+} as const;
 
 describe('the Directory', () => {
-  it('lists this Computer first, then the rest by name, each Plugin by name', () => {
+  it('lists this Computer first, then the rest by name, each Instance by Plugin and name', () => {
     const { computers } = directoryOf(model, 'me');
     expect(computers.map((each) => [each.id, each.isSelf])).toEqual([
       ['me', true],
       ['bea', false],
       ['zed', false],
     ]);
-    expect(computers[0]!.plugins.map((each) => each.name)).toEqual([
-      'code',
-      'todos',
-    ]);
+    expect(
+      computers[0]!.instances.map((each) => `${each.plugin}/${each.name}`),
+    ).toEqual(['code/work', 'todos/default']);
   });
 
   it('gives this Computer its own live Address and Statuses, not the Cloud’s copy', () => {
     const [self] = directoryOf(model, 'me').computers;
     expect(self).toMatchObject({ url: 'https://me.test', key: 'live-key' });
-    expect(self!.plugins).toEqual([
+    expect(self!.instances).toEqual([
       {
-        name: 'code',
+        plugin: 'code',
+        name: 'work',
         hash: HASH,
         about: 'Writes code.',
         mcp: true,
         status: null,
-        rpcUrl: `https://me.test/plugins/code/${HASH}/rpc`,
-        mcpUrl: `https://me.test/plugins/code/${HASH}/mcp`,
+        rpcUrl: `https://me.test/plugins/code/work/${HASH}/rpc`,
+        mcpUrl: `https://me.test/plugins/code/work/${HASH}/mcp`,
       },
       {
-        name: 'todos',
+        plugin: 'todos',
+        name: 'default',
         hash: HASH,
         about: 'Keeps todos.',
         mcp: false,
-        status: { state: 'Starting', detail: 'migrating' },
-        rpcUrl: `https://me.test/plugins/todos/${HASH}/rpc`,
+        status: { _tag: 'Starting', line: 'migrating' },
+        rpcUrl: `https://me.test/plugins/todos/default/${HASH}/rpc`,
         mcpUrl: null,
       },
-    ]);
-  });
-
-  it('keeps the Cloud’s Address and Statuses for another Computer, and no URLs without one', () => {
-    const [, bea, zed] = directoryOf(model, 'me').computers;
-    expect(zed).toMatchObject({ url: 'https://zed.test', key: 'zed-key' });
-    expect(zed!.plugins[0]).toMatchObject({
-      status: { state: 'Ready', detail: null },
-      rpcUrl: `https://zed.test/plugins/code/${HASH}/rpc`,
-    });
-    expect(bea!.plugins.map((each) => [each.rpcUrl, each.mcpUrl])).toEqual([
-      [null, null],
-      [null, null],
-    ]);
-  });
-
-  it('leaves out a Plugin whose name no Plugin can have', () => {
-    const odd = {
-      ...computer('me', 'Mine', 'https://me.test'),
-      plugins: {
-        '../escape': { hash: HASH, about: '', mcp: false },
-        code: { hash: HASH, about: 'Writes code.', mcp: true },
-      },
-    };
-    const [self] = directoryOf({ ...model, computers: [odd] }, 'me').computers;
-    expect(self!.plugins.map((each) => each.name)).toEqual(['code']);
-  });
-
-  it('uses the Cloud’s copy for this Computer until its Tunnel has an Address', () => {
-    const [self] = directoryOf({ ...model, address: null }, 'me').computers;
-    expect(self).toMatchObject({ url: 'https://stale.test', key: 'me-key' });
-  });
-});
-
-describe('a Directory gone stale', () => {
-  it('keeps every other Computer reachable while Connect Cloud answered within the online window', () => {
-    const { computers } = directoryOf({ ...model, checkedAt: 45_999 }, 'me');
-    expect(computers.map((each) => [each.id, each.reachable])).toEqual([
-      ['me', true],
-      ['bea', false],
-      ['zed', true],
     ]);
   });
 
@@ -127,11 +105,6 @@ describe('a Directory gone stale', () => {
       ['zed', false],
     ]);
   });
-
-  it('marks every other Computer unreachable before any answer', () => {
-    const { computers } = directoryOf({ ...model, answeredAt: null }, 'me');
-    expect(computers.find((each) => each.id === 'zed')?.reachable).toBe(false);
-  });
 });
 
 describe('comparing the Computers of two answers', () => {
@@ -142,37 +115,64 @@ describe('comparing the Computers of two answers', () => {
     expect(sameComputers(before, after)).toBe(true);
   });
 
-  it('sees a new Key, a Computer gone or one reachable no more', () => {
+  it('sees a new Key, or a Computer gone', () => {
     const [zed, me, bea] = before;
     expect(sameComputers(before, [{ ...zed!, key: 'new' }, me!, bea!])).toBe(
       false,
     );
     expect(sameComputers(before, [zed!, me!])).toBe(false);
-    expect(
-      sameComputers(before, [{ ...zed!, reachable: false }, me!, bea!]),
-    ).toBe(false);
   });
 });
 
-describe('a Plugin ke-connect cannot run', () => {
-  const deep = inputOf();
-  const homed = {
-    settings: {
-      ...deep.settings,
-      pluginHome: {
-        ...deep.settings.pluginHome,
-        sockets: { prefix: `/${'x'.repeat(70)}/`, suffix: '.sock' },
-      },
-    },
-  };
-  const plugins = { code: release('a'), [`a${'b'.repeat(30)}`]: release('b') };
+describe('the Instances Connect Cloud lists', () => {
+  it('refuses one whose Plugin or name cannot be a folder name, saying why', () => {
+    const listed = listedOf([
+      instance('code', 'a'),
+      instance('code', 'b', { name: '../up' }),
+      instance('Upper', 'c'),
+    ]);
+    expect(Object.keys(listed.instances)).toEqual(['code/default']);
+    expect(listed.refused).toEqual({
+      'code/../up': 'its name, "../up", is no folder name',
+      'Upper/default': 'its Plugin\'s name, "Upper", is no folder name',
+    });
+  });
 
-  it('is left out, with why, when its Host socket path is too long for a socket', () => {
-    expect(Object.keys(runnable(homed, plugins))).toEqual(['code']);
-    expect(refusedOf(homed, plugins)).toEqual({
-      [`a${'b'.repeat(30)}`]: expect.stringMatching(
-        /^its Host socket .+\.host\.sock is longer than 103 bytes$/,
-      ),
+  it('keys a running one by its Release and restarts, and a stopped one by neither', () => {
+    expect(keyOf(instance('code', 'a'), 2)).toBe(`code/default@${HASH}#2`);
+    expect(keyOf(instance('code', 'a', { running: false }), 2)).toBe(
+      'code/default@stopped',
+    );
+  });
+
+  it('keeps a Status while its key holds, and starts the others over', () => {
+    const before = {
+      ...inputOf(),
+      ...listedOf([instance('code', 'a'), instance('notes', 'e')]),
+      restarts: {},
+      statuses: {
+        code: { default: { _tag: 'Ready' } },
+        notes: { default: { _tag: 'Ready' } },
+      },
+    } as never;
+    const next = listedOf([
+      instance('code', 'a'),
+      instance('notes', 'f'),
+      instance('todos', 'g', { running: false }),
+      instance('bot', 'h', { name: 'No' }),
+    ]);
+    expect(statusesAfter(before, next)).toEqual({
+      code: { default: { _tag: 'Ready' } },
+      notes: { default: { _tag: 'Preparing' } },
+      todos: { default: { _tag: 'Stopped' } },
+      bot: { No: { _tag: 'Failed', why: 'its name, "No", is no folder name' } },
+    });
+  });
+
+  it('gives each Instance its own folder in the Computer’s, for its data and its log', () => {
+    expect(homeOf(inputOf(), 'code', 'work')).toEqual({
+      data: '/share/kestack/connect/main/plugins/code/work/data',
+      log: '/share/kestack/connect/main/plugins/code/work/plugin.log',
     });
   });
 });

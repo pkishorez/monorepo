@@ -1,13 +1,9 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import type {
-  Mcp,
-  McpPick,
-  Session,
-} from '../../../../../../server/rpc/bot/contract/index.ts';
+import type { Mcp, McpPick, Chat } from '@kestack/connect-plugin-bot/api';
 import type { ChatShape, Tool } from './shape.ts';
 
 type Data = InstanceOf<typeof ChatShape>;
-type Shown = Session | null | undefined;
+type Shown = Chat | null | undefined;
 type Read = Data['data']['session' | 'messages']['value'];
 
 const problemIn = (result: Read) =>

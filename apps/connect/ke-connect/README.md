@@ -1,18 +1,16 @@
 # @kestack/connect
 
-Connects a computer to the cloud so its User reaches it from anywhere: ke-connect signs in, opens a Cloudflare tunnel, reports its Heartbeat and runs the Plugins Connect Cloud enables
+Connects a computer to the cloud so its User reaches it from anywhere: ke-connect signs in, opens a Cloudflare tunnel, reports its Heartbeat and runs the Instances Connect Cloud lists for it
 
 ## Big picture
 
-Connect v2 is `ke-connect` rewritten as three Kabuki Actors, Connect, Tunnel and Plugin, over Services that each have a contract and a real Layer. The story, the tree of States and Messages, and the words are in [CONTEXT.md](CONTEXT.md). Connect Cloud is its own package, [`@kestack/connect-cloud`](../cloud/README.md), whose Heartbeat contract Connect calls.
+`ke-connect` is three Kabuki Actors, Connect, Tunnel and Instance, over Services that each have a contract, a real Layer and a fake. The story, the tree of States and Messages, the Model and the words are in [CONTEXT.md](CONTEXT.md). Connect Cloud is its own package, [`@kestack/connect-cloud`](../cloud/README.md), whose Heartbeat contract Connect calls and whose Answer lists the Instances this Computer runs ([ADR 0022](../docs/adr/0022-a-plugin-runs-as-named-instances.md)).
 
-Its tunnel answers two kinds of path, both behind the Key ([ADR 0011](../docs/adr/0011-the-tunnel-serves-the-computer-api-and-each-plugin.md)): `/rpc` is the Computer API, `ke-connect`'s own (`@kestack/connect/computer`: Report Now, every Plugin's Status as it changes, one Plugin's log, Restart), and `/plugins/<name>/<sha256>/rpc` and `/mcp` pass to that Plugin Server. Only `ke-connect` decides what runs, from the Heartbeat; it knows nothing of a Plugin's data ([ADR 0012](../docs/adr/0012-each-plugin-keeps-its-own-data-ke-connect-only-brokers.md)). A Plugin that says it cannot run, or whose process ends, is Failed until the User restarts it ([ADR 0015](../docs/adr/0015-a-stopped-plugin-waits-for-the-user.md)). The paths and close codes are `@kestack/connect/link`, for an App that dials a Computer.
+Each Instance is a Plugin Server started by a Runner, the User's pick of Process or Docker ([ADR 0021](../docs/adr/0021-a-runner-starts-a-plugin-as-a-process-or-in-docker.md)), on an address `ke-connect` gives it in four variables ([ADR 0020](../docs/adr/0020-a-plugin-is-a-server-on-the-address-it-is-given.md)). Process runs `node <release>.mjs` on `127.0.0.1` and a free port. Docker runs `docker run --rm --init` attached, in `node:24-alpine` as the User's uid and gid, the Release mounted read-only, the Instance's data folder at `/data`, listening on `0.0.0.0:8080` inside and published only on `127.0.0.1`; its container is named `ke-connect_<computer>_<plugin>_<instance>`, and one left by a crash is removed first. With no `docker` or its daemon down, the Instance is Failed with "Docker is not available". A Runner is one folder in `src/services/plugins/real/` and one entry in its registry, `runners.ts`.
 
-A Plugin Server learns anything outside itself only through the Host API ([ADR 0019](../docs/adr/0019-a-plugin-asks-ke-connect-through-the-host-api.md)): an Effect RPC each `Plugin` child serves on that Plugin's own socket, `<name>.host` beside its plugin socket, while it runs. It answers `Self` and a stream of the `Directory`: every Computer of the User from the last Heartbeat answer, this one first with its own live Address, each Plugin with its Status and the URLs of its API and MCP. A new Directory goes out only when something in it changes beyond Last Seen. When Connect Cloud has not answered for 45 seconds, every other Computer is marked not reachable until it answers again. After the Key rotates, the tunnel still takes the one before it for two minutes, so a call made with a Directory from before the rotation still gets through.
+The Host API, `SetStatus` and `Directory`, is answered once, over HTTP on one port, knowing each Instance by the token it was started with; a token no running Instance holds gets `UnknownToken`. It listens on `127.0.0.1`, which a container reaches as `host.docker.internal` under Docker Desktop and OrbStack. On Linux, where `host.docker.internal` is the bridge's gateway (`--add-host=host.docker.internal:host-gateway`), it listens on `0.0.0.0`, still behind the token. The tunnel's router passes `/rpc` to the Computer API (`@kestack/connect/computer`) and `/plugins/<plugin>/<instance>/<sha256>/rpc` and `/mcp` to that Instance's port, adding its `connect-token` header, for HTTP and WebSockets alike; another sha256 or an Instance it does not run gets 404, and one still starting 503. Both are behind the Key ([ADR 0011](../docs/adr/0011-the-tunnel-serves-the-computer-api-and-each-plugin.md)).
 
-A Plugin is written with the kit in three doors: `@kestack/connect/plugin` (its Contract and Server, browser-safe), `@kestack/connect/plugin/node` (`serve`, as a Release runs it) and `@kestack/connect/plugin/tab` (`inTab`, as fake mode runs it). In `dev:real`, `KE_PLUGIN_SOURCES` points at `apps/connect/plugins`, and a Plugin found there runs from its `src/server/main.ts`, with no download.
-
-Everything a Connection keeps is in its data folder, `kestack/connect/connections/<name>/`: `ke-connect.db` (the Connection and its Sign-in), its backups, and each Plugin's own data, which Connect never deletes unless asked. Downloads, cloudflared among them, are kept once per computer in the shared cache.
+Everything of one Computer is in one folder, `~/.local/share/kestack/connect/<computer>/`: `ke-connect.db`, its backups, `connect.log`, and `plugins/<plugin>/<instance>/` with each Instance's `data/` and `plugin.log`. Releases are downloaded once into `~/.cache/kestack/connect/releases/<sha256>.mjs`, shared by every Computer on the machine; the control and Computer API sockets stay in a short runtime folder ([ADR 0023](../docs/adr/0023-one-folder-per-computer.md)).
 
 ## Usage
 
@@ -23,9 +21,10 @@ pnpm -F @kestack/connect dev
 pnpm -F connect dev:real
 ```
 
-- `dev` runs Connect on a fake world of every Service: no network, no sign-in. Pick `ke-connect-fakes` in DevTools.
-- `pnpm -F connect dev:real` runs this branch's Connect Cloud and, once it answers, the Connection `dev` with every real Service against it. Pick `ke-connect-dev` in DevTools. `pnpm -F @kestack/connect dev:real` runs only the Connection, against a Connect Cloud already running.
-- `dev:real` keeps the Connection's data in `apps/connect/.dev/`, or in `KE_CONNECT_DEV_HOME` when set, as `pnpm dev:pr` sets it to `.dev/pr<N>/`; never in the folders a Computer of the User's own uses.
+- `dev` runs Connect on a fake world of every Service: no network, no sign-in. Pick `ke-connect-fakes` in DevTools; the `cloud` Fake adds, stops and deletes Instances, the `plugins` Fake crashes them or stops Docker.
+- `pnpm -F connect dev:real` runs this branch's Connect Cloud and, once it answers, the Computer `dev` with every real Service against it. `pnpm -F @kestack/connect dev:real` runs only the Computer, against a Connect Cloud already running.
+- `dev:real` runs each Plugin from its source in `apps/connect/plugins` (`KE_PLUGIN_SOURCES`). Under Process, a wrapper imports `<plugin>/src/server.ts`'s default export and calls `serve` under tsx. Under Docker, which cannot run tsx from this machine's `node_modules`, it runs the Plugin's `pnpm run build` and mounts the bundle.
+- `dev:real` keeps the Computer's folder, and the cache, in `apps/connect/.dev/`, or in `KE_CONNECT_DEV_HOME` when set, as `pnpm dev:pr` sets it to `.dev/pr<N>/`; never in the folders a Computer of the User's own uses.
 - Both attach to the DevTools at `KE_DEVTOOLS`, `http://127.0.0.1:14400` unless set.
 
 To run it as it ships:
@@ -38,20 +37,18 @@ node apps/connect/ke-connect/bin/ke-connect.mjs stop
 node apps/connect/ke-connect/bin/ke-connect.mjs remove main
 ```
 
-- `serve [name]` runs a Connection, `main` unless named; a second `serve` of the same name only says where the first runs.
-- `remove <name>` stops it, removes it from Connect Cloud, signs out, and deletes its files but keeps its Plugins' data; `--delete-data` deletes that too.
-- `ke-connect` exits 75 when Connect Cloud finds it older than its Minimum Connect.
+- `serve [name]` runs a Computer, `main` unless named; a second `serve` of the same name only says where the first runs.
+- `remove <name>` stops it, removes it from Connect Cloud, signs out, and deletes its files but keeps `plugins/`, its Instances' data; `--delete-data` deletes the whole folder.
+- `ke-connect` exits 75 when Connect Cloud finds it older than its Minimum Connect. A Release whose `minConnect` is newer than this `ke-connect` is not run: its Instances are Failed, naming the version they need.
 
 ### Write a Plugin
 
-A Plugin's Contract names its API; its Server gives the services the API and the MCP share, and one thin door each over them ([ADR 0016](../docs/adr/0016-a-plugins-api-and-mcp-are-two-doors-over-its-services.md)). Trimmed from `src/tests/fixtures/echo.ts`, which the tests run as a real Plugin.
+A Plugin is `src/plugin.ts`, its Contract, and `src/server.ts`, a default export of its Server. Trimmed from `src/tests/fixtures/echo.ts`, which the tests run as a real Plugin, under Process and in Docker.
 
 ```ts
-import { Context, Effect, Layer, Schema } from 'effect';
-import { McpServer, Tool, Toolkit } from 'effect/ai';
+import { Effect, Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { Plugin, PluginHost } from '@kestack/connect/plugin';
-import { serve } from '@kestack/connect/plugin/node';
+import { Plugin } from '@kestack/connect/plugin';
 
 export const Echo = RpcGroup.make(
   Rpc.make('remember', {
@@ -60,40 +57,31 @@ export const Echo = RpcGroup.make(
   }),
 );
 
-export const EchoPlugin = Plugin.contract({
+export const EchoPlugin = Plugin.define({
   name: 'echo',
   about: 'Remembers notes in its data folder.',
   api: Echo,
-  mcp: true,
-  ui: false,
 });
 
-const notesLayer = Layer.effect(
-  Notes,
+export default Plugin.server(
+  EchoPlugin,
   Effect.gen(function* () {
-    yield* Plugin.step('finding its notes');
-    const { folders } = yield* PluginHost;
-    if (folders === null) return yield* Plugin.cannotRun('no data folder');
-    return Notes.of({ remember: (text) => keepIn(folders.data, text) });
-  }),
-);
-
-serve(
-  Plugin.server(EchoPlugin, {
-    services: notesLayer,
-    api: Echo.toLayer({
-      remember: ({ text }) => Effect.flatMap(Notes, (n) => n.remember(text)),
-    }),
-    mcp: McpServer.toolkit(EchoTools).pipe(Layer.provide(toolHandlers)),
+    yield* Plugin.starting('finding its notes');
+    const table = yield* Plugin.table(notesTable);
+    return {
+      api: {
+        remember: ({ text }) =>
+          rememberIn(text).pipe(Effect.provideContext(table)),
+      },
+    };
   }),
 );
 ```
 
-- `serve` reads the socket, folders and Host socket `ke-connect` started it with, builds the services once, and answers the API at `/rpc` over WebSocket (JSON) and HTTP (NDJSON) and the MCP at `/mcp`. Then it tells `ke-connect` it is ready.
-- `Plugin.step` shows the step it is on as its Status says Starting; `Plugin.cannotRun` makes it Failed with that reason; `Plugin.table` opens one of its Std Tables in its own `plugin.db` (IndexedDB under `inTab`).
-- `Plugin.self` is this Computer and this Plugin; `Plugin.directory` streams the Directory, the current one first and again on every change. Both ask the Host API over the unix socket in `KE_HOST_SOCKET`, and try again while `ke-connect` starts it, or starts it again with a restarted Plugin. A `ke-connect` older than the Host API sets no `KE_HOST_SOCKET`: the Plugin still runs, and only `Plugin.self` and `Plugin.directory` fail. To call another Plugin, use a `rpcUrl` or `mcpUrl` from the Directory with that Computer's `key` in the `ke-connect-key` header. Under `inTab`, `options.host` gives both; `listen`, as a test calls it, takes the Host socket last.
-- It stops on SIGTERM, or when `ke-connect` goes away.
+- `serve` from `@kestack/connect/plugin/node` reads `PLUGIN_LISTEN`, `PLUGIN_DATA`, `CONNECT_URL` and `CONNECT_TOKEN`, answers the API at `/rpc` and the MCP at `/mcp` to calls with its token, and tells the Host API it is ready, or failed and why.
+- `Plugin.starting` shows the line it is on as its Status says Starting; `Plugin.cannotRun` makes it Failed with that reason; `Plugin.table` opens one of its Std Tables in `PLUGIN_DATA/plugin.db`; `Plugin.directory` streams the Directory.
+- `@kestack/connect/host` holds the Host API contract, for a test that plays `ke-connect`.
 
 ### Test it
 
-`pnpm test` runs the Actors against a fake world of every Service (`src/actor-connect/tests/`), real Plugin processes behind the real Server (`src/tests/link.test.ts`), and `ke-connect` end to end (`src/tests/ke-connect.test.ts`): separate processes, a Connect Cloud v2 in the test process, an Auth Worker that approves every device code, and a fake cloudflared.
+`pnpm test` runs the Actors against a fake world of every Service (`src/actor-connect/tests/`), both Runners for real (`src/services/plugins/tests/`, Docker skipped when `docker info` fails), real Plugin Servers behind the real router and Host API (`src/tests/link.test.ts`), and, from `apps/connect`, `ke-connect` end to end against a real Connect Cloud (`tests/ke-connect.test.ts`).

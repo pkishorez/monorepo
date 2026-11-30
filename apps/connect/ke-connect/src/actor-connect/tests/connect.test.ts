@@ -7,12 +7,13 @@ import {
 } from '../../server/rpc/heartbeat/contract/index.js';
 import type { Directory } from '../../server/rpc/host/contract/index.js';
 import { SignInFailed } from '../../services/sign-in/contract/index.js';
-import { directoryOf } from '../logic/index.js';
+import { directoryOf } from '../logic/shared/index.js';
 import {
   ADA,
+  answering,
   eventually,
   hash,
-  release,
+  instance,
   start,
   world,
 } from './fixtures/world.js';
@@ -35,9 +36,6 @@ const passUntil = (done: () => boolean) =>
     }
     expect(done()).toBe(true);
   });
-
-const enabled = (plugins: Record<string, ReturnType<typeof release>>) => () =>
-  ({ _tag: 'Enabled', plugins, computers: [] }) as const;
 
 describe('signing in', () => {
   it('signs in with a device code the first time, then runs the Tunnel', () =>
@@ -108,36 +106,83 @@ describe('the Heartbeat', () => {
       }),
     ));
 
-  it('runs the Plugins Connect Cloud enables, and nothing before it answers', () =>
+  it('runs the Instances Connect Cloud lists, and nothing before it answers', () =>
     run(
       Effect.gen(function* () {
         const host = world({
           saved: ADA,
-          answer: enabled({ code: release('a') }),
-        });
-        yield* start(host);
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
-        expect(host.events.indexOf('start code@a')).toBeGreaterThan(
-          host.events.indexOf('listen'),
-        );
-      }),
-    ));
-
-  it('swaps a Plugin for its new Release, and stops one no longer enabled', () =>
-    run(
-      Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a'), notes: release('e') }),
+          answer: answering(instance('code', 'a')),
         });
         yield* start(host);
         yield* eventually(() =>
-          expect(host.running()).toEqual(['code@a', 'notes@e']),
+          expect(host.running()).toEqual(['code/default@a']),
         );
-        host.state.answer = enabled({ code: release('b') });
-        yield* eventually(() => expect(host.running()).toEqual(['code@b']));
-        expect(host.events).toContain('stop code@a');
-        expect(host.events).toContain('stop notes@e');
+        expect(
+          host.events.indexOf('start code/default@a on process'),
+        ).toBeGreaterThan(host.events.indexOf('listen'));
+      }),
+    ));
+
+  it('runs two Instances of one Plugin side by side, each on its Runner', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: answering(
+            instance('code', 'a'),
+            instance('code', 'a', { name: 'work', runner: 'docker' }),
+          ),
+        });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a', 'code/work@a']),
+        );
+        expect(host.events).toContain('start code/work@a on docker');
+      }),
+    ));
+
+  it('swaps an Instance for its new Release, stopping the old one first, and stops one no longer listed', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: answering(instance('code', 'a'), instance('notes', 'e')),
+        });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a', 'notes/default@e']),
+        );
+        host.state.answer = answering(instance('code', 'b'));
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@b']),
+        );
+        expect(host.events.indexOf('stop code/default@a')).toBeLessThan(
+          host.events.indexOf('start code/default@b on process'),
+        );
+        expect(host.events).toContain('stop notes/default@e');
+      }),
+    ));
+
+  it('does not run a stopped Instance, and says it is Stopped', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: answering(instance('code', 'a', { running: false })),
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(instancesOf(now()).map((each) => each.state._tag)).toEqual([
+            'Stopped',
+          ]),
+        );
+        expect(now().model.statuses).toEqual({
+          code: { default: { _tag: 'Stopped' } },
+        });
+        host.state.answer = answering(instance('code', 'a'));
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a']),
+        );
       }),
     ));
 
@@ -148,55 +193,50 @@ describe('the Heartbeat', () => {
           saved: ADA,
           answer: (count) =>
             count < 3
-              ? {
-                  _tag: 'Enabled',
-                  plugins: { code: release('a') },
-                  computers: [],
-                }
+              ? answering(instance('code', 'a'))()
               : { _tag: 'Unsent', problem: 'offline' },
         });
         const { now } = yield* start(host);
         yield* eventually(() => expect(host.reports.length).toBeGreaterThan(6));
         expect(now().state._tag).toBe('SignedIn');
-        expect(host.running()).toEqual(['code@a']);
+        expect(host.running()).toEqual(['code/default@a']);
       }),
     ));
 
-  it('never runs a Plugin named as the control socket, or one whose name is no folder name', () =>
+  it('never runs an Instance whose name is no folder name, and says why once', () =>
     run(
       Effect.gen(function* () {
         const host = world({
           saved: ADA,
-          answer: enabled({
-            connect: release('c'),
-            computer: release('f'),
-            '../escape': release('d'),
-            Upper: release('e'),
-            code: release('a'),
-          }),
+          answer: answering(
+            instance('code', 'a'),
+            instance('code', 'b', { name: '../escape' }),
+          ),
         });
         const { now } = yield* start(host);
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
-        expect(Object.keys(now().model.refused).sort()).toEqual([
-          '../escape',
-          'Upper',
-          'computer',
-          'connect',
-        ]);
-        expect(host.warnings).toContain(
-          'Plugin connect is not run: its name is taken by ke-connect',
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a']),
         );
+        expect(now().model.refused).toEqual({
+          'code/../escape': 'its name, "../escape", is no folder name',
+        });
+        expect(now().model.statuses['code']?.['../escape']).toEqual({
+          _tag: 'Failed',
+          why: 'its name, "../escape", is no folder name',
+        });
         const reported = host.reports.length;
         yield* eventually(() =>
           expect(host.reports.length).toBeGreaterThan(reported + 3),
         );
         expect(
-          host.warnings.filter((line) => line.startsWith('Plugin connect')),
+          host.warnings.filter((line) =>
+            line.startsWith('Instance code/../escape is not run'),
+          ),
         ).toHaveLength(1);
       }),
     ));
 
-  it('stops the Tunnel and every Plugin when signed out, then signs in again', () =>
+  it('stops the Tunnel and every Instance when signed out, then signs in again', () =>
     run(
       Effect.gen(function* () {
         let signedOut = false;
@@ -205,20 +245,20 @@ describe('the Heartbeat', () => {
           answer: () =>
             signedOut
               ? { _tag: 'SignedOut' }
-              : {
-                  _tag: 'Enabled',
-                  plugins: { code: release('a') },
-                  computers: [],
-                },
+              : answering(instance('code', 'a'))(),
         });
         const { now } = yield* start(host);
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a']),
+        );
         signedOut = true;
         yield* eventually(() => expect(host.events).toContain('signInAgain'));
-        expect(host.events).toContain('stop code@a');
+        expect(host.events).toContain('stop code/default@a');
         expect(host.events).toContain('unlisten');
         signedOut = false;
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a']),
+        );
         expect(now().state._tag).toBe('SignedIn');
       }),
     ));
@@ -392,73 +432,59 @@ describe('the Tunnel', () => {
       }),
     ));
 
-  it('routes a call only to a Plugin enabled at that Release', () =>
+  it('routes a call only to an Instance at its Release, with its port and token once it is prepared', () =>
     run(
       Effect.gen(function* () {
         const host = world({
           saved: ADA,
-          answer: enabled({ code: release('a') }),
+          answer: answering(instance('code', 'a')),
         });
         yield* start(host);
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a']),
+        );
         const server = host.server()!;
         yield* eventually(() =>
-          expect(server.route('code', hash('a'))).toEqual({
-            socket: '/run/k/code.sock',
+          expect(server.route('code', 'default', hash('a'))).toEqual({
+            port: 41000,
+            token: host.token('code/default@a'),
           }),
         );
-        expect(server.route('code', hash('b'))).toEqual({ running: hash('a') });
-        expect(server.route('notes', hash('a'))).toBeNull();
+        expect(server.route('code', 'default', hash('b'))).toBeNull();
+        expect(server.route('code', 'work', hash('a'))).toBeNull();
+        expect(server.route('notes', 'default', hash('a'))).toBeNull();
       }),
     ));
 });
 
-const pluginsOf = (
+const instancesOf = (
   root: ReturnType<Effect.Success<ReturnType<typeof start>>['now']>,
 ) => {
-  if (root._tag !== 'SignedIn') throw new Error('not signed in');
-  return Object.values(root.children.plugins);
+  if (root._tag !== 'SignedIn') return [];
+  return Object.values(root.children.instances);
 };
 
-describe('a Plugin', () => {
-  it('goes from Downloading through its steps to Ready, and Connect keeps its status', () =>
+const code = answering(instance('code', 'a'));
+
+describe('an Instance', () => {
+  it('goes from Preparing through Starting to Ready, and Connect keeps and reports its Status', () =>
     run(
       Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a') }),
-        });
+        const host = world({ saved: ADA, answer: code });
         const { now } = yield* start(host);
         yield* eventually(() =>
-          expect(pluginsOf(now()).map((each) => each.state._tag)).toEqual([
+          expect(instancesOf(now()).map((each) => each.state._tag)).toEqual([
             'Ready',
           ]),
         );
         expect(now().model.statuses).toEqual({
-          code: { state: 'Ready', detail: null },
+          code: { default: { _tag: 'Ready' } },
         });
-        expect(
-          host.reports.some(
-            (report) => report.statuses['code']?.state === 'Ready',
-          ),
-        ).toBe(true);
-      }),
-    ));
-
-  it('reports each step as it happens', () =>
-    run(
-      Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a') }),
-        });
-        yield* start(host);
         yield* eventually(() =>
           expect(
             host.reports.some(
               (report) =>
-                report.statuses['code']?.state === 'Ready' ||
-                report.statuses['code']?.detail === 'warming up',
+                report.statuses['code']?.['default']?._tag === 'Ready',
             ),
           ).toBe(true),
         );
@@ -468,46 +494,190 @@ describe('a Plugin', () => {
   it('stays Failed after it exits, and is never started again on its own', () =>
     run(
       Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a') }),
-        });
+        const host = world({ saved: ADA, answer: code });
         const { now } = yield* start(host);
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
-        yield* host.crash('code@a', 3);
         yield* eventually(() =>
-          expect(pluginsOf(now())[0]?.state).toMatchObject({
+          expect(instancesOf(now())[0]?.state._tag).toBe('Ready'),
+        );
+        yield* host.crash('code/default@a', 3);
+        yield* eventually(() =>
+          expect(instancesOf(now())[0]?.state).toMatchObject({
             _tag: 'Failed',
-            why: 'code exited with 3',
+            why: 'exited with 3',
             log: ['crashed'],
           }),
         );
-        expect(now().model.statuses['code']).toEqual({
-          state: 'Failed',
-          detail: 'code exited with 3',
+        expect(now().model.statuses['code']?.['default']).toEqual({
+          _tag: 'Failed',
+          why: 'exited with 3',
         });
         yield* Effect.sleep('200 millis');
         expect(
-          host.events.filter((event) => event === 'start code@a'),
+          host.events.filter((event) => event.startsWith('start code/')),
         ).toHaveLength(1);
+        expect(host.events).toContain('stop code/default@a');
       }),
     ));
 
-  it('is Failed, keeping its last lines, when it cannot start', () =>
+  it('is Failed with the reason its Plugin Server gives, keeping its last lines', () =>
     run(
       Effect.gen(function* () {
         const host = world({
           saved: ADA,
-          answer: enabled({ code: release('a') }),
+          answer: code,
           startFails: () => true,
         });
         const { now } = yield* start(host);
         yield* eventually(() =>
-          expect(pluginsOf(now())[0]?.state).toMatchObject({
+          expect(instancesOf(now())[0]?.state).toMatchObject({
             _tag: 'Failed',
             why: 'code would not start',
             log: ['boom'],
           }),
+        );
+        yield* eventually(() => expect(host.running()).toEqual([]));
+      }),
+    ));
+
+  it('is Failed, never started, when its Runner cannot run here', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          dockerDown: true,
+          answer: answering(instance('code', 'a', { runner: 'docker' })),
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(now().model.statuses['code']?.['default']).toEqual({
+            _tag: 'Failed',
+            why: 'Docker is not available',
+          }),
+        );
+        expect(host.events.some((event) => event.startsWith('start'))).toBe(
+          false,
+        );
+      }),
+    ));
+
+  it('is Failed, never started, when its Release needs a newer ke-connect', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: answering(instance('code', 'a', { minConnect: '2.0.0' })),
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(instancesOf(now())[0]?.state).toMatchObject({
+            _tag: 'Failed',
+            why: expect.stringMatching(
+              /needs ke-connect 2\.0\.0 or newer, and this is 1\.0\.0: update ke-connect/,
+            ),
+          }),
+        );
+        expect(host.events.some((event) => event.startsWith('start'))).toBe(
+          false,
+        );
+      }),
+    ));
+
+  it('is Failed, never started, when its Release cannot be had', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: code,
+          noRelease: () => true,
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(instancesOf(now())[0]?.state).toMatchObject({
+            _tag: 'Failed',
+            why: 'code has no file; run the build',
+          }),
+        );
+      }),
+    ));
+
+  it('is Failed when it does not say it is ready within a minute', () =>
+    timed(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA, answer: code });
+        const { now } = yield* start(host, {
+          heartbeatEvery: 60 * 60_000,
+          tunnel: { reachEvery: 60 * 60_000 },
+        });
+        yield* passUntil(() => host.host() !== null);
+        const told = host.host()!;
+        const silent = told.setStatus;
+        Object.assign(told, { setStatus: () => Effect.void });
+        yield* passUntil(
+          () => instancesOf(now())[0]?.state._tag === 'Starting',
+        );
+        Object.assign(told, { setStatus: silent });
+        yield* TestClock.adjust('59 seconds');
+        expect(instancesOf(now())[0]?.state._tag).toBe('Starting');
+        yield* passUntil(() => instancesOf(now())[0]?.state._tag === 'Failed');
+        expect(instancesOf(now())[0]?.state).toMatchObject({
+          why: 'not ready within 1 minute',
+        });
+      }),
+    ));
+});
+
+describe('the Host API', () => {
+  it('answers on one port, and starts no Instance before it does', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA, answer: code });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a']),
+        );
+        expect(now().model.hostPort).toBe(4343);
+      }),
+    ));
+
+  it('refuses a token no running Instance holds, as one from before a restart', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA, answer: code });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(instancesOf(now())[0]?.state._tag).toBe('Ready'),
+        );
+        const old = host.token('code/default@a')!;
+        const refused = yield* Effect.flip(
+          host.host()!.setStatus('not-a-token', { _tag: 'Ready' }),
+        );
+        expect(refused._tag).toBe('UnknownToken');
+        yield* host.computer().answers!.restart({
+          plugin: 'code',
+          name: 'default',
+        });
+        yield* eventually(() =>
+          expect(host.token('code/default@a')).not.toBe(old),
+        );
+        const stale = yield* Effect.flip(
+          host.host()!.setStatus(old, { _tag: 'Failed', why: 'stale' }),
+        );
+        expect(stale._tag).toBe('UnknownToken');
+      }),
+    ));
+
+  it('answers the Host API again after it could not, waiting longer each time', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA, answer: code, hostFails: 2 });
+        yield* start(host);
+        yield* eventually(() => expect(host.host()).not.toBeNull());
+        expect(host.hostTries()).toBe(3);
+        expect(
+          host.warnings.filter((line) => line.includes('still in use')),
+        ).toHaveLength(2);
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a']),
         );
       }),
     ));
@@ -542,69 +712,75 @@ describe('the Computer API', () => {
       }),
     ));
 
-  it('streams every Plugin status, the current one first', () =>
+  it('streams every Instance’s Status, the current one first', () =>
     run(
       Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a') }),
-        });
+        const host = world({ saved: ADA, answer: code });
         yield* start(host);
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a']),
+        );
         yield* eventually(() => expect(host.computer().answers).not.toBeNull());
         const first = yield* host
           .computer()
           .answers!.statuses.pipe(Stream.runHead);
-        expect(Option.getOrThrow(first)['code']).toBeDefined();
+        expect(Option.getOrThrow(first)['code']?.['default']).toBeDefined();
       }),
     ));
 
-  it('names the log file of an Enabled Plugin, and refuses any other', () =>
+  it('names the log file of a listed Instance, and refuses any other', () =>
     run(
       Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a') }),
-        });
+        const host = world({ saved: ADA, answer: code });
         yield* start(host);
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a']),
+        );
         const answers = host.computer().answers!;
-        expect(yield* answers.logFile('code')).toBe('/state/plugins/code.log');
-        const refused = yield* Effect.flip(answers.logFile('notes'));
+        expect(
+          yield* answers.logFile({ plugin: 'code', name: 'default' }),
+        ).toBe('/share/kestack/connect/main/plugins/code/default/plugin.log');
+        const refused = yield* Effect.flip(
+          answers.logFile({ plugin: 'code', name: 'work' }),
+        );
         expect(refused).toMatchObject({
-          _tag: 'NoSuchPlugin',
-          plugin: 'notes',
+          _tag: 'NoSuchInstance',
+          plugin: 'code',
+          name: 'work',
         });
       }),
     ));
 
-  it('restarts a Failed Plugin as a fresh one', () =>
+  it('restarts a Failed Instance as a fresh one', () =>
     run(
       Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a') }),
-        });
+        const host = world({ saved: ADA, answer: code });
         const { now } = yield* start(host);
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
-        yield* host.crash('code@a');
         yield* eventually(() =>
-          expect(pluginsOf(now())[0]?.state._tag).toBe('Failed'),
+          expect(instancesOf(now())[0]?.state._tag).toBe('Ready'),
         );
-        yield* host.computer().answers!.restart('code');
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
-        expect(
-          host.events.filter((event) => event === 'start code@a'),
-        ).toHaveLength(2);
+        yield* host.crash('code/default@a');
         yield* eventually(() =>
-          expect(pluginsOf(now()).map((each) => each.state._tag)).toEqual([
+          expect(instancesOf(now())[0]?.state._tag).toBe('Failed'),
+        );
+        yield* host
+          .computer()
+          .answers!.restart({ plugin: 'code', name: 'default' });
+        yield* eventually(() =>
+          expect(instancesOf(now()).map((each) => each.state._tag)).toEqual([
             'Ready',
           ]),
         );
+        expect(
+          host.events.filter((event) => event.startsWith('start code/')),
+        ).toHaveLength(2);
+        expect(now().model.restarts).toEqual({ 'code/default': 1 });
         const refused = yield* Effect.flip(
-          host.computer().answers!.restart('notes'),
+          host
+            .computer()
+            .answers!.restart({ plugin: 'notes', name: 'default' }),
         );
-        expect(refused._tag).toBe('NoSuchPlugin');
+        expect(refused._tag).toBe('NoSuchInstance');
       }),
     ));
 });
@@ -613,7 +789,7 @@ const listed = (
   id: string,
   name: string,
   key: string,
-  plugins: ListedComputer['plugins'] = {},
+  instances: ListedComputer['instances'] = [],
 ): ListedComputer => ({
   id,
   name,
@@ -621,21 +797,45 @@ const listed = (
   key,
   lastSeen: 1,
   reachable: true,
-  plugins,
-  statuses: {},
+  instances,
 });
 
 const listing = (studioKey: () => string) => (count: number) =>
   ({
-    _tag: 'Enabled',
-    plugins: { code: release('a') },
+    _tag: 'Answered',
+    instances: [instance('code', 'a')],
     computers: [
       { ...listed('studio', 'Ada-Studio', studioKey()), lastSeen: count },
-      listed('connection-1', 'Ada-MacBook', 'stale', {
-        code: { hash: hash('a'), about: 'Writes code.', mcp: true },
-      }),
+      listed('connection-1', 'Ada-MacBook', 'stale', [
+        {
+          plugin: 'code',
+          name: 'default',
+          hash: hash('a'),
+          about: 'Writes code.',
+          mcp: true,
+          status: null,
+        },
+      ]),
     ],
   }) as const;
+
+const directories = (host: ReturnType<typeof world>) =>
+  Effect.gen(function* () {
+    yield* eventually(() =>
+      expect(host.token('code/default@a')).not.toBeNull(),
+    );
+    const sent: Array<Directory> = [];
+    yield* host
+      .host()!
+      .directory(host.token('code/default@a')!)
+      .pipe(
+        Stream.runForEach((directory) =>
+          Effect.sync(() => void sent.push(directory)),
+        ),
+        Effect.forkScoped,
+      );
+    return sent;
+  });
 
 describe('the Directory', () => {
   it('keeps the Computers each Answer lists, and follows a new Key', () =>
@@ -657,41 +857,26 @@ describe('the Directory', () => {
       }),
     ));
 
-  it('tells each Plugin on its own Host socket who it is and the Directory, as it changes', () =>
+  it('gives an Instance every Computer, this one first with its live Address and Statuses, as they change', () =>
     run(
       Effect.gen(function* () {
         let studioKey = 's1';
         const host = world({ saved: ADA, answer: listing(() => studioKey) });
         yield* start(host);
-        yield* eventually(() =>
-          expect(host.host('/run/k/code.host.sock')).not.toBeNull(),
-        );
-        const answers = host.host('/run/k/code.host.sock')!;
-        expect(yield* answers.self).toEqual({
-          computer: { id: 'connection-1', name: 'Ada-MacBook' },
-          plugin: { name: 'code', hash: hash('a') },
-        });
-        let latest: Directory | null = null;
-        yield* answers.directory.pipe(
-          Stream.runForEach((directory) =>
-            Effect.sync(() => {
-              latest = directory;
-            }),
-          ),
-          Effect.forkScoped,
-        );
-        const computers = () => latest?.computers ?? [];
+        const sent = yield* directories(host);
+        const computers = () => sent.at(-1)?.computers ?? [];
         yield* eventually(() =>
           expect(computers()[0]).toMatchObject({
             id: 'connection-1',
             isSelf: true,
             url: 'https://t1.trycloudflare.com',
             key: host.reports.at(-1)?.key,
-            plugins: [
+            instances: [
               {
-                name: 'code',
-                status: { state: 'Ready', detail: null },
-                rpcUrl: `https://t1.trycloudflare.com/plugins/code/${hash('a')}/rpc`,
+                plugin: 'code',
+                name: 'default',
+                status: { _tag: 'Ready' },
+                rpcUrl: `https://t1.trycloudflare.com/plugins/code/default/${hash('a')}/rpc`,
               },
             ],
           }),
@@ -706,26 +891,16 @@ describe('the Directory', () => {
       }),
     ));
 
-  it('sends a Plugin no new Directory when only lastSeen changes, and the latest one when more does', () =>
+  it('sends no new Directory when only lastSeen changes, and the latest one when more does', () =>
     run(
       Effect.gen(function* () {
         let studioKey = 's1';
         const host = world({ saved: ADA, answer: listing(() => studioKey) });
         yield* start(host);
+        const sent = yield* directories(host);
         yield* eventually(() =>
-          expect(host.host('/run/k/code.host.sock')).not.toBeNull(),
-        );
-        const sent: Array<Directory> = [];
-        yield* host.host('/run/k/code.host.sock')!.directory.pipe(
-          Stream.runForEach((directory) =>
-            Effect.sync(() => void sent.push(directory)),
-          ),
-          Effect.forkScoped,
-        );
-        yield* eventually(() =>
-          expect(sent.at(-1)?.computers[0]?.plugins[0]?.status).toEqual({
-            state: 'Ready',
-            detail: null,
+          expect(sent.at(-1)?.computers[0]?.instances[0]?.status).toEqual({
+            _tag: 'Ready',
           }),
         );
         const settled = sent.length;
@@ -744,25 +919,6 @@ describe('the Directory', () => {
       }),
     ));
 
-  it('answers the Host API again after it could not, waiting longer each time', () =>
-    run(
-      Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a') }),
-          hostFails: 2,
-        });
-        yield* start(host);
-        yield* eventually(() =>
-          expect(host.host('/run/k/code.host.sock')).not.toBeNull(),
-        );
-        expect(host.hostTries()).toBe(3);
-        expect(
-          host.warnings.filter((line) => line.includes('still in use')),
-        ).toHaveLength(2);
-      }),
-    ));
-
   it('marks every other Computer unreachable once Connect Cloud has not answered for the online window', () =>
     timed(
       Effect.gen(function* () {
@@ -774,12 +930,12 @@ describe('the Directory', () => {
             answering ? answer(count) : { _tag: 'Unsent', problem: 'offline' },
         });
         const { now } = yield* start(host);
-        yield* passUntil(() => host.host('/run/k/code.host.sock') !== null);
+        yield* passUntil(() => host.host() !== null);
         const studio = () =>
           directoryOf(now().model, 'connection-1').computers.find(
             (each) => each.id === 'studio',
           );
-        expect(studio()?.reachable).toBe(true);
+        yield* passUntil(() => studio()?.reachable === true);
         answering = false;
         const silentFrom = host.reports.length;
         yield* passUntil(() => host.reports.length > silentFrom);
@@ -796,12 +952,11 @@ describe('stopping', () => {
   it('stops when asked on the control socket, letting go of everything', () =>
     run(
       Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: enabled({ code: release('a') }),
-        });
+        const host = world({ saved: ADA, answer: code });
         const { stopped } = yield* start(host);
-        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a']),
+        );
         const answers = host.answers()!;
         const status = yield* answers.status;
         expect(status).toMatchObject({ name: 'main', id: 'connection-1' });

@@ -18,9 +18,9 @@ export const reachLayer = Layer.succeed(
         url: socketAt(target, COMPUTER_PATH),
         protocols: keyProtocols(target.key),
       }),
-    plugin: (target, plugin, hash) =>
+    plugin: (target, { plugin, name, hash }) =>
       client(AnyPluginApi, {
-        url: socketAt(target, pluginPath(plugin, hash)),
+        url: socketAt(target, pluginPath(plugin, name, hash)),
         protocols: keyProtocols(target.key),
       }),
   }),

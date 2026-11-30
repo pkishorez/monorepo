@@ -1,12 +1,17 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { targetOf } from '../../../../logic/shared/index.ts';
-import { restart, toggle } from './commands.ts';
+import { change, restart } from './commands.ts';
 import { computerOf, type StatusShape } from './shared/index.ts';
 
-export const init: InitOf<typeof StatusShape> = ({ computer, plugin }) => ({
+export const init: InitOf<typeof StatusShape> = ({
+  computer,
+  plugin,
+  instance,
+}) => ({
   model: {
     computer,
     plugin,
+    instance,
     account: null,
     heard: false,
     live: null,
@@ -27,16 +32,16 @@ export const updates: UpdatesOf<typeof StatusShape> = {
       ? { model: { problem: 'This Computer can’t be reached right now' } }
       : {
           model: { busy: true, problem: null },
-          command: restart({ target, plugin: data.model.plugin }),
+          command: restart({
+            target,
+            plugin: data.model.plugin,
+            name: data.model.instance,
+          }),
         };
   },
-  Toggled: ({ enabled }, { model }) => ({
+  InstanceChanged: ({ change: asked }, { model }) => ({
     model: { problem: null },
-    command: toggle({
-      computer: model.computer,
-      plugin: model.plugin,
-      enabled,
-    }),
+    command: change({ computer: model.computer, change: asked }),
   }),
   Asked: () => ({}),
   Settled: () => ({ model: { busy: false } }),

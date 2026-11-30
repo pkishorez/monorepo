@@ -21,7 +21,7 @@ export function Body(self: BodyProps) {
   const ready = state._tag === 'Ready';
   return (
     <section
-      aria-label={`To-dos on ${model.name}`}
+      aria-label={`To-dos on ${model.label}`}
       className="flex flex-col gap-4"
     >
       <form
@@ -37,7 +37,7 @@ export function Body(self: BodyProps) {
       >
         <Input
           name="title"
-          aria-label={`New to-do on ${model.name}`}
+          aria-label={`New to-do on ${model.label}`}
           placeholder="Add a to-do"
           autoComplete="off"
           enterKeyHint="done"
@@ -63,7 +63,7 @@ export function Body(self: BodyProps) {
       {state._tag === 'Failed' && (
         <div className="flex items-center justify-between gap-3">
           <p role="alert" className="text-body text-destructive">
-            Couldn’t reach {model.name}: {state.reason}
+            Couldn’t reach {model.label}: {state.reason}
           </p>
           <Button variant="secondary" onClick={() => send({ _tag: 'Retried' })}>
             Try again
@@ -77,7 +77,7 @@ export function Body(self: BodyProps) {
           </EmptyIcon>
           <EmptyTitle>Nothing to do</EmptyTitle>
           <EmptyDescription>
-            To-dos you add here are kept on {model.name}.
+            To-dos you add here are kept on {model.label}.
           </EmptyDescription>
         </Empty>
       )}
@@ -123,7 +123,7 @@ export function Body(self: BodyProps) {
             ))}
           </ul>
           <p className="text-caption text-muted-foreground tabular-nums">
-            {leftOf(self)} left on {model.name}
+            {leftOf(self)} left on {model.label}
           </p>
         </div>
       )}

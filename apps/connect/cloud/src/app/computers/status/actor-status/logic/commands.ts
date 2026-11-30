@@ -3,7 +3,7 @@ import { RpcClient } from 'effect/rpc';
 import { Command } from '@kestack/kabuki';
 import { ComputerApi } from '@kestack/connect/computer';
 import { Account } from '../../../../capabilities/account/contract/index.ts';
-import { reasonOf } from '../../../../logic/shared/index.ts';
+import { InstanceChange, reasonOf } from '../../../../logic/shared/index.ts';
 import { Reach } from '../../../../../services/reach/contract/index.ts';
 
 const Target = Schema.Struct({
@@ -13,15 +13,19 @@ const Target = Schema.Struct({
 });
 
 export const restart = Command.make('restart', {
-  args: Schema.Struct({ target: Target, plugin: Schema.String }),
-  run: ({ target, plugin }) =>
+  args: Schema.Struct({
+    target: Target,
+    plugin: Schema.String,
+    name: Schema.String,
+  }),
+  run: ({ target, plugin, name }) =>
     Effect.gen(function* () {
       const reach = yield* Reach;
       const protocol = yield* Layer.build(reach.computer(target));
       const computer = yield* RpcClient.make(ComputerApi).pipe(
         Effect.provideContext(protocol),
       );
-      yield* computer.Restart({ plugin });
+      yield* computer.Restart({ plugin, name });
     }).pipe(
       Effect.scoped,
       Effect.timeout(Duration.seconds(10)),
@@ -32,14 +36,10 @@ export const restart = Command.make('restart', {
     ),
 });
 
-export const toggle = Command.make('toggle', {
-  args: Schema.Struct({
-    computer: Schema.String,
-    plugin: Schema.String,
-    enabled: Schema.Boolean,
-  }),
-  run: (choice) =>
-    Effect.flatMap(Account, (account) => account.toggle(choice)).pipe(
+export const change = Command.make('change', {
+  args: Schema.Struct({ computer: Schema.String, change: InstanceChange }),
+  run: (asked) =>
+    Effect.flatMap(Account, (account) => account.change(asked)).pipe(
       Effect.as({ _tag: 'Asked' as const }),
     ),
 });

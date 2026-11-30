@@ -62,7 +62,7 @@ export function Body(self: BodyProps) {
         <p className="text-body text-muted-foreground">
           {unopened
             ? `Couldn’t open this chat: ${unopened}`
-            : `This chat isn’t on ${props.computerName} any more. Chats live in its memory, so they go when it restarts.`}
+            : `This chat isn’t on ${props.computerName} any more: it was deleted.`}
         </p>
       </section>
     );

@@ -1,3 +1,6 @@
-process.send?.({ step: 'reading its config' });
-console.error('no config at ~/.echo');
-process.send?.({ failed: 'its config file is missing' }, () => process.exit(2));
+import { register } from 'tsx/esm/api';
+
+register();
+const { serve } = await import('../../plugin/node.ts');
+const { failingServer } = await import('./echo.ts');
+serve(failingServer);

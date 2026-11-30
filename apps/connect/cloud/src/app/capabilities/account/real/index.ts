@@ -11,7 +11,7 @@ export const accountLayer = (self: SelfOf<typeof Device>) =>
         Stream.map(({ model }) => model.account),
         Stream.changes,
       ),
-      toggle: (choice) =>
-        Effect.asVoid(self.send({ _tag: 'Toggled', ...choice })),
+      change: (asked) =>
+        Effect.asVoid(self.send({ _tag: 'InstanceChanged', ...asked })),
     }),
   );

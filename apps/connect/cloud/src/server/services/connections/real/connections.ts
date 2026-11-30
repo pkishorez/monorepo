@@ -1,4 +1,4 @@
-import { Clock, Effect, Layer } from 'effect';
+import { Clock, Effect, Layer, Result } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
 import type { Entity } from '@kestack/std-toolkit/core';
 import type { StdTableService } from '@kestack/std-toolkit/db';
@@ -9,7 +9,11 @@ import {
   type Report,
 } from '@kestack/connect/heartbeat';
 import { ConnectionNotFound } from '../../../rpc/app/contract/index.js';
-import { Connections, type KeptConnection } from '../contract/index.js';
+import {
+  Connections,
+  type InstancesChange,
+  type KeptConnection,
+} from '../contract/index.js';
 import {
   type ConnectionRecord,
   connections,
@@ -29,7 +33,8 @@ const kept = (record: ConnectionRecord): KeptConnection => ({
   url: record.url,
   key: record.key,
   lastSeen: record.lastSeen,
-  choices: record.choices,
+  instances: record.instances,
+  deletedDefaults: record.deletedDefaults,
   statuses: record.statuses,
 });
 
@@ -93,13 +98,14 @@ const report = (principal: Principal, input: Report) =>
             signInId,
             removedAt: null,
             displayName: null,
-            choices: {},
+            instances: [],
+            deletedDefaults: [],
           })
         : yield* connections.getAndUpdate({ id: input.id }, (current) => ({
             ...reported,
             signInId: signInId ?? current.signInId,
           }));
-    return written.value.choices;
+    return kept(written.value);
   }).pipe(
     Effect.retry({ times: 2, while: lostARace }),
     Effect.catchTag('DatabaseError', Effect.die),
@@ -149,18 +155,17 @@ const rename = (principal: Principal, id: string, displayName: string | null) =>
     );
   });
 
-const choose = (
+const change = <E>(
   principal: Principal,
   id: string,
-  plugin: string,
-  choice: 'enabled' | 'disabled',
+  rule: InstancesChange<E>,
 ) =>
   Effect.gen(function* () {
-    yield* find(principal, id);
+    yield* Effect.fromResult(rule(yield* find(principal, id)));
     yield* Effect.orDie(
-      connections.getAndUpdate({ id }, (current) => ({
-        choices: { ...current.choices, [plugin]: choice },
-      })),
+      connections.getAndUpdate({ id }, (current) =>
+        Result.getOrElse(rule(current), () => ({})),
+      ),
     );
   });
 
@@ -177,8 +182,7 @@ const make = Effect.gen(function* () {
     rename: (principal, id, displayName) =>
       over(rename(principal, id, displayName)),
     remove: (principal, id) => over(remove(principal, id)),
-    choose: (principal, id, plugin, choice) =>
-      over(choose(principal, id, plugin, choice)),
+    change: (principal, id, rule) => over(change(principal, id, rule)),
   });
 });
 

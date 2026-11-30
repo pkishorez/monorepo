@@ -2,8 +2,10 @@ import { Clock, Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
 import {
   HeartbeatApi,
+  type Instance,
   isOnline,
   type ListedComputer,
+  statusOf,
 } from '@kestack/connect/heartbeat';
 import {
   Catalog,
@@ -14,6 +16,22 @@ import {
   type KeptConnection,
 } from '../../../services/connections/contract/index.js';
 
+const instancesOf = (
+  catalog: CatalogCalls,
+  kept: KeptConnection,
+): ReadonlyArray<Instance> =>
+  catalog.instancesOn(kept).map(({ plugin, name, runner, running, entry }) => ({
+    plugin,
+    name,
+    runner,
+    running,
+    release: {
+      hash: entry.hash,
+      url: entry.url,
+      minConnect: entry.minConnect,
+    },
+  }));
+
 const listedOf =
   (catalog: CatalogCalls, at: number) =>
   (kept: KeptConnection): ListedComputer => ({
@@ -23,13 +41,14 @@ const listedOf =
     key: kept.key,
     lastSeen: kept.lastSeen,
     reachable: kept.url !== null && isOnline(kept, at),
-    plugins: Object.fromEntries(
-      Object.entries(catalog.enabled(kept.choices)).map(([name, { hash }]) => [
-        name,
-        { hash, ...catalog.about(name) },
-      ]),
-    ),
-    statuses: kept.statuses,
+    instances: catalog.instancesOn(kept).map(({ plugin, name, entry }) => ({
+      plugin,
+      name,
+      hash: entry.hash,
+      about: entry.about,
+      mcp: entry.mcp,
+      status: statusOf(kept.statuses, plugin, name),
+    })),
   });
 
 export const heartbeatHandlers = HeartbeatApi.toLayer({
@@ -38,11 +57,11 @@ export const heartbeatHandlers = HeartbeatApi.toLayer({
       const principal = yield* Authz.User;
       const connections = yield* Connections;
       const catalog = yield* Catalog;
-      const choices = yield* connections.report(principal, report);
+      const self = yield* connections.report(principal, report);
       const kept = yield* connections.list(principal);
       const at = yield* Clock.currentTimeMillis;
       return {
-        plugins: catalog.enabled(choices),
+        instances: instancesOf(catalog, self),
         computers: kept.map(listedOf(catalog, at)),
       };
     }),
