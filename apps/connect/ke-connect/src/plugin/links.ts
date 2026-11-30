@@ -11,15 +11,19 @@ export interface PluginInstance {
   readonly reachable: boolean;
 }
 
+export interface PluginInstances {
+  readonly instances: ReadonlyArray<PluginInstance>;
+  readonly savedAt: number;
+  readonly live: boolean;
+}
+
 export interface InstanceAt {
   readonly computer: string;
   readonly name: string;
 }
 
 export interface PluginLinksService {
-  readonly instances: (
-    plugin: string,
-  ) => Stream.Stream<ReadonlyArray<PluginInstance>>;
+  readonly instances: (plugin: string) => Stream.Stream<PluginInstances>;
   readonly protocol: (
     plugin: string,
     at: InstanceAt,
@@ -33,11 +37,8 @@ export class PluginLinks extends Context.Service<
 
 export const instancesOf = <Rpcs extends Rpc.Any, Tools extends PluginTools>(
   of: PluginContract<Rpcs, Tools>,
-): Effect.Effect<
-  Stream.Stream<ReadonlyArray<PluginInstance>>,
-  never,
-  PluginLinks
-> => Effect.map(PluginLinks, (links) => links.instances(of.name));
+): Effect.Effect<Stream.Stream<PluginInstances>, never, PluginLinks> =>
+  Effect.map(PluginLinks, (links) => links.instances(of.name));
 
 export const clientOf = <Rpcs extends Rpc.Any, Tools extends PluginTools>(
   of: PluginContract<Rpcs, Tools>,

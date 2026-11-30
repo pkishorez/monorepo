@@ -323,9 +323,13 @@ One path per component of the new UI, each built on UI SDK and documented on the
 
 One path per block of the new UI: a whole interaction built from its components, documented on the docs site; the guide is [src/ui/README.md](./src/ui/README.md). Each row is one path, `ui/blocks/<name>`.
 
-| Export                              | What it does                                                                                                 |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `gallery`: `Gallery`, `GalleryItem` | Anything on the page, opened over it to zoom, pan, turn and swipe through, flying out of its place and back. |
+| Export                                                                            | What it does                                                                                                                                                                                                                                                                      |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gallery`: `Gallery`, `GalleryItem`                                               | Anything on the page, opened over it to zoom, pan, turn and swipe through, flying out of its place and back.                                                                                                                                                                      |
+| `stack`: `Stack`, `StackScreen`, `StackBack`, `Dock`, `useStack`, `useStackSwipe` | A phone app's stack of screens: the real screen below drawn under the top one, a back swipe that follows the finger, a back button and the browser's back that slide the top screen off; each screen a bar, a large title that hands over to it, a scroller and an optional dock. |
+| `status-dot`: `StatusDot`                                                         | A dot for a live state: `ready`, `busy` (breathing), `failed`, or `idle` as a hollow ring; dimmed while `stale`.                                                                                                                                                                  |
+| `stale-banner`: `StaleBanner`                                                     | One sentence that what shows is a saved copy, or that a refresh failed, with an optional action.                                                                                                                                                                                  |
+| `freshness`: `Freshness`, `freshness`                                             | How long ago a time was, as a phone says it: `just now`, `4 min ago`, `yesterday`; it keeps itself current.                                                                                                                                                                       |
 
 ### `@kestack/web-platform/pwa`
 

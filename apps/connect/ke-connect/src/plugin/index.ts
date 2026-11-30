@@ -14,6 +14,7 @@ export type { DirectorySource } from '../server/rpc/host/contract/index.js';
 export type {
   InstanceAt,
   PluginInstance,
+  PluginInstances,
   PluginLinksService,
 } from './links.js';
 export type {

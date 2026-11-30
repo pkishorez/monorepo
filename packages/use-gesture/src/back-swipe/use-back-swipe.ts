@@ -125,6 +125,7 @@ export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
   };
 
   const decide = (at?: SwipeRelease) => {
+    if (!tracking.current) return;
     tracking.current = false;
     if (at === undefined) return stay();
     const from = base.current + at.offset;

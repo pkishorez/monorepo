@@ -170,6 +170,16 @@ describe('useBackSwipe', () => {
     expect(back.x.get()).toBe(0);
   });
 
+  it('lets a tapped back button take the screen off, though the tap never swiped', async () => {
+    const onBack = render();
+    act(() => pointer('pointerdown', 50));
+    act(() => back.back());
+    act(() => pointer('pointerup', 50));
+    await settle();
+    expect(back.x.get()).toBe(WIDTH);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the left edge from the browser while enabled', () => {
     render();
     act(() => pointer('pointerdown', 5));
