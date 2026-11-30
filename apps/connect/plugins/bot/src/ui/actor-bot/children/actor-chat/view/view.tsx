@@ -15,23 +15,22 @@ import {
   isRunning,
   isSending,
   mcpCountOf,
+  messagesLoading,
+  messagesOf,
+  messagesProblem,
   pickedOf,
   problemOf,
+  sessionLoading,
+  sessionOf,
+  sessionProblem,
   titleOf,
   toolLineOf,
 } from '../logic/shared/index.ts';
-import type { ChatShape, Message, Session } from '../logic/shared/index.ts';
+import type { ChatShape } from '../logic/shared/index.ts';
 import { Composer } from './composer.tsx';
 import { Thread } from './thread.tsx';
 
-type BodyProps = ViewPropsOf<typeof ChatShape> & {
-  readonly messages: ReadonlyArray<Message> | undefined;
-  readonly messagesLoading: boolean | undefined;
-  readonly messagesProblem: string | null | undefined;
-  readonly session: Session | null | undefined;
-  readonly sessionLoading: boolean | undefined;
-  readonly sessionProblem: string | null | undefined;
-};
+type BodyProps = ViewPropsOf<typeof ChatShape>;
 
 function Back({ onBack }: { readonly onBack: () => void }) {
   return (
@@ -48,18 +47,21 @@ function Back({ onBack }: { readonly onBack: () => void }) {
 }
 
 export function Body(self: BodyProps) {
-  const { model, props, send, session } = self;
+  const { model, props, send } = self;
+  const session = sessionOf(self);
+  const loading = sessionLoading(self);
+  const unopened = sessionProblem(self);
   const leave = () => send({ _tag: 'Left' });
   const running = isRunning(session);
   const picked = pickedOf(session);
   const problem = problemOf(self, session);
-  if (isGone(session, self.sessionLoading))
+  if (isGone(session, loading))
     return (
       <section className="flex flex-col gap-3 pt-2">
         <Back onBack={leave} />
         <p className="text-body text-muted-foreground">
-          {self.sessionProblem
-            ? `Couldn’t open this chat: ${self.sessionProblem}`
+          {unopened
+            ? `Couldn’t open this chat: ${unopened}`
             : `This chat isn’t on ${props.computerName} any more. Chats live in its memory, so they go when it restarts.`}
         </p>
       </section>
@@ -72,7 +74,7 @@ export function Body(self: BodyProps) {
       <header className="flex min-h-14 shrink-0 items-center gap-1 border-b border-border">
         <Back onBack={leave} />
         <div className="flex min-w-0 flex-1 flex-col">
-          {self.sessionLoading !== false ? (
+          {loading ? (
             <Skeleton className="h-5 w-40" />
           ) : (
             <h2 className="truncate text-label">{titleOf(session)}</h2>
@@ -94,9 +96,9 @@ export function Body(self: BodyProps) {
         </Button>
       </header>
       <Thread
-        messages={self.messages}
-        loading={self.messagesLoading}
-        problem={self.messagesProblem ?? null}
+        messages={messagesOf(self)}
+        loading={messagesLoading(self)}
+        problem={messagesProblem(self)}
         computerName={props.computerName}
         lineOf={(tool) => toolLineOf(self, tool)}
       />

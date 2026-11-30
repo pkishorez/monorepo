@@ -1,8 +1,7 @@
-import { Layer } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { View, useChildren } from '@kestack/kabuki/react';
-import { Replicas, Store } from '@kestack/std-toolkit/replica';
-import { Store as InMemory } from '@kestack/std-toolkit/replica/memory';
+import { Replicas } from '@kestack/std-toolkit/replica';
+import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { Chat, ChatView } from './children/actor-chat/index.ts';
 import {
   Chats,
@@ -12,7 +11,7 @@ import {
 } from './children/actor-chats/index.ts';
 import { NewChat, NewChatView } from './children/actor-new-chat/index.ts';
 import {
-  BotReplicaLive,
+  BotReplica,
   BotShape,
   chatKeyOf,
   chatsPropsOf,
@@ -31,11 +30,10 @@ export const Bot = BotShape.build({
   on: updates,
   workers,
   provides: {
-    capabilities: [...Replicas.capabilities, Store],
-    layer: () => Layer.merge(Replicas.layer, InMemory.memory()),
+    capabilities: [BotReplica],
+    layer: () => Replicas.layer([BotReplica], MemoryStore.make()),
   },
   children: {
-    replicas: Actor.child(Replicas.actor([BotReplicaLive])),
     chats: Actor.child(Chats, { while: listsChats, props: chatsPropsOf }),
   },
   states: {

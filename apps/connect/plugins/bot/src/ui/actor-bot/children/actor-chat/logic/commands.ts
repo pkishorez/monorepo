@@ -1,18 +1,15 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { clientOf } from '@kestack/connect/plugin';
-import type { Entity } from '@kestack/std-toolkit/core';
-import { Action } from '@kestack/std-toolkit/replica';
+import { Replica } from '@kestack/std-toolkit/replica';
 import { BotPlugin } from '../../../../../server/rpc/contract/index.ts';
 import {
-  Message,
-  Session,
-} from '../../../../../server/rpc/bot/contract/index.ts';
-import { BotReplica } from '../../../logic/shared/index.ts';
+  BotReplica,
+  encodeMessage,
+  encodeSession,
+  failedOf,
+} from '../../../logic/shared/index.ts';
 import { DeliverArgs, RepickArgs } from './shared/index.ts';
-
-const encodeMessage = Schema.encodeEffect(Message.entity);
-const encodeSession = Schema.encodeEffect(Session.entity);
 
 const tagOf = (error: unknown) =>
   typeof error === 'object' && error !== null && '_tag' in error
@@ -36,47 +33,61 @@ const plainly = (error: unknown) => {
   }
 };
 
-export const deliver = Action.make('Delivered', {
-  args: DeliverArgs,
+const Deliver = Replica.mutation('Deliver', {
+  uses: [BotReplica],
+  optimistic: ({ computer, session, id, text }: typeof DeliverArgs.Type) =>
+    BotReplica.at(computer).messages.insert({
+      id,
+      session,
+      role: 'user',
+      parts: [{ _tag: 'Text', text }],
+      state: 'done',
+      createdAt: Date.now(),
+    }),
   run: ({ computer, session, id, text }) =>
     Effect.gen(function* () {
-      const bot = yield* BotReplica.get(computer);
-      yield* Action.optimistic(() =>
-        bot.messages.insert({
-          id,
-          session,
-          role: 'user',
-          parts: [{ _tag: 'Text', text }],
-          state: 'done',
-          createdAt: Date.now(),
-        }),
-      );
       const client = yield* clientOf(BotPlugin, computer);
       const sent = yield* client
         .Send({ session, id, text })
         .pipe(Effect.mapError(plainly));
-      const stored = yield* encodeMessage(sent);
-      yield* bot.confirm([stored as Entity<unknown>]);
-    }),
+      return [yield* encodeMessage(sent)];
+    }).pipe(Effect.scoped),
 });
 
-export const repick = Action.make('Repicked', {
-  args: RepickArgs,
+const Repick = Replica.mutation('Repick', {
+  uses: [BotReplica],
+  optimistic: ({ computer, session, mcps }: typeof RepickArgs.Type) =>
+    BotReplica.at(computer).sessions.update(session, (draft) => {
+      draft.mcps = [...mcps];
+    }),
   run: ({ computer, session, mcps }) =>
     Effect.gen(function* () {
-      const bot = yield* BotReplica.get(computer);
-      yield* Action.optimistic(() =>
-        bot.sessions.update(session, (draft) => {
-          draft.mcps = [...mcps];
-        }),
-      );
       const client = yield* clientOf(BotPlugin, computer);
       const saved = yield* client
         .SetMcps({ session, mcps })
         .pipe(Effect.mapError(plainly));
-      const stored = yield* encodeSession(saved);
-      yield* bot.confirm([stored as Entity<unknown>]);
-    }),
+      return [yield* encodeSession(saved)];
+    }).pipe(Effect.scoped),
+});
+
+export const deliver = Command.make('deliver', {
+  args: DeliverArgs,
+  run: (args) =>
+    Effect.map(Effect.exit(Deliver(args)), (exit) => ({
+      _tag: 'Delivered' as const,
+      args,
+      failed: failedOf(exit),
+    })),
+});
+
+export const repick = Command.make('repick', {
+  args: RepickArgs,
+  run: (args) =>
+    Effect.map(Effect.exit(Repick(args)), (exit) => ({
+      _tag: 'Repicked' as const,
+      args,
+      failed: failedOf(exit),
+    })),
 });
 
 export const cancel = Command.make('cancel', {

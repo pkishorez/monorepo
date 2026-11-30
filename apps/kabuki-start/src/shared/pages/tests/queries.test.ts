@@ -6,7 +6,7 @@ import { View } from '@kestack/kabuki/react';
 import { Loading, Router } from '@kestack/kabuki/routing';
 import type { Instance } from '@kestack/kabuki/types';
 import { Accounts, AccountsState } from '@kestack/auth-toolkit/client';
-import { Store } from '@kestack/std-toolkit/replica/memory';
+import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { describe, expect, it, vi } from 'vitest';
 import { HelloHttp } from '../../../apis/hello-http/index.ts';
 import { HelloRpc } from '../../../apis/hello-rpc/index.ts';
@@ -39,7 +39,7 @@ const services = Layer.mergeAll(
   Layer.succeed(HelloHttp, {} as HelloHttp['Service']),
   Layer.succeed(HelloRpc, {} as HelloRpc['Service']),
   Layer.succeed(PocketRpc, {} as PocketRpc['Service']),
-  Store.memory(),
+  MemoryStore.make(),
   Forecasts.answeringIn(50),
   Loading.memory(router, router.loaders({} as never)),
   QueryCache.layer(),

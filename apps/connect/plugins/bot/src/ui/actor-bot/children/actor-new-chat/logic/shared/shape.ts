@@ -1,12 +1,11 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { PluginLinks } from '@kestack/connect/plugin';
-import { Replicas } from '@kestack/std-toolkit/replica';
 import {
   Mcp,
   McpPick,
 } from '../../../../../../server/rpc/bot/contract/index.ts';
-import { Computer } from '../../../../logic/shared/index.ts';
+import { BotReplica, Computer } from '../../../../logic/shared/index.ts';
 
 export const CreateArgs = Schema.Struct({
   computer: Schema.String,
@@ -22,7 +21,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const NewChatShape = Actor.define('NewChat', {
   description:
     'A new chat being set up: the Computer it runs on, the first reachable one until another is picked, and the MCPs it may use, then started.',
-  requires: [PluginLinks, Replicas],
+  requires: [PluginLinks, BotReplica],
   input: Schema.Struct({ id: Schema.String }),
   props: Schema.Struct({ computers: Schema.Array(Computer) }),
   model: {

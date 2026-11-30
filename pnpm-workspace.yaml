@@ -112,13 +112,13 @@ catalog:
   '@tailwindcss/typography': 0.5.20
   '@tailwindcss/vite': 4.3.3
   # The one @tanstack/react-db brings: std-toolkit's Replica uses it without React.
-  '@tanstack/db': 0.15.2
-  # Brings @tanstack/db 0.15.2 (verified 2026-10-24). Before upgrading, run
+  '@tanstack/db': 1.0.0-rc.1.6
+  # Brings @tanstack/db 1.0.0-rc.1.6 (verified 2026-11-30). Before upgrading, run
   # toolkits/std-toolkit/src/sync/__tests__/tanstack-rollback.test.ts, the
   # std-toolkit Replica tests (caught-up, never-synced) and pnpm stories.
   # DB 0.8.1–0.8.7 failed the rollback test; from 0.15 a live query subscribes
   # its sources only on preload, which std-toolkit's Query relies on.
-  '@tanstack/react-db': 0.5.12
+  '@tanstack/react-db': 1.0.0-rc.1.6
   '@tanstack/react-query': 5.104.5
   '@tanstack/react-router': 1.170.46
   '@tanstack/react-virtual': 3.14.27

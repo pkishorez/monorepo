@@ -231,13 +231,15 @@ export default Proof.browser({
                 event.preventDefault();
                 if (title.trim() === '') return;
                 void report(
-                  collection.insert({
-                    taskId: crypto.randomUUID(),
-                    boardId: 'work',
-                    title,
-                    done: false,
-                    position: Date.now(),
-                  }).isPersisted.promise,
+                  collection
+                    .insert({
+                      taskId: crypto.randomUUID(),
+                      boardId: 'work',
+                      title,
+                      done: false,
+                      position: Date.now(),
+                    })
+                    .when('settled'),
                 );
                 setTitle('');
               }}
@@ -266,9 +268,11 @@ export default Proof.browser({
                       aria-label={`Toggle ${row.title}`}
                       onClick={() =>
                         void report(
-                          collection.update(row.taskId, (draft) => {
-                            draft.done = !draft.done;
-                          }).isPersisted.promise,
+                          collection
+                            .update(row.taskId, (draft) => {
+                              draft.done = !draft.done;
+                            })
+                            .when('settled'),
                         )
                       }
                     >
@@ -277,9 +281,9 @@ export default Proof.browser({
                     <span className="title">{row.title}</span>
                     <span
                       data-testid="sync"
-                      className={`badge ${row.$synced === false ? 'saving' : 'saved'}`}
+                      className={`badge ${row.$hasPendingWrites === true ? 'saving' : 'saved'}`}
                     >
-                      {row.$synced === false ? 'Saving…' : 'Saved'}
+                      {row.$hasPendingWrites === true ? 'Saving…' : 'Saved'}
                     </span>
                   </li>
                 ))}

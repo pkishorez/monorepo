@@ -1,7 +1,13 @@
-import { Schema } from 'effect';
+import { Cause, Effect, Exit, Schema, Stream } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks, PluginStatus } from '@kestack/connect/plugin';
-import { Replica } from '@kestack/std-toolkit/replica';
+import {
+  clientOf,
+  computersOf,
+  PluginLinks,
+  PluginStatus,
+} from '@kestack/connect/plugin';
+import { oldToNew, Replica, type Wire } from '@kestack/std-toolkit/replica';
+import { BotPlugin } from '../../../../server/rpc/contract/index.ts';
 import { Message, Session } from '../../../../server/rpc/bot/contract/index.ts';
 
 export const Computer = Schema.Struct({
@@ -12,9 +18,75 @@ export const Computer = Schema.Struct({
 });
 export type Computer = typeof Computer.Type;
 
+const decodeSession = Schema.decodeUnknownEffect(Session.entity);
+export const encodeSession = Schema.encodeEffect(Session.entity);
+const decodeMessage = Schema.decodeUnknownEffect(Message.entity);
+export const encodeMessage = Schema.encodeEffect(Message.entity);
+
+export const failedOf = (exit: Exit.Exit<unknown, unknown>) => {
+  if (Exit.isSuccess(exit)) return null;
+  const error = Cause.squash(exit.cause);
+  return error instanceof Error ? error.message : String(error);
+};
+
+type From = { readonly key: string; readonly after: Wire | null };
+
+const sessionsOn = ({ key, after }: From) =>
+  Stream.unwrap(
+    Effect.gen(function* () {
+      const bot = yield* clientOf(BotPlugin, key);
+      const cursor = after === null ? null : yield* decodeSession(after);
+      return bot
+        .Sessions({ '>': cursor })
+        .pipe(
+          Stream.mapEffect((batch) =>
+            Effect.forEach(batch, (each) => encodeSession(each)),
+          ),
+        );
+    }),
+  );
+
+const messagesOn =
+  (session: string) =>
+  ({ key, after }: From) =>
+    Stream.unwrap(
+      Effect.gen(function* () {
+        const bot = yield* clientOf(BotPlugin, key);
+        const cursor = after === null ? null : yield* decodeMessage(after);
+        return bot
+          .Messages({ session, '>': cursor })
+          .pipe(
+            Stream.mapEffect((batch) =>
+              Effect.forEach(batch, (each) => encodeMessage(each)),
+            ),
+          );
+      }),
+    );
+
+const reachable = ({ key }: { readonly key: string }) =>
+  Stream.unwrap(
+    Effect.map(computersOf(BotPlugin), (computers) =>
+      computers.pipe(
+        Stream.map((now) =>
+          now.some((each) => each.id === key && each.reachable),
+        ),
+        Stream.changes,
+      ),
+    ),
+  );
+
 export const BotReplica = Replica.make('bot', {
   key: Schema.String,
-  collections: { sessions: Session, messages: Message },
+  gate: reachable,
+  gcTime: '30 seconds',
+  collections: {
+    sessions: { schema: Session, sync: oldToNew({ subscribe: sessionsOn }) },
+    messages: {
+      schema: Message,
+      by: 'session',
+      sync: (session: string) => oldToNew({ subscribe: messagesOn(session) }),
+    },
+  },
 });
 
 const asked = <F extends Schema.Struct.Fields>(

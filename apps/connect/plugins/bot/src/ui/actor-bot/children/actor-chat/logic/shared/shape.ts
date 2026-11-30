@@ -1,12 +1,14 @@
 import { Schema } from 'effect';
+import { eq } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { PluginLinks } from '@kestack/connect/plugin';
-import { Replicas } from '@kestack/std-toolkit/replica';
+import { Replica } from '@kestack/std-toolkit/replica';
 import {
   Mcp,
   McpPick,
 } from '../../../../../../server/rpc/bot/contract/index.ts';
 import type { Part } from '../../../../../../server/rpc/bot/contract/index.ts';
+import { BotReplica } from '../../../../logic/shared/index.ts';
 
 export type Tool = Extract<Part, { readonly _tag: 'Tool' }>;
 
@@ -23,6 +25,34 @@ export const RepickArgs = Schema.Struct({
   mcps: Schema.Array(McpPick),
 });
 
+const OneChat = Schema.Struct({
+  computer: Schema.String,
+  session: Schema.String,
+});
+
+export const ChatSession = Replica.read('ChatSession', {
+  uses: [BotReplica],
+  args: OneChat,
+  query:
+    ({ computer, session }) =>
+    (q) =>
+      q
+        .from({ session: BotReplica.at(computer).sessions })
+        .where((row) => eq(row.session.id, session)),
+});
+
+export const ChatMessages = Replica.read('ChatMessages', {
+  uses: [BotReplica],
+  args: OneChat,
+  query:
+    ({ computer, session }) =>
+    (q) =>
+      q
+        .from({ message: BotReplica.at(computer).messages })
+        .where(({ message }) => eq(message.session, session))
+        .orderBy(({ message }) => message.createdAt, 'asc'),
+});
+
 const Ended = <A extends Schema.Top>(args: A) => ({
   args,
   failed: Schema.NullOr(Schema.String),
@@ -36,8 +66,8 @@ const asked = <F extends Schema.Struct.Fields>(
 export const ChatShape = Actor.define('Chat', {
   description:
     'One chat with Claude Code on one Computer: its messages as they stream in, a message to send, Claude stopped mid-answer, and the MCPs it may use changed.',
-  requires: [PluginLinks, Replicas],
-  input: Schema.Struct({ computer: Schema.String, session: Schema.String }),
+  requires: [PluginLinks, BotReplica],
+  input: OneChat,
   props: Schema.Struct({ computerName: Schema.String }),
   model: {
     computer: Schema.String,
@@ -77,4 +107,5 @@ export const ChatShape = Actor.define('Chat', {
     CancelFailed: { reason: Schema.String },
   },
   emits: { Closed: {} },
+  data: { session: ChatSession.result, messages: ChatMessages.result },
 });

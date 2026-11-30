@@ -1,8 +1,7 @@
-import { Query } from '@kestack/std-toolkit/replica';
-import { ChatsProps, everySession, opened } from './logic/index.ts';
+import { ChatsShape, ListedChats } from './logic/shared/index.ts';
 
-export const Chats = Query.make('Chats', {
-  props: ChatsProps,
-  from: opened,
-  query: everySession,
+export const Chats = ChatsShape.build({
+  data: {
+    chats: ListedChats.follow(({ props }) => ({ computers: props.computers })),
+  },
 });

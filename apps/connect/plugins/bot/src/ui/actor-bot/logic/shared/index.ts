@@ -16,7 +16,14 @@ export {
   reachableIds,
   waitsOnChats,
 } from './selectors.ts';
-export { BotReplica, BotShape, Computer } from './shape.ts';
+export {
+  BotReplica,
+  BotShape,
+  Computer,
+  encodeMessage,
+  encodeSession,
+  failedOf,
+} from './shape.ts';
 export type {
   Mcp,
   McpPick,

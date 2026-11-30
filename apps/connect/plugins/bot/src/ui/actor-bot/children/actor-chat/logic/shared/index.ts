@@ -4,12 +4,24 @@ export {
   isRunning,
   isSending,
   mcpCountOf,
+  messagesLoading,
+  messagesOf,
+  messagesProblem,
   pickedOf,
   problemOf,
+  sessionLoading,
+  sessionOf,
+  sessionProblem,
   titleOf,
   toolLineOf,
 } from './selectors.ts';
-export { ChatShape, DeliverArgs, RepickArgs } from './shape.ts';
+export {
+  ChatMessages,
+  ChatSession,
+  ChatShape,
+  DeliverArgs,
+  RepickArgs,
+} from './shape.ts';
 export { PROMPT_MAX } from '../../../../../../server/rpc/bot/contract/index.ts';
 export type { Tool } from './shape.ts';
 export type {

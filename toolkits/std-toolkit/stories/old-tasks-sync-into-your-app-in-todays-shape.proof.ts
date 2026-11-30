@@ -115,11 +115,12 @@ export default Proof.make({
         status,
       }));
 
-      yield* Effect.promise(
-        () =>
-          tasks.update('t1', (draft) => {
+      yield* Effect.promise(() =>
+        tasks
+          .update('t1', (draft) => {
             draft.status = 'doing';
-          }).isPersisted.promise,
+          })
+          .when('settled'),
       );
       const stored = yield* Stream.runCollect(table.scan()).pipe(
         Effect.provide(backend.layer),

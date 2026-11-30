@@ -1,0 +1,28 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "sourceRoots": ["src/replica"],
+  "ignore": ["**/__tests__/**", "**/*.test.ts"],
+  "preset": "default",
+  "exceptions": [
+    {
+      "from": "src/replica/",
+      "to": "src/core/index.ts",
+      "reason": "Replica is one context of std-toolkit and carries core's Entities, through core's door."
+    },
+    {
+      "from": "src/replica/",
+      "to": "src/eschema/index.ts",
+      "reason": "Replica reads each Collection through its ESchema, through eschema's door."
+    },
+    {
+      "from": "src/replica/",
+      "to": "src/db/index.ts",
+      "reason": "Replica keeps its rows in a StdTable, through db's door."
+    },
+    {
+      "from": "src/replica/store/",
+      "to": "src/db/*/index.ts",
+      "reason": "Each Store adapter is built on its db adapter (idb, memory), through that adapter's door."
+    }
+  ]
+}

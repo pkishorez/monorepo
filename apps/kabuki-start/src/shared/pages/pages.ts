@@ -1,22 +1,17 @@
 import { Layer } from 'effect';
 import { Page, Router } from '@kestack/kabuki/routing';
-import { Replicas } from '@kestack/std-toolkit/replica';
+import { Replicas, Store } from '@kestack/std-toolkit/replica';
 import {
   AccountSwitcherLive,
   CurrentAccount,
 } from '@kestack/web-platform/recipes/account-switcher';
+import { PocketRpc } from '../../apis/pocket/index.ts';
+import { Pocket } from '../../replicas/pocket/index.ts';
 import { Apis, ApisLive } from './apis.ts';
 import { ItemLive, Items, ItemsLive } from './items.ts';
 import { Queries, QueriesLive } from './queries.ts';
 import { ClientLive, DynamicLive, Static, StaticLive } from './rendering.ts';
-import {
-  Entries,
-  PocketLive,
-  Replica,
-  ReplicaLive,
-  Wallets,
-} from './replica/index.ts';
-import { PocketLive as PocketReplica } from '../../replicas/pocket/index.ts';
+import { PocketLive, Replica, ReplicaLive } from './replica/index.ts';
 import { Actor } from '@kestack/kabuki';
 
 /*
@@ -24,17 +19,17 @@ import { Actor } from '@kestack/kabuki';
  * from it. Both sides import this: the server for the router its Loaders
  * are checked against, the browser for every page's build its Views draw.
  * The root page also holds the Account Switcher, which its View draws in
- * the header, and Provides every page `CurrentAccount`. It runs Replicas
- * too, once for the whole app, so an Instance a page leaves runs on for its
- * GC Time, and another page reading it meanwhile finds it running.
+ * the header, and Provides every page `CurrentAccount`. It binds the
+ * Pocket Replica too, once for the whole app, its Gate reading that same
+ * `CurrentAccount`, so an Instance a page leaves runs on for its GC Time,
+ * and another page reading it meanwhile finds it running.
  */
 
 const App = Page.define({
+  requires: [PocketRpc, Store],
   metadata: { meta: [{ property: 'og:site_name', content: 'Kabuki Start' }] },
   pages: { Static, Items, Apis, Replica, Queries },
 });
-
-const ReplicasLive = Replicas.actor([PocketReplica]);
 
 const AppLive = App.build({
   pages: {
@@ -45,15 +40,15 @@ const AppLive = App.build({
     Queries: QueriesLive,
   },
   provides: {
-    capabilities: [...CurrentAccount.capabilities, ...Replicas.capabilities],
-    layer: () => Layer.mergeAll(CurrentAccount.layer, Replicas.layer),
+    capabilities: [...CurrentAccount.capabilities, Pocket],
+    layer: () =>
+      Replicas.layer([Pocket]).pipe(Layer.provideMerge(CurrentAccount.layer)),
   },
   children: {
     // The Auth Worker's `maxAccounts`: its default, 5.
     account: Actor.child(AccountSwitcherLive, {
       input: () => ({ maxAccounts: 5 }),
     }),
-    replicas: Actor.child(ReplicasLive),
   },
 });
 
@@ -62,10 +57,9 @@ export const router = Router.define(App, {
   scrollRestoration: true,
 });
 
-/** Every page's build, and the actors the Replica page places and reads, for their Views. */
+/** Every page's build, and the Pocket the Replica page places, for their Views. */
 export const Pages = {
   AppLive,
-  ReplicasLive,
   StaticLive,
   DynamicLive,
   ClientLive,
@@ -75,8 +69,6 @@ export const Pages = {
   ReplicaLive,
   QueriesLive,
   PocketLive,
-  Wallets,
-  Entries,
 };
 
 /** A place's dotted name, as the router writes it: `Static.Dynamic`. */

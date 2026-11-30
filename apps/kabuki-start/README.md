@@ -35,17 +35,19 @@ one per level of access (`src/apis/access`): **public**, for anyone;
 **Replica** (`/replica`) is a Pocket of wallets and entries per Account,
 kept on the device with `@kestack/std-toolkit/replica`
 ([README](../../toolkits/std-toolkit/src/replica/README.md)) and synced
-from a third Worker, Pocket, which keeps them in D1. One page: the
-accounts list shows every signed-in Account and how its Instance syncs,
-counting down once nothing reads it; picking one shows its Pocket. The
-active Account's writes in one click, optimistically, rolling back what
-the Worker refuses; any other is read from the device without fetching.
+from a third Worker, Pocket, which keeps them in D1. The root page binds
+the Pocket Replica for the whole app, its Gate open only for the active
+Account. One page: the accounts list shows every signed-in Account,
+syncing or on this device only; picking one shows its Pocket. The active
+Account's writes in one click, optimistically, rolling back what the
+Worker refuses; any other is read from the device without fetching.
 Wallets sync whole; entries sync one Window per wallet: a wallet's
-**Sync entries** switch opens its Window, and the sync panel beside the
-accounts shows every Instance, its Collections and their Windows, each
-counting down for 8 seconds once let go. **+$1 from elsewhere** writes
-straight to the Worker, as another device would, so only a wallet whose
-Window runs brings its entry in. **Queries** (`/queries`) reads the weather
+**Sync entries** switch opens its Window, which runs on for 8 seconds
+once let go, and the sync panel beside the accounts shows how the shown
+Pocket's wallets and entries sync: first sync, catching up, up to date,
+on this device, not on this device, or failing. **+$1 from elsewhere** writes straight to the
+Worker, as another device would, so only a wallet whose Window runs
+brings its entry in. **Queries** (`/queries`) reads the weather
 of a city from a Forecasts service in the browser, a second slow, through
 `@kestack/kabuki/query`: picking another city keeps the last answer,
 dimmed, until the new one arrives, and Atlantis fails. A reported
@@ -68,9 +70,9 @@ which Alchemy sets from the Workers it declares and Vite inlines.
 
 ```
 src/
-  shared/pages/        both sides: one file per page, its data Schema beside it (replica/ a folder: the page, the accounts list, the Pocket); pages.ts holds the root page and the router
+  shared/pages/        both sides: one file per page, its data Schema beside it (replica/ a folder: the page, the accounts list, the Pocket and its Reads); pages.ts holds the root page, which binds the Pocket Replica, and the router
   client/
-    app.tsx            Start.app: the router, the root View, the Web Platform's Document with devtools around it, the browser's Layer (Accounts, the API clients, the Replica Store and the Forecasts service the Queries page reads; Start adds the Query cache)
+    app.tsx            Start.app: the router, the root View, the Web Platform's Document with devtools around it, the browser's Layer (Accounts, the API clients, the Replica Store in IndexedDB and the Forecasts service the Queries page reads; Start adds the Query cache)
     views/             one View per page; views.tsx draws the root page, preload-link.tsx shows a preload live
     views/replica/     the Replica page: the accounts list, the sync panel, the Pocket
     components/        layout, page intro, clock, devtools, theme
@@ -82,7 +84,7 @@ src/
     access/            who may call what: the three levels, the owner, its Policy
     pocket/            the Pocket Worker: each Account's wallets and entries in a D1 std Table, and the browser's client
   replicas/
-    pocket/            the Pocket Replica: definition (key, collections), build (Strategies, Gate), actions (each write)
+    pocket/            the Pocket Replica: pocket.ts (its Key, Gate, GC Time and Collections, each with its Strategy), mutations.ts (each write)
   infra/               the site, the API Workers and their domains, declared with Alchemy
 ```
 

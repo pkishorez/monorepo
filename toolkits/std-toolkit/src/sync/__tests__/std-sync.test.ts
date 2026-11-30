@@ -123,14 +123,16 @@ describe('a Std Sync Collection', () => {
             ),
     });
     await todos.preload();
-    await todos.insert({ id: 'x', listId: 'a', title: 'kept' }).isPersisted
-      .promise;
+    await todos.insert({ id: 'x', listId: 'a', title: 'kept' }).when('settled');
     await vi.waitFor(() =>
-      expect(todos.get('x')).toMatchObject({ title: 'kept', $synced: true }),
+      expect(todos.get('x')).toMatchObject({
+        title: 'kept',
+        $hasPendingWrites: false,
+      }),
     );
 
     const refused = todos.insert({ id: 'y', listId: 'a', title: 'refused' });
-    await expect(refused.isPersisted.promise).rejects.toBeDefined();
+    await expect(refused.when('settled')).rejects.toBeDefined();
     expect(todos.get('y')).toBeUndefined();
   });
 
@@ -158,7 +160,7 @@ describe('a Std Sync Collection', () => {
     expect(stopped).toBe(false);
 
     answer.resolve();
-    await write.isPersisted.promise;
+    await write.when('settled');
     await disposing;
     expect(stored).toEqual(['x']);
   });
@@ -302,8 +304,9 @@ describe('reading the shared Sync Replica', () => {
     const ready = rows.preload();
     try {
       await read.promise;
-      await writes.insert({ id: 'new', listId: 'a', title: 'new' }).isPersisted
-        .promise;
+      await writes
+        .insert({ id: 'new', listId: 'a', title: 'new' })
+        .when('settled');
     } finally {
       resume.resolve();
     }

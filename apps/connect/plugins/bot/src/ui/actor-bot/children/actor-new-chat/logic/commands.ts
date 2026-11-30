@@ -1,19 +1,20 @@
-import { Effect, Schema } from 'effect';
+import { Effect } from 'effect';
+import { Command } from '@kestack/kabuki';
 import { clientOf } from '@kestack/connect/plugin';
-import type { Entity } from '@kestack/std-toolkit/core';
-import { Action } from '@kestack/std-toolkit/replica';
+import { Replica } from '@kestack/std-toolkit/replica';
 import { BotPlugin } from '../../../../../server/rpc/contract/index.ts';
-import { Session } from '../../../../../server/rpc/bot/contract/index.ts';
-import { BotReplica } from '../../../logic/shared/index.ts';
+import {
+  BotReplica,
+  encodeSession,
+  failedOf,
+} from '../../../logic/shared/index.ts';
 import { CreateArgs } from './shared/index.ts';
 
-const encodeSession = Schema.encodeEffect(Session.entity);
-
-export const create = Action.make('Created', {
-  args: CreateArgs,
+const Create = Replica.mutation('Create', {
+  uses: [BotReplica],
+  into: ({ computer }: typeof CreateArgs.Type) => [BotReplica.at(computer)],
   run: ({ computer, id, mcps }) =>
     Effect.gen(function* () {
-      const bot = yield* BotReplica.get(computer);
       const client = yield* clientOf(BotPlugin, computer);
       const made = yield* client
         .Create({ id, mcps })
@@ -25,7 +26,16 @@ export const create = Action.make('Created', {
               ),
           ),
         );
-      const stored = yield* encodeSession(made);
-      yield* bot.confirm([stored as Entity<unknown>]);
-    }),
+      return [yield* encodeSession(made)];
+    }).pipe(Effect.scoped),
+});
+
+export const create = Command.make('create', {
+  args: CreateArgs,
+  run: (args) =>
+    Effect.map(Effect.exit(Create(args)), (exit) => ({
+      _tag: 'Created' as const,
+      args,
+      failed: failedOf(exit),
+    })),
 });

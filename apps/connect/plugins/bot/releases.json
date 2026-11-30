@@ -2,5 +2,9 @@
   {
     "hash": "e7dd825b799230012d2fc003af3ad1e3041502a0f15a8a2d12c91774eb0b984c",
     "line": "The first bot Plugin: chats with Claude Code over the MCPs you pick"
+  },
+  {
+    "hash": "977dbe9370b650b006c0a1935369fe219519e973a91eb6f632534df16089dc6a",
+    "line": "Reads its chats and messages through the rebuilt replica, on TanStack DB 1.0 RC"
   }
 ]

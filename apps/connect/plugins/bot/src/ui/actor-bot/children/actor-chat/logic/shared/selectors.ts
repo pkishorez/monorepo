@@ -8,6 +8,31 @@ import type { ChatShape, Tool } from './shape.ts';
 
 type Data = InstanceOf<typeof ChatShape>;
 type Shown = Session | null | undefined;
+type Read = Data['data']['session' | 'messages']['value'];
+
+const problemIn = (result: Read) =>
+  result._tag === 'Failure' ? result.error.message : null;
+
+export const sessionOf = ({ data }: Data) => {
+  const result = data.session.value;
+  return result._tag === 'Pending' ? null : (result.value?.[0] ?? null);
+};
+
+export const sessionLoading = ({ data }: Data) =>
+  data.session.value._tag === 'Pending';
+
+export const sessionProblem = ({ data }: Data) => problemIn(data.session.value);
+
+export const messagesOf = ({ data }: Data) => {
+  const result = data.messages.value;
+  return result._tag === 'Pending' ? [] : (result.value ?? []);
+};
+
+export const messagesLoading = ({ data }: Data) =>
+  data.messages.value._tag === 'Pending';
+
+export const messagesProblem = ({ data }: Data) =>
+  problemIn(data.messages.value);
 
 const computerNameIn = (
   mcps: ReadonlyArray<Mcp>,
@@ -33,8 +58,8 @@ export const isSending = ({ model }: Data) => model.sending.length > 0;
 
 export const isOpen = (session: Shown) => (session ?? null) !== null;
 
-export const isGone = (session: Shown, loading: boolean | undefined) =>
-  loading === false && session === null;
+export const isGone = (session: Shown, loading: boolean) =>
+  !loading && session === null;
 
 export const problemOf = ({ model }: Data, session: Shown) =>
   model.problem ?? session?.problem ?? null;

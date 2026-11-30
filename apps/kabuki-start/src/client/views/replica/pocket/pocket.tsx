@@ -1,25 +1,14 @@
-import { View, useChild } from '@kestack/kabuki/react';
-import type { ChildData } from '@kestack/kabuki/react/types';
-import { Pages, watchedBy } from '../../../../shared/pages/index.ts';
-import { EntriesView, Unwatched } from './activity.tsx';
+import { View } from '@kestack/kabuki/react';
+import { Pages, rowsOf, watchedBy } from '../../../../shared/pages/index.ts';
+import { Activity, Unwatched } from './activity.tsx';
 import { LedgerContext, newId } from './ledger.ts';
-import { WalletsView } from './wallets.tsx';
-
-/*
- * A Pocket: its wallets, then the activity of the ones watched. While it
- * is the active Account's, every button is a Message to the section, which
- * asks its Action: the change shows at once, and rolls back, with its
- * reason beside where it was asked, if the Worker refuses it. Watching a
- * wallet, in any Pocket, opens its Window.
- */
-
-/** The wallets' rows, for their names in the activity. */
-const walletRows = ({ model }: ChildData<typeof Pages.Wallets>) => model.rows;
+import { WalletsList } from './wallets.tsx';
 
 export const PocketView = View.make(
   Pages.PocketLive,
-  ({ root, model, props, children, send }) => {
-    const wallets = useChild(children.wallets, walletRows) ?? [];
+  ({ root, model, props, data, send }) => {
+    const wallets = data.wallets.status === 'ready' ? rowsOf(data.wallets) : [];
+    const watching = watchedBy(model, props.account);
     const refusedAt = (at: string) =>
       model.refused.find(
         (each) => each.account === props.account && each.at === at,
@@ -29,10 +18,10 @@ export const PocketView = View.make(
         <LedgerContext.Provider
           value={{
             refusedAt,
-            watching: watchedBy(model, props.account),
+            watching,
             watch: (wallet) => send({ _tag: 'Watch', wallet }),
             nameOf: (id) =>
-              wallets.find(({ row }) => row.id === id)?.row.name ?? 'a wallet',
+              wallets.find((wallet) => wallet.id === id)?.name ?? 'a wallet',
             writes: props.writable
               ? {
                   addWallet: (name) =>
@@ -48,10 +37,14 @@ export const PocketView = View.make(
               : null,
           }}
         >
-          <WalletsView instance={children.wallets} />
+          <WalletsList read={data.wallets} />
           {wallets.length > 0 &&
-            (children.entries ? (
-              <EntriesView instance={children.entries} />
+            (watching.length > 0 ? (
+              <Activity
+                read={data.entries}
+                account={props.account}
+                wallets={watching.length}
+              />
             ) : (
               <Unwatched />
             ))}

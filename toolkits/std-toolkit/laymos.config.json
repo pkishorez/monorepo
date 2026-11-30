@@ -217,19 +217,30 @@
     "src/eschema/domain/schema-model": ["src/core"],
     "src/sync/domain/entity-validation": ["src/core"],
     "src/sync/strategy": ["src/core"],
-    "src/replica/shape": ["src/eschema", "src/core"],
-    "src/replica/store/contract": [
+    "src/replica/shared/define": ["src/eschema", "src/core"],
+    "src/replica/shared/store": [
       "src/db",
-      "src/eschema",
       "src/core",
-      "src/replica/shape"
+      "src/replica/shared/define"
     ],
-    "src/replica/store/idb": ["src/db/idb", "src/replica/store/contract"],
-    "src/replica/store/memory": ["src/db/memory", "src/replica/store/contract"],
-    "src/replica/replicas": ["src/replica/shape", "src/replica/store/contract"],
-    "src/replica/replicas/instance": ["src/core", "src/eschema", "src/db"],
-    "src/replica/query": ["src/replica/replicas"],
-    "src/replica/action": ["src/replica/shape", "src/replica/replicas"]
+    "src/replica/store/idb": [
+      "src/db/idb",
+      "src/core",
+      "src/replica/shared/store"
+    ],
+    "src/replica/store/memory": [
+      "src/db",
+      "src/core",
+      "src/replica/shared/store"
+    ],
+    "src/replica/engine": [
+      "src/replica/shared/define",
+      "src/replica/shared/store"
+    ],
+    "src/replica/engine/shared/instance/sync": ["src/core", "src/eschema"],
+    "src/replica/engine/shared/instance": ["src/core", "src/db", "src/eschema"],
+    "src/replica/engine/read": ["src/replica/engine/shared/instance"],
+    "src/replica/shared/strategy": ["src/core", "src/replica/shared/define"]
   },
   "exceptions": [
     {

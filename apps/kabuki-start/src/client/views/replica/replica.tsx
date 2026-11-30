@@ -10,7 +10,7 @@ import { SyncPanel } from './sync/index.ts';
  * The Replica page, read top to bottom: what a Replica is here, the
  * accounts and how each syncs, and the Pocket of the one picked, which
  * says whether it writes or is read from this device. Beside the accounts,
- * the sync panel: each Instance, its Collections, and their Windows.
+ * the sync panel: how the shown Pocket's Reads sync, and its open Windows.
  */
 
 const note = 'text-sm text-muted-foreground';
@@ -48,7 +48,7 @@ export const ReplicaView = View.make(
                 shown={shown}
                 show={(account) => send({ _tag: 'Show', account })}
               />
-              <SyncPanel accounts={caller.accounts} pocket={children.pocket} />
+              <SyncPanel pocket={children.pocket} />
             </div>
             <section
               aria-labelledby="replica-pocket"

@@ -126,6 +126,12 @@
       "range": "^"
     },
     {
+      "label": "TanStack DB peers use a caret range, so later 1.0 builds after the RC are accepted",
+      "dependencies": ["@tanstack/db", "@tanstack/react-db"],
+      "dependencyTypes": ["peer"],
+      "range": "^"
+    },
+    {
       "label": "All registry dependencies, including peers, use exact versions",
       "range": ""
     }

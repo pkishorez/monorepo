@@ -129,12 +129,10 @@ export default Proof.browser({
     const Board = () => {
       useTick();
       const [board, setBoard] = useState<string>('work');
-      const { data } = useLiveQuery(
-        (q) =>
-          q
-            .from({ task: collection })
-            .where(({ task }) => eq(task.boardId, board)),
-        [board],
+      const { data } = useLiveQuery((q) =>
+        q
+          .from({ task: collection })
+          .where(({ task }) => eq(task.boardId, board)),
       );
       const rows = [...data].sort((a, b) => a.position - b.position);
       return (

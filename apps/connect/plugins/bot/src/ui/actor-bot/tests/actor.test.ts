@@ -35,6 +35,14 @@ const links = Layer.effect(
   }),
 );
 
+const rowsOf = <Row>(
+  result:
+    | { readonly _tag: 'Pending' }
+    | { readonly _tag: 'Success'; readonly value: ReadonlyArray<Row> }
+    | { readonly _tag: 'Failure'; readonly value: ReadonlyArray<Row> | null },
+): ReadonlyArray<Row> =>
+  result._tag === 'Pending' ? [] : (result.value ?? []);
+
 const run = <A>(effect: Effect.Effect<A, unknown, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
@@ -67,25 +75,26 @@ describe('the Bot', () => {
           const chats = yield* app.root.until(
             ({ children }) =>
               children.chats !== undefined &&
-              children.chats.model.rows.length === 1,
+              rowsOf(children.chats.data.chats.value).length === 1,
           );
-          expect(chats.children.chats?.model.rows[0]?.row).toMatchObject({
+          const listed = chats.children.chats;
+          expect(listed && rowsOf(listed.data.chats.value)[0]).toMatchObject({
             id: 'chat-1',
             computer: 'ada',
           });
 
           const chat = chatting.children.chat;
-          yield* chat.children.session.until(
-            ({ model }) => model.rows.length === 1,
+          yield* chat.until(
+            ({ data }) => rowsOf(data.session.value).length === 1,
           );
           chat.send({ _tag: 'Sent', id: 'msg-1', text: '  hello  ' });
           chat.send({ _tag: 'Sent', id: 'msg-2', text: 'twice' });
-          const answered = yield* chat.children.messages.until(({ model }) =>
-            model.rows.some(
-              ({ row }) => row.role === 'assistant' && row.state === 'done',
+          const answered = yield* chat.until(({ data }) =>
+            rowsOf(data.messages.value).some(
+              (row) => row.role === 'assistant' && row.state === 'done',
             ),
           );
-          const said = answered.model.rows.map(({ row }) => row);
+          const said = rowsOf(answered.data.messages.value);
           expect(said.find((each) => each.id === 'msg-1')).toMatchObject({
             role: 'user',
             parts: [{ _tag: 'Text', text: 'hello' }],

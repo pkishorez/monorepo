@@ -1,19 +1,20 @@
-import { BotReplica } from '../../../../logic/shared/index.ts';
-import type { ChatsData } from './shape.ts';
+import type { InstanceOf } from '@kestack/kabuki/types';
+import type { ChatsShape } from './shape.ts';
 
-export const chatsOf = ({ model }: ChatsData) =>
-  model.rows
-    .map(({ row }) => row)
-    .toSorted((a, b) => b.createdAt - a.createdAt);
+type Data = InstanceOf<typeof ChatsShape>;
 
-export const chatsProblem = ({ model }: ChatsData) =>
-  model.status === 'failed' ? model.problem : null;
+const resultOf = ({ data }: Data) => data.chats.value;
 
-export const isListing = ({ model, props }: ChatsData) => {
-  if (model.status === 'loading') return true;
-  const unknown = new Set(model.neverSynced);
-  return (
-    model.rows.length === 0 &&
-    props.computers.some((id) => unknown.has(BotReplica.instanceName(id)))
-  );
+export const chatsOf = (data: Data) => {
+  const result = resultOf(data);
+  return result._tag === 'Pending'
+    ? []
+    : (result.value ?? []).toSorted((a, b) => b.createdAt - a.createdAt);
 };
+
+export const chatsProblem = (data: Data) => {
+  const result = resultOf(data);
+  return result._tag === 'Failure' ? result.error.message : null;
+};
+
+export const isListing = (data: Data) => resultOf(data)._tag === 'Pending';

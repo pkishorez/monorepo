@@ -3,8 +3,8 @@ import type { Message, Tool } from '../logic/shared/index.ts';
 import { ToolLine } from './tool-line.tsx';
 
 type ThreadProps = {
-  readonly messages: ReadonlyArray<Message> | undefined;
-  readonly loading: boolean | undefined;
+  readonly messages: ReadonlyArray<Message>;
+  readonly loading: boolean;
   readonly problem: string | null;
   readonly computerName: string;
   readonly lineOf: (tool: Tool) => string;
@@ -90,7 +90,7 @@ export function Thread({
   computerName,
   lineOf,
 }: ThreadProps) {
-  if (messages === undefined || (loading === true && messages.length === 0))
+  if (loading && messages.length === 0)
     return (
       <div className="min-h-0 flex-1 overflow-hidden">
         <Loading />
