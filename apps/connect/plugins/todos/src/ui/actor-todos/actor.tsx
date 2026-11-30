@@ -1,37 +1,43 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
+import { Replicas } from '@kestack/std-toolkit/replica';
 import {
-  ComputerTodos,
-  ComputerTodosView,
-} from './children/actor-computer-todos/index.ts';
+  TodoScreen,
+  TodoScreenView,
+} from './children/actor-todo-screen/index.ts';
 import {
   init,
-  listInputOf,
-  shownIds,
+  screenPropsOf,
+  TodosDevice,
+  TodosReplica,
   TodosShape,
   updates,
   workers,
 } from './logic/index.ts';
-import { Body } from './view/index.ts';
 
 export const Todos = TodosShape.build({
   init,
   on: updates,
   workers,
+  provides: {
+    capabilities: [TodosReplica, TodosDevice],
+    layer: () => Replicas.layer([TodosReplica, TodosDevice]),
+  },
   children: {
-    lists: Actor.child(ComputerTodos, {
-      each: shownIds,
-      input: listInputOf,
+    screen: Actor.child(TodoScreen, {
+      props: screenPropsOf,
+      emits: {
+        Up: () => ({ _tag: 'UpAsked' }),
+        StatusOpened: ({ computer, instance }) => ({
+          _tag: 'StatusAsked',
+          computer,
+          instance,
+        }),
+      },
     }),
   },
 });
 
 export const TodosView = View.make(Todos, (self) => (
-  <Body
-    {...self}
-    lists={self.children.lists.map((list) => ({
-      key: list.key,
-      view: <ComputerTodosView instance={list} />,
-    }))}
-  />
+  <TodoScreenView instance={self.children.screen} />
 ));

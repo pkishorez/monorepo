@@ -1,10 +1,11 @@
 export {
   BotReplica,
   BotShape,
-  chatKeyOf,
+  chatPropsOf,
   chatsPropsOf,
   listsChats,
-  nameOf,
+  newChatPropsOf,
+  startingOf,
 } from './shared/index.ts';
-export { chattingUpdates, init, startingUpdates, updates } from './updates.ts';
+export { init, updates } from './updates.ts';
 export { workers } from './workers.ts';

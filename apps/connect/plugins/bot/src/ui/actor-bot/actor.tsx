@@ -1,25 +1,18 @@
 import { Actor } from '@kestack/kabuki';
-import { View, useChildren } from '@kestack/kabuki/react';
+import { View } from '@kestack/kabuki/react';
 import { Replicas } from '@kestack/std-toolkit/replica';
-import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { Chat, ChatView } from './children/actor-chat/index.ts';
-import {
-  Chats,
-  chatsOf,
-  chatsProblem,
-  isListing,
-} from './children/actor-chats/index.ts';
+import { Chats, ChatsView } from './children/actor-chats/index.ts';
 import { NewChat, NewChatView } from './children/actor-new-chat/index.ts';
 import {
   BotReplica,
   BotShape,
-  chatKeyOf,
+  chatPropsOf,
   chatsPropsOf,
-  chattingUpdates,
   init,
   listsChats,
-  nameOf,
-  startingUpdates,
+  newChatPropsOf,
+  startingOf,
   updates,
   workers,
 } from './logic/index.ts';
@@ -31,76 +24,56 @@ export const Bot = BotShape.build({
   workers,
   provides: {
     capabilities: [BotReplica],
-    layer: () => Replicas.layer([BotReplica], MemoryStore.make()),
+    layer: () => Replicas.layer([BotReplica]),
   },
   children: {
-    chats: Actor.child(Chats, { while: listsChats, props: chatsPropsOf }),
+    chats: Actor.child(Chats, {
+      while: listsChats,
+      props: chatsPropsOf,
+      emits: {
+        Opened: ({ key, chat }) => ({ _tag: 'ChatOpened', key, chat }),
+      },
+    }),
+    newChat: Actor.child(NewChat, {
+      each: startingOf,
+      input: (_, id) => ({ id }),
+      props: newChatPropsOf,
+      emits: {
+        Started: ({ key, chat }) => ({ _tag: 'Started', key, chat }),
+        Abandoned: () => ({ _tag: 'NewChatClosed' }),
+      },
+    }),
   },
   states: {
-    Starting: {
-      on: startingUpdates,
-      children: {
-        newChat: Actor.child(NewChat, {
-          key: ({ state }) => state.id,
-          input: ({ state }) => ({ id: state.id }),
-          props: ({ model }) => ({ computers: model.computers }),
-          emits: {
-            Started: ({ computer, session }) => ({
-              _tag: 'Started',
-              computer,
-              session,
-            }),
-            Abandoned: () => ({ _tag: 'ChatClosed' }),
-          },
-        }),
-      },
-    },
     Chatting: {
-      on: chattingUpdates,
       children: {
         chat: Actor.child(Chat, {
-          key: chatKeyOf,
-          input: ({ state }) => ({
-            computer: state.computer,
-            session: state.session,
-          }),
-          props: (data) => ({
-            computerName: nameOf(data, data.state.computer),
-          }),
-          emits: { Closed: () => ({ _tag: 'ChatClosed' }) },
+          key: ({ state }) => `${state.key}/${state.chat}`,
+          input: ({ state }) => ({ key: state.key, chat: state.chat }),
+          props: (data) => chatPropsOf(data, data.state.key),
+          emits: { Deleted: () => ({ _tag: 'ChatGone' }) },
         }),
       },
     },
   },
 });
 
-export const BotView = View.make(Bot, (self) => {
-  const listed = self.children.chats ? [self.children.chats] : [];
-  const [chats] = useChildren(listed, chatsOf);
-  const [problem] = useChildren(listed, chatsProblem);
-  const [listing] = useChildren(listed, isListing);
-  return (
-    <Body
-      {...self}
-      chats={chats}
-      chatsProblem={problem}
-      listing={listing}
-      newChat={
-        self._tag === 'Starting' ? (
-          <NewChatView
-            key={self.children.newChat.address}
-            instance={self.children.newChat}
-          />
-        ) : null
-      }
-      chat={
-        self._tag === 'Chatting' ? (
-          <ChatView
-            key={self.children.chat.address}
-            instance={self.children.chat}
-          />
-        ) : null
-      }
-    />
-  );
-});
+export const BotView = View.make(Bot, (self) => (
+  <Body
+    {...self}
+    chats={
+      self.children.chats ? <ChatsView instance={self.children.chats} /> : null
+    }
+    chat={
+      self._tag === 'Chatting' ? (
+        <ChatView
+          key={self.children.chat.address}
+          instance={self.children.chat}
+        />
+      ) : null
+    }
+    newChat={self.children.newChat.map((each) => (
+      <NewChatView key={each.key} instance={each} />
+    ))}
+  />
+));

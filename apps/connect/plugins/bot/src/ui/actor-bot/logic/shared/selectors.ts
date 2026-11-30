@@ -1,70 +1,122 @@
+import type { PluginStatus } from '@kestack/connect/plugin';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import type { Chat, Mcp, McpPick } from '@kestack/connect-plugin-bot/api';
-import type { BotShape } from './shape.ts';
+import { type BotShape, type Instance, keyOf } from './shape.ts';
 
 type Data = InstanceOf<typeof BotShape>;
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+export type Block = 'Offline' | 'Away' | 'NotRunning';
 
-export const reachableIds = ({ model }: Data) =>
-  model.computers.filter((each) => each.reachable).map((each) => each.id);
+export type Tone = 'ready' | 'busy' | 'failed' | 'idle';
 
-export const listsChats = (data: Data) => reachableIds(data).length > 0;
-
-export const chatsPropsOf = (data: Data) => ({
-  computers: reachableIds(data),
-});
-
-export const offlineOf = ({ model }: Data) =>
-  model.computers.filter((each) => !each.reachable);
-
-export const nameOf = ({ model }: Data, id: string) =>
-  model.computers.find((each) => each.id === id)?.name ?? 'a Computer';
-
-export const keyOf = (chat: {
-  readonly computer: string;
-  readonly id: string;
-}) => `${chat.computer}/${chat.id}`;
-
-export const chatKeyOf = ({ state }: InstanceOf<typeof BotShape, 'Chatting'>) =>
-  keyOf({ computer: state.computer, id: state.session });
-
-export const leftChatOf = <
-  C extends { readonly computer: string; readonly id: string },
->(
-  { model }: Data,
-  chats: ReadonlyArray<C>,
-) => chats.find((chat) => keyOf(chat) === model.left) ?? null;
-
-export const openedOf = ({ state }: Data) =>
-  state._tag === 'Chatting'
-    ? keyOf({ computer: state.computer, id: state.session })
-    : null;
-
-export const waitsOnChats = (data: Data, listing: boolean | undefined) =>
-  !data.model.heard || (listing ?? listsChats(data));
-
-export const chatTitleOf = (chat: Chat) =>
-  chat.title.trim() === '' ? 'New chat' : chat.title;
-
-export const ago = (at: number, now: number) => {
-  const gone = Math.max(0, now - at);
-  if (gone < MINUTE) return 'now';
-  if (gone < HOUR) return `${Math.floor(gone / MINUTE)}m`;
-  if (gone < DAY) return `${Math.floor(gone / HOUR)}h`;
-  if (gone < 7 * DAY) return `${Math.floor(gone / DAY)}d`;
-  return new Date(at).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
+export const droppedKeys = (
+  saved: ReadonlyArray<string>,
+  live: ReadonlyArray<{ readonly computer: string; readonly name: string }>,
+) => {
+  const kept = new Set(live.map(keyOf));
+  return saved.filter((key) => !kept.has(key));
 };
 
-export const byPlugin = (mcps: ReadonlyArray<Mcp>) => {
+export const blockOf = (
+  online: boolean,
+  instance: Instance | null,
+): Block | null => {
+  if (instance === null) return 'NotRunning';
+  if (!online) return 'Offline';
+  if (instance.status?._tag !== 'Ready') return 'NotRunning';
+  if (!instance.reachable) return 'Away';
+  return null;
+};
+
+export const statusLineOf = (status: PluginStatus | null) => {
+  if (status === null) return 'No report yet';
+  switch (status._tag) {
+    case 'Preparing':
+      return 'Preparing';
+    case 'Starting':
+      return status.line === null ? 'Starting' : `Starting: ${status.line}`;
+    case 'Ready':
+      return 'Ready';
+    case 'Failed':
+      return `Failed: ${status.why}`;
+    case 'Stopped':
+      return 'Stopped';
+  }
+};
+
+export const instanceLineOf = (online: boolean, instance: Instance) => {
+  if (!online) return 'You’re offline';
+  if (instance.status?._tag === 'Ready' && !instance.reachable)
+    return `${instance.computerName} is offline`;
+  return statusLineOf(instance.status);
+};
+
+export const toneOf = (instance: Instance): Tone => {
+  switch (instance.status?._tag) {
+    case 'Ready':
+      return 'ready';
+    case 'Preparing':
+    case 'Starting':
+      return 'busy';
+    case 'Failed':
+      return 'failed';
+    default:
+      return 'idle';
+  }
+};
+
+export const isStale = (online: boolean, instance: Instance) =>
+  !online || (instance.status?._tag === 'Ready' && !instance.reachable);
+
+export const instanceOf = ({ model }: Data, key: string) =>
+  model.instances.find((each) => keyOf(each) === key) ?? null;
+
+export const canStart = ({ model }: Data) =>
+  model.online && model.instances.some((each) => blockOf(true, each) === null);
+
+export const chatsPropsOf = (data: Data) => ({
+  instances: data.model.instances,
+  online: data.model.online,
+  current: currentOf(data),
+});
+
+export const listsChats = (data: Data) => data.model.instances.length > 0;
+
+export const chatPropsOf = (data: Data, key: string) => {
+  const instance = instanceOf(data, key);
+  return {
+    computerName: instance?.computerName ?? 'its Computer',
+    block: blockOf(data.model.online, instance),
+    status: statusLineOf(instance?.status ?? null),
+    failed: instance?.status?._tag === 'Failed',
+    savedAt: data.model.savedAt,
+  };
+};
+
+export const newChatPropsOf = ({ model }: Data) => ({
+  instances: model.instances,
+  online: model.online,
+});
+
+export const currentOf = (data: Data) =>
+  data.state._tag === 'Chatting'
+    ? { key: data.state.key, chat: data.state.chat }
+    : null;
+
+type McpAt = {
+  readonly computer: string;
+  readonly plugin: string;
+  readonly instance: string;
+};
+
+export const mcpKey = (mcp: McpAt) =>
+  `${mcp.computer}/${mcp.plugin}/${mcp.instance}`;
+
+export const byPlugin = <M extends McpAt & { readonly about: string }>(
+  mcps: ReadonlyArray<M>,
+) => {
   const groups = new Map<
     string,
-    { plugin: string; about: string; mcps: Mcp[] }
+    { plugin: string; about: string; mcps: M[] }
   >();
   for (const mcp of mcps) {
     const group = groups.get(mcp.plugin) ?? {
@@ -78,29 +130,19 @@ export const byPlugin = (mcps: ReadonlyArray<Mcp>) => {
   return [...groups.values()];
 };
 
-export const mcpKey = (mcp: {
-  readonly computer: string;
-  readonly plugin: string;
-  readonly instance: string;
-}) => `${mcp.computer}/${mcp.plugin}/${mcp.instance}`;
-
-export const mcpPlaceOf = (mcp: Mcp) =>
-  mcp.instance === 'default'
-    ? mcp.computerName
-    : `${mcp.computerName} · ${mcp.instance}`;
-
-export const picksFrom = (
-  mcps: ReadonlyArray<Mcp>,
+export const picksFrom = <M extends McpAt & { readonly available: boolean }>(
+  mcps: ReadonlyArray<M>,
   keys: ReadonlyArray<string>,
 ) =>
   mcps
     .filter((mcp) => mcp.available && keys.includes(mcpKey(mcp)))
     .map(({ computer, plugin, instance }) => ({ computer, plugin, instance }));
 
-export const isPicked = (picked: ReadonlyArray<McpPick>, mcp: McpPick) =>
-  picked.some(
-    (each) =>
-      each.computer === mcp.computer &&
-      each.plugin === mcp.plugin &&
-      each.instance === mcp.instance,
-  );
+export const isPicked = (picked: ReadonlyArray<McpAt>, mcp: McpAt) =>
+  picked.some((each) => mcpKey(each) === mcpKey(mcp));
+
+export const mcpCountOf = (count: number) =>
+  count === 1 ? '1 MCP' : `${count === 0 ? 'No' : count} MCPs`;
+
+export const startingOf = ({ model }: Data) =>
+  model.starting === null ? [] : [model.starting];

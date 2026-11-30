@@ -1,40 +1,42 @@
-import type { InstanceOf, InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { chatKeyOf } from './shared/index.ts';
-import type { BotShape } from './shared/index.ts';
-
-const knownComputer = ({ model }: InstanceOf<typeof BotShape>, id: string) =>
-  model.computers.some((each) => each.id === id);
+import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import { drop } from './commands.ts';
+import { instanceOf, type BotShape } from './shared/index.ts';
 
 export const init: InitOf<typeof BotShape> = () => ({
-  model: { computers: [], heard: false, left: null },
-  state: { _tag: 'Browsing' },
+  model: {
+    instances: [],
+    savedAt: null,
+    heard: false,
+    online: true,
+    drawer: false,
+    starting: null,
+    dropped: [],
+  },
+  state: { _tag: 'Idle' },
 });
 
 export const updates: UpdatesOf<typeof BotShape> = {
-  ComputersChanged: ({ computers }) => ({ model: { computers, heard: true } }),
-  NewChatOpened: ({ id }) => ({
-    model: { left: null },
-    state: { _tag: 'Starting', id },
+  InstancesHeard: ({ instances, savedAt, live }) => ({
+    model: { instances, savedAt, heard: true },
+    ...(live ? { command: drop({ live: instances }) } : {}),
   }),
-  ChatOpened: ({ computer, session }, data) =>
-    knownComputer(data, computer)
-      ? {
-          model: { left: null },
-          state: { _tag: 'Chatting', computer, session },
-        }
-      : {},
-  Started: ({ computer, session }) => ({
-    state: { _tag: 'Chatting', computer, session },
+  ConnectionChanged: ({ online }) => ({ model: { online } }),
+  Dropped: ({ keys }) => ({ model: { dropped: keys } }),
+  DrawerChanged: ({ open }) => ({ model: { drawer: open } }),
+  ChatOpened: ({ key, chat }, data) =>
+    instanceOf(data, key) === null
+      ? {}
+      : {
+          model: { drawer: false },
+          state: { _tag: 'Chatting', key, chat },
+        },
+  NewChatOpened: ({ id }) => ({ model: { starting: id, drawer: false } }),
+  NewChatClosed: () => ({ model: { starting: null } }),
+  Started: ({ key, chat }) => ({
+    model: { starting: null, drawer: false },
+    state: { _tag: 'Chatting', key, chat },
   }),
-};
-
-export const startingUpdates: UpdatesOf<typeof BotShape, 'Starting'> = {
-  ChatClosed: () => ({ state: { _tag: 'Browsing' } }),
-};
-
-export const chattingUpdates: UpdatesOf<typeof BotShape, 'Chatting'> = {
-  ChatClosed: (_, data) => ({
-    model: { left: chatKeyOf(data) },
-    state: { _tag: 'Browsing' },
-  }),
+  ChatGone: () => ({ state: { _tag: 'Idle' } }),
+  UpAsked: () => ({ emit: { _tag: 'Up' } }),
+  SettingsAsked: () => ({ emit: { _tag: 'SettingsOpened' } }),
 };

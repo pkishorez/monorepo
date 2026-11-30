@@ -30,6 +30,7 @@
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/web-platform": "workspace:*",
+    "@tanstack/db": "catalog:",
     "effect": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:"

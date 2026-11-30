@@ -1,31 +1,33 @@
+import { CheckIcon, XIcon } from 'lucide-react';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import type { Message, Tool } from '../logic/shared/index.ts';
-import { ToolLine } from './tool-line.tsx';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import type { Message } from '../../../logic/shared/index.ts';
+import { runsOf, textOf, type Tool } from '../logic/shared/index.ts';
 
 type ThreadProps = {
   readonly messages: ReadonlyArray<Message>;
   readonly loading: boolean;
-  readonly problem: string | null;
   readonly computerName: string;
   readonly lineOf: (tool: Tool) => string;
+  readonly placeOf: (tool: Tool) => string | null;
 };
 
 function Loading() {
   return (
     <div aria-busy className="flex flex-col gap-6 py-4">
-      <Skeleton className="ml-auto h-10 w-2/5 rounded-2xl" />
+      <Skeleton className="ml-auto h-11 w-3/5 rounded-[18px]" />
       <div className="flex flex-col gap-2">
-        <Skeleton className="h-3.5 w-4/5" />
-        <Skeleton className="h-3.5 w-3/5" />
+        <Skeleton className="h-4 w-11/12" />
+        <Skeleton className="h-4 w-4/5" />
+        <Skeleton className="h-4 w-2/3" />
       </div>
-      <Skeleton className="ml-auto h-10 w-1/3 rounded-2xl" />
     </div>
   );
 }
 
 function Writing() {
   return (
-    <span role="status" className="flex h-5 items-center gap-1">
+    <span role="status" className="flex h-6 items-center gap-1">
       <span className="sr-only">Claude is writing</span>
       {[0, 1, 2].map((each) => (
         <span
@@ -39,40 +41,77 @@ function Writing() {
   );
 }
 
-function FromUser({ message }: { readonly message: Message }) {
+function ToolLine({
+  tool,
+  line,
+  place,
+}: {
+  readonly tool: Tool;
+  readonly line: string;
+  readonly place: string | null;
+}) {
   return (
-    <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-secondary px-4 py-2.5 text-body text-secondary-foreground wrap-anywhere whitespace-pre-wrap">
-      {message.parts
-        .map((part) => (part._tag === 'Text' ? part.text : ''))
-        .join('')}
-    </div>
+    <li className="flex min-w-0 items-center gap-2 font-mono text-[12.5px] leading-5 text-muted-foreground">
+      {tool.failed ? (
+        <XIcon
+          aria-label="Failed"
+          className="size-3.5 shrink-0 text-failed-foreground"
+        />
+      ) : tool.output === null ? (
+        <Spinner aria-label="Running" className="size-3.5 shrink-0" />
+      ) : (
+        <CheckIcon
+          aria-label="Done"
+          className="size-3.5 shrink-0 text-status-ready"
+        />
+      )}
+      <span className="min-w-0 flex-1 truncate">{line}</span>
+      {place !== null && (
+        <span className="shrink-0 font-sans text-caption">{place}</span>
+      )}
+    </li>
   );
 }
 
 function FromClaude({
   message,
   lineOf,
+  placeOf,
 }: {
   readonly message: Message;
   readonly lineOf: (tool: Tool) => string;
+  readonly placeOf: (tool: Tool) => string | null;
 }) {
   return (
-    <div className="flex max-w-prose min-w-0 flex-col gap-2">
-      {message.parts.map((part, at) =>
-        part._tag === 'Text' ? (
+    <div className="flex min-w-0 flex-col gap-3">
+      {runsOf(message).map((run) =>
+        run._tag === 'Text' ? (
           <p
-            key={at}
+            key={run.at}
             className="text-body text-pretty wrap-anywhere whitespace-pre-wrap"
           >
-            {part.text}
+            {run.text}
           </p>
         ) : (
-          <ToolLine key={part.id} tool={part} line={lineOf(part)} />
+          <ul
+            key={run.at}
+            aria-label="Tools Claude used"
+            className="flex flex-col gap-0.5"
+          >
+            {run.tools.map((tool) => (
+              <ToolLine
+                key={tool.id}
+                tool={tool}
+                line={lineOf(tool)}
+                place={placeOf(tool)}
+              />
+            ))}
+          </ul>
         ),
       )}
       {message.state === 'streaming' && <Writing />}
       {message.state === 'failed' && (
-        <p className="text-caption text-destructive">
+        <p className="text-caption text-failed-foreground">
           This answer stopped on an error.
         </p>
       )}
@@ -86,25 +125,16 @@ function FromClaude({
 export function Thread({
   messages,
   loading,
-  problem,
   computerName,
   lineOf,
+  placeOf,
 }: ThreadProps) {
   if (loading && messages.length === 0)
     return (
-      <div className="min-h-0 flex-1 overflow-hidden">
-        <Loading />
-      </div>
-    );
-  if (problem !== null && messages.length === 0)
-    return (
-      <div className="flex min-h-0 flex-1 items-center justify-center p-6">
-        <p
-          role="alert"
-          className="max-w-sm text-center text-body text-destructive"
-        >
-          Couldn’t load this chat: {problem}
-        </p>
+      <div className="min-h-0 flex-1 overflow-hidden px-4">
+        <div className="mx-auto w-full max-w-3xl">
+          <Loading />
+        </div>
       </div>
     );
   if (messages.length === 0)
@@ -118,17 +148,19 @@ export function Thread({
     );
   return (
     <div
-      role="region"
+      role="log"
       aria-label="Messages"
-      className="flex min-h-0 min-w-0 flex-1 flex-col-reverse overflow-x-hidden overflow-y-auto overscroll-contain"
+      className="flex min-h-0 min-w-0 flex-1 flex-col-reverse overflow-x-hidden overflow-y-auto overscroll-contain px-4"
     >
-      <ol className="flex flex-col gap-6 py-4">
+      <ol className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-4">
         {messages.map((message) => (
           <li key={message.id} className="flex min-w-0 flex-col">
             {message.role === 'user' ? (
-              <FromUser message={message} />
+              <div className="ml-auto max-w-[85%] rounded-[18px] rounded-br-md bg-muted px-4 py-2.5 text-body wrap-anywhere whitespace-pre-wrap">
+                {textOf(message)}
+              </div>
             ) : (
-              <FromClaude message={message} lineOf={lineOf} />
+              <FromClaude message={message} lineOf={lineOf} placeOf={placeOf} />
             )}
           </li>
         ))}

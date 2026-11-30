@@ -22,6 +22,12 @@ same to-dos, so a change from either reaches every open `Watch`.
 `ke-connect` runs `dist/todos.mjs`, the Release; Connect Cloud's App imports
 `./api` and `./ui`, and its fake mode runs `./server` in the tab.
 
+The UI keeps each Instance's to-dos in a std-toolkit Replica on the device,
+filled from `Watch`. Offline, or while the Computer or the Instance is away,
+it shows that copy with its age and turns writes off; a copy is deleted only
+when a live list of Instances no longer has it. It needs `PluginLinks` and a
+`Store` from the App.
+
 ## Exports
 
 ### `./api`

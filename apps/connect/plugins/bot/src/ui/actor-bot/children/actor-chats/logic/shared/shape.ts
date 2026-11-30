@@ -2,37 +2,53 @@ import { Schema } from 'effect';
 import type { InitialQueryBuilder } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
-import { BotReplica } from '../../../../logic/shared/index.ts';
+import { BotReplica, Instance } from '../../../../logic/shared/index.ts';
 
-const sessionsOf = (q: InitialQueryBuilder, computer: string, at: number) => {
-  const alias = `session${at}` as 'session';
+const chatsOn = (q: InitialQueryBuilder, key: string, at: number) => {
+  const alias = `chat${at}` as 'chat';
   return q
-    .from({ [alias]: BotReplica.at(computer).sessions } as {
-      session: ReturnType<typeof BotReplica.at>['sessions'];
+    .from({ [alias]: BotReplica.at(key).chats } as {
+      chat: ReturnType<typeof BotReplica.at>['chats'];
     })
-    .select((row) => ({ ...row[alias], computer }));
+    .select((row) => ({ ...row[alias], key }));
 };
 
 export const ListedChats = Replica.read('ListedChats', {
   uses: [BotReplica],
-  args: Schema.Struct({ computers: Schema.Array(Schema.String) }),
+  args: Schema.Struct({ keys: Schema.Array(Schema.String) }),
   query:
-    ({ computers }) =>
+    ({ keys }) =>
     (q) => {
-      const [first, ...others] = computers;
+      const [first, ...others] = keys;
       if (first === undefined)
-        throw new Error('ListedChats reads the chats of one Computer or more');
+        throw new Error('ListedChats reads the chats of one Instance or more');
       return q.unionAll(
-        sessionsOf(q, first, 0),
-        ...others.map((computer, at) => sessionsOf(q, computer, at + 1)),
+        chatsOn(q, first, 0),
+        ...others.map((key, at) => chatsOn(q, key, at + 1)),
       );
     },
 });
 
+const Current = Schema.Struct({ key: Schema.String, chat: Schema.String });
+
 export const ChatsShape = Actor.define('Chats', {
   description:
-    'Every chat on every reachable Computer that runs bot, read from the bot Replica of each.',
+    'The chats of every bot Instance, newest first, as this device saved them, one section per Instance.',
   requires: [BotReplica],
-  props: Schema.Struct({ computers: Schema.Array(Schema.String) }),
+  props: Schema.Struct({
+    instances: Schema.Array(Instance),
+    online: Schema.Boolean,
+    current: Schema.NullOr(Current),
+  }),
   data: { chats: ListedChats.result },
+  message: {
+    Picked: Schema.Struct({
+      key: Schema.String,
+      chat: Schema.String,
+    }).annotate({
+      description:
+        'Open one chat, by its bot Instance as `<computer>/<instance>` and its id',
+    }),
+  },
+  emits: { Opened: Current },
 });

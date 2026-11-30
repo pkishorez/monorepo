@@ -2,26 +2,34 @@ import { Effect, Stream } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { instancesOf } from '@kestack/connect/plugin';
 import { BotPlugin } from '@kestack/connect-plugin-bot/api';
-import { type BotShape, instanceKeyOf } from './shared/index.ts';
+import { onlineChanges, type BotShape } from './shared/index.ts';
 
 export const workers: WorkersOf<typeof BotShape> = {
-  computers: {
+  instances: {
     run: (self) =>
-      Effect.flatMap(instancesOf(BotPlugin), (instances) =>
-        Stream.runForEach(instances, (now) =>
+      Effect.flatMap(instancesOf(BotPlugin), (lists) =>
+        Stream.runForEach(lists, ({ instances, savedAt, live }) =>
           self.send({
-            _tag: 'ComputersChanged',
-            computers: now.map((instance) => ({
-              id: instanceKeyOf(instance),
-              name:
-                instance.name === 'default'
-                  ? instance.computerName
-                  : `${instance.computerName} · ${instance.name}`,
-              status: instance.status,
-              reachable: instance.reachable,
-            })),
+            _tag: 'InstancesHeard',
+            instances: instances.map(
+              ({ computer, computerName, name, status, reachable }) => ({
+                computer,
+                computerName,
+                name,
+                status,
+                reachable,
+              }),
+            ),
+            savedAt,
+            live,
           }),
         ),
+      ),
+  },
+  online: {
+    run: (self) =>
+      Stream.runForEach(onlineChanges, (online) =>
+        self.send({ _tag: 'ConnectionChanged', online }),
       ),
   },
 };

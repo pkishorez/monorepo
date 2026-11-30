@@ -1,7 +1,7 @@
 export {
-  listInputOf,
-  shownIds,
-  shownInstance,
+  screenPropsOf,
+  TodosDevice,
+  TodosReplica,
   TodosShape,
 } from './shared/index.ts';
 export { init, updates } from './updates.ts';

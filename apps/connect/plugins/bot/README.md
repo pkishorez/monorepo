@@ -34,6 +34,12 @@ the Chats by `lastActivity`, newest first. A reply is one assistant Message,
 `streaming` while text and tool calls arrive, then `done`, `failed` or
 `cancelled`.
 
+Its own UI does exactly that: a std-toolkit Replica per bot Instance keeps
+the Chats and Messages on the device, so offline, or while the Computer or
+the Instance is away, the chats still show, read-only, with their age. A
+copy is deleted only when a live list of Instances no longer has it. It
+needs `PluginLinks` and a `Store` from the App.
+
 `ke-connect` runs `dist/bot.mjs`, the Release. Claude Code must be installed
 and signed in on that Computer.
 

@@ -1,135 +1,130 @@
 import type { ReactNode } from 'react';
-import { MessageSquareIcon, PlusIcon } from 'lucide-react';
+import { MessageSquareIcon, SquarePenIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { GestureZone } from '@kestack/use-gesture';
+import { Sidebar, SidebarPanel } from '@kestack/web-platform/ui/blocks/sidebar';
+import { StackBack, StackScreen } from '@kestack/web-platform/ui/blocks/stack';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Empty,
+  EmptyActions,
   EmptyDescription,
   EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
-import {
-  ago,
-  chatTitleOf,
-  leftChatOf,
-  nameOf,
-  offlineOf,
-  openedOf,
-  reachableIds,
-  waitsOnChats,
-} from '../logic/shared/index.ts';
-import type { BotShape } from '../logic/shared/index.ts';
-import { ChatList } from './chat-list.tsx';
-import { PanelSwipe } from './panel-swipe.tsx';
-import type { Chat } from './chat-list.tsx';
+import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import { canStart, type BotShape } from '../logic/shared/index.ts';
+import { ChatsTrigger, useMedia, WIDE } from './shared/index.ts';
 
 type BodyProps = ViewPropsOf<typeof BotShape> & {
-  readonly chats: ReadonlyArray<Chat> | undefined;
-  readonly chatsProblem: string | null | undefined;
-  readonly listing: boolean | undefined;
-  readonly newChat: ReactNode;
+  readonly chats: ReactNode;
   readonly chat: ReactNode;
+  readonly newChat: ReactNode;
 };
 
-const SCREEN = 'h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] min-h-[26rem]';
+function Idle(self: BodyProps) {
+  const { model, send } = self;
+  const wide = useMedia(WIDE, true);
+  const none = model.heard && model.instances.length === 0;
+  return (
+    <StackScreen swipe={wide} start={<ChatsTrigger />} title="Bot">
+      <Empty className="min-h-[60dvh]">
+        <EmptyIcon>
+          <MessageSquareIcon aria-hidden />
+        </EmptyIcon>
+        <EmptyTitle>
+          {none ? 'No Computer runs bot' : 'No chat open'}
+        </EmptyTitle>
+        <EmptyDescription className="max-w-[30ch]">
+          {none
+            ? 'Add bot to one of your Computers, then come back to chat with Claude Code there.'
+            : 'Pick a chat from Chats, or start a new one with Claude Code on one of your Computers.'}
+        </EmptyDescription>
+        {!none && (
+          <EmptyActions>
+            <Button
+              disabled={!canStart(self)}
+              onClick={() =>
+                send({ _tag: 'NewChatOpened', id: crypto.randomUUID() })
+              }
+            >
+              New chat
+            </Button>
+          </EmptyActions>
+        )}
+      </Empty>
+    </StackScreen>
+  );
+}
 
 export function Body(self: BodyProps) {
-  const { model, send, chats } = self;
-  if (model.heard && model.computers.length === 0)
-    return (
-      <p className="pt-4 text-body text-muted-foreground">
-        No Computer runs bot yet. Turn it on for one of your Computers, then
-        come back to chat.
-      </p>
-    );
-  const chatting = self._tag === 'Chatting';
-  const canStart = reachableIds(self).length > 0;
-  const offline = offlineOf(self);
-  const waiting = waitsOnChats(self, self.listing);
-  const now = Date.now();
-  const newChat = () =>
-    send({ _tag: 'NewChatOpened', id: crypto.randomUUID() });
-  const back = leftChatOf(self, chats ?? []);
+  const { model, props, send } = self;
   return (
-    <GestureZone className={SCREEN}>
-      <PanelSwipe
-        shown={self._tag}
-        onRight={chatting ? () => send({ _tag: 'ChatClosed' }) : null}
-        onLeft={
-          self._tag === 'Browsing' && back !== null
-            ? () =>
-                send({
-                  _tag: 'ChatOpened',
-                  computer: back.computer,
-                  session: back.id,
-                })
-            : null
-        }
-        className="grid h-full min-w-0 grid-cols-[minmax(0,1fr)] md:grid-cols-[17rem_minmax(0,1fr)] md:gap-6"
-      >
-        <aside
+    <Sidebar
+      open={model.drawer}
+      onOpenChange={(open) => send({ _tag: 'DrawerChanged', open })}
+    >
+      <div className="flex h-full min-h-0 w-full">
+        <SidebarPanel
           aria-label="Chats"
-          className={
-            chatting
-              ? 'hidden min-h-0 flex-col gap-2 pt-2 md:flex'
-              : 'flex min-h-0 flex-col gap-2 pt-2'
-          }
+          className="md:w-68 md:shrink-0 md:border-r-(length:--hairline) md:border-border"
         >
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <h1 className="text-title">Chats</h1>
-            <Button onClick={newChat} disabled={!canStart || waiting}>
-              <PlusIcon aria-hidden /> New chat
+          <div className="flex shrink-0 items-center justify-between pt-[env(safe-area-inset-top)] pr-2 pl-4">
+            <div className="flex h-13 w-full items-center justify-between">
+              <h2 className="text-[17px] leading-[22px] font-semibold">
+                Chats
+              </h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="New chat"
+                disabled={!canStart(self)}
+                onClick={() =>
+                  send({ _tag: 'NewChatOpened', id: crypto.randomUUID() })
+                }
+              >
+                <SquarePenIcon aria-hidden />
+              </Button>
+            </div>
+          </div>
+          <nav
+            aria-label="Chats by Instance"
+            data-sidebar-scroll
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-3 pb-6"
+          >
+            {model.heard ? (
+              self.chats
+            ) : (
+              <div aria-busy className="flex flex-col gap-3 px-2">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-3/4" />
+                <Skeleton className="h-3.5 w-4/5" />
+              </div>
+            )}
+          </nav>
+          <div className="flex shrink-0 items-center justify-between border-t-(length:--hairline) border-border pr-2 pb-[env(safe-area-inset-bottom)] pl-1">
+            <StackBack
+              aria-label="Back to Connect"
+              onUp={() => send({ _tag: 'UpAsked' })}
+            >
+              Connect
+            </StackBack>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Settings"
+              onClick={() => send({ _tag: 'SettingsAsked' })}
+            >
+              <span className="flex size-8 items-center justify-center rounded-full border border-border bg-muted text-[13px] font-semibold">
+                {props.initial}
+              </span>
             </Button>
           </div>
-          {offline.length > 0 && (
-            <p className="text-caption text-pretty text-muted-foreground">
-              {offline.map((each) => each.name).join(', ')}{' '}
-              {offline.length === 1 ? 'is' : 'are'} offline.{' '}
-              {canStart
-                ? 'Their chats show again once they’re back.'
-                : 'Chats start once one is back.'}
-            </p>
-          )}
-          <ChatList
-            chats={chats ?? []}
-            problem={self.chatsProblem ?? null}
-            waiting={waiting}
-            opened={openedOf(self)}
-            left={model.left}
-            titleOf={chatTitleOf}
-            computerOf={(chat) => nameOf(self, chat.computer)}
-            whenOf={(chat) => ago(chat.createdAt, now)}
-            onOpen={(chat) =>
-              send({
-                _tag: 'ChatOpened',
-                computer: chat.computer,
-                session: chat.id,
-              })
-            }
-          />
-        </aside>
-        <div
-          className={
-            chatting
-              ? 'flex min-h-0 flex-col md:border-l md:border-border md:pl-6'
-              : 'hidden min-h-0 md:flex md:flex-col md:border-l md:border-border md:pl-6'
-          }
-        >
-          {self.chat ?? (
-            <Empty className="flex-1">
-              <EmptyIcon>
-                <MessageSquareIcon aria-hidden />
-              </EmptyIcon>
-              <EmptyTitle>No chat open</EmptyTitle>
-              <EmptyDescription>
-                Open a chat from the list, or start a new one.
-              </EmptyDescription>
-            </Empty>
-          )}
+        </SidebarPanel>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {self.chat ?? <Idle {...self} />}
         </div>
-        {self.newChat}
-      </PanelSwipe>
-    </GestureZone>
+      </div>
+      {self.newChat}
+    </Sidebar>
   );
 }

@@ -7,11 +7,12 @@ import type { ChatShape } from './shared/index.ts';
 
 export const workers: WorkersOf<typeof ChatShape> = {
   mcps: {
-    while: ({ model }) => model.unlisted === null,
+    while: ({ model, props }) =>
+      props.block === null && model.unlisted === null,
     run: (self) =>
       Effect.gen(function* () {
         const { model } = yield* self.get;
-        const bot = yield* clientOf(BotPlugin, instanceAt(model.computer));
+        const bot = yield* clientOf(BotPlugin, instanceAt(model.key));
         yield* Stream.runForEach(bot.Mcps(), (mcps) =>
           self.send({ _tag: 'McpsListed', mcps }),
         );
@@ -20,7 +21,7 @@ export const workers: WorkersOf<typeof ChatShape> = {
         Effect.catch(() =>
           self.send({
             _tag: 'McpsUnlisted',
-            reason: 'Couldn’t list the MCPs on this Computer.',
+            reason: 'Couldn’t list the MCPs your Computers offer.',
           }),
         ),
       ),

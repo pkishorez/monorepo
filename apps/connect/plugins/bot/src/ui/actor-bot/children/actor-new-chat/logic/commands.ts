@@ -5,29 +5,29 @@ import { Replica } from '@kestack/std-toolkit/replica';
 import { BotPlugin } from '@kestack/connect-plugin-bot/api';
 import {
   BotReplica,
-  encodeSession,
+  encodeChat,
   failedOf,
   instanceAt,
 } from '../../../logic/shared/index.ts';
 import { CreateArgs } from './shared/index.ts';
 
-const Create = Replica.mutation('Create', {
+const Create = Replica.mutation('CreateChat', {
   uses: [BotReplica],
-  into: ({ computer }: typeof CreateArgs.Type) => [BotReplica.at(computer)],
-  run: ({ computer, id, mcps }) =>
+  into: ({ key }: typeof CreateArgs.Type) => [BotReplica.at(key)],
+  run: ({ key, id, mcps }) =>
     Effect.gen(function* () {
-      const client = yield* clientOf(BotPlugin, instanceAt(computer));
-      const made = yield* client
+      const bot = yield* clientOf(BotPlugin, instanceAt(key));
+      const made = yield* bot
         .Create({ id, mcps })
         .pipe(
           Effect.mapError(
             () =>
               new Error(
-                'Couldn’t start the chat. Check that the Computer is online, then try again.',
+                'Couldn’t start the chat. Check that its Computer is online, then try again.',
               ),
           ),
         );
-      return [yield* encodeSession(made)];
+      return [yield* encodeChat(made)];
     }).pipe(Effect.scoped),
 });
 

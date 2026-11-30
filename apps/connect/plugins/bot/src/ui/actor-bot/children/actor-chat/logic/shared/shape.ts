@@ -3,52 +3,55 @@ import { eq } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { PluginLinks } from '@kestack/connect/plugin';
 import { Replica } from '@kestack/std-toolkit/replica';
-import { Mcp, McpPick } from '@kestack/connect-plugin-bot/api';
-import type { Part } from '@kestack/connect-plugin-bot/api';
+import { Mcp, McpPick, type Part } from '@kestack/connect-plugin-bot/api';
 import { BotReplica } from '../../../../logic/shared/index.ts';
 
 export type Tool = Extract<Part, { readonly _tag: 'Tool' }>;
 
+const OneChat = Schema.Struct({ key: Schema.String, chat: Schema.String });
+
 export const DeliverArgs = Schema.Struct({
-  computer: Schema.String,
-  session: Schema.String,
+  ...OneChat.fields,
   id: Schema.String,
   text: Schema.String,
 });
 
 export const RepickArgs = Schema.Struct({
-  computer: Schema.String,
-  session: Schema.String,
+  ...OneChat.fields,
   mcps: Schema.Array(McpPick),
 });
 
-const OneChat = Schema.Struct({
-  computer: Schema.String,
-  session: Schema.String,
+export const RetitleArgs = Schema.Struct({
+  ...OneChat.fields,
+  title: Schema.String,
 });
 
-export const ChatSession = Replica.read('ChatSession', {
+export const OneChatArgs = OneChat;
+
+export const ChatRow = Replica.read('ChatRow', {
   uses: [BotReplica],
   args: OneChat,
   query:
-    ({ computer, session }) =>
+    ({ key, chat }) =>
     (q) =>
       q
-        .from({ session: BotReplica.at(computer).sessions })
-        .where((row) => eq(row.session.id, session)),
+        .from({ chat: BotReplica.at(key).chats })
+        .where((row) => eq(row.chat.id, chat)),
 });
 
 export const ChatMessages = Replica.read('ChatMessages', {
   uses: [BotReplica],
   args: OneChat,
   query:
-    ({ computer, session }) =>
+    ({ key, chat }) =>
     (q) =>
       q
-        .from({ message: BotReplica.at(computer).messages })
-        .where(({ message }) => eq(message.chat, session))
+        .from({ message: BotReplica.at(key).messages })
+        .where(({ message }) => eq(message.chat, chat))
         .orderBy(({ message }) => message.createdAt, 'asc'),
 });
+
+export const Sheet = Schema.Literals(['none', 'mcps', 'rename', 'delete']);
 
 const Ended = <A extends Schema.Top>(args: A) => ({
   args,
@@ -62,47 +65,59 @@ const asked = <F extends Schema.Struct.Fields>(
 
 export const ChatShape = Actor.define('Chat', {
   description:
-    'One chat with Claude Code on one Computer: its messages as they stream in, a message to send, Claude stopped mid-answer, and the MCPs it may use changed.',
+    'One chat with Claude Code on one bot Instance, as this device saved it: its messages as they stream in, a message sent, Claude stopped, its MCPs changed, renamed or deleted. Read-only while it or this device is offline.',
   requires: [PluginLinks, BotReplica],
   input: OneChat,
-  props: Schema.Struct({ computerName: Schema.String }),
+  props: Schema.Struct({
+    computerName: Schema.String,
+    block: Schema.NullOr(Schema.Literals(['Offline', 'Away', 'NotRunning'])),
+    status: Schema.String,
+    failed: Schema.Boolean,
+    savedAt: Schema.NullOr(Schema.Finite),
+  }),
   model: {
-    computer: Schema.String,
-    session: Schema.String,
+    key: Schema.String,
+    chat: Schema.String,
     mcps: Schema.Array(Mcp),
     listed: Schema.Boolean,
     unlisted: Schema.NullOr(Schema.String),
-    editing: Schema.Boolean,
+    sheet: Sheet,
     saving: Schema.Boolean,
     sending: Schema.Array(Schema.String),
     delivered: Schema.NullOr(Schema.String),
     stopping: Schema.Boolean,
     problem: Schema.NullOr(Schema.String),
   },
+  data: { chat: ChatRow.result, messages: ChatMessages.result },
   message: {
     McpsListed: { mcps: Schema.Array(Mcp) },
     McpsUnlisted: { reason: Schema.String },
     Sent: asked(
       { id: Schema.String, text: Schema.String },
-      'Send this text to Claude in this chat; the id names the new message, and blank text, or text sent while one is still on its way, is ignored',
+      'Send this text to Claude in this chat; the id names the new message. Blank text, text sent while one is on its way, or while offline is refused',
     ),
     Stopped: asked({}, 'Stop the answer Claude is writing in this chat'),
-    EditOpened: asked(
-      {},
-      'Show every MCP this chat could use, to change which it may',
+    SheetOpened: asked(
+      { sheet: Schema.Literals(['mcps', 'rename', 'delete']) },
+      'Open the MCPs this chat may use, its rename field, or the question before deleting it',
     ),
-    EditClosed: asked({}, 'Close the MCPs without changing them'),
+    SheetClosed: asked({}, 'Close the open sheet without changing anything'),
     McpsPicked: asked(
       { mcps: Schema.Array(McpPick) },
-      'Let this chat use exactly these MCPs from its next message on; none makes it a plain chat',
+      'Let this chat use exactly these MCPs from its next message on',
     ),
-    Left: asked({}, 'Leave this chat for the list of chats'),
+    Renamed: asked({ title: Schema.String }, 'Give this chat a new title'),
+    DeleteAsked: asked(
+      {},
+      'Delete this chat and its messages from its Instance, for good',
+    ),
     ProblemDismissed: asked({}, 'Hide what went wrong with the last request'),
     Delivered: Ended(DeliverArgs),
     Repicked: Ended(RepickArgs),
+    Retitled: Ended(RetitleArgs),
+    Removed: Ended(OneChat),
     Cancelled: {},
     CancelFailed: { reason: Schema.String },
   },
-  emits: { Closed: {} },
-  data: { session: ChatSession.result, messages: ChatMessages.result },
+  emits: { Deleted: {} },
 });

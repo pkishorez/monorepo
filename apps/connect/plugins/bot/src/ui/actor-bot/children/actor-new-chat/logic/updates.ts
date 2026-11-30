@@ -1,7 +1,6 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { create } from './commands.ts';
-import { chosenOf } from './shared/index.ts';
-import type { NewChatShape } from './shared/index.ts';
+import { chosenKey, isStartable, type NewChatShape } from './shared/index.ts';
 
 const fresh = {
   mcps: [],
@@ -15,26 +14,25 @@ export const init: InitOf<typeof NewChatShape> = ({ id }) => ({
 });
 
 export const updates: UpdatesOf<typeof NewChatShape> = {
-  ComputerPicked: ({ computer }, { model, props }) =>
-    model.creating ||
-    !props.computers.some((each) => each.id === computer && each.reachable)
+  InstancePicked: ({ key }, data) =>
+    data.model.creating || !isStartable(data, key)
       ? {}
-      : { model: { picked: computer, ...fresh } },
+      : { model: { picked: key, ...fresh } },
   McpsListed: ({ mcps }) => ({ model: { mcps, listed: true } }),
   McpsUnlisted: ({ reason }) => ({ model: { unlisted: reason } }),
   StartAsked: ({ mcps }, data) => {
-    const chosen = chosenOf(data);
-    if (chosen === null || !chosen.reachable || data.model.creating) return {};
+    const key = chosenKey(data);
+    if (key === null || data.model.creating) return {};
     return {
       model: { creating: true, problem: null },
-      command: create({ computer: chosen.id, id: data.model.id, mcps }),
+      command: create({ key, id: data.model.id, mcps }),
     };
   },
   Created: ({ args, failed }) =>
     failed === null
       ? {
           model: { creating: false },
-          emit: { _tag: 'Started', computer: args.computer, session: args.id },
+          emit: { _tag: 'Started', key: args.key, chat: args.id },
         }
       : { model: { creating: false, problem: failed } },
   Dismissed: (_, { model }) =>

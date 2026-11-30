@@ -1,16 +1,16 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { PROMPT_MAX } from '@kestack/connect-plugin-bot/api';
-import { cancel, deliver, repick } from './commands.ts';
-import type { ChatShape } from './shared/index.ts';
+import { PROMPT_MAX, TITLE_MAX } from '@kestack/connect-plugin-bot/api';
+import { cancel, deliver, remove, repick, retitle } from './commands.ts';
+import { isWritable, type ChatShape } from './shared/index.ts';
 
-export const init: InitOf<typeof ChatShape> = ({ computer, session }) => ({
+export const init: InitOf<typeof ChatShape> = ({ key, chat }) => ({
   model: {
-    computer,
-    session,
+    key,
+    chat,
     mcps: [],
     listed: false,
     unlisted: null,
-    editing: false,
+    sheet: 'none',
     saving: false,
     sending: [],
     delivered: null,
@@ -20,27 +20,21 @@ export const init: InitOf<typeof ChatShape> = ({ computer, session }) => ({
 });
 
 export const updates: UpdatesOf<typeof ChatShape> = {
-  McpsListed: ({ mcps }) => ({
-    model: { mcps, listed: true, unlisted: null },
-  }),
+  McpsListed: ({ mcps }) => ({ model: { mcps, listed: true, unlisted: null } }),
   McpsUnlisted: ({ reason }) => ({ model: { unlisted: reason } }),
-  Sent: ({ id, text }, { model }) => {
+  Sent: ({ id, text }, data) => {
+    const { model } = data;
     const said = text.trim();
-    if (said === '' || model.sending.length > 0) return {};
+    if (said === '' || model.sending.length > 0 || !isWritable(data)) return {};
     if (said.length > PROMPT_MAX)
       return {
         model: {
-          problem: `A message can be up to ${PROMPT_MAX.toLocaleString()} characters.`,
+          problem: `A message can be up to ${PROMPT_MAX.toLocaleString('en-GB')} characters.`,
         },
       };
     return {
       model: { sending: [...model.sending, id], problem: null },
-      command: deliver({
-        computer: model.computer,
-        session: model.session,
-        id,
-        text: said,
-      }),
+      command: deliver({ key: model.key, chat: model.chat, id, text: said }),
     };
   },
   Delivered: ({ args, failed }, { model }) => ({
@@ -49,34 +43,62 @@ export const updates: UpdatesOf<typeof ChatShape> = {
       ...(failed === null ? { delivered: args.id } : { problem: failed }),
     },
   }),
-  Stopped: (_, { model }) =>
-    model.stopping
+  Stopped: (_, data) =>
+    data.model.stopping || !isWritable(data)
       ? {}
       : {
           model: { stopping: true, problem: null },
-          command: cancel({ computer: model.computer, session: model.session }),
+          command: cancel({ key: data.model.key, chat: data.model.chat }),
         },
   Cancelled: () => ({ model: { stopping: false } }),
   CancelFailed: ({ reason }) => ({
     model: { stopping: false, problem: reason },
   }),
-  EditOpened: () => ({ model: { editing: true, unlisted: null } }),
-  EditClosed: () => ({ model: { editing: false } }),
-  McpsPicked: ({ mcps }, { model }) =>
-    model.saving
+  SheetOpened: ({ sheet }, data) =>
+    isWritable(data) ? { model: { sheet, unlisted: null } } : {},
+  SheetClosed: (_, { model }) =>
+    model.saving ? {} : { model: { sheet: 'none' } },
+  McpsPicked: ({ mcps }, data) =>
+    data.model.saving || !isWritable(data)
       ? {}
       : {
           model: { saving: true, problem: null },
           command: repick({
-            computer: model.computer,
-            session: model.session,
+            key: data.model.key,
+            chat: data.model.chat,
             mcps,
           }),
         },
+  Renamed: ({ title }, data) => {
+    const named = title.trim();
+    if (data.model.saving || !isWritable(data) || named === '') return {};
+    return {
+      model: { saving: true, problem: null },
+      command: retitle({
+        key: data.model.key,
+        chat: data.model.chat,
+        title: named.slice(0, TITLE_MAX),
+      }),
+    };
+  },
+  DeleteAsked: (_, data) =>
+    data.model.saving || !isWritable(data)
+      ? {}
+      : {
+          model: { saving: true, problem: null },
+          command: remove({ key: data.model.key, chat: data.model.chat }),
+        },
   Repicked: ({ failed }) =>
     failed === null
-      ? { model: { saving: false, editing: false } }
+      ? { model: { saving: false, sheet: 'none' } }
       : { model: { saving: false, problem: failed } },
-  Left: () => ({ emit: { _tag: 'Closed' } }),
+  Retitled: ({ failed }) =>
+    failed === null
+      ? { model: { saving: false, sheet: 'none' } }
+      : { model: { saving: false, problem: failed } },
+  Removed: ({ failed }) =>
+    failed === null
+      ? { model: { saving: false, sheet: 'none' }, emit: { _tag: 'Deleted' } }
+      : { model: { saving: false, problem: failed } },
   ProblemDismissed: () => ({ model: { problem: null } }),
 };

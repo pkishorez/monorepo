@@ -1,7 +1,13 @@
+export { droppedKeys, screenPropsOf } from './selectors.ts';
 export {
-  listInputOf,
-  shownIds,
-  shownInstance,
-  whyNotShown,
-} from './selectors.ts';
-export { Instance, TodosShape } from './shape.ts';
+  changesOf,
+  Instance,
+  instanceAt,
+  keyOf,
+  onlineChanges,
+  Pick,
+  TodosDevice,
+  TodosReplica,
+  TodosShape,
+  wireOf,
+} from './shape.ts';

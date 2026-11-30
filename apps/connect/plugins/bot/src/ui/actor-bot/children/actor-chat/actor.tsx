@@ -1,7 +1,7 @@
 import { View } from '@kestack/kabuki/react';
 import {
   ChatMessages,
-  ChatSession,
+  ChatRow,
   ChatShape,
   init,
   updates,
@@ -14,13 +14,10 @@ export const Chat = ChatShape.build({
   on: updates,
   workers,
   data: {
-    session: ChatSession.follow(({ model }) => ({
-      computer: model.computer,
-      session: model.session,
-    })),
+    chat: ChatRow.follow(({ model }) => ({ key: model.key, chat: model.chat })),
     messages: ChatMessages.follow(({ model }) => ({
-      computer: model.computer,
-      session: model.session,
+      key: model.key,
+      chat: model.chat,
     })),
   },
 });

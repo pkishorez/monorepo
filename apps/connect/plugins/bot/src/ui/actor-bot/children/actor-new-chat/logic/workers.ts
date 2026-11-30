@@ -1,24 +1,16 @@
 import { Effect, Stream } from 'effect';
-import type { InstanceOf, WorkersOf } from '@kestack/kabuki/types';
+import type { WorkersOf } from '@kestack/kabuki/types';
 import { clientOf } from '@kestack/connect/plugin';
 import { BotPlugin } from '@kestack/connect-plugin-bot/api';
 import { instanceAt } from '../../../logic/shared/index.ts';
-import { chosenOf } from './shared/index.ts';
-import type { NewChatShape } from './shared/index.ts';
-
-const listingOn = (data: InstanceOf<typeof NewChatShape>) => {
-  const chosen = chosenOf(data);
-  return chosen !== null && chosen.reachable && data.model.unlisted === null
-    ? [chosen.id]
-    : [];
-};
+import { listingOn, type NewChatShape } from './shared/index.ts';
 
 export const workers: WorkersOf<typeof NewChatShape> = {
   mcps: {
     each: listingOn,
-    run: (self, computer) =>
+    run: (self, key) =>
       Effect.gen(function* () {
-        const bot = yield* clientOf(BotPlugin, instanceAt(computer));
+        const bot = yield* clientOf(BotPlugin, instanceAt(key));
         yield* Stream.runForEach(bot.Mcps(), (mcps) =>
           self.send({ _tag: 'McpsListed', mcps }),
         );

@@ -1,169 +1,305 @@
-import { ChevronLeftIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import {
+  EllipsisIcon,
+  PencilIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
+import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
+import { StackScreen } from '@kestack/web-platform/ui/blocks/stack';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
+  DialogActions,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@kestack/web-platform/ui/components/dialog';
-import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { McpPicker } from '../../../view/shared/index.ts';
 import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from '@kestack/web-platform/ui/components/drawer';
+import { Input } from '@kestack/web-platform/ui/components/input';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+} from '@kestack/web-platform/ui/components/menu';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { TITLE_MAX } from '@kestack/connect-plugin-bot/api';
+import {
+  ChatsTrigger,
+  COARSE,
+  McpPicker,
+  useMedia,
+  WIDE,
+} from '../../../view/shared/index.ts';
+import {
+  checkedAtOf,
+  type ChatShape,
   isGone,
-  isOpen,
+  isLoading,
   isRunning,
-  isSending,
-  mcpCountOf,
-  messagesLoading,
+  isWritable,
   messagesOf,
-  messagesProblem,
   pickedOf,
   problemOf,
-  sessionLoading,
-  sessionOf,
-  sessionProblem,
+  reasonOf,
+  subtitleOf,
   titleOf,
   toolLineOf,
+  toolPlaceOf,
 } from '../logic/shared/index.ts';
-import type { ChatShape } from '../logic/shared/index.ts';
 import { Composer } from './composer.tsx';
 import { Thread } from './thread.tsx';
 
 type BodyProps = ViewPropsOf<typeof ChatShape>;
 
-function Back({ onBack }: { readonly onBack: () => void }) {
+function Banner(self: BodyProps) {
+  const { props } = self;
+  const at = checkedAtOf(self) ?? props.savedAt;
+  const age =
+    at === null ? null : (
+      <>
+        {' '}
+        <b>
+          <Freshness at={at} />
+        </b>
+      </>
+    );
+  switch (props.block) {
+    case null:
+      return null;
+    case 'Offline':
+      return (
+        <StaleBanner>
+          You’re offline. Showing what this phone saved{age}.
+        </StaleBanner>
+      );
+    case 'Away':
+      return (
+        <StaleBanner>
+          {props.computerName} is offline. This is the chat as it was{age}.
+        </StaleBanner>
+      );
+    case 'NotRunning':
+      return (
+        <StaleBanner variant={props.failed ? 'failed' : 'stale'}>
+          Bot isn’t running on {props.computerName}. {props.status}. This is the
+          chat as this phone saved it{age}.
+        </StaleBanner>
+      );
+  }
+}
+
+function RenameForm(self: BodyProps) {
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!matchMedia(COARSE).matches) field.current?.select();
+  }, []);
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Back to chats"
-      onClick={onBack}
-      className="-ml-2 md:hidden"
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const title = String(
+          new FormData(event.currentTarget).get('title') ?? '',
+        );
+        self.send({ _tag: 'Renamed', title });
+      }}
+      className="flex flex-col gap-4 pt-2"
     >
-      <ChevronLeftIcon aria-hidden className="size-5" />
-    </Button>
+      <Input
+        ref={field}
+        name="title"
+        aria-label="Title"
+        defaultValue={titleOf(self)}
+        maxLength={TITLE_MAX}
+        autoComplete="off"
+        enterKeyHint="done"
+        required
+      />
+      {self.model.problem !== null && (
+        <p role="alert" className="text-caption text-failed-foreground">
+          {self.model.problem}
+        </p>
+      )}
+      <DialogActions>
+        <DialogClose render={<Button variant="secondary" />}>
+          Cancel
+        </DialogClose>
+        <Button type="submit" disabled={self.model.saving}>
+          {self.model.saving && <Spinner aria-hidden />}
+          Rename
+        </Button>
+      </DialogActions>
+    </form>
   );
 }
 
 export function Body(self: BodyProps) {
   const { model, props, send } = self;
-  const session = sessionOf(self);
-  const loading = sessionLoading(self);
-  const unopened = sessionProblem(self);
-  const leave = () => send({ _tag: 'Left' });
-  const running = isRunning(session);
-  const picked = pickedOf(session);
-  const problem = problemOf(self, session);
-  if (isGone(session, loading))
-    return (
-      <section className="flex flex-col gap-3 pt-2">
-        <Back onBack={leave} />
-        <p className="text-body text-muted-foreground">
-          {unopened
-            ? `Couldn’t open this chat: ${unopened}`
-            : `This chat isn’t on ${props.computerName} any more: it was deleted.`}
-        </p>
-      </section>
-    );
+  const wide = useMedia(WIDE, true);
+  const writable = isWritable(self);
+  const title = titleOf(self);
+  const sheet = model.sheet;
+  const close = (open: boolean) => {
+    if (!open) send({ _tag: 'SheetClosed' });
+  };
+  const problem = problemOf(self);
+
   return (
-    <section
-      aria-label={titleOf(session)}
-      className="flex h-full min-h-0 min-w-0 flex-col"
+    <StackScreen
+      scroll={false}
+      swipe={wide && sheet === 'none'}
+      start={<ChatsTrigger />}
+      title={title}
+      subtitle={subtitleOf(self)}
+      end={
+        <>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Change MCPs"
+            disabled={!writable}
+            onClick={() => send({ _tag: 'SheetOpened', sheet: 'mcps' })}
+          >
+            <SlidersHorizontalIcon aria-hidden />
+          </Button>
+          <Menu
+            onAction={(value) => {
+              if (value === 'rename' || value === 'delete')
+                send({ _tag: 'SheetOpened', sheet: value });
+            }}
+          >
+            <MenuTrigger
+              disabled={!writable}
+              render={
+                <Button variant="ghost" size="icon" aria-label="Chat actions" />
+              }
+            >
+              <EllipsisIcon aria-hidden />
+            </MenuTrigger>
+            <MenuContent>
+              <MenuItem value="rename">
+                <PencilIcon aria-hidden />
+                Rename
+              </MenuItem>
+              <MenuItem value="delete" destructive>
+                <Trash2Icon aria-hidden />
+                Delete chat
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        </>
+      }
     >
-      <header className="flex min-h-14 shrink-0 items-center gap-1 border-b border-border">
-        <Back onBack={leave} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          {loading ? (
-            <Skeleton className="h-5 w-40" />
-          ) : (
-            <h2 className="truncate text-label">{titleOf(session)}</h2>
-          )}
-          <p className="truncate text-caption text-muted-foreground">
-            {props.computerName} · {mcpCountOf(picked)}
-            <span aria-live="polite">{running ? ' · answering' : ''}</span>
+      {props.block !== null && (
+        <div className="mx-auto w-full max-w-3xl px-4 pt-1 pb-1">
+          <Banner {...self} />
+        </div>
+      )}
+      {isGone(self) ? (
+        <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+          <p className="max-w-xs text-center text-body text-balance text-muted-foreground">
+            This chat isn’t on {props.computerName} any more.
           </p>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Change MCPs"
-          onClick={() => send({ _tag: 'EditOpened' })}
-          disabled={!isOpen(session)}
-          className="-mr-2 text-muted-foreground"
-        >
-          <SlidersHorizontalIcon aria-hidden />
-        </Button>
-      </header>
-      <Thread
-        messages={messagesOf(self)}
-        loading={messagesLoading(self)}
-        problem={messagesProblem(self)}
-        computerName={props.computerName}
-        lineOf={(tool) => toolLineOf(self, tool)}
-      />
-      {problem !== null && (
-        <div
-          role="alert"
-          className="flex shrink-0 items-center gap-2 rounded-lg bg-muted py-1 pr-1 pl-3 text-body text-destructive"
-        >
-          <p className="min-w-0 flex-1 wrap-anywhere">{problem}</p>
+      ) : (
+        <Thread
+          messages={messagesOf(self)}
+          loading={isLoading(self)}
+          computerName={props.computerName}
+          lineOf={toolLineOf}
+          placeOf={(tool) => toolPlaceOf(self, tool)}
+        />
+      )}
+      {problem !== null && sheet === 'none' && (
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4">
+          <p
+            role="alert"
+            className="min-w-0 flex-1 text-caption text-pretty text-failed-foreground"
+          >
+            {problem}
+          </p>
           {model.problem !== null && (
             <Button
               variant="ghost"
-              size="icon"
-              aria-label="Dismiss"
               onClick={() => send({ _tag: 'ProblemDismissed' })}
+              className="shrink-0 text-caption"
             >
-              <XIcon aria-hidden />
+              Dismiss
             </Button>
           )}
         </div>
       )}
       <Composer
-        running={running}
-        sending={isSending(self)}
+        running={isRunning(self)}
+        sending={model.sending.length > 0}
         stopping={model.stopping}
-        ready={isOpen(session)}
+        reason={isGone(self) ? 'This chat is gone.' : reasonOf(self)}
         delivered={model.delivered}
         onSend={(id, text) => send({ _tag: 'Sent', id, text })}
         onStop={() => send({ _tag: 'Stopped' })}
       />
-      <Dialog
-        phone="drawer"
-        open={model.editing}
-        onOpenChange={(open) => {
-          if (!open) send({ _tag: 'EditClosed' });
-        }}
-      >
-        <DialogContent>
-          <DialogTitle>Change MCPs</DialogTitle>
-          <DialogDescription>
-            Claude can use their tools in this chat.
-          </DialogDescription>
-          <div className="flex flex-col gap-4 pt-2">
-            {model.problem !== null && (
-              <p
-                role="alert"
-                className="text-body wrap-anywhere text-destructive"
-              >
-                {model.problem}
-              </p>
-            )}
+      <Drawer open={sheet === 'mcps'} onOpenChange={close}>
+        <DrawerContent>
+          <DrawerTitle>MCPs for this chat</DrawerTitle>
+          <DrawerDescription>
+            Claude can use these Instances’ tools in this chat.
+          </DrawerDescription>
+          <div className="pt-4">
             <McpPicker
               mcps={model.mcps}
               listed={model.listed}
               unlisted={model.unlisted}
-              picked={picked}
+              picked={pickedOf(self)}
               busy={model.saving}
-              ready
-              submit={model.saving ? 'Saving…' : 'Save MCPs'}
+              ready={writable}
+              submit="Save MCPs"
+              problem={model.problem}
               onSubmit={(mcps) => send({ _tag: 'McpsPicked', mcps: [...mcps] })}
-              onCancel={() => send({ _tag: 'EditClosed' })}
             />
           </div>
+        </DrawerContent>
+      </Drawer>
+      <Dialog open={sheet === 'rename'} onOpenChange={close}>
+        <DialogContent>
+          <DialogTitle>Rename chat</DialogTitle>
+          {sheet === 'rename' && <RenameForm {...self} />}
         </DialogContent>
       </Dialog>
-    </section>
+      <Dialog open={sheet === 'delete'} onOpenChange={close}>
+        <DialogContent>
+          <DialogTitle>Delete “{title}”?</DialogTitle>
+          <DialogDescription>
+            Its messages go from {props.computerName} for good.
+          </DialogDescription>
+          {model.problem !== null && (
+            <p role="alert" className="text-caption text-failed-foreground">
+              {model.problem}
+            </p>
+          )}
+          <DialogActions>
+            <DialogClose render={<Button variant="secondary" />}>
+              Keep it
+            </DialogClose>
+            <Button
+              variant="destructive"
+              disabled={model.saving}
+              onClick={() => send({ _tag: 'DeleteAsked' })}
+            >
+              {model.saving && <Spinner aria-hidden />}
+              Delete chat
+            </Button>
+          </DialogActions>
+        </DialogContent>
+      </Dialog>
+    </StackScreen>
   );
 }

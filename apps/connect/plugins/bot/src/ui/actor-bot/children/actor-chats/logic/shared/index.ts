@@ -1,2 +1,8 @@
-export { chatsOf, chatsProblem, isListing } from './selectors.ts';
+export {
+  isListing,
+  keysOf,
+  sectionsOf,
+  titleAt,
+  titleOf,
+} from './selectors.ts';
 export { ChatsShape, ListedChats } from './shape.ts';
