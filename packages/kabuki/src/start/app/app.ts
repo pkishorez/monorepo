@@ -4,6 +4,7 @@ import type { AnyActor } from '../../core/actor/index.ts';
 import type { Needs } from '../../core/runtime/index.ts';
 import type { QueryCache } from '../../query/index.ts';
 import { Router } from '../../routing/index.ts';
+import { serving } from '../../routing/router/index.ts';
 import type { Navigation } from '../../routing/index.ts';
 import type { Attachment, ViewOf } from '../../react/view/index.ts';
 import type { PageBuild, PageDefinition } from '../../routing/page/index.ts';
@@ -77,9 +78,14 @@ export const app = <G extends PageDefinition, A extends PageBuild<G>>(
   const { layer } = options as {
     readonly layer?: Layer.Layer<any, never, never>;
   };
+  const routed = Router.view(
+    router as never,
+    view as unknown as ViewOf<AnyActor>,
+  );
   return {
     [APP]: true,
-    app: Router.view(router as never, view as unknown as ViewOf<AnyActor>),
+    app: routed,
+    serving: serving(router as never, routed),
     ...(document && { document }),
     ...(loading !== undefined && { loading }),
     ...(name && { name }),

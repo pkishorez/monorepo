@@ -18,10 +18,15 @@ import type {
  * so the server and the browser take only Start's own value from `src/app`.
  */
 
-/** What Start needs of the app the Router serves: what `Router.view(router, AppView)` gives. */
+/** The app the Router serves: what `Router.view(router, AppView)` gives. */
 export type ServedApp = ViewOf<any> & {
   /** The Router's Input at a URL. */
   readonly startAt: (url?: string) => { readonly route: any } | undefined;
+  readonly href: (route: any) => string;
+};
+
+/** What a server needs of the Router besides its View: what `serving(router, view)` gives. */
+export interface Serving {
   /** A Snapshot with each page's `data.loader` set from what its Loader came to, by dotted name. */
   readonly fill: (
     snapshot: Snapshot<any>,
@@ -29,9 +34,8 @@ export type ServedApp = ViewOf<any> & {
   ) => Snapshot<any>;
   /** Fills the Query cache from each page's `data.loader` in a Snapshot. */
   readonly seed: (snapshot: Snapshot<any>) => Effect.Effect<void, never, any>;
-  readonly href: (route: any) => string;
   /** The script that puts a page's scroll back before the app hydrates, or `null` where the Router restores none. */
-  readonly restoreScroll?: (route: any) => string | null;
+  readonly restoreScroll: (route: any) => string | null;
   readonly routes: {
     readonly route: Codec<any>;
     readonly path: (route: any) => string;
@@ -47,7 +51,7 @@ export type ServedApp = ViewOf<any> & {
     /** The root's own Metadata, under every place's. */
     readonly rootMetadata: Metadata;
   };
-};
+}
 
 export type DocumentType = ComponentType<{ readonly children: ReactNode }>;
 
@@ -62,6 +66,8 @@ export const APP = Symbol.for('@kestack/kabuki/start/app');
 export interface StartApp<A extends ServedApp = ServedApp> {
   readonly [APP]: true;
   readonly app: A;
+  /** What a server needs of the Router besides the app's View. */
+  readonly serving: Serving;
   /** What the app is called in the browser; the root Actor's name, `Router`, if none. */
   readonly name?: string;
   /** The HTML around the app; the plainest one if none. */

@@ -1,6 +1,4 @@
-import type { Effect } from 'effect';
 import type { ActorType, AnyActor, Types } from '../../core/actor/index.ts';
-import type { Snapshot } from '../../core/snapshot/index.ts';
 import type { ViewOf } from '../../react/view/index.ts';
 import { named } from '../page/index.ts';
 import type { AnyPageBuild, Moving } from '../page/index.ts';
@@ -22,11 +20,7 @@ import type {
   RoutesLike,
   Single,
 } from './actor/index.ts';
-import { KEY } from './adapter/index.ts';
 import { define } from './define.ts';
-import { keyOf, restores, scriptFor } from './scroll/index.ts';
-import { fill, seed } from './served.ts';
-import type { Served } from './served.ts';
 import { Link, Retry, routerView } from './view/index.ts';
 
 /**
@@ -48,7 +42,6 @@ export const view = <Route extends AnyRoute, A extends AnyActor>(
   routes: RoutesLike<Route>,
   rootView: ViewOf<A>,
 ) => {
-  const { scroll: scrolling } = routes.options;
   const root = rootView.actor as unknown as AnyPageBuild;
   if (root.page !== routes.root)
     throw new Error(
@@ -56,7 +49,6 @@ export const view = <Route extends AnyRoute, A extends AnyActor>(
     );
   named(root, 'App');
   const router = routerActor(routes, root);
-  const { actor: built } = router;
   const { href, inside } = router.urls;
   const routerViewOf = routerView(
     routes,
@@ -92,57 +84,21 @@ export const view = <Route extends AnyRoute, A extends AnyActor>(
     Exclude<Types<A>['open'], Navigation | Moving>
   >;
 
-  /** A key the Router never gives: what a custom key gives back when it keeps the entry's own. */
-  const ENTRY = '\u0000entry';
-  /**
-   * The script a server writes in a page at `route`, run before the app
-   * hydrates, that puts its scroll back from the tab's session storage, as
-   * TanStack Start's does; `null` where scroll restoration is off.
-   */
-  const restoreScroll = (route: Route): string | null => {
-    if (!restores(scrolling, route)) return null;
-    const key = keyOf(scrolling, {
-      route,
-      path: routes.path(route),
-      key: ENTRY,
-    });
-    return scriptFor(KEY, key === ENTRY ? undefined : key);
-  };
-
   /*
-   * The Router's View, with what an app and Start read of it: `startAt`,
-   * its Input at any URL, or at the browser's; `href`, a Route's URL;
-   * `restoreScroll`, the script a server writes; `routes`, what Start
-   * reads a URL and serves the Loaders with; `fill`, a Snapshot with each
-   * page's `data.loader` set from what its Loader came to on a server; and
-   * `seed`, the Query cache filled from those. It has no Input of its own,
-   * so `View.app` starts it at its root, in memory: where the browser
-   * happens to be is not the app's to read unless its Layer holds an
-   * Adapter, and an app that gives one starts it there with
-   * `input: () => view.startAt()`, as Start's client does.
+   * The Router's View, with what an app reads of it: `startAt`, its Input
+   * at any URL, or at the browser's, and `href`, a Route's URL. It has no
+   * Input of its own, so `View.app` starts it at its root, in memory: where
+   * the browser happens to be is not the app's to read unless its Layer
+   * holds an Adapter, and an app that gives one starts it there with
+   * `input: () => view.startAt()`, as Start's client does. What a server
+   * needs besides is `serving`'s, beside it.
    */
   return Object.assign(routerViewOf, {
     startAt,
     href,
-    restoreScroll,
-    routes,
-    fill: (
-      snapshot: Snapshot<any>,
-      served: Readonly<Record<string, Served>>,
-    ): Snapshot<any> => fill(built, routes, snapshot, served),
-    seed: (snapshot: Snapshot<any>) => seed(routes, snapshot),
   }) as unknown as ViewOf<RouterActor> & {
     readonly startAt: typeof startAt;
     readonly href: typeof href;
-    readonly restoreScroll: typeof restoreScroll;
-    readonly routes: typeof routes;
-    /** A Snapshot of this app with each page's `data.loader` set from what its Loader came to on a server. */
-    readonly fill: (
-      snapshot: Snapshot<any>,
-      served: Readonly<Record<string, Served>>,
-    ) => Snapshot<any>;
-    /** Fills the Query cache, if the Layer has one, from each page's `data.loader` in a Snapshot. */
-    readonly seed: (snapshot: Snapshot<any>) => Effect.Effect<void>;
   };
 };
 

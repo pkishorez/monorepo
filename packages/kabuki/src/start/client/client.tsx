@@ -22,6 +22,7 @@ import {
 import type {
   QueryCacheOptions,
   ServedApp,
+  Serving,
   StartApp,
 } from '../app/protocol/index.ts';
 import { keptAnswer, loading } from './rpc.ts';
@@ -78,16 +79,17 @@ const WAIT = 150;
  */
 const keptAt = async (
   app: ServedApp,
+  { routes }: Serving,
   data: string | undefined,
 ): Promise<Readonly<Record<string, Served>> | undefined> => {
   const at = app.startAt();
   if (data === undefined || !at) return undefined;
-  const wanted = app.routes
+  const wanted = routes
     .places(at.route)
     .filter((place) => place.render === 'static' && place.input)
     .map(({ name, params }) => ({ name, params }));
   if (wanted.length === 0) return undefined;
-  const read = keptAnswer(app.routes, data);
+  const read = keptAnswer(routes, data);
   const answers = Promise.all(
     wanted.map((place) => Effect.runPromise(read(place))),
   );
@@ -126,23 +128,23 @@ export const client = async (exported: StartApp): Promise<Hydrated> => {
   /** The History the app is drawn from: the server's, or in the App Shell, one at the browser's URL with what the build kept. */
   const saved = await (async (): Promise<SavedHistory | undefined> => {
     if (drawn.page.saved) return drawn.page.saved;
-    const { app } = first;
-    const served = await keptAt(app, data);
+    const { app, serving } = first;
+    const served = await keptAt(app, serving, data);
     const at = app.startAt();
     if (!served || !at) return undefined;
     return History.save(
       app.actor,
-      History.init(app.fill(Snapshot.init(app.actor, at), served)),
+      History.init(serving.fill(Snapshot.init(app.actor, at), served)),
     );
   })();
   if (saved) {
-    const { app } = first;
+    const { app, serving } = first;
     const snapshot = History.snapshot(
       app.actor,
       History.load(app.actor, saved),
     );
     await Effect.runPromise(
-      app
+      serving
         .seed(snapshot)
         .pipe(Effect.provideService(QueryCache, cache)) as Effect.Effect<void>,
     );
@@ -150,6 +152,7 @@ export const client = async (exported: StartApp): Promise<Hydrated> => {
   const page = (next: StartApp) => {
     const {
       app,
+      serving,
       document: Document = Start.Document,
       loading: shown = null,
       layer,
@@ -159,7 +162,7 @@ export const client = async (exported: StartApp): Promise<Hydrated> => {
     const App = (View.app as Untyped)(app, {
       layer: Layer.mergeAll(
         browser(),
-        loading(app.routes, data === undefined ? {} : { data }),
+        loading(serving.routes, data === undefined ? {} : { data }),
         Layer.succeed(QueryCache, cache),
         layer ?? (Layer.empty as unknown as Layer.Layer<any>),
       ) as never,

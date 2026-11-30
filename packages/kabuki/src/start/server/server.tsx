@@ -108,15 +108,20 @@ const pathOf = (url: string, base: URL) => new URL(url, base).pathname;
 
 export const handler = (options: HandlerOptions): Handler => {
   const { build } = options;
-  const { app, document = Start.Document, loading: shown } = appOf(options.app);
+  const {
+    app,
+    serving,
+    document = Start.Document,
+    loading: shown,
+  } = appOf(options.app);
   const { loaders, layers } = serverOf(options.server);
-  const draw = drawer(app, document, build, shown);
+  const draw = drawer(app, serving, document, build, shown);
   const layerFor = lifetimes(layers);
   const modes = new Map<string, RenderMode>(
-    app.routes.every.map((place) => [place.name, place.render]),
+    serving.routes.every.map((place) => [place.name, place.render]),
   );
   const readKept =
-    build.data === undefined ? undefined : keptOf(app.routes, build.data);
+    build.data === undefined ? undefined : keptOf(serving.routes, build.data);
   /** Reads a static place's answer as the build kept it, where there is a build and the platform hands its files. */
   const keptFor = (host: Host) =>
     readKept && host.files ? readKept(host.files) : undefined;
@@ -140,7 +145,7 @@ export const handler = (options: HandlerOptions): Handler => {
     headers: Headers,
     wanted: ReadonlyArray<Wanted>,
   ) =>
-    Loading.memory(app.routes, loaders as never, {
+    Loading.memory(serving.routes, loaders as never, {
       request: () => request,
     }).pipe(
       Layer.provide(
@@ -262,7 +267,12 @@ export const handler = (options: HandlerOptions): Handler => {
     html(await draw.page(at), status, cache);
 
   const pages = JSON.stringify(
-    pagesOf(app.routes.every, app.routes.paths(), build.id, app.routes.render),
+    pagesOf(
+      serving.routes.every,
+      serving.routes.paths(),
+      build.id,
+      serving.routes.render,
+    ),
   );
   /** The App Shell, the same for everyone until the next deploy: the file the build wrote, else drawn and kept. */
   const shell = async (request: Request, host: Host) => {
@@ -302,11 +312,11 @@ export const handler = (options: HandlerOptions): Handler => {
 
     // 3. Split
     if (
-      app.routes.render === 'client' &&
+      serving.routes.render === 'client' &&
       !(route._tag === 'NotFound' && isFile(url.pathname))
     )
       return shell(request, host);
-    const places = app.routes.places(route);
+    const places = serving.routes.places(route);
     // A URL that is all static is a file the build drew: one that gets here, the build did not list.
     const unlisted =
       build.id !== undefined &&
@@ -332,7 +342,7 @@ export const handler = (options: HandlerOptions): Handler => {
       // Unlisted, and no place with data says it is not found: the app's own not-found page.
       if (unlisted && answer.status === 200)
         return drawn(
-          { route: app.routes.NotFound({ path: url.pathname }) },
+          { route: serving.routes.NotFound({ path: url.pathname }) },
           404,
           PRIVATE,
         );
@@ -365,7 +375,11 @@ export const handler = (options: HandlerOptions): Handler => {
         if (pathname === PATH)
           return request.method === 'POST'
             ? sent(
-                await answer(app.routes, request, each(request, host, headers)),
+                await answer(
+                  serving.routes,
+                  request,
+                  each(request, host, headers),
+                ),
                 headers,
               )
             : new Response(null, { status: 405, headers: { allow: 'POST' } });

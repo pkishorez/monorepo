@@ -88,10 +88,15 @@ const whyOf = (outcome: Outcome) => {
  */
 export const prerender = (options: HandlerOptions) => {
   const { build } = options;
-  const { app, document = Start.Document, loading: shown } = appOf(options.app);
+  const {
+    app,
+    serving,
+    document = Start.Document,
+    loading: shown,
+  } = appOf(options.app);
   const { loaders, layers } = serverOf(options.server);
-  const routes = app.routes;
-  const draw = drawer(app, document, build, shown);
+  const routes = serving.routes;
+  const draw = drawer(app, serving, document, build, shown);
   const byName = new Map(routes.every.map((place) => [place.name, place]));
   const places = loadable(routes);
   const statics = routes.every.filter((place) => place.render === 'static');

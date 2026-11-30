@@ -22,6 +22,7 @@ import type {
   Drawn,
   Page,
   ServedApp,
+  Serving,
 } from '../app/protocol/index.ts';
 
 /*
@@ -88,14 +89,15 @@ const lazyTags = (build: Build, ids: Iterable<string>): string => {
 };
 
 /** The script that puts the page's scroll back before the app hydrates, where the Router restores it. */
-const scrollOf = (app: ServedApp, route: unknown) => {
-  const scroll = app.restoreScroll?.(route);
+const scrollOf = (serving: Serving, route: unknown) => {
+  const scroll = serving.restoreScroll(route);
   return scroll ? { scroll } : {};
 };
 
 /** Draws the app's pages, and its App Shell. */
 export const drawer = (
   app: ServedApp,
+  serving: Serving,
   Document: DocumentType,
   build: Build,
   loading: ReactNode = null,
@@ -140,15 +142,15 @@ export const drawer = (
       const started = Snapshot.init(app.actor, { route: at.route });
       const saved = History.save(
         app.actor,
-        History.init(app.fill(started, at.served ?? {})),
+        History.init(serving.fill(started, at.served ?? {})),
       );
-      const metadata = app.routes.metadata(at.route, dataOf(at.served));
+      const metadata = serving.routes.metadata(at.route, dataOf(at.served));
       const page: Page = {
         entry: build.entry,
         head: build.head,
         saved,
         drawn: { at: Date.now(), build: build.id },
-        ...scrollOf(app, at.route),
+        ...scrollOf(serving, at.route),
         ...(build.data !== undefined && { data: build.data }),
       };
       const views = new Set<string>();
@@ -174,7 +176,7 @@ export const drawer = (
         drawn: { at: Date.now(), build: build.id },
         ...(build.data !== undefined && { data: build.data }),
       };
-      const metadata = app.routes.rootMetadata;
+      const metadata = serving.routes.rootMetadata;
       return html(
         {
           ...serialize(page),

@@ -9,6 +9,7 @@ import { Navigation, Page, Router } from '../index.ts';
 import { Loading } from '../page/index.ts';
 import type { Types } from '../../core/actor/index.ts';
 import { Adapter } from '../router/adapter/index.ts';
+import { serving } from '../router/index.ts';
 import type { NotFoundError, RedirectTo } from '../page/index.ts';
 
 /*
@@ -131,6 +132,8 @@ const loaders = Routes.loaders({
 
 const AppView = View.make(AppLive, () => null);
 const Root = Router.view(Routes, AppView);
+/** What a server needs of Root: `fill` and `seed`. */
+const Served = serving(Routes, Root);
 const memory = Loading.memory(Routes, loaders);
 
 const wait = (ms: number) =>
@@ -833,7 +836,7 @@ it('types a page: its Props, and its data.loader', () => {
 describe('a drawing a server saves', () => {
   it("sets each page's data.loader, keyed as its own read keys it, and restores through JSON as it was", () => {
     const at = Date.now();
-    const snapshot = Root.fill(
+    const snapshot = Served.fill(
       Snapshot.init(Root.actor, Root.startAt('/blog/hello')),
       {
         Blog: { outcome: { _tag: 'Loaded', data: BLOG }, at },
@@ -879,7 +882,7 @@ describe('a drawing a server saves', () => {
     run(
       Effect.gen(function* () {
         const at = Date.now();
-        const snapshot = Root.fill(
+        const snapshot = Served.fill(
           Snapshot.init(Root.actor, Root.startAt('/blog/hello')),
           {
             Blog: { outcome: { _tag: 'Loaded', data: BLOG }, at },
@@ -887,7 +890,7 @@ describe('a drawing a server saves', () => {
           },
         );
         const cache = yield* QueryCache;
-        yield* Root.seed(snapshot).pipe(
+        yield* Served.seed(snapshot).pipe(
           Effect.provideService(QueryCache, cache),
         );
         const app = (yield* Runtime.scoped(Root.actor, {
@@ -917,14 +920,16 @@ describe('a drawing a server saves', () => {
 
 describe('a page a server drew, hydrated', () => {
   /** The app started from what the server drew at `url`, its Query cache filled from it first, and every entry it plays after. */
-  const hydrated = (url: string, served: Parameters<typeof Root.fill>[1]) =>
+  const hydrated = (url: string, served: Parameters<typeof Served.fill>[1]) =>
     Effect.gen(function* () {
-      const snapshot = Root.fill(
+      const snapshot = Served.fill(
         Snapshot.init(Root.actor, Root.startAt(url)),
         served,
       );
       const cache = yield* QueryCache;
-      yield* Root.seed(snapshot).pipe(Effect.provideService(QueryCache, cache));
+      yield* Served.seed(snapshot).pipe(
+        Effect.provideService(QueryCache, cache),
+      );
       const app = (yield* Runtime.scoped(Root.actor, {
         snapshot,
         running: false,
@@ -1298,6 +1303,7 @@ describe('a page whose query a Schema decodes to no JSON, as a Date', () => {
     Dated,
     View.make(Top.build({ pages: { Since: Since.build() } }), () => null),
   );
+  const DatedServed = serving(Dated, DatedRoot);
   const ISO = '2024-01-02T00:00:00.000Z';
 
   it('reads its Loader, keyed by its args encoded', () =>
@@ -1321,7 +1327,7 @@ describe('a page whose query a Schema decodes to no JSON, as a Date', () => {
     run(
       Effect.gen(function* () {
         const at = Date.now();
-        const snapshot = DatedRoot.fill(
+        const snapshot = DatedServed.fill(
           Snapshot.init(
             DatedRoot.actor,
             DatedRoot.startAt(`/since?since=${ISO}`),
@@ -1329,7 +1335,7 @@ describe('a page whose query a Schema decodes to no JSON, as a Date', () => {
           { Since: { outcome: { _tag: 'Loaded', data: { since: ISO } }, at } },
         );
         const cache = yield* QueryCache;
-        yield* DatedRoot.seed(snapshot).pipe(
+        yield* DatedServed.seed(snapshot).pipe(
           Effect.provideService(QueryCache, cache),
         );
         const app = (yield* Runtime.scoped(DatedRoot.actor, {

@@ -6,6 +6,7 @@ export {
 } from './scroll/index.ts';
 export { browser } from './adapter/browser/index.ts';
 export { tanstack } from './adapter/tanstack/index.ts';
+export { serving } from './served.ts';
 
 export type {
   AnyRouterDefinition,
@@ -14,4 +15,4 @@ export type {
 } from './define.ts';
 export type { Preload } from './actor/index.ts';
 export type { MoveOptions, ReloadOptions } from '../route/index.ts';
-export type { Served } from './served.ts';
+export type { Served, Serving } from './served.ts';

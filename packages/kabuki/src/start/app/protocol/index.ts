@@ -31,6 +31,7 @@ export type {
   DocumentType,
   QueryCacheOptions,
   ServedApp,
+  Serving,
   StartApp,
 } from './brand.ts';
 export type { PageInfo, Pages } from './pages.ts';

@@ -15,6 +15,7 @@ import {
 } from '../router/scroll/index.ts';
 import { registry } from '../../react/view/registry.ts';
 import { KEY } from '../router/adapter/index.ts';
+import { serving } from '../router/index.ts';
 import { browser } from '../router/adapter/browser/index.ts';
 import type { ScrollRestorationOptions } from '../router/scroll/index.ts';
 import { selectorOf } from '../router/scroll/selector.ts';
@@ -504,13 +505,12 @@ describe('a reload', () => {
   });
 
   it('is put back before the app hydrates by the script a server writes', () => {
-    expect(Router.view(Routes, AppView).restoreScroll(Routes.Settings())).toBe(
-      null,
-    );
-    const script = Router.view(
+    const restoreScroll = (routes: typeof Routes) =>
+      serving(routes, Router.view(routes, AppView)).restoreScroll;
+    expect(restoreScroll(Routes)(Routes.Settings())).toBe(null);
+    const script = restoreScroll(
       Router.define(App, { scrollRestoration: true }),
-      AppView,
-    ).restoreScroll(Routes.Settings())!;
+    )(Routes.Settings())!;
     host.innerHTML = '<div id="pane"></div>';
     sessionStorage.setItem(
       '@kestack/kabuki/routing:scroll',
