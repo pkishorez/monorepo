@@ -1,6 +1,6 @@
 # @kestack/use-gesture
 
-Touch gestures for React on the web: every finger of a touch in nested Gesture Zones, as Motion values, and the Swipe, Sidebar and Pull to Refresh built on them.
+Touch gestures for React on the web: every finger of a touch in nested Gesture Zones, as Motion values, and the Swipe, Sidebar, Back Swipe and Pull to Refresh built on them.
 
 ## Big picture
 
@@ -14,8 +14,8 @@ every touch no zone wants.
 `useGesture` is the general hook: it reports every finger of a touch as
 Motion values and never decides what the touch means, so it can build any
 gesture: a pan, a pinch, a two-finger swipe. `useSwipe` reads one meaning
-from it, and `useSidebar` and `usePullToRefresh` are whole behaviours built
-from swipes. Reach for the most specific one that fits.
+from it, and `useSidebar`, `useBackSwipe` and `usePullToRefresh` are whole
+behaviours built from swipes. Reach for the most specific one that fits.
 
 It is for the browser alone, built on React and Motion. It used to be a
 platform-free core with its web side in `@kestack/web-platform`; that
@@ -42,21 +42,24 @@ pnpm add @kestack/use-gesture react
 
 ### `@kestack/use-gesture`
 
-| Export             | What it does                                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `GestureProvider`  | Follows every finger for the Gesture Zones inside it and runs one Gesture at a time; put one at the root.    |
-| `GestureZone`      | A `div` where the app can own touch; zones nest, and a Gesture is heard by its zone and each zone around it. |
-| `useGesture`       | Reads every finger of each Gesture its nearest zone hears, as Motion values, and never classifies it.        |
-| `useSwipe`         | The Swipe: fingers moving one way, with live offset, velocity and whether letting go now would Commit.       |
-| `useSidebar`       | A panel that follows a swipe open or shut from one side of the screen and settles by the finger's momentum.  |
-| `usePullToRefresh` | A swipe down at the top of a list that the indicator follows, refreshing when let go past its distance.      |
+| Export             | What it does                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `GestureProvider`  | Follows every finger for the Gesture Zones inside it and runs one Gesture at a time; put one at the root.      |
+| `GestureZone`      | A `div` where the app can own touch; zones nest, and a Gesture is heard by its zone and each zone around it.   |
+| `useGesture`       | Reads every finger of each Gesture its nearest zone hears, as Motion values, and never classifies it.          |
+| `useSwipe`         | The Swipe: fingers moving one way, with live offset, velocity and whether letting go now would Commit.         |
+| `useSidebar`       | A panel that follows a swipe open or shut from one side of the screen and settles by the finger's momentum.    |
+| `useBackSwipe`     | A stacked screen dragged 1:1 off to the right, which leaves past half its width or on a flick, then goes back. |
+| `usePullToRefresh` | A swipe down at the top of a list that the indicator follows, refreshing when let go past its distance.        |
+| `tension`          | Capped tension: px pulled past a limit, as the px something moves, each giving less and never reaching it.     |
 
 ### `@kestack/use-gesture/types`
 
 Types only, with no runtime values: `Pointer` and `Pointers`, for code that
-names a finger or every finger of a Gesture, and `Direction`, for code that
-names the way a touch moved. A hook's options and result need no import:
-they are inferred where it is called.
+names a finger or every finger of a Gesture, `Direction`, for code that
+names the way a touch moved, and each hook's options and result, such as
+`SidebarOptions`, `BackSwipe` and `SwipeRelease`, for code that passes them
+on.
 
 ## Usage
 
@@ -104,6 +107,29 @@ function Menu() {
   there while it is enabled.
 - A list that can still scroll keeps a touch that scrolls it.
 
+### A stacked screen swiped back
+
+`useBackSwipe` drags the top screen off to the right, 1:1, from anywhere on
+it. The screen below reads `progress` for its parallax and dim.
+
+```tsx
+const back = useBackSwipe({ enabled: canGoBack, onBack: () => router.back() });
+const belowX = useTransform(back.progress, (p) => `${-25 * (1 - p)}%`);
+const dim = useTransform(back.progress, (p) => 0.1 * (1 - p));
+
+<motion.div inert style={{ x: belowX }}>{below}<motion.div style={{ opacity: dim }} /></motion.div>
+<motion.div style={{ x: back.x }}>{top}</motion.div>
+```
+
+- It leaves when its momentum would carry it past half the width, or on a
+  500 px/s flick, unless it was moving back faster than 100 px/s or the
+  finger came back more than 10px from the furthest point it reached.
+- It springs off, seeded with the release's velocity, and only then calls
+  `onBack`; `back()` does the same from rest, for a back button.
+- Pulled left of rest, it gives with capped tension, never past 16px. It
+  keeps the left edge from the browser's own back swipe, and swallows the
+  click under a release that moved it.
+
 ### A row swiped aside
 
 `useSwipe` follows fingers moving one way and decides as they lift. This is
@@ -126,7 +152,8 @@ useMotionValueEvent(swipe.willCommit, 'change', setArmed);
 - `offset`, `velocity` and `willCommit` are Motion values, so following the
   finger never re-renders React.
 - It Commits on distance or on a flick, and Cancels with a reason, such as
-  `short` or `interrupted`.
+  `short` or `interrupted`. With `reversal: 10`, a finger that came back
+  more than 10px from the furthest point it reached Cancels, `reversed`.
 
 ### Any gesture, from every finger
 

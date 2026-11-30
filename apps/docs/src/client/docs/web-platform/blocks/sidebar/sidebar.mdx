@@ -1,0 +1,98 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Chats } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A sidebar is a column beside the page on a wide screen, and on a phone a
+drawer from the left that a swipe pulls out under the finger. What it
+lists hangs off one line per section, and the place you are is marked by
+a bar on that line, which slides as you move. The docs' own menu is one.
+
+## Using it
+
+```tsx
+import {
+  Sidebar,
+  SidebarClose,
+  SidebarGroup,
+  SidebarLink,
+  SidebarPanel,
+  SidebarSection,
+  SidebarTrigger,
+} from '@kestack/web-platform/ui/blocks/sidebar';
+
+<Sidebar>
+  <SidebarTrigger aria-label="Chats">
+    <PanelLeftIcon />
+  </SidebarTrigger>
+  <SidebarPanel aria-label="Chats" className="md:w-68 md:border-r">
+    <SidebarClose aria-label="Close chats" className="md:hidden">
+      <XIcon />
+    </SidebarClose>
+    <div data-sidebar-scroll className="min-h-0 flex-1 overflow-y-auto">
+      <SidebarSection title="ada-macbook" path="ada-macbook/bot/default">
+        <SidebarGroup title="Today">
+          <SidebarLink current render={<Link to="/chats/1" />}>
+            Release notes
+          </SidebarLink>
+        </SidebarGroup>
+      </SidebarSection>
+    </div>
+  </SidebarPanel>
+</Sidebar>;
+```
+
+Pick a chat, then narrow the window below 768px and open the list with
+the panel button:
+
+<Chats />
+
+## The parts
+
+- **`Sidebar`** holds whether the drawer is open: `open` and
+  `onOpenChange` when the app holds it, or `defaultOpen`. `breakpoint` is
+  where it stops being a drawer, `md` (768px) or `lg` (1024px). `width`
+  is the drawer's, 304px unless said, and never more than 85% of the
+  screen. `swipe={false}` leaves the drawer to its buttons; `stretch` is
+  how far a swipe pulls it past open, 16px unless said.
+- **`SidebarTrigger`** opens it, and is hidden from the breakpoint up.
+- **`SidebarPanel`** is one element that is a column from the breakpoint
+  and the drawer below it. Its width as a column is its `className`'s.
+- **`SidebarDrawer`** is a drawer only, for when the column is drawn
+  somewhere else. `container` puts it into another element, read once
+  the page runs: a drawer opened from a blurred header must be, as the
+  blur makes the header the box fixed things are placed in.
+- **`SidebarClose`** shuts it; `useSidebarState()` gives `open` and
+  `setOpen` to anything else inside.
+- **`SidebarSection`** is a heading, with a `path` in mono under it, and
+  the line its links hang off. **`SidebarGroup`** puts links under a
+  `title` on that line. **`SidebarLink`** is one link, `current` when it
+  is where you are; `render` draws it as a router's link, or a button.
+
+None of the list's parts need a `Sidebar` around them, so a column the
+app draws itself lists the same way.
+
+## On a phone
+
+A swipe right from anywhere pulls the drawer out under the finger, as far
+as it has gone. Let go and it settles by where the swipe would carry it:
+open past a third of the way, shut short of it, and the same in reverse
+to close it. Pulled past open, it gives a little and springs back, its
+surface running on past its edge so no gap shows. A swipe left, a tap on
+the dim, Esc, the close button or following a link in it shuts it. A
+swipe needs a Gesture Zone around where it starts, from
+`@kestack/use-gesture`.
+
+## Keyboard and screen readers
+
+While open, the drawer is a modal dialog named by its `aria-label`. The
+page under it holds still, and the keyboard starts on what is marked
+`data-autofocus`, else on the current link, else on the drawer itself.
+As it shuts, the keyboard goes back to the trigger. Shut, it is inert, so
+nothing in it can be reached. As a column it is part of the page.
+
+## Scrolling to where you are
+
+Mark the element that scrolls the list with `data-sidebar-scroll`. When a
+link becomes current out of view, that element scrolls to bring it in,
+and the page never moves.

@@ -11,6 +11,7 @@
 @import './type/type.css';
 @import './motion/motion.css';
 @import './layers/layers.css';
+@import './depth/depth.css';
 @source '../components';
 @source '../shared';
 @source '../blocks';

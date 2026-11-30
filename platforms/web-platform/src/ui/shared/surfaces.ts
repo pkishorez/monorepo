@@ -64,10 +64,12 @@ export const ITEM = cn(
  * corners. It is as tall as what it holds, never the whole screen, so the
  * page behind stays in sight above it. On a wide phone it is a column in
  * the middle. It clips nothing, so a part of it can reach over its edge;
- * what it holds goes in a SHEET_BODY, which scrolls.
+ * what it holds goes in a SHEET_BODY, which scrolls. Its surface runs on
+ * below its bottom edge, so pulled up past open, where it gives with
+ * tension, no gap opens under it.
  */
 export const SHEET =
-  'relative mx-auto flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col rounded-t-2xl border border-b-0 border-border bg-popover pt-2 text-popover-foreground shadow-lg outline-none';
+  'relative mx-auto flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col rounded-t-2xl border border-b-0 border-border bg-popover pt-2 text-popover-foreground shadow-lg outline-none after:pointer-events-none after:absolute after:-inset-x-px after:top-[calc(100%-1px)] after:h-dvh after:border-x after:border-border after:bg-popover';
 
 /**
  * What a sheet holds, under the bar at its top: 16px between its parts,

@@ -98,10 +98,15 @@ const onPhone = () => window.matchMedia(PHONE).matches;
 const notOnPhone = () => false;
 
 /**
- * No give past the sheet's own height: UI SDK lets a sheet be pulled a
- * little further than it opens, and this leaves it nowhere to go.
+ * Pulled up past its own height, the sheet gives with capped tension and
+ * springs back, never more than 20px: UI SDK's rubber band with a 20px
+ * reach and a 2/3 slope is `d / (1.5 + d / 20)`. Its surface runs on
+ * below it, so no gap opens under it.
  */
-const PINNED: Partial<SheetPhysics> = { rubberBandDimension: 0.01 };
+const PINNED: Partial<SheetPhysics> = {
+  rubberBandDimension: 20,
+  rubberBand: 2 / 3,
+};
 
 export type DialogProps = Omit<PrimitiveProps, 'presentation'> & {
   /**

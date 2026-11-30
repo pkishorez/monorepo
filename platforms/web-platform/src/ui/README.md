@@ -16,7 +16,7 @@ Four parts, the first three each built only from the ones before it:
 
 1. **Foundations.** What everything stands on: the colors and the themes
    that give them values, the theme an app shows and how it switches, the
-   type, the motion and the layers, and `cn`, which joins class names. Every decision behind them, and why, is in
+   type, the motion, the layers and the depth, and `cn`, which joins class names. Every decision behind them, and why, is in
    [foundations/decisions.md](foundations/decisions.md).
 2. **Components.** Behavior from [UI SDK](https://ui-sdk.dev)
    (`@ui-sdk/core`, `@ui-sdk/react`), drawn in the foundations. Each is
@@ -30,8 +30,8 @@ Four parts, the first three each built only from the ones before it:
 
 Twenty components so far: Button, Menu and Command; Tabs; Field, Input and
 Select; Checkbox, Radio group and Switch; Popover, Dialog and Drawer; Toast
-and Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. One block:
-the Gallery.
+and Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Two blocks:
+the Gallery and the Sidebar.
 
 ## Using it
 

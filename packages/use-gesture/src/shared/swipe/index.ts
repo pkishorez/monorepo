@@ -1,4 +1,5 @@
 export { useSwipe } from './use-swipe.ts';
+export { tension } from './rules.ts';
 export type {
   CommitRule,
   Direction,

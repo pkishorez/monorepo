@@ -272,10 +272,11 @@ const pull = usePullToRefresh({ onRefresh: () => refetch(), distance: 72 });
 <motion.div style={{ y: pull.y }}>{pull.state}</motion.div>
 ```
 
-| Pattern            | Options                                                                           | Returns                                        |
-| ------------------ | --------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `useSidebar`       | `side`, `width`, `open`/`defaultOpen`, `onOpenChange`, `edge` (opt-in), `enabled` | `x`, `progress`, `open`, `setOpen`, `dragging` |
-| `usePullToRefresh` | `onRefresh` (may return a promise), `distance` (72), `enabled`                    | `y`, `progress`, `state`                       |
+| Pattern            | Options                                                                                          | Returns                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `useSidebar`       | `side`, `width`, `open`/`defaultOpen`, `onOpenChange`, `edge` (opt-in), `enabled`, `stretch` (0) | `x`, `progress`, `open`, `setOpen`, `dragging` |
+| `useBackSwipe`     | `onBack`, `enabled`, `width` (the viewport's)                                                    | `x`, `progress`, `dragging`, `back`, `reset`   |
+| `usePullToRefresh` | `onRefresh` (may return a promise), `distance` (72), `enabled`                                   | `y`, `progress`, `state`                       |
 
 A sidebar opens from a Swipe toward open that starts anywhere, or, with
 `edge`, only within that many px of its side. With `edge` it wants no
@@ -292,6 +293,25 @@ carry it, past half its width. A pull arms at `distance` of indicator travel,
 which takes twice that pull, and holds at `distance` while `onRefresh`
 runs. It starts only where the list is already at its top.
 
+A sidebar with `stretch` gives past open, with capped tension that never
+reaches `stretch` px, and springs back: from a Swipe that opens it too far,
+or a Swipe toward open while it is open. Extend its background past its
+edge by more than `stretch`, so no gap shows. Without it, it stops dead.
+
+A back swipe takes a one-finger Swipe right from anywhere on a stacked
+screen; `x` follows it 1:1 and `progress` is `x` over the width, for the
+screen drawn below. Let go, it leaves when `offset + velocity × 0.15s`
+reaches half the width or the velocity 500 px/s, while the velocity is
+above −100 px/s and the finger came back at most 10px from its furthest
+point; a release after the finger rested 90ms has no velocity. Leaving
+springs to the width (`visualDuration` 0.28, no bounce, seeded) and then
+calls `onBack`; staying springs to 0 (0.2). Fingers take it mid-spring.
+Pop the screen in `onBack`, then `reset()` once the screen below is the
+top one. Turn it off (`enabled: false`) on the first screen, while a sheet
+is open, and where a right swipe means something else, such as a sidebar
+that opens with it. It guards the left edge from the browser's back swipe
+and prevents the click under a release that moved it.
+
 ## `useSwipe`
 
 ```tsx
@@ -300,11 +320,12 @@ const swipe = useSwipe({
   fingers: 2, // exact, or [min, max]; 1 by default
   from: { edge: 'top', within: 24 }, // optional; owns touches there
   commit: { velocity: 800 }, // { distance: 80, velocity: 500 } by default
+  reversal: 10, // optional; Cancels a release this far back from the furthest point
   onStart, // Tracking: the touch's Direction is its own, with the right fingers
   onCommit, // (release) => …
   onCancel, // (reason, release?) => …
 });
-// swipe.offset, swipe.progress, swipe.velocity, swipe.willCommit: MotionValues
+// swipe.offset, swipe.along, swipe.furthest, swipe.progress, swipe.velocity, swipe.willCommit: MotionValues
 // swipe.state: 'idle' | 'possible' | 'tracking'
 ```
 
@@ -315,17 +336,22 @@ const swipe = useSwipe({
   Cancels with `direction` at once, whoever takes the touch; the wrong
   finger count Cancels with `fingers`.
 - While `tracking`, `offset` follows the average of the fingers toward
-  `direction` and clamps at 0 when they come back.
+  `direction` and clamps at 0 when they come back; `along` is the same,
+  unclamped, negative past where they landed, for tension there;
+  `furthest` is the most `offset` reached.
 - It decides as the **first** finger lifts. It Commits when `offset` reaches
   `distance` or the release velocity reaches `velocity`; otherwise it Cancels
-  with `short`. A finger landing after it locks Cancels with `fingers`; the
+  with `short`. With `reversal`, fingers that came back more than that many
+  px from `furthest` Cancel with `reversed`, whatever the rule says. A finger landing after it locks Cancels with `fingers`; the
   browser or another zone taking the touch Cancels with `interrupted`.
 - `willCommit` says at every moment whether letting go now would Commit.
-  Velocity is measured over the last 100ms, so it falls while the fingers
-  rest: a flick that stops shows it before the finger lifts.
+  Velocity is measured over the last 100ms, and is 0 once the fingers have
+  rested 90ms: a flick that stops shows it before the finger lifts.
 - A flick is `commit: { velocity }` with no `distance`.
-- `release` has `offset`, `velocity` and `projected`, where momentum would
-  carry it, for choosing where to settle.
+- `release` has `offset`, `velocity`, `projected`, where momentum would
+  carry it, for choosing where to settle, and `furthest`.
+- `tension(over, limit)` is capped tension, `over / (1.5 + |over| / limit)`,
+  for anything pulled past where it may go.
 
 Recognizers never know about each other. Two in different zones that want
 the same Direction never both act: the innermost zone takes it. Two in the

@@ -7,7 +7,7 @@ import {
 } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useGesture } from '../shared/gesture/index.ts';
-import { type SwipeRelease, useSwipe } from '../shared/swipe/index.ts';
+import { type SwipeRelease, tension, useSwipe } from '../shared/swipe/index.ts';
 
 export type SidebarOptions = {
   /** The screen edge it lives on. */
@@ -29,10 +29,16 @@ export type SidebarOptions = {
   readonly edge?: number | undefined;
   /** Whether Swipes open and close it: true by default. */
   readonly enabled?: boolean;
+  /**
+   * How far past fully open a Swipe may pull it, in px: it gives with capped
+   * tension, never more than this, and springs back on release. 0, a dead
+   * stop at open, by default.
+   */
+  readonly stretch?: number;
 };
 
 export type Sidebar = {
-  /** Its translateX in px: `-width` or `width` closed, 0 open, never past either. */
+  /** Its translateX in px: `-width` or `width` closed, 0 open, past open by at most `stretch`. */
   readonly x: MotionValue<number>;
   /** 0 closed to 1 open, for a scrim. */
   readonly progress: MotionValue<number>;
@@ -72,24 +78,36 @@ const COMMIT = 0.3;
  * width either way.
  */
 export function useSidebar(options: SidebarOptions): Sidebar {
-  const { side, width, edge, enabled = true } = options;
+  const { side, width, edge, enabled = true, stretch = 0 } = options;
   const [own, setOwn] = useState(options.defaultOpen ?? false);
   const open = options.open ?? own;
   // Which way opening moves x, and x when closed.
   const sign = side === 'left' ? 1 : -1;
   const closed = -sign * width;
-  const at = (amount: number) =>
-    closed + sign * Math.min(Math.max(amount, 0), width);
+  const at = (amount: number) => {
+    const past = Math.max(amount, 0) - width;
+    return (
+      closed +
+      sign * (past > 0 ? width + tension(past, stretch) : Math.max(amount, 0))
+    );
+  };
+  const furthest = sign * stretch;
 
-  // Where the springs put it, which may overshoot; `x` stops dead at both ends.
+  // Where the springs put it, which may overshoot; `x` stops dead at closed,
+  // and `stretch` past open.
   const position = useMotionValue(at(open ? width : 0));
   const x = useMotionValue(position.get());
   useEffect(
     () =>
       position.on('change', (v) =>
-        x.set(Math.min(Math.max(v, Math.min(closed, 0)), Math.max(closed, 0))),
+        x.set(
+          Math.min(
+            Math.max(v, Math.min(closed, furthest)),
+            Math.max(closed, furthest),
+          ),
+        ),
       ),
-    [position, x, closed],
+    [position, x, closed, furthest],
   );
   const progress = useTransform(x, [closed, 0], [0, 1]);
   const moving = useRef<'open' | 'close' | undefined>(undefined);
@@ -167,8 +185,9 @@ export function useSidebar(options: SidebarOptions): Sidebar {
     change(opens);
   };
 
+  // With `stretch`, a Swipe toward open while open pulls it past open.
   const opening = useSwipe({
-    enabled: enabled && !open,
+    enabled: enabled && (!open || stretch > 0),
     direction: side === 'left' ? 'right' : 'left',
     ...(edge === undefined ? {} : { from: { edge: side, within: edge } }),
     onStart: grab('open'),

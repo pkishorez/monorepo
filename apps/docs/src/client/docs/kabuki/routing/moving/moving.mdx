@@ -159,6 +159,34 @@ A move can say otherwise for itself: `resetScroll={false}` on a link, or
 `{ resetScroll: false }` on `Router.push`, leaves every scroll as it is.
 `hash` goes to an element on the Page.
 
+## The page below
+
+A stack of screens on a phone shows the screen below while you swipe the
+top one back. Say so on the root Page, and the Router keeps it:
+
+```tsx
+const App = Page.define({ pages: { Home, Computer, Status }, below: true });
+
+const AppView = View.make(AppLive, ({ children, props }) => {
+  const screen = (pages: Partial<typeof children>) =>
+    (pages.Home && <HomeView instance={pages.Home} />) ??
+    (pages.Computer && <ComputerView instance={pages.Computer} />);
+  return (
+    <Stack
+      below={props.route.below && screen(Page.below(children))}
+      top={screen(children)}
+    />
+  );
+});
+```
+
+`props.route.below` is the Route of the Entry under the one shown, and
+`Page.below(children)` its Pages, made beside the Pages shown and handed
+their params as if the URL named them. Each is its own Instance: a push
+makes the Page below anew, and Back to it lands at once, its data already
+in the Query cache. Draw it `inert`; the swipe itself is yours, such as
+`useBackSwipe` from `@kestack/use-gesture`.
+
 ## Where the URL lives
 
 The Router doesn't care where the URL is. An **Adapter**, given in the

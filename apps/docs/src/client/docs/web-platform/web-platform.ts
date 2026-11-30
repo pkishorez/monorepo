@@ -61,6 +61,12 @@ import empty, { headings as emptyHeadings } from './components/empty/empty.mdx';
 import gallery, {
   headings as galleryHeadings,
 } from './blocks/gallery/gallery.mdx';
+import sidebar, {
+  headings as sidebarHeadings,
+} from './blocks/sidebar/sidebar.mdx';
+import depth, {
+  headings as depthHeadings,
+} from './foundations/depth/depth.mdx';
 import composition, {
   headings as compositionHeadings,
 } from '@kestack/web-platform/ui/composition.md';
@@ -75,6 +81,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   type: page(type_, typeHeadings),
   motion: page(motion, motionHeadings),
   layers: page(layers, layersHeadings),
+  depth: page(depth, depthHeadings),
   theme: page(theme, themeHeadings),
   button: page(button, buttonHeadings),
   menu: page(menu, menuHeadings),
@@ -97,5 +104,6 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   badge: page(badge, badgeHeadings),
   kbd: page(kbd, kbdHeadings),
   gallery: page(gallery, galleryHeadings),
+  sidebar: page(sidebar, sidebarHeadings),
   composition: page(composition, compositionHeadings),
 };

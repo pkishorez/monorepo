@@ -180,9 +180,16 @@ describe('Dialog', () => {
     expect(classes(slot('dialog-actions'))).toContain('flex-col');
   });
 
-  it('moves its sheet by pointer, so letting go decides and it stays pinned', () => {
+  it('moves its sheet by pointer, so letting go decides', () => {
     draw({ phone: 'drawer', defaultOpen: true });
     expect(slot('drawer-content')?.getAttribute('data-driver')).toBe('pointer');
+  });
+
+  it('runs its sheet’s surface on below it, so a pull past open shows no gap', () => {
+    draw({ phone: 'drawer', defaultOpen: true });
+    const sheet = slot('drawer-content');
+    expect(classes(sheet)).toContain('after:top-[calc(100%-1px)]');
+    expect(classes(sheet)).toContain('after:bg-popover');
   });
 
   it('makes the space over its sheet part of the sheet, where a tap is a press outside', () => {

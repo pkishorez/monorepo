@@ -81,3 +81,7 @@ _Avoid_: component, widget, preset
 **Sidebar**:
 The Pattern for a panel that slides in from one side of the screen. While it is enabled, that side's edge is its own, open or closed, so the browser's edge swipe never starts there, and a one-finger swipe from it always moves the Sidebar, even where a zone inside wants that Direction. The other edge is not its.
 _Avoid_: drawer, nav
+
+**Back Swipe**:
+The Pattern for a stacked screen dragged off to the right to go back, from anywhere on it, with the screen below drawn under it. It follows the finger exactly, and on release leaves or stays by where the finger's momentum would carry it, as a flick, and whether the finger came back first. It keeps the left edge from the browser's own back swipe while it is enabled.
+_Avoid_: swipe back, pop gesture, edge swipe

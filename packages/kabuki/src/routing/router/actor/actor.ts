@@ -18,7 +18,8 @@ import { workersOf } from './workers.ts';
  * 1. Shape     its Model, its Messages and its Input, checked by Schemas
  *              made from the Routes; see `shape.ts`.
  * 2. Children  one, `page`: the build of the root page, handed the Route
- *              shown as its Props.
+ *              shown as its Props, and the Route below when the root page
+ *              keeps the page below.
  * 3. Provides  Navigation, each function one Message to the Router, and
  *              Moving, its delay, which a page's `data.loader` reads.
  * 4. Rules     `on`, what each Message does, `updates.ts`, worked out by the
@@ -53,7 +54,11 @@ export const routerActor = <Route extends AnyRoute>(
       page: {
         actor: root,
         props: ({ model }: { readonly model: Model }) =>
-          pageProps(moves.shown(model) as unknown as Value, model.renew),
+          pageProps(
+            moves.shown(model) as unknown as Value,
+            model.renew,
+            moves.below(model) as unknown as Value | undefined,
+          ),
       },
     },
     provides: {
@@ -74,8 +79,8 @@ export const routerActor = <Route extends AnyRoute>(
   return { actor, urls, moves };
 };
 
-/** The root page's Props: the Route shown, as the page above any page hands it on. */
-const pageProps = (route: Value, renew: number) => {
+/** The root page's Props: the Route shown, as the page above any page hands it on, and the one below, if it keeps it. */
+const pageProps = (route: Value, renew: number, below?: Value) => {
   const found = route._tag !== 'NotFound';
   return {
     params: {},
@@ -83,6 +88,7 @@ const pageProps = (route: Value, renew: number) => {
     route: {
       name: '',
       ...(found ? { page: route } : {}),
+      ...(below && below._tag !== 'NotFound' ? { below } : {}),
       params: {},
       notFound: found ? null : String(route['path']),
       ...(renew > 0 ? { renew } : {}),

@@ -22,10 +22,16 @@ export type CommitRule = {
 /**
  * Why a Swipe Cancelled: the touch's Direction was not its own; the wrong
  * number of fingers were down as it locked, or one landed after; it lifted
- * without meeting its CommitRule; or the Gesture was Interrupted, by the
- * browser or another zone.
+ * without meeting its CommitRule; it lifted after coming back more than its
+ * `reversal` from the furthest point it reached; or the Gesture was
+ * Interrupted, by the browser or another zone.
  */
-export type SwipeCancel = 'direction' | 'fingers' | 'short' | 'interrupted';
+export type SwipeCancel =
+  | 'direction'
+  | 'fingers'
+  | 'short'
+  | 'reversed'
+  | 'interrupted';
 
 /** Where a Swipe was as its first finger lifted. */
 export type SwipeRelease = {
@@ -35,10 +41,15 @@ export type SwipeRelease = {
   readonly velocity: number;
   /** Where its momentum would carry `offset`: for choosing where to settle. */
   readonly projected: number;
+  /** The furthest `offset` reached: `furthest - offset` is how far the fingers came back. */
+  readonly furthest: number;
 };
 
 /** The ms of movement velocity is measured over. */
 export const VELOCITY_WINDOW = 100;
+
+/** The ms fingers must rest before a release to place, not throw: velocity is 0 after. */
+export const REST = 90;
 
 /** The seconds of momentum `projected` adds. */
 const PROJECTION = 0.15;
@@ -105,16 +116,36 @@ export const commits = (rule: CommitRule, offset: number, velocity: number) =>
   (rule.distance !== undefined && offset >= rule.distance) ||
   (rule.velocity !== undefined && velocity >= rule.velocity);
 
+/**
+ * Capped tension: `over` px pulled past where something may go, as the px it
+ * moves. Each px gives less, and it never reaches `limit`.
+ */
+export const tension = (over: number, limit: number) =>
+  limit <= 0 ? 0 : over / (1.5 + Math.abs(over) / limit);
+
 /** Where a Swipe was as it let go, with where its momentum would carry it. */
-export const release = (offset: number, velocity: number): SwipeRelease => ({
+export const release = (
+  offset: number,
+  velocity: number,
+  furthest = offset,
+): SwipeRelease => ({
   offset,
   velocity,
   projected: Math.max(0, offset + velocity * PROJECTION),
+  furthest: Math.max(furthest, offset),
 });
+
+/** Whether fingers at `offset` came back more than `reversal` px from `furthest`. */
+export const reversed = (
+  reversal: number | undefined,
+  offset: number,
+  furthest: number,
+) => reversal !== undefined && furthest - offset > reversal;
 
 /**
  * Velocity over the last VELOCITY_WINDOW ms. Read with where the Swipe is
- * now, it falls to 0 while the fingers rest, even with no new movement.
+ * now, it falls to 0 once the fingers have rested REST ms, even with no new
+ * movement.
  */
 export const createVelocity = () => {
   let samples: Array<{ readonly t: number; readonly value: number }> = [];
@@ -128,7 +159,9 @@ export const createVelocity = () => {
       const [oldest] = samples.filter(
         (sample) => sample.t >= t - VELOCITY_WINDOW,
       );
+      const newest = samples.at(-1);
       if (oldest === undefined || t <= oldest.t) return 0;
+      if (newest !== undefined && t - newest.t >= REST) return 0;
       return ((value - oldest.value) / (t - oldest.t)) * 1000;
     },
   };

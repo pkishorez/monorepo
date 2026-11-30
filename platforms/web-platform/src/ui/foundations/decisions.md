@@ -225,6 +225,18 @@ replaced it and why.
   focus. Behind a sheet, UI SDK fades the dim as it moves, and its blur
   fades with it.
 
+## Depth
+
+- **A shadow is only for what floats,** and it is its one depth cue:
+  three elevations, `sheet`, `edge` and `drawer`, each a `shadow-*`
+  utility over an `--elevation-*` variable. They came with the first
+  two users: a sidebar's drawer, and a stacked screen that slides back
+  over the one below it.
+- **In a dark theme each is a 1px ring of light,** since a shadow is lost
+  on the dark under it.
+- **`--hairline` is 1px, or 0.5px on a dense screen,** where a whole CSS
+  pixel reads heavy for a divider.
+
 ## Touch and mouse
 
 - **Every component works by thumb and by mouse.** It is sized for touch
@@ -264,7 +276,6 @@ Each waits until components show what they share:
 
 - **Sizing:** control heights and icon sizes. Button sets its own, 44px
   under a thumb and 36px under a mouse, until a second control shares them.
-- **Depth:** shadows and elevation.
 - **Layering:** which layer sits above which.
 - **Spacing** beyond Tailwind's 4px steps.
 - **Input:** gestures, keys, device and sound move in from `ui/input`

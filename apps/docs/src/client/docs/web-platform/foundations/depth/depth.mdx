@@ -1,0 +1,41 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Elevations, Hairline } from './components/elevations.tsx';
+
+<ThemeSwitch />
+
+How far a thing stands off the page, and the thinnest line there is. A
+shadow is only for what floats over something else, and it is the one
+depth cue it gets: never a shadow, a border and a tint at once.
+
+## The elevations
+
+<Elevations />
+
+Each is a utility, `shadow-sheet`, `shadow-edge` and `shadow-drawer`,
+reading a variable of the same name, `--elevation-sheet` and so on, for
+CSS that needs the value itself. In a dark theme a shadow is lost on the
+dark under it, so there each one is a faint 1px ring of light instead.
+
+`shadow-edge` is for a screen sliding over the one below it, as a
+stacked screen does while it is swiped back: give it only while the
+screen is moving, so a screen at rest has no edge.
+
+## The hairline
+
+<Hairline />
+
+`--hairline` is one CSS pixel, or half of one on a screen with two device
+pixels or more to it, where a whole one reads heavy. Draw a divider with
+it, `border-t-(length:--hairline) border-border`, wherever a 1px line
+looks thick on a phone.
+
+## Using them
+
+```tsx
+<div className="shadow-sheet">…</div>
+<div style={{ boxShadow: moving ? 'var(--elevation-edge)' : 'none' }}>…</div>
+<li className="border-b-(length:--hairline) border-border">…</li>
+```
+
+They are set on the element marked with a theme, as the tokens are, so a
+part of a page shown in another theme gets that theme's depth too.

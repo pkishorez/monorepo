@@ -41,6 +41,11 @@ const TABLE = [
             summary: 'Which thing sits over which: the only z-index values.',
           },
           {
+            slug: 'depth',
+            title: 'Depth',
+            summary: 'Shadows for what floats, and the hairline.',
+          },
+          {
             slug: 'theme',
             title: 'Theme',
             summary:
@@ -206,6 +211,12 @@ const TABLE = [
             slug: 'gallery',
             title: 'Gallery',
             summary: 'Things on the page, opened over it to look at closely.',
+          },
+          {
+            slug: 'sidebar',
+            title: 'Sidebar',
+            summary:
+              'A column on a wide screen, a drawer a swipe pulls out on a phone.',
           },
         ],
       },

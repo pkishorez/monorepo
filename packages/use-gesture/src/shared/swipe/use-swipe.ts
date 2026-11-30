@@ -13,6 +13,7 @@ import {
   fingersMatch,
   movement,
   release,
+  reversed,
   startsFrom,
   type SwipeCancel,
   type SwipeRelease,
@@ -47,6 +48,12 @@ export type SwipeOptions = {
   readonly from?: Edge;
   /** What it needs at release to Commit: `{ distance: 80, velocity: 500 }` by default. */
   readonly commit?: CommitRule;
+  /**
+   * Px the fingers may come back from the furthest point they reached: past
+   * it, letting go Cancels, `'reversed'`, whatever the CommitRule says, as a
+   * change of mind. Unset, coming back never Cancels.
+   */
+  readonly reversal?: number;
   /** The touch's Direction is `direction`, with the right fingers: it is Tracking. */
   readonly onStart?: () => void;
   /** It met its CommitRule as its first finger lifted. */
@@ -64,6 +71,10 @@ export type SwipeState = 'idle' | 'possible' | 'tracking';
 export type Swipe = {
   /** Px moved toward `direction`, never below 0. Reset as the next Gesture lands. */
   readonly offset: MotionValue<number>;
+  /** Px moved along `direction`, negative once the fingers are back past where they landed: for tension there. */
+  readonly along: MotionValue<number>;
+  /** The furthest `offset` reached in this Gesture. */
+  readonly furthest: MotionValue<number>;
   /** `offset` over the CommitRule's `distance`, unclamped; 0 without a `distance`. */
   readonly progress: MotionValue<number>;
   /** Px/s toward `direction`, falling to 0 while the fingers rest. */
@@ -104,6 +115,8 @@ const useLatest = <T>(value: T) => {
 export function useSwipe(options: SwipeOptions): Swipe {
   const latest = useLatest(options);
   const offset = useMotionValue(0);
+  const alongValue = useMotionValue(0);
+  const furthest = useMotionValue(0);
   const progress = useMotionValue(0);
   const velocity = useMotionValue(0);
   const willCommit = useMotionValue(false);
@@ -129,7 +142,10 @@ export function useSwipe(options: SwipeOptions): Swipe {
   const measure = (current: Run) => {
     const speed = current.velocity.at(performance.now(), offset.get());
     velocity.set(speed);
-    willCommit.set(commits(rule(), offset.get(), speed));
+    willCommit.set(
+      commits(rule(), offset.get(), speed) &&
+        !reversed(latest.current.reversal, offset.get(), furthest.get()),
+    );
   };
 
   const step = (current: Run) => {
@@ -147,8 +163,11 @@ export function useSwipe(options: SwipeOptions): Swipe {
       latest.current.onStart?.();
     }
     if (current.phase !== 'tracking') return;
-    const value = Math.max(0, along(direction, move));
+    const signed = along(direction, move);
+    const value = Math.max(0, signed);
     const { distance } = rule();
+    alongValue.set(signed);
+    if (value > furthest.get()) furthest.set(value);
     offset.set(value);
     progress.set(distance === undefined ? 0 : value / distance);
     current.velocity.add(performance.now(), value);
@@ -182,6 +201,8 @@ export function useSwipe(options: SwipeOptions): Swipe {
         return;
       }
       offset.set(0);
+      alongValue.set(0);
+      furthest.set(0);
       progress.set(0);
       run.current = {
         phase: 'possible',
@@ -219,12 +240,13 @@ export function useSwipe(options: SwipeOptions): Swipe {
         return;
       }
       measure(current);
-      const at = release(offset.get(), velocity.get());
+      const at = release(offset.get(), velocity.get(), furthest.get());
       if (willCommit.get()) {
         stop(current);
         latest.current.onCommit?.(at);
       } else {
-        cancel(current, 'short', at);
+        const back = reversed(latest.current.reversal, at.offset, at.furthest);
+        cancel(current, back ? 'reversed' : 'short', at);
       }
     },
     onEnd: (_pointers, { interrupted }) => {
@@ -237,5 +259,13 @@ export function useSwipe(options: SwipeOptions): Swipe {
     },
   });
 
-  return { offset, progress, velocity, willCommit, state };
+  return {
+    offset,
+    along: alongValue,
+    furthest,
+    progress,
+    velocity,
+    willCommit,
+    state,
+  };
 }

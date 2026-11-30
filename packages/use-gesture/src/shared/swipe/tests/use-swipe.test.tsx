@@ -154,6 +154,39 @@ describe('useSwipe', () => {
     expect(onCancel.mock.lastCall?.[0]).toBe('short');
   });
 
+  it('keeps the furthest point and where the fingers are past the start', () => {
+    render();
+    act(() => pointer('pointerdown', 1, 0, 100));
+    drag(1, 0, 100, 150);
+    drag(1, 0, 150, 60);
+    expect(swipe.furthest.get()).toBe(50);
+    expect(swipe.along.get()).toBe(-40);
+  });
+
+  it('Cancels as reversed when the fingers came back past `reversal`', () => {
+    const { onCommit, onCancel } = render({ reversal: 10 });
+    act(() => pointer('pointerdown', 1, 0, 0));
+    drag(1, 0, 0, 200, 16);
+    drag(1, 0, 200, 180, 16);
+    expect(swipe.willCommit.get()).toBe(false);
+    act(() => pointer('pointerup', 1, 0, 180));
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(onCancel.mock.lastCall?.[0]).toBe('reversed');
+    expect(onCancel.mock.lastCall?.[1]).toMatchObject({
+      offset: 180,
+      furthest: 200,
+    });
+  });
+
+  it('still Commits after coming back less than `reversal`', () => {
+    const { onCommit } = render({ reversal: 10 });
+    act(() => pointer('pointerdown', 1, 0, 0));
+    drag(1, 0, 0, 200, 16);
+    drag(1, 0, 200, 192, 16);
+    act(() => pointer('pointerup', 1, 0, 192));
+    expect(onCommit).toHaveBeenCalledTimes(1);
+  });
+
   it('shows a flick stop being one while the finger rests, then Cancels', () => {
     const { onCommit, onCancel } = render({ commit: { velocity: 500 } });
     act(() => pointer('pointerdown', 1, 0, 0));

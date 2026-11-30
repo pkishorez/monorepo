@@ -1,6 +1,7 @@
 export { THEME_ATTRIBUTE } from './shared/index.ts';
 export { cn } from './cn/index.ts';
 export { LAYERS, STACK, renderLayersCss } from './layers/index.ts';
+export { ELEVATIONS, HAIRLINE, renderDepthCss } from './depth/index.ts';
 export {
   THEMES,
   THEME_DEFINITIONS,
@@ -31,6 +32,7 @@ export type {
   TokenName,
 } from './tokens/index.ts';
 export type { Layer, LayerName } from './layers/index.ts';
+export type { Elevation } from './depth/index.ts';
 export type { Curve, Duration, Easing } from './motion/index.ts';
 export type { FontFamily, TextRole, TextRoleName } from './type/index.ts';
 export type { AppTheme, ThemeOptions, ThemeState } from './theme/index.ts';

@@ -156,6 +156,57 @@ at it, so there is no index page: the parent draws what it shows there. A
 parent decides where and whether its pages are drawn, and can draw one
 whatever its own `data.loader`: a parent and its page load side by side.
 
+### The page below
+
+```tsx
+export const App = Page.define({
+  pages: { Home, Computer, Status },
+  below: true,
+});
+
+export const AppView = View.make(AppLive, ({ children, props }) => {
+  const screen = (pages: Partial<typeof children>) =>
+    (pages.Home && <HomeView instance={pages.Home} />) ??
+    (pages.Computer && <ComputerView instance={pages.Computer} />) ??
+    (pages.Status && <StatusView instance={pages.Status} />);
+  return (
+    <Stack
+      below={props.route.below && screen(Page.below(children))}
+      top={screen(children)}
+    />
+  );
+});
+```
+
+A stack of screens on a phone shows the screen below while the top one is
+swiped back: the real one, drawn under it, not a picture of it. A root page
+defined with `below: true` keeps it. Its Router hands it the Route of the
+history entry under the one shown as `route.below`, and Kabuki makes that
+entry's pages beside the pages shown, each the same build under its own
+Child, handed its params, query and `route` as if the URL named it.
+`Page.below(children)` reads them by key, as `children` holds the pages
+shown, so one function draws either. They are there while `route.below`
+names them, made again when its params change, as the pages shown are.
+
+- Only the root's `below` is read: the stack is the app's screens.
+- A page below is its own Instance, with its own Model and Workers: a page
+  shown and the page below it never share one, even at the same params. A
+  push makes the page below anew from the Route it leaves, and Back makes
+  the page it goes to anew too; their `data.loader` reads the same Query
+  from the Query cache. What must outlive the move, such as a draft,
+  lives above the page, in a Capability or in storage.
+- A Back to the page below lands at once: its pages count as on screen, so
+  the Router holds no move for them.
+- While a Back is held, the page below is where it goes. A held Forward,
+  the first entry, and an entry under a not-found URL have none.
+- `useRouter()` answers for the page shown. A page drawn below reads where
+  it is from its own Props, and the app draws it `inert`, so its links and
+  fields never take a click or focus.
+- Nothing here moves anything: the app's View draws the page below and
+  drives the swipe, for example with `useBackSwipe` from
+  `@kestack/use-gesture`, calling `back()` from `useRouter()` once the top
+  screen has left.
+
 ### The router: read down from the root
 
 ```ts
