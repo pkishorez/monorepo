@@ -175,11 +175,11 @@ export const updatesOf = <Route extends AnyRoute>(
       { model, at }: { readonly model: Model; readonly at: number },
     ): Out => {
       // A page on screen whose Loader Redirects, loaded behind it: the
-      // entry is replaced, unless a move there is held already.
+      // entry is replaced, unless a move is held already, there or
+      // elsewhere: the page it would replace is being left, and the held
+      // move follows a Redirect of its own.
       if (id === undefined)
-        return model.pending && same(route, model.pending.to)
-          ? {}
-          : toward(model, route, 'replace', at);
+        return model.pending ? {} : toward(model, route, 'replace', at);
       const pending = model.pending;
       if (pending?.id !== id) return {};
       const settled = { ...model, pending: null };

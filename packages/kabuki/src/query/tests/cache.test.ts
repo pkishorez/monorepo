@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Fiber, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { Query, QueryCache, QueryStore } from '../index.ts';
 import {
@@ -124,7 +124,7 @@ describe('the Query cache', () => {
     );
   });
 
-  it('never sets Pending: a new key with nothing kept sets nothing until it arrives', () =>
+  it('never sets Pending for a new key with nothing kept: it sets nothing until the answer', () =>
     cached(
       Effect.gen(function* () {
         const GetWeather = weatherQuery(server());
@@ -134,7 +134,35 @@ describe('the Query cache', () => {
         expect(one.seen).toEqual([]);
         yield* wait(50);
         expect(one.seen.map((each) => each._tag)).toEqual(['Success']);
+      }),
+    ));
+
+  it('sets Pending after a clear, so what was cleared is never shown again', () =>
+    cached(
+      Effect.gen(function* () {
+        const GetWeather = weatherQuery(server());
+        const one = yield* reader(GetWeather, lisbon);
+        yield* wait(100);
         yield* QueryCache.clearEffect;
+        yield* wait(0);
+        expect(one.last()).toEqual({ _tag: 'Pending' });
+        yield* wait(100);
+        expect(one.seen.map((each) => each._tag)).toEqual([
+          'Success',
+          'Pending',
+          'Success',
+        ]);
+      }),
+    ));
+
+  it('forget drops every answer too, but readers keep what they show until the new one', () =>
+    cached(
+      Effect.gen(function* () {
+        const GetWeather = weatherQuery(server());
+        const one = yield* reader(GetWeather, lisbon);
+        yield* wait(100);
+        yield* QueryCache.use((cache) => cache.forget);
+        expect(yield* peek(GetWeather, lisbon)).toEqual({ _tag: 'Pending' });
         yield* wait(100);
         expect(one.seen.map((each) => each._tag)).toEqual([
           'Success',
@@ -178,7 +206,7 @@ describe('the Query cache', () => {
       }),
     ));
 
-  it('a defect in run is reported and leaves the entry as it was', () =>
+  it('a defect in run is reported and is a Failure, a QueryDefect, keeping the last answer', () =>
     cached(
       Effect.gen(function* () {
         const failed = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -193,12 +221,58 @@ describe('the Query cache', () => {
         broken = true;
         yield* GetNews.reloadEffect({});
         yield* wait(0);
-        expect(one.last()).toMatchObject({
-          _tag: 'Success',
+        const result = {
+          _tag: 'Failure',
+          error: { _tag: 'QueryDefect', message: 'boom' },
           value: 'news',
           fetching: false,
-        });
+          failures: 1,
+        };
+        expect(one.last()).toEqual(result);
+        // Its Schema keeps it, so a Snapshot does.
+        const schema = GetNews.result.schema;
+        expect(
+          Schema.decodeUnknownSync(schema)(
+            Schema.encodeSync(schema)(result as never),
+          ),
+        ).toEqual(result);
         expect(failed.mock.calls.join(' ')).toMatch(/Query GetNews failed/);
+        failed.mockRestore();
+      }),
+    ));
+
+  it('a first answer that dies, thrown or rejected, is a Failure, never Pending', () =>
+    cached(
+      Effect.gen(function* () {
+        const failed = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const Thrown = Query.make('Thrown', {
+          args: Schema.Struct({}),
+          success: Schema.String,
+          run: () =>
+            Effect.sync((): string => {
+              throw new Error('thrown');
+            }),
+        });
+        const Rejected = Query.make('Rejected', {
+          args: Schema.Struct({}),
+          success: Schema.String,
+          run: () =>
+            Effect.promise(() => Promise.reject(new Error('rejected'))),
+        });
+        const thrown = yield* reader(Thrown, {});
+        const rejected = yield* reader(Rejected, {});
+        yield* wait(0);
+        expect(thrown.last()).toEqual({
+          _tag: 'Failure',
+          error: { _tag: 'QueryDefect', message: 'thrown' },
+          value: null,
+          fetching: false,
+          failures: 1,
+        });
+        expect(rejected.last()).toMatchObject({
+          _tag: 'Failure',
+          error: { _tag: 'QueryDefect', message: 'rejected' },
+        });
         failed.mockRestore();
       }),
     ));
@@ -233,8 +307,11 @@ describe('the Query cache', () => {
         const GetWeather = weatherQuery(server(), { staleTime: Infinity });
         const read = yield* reader(GetWeather, { city: 'A' });
         yield* wait(100);
-        for (const city of ['B', 'C', 'D'])
-          yield* answered(GetWeather.prefetchEffect({ city }));
+        for (const city of ['B', 'C', 'D']) {
+          const one = yield* reader(GetWeather, { city });
+          yield* wait(100);
+          yield* one.leave;
+        }
         const kept = [];
         for (const city of ['A', 'B', 'C', 'D'])
           kept.push((yield* peek(GetWeather, { city }))._tag);
@@ -242,6 +319,85 @@ describe('the Query cache', () => {
         yield* read.leave;
       }),
       { maxEntries: 3 },
+    ));
+
+  it('never drops one being fetched, seeded, or prefetched and not read yet', () =>
+    cached(
+      Effect.gen(function* () {
+        const GetWeather = weatherQuery(server(), { staleTime: Infinity });
+        // A parent and a child page prefetched together, as a move does.
+        const both = yield* Effect.forkChild(
+          Effect.all(
+            [
+              GetWeather.prefetchEffect({ city: 'A' }),
+              GetWeather.prefetchEffect({ city: 'B' }),
+            ],
+            { concurrency: 'unbounded' },
+          ),
+        );
+        yield* wait(100);
+        yield* Fiber.join(both);
+        yield* QueryCache.use((cache) =>
+          cache.seed(
+            GetWeather,
+            { city: 'C' },
+            {
+              _tag: 'Success',
+              value: { city: 'C', temp: 1 },
+              at: 0,
+            },
+          ),
+        );
+        const kept = [];
+        for (const city of ['A', 'B', 'C'])
+          kept.push((yield* peek(GetWeather, { city }))._tag);
+        expect(kept).toEqual(['Success', 'Success', 'Success']);
+      }),
+      { maxEntries: 1 },
+    ));
+
+  it('with maxEntries 0, keeps nothing no one reads: a key goes as its last reader leaves', () =>
+    cached(
+      Effect.gen(function* () {
+        const api = server();
+        const GetWeather = weatherQuery(api, { staleTime: Infinity });
+        // A prefetch waits for its reader.
+        yield* answered(GetWeather.prefetchEffect(lisbon));
+        const one = yield* reader(GetWeather, lisbon);
+        const two = yield* reader(GetWeather, lisbon);
+        expect(api.asked).toEqual(['Lisbon']);
+        yield* one.leave;
+        expect(yield* peek(GetWeather, lisbon)).toMatchObject({
+          _tag: 'Success',
+        });
+        yield* two.leave;
+        expect(yield* peek(GetWeather, lisbon)).toEqual({ _tag: 'Pending' });
+      }),
+      { maxEntries: 0 },
+    ));
+
+  it('a seeded key turning old tells its readers it is stale', () =>
+    cached(
+      Effect.gen(function* () {
+        const GetWeather = weatherQuery(server(), { staleTime: 1000 });
+        yield* QueryCache.use((cache) =>
+          cache.seed(GetWeather, lisbon, {
+            _tag: 'Success',
+            value: { city: 'Lisbon', temp: 1 },
+            at: 0,
+          }),
+        );
+        yield* wait(5000);
+        const first = yield* reader(GetWeather, lisbon);
+        expect(first.last()).toMatchObject({ stale: false, fetching: false });
+        // A later read ends the seed: the first reader hears it is stale.
+        const second = yield* reader(GetWeather, lisbon);
+        yield* wait(0);
+        expect(first.seen).toContainEqual(
+          expect.objectContaining({ stale: true }),
+        );
+        yield* second.leave;
+      }),
     ));
 
   it('reloads the keys its tags name that are read, and marks the rest stale', () =>

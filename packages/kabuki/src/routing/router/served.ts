@@ -28,7 +28,7 @@ export interface Served {
 const resultOf = ({
   outcome,
   at,
-}: Served): QueryResult<unknown, PageFailure> | undefined => {
+}: Served): QueryResult<unknown, PageFailure, never> | undefined => {
   const failed = (reason: string, notFound: boolean) => ({
     _tag: 'Failure' as const,
     error: { reason, notFound },
@@ -88,14 +88,14 @@ export const fill = <Route>(
 ): Snapshot<any> => {
   const { route, pages } = pagesIn(snapshot);
   let out = snapshot;
-  for (const { name, args } of readsOn(routes, route as Route)) {
+  for (const { name, query, args } of readsOn(routes, route as Route)) {
     const answer = served[name];
     const instance = pages.get(name);
     const value = answer && resultOf(answer);
     if (!instance || value === undefined) continue;
     out = Snapshot.next(actor, out, {
       to: instance.address,
-      data: { name: 'loader', key: keyOf(args), value },
+      data: { name: 'loader', key: keyOf(query, args), value },
       from: { kind: 'data', instance: instance.address, name: 'loader' },
       at: out.at,
     }).snapshot;
@@ -121,7 +121,7 @@ export const seed = <Route>(
     for (const { name, query, args } of readsOn(routes, route as Route)) {
       const kept = pages.get(name)?.data?.['loader'];
       const value = kept?.value as QueryResult<unknown, unknown> | undefined;
-      if (kept?.key !== keyOf(args) || value === undefined) continue;
+      if (kept?.key !== keyOf(query, args) || value === undefined) continue;
       if (value._tag === 'Success' && !value.placeholder)
         yield* found.value.seed(query, args, {
           _tag: 'Success',

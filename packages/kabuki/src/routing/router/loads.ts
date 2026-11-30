@@ -58,7 +58,7 @@ export const loadsOf = <Route extends AnyRoute>(
       if (Option.isNone(found)) return yield* send({ _tag: 'Loaded', id });
       const queries = found.value;
       // Data loaded anew is never a copy, nor joins a load asked before.
-      if (pending.anew) yield* queries.clear;
+      if (pending.anew) yield* queries.forget;
       const reads = readsOn(routes, pending.to).filter((read) =>
         pending.wanted.includes(read.name),
       );
@@ -76,7 +76,8 @@ export const loadsOf = <Route extends AnyRoute>(
         const to = redirectOf(
           (yield* queries.result(query, args)) as QueryResult<
             unknown,
-            PageFailure
+            PageFailure,
+            never
           >,
         );
         if (to)
@@ -129,7 +130,7 @@ export const loadsOf = <Route extends AnyRoute>(
 export const clear = Command.make('clear the Query cache', {
   run: () =>
     Effect.flatMap(Effect.serviceOption(QueryCache), (found) =>
-      Option.isSome(found) ? found.value.clear : Effect.void,
+      Option.isSome(found) ? found.value.forget : Effect.void,
     ),
 });
 

@@ -191,10 +191,10 @@ describe('an Actor reading a Query', () => {
         api.set('Lisbon', 23);
         app.send({ _tag: 'SignOut' });
         yield* wait(0);
-        // Never Pending: the last value stays until the next answer.
+        // Pending, as a sign-out wants: the last person's value is gone.
         expect(app.weather()).toEqual({
           status: 'ready',
-          value: lisbon(22, { at: 300 }),
+          value: { _tag: 'Pending' },
         });
         yield* wait(100);
         expect(app.weather().value).toEqual(lisbon(23, { at: 400 }));

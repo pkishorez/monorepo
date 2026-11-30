@@ -1,7 +1,13 @@
 import { Context, Effect, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { expectTypeOf } from 'vitest';
-import { Mutation, Query, QueryCache, QueryResult } from '../index.ts';
+import {
+  Mutation,
+  Query,
+  QueryCache,
+  QueryDefect,
+  QueryResult,
+} from '../index.ts';
 import { Actor } from '../../core/index.ts';
 import type { Command, DataEntry } from '../../core/actor/index.ts';
 import type { QueryData, QueryRead } from '../types.ts';
@@ -50,15 +56,27 @@ expectTypeOf<QueryResult<Weather, WeatherError>>().toEqualTypeOf<
     }
   | {
       readonly _tag: 'Failure';
-      readonly error: WeatherError;
+      readonly error: WeatherError | QueryDefect;
       readonly value: Weather | null;
       readonly fetching: boolean;
       readonly failures: number;
     }
 >();
+expectTypeOf<
+  Extract<QueryResult<Weather, never>, { _tag: 'Failure' }>['error']
+>().toEqualTypeOf<QueryDefect>();
+expectTypeOf<
+  Extract<
+    QueryResult<Weather, WeatherError, never>,
+    { _tag: 'Failure' }
+  >['error']
+>().toEqualTypeOf<WeatherError>();
 expectTypeOf(QueryResult.schema(Weather).Type).toEqualTypeOf<
   QueryResult<Weather, never>
 >();
+expectTypeOf(
+  QueryResult.schema(Weather, WeatherError, { defects: false }).Type,
+).toEqualTypeOf<QueryResult<Weather, WeatherError, never>>();
 
 // Query
 expectTypeOf(GetWeather).toEqualTypeOf<

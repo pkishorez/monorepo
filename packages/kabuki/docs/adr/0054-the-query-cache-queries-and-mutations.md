@@ -35,7 +35,7 @@ type QueryResult<A, E> =
     }
   | {
       _tag: 'Failure';
-      error: E;
+      error: E | QueryDefect; // its own, or what a defect in `run` came to
       value: A | null; // the last answer, if any
       fetching: boolean; // trying again
       failures: number;
@@ -51,7 +51,7 @@ data: { weather: GetWeather.result },
 data: { weather: GetWeather.follow(({ props }) => ({ city: props.city })) },
 ```
 
-The read sets what the cache holds for the key at once, when it holds a copy or a placeholder, and each change after. It never sets `Pending`: a new key with nothing kept leaves the entry `changing`, the previous city's weather shown, until the answer arrives. So `changing` is TanStack's `keepPreviousData`, and `placeholder` its `placeholderData`.
+The read sets what the cache holds for the key at once, when it holds a copy or a placeholder, and each change after. It sets `Pending` only after `QueryCache.clear()`: a new key with nothing kept leaves the entry `changing`, the previous city's weather shown, until the answer arrives. So `changing` is TanStack's `keepPreviousData`, and `placeholder` its `placeholderData`.
 
 **The Query cache is a Capability, in the browser only.** `QueryCache.layer({ staleTime, gcTime, maxEntries: 50, store })` is provided once, by Start in the browser, or by an app's own Layer. It keeps one entry per Query and key, the name and the canonical JSON of the encoded args:
 
@@ -93,5 +93,6 @@ Run, it lays its `optimistic` patches over the cache at once, so every reader of
 - An Actor that reads a Query needs `QueryCache` above it; on a server, where nothing reads, it is never asked for.
 - A Query's answers live outside the Snapshot. Time travel needs none of them: the Data entries keep every value an Instance was set.
 - Many Instances reading one key each get their own Data entries.
-- A defect in `run` is reported and leaves the entry as it was, `fetching` false; only `error` is a `Failure`.
-- `QueryCache.clear()` drops every copy, but an Instance reading a key keeps the value it was set until the new answer lands, since a read never sets `Pending`. Pages are safe, since a Reload anew remakes them; any other Actor showing one person's data must leave its State, or be remade, on a sign-out. A way for a read to put its entry back to `initial` is left for later.
+- A defect in `run`, a die, a throw or a rejected promise, is reported and is a `Failure` too, so no reader waits on it: its `error` is a `QueryDefect` with the defect's message, counted in `failures`, the last answer kept. A `Failure`'s error is `E | QueryDefect`; a page's Query turns a defect into a `PageFailure`, so a page's result is `QueryResult<A, PageFailure, never>`.
+- `QueryCache.clear()` drops every copy and sets every reader of a key `Pending` until the new answer lands: the one time a read sets `Pending`, so no Actor shows one person's data to the next. A Router's Reload anew drops every copy through the cache's `forget`, which leaves what readers show until the new answers land.
+- `maxEntries: 0` keeps nothing no one reads: a key goes as its last reader leaves, so Back to a page loads it again. Eviction for the count never drops a key being read, fetched, seeded from a server, or prefetched and not yet read; those go after their `gcTime`.

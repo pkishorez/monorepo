@@ -189,8 +189,8 @@ export type PageQuery<P extends Fields, Q extends Fields, D> = Query<
 
 /** The `data.loader` of a page whose Loader gives `D`: its Query's result. */
 export type LoaderEntry<D> = DataEntry<
-  QueryResult<D, PageFailure>,
-  QueryResult<D, PageFailure>
+  QueryResult<D, PageFailure, never>,
+  QueryResult<D, PageFailure, never>
 >;
 
 /** Every data entry of a page: its own, and `loader` if it has a Loader. */

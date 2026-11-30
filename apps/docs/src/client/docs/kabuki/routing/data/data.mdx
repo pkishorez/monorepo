@@ -123,7 +123,9 @@ export const ShopApp = View.app(Router.view(router, ShopView), {
 A tree with a Page that has a `loader` needs both. The Query cache keeps
 one copy per Page and params, up to 50 unless `QueryCache.layer({
 maxEntries })` says, the least recently used dropped first. A move to a
-Page with a copy, by Back, a link or a Preload, shows it at once.
+Page with a copy, by Back, a link or a Preload, shows it at once. With
+`maxEntries: 0`, a Page's copy goes as it is left, so Back loads it again:
+for an app where what one person saw must never show for another.
 
 Under start, the browser has a Query cache in front of the server's
 Loaders, and you write none of this. A server never keeps one: a copy
@@ -202,8 +204,9 @@ to keep the old data until the new data comes, however long.
 
 A Loader can fail in three ways, and only its own Page shows it.
 
-- **It breaks.** A defect fails its Page with `reason`. The Page draws it,
-  with a `Router.Retry`.
+- **It breaks.** A defect fails its Page with `reason`, never a
+  `QueryDefect`: a Page's `error` is always `{ reason, notFound }`. The
+  Page draws it, with a `Router.Retry`.
 - **Not found.** `Page.notFound()`: the Page's `error` has `notFound`, and
   a server answers `404`.
 - **Somewhere else.** `Page.redirect(route)` is a **Redirect** for this

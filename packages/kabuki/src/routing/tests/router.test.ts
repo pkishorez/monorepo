@@ -1277,3 +1277,133 @@ describe('a reload anew', () => {
     );
   });
 });
+
+describe('a Query cache that keeps nothing no one reads, maxEntries 0', () => {
+  it('never answers Back with the copy an earlier visit kept: Back waits on the Loader', () => {
+    calls = {};
+    gates = {};
+    breaks = new Set();
+    titles = {};
+    return Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const app = yield* start();
+          push(app, Routes.Blog.Post({ slug: 'hello' }));
+          yield* settle;
+          expect(loaderOf(app, 'Post')).toEqual(ready(POSTS[0]));
+          push(app, Routes.Home());
+          yield* settle;
+          // Another person's data now, as after a sign-in.
+          titles['hello'] = 'Theirs';
+          const open = hold('Blog.Post:hello');
+          send(app, { _tag: 'Went', by: -1 });
+          yield* settle;
+          expect(router(app).pending).not.toBeNull();
+          expect(find(app, 'Post')).toBeUndefined();
+          open();
+          yield* settle;
+          expect(loaderOf(app, 'Post')).toEqual(
+            ready({ ...POSTS[0], title: 'Theirs' }),
+          );
+          expect(calls['Blog.Post:hello']).toBe(2);
+        }),
+      ).pipe(Effect.provide(QueryCache.layer({ maxEntries: 0 }))),
+    );
+  });
+});
+
+describe('a page whose query a Schema decodes to no JSON, as a Date', () => {
+  const Since = Page.define({
+    path: '/since',
+    render: 'dynamic',
+    query: { since: Schema.optionalKey(Schema.DateFromString) },
+    loader: Schema.Struct({ since: Schema.NullOr(Schema.String) }),
+  });
+  const Top = Page.define({ pages: { Since } });
+  const Dated = Router.define(Top);
+  const datedLoading = Loading.memory(
+    Dated,
+    Dated.loaders({
+      Since: ({ since }) =>
+        counted('Since').pipe(
+          Effect.as({ since: since ? since.toISOString() : null }),
+        ),
+    }),
+  );
+  const DatedRoot = Router.view(
+    Dated,
+    View.make(Top.build({ pages: { Since: Since.build() } }), () => null),
+  );
+  const ISO = '2024-01-02T00:00:00.000Z';
+
+  it('reads its Loader, keyed by its args encoded', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* start(
+          {
+            layer: datedLoading,
+            input: DatedRoot.startAt(`/since?since=${ISO}`),
+          },
+          DatedRoot,
+        );
+        // Its first loading screen stays the Router's minimum.
+        yield* wait(400);
+        expect(loaderOf(app, 'Since')).toEqual(ready({ since: ISO }));
+        const page = find(app, 'Since')!;
+        expect(page.data?.['loader']?.key).toBe(`{"since":"${ISO}"}`);
+      }),
+    ));
+
+  it('hydrates from what a server drew, keyed the same: nothing loads', () =>
+    run(
+      Effect.gen(function* () {
+        const at = Date.now();
+        const snapshot = DatedRoot.fill(
+          Snapshot.init(
+            DatedRoot.actor,
+            DatedRoot.startAt(`/since?since=${ISO}`),
+          ),
+          { Since: { outcome: { _tag: 'Loaded', data: { since: ISO } }, at } },
+        );
+        const cache = yield* QueryCache;
+        yield* DatedRoot.seed(snapshot).pipe(
+          Effect.provideService(QueryCache, cache),
+        );
+        const app = (yield* Runtime.scoped(DatedRoot.actor, {
+          snapshot,
+          running: false,
+          layer: Layer.mergeAll(datedLoading, Layer.succeed(QueryCache, cache)),
+        } as never)) as Runtime;
+        const played: Array<unknown> = [];
+        app.subscribe((entries) => void played.push(...entries));
+        expect(loaderOf(app, 'Since')).toEqual(ready({ since: ISO }));
+        yield* Effect.promise(() => app.start());
+        yield* wait(50);
+        expect(played).toEqual([]);
+        expect(calls).toEqual({});
+      }),
+    ));
+});
+
+describe('a Redirect from the page on screen, loaded behind it', () => {
+  it('does not take over a move held to another page', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* start();
+        push(app, Routes.Blog.Post({ slug: 'hello' }));
+        yield* settle;
+        const open = hold('Stats');
+        push(app, Routes.Stats());
+        yield* settle;
+        expect(router(app).pending?.to).toEqual(Routes.Stats());
+        send(app, {
+          _tag: 'Redirected',
+          route: Routes.Blog.Post({ slug: 'again' }),
+        });
+        expect(router(app).pending?.to).toEqual(Routes.Stats());
+        open();
+        yield* settle;
+        expect(find(app, 'Stats')).toBeDefined();
+      }),
+    ));
+});

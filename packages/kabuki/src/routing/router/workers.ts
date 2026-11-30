@@ -9,6 +9,7 @@ import type { Loads } from './loads.ts';
 import type { RouterModel, RoutesLike, Send } from './model.ts';
 import type { Moves } from './moves.ts';
 import { readsOn } from './pages.ts';
+import type { PageRead } from './pages.ts';
 import type { Urls } from './urls.ts';
 
 /*
@@ -26,7 +27,8 @@ export const workersOf = <Route extends AnyRoute>(
   type Model = RouterModel<Route>;
   type Send = SendOf<Route>;
   /** One run per page with a Loader on screen: its name and its args' key. */
-  const runOf = (name: string, args: unknown) => `${name}|${keyOf(args)}`;
+  const runOf = (read: PageRead) =>
+    `${read.name}|${keyOf(read.query, read.args)}`;
   const workers = {
     // Asks the Query cache for the pages the pending move wants; a newer move stops it.
     load: {
@@ -64,9 +66,7 @@ export const workersOf = <Route extends AnyRoute>(
     // the entry, or leaves the app.
     redirect: {
       each: ({ model }: { readonly model: Model }) =>
-        readsOn(routes, shown(model)).map(({ name, args }) =>
-          runOf(name, args),
-        ),
+        readsOn(routes, shown(model)).map(runOf),
       run: (
         self: {
           readonly send: Send;
@@ -79,7 +79,7 @@ export const workersOf = <Route extends AnyRoute>(
           if (Option.isNone(found)) return;
           const { model } = yield* self.get;
           const read = readsOn(routes, shown(model)).find(
-            ({ name, args }) => runOf(name, args) === run,
+            (each) => runOf(each) === run,
           );
           if (!read) return;
           yield* Effect.scoped(
@@ -88,7 +88,7 @@ export const workersOf = <Route extends AnyRoute>(
               read.args,
               (result) => {
                 const to = redirectOf(
-                  result as QueryResult<unknown, PageFailure>,
+                  result as QueryResult<unknown, PageFailure, never>,
                 );
                 if (!to) return Effect.void;
                 return self.send(

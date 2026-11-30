@@ -54,9 +54,10 @@ when the placeholder takes no args, so the entry is never `null`.
 `GetWeather.follow` is the Build's half: its `args`, from what the Instance
 holds, and a `read` that follows the key in the cache. It sets what the
 cache holds at once, when it holds an answer or a placeholder, and each
-change after. It never sets `Pending`: a new key with nothing kept leaves
-the entry `changing`, the previous city's weather shown, until the answer
-arrives.
+change after. A new key with nothing kept sets nothing: it leaves the
+entry `changing`, the previous city's weather shown, until the answer
+arrives. It sets `Pending` only after `QueryCache.clear()`, so what was
+cleared is never shown again.
 
 The Actor Requires `QueryCache`. In the browser Start provides it; an app
 of its own gives `QueryCache.layer()` in its Layer.
@@ -67,8 +68,8 @@ What the cache holds for one key, as a reader is set it: TanStack's
 `status` and `fetchStatus` in one union.
 
 ```ts
-type QueryResult<A, E> =
-  | { _tag: 'Pending' } // no value yet: only ever an entry's initial
+type QueryResult<A, E, D = QueryDefect> =
+  | { _tag: 'Pending' } // no value yet: an entry's initial, or set after a clear
   | {
       _tag: 'Success';
       value: A;
@@ -79,29 +80,39 @@ type QueryResult<A, E> =
     }
   | {
       _tag: 'Failure';
-      error: E;
+      error: E | D; // its own error, or what a defect came to
       value: A | null; // the last answer, if any
       fetching: boolean; // trying again
-      failures: number; // how many tries in a row failed
+      failures: number; // how many tries in a row failed, defects counted
     };
+
+type QueryDefect = { _tag: 'QueryDefect'; message: string };
 ```
 
-| TanStack Query                         | Kabuki                                                       |
-| -------------------------------------- | ------------------------------------------------------------ |
-| `status: 'pending'`                    | `Pending`, the entry `initial`                               |
-| `status: 'success'`, `data`            | `Success`, `value`                                           |
-| `status: 'error'`, `error`             | `Failure`, `error`                                           |
-| `data` kept after an error             | `Failure`'s `value`                                          |
-| `fetchStatus: 'fetching'`              | `fetching`, on `Success` and `Failure`                       |
-| `isStale`                              | `stale`                                                      |
-| `dataUpdatedAt`                        | `at`                                                         |
-| `failureCount`                         | `failures`                                                   |
-| `placeholderData`, `isPlaceholderData` | the Query's `placeholder`, `placeholder`                     |
-| `keepPreviousData`                     | the entry `changing`, always                                 |
-| a thrown error                         | a defect: reported in the console, the result left as it was |
+A `run` that dies, throws or rejects is a `Failure` too, its `error` a
+`QueryDefect` with the defect's message, reported in the console as well:
+a reader never waits on it. A page's result is `QueryResult<A,
+PageFailure, never>`: its Query turns a defect into a `PageFailure`, so a
+page never sees a `QueryDefect`.
 
-`QueryResult.schema(success, error)` is its Schema, so a Snapshot keeps it
-and a saved History carries it.
+| TanStack Query                         | Kabuki                                                      |
+| -------------------------------------- | ----------------------------------------------------------- |
+| `status: 'pending'`                    | `Pending`, the entry `initial`                              |
+| `status: 'success'`, `data`            | `Success`, `value`                                          |
+| `status: 'error'`, `error`             | `Failure`, `error`                                          |
+| `data` kept after an error             | `Failure`'s `value`                                         |
+| `fetchStatus: 'fetching'`              | `fetching`, on `Success` and `Failure`                      |
+| `isStale`                              | `stale`                                                     |
+| `dataUpdatedAt`                        | `at`                                                        |
+| `failureCount`                         | `failures`                                                  |
+| `placeholderData`, `isPlaceholderData` | the Query's `placeholder`, `placeholder`                    |
+| `keepPreviousData`                     | the entry `changing`, always                                |
+| a thrown error                         | a `Failure` whose `error` is a `QueryDefect`, also reported |
+
+`QueryResult.schema(success, error)` is its Schema, a `QueryDefect` among
+its errors, so a Snapshot keeps it and a saved History carries it;
+`QueryResult.schema(success, error, { defects: false })` leaves it out, for
+a Query whose `run` never dies.
 
 ## The Query cache
 
@@ -117,7 +128,9 @@ once, in the browser. It keeps one entry per key, outside the Snapshot:
   again by its next reader.
 - **Forgets.** A key no one reads is dropped `gcTime` after its last reader
   goes, and the least recently used past `maxEntries`, 50 unless said,
-  never one being read.
+  never one being read, being fetched, seeded from a server, or prefetched
+  and not read yet. With `maxEntries: 0` nothing no one reads is kept: a
+  key goes as its last reader leaves, so Back to a page loads it again.
 
 A fetch runs in the cache's own Scope, with the Capabilities of whoever
 asked for it last: a reader leaving never stops it.
@@ -127,14 +140,14 @@ asked for it last: a reader leaving never stops it.
 An Update steers the cache with Commands, each ending with no Message. Each
 is also an Effect, for a Worker, a Command or a Mutation of the app's own.
 
-| Command, from an Update       | Effect                              | What it does                                                   |
-| ----------------------------- | ----------------------------------- | -------------------------------------------------------------- |
-| `GetWeather.reload(args)`     | `GetWeather.reloadEffect(args)`     | fetches the key again, fresh or not                            |
-| `GetWeather.prefetch(args)`   | `GetWeather.prefetchEffect(args)`   | fetches it if it has no answer, a stale one or a failure       |
-| `GetWeather.set(args, value)` | `GetWeather.setEffect(args, value)` | sets its answer, as if it had just arrived                     |
-| none: a function is not data  | `GetWeather.patchEffect(args, fn)`  | changes its answer, if it has one                              |
-| `QueryCache.reload({ tags })` | `QueryCache.reloadEffect({ tags })` | reloads every key the tags name                                |
-| `QueryCache.clear()`          | `QueryCache.clearEffect`            | drops every answer, the store's too; the keys read fetch again |
+| Command, from an Update       | Effect                              | What it does                                                                         |
+| ----------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------ |
+| `GetWeather.reload(args)`     | `GetWeather.reloadEffect(args)`     | fetches the key again, fresh or not                                                  |
+| `GetWeather.prefetch(args)`   | `GetWeather.prefetchEffect(args)`   | fetches it if it has no answer, a stale one or a failure                             |
+| `GetWeather.set(args, value)` | `GetWeather.setEffect(args, value)` | sets its answer, as if it had just arrived                                           |
+| none: a function is not data  | `GetWeather.patchEffect(args, fn)`  | changes its answer, if it has one                                                    |
+| `QueryCache.reload({ tags })` | `QueryCache.reloadEffect({ tags })` | reloads every key the tags name                                                      |
+| `QueryCache.clear()`          | `QueryCache.clearEffect`            | drops every answer, the store's too; the keys read are set `Pending` and fetch again |
 
 The Effects wait for the answer; the Commands end when it lands, with no
 Message. `GetWeather.patch(args, fn)` is neither: it is a patch, for a
@@ -149,10 +162,11 @@ on: {
 ```
 
 `QueryCache.clear()` is what a sign-out asks, so one person's answers are
-never a copy for the next. A reader of a key keeps showing the value it was
-last set until the new answer lands, as a key never goes back to `Pending`:
-hide what is no one's any more with a State, as a page's Reload anew does
-by making the page again.
+never a copy for the next. Every reader of a key is set `Pending` at once,
+the one time a read sets it, so no Actor shows what was cleared, and then
+the new answer when it lands. A Router's Reload anew drops every answer too,
+but through the cache's `forget`, which leaves what readers show until the
+new answers land, as the page is held up to its delay.
 
 ## Tags
 

@@ -65,7 +65,7 @@ export const redirectIn = (error: unknown): Redirected | undefined =>
 
 /** The Redirect a page's Query's result says, if it failed with one and is not trying again. */
 export const redirectOf = (
-  result: QueryResult<unknown, PageFailure>,
+  result: QueryResult<unknown, PageFailure, never>,
 ): Redirected | undefined =>
   result._tag === 'Failure' && !result.fetching
     ? redirectIn(result.error)
@@ -135,6 +135,14 @@ export const queryOf = (
               askOne(found.value, { name, params: args }),
               (answer) => resultOf(name, loader, answer),
             ),
+      ).pipe(
+        // A page never sees a QueryDefect: one is a broken Loader.
+        Effect.catchDefect((defect) =>
+          Effect.fail({
+            reason: defect instanceof Error ? defect.message : String(defect),
+            notFound: false,
+          }),
+        ),
       ),
     staleTime: place.staleTime,
     tags: (args) => [...(tags?.(args as never) ?? []), `page:${name}`],
@@ -153,26 +161,39 @@ export const argsOf = (
     ? { ...props.route.params }
     : { ...props.route.params, ...props.query };
 
-/** The key core gives a page's `data.loader` read with `args`: what a server sets it for. */
-export const keyOf = (args: unknown) =>
-  canonical(args, 'the args of data "loader"');
+/**
+ * A page's Query args as their Schema encodes them: what its `data.loader`
+ * read is keyed by, so a param a Schema decodes to no JSON, as a Date, still
+ * gives a key.
+ */
+const encodedOf = (query: AnyQuery, args: unknown): unknown =>
+  Schema.encodeUnknownSync(query.args)(args);
+
+/** The key core gives a page's `data.loader` read for its decoded `args`: what a server sets it for. */
+export const keyOf = (query: AnyQuery, args: unknown) =>
+  canonical(encodedOf(query, args), 'the args of data "loader"');
 
 // 3. Read
-/** How a page reads its `data.loader`: what the Query cache holds for its args. */
+/**
+ * How a page reads its `data.loader`: what the Query cache holds for its
+ * args. They are handed on encoded, so core keys the read by JSON, and
+ * decoded again for the cache.
+ */
 export const loaderRead = (bound: () => Bound) => ({
   args: ({ props }: { readonly props: Parameters<typeof argsOf>[1] }) =>
-    argsOf(bound(), props),
+    encodedOf(bound().query, argsOf(bound(), props)),
   read: ({
-    args,
+    args: encoded,
     set,
   }: {
-    readonly args: Readonly<Record<string, unknown>>;
+    readonly args: unknown;
     readonly set: (
-      value: QueryResult<unknown, PageFailure>,
+      value: QueryResult<unknown, PageFailure, never>,
     ) => Effect.Effect<void>;
   }): Effect.Effect<never, never, QueryCache | Scope.Scope> =>
     Effect.gen(function* () {
       const { query } = bound();
+      const args = Schema.decodeUnknownSync(query.args)(encoded);
       const cache = yield* QueryCache;
       const moving = yield* Effect.serviceOption(Moving);
       const { delay, minimum } = Option.isSome(moving)
@@ -196,7 +217,7 @@ export const loaderRead = (bound: () => Bound) => ({
               until = 0;
               if (left > 0) yield* Effect.sleep(left);
             }
-            yield* set(result as QueryResult<unknown, PageFailure>);
+            yield* set(result as QueryResult<unknown, PageFailure, never>);
           }),
         { dedupe: delay },
       ) as Effect.Effect<never>;
@@ -205,6 +226,6 @@ export const loaderRead = (bound: () => Bound) => ({
 
 /** The `data` entry a page with a Loader declares: its Query's results, `Pending` until one is set. */
 export const loaderData = (loader: Codec<unknown>) => ({
-  schema: QueryResult.schema(loader, PageFailure),
+  schema: QueryResult.schema(loader, PageFailure, { defects: false }),
   initial: { _tag: 'Pending' } as const,
 });

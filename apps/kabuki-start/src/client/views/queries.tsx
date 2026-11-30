@@ -66,7 +66,10 @@ function Reading({
     return (
       <div role="alert" className="space-y-3">
         <p className="flex items-center gap-2 text-sm font-medium text-destructive">
-          <CircleXIcon className="size-4" /> {result.error.reason}
+          <CircleXIcon className="size-4" />{' '}
+          {result.error._tag === 'QueryDefect'
+            ? `The Forecasts service broke: ${result.error.message}`
+            : result.error.reason}
         </p>
         <p className="text-sm text-muted-foreground">
           {result.failures} {result.failures === 1 ? 'try' : 'tries'} in a row

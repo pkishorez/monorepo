@@ -12,6 +12,7 @@ import {
 import type { Fiber, Scope } from 'effect';
 import { Command } from '../core/actor/index.ts';
 import type { AnyQuery, Query, QueryPatch } from './query.ts';
+import { QueryDefect } from './result.ts';
 import type { QueryResult } from './result.ts';
 import type { QueryStore, StoredAnswer } from './store.ts';
 
@@ -28,7 +29,8 @@ import type { QueryStore, StoredAnswer } from './store.ts';
  *              turns `stale` on its own when its time is up.
  * 3. Forget    a key no one reads is dropped `gcTime` after its last reader
  *              goes, and the least recently used past `maxEntries`, never
- *              one being read.
+ *              one being read, fetched, seeded or not read yet; with
+ *              `maxEntries` 0, as its last reader goes.
  * 4. Patch     a Mutation lays its patches over the keys it names, each run
  *              its own layer, and lifts them: at once on a failure, as the
  *              reload lands for a key its tags name, and into the value for
@@ -43,8 +45,11 @@ import type { QueryStore, StoredAnswer } from './store.ts';
 
 type AnyResult = QueryResult<unknown, unknown>;
 
-/** What a reader is handed on every change. */
-type Reader = (result: AnyResult) => void;
+/**
+ * What a reader is handed on every change; `blank` after a `clear`, the one
+ * time a read sets `Pending`.
+ */
+type Reader = (result: AnyResult, blank?: boolean) => void;
 
 /** One key: its last answer, its last failure, and who is reading it. */
 interface Entry {
@@ -66,6 +71,11 @@ interface Entry {
    * fetch, a `set` or a `clear` ends it.
    */
   seeded: boolean;
+  /**
+   * Not read since it was made: a prefetch's answer the page it is for has
+   * not read yet. Never evicted for the count, only after its `gcTime`.
+   */
+  unread: boolean;
   /** Marked old by a reload with no one reading it. */
   stale: boolean;
   /** The fetch on its way, and what waits for its answer. */
@@ -111,8 +121,8 @@ export interface QueryCacheShape {
   /**
    * Reads a key for as long as the Scope lasts: sets what the cache holds at
    * once, when it holds a copy or a placeholder, and each change after;
-   * fetches it if it has no answer, a stale one, or a failure. Never sets
-   * `Pending`, and never ends. With `dedupe`, a fetch that landed less than
+   * fetches it if it has no answer, a stale one, or a failure. Sets
+   * `Pending` only after a `clear`, and never ends. With `dedupe`, a fetch that landed less than
    * that many milliseconds before is not asked again as the read starts,
    * stale or failed: what a reader that comes right after a prefetch, as a
    * page after the move that loaded it, shows as it is.
@@ -168,8 +178,18 @@ export interface QueryCacheShape {
   ) => Effect.Effect<void>;
   /** Fetches again every key the tags name that is being read, and waits; marks the rest stale. */
   readonly reloadTags: (tags: ReadonlyArray<string>) => Effect.Effect<void>;
-  /** Drops every answer, kept ones too, and fetches again the keys being read. */
+  /**
+   * Drops every answer, kept ones too, and fetches again the keys being
+   * read, their readers set `Pending` meanwhile: what a sign-out asks, so
+   * one person's answers never show for the next.
+   */
   readonly clear: Effect.Effect<void>;
+  /**
+   * Drops every answer, as `clear` does, but the keys being read keep
+   * showing what they had until their new answer lands: what a Router's
+   * reload anew asks, the page held as it was up to its delay.
+   */
+  readonly forget: Effect.Effect<void>;
   /** Runs a Mutation: lays its patches, runs it, and reloads what it names. */
   readonly optimistic: <A, E, R>(
     mutation: Optimistic<A, E, R>,
@@ -272,6 +292,14 @@ const build = (options: QueryCacheOptions | undefined) =>
         );
       });
 
+    /** What a server drew is no longer fresh as it is: its readers learn whether it is stale. */
+    const unseed = (entry: Entry) =>
+      Effect.gen(function* () {
+        entry.seeded = false;
+        yield* notify(entry);
+        yield* timeStale(entry);
+      });
+
     // 3. Forget
     const drop = (entry: Entry) => {
       if (entries.get(entry.key) === entry) entries.delete(entry.key);
@@ -306,13 +334,38 @@ const build = (options: QueryCacheOptions | undefined) =>
           scope,
         );
       });
-    /** Drops the least recently used past `maxEntries`, never one being read nor the one just used. */
-    const evict = (used: Entry) => {
+    /**
+     * Drops the least recently used past `maxEntries`, never one being read,
+     * being fetched, seeded or not read yet, nor the one just used.
+     */
+    const evict = (used?: Entry) => {
       for (const entry of entries.values()) {
         if (entries.size <= maxEntries) return;
-        if (entry !== used && entry.readers.size === 0) drop(entry);
+        if (
+          entry !== used &&
+          entry.readers.size === 0 &&
+          entry.fetch === null &&
+          !entry.seeded &&
+          !entry.unread
+        )
+          drop(entry);
       }
     };
+    /**
+     * The last reader left: with `maxEntries` 0 the key goes at once, as
+     * nothing no one reads is kept; else it is dropped after its `gcTime`,
+     * or sooner for the count.
+     */
+    const left = (entry: Entry) =>
+      Effect.suspend(() => {
+        if (entry.readers.size > 0) return Effect.void;
+        if (maxEntries === 0) {
+          drop(entry);
+          return Effect.void;
+        }
+        evict();
+        return idle(entry);
+      });
 
     /** The key's entry, made if new, and now the most recently used. */
     const entryOf = (
@@ -334,6 +387,7 @@ const build = (options: QueryCacheOptions | undefined) =>
           failures: 0,
           landed: 0,
           seeded: false,
+          unread: true,
           stale: false,
           fetch: null,
           readers: new Map(),
@@ -405,10 +459,21 @@ const build = (options: QueryCacheOptions | undefined) =>
         } else if (Cause.hasFails(exit.cause)) {
           entry.error = { error: Cause.squash(exit.cause) };
           entry.failures += 1;
-        } else if (!Cause.hasInterruptsOnly(exit.cause))
+        } else if (!Cause.hasInterruptsOnly(exit.cause)) {
+          // A defect: reported, and a Failure like any other, so no reader
+          // waits on it, the last answer kept.
           console.error(
             `[@kestack/kabuki] Query ${entry.query.name} failed\n${Cause.pretty(exit.cause)}`,
           );
+          const defect = Cause.squash(exit.cause);
+          entry.error = {
+            error: QueryDefect.make({
+              message:
+                defect instanceof Error ? defect.message : String(defect),
+            }),
+          };
+          entry.failures += 1;
+        }
         for (const id of entry.liftOnLand) lift(entry, id);
         yield* notify(entry);
         yield* timeStale(entry);
@@ -459,7 +524,7 @@ const build = (options: QueryCacheOptions | undefined) =>
         const now = yield* Clock.currentTimeMillis;
         yield* idle(entry);
         // What a server drew is fresh as the page hydrates, not for a prefetch after.
-        if (entry.seeded && entry.landed > 0) entry.seeded = false;
+        if (entry.seeded && entry.landed > 0) yield* unseed(entry);
         if (!isStale(entry, now) && !entry.error) return;
         yield* Deferred.await(yield* fetch(entry, false));
       });
@@ -537,7 +602,24 @@ const build = (options: QueryCacheOptions | undefined) =>
         Effect.forEach(waits, Deferred.await, { discard: true }),
       );
 
-    const clear: QueryCacheShape['clear'] = Effect.gen(function* () {
+    /**
+     * Drops every answer, the store's too, and fetches again the keys being
+     * read. `blank`, their readers are set `Pending` meanwhile; else they
+     * keep what they show until the new answer lands.
+     */
+    const wipe = (blank: boolean) =>
+      Effect.gen(function* () {
+        const read = yield* reset;
+        const now = yield* Clock.currentTimeMillis;
+        if (blank)
+          for (const entry of read) {
+            const result = resultOf(entry, now);
+            for (const reader of entry.readers.keys()) reader(result, true);
+          }
+        for (const entry of read) yield* fetch(entry, true);
+      });
+
+    const reset = Effect.gen(function* () {
       kept.clear();
       if (store) yield* store.clear;
       const read: Array<Entry> = [];
@@ -562,8 +644,11 @@ const build = (options: QueryCacheOptions | undefined) =>
         entry.liftOnLand.clear();
         read.push(entry);
       }
-      for (const entry of read) yield* fetch(entry, true);
+      return read;
     });
+
+    const clear: QueryCacheShape['clear'] = wipe(true);
+    const forget: QueryCacheShape['forget'] = wipe(false);
 
     // 4. Patch
     const optimistic: QueryCacheShape['optimistic'] = ({
@@ -620,12 +705,17 @@ const build = (options: QueryCacheOptions | undefined) =>
       Effect.gen(function* () {
         const context = yield* contextOf;
         const changes = yield* Queue.sliding<AnyResult>(1);
-        const reader: Reader = (result) =>
-          void Queue.offerUnsafe(changes, result);
+        /** Set by a `clear`: the next `Pending` is set, not skipped. */
+        let blanked = false;
+        const reader: Reader = (result, blank) => {
+          if (blank) blanked = true;
+          Queue.offerUnsafe(changes, result);
+        };
         const entry = yield* Effect.acquireRelease(
           Effect.sync(() => {
             const entry = entryOf(query, args, context);
             entry.readers.set(reader, context);
+            entry.unread = false;
             interrupt(entry.gc);
             entry.gc = null;
             return entry;
@@ -634,9 +724,9 @@ const build = (options: QueryCacheOptions | undefined) =>
             Effect.suspend(() => {
               entry.readers.delete(reader);
               // Fetch again with the Capabilities of a reader still there.
-              const left = [...entry.readers.values()].at(-1);
-              if (left) entry.context = left;
-              return idle(entry);
+              const still = [...entry.readers.values()].at(-1);
+              if (still) entry.context = still;
+              return left(entry);
             }),
         );
         const now = yield* Clock.currentTimeMillis;
@@ -645,7 +735,7 @@ const build = (options: QueryCacheOptions | undefined) =>
         // starts within its dedupe after it; a later read ends that.
         if (entry.seeded) {
           if (entry.landed === 0) entry.landed = now;
-          else if (now - entry.landed >= dedupe) entry.seeded = false;
+          else if (now - entry.landed >= dedupe) yield* unseed(entry);
         }
         const just =
           entry.seeded || (entry.landed > 0 && now - entry.landed < dedupe);
@@ -653,11 +743,12 @@ const build = (options: QueryCacheOptions | undefined) =>
           yield* fetch(entry, false);
         reader(resultOf(entry, now));
         return yield* Effect.forever(
-          Effect.flatMap(Queue.take(changes), (result) =>
-            result._tag === 'Pending'
-              ? Effect.void
-              : set(result as QueryResult<never, never>),
-          ),
+          Effect.flatMap(Queue.take(changes), (result) => {
+            // Never `Pending`, but once after a clear: what was shown is gone.
+            if (result._tag === 'Pending' && !blanked) return Effect.void;
+            blanked = false;
+            return set(result as QueryResult<never, never>);
+          }),
         );
       });
 
@@ -684,6 +775,7 @@ const build = (options: QueryCacheOptions | undefined) =>
       failures: 0,
       landed: 0,
       seeded: false,
+      unread: true,
       stale: false,
       fetch: null,
       readers: new Map(),
@@ -704,6 +796,7 @@ const build = (options: QueryCacheOptions | undefined) =>
       patch,
       reloadTags,
       clear,
+      forget,
       optimistic,
     });
   });
