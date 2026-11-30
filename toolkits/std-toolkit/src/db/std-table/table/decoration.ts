@@ -1,10 +1,5 @@
 import { Effect, Stream } from 'effect';
-import {
-  nextUlid,
-  type ChangeNotice,
-  type Entity,
-  type SingletonEntity,
-} from '../../../core/index.js';
+import type { ChangeNotice } from '../../../core/index.js';
 import type {
   AnyEntityESchema,
   AnyUnkeyedESchema,
@@ -12,14 +7,9 @@ import type {
 } from '../../../eschema/index.js';
 import {
   DatabaseError,
-  DuplicateTransactionTarget,
   EntityNotFound,
-  ForeignTransactionItem,
   PrimaryKeyDrift,
   ReindexConflict,
-  TransactFailed,
-  type TransactOutcomeStatus,
-  TransactionTooLarge,
 } from '../error/index.js';
 import {
   ConditionFailure,
@@ -27,7 +17,6 @@ import {
   StdTableService,
   type ContractFailure,
   type StoredItem,
-  type TransactItem,
 } from '../contract/index.js';
 import {
   SnapshotEntities,
@@ -36,7 +25,6 @@ import {
   type TableDefinition as DefinitionTableDefinition,
 } from '../definition/index.js';
 import {
-  broadcast,
   changesOrEmpty,
   dbError,
   failReason,
@@ -45,12 +33,11 @@ import {
   makeStoredItem,
   makeKeyedEntity,
   makeSingleEntity,
+  transactOps,
   type AnyTransactOp,
 } from '../entity/index.js';
 import { scanStream } from './scan.js';
 import type { ScanOptions, StdTable, StoredSnapshotReads } from './table.js';
-
-type AnyEntity = Entity<object> | SingletonEntity<object>;
 
 interface AnyEntityBuilder {
   index(
@@ -69,8 +56,6 @@ interface AnyEntityBuilder {
   >;
 }
 
-const READ_CONCURRENCY = 12;
-
 const sameKeys = (
   left: Readonly<Record<string, string>>,
   right: Readonly<Record<string, string>>,
@@ -81,61 +66,6 @@ const sameKeys = (
     leftEntries.every(([key, value]) => right[key] === value)
   );
 };
-
-/** A database-evaluated condition kind, as the status the caller acts on. */
-const conditionStatus = (detail: string | undefined): TransactOutcomeStatus =>
-  detail === 'updated' ? 'stale' : 'missing';
-
-const transactFailed = (
-  ops: readonly AnyTransactOp<string>[],
-  failure: ContractFailure,
-) => {
-  if (!(failure instanceof ConditionFailure))
-    return dbError('transact', failure);
-  return new DatabaseError({
-    reason: new TransactFailed({
-      operations: ops.map((op, index) => {
-        const outcome = failure.outcomes?.[index];
-        return {
-          status:
-            outcome === undefined || outcome.status === 'not-evaluated'
-              ? ('not-evaluated' as const)
-              : outcome.status === 'passed'
-                ? ('passed' as const)
-                : conditionStatus(outcome.detail),
-          ...(outcome?.detail === undefined ? {} : { detail: outcome.detail }),
-          op,
-        };
-      }),
-    }),
-  });
-};
-
-/** An op refusing before submission: nothing was submitted, so no other op's condition was checked. */
-const refusedAt = (
-  ops: readonly AnyTransactOp<string>[],
-  index: number,
-  reason: DatabaseError['reason'],
-) => {
-  const status: TransactOutcomeStatus =
-    reason._tag === 'CheckRefused' ? 'refused' : 'missing';
-  return new DatabaseError({
-    reason: new TransactFailed({
-      operations: ops.map((op, position) => ({
-        status: position === index ? status : ('not-evaluated' as const),
-        ...(position === index ? { detail: reason._tag } : {}),
-        op,
-      })),
-    }),
-  });
-};
-
-const REFUSAL_TAGS = new Set([
-  'CheckRefused',
-  'NoItemToUpdate',
-  'NoItemToCheck',
-  'ItemAlreadyExists',
-]);
 
 const decorateEntityBuilder = (
   builder: AnyEntityBuilder,
@@ -210,77 +140,9 @@ export const decorateTable = <Name extends string>(
       };
     },
     transact(ops: readonly AnyTransactOp<Name>[]) {
-      return Effect.gen(function* () {
-        if (ops.length === 0) return [] as never;
-        if (ops.length > 100)
-          return yield* failReason(
-            new TransactionTooLarge({ count: ops.length, maximum: 100 }),
-          );
-        const targets = new Set<string>();
-        for (const op of ops) {
-          if (op.tableName !== definition.logicalName)
-            return yield* failReason(
-              new ForeignTransactionItem({
-                expectedTable: definition.logicalName,
-                actualTable: op.tableName,
-              }),
-            );
-          if (targets.has(op.target))
-            return yield* failReason(
-              new DuplicateTransactionTarget({ target: op.target }),
-            );
-          targets.add(op.target);
-        }
-        const contract = (yield* StdTableService(definition.logicalName))
-          .contract;
-        const current = yield* Effect.forEach(
-          ops,
-          (op) =>
-            op.readsCurrent
-              ? contract
-                  .getItem(op.key, { consistent: true })
-                  .pipe(
-                    Effect.mapError((error) =>
-                      dbError('transact', error as ContractFailure),
-                    ),
-                  )
-              : Effect.succeed(null),
-          { concurrency: READ_CONCURRENCY },
-        );
-        const version = yield* nextUlid;
-        const applied = [];
-        for (let index = 0; index < ops.length; index++) {
-          const op = ops[index] as AnyTransactOp<Name>;
-          const result = yield* (
-            op.apply(current[index] ?? null, version) as Effect.Effect<
-              {
-                readonly write: TransactItem;
-                readonly entity: AnyEntity | null;
-              },
-              DatabaseError
-            >
-          ).pipe(Effect.result);
-          if (result._tag === 'Failure') {
-            if (!REFUSAL_TAGS.has(result.failure.reason._tag))
-              return yield* Effect.fail(result.failure);
-            return yield* Effect.fail(
-              refusedAt(ops, index, result.failure.reason),
-            );
-          }
-          applied.push(result.success);
-        }
-        // One write per op, in order, so a positional outcome report lines up.
-        yield* contract
-          .transactWriteItems(applied.map(({ write }) => write))
-          .pipe(
-            Effect.mapError((error) =>
-              transactFailed(ops, error as ContractFailure),
-            ),
-          );
-        for (const item of applied)
-          if (item.entity !== null) yield* broadcast(item.entity);
-        return applied.map(({ entity }) => entity) as never;
-      }).pipe(Effect.withSpan('StdTable.transact', { attributes }));
+      return transactOps(definition.logicalName, ops).pipe(
+        Effect.withSpan('StdTable.transact', { attributes }),
+      );
     },
     // Table-wide: every entity broadcasting through this Broadcaster, not
     // just this table's — Entity Meta carries no table identity to filter by.

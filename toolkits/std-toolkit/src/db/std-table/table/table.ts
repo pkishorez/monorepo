@@ -29,6 +29,7 @@ import type {
   AnyTransactOp,
   KeyedBuilderStart,
   KeyedEntity,
+  PutOp,
   SingleBuilder,
   SingleEntity,
   TableEffect,
@@ -113,9 +114,11 @@ export interface StdTable<
         readonly operationKind: 'checkOp';
       }
         ? null
-        : Ops[K] extends TransactOp<Name, infer T>
-          ? Entity<T> | SingletonEntity<T>
-          : never;
+        : Ops[K] extends PutOp<Name, infer T>
+          ? Entity<T> | null
+          : Ops[K] extends TransactOp<Name, infer T>
+            ? Entity<T> | SingletonEntity<T>
+            : never;
     },
     Name
   >;

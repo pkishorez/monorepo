@@ -10,6 +10,7 @@ export {
   InvalidQuery,
   ItemAlreadyExists,
   NoItemToCheck,
+  NewerVersion,
   NoItemToUpdate,
   OperationFailed,
   PrimaryKeyDrift,

@@ -12,6 +12,8 @@ export type {
 } from './std-table/definition/index.js';
 export type {
   KeyedEntity,
+  PutOptions,
+  PutResult,
   QueryOptions,
   QueryPage,
 } from './std-table/entity/index.js';

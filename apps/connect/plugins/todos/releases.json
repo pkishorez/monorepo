@@ -10,5 +10,9 @@
   {
     "hash": "1a360987c02a012b6820fef006eeb5c4096e142a080e83f55546bd7ca85d6e1c",
     "line": "Runs on a ke-connect with or without the Host API"
+  },
+  {
+    "hash": "6f2aa8a05e3803abdf24c828e553d420016f52fac412dbb5de1b77cb54dc6fb0",
+    "line": "Rebuilt on the latest std-toolkit and Kabuki; it works as before"
   }
 ]

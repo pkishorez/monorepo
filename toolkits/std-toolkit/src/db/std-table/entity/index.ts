@@ -6,6 +6,7 @@ export {
   toStored,
   toStoredSingle,
 } from './storage.js';
+export { transactOps } from './transact.js';
 export {
   broadcast,
   changesOrEmpty,
@@ -24,6 +25,9 @@ export type {
   KeyedBuilder,
   KeyedBuilderStart,
   KeyedEntity,
+  PutOp,
+  PutOptions,
+  PutResult,
   QueryOptions,
   QueryPage,
   SingleBuilder,

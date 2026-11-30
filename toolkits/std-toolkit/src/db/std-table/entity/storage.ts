@@ -4,11 +4,17 @@ import type {
   EntityMeta,
   SingleEntityMeta,
 } from '../../../core/index.js';
-import type {
-  AnyEntityESchema,
-  AnyUnkeyedESchema,
+import {
+  findOutdatedVersion,
+  type AnyEntityESchema,
+  type AnyUnkeyedESchema,
 } from '../../../eschema/index.js';
-import { DatabaseError, DecodeFailed, EncodeFailed } from '../error/index.js';
+import {
+  DatabaseError,
+  DecodeFailed,
+  EncodeFailed,
+  NewerVersion,
+} from '../error/index.js';
 import { type StoredData, type StoredItem } from '../contract/index.js';
 import {
   deriveStorageIndexes,
@@ -94,6 +100,29 @@ export const fromStored = <S extends AnyEntityESchema>(
     meta: { ...item.meta, _v },
   }).pipe(Effect.mapError(decodeFailed(schema.name)));
 };
+
+/**
+ * Reads an Entity that came from another system, in encoded form, migrating it
+ * to the latest version. One newer than this code knows is `NewerVersion`.
+ */
+export const fromForeign = <S extends AnyEntityESchema>(
+  schema: S,
+  entity: Entity<unknown>,
+) =>
+  Schema.decodeUnknownEffect(schema.entity)(entity).pipe(
+    Effect.mapError((cause) => {
+      const outdated = findOutdatedVersion(cause);
+      return outdated === undefined
+        ? decodeFailed(schema.name)(cause)
+        : new DatabaseError({
+            reason: new NewerVersion({
+              entity: schema.name,
+              version: outdated.version,
+              latestVersion: outdated.latestVersion,
+            }),
+          });
+    }),
+  );
 
 export const toStoredSingle = <S extends AnyUnkeyedESchema>(
   schema: S,

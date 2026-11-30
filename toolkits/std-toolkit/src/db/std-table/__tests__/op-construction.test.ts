@@ -65,6 +65,15 @@ describe('transact ops carry intent only', () => {
         task.getAndCheckOp(key, (current) => current.label !== ''),
         task.existsOp(key),
         task.notExistsOp(key),
+        task.putOp({
+          value,
+          meta: {
+            _e: 'Task',
+            _v: 'v1',
+            _u: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+            _d: false,
+          },
+        }),
         task.unchangedOp({
           value,
           meta: {
@@ -77,7 +86,7 @@ describe('transact ops carry intent only', () => {
       ]),
     );
     expect(reads).toBe(0);
-    expect(ops).toHaveLength(10);
+    expect(ops).toHaveLength(11);
     expect(ops.map((op) => op.readsCurrent)).toEqual([
       false, // insertOp
       true, // getAndUpdateOp
@@ -88,6 +97,7 @@ describe('transact ops carry intent only', () => {
       true, // getAndCheckOp
       false, // existsOp
       false, // notExistsOp
+      true, // putOp
       false, // unchangedOp
     ]);
   });
