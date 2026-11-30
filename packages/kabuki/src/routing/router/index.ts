@@ -13,5 +13,5 @@ export type {
   RouterDefinition,
   RouterOptions,
 } from './define.ts';
-export type { MoveOptions, ReloadOptions } from '../capabilities/index.ts';
+export type { MoveOptions, ReloadOptions } from '../route/index.ts';
 export type { Served } from './served.ts';

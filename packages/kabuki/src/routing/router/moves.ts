@@ -1,4 +1,4 @@
-import type { AnyRoute } from '../capabilities/index.ts';
+import type { AnyRoute } from '../route/index.ts';
 import { go, write } from './commands.ts';
 import { forget } from './loads.ts';
 import type { Loads } from './loads.ts';

@@ -1,22 +1,20 @@
-import type { AnyRoute } from '../capabilities/index.ts';
-import { Schema } from 'effect';
-import type { Effect } from 'effect';
-import { Actor } from '../../core/actor/index.ts';
-import type { Command } from '../../core/actor/index.ts';
-import {
-  moveOptions,
-  reloadOptions,
-} from '../capabilities/navigation/index.ts';
-import type { MoveOptions, ReloadOptions } from '../capabilities/index.ts';
 import type {
+  AnyRoute,
   Codec,
   How,
   Metadata,
+  MoveOptions,
   Place,
   PlaceData,
   PlaceSchema,
   Read,
+  ReloadOptions,
 } from '../route/index.ts';
+import { Schema } from 'effect';
+import type { Effect } from 'effect';
+import { Actor } from '../../core/actor/index.ts';
+import type { Command } from '../../core/actor/index.ts';
+import { moveOptions, reloadOptions } from '../route/index.ts';
 import type { AnyPageDefinition } from '../page/index.ts';
 import type { Rooted } from './define.ts';
 

@@ -6,7 +6,7 @@ import type { Instance } from '../../core/snapshot/index.ts';
 import { Mutation, QueryCache } from '../../query/index.ts';
 import { View } from '../../react/index.ts';
 import { Navigation, Page, Router } from '../index.ts';
-import { Loading } from '../capabilities/index.ts';
+import { Loading } from '../page/index.ts';
 import type { Types } from '../../core/actor/index.ts';
 import { Adapter } from '../router/adapter/index.ts';
 import type { NotFoundError, RedirectTo } from '../page/index.ts';

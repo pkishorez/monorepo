@@ -1,5 +1,5 @@
 import { Cause, Clock, Context, Deferred, Effect, Layer, Stream } from 'effect';
-import { loadOf } from '../route/index.ts';
+import { loadOf } from '../../route/index.ts';
 import type {
   AnyLoad,
   AnyLoader,
@@ -8,7 +8,7 @@ import type {
   PlaceSchema,
   RedirectError,
   RequiredToLoad,
-} from '../route/index.ts';
+} from '../../route/index.ts';
 
 /** A place to load: its dotted name and what its Loader is handed, every path param down to it and its own query. */
 export interface Wanted {

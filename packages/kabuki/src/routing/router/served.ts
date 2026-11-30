@@ -4,12 +4,10 @@ import { Snapshot } from '../../core/snapshot/index.ts';
 import type { Instance } from '../../core/snapshot/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import type { QueryResult } from '../../query/index.ts';
-import { dataKeyOf } from '../page/index.ts';
-import type { PageFailure } from '../page/index.ts';
+import { dataKeyOf, readsOn } from '../page/index.ts';
+import type { PageFailure, PagesRoutes } from '../page/index.ts';
 import type { Outcome, Value } from '../route/index.ts';
 import type { RouterModel } from './model.ts';
-import { readsOn } from './pages.ts';
-import type { PagesRoutes } from './pages.ts';
 
 /*
  * A page a server drew, both ways: each page's `data.loader` set in the

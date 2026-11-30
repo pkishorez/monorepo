@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Page, Router } from '../../routing/index.ts';
-import { Loading } from '../../routing/capabilities/index.ts';
+import { Loading } from '../../routing/page/index.ts';
 import { View } from '../../react/index.ts';
 import { Start } from '../app/index.ts';
 import type { Build } from '../app/protocol/index.ts';

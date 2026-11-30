@@ -10,12 +10,13 @@ import type {
 } from 'react';
 import type {
   AnyRoute,
+  How,
+  Metadata,
   MoveOptions,
   ReloadOptions,
-} from '../capabilities/index.ts';
+} from '../route/index.ts';
 import type { Preload } from './define.ts';
 import { MANAGED, tagsOf } from '../route/index.ts';
-import type { How, Metadata } from '../route/index.ts';
 
 /** One entry of the router's history: its key and its Route. */
 export interface Entry<Route extends AnyRoute = AnyRoute> {

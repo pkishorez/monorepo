@@ -1,4 +1,4 @@
-import type { AnyRoute } from '../capabilities/index.ts';
+import type { AnyRoute } from '../route/index.ts';
 import type { RoutesLike } from './model.ts';
 
 /*

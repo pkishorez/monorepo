@@ -1,8 +1,8 @@
 import { Effect, Layer, Stream } from 'effect';
 import type { ActorType, AnyActor, Types } from '../../core/actor/index.ts';
 import type { ViewOf } from '../../react/view/index.ts';
-import { Moving, Navigation } from '../capabilities/index.ts';
 import {
+  Navigation,
   back,
   backTo,
   forward,
@@ -10,10 +10,10 @@ import {
   push,
   reload,
   replace,
-} from '../capabilities/navigation/index.ts';
-import type { AnyRoute } from '../capabilities/index.ts';
+} from '../route/index.ts';
+import { Moving } from '../page/index.ts';
+import type { AnyRoute, Value } from '../route/index.ts';
 import type { AnyPageBuild } from '../page/index.ts';
-import type { Value } from '../route/index.ts';
 import type { Snapshot } from '../../core/snapshot/index.ts';
 import { KEY } from './adapter/index.ts';
 import { Link, Retry } from './context.tsx';

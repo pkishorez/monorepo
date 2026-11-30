@@ -33,8 +33,8 @@ import type {
 } from '../../core/actor/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import type { Query, QueryResult } from '../../query/index.ts';
-import { Navigation } from '../capabilities/index.ts';
 import {
+  Navigation,
   NotFoundError,
   RedirectError,
   levelSchema,
@@ -60,8 +60,8 @@ import {
   loaderData,
   loaderRead,
   queryOf,
-} from './loader.ts';
-import type { Bound, PageFailure } from './loader.ts';
+} from './loading/index.ts';
+import type { Bound, PageFailure } from './loading/index.ts';
 import { whereSchema } from './where/index.ts';
 import type { Carried, Where } from './where/index.ts';
 

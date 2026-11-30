@@ -3,6 +3,18 @@ export { levelSchema, paramsKey, pick } from './values.ts';
 export { wholeQuery } from './url.ts';
 export { NotFoundError, RedirectError, loadOf, pathsOf } from './loader.ts';
 export { MANAGED, tagsOf } from './metadata.ts';
+export {
+  Navigation,
+  back,
+  backTo,
+  forward,
+  moveOptions,
+  preload,
+  push,
+  reload,
+  reloadOptions,
+  replace,
+} from './navigation/index.ts';
 
 export type { RoutesApi } from './route.ts';
 export type {
@@ -39,3 +51,9 @@ export type {
   StaticOf,
 } from './loader.ts';
 export type { Metadata, Tag } from './metadata.ts';
+export type {
+  AnyRoute,
+  HashScrollOptions,
+  MoveOptions,
+  ReloadOptions,
+} from './navigation/index.ts';

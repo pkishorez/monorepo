@@ -14,11 +14,7 @@
     "src/react": ["src/core"],
     "src/query": ["src/core"],
     "src/routing": ["src/core", "src/query", "src/react"],
-    "src/routing/router": [
-      "src/routing/route",
-      "src/routing/capabilities",
-      "src/routing/page"
-    ],
+    "src/routing/router": ["src/routing/route", "src/routing/page"],
     "src/start/server": [
       "src/core",
       "src/react",
@@ -35,8 +31,7 @@
     ],
     "src/start/vite": ["src/start/app", "src/start/platform"],
     "src/start/app": ["src/core", "src/query", "src/react", "src/routing"],
-    "src/routing/capabilities": ["src/routing/route"],
-    "src/routing/page": ["src/routing/route", "src/routing/capabilities"]
+    "src/routing/page": ["src/routing/route"]
   },
   "exceptions": [
     {
