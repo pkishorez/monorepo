@@ -35,6 +35,7 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
         MIN_CONNECT: yield* minConnect,
         DB: ConnectCloudDatabase,
         RELEASE_FILES: ReleaseFiles,
+        COMMIT: process.env['CONNECT_COMMIT'] ?? 'local',
       },
       assets: { runWorkerFirst: ['/rpc/*', '/auth', '/releases/*'] },
       tag: Output.map(table.snapshot, () => 'connections'),

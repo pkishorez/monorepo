@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "check:plugins": "node scripts/check-plugins.ts",
+    "dev:pr": "node scripts/dev-pr.ts",
     "dev:real": "node scripts/dev-real.ts",
     "lint": "node scripts/check-plugins.ts",
     "release:plugin": "node scripts/release-plugin.ts",

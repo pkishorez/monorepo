@@ -1,10 +1,11 @@
 name: 🚀 deploy:auth
 
 # The one Auth Worker, at auth.kishore.app, moved from pkishorez/mine with
-# its Alchemy names. Every run shows the plan; only main deploys it, and only
-# once someone approves the `auth-production` environment, having read the
-# plan for a replaced or deleted `authv2` or `AuthSecret`, which would sign
-# every User out.
+# its Alchemy names. Every run shows the plan, to read for a replaced or
+# deleted `authv2` or `AuthSecret`, which would sign every User out; only
+# main deploys it. The `auth-production` environment holds the deploy for
+# approval only if required reviewers are set on it in the repository's
+# settings, and none are.
 
 on:
   push:
@@ -112,8 +113,6 @@ jobs:
     needs: plan
     if: needs.plan.outputs.affected == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Required reviewers on this environment hold the deploy until the plan
-    # is read.
     environment:
       name: auth-production
       url: https://auth.kishore.app

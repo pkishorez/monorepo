@@ -12,6 +12,7 @@ interface Env {
   readonly MIN_CONNECT?: string;
   readonly DB: D1Database;
   readonly RELEASE_FILES?: R2Bucket;
+  readonly COMMIT?: string;
 }
 
 const CatalogJson = Schema.fromJsonString(
@@ -46,9 +47,15 @@ const isCloudApi = (pathname: string) =>
   pathname === AUTH_PATH ||
   pathname.startsWith(`${RELEASE_PATH}/`);
 
+const VERSION_PATH = '/rpc/version';
+
 export default {
-  fetch: (request: Request, env: Env) =>
-    isCloudApi(new URL(request.url).pathname)
+  fetch: (request: Request, env: Env) => {
+    const { pathname } = new URL(request.url);
+    if (pathname === VERSION_PATH)
+      return Response.json({ commit: env.COMMIT ?? null });
+    return isCloudApi(pathname)
       ? (served ??= make(env))(request)
-      : start.fetch(request, env),
+      : start.fetch(request, env);
+  },
 };

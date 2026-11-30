@@ -25,7 +25,7 @@ pnpm -F connect dev:real
 
 - `dev` runs Connect on a fake world of every Service: no network, no sign-in. Pick `ke-connect-fakes` in DevTools.
 - `pnpm -F connect dev:real` runs this branch's Connect Cloud and, once it answers, the Connection `dev` with every real Service against it. Pick `ke-connect-dev` in DevTools. `pnpm -F @kestack/connect dev:real` runs only the Connection, against a Connect Cloud already running.
-- `dev:real` keeps the Connection's data in `apps/connect/.dev/`, never in the folders a Computer of the User's own uses.
+- `dev:real` keeps the Connection's data in `apps/connect/.dev/`, or in `KE_CONNECT_DEV_HOME` when set, as `pnpm dev:pr` sets it to `.dev/pr<N>/`; never in the folders a Computer of the User's own uses.
 - Both attach to the DevTools at `KE_DEVTOOLS`, `http://127.0.0.1:14400` unless set.
 
 To run it as it ships:

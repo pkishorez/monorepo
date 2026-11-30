@@ -41,6 +41,26 @@ pnpm -F connect dev:real
   the folders a Computer of the User's own uses.
 - Ctrl-C stops both; either one stopping stops the other.
 
+### Run Connect against a pull request's preview
+
+```sh
+pnpm dev:pr         # from anywhere in the repository
+pnpm dev:pr --wait  # waits for the preview to reach this commit
+```
+
+- Every pull request that touches Connect gets its own Connect at
+  `pr<N>-connect.kishore.app`, with its own database and its Plugins'
+  Releases, signed in through the production Auth Worker, and removed when
+  the pull request closes (`deploy-connect.yml`, `cleanup-connect.yml`).
+- `dev:pr` finds this branch's pull request and stops, saying why, unless
+  the branch, the pull request and its preview are all on one commit; the
+  preview tells its commit at `/rpc/version`.
+- It then runs this branch's `ke-connect` as the Computer `pr<N>` against
+  that preview, keeping its data in `.dev/pr<N>/`. Its Plugins download
+  from the preview, as a User's Computer gets them, never from source.
+- Open the preview's URL on any device, a phone too, to reach it. The
+  folder of a closed pull request's preview is removed on the next run.
+
 ### Release a Plugin
 
 ```sh
