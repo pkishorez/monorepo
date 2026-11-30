@@ -23,27 +23,30 @@ Data                         the Query cache                       each page's L
 ```
 src/routing/
   route/          Routes as data: node.ts (the types), values.ts, places.ts, url.ts,
-                  metadata.ts, loader.ts; route.ts makes the Routes from the pages
-  capabilities/   what pages and the Router share: Navigation, Loading, and Moving, its delay
-  page/           page.ts: Page.define and a page's build; loader.ts: its Loader as a Query;
-                  where/: the route a page is handed; failures.ts: Page.notFound and Page.redirect
-  router/         router.tsx: the Router Actor, Router.view, put together from one file
-                  per job: model, urls, moves, loads, updates, workers, view and commands;
-                  define.ts: Router.define; pages.ts: the pages a Route brings, with their Queries;
-                  served.ts: a page a server drew, filled and seeded;
-                  context.tsx: links, hooks, the Metadata in the document;
-                  frame.tsx: what it draws around the app
+                  metadata.ts, loader.ts (the Loaders' types); route.ts makes the Routes
+                  from the pages
+    navigation/   how anything moves between Routes: Navigation and its Commands
+  page/           page.ts: Page.define and a page's build; where/: the route a page is
+                  handed; failures.ts: Page.notFound and Page.redirect
+    loading/      a page's data, in one place: loading.ts, Loading, which asks the Loaders,
+                  batched; query.ts, a page's Loader as a Query; reads.ts, the pages a Route
+                  brings, with their Queries; moving.ts, Moving, the Router's delay
+  router/         router.tsx: Router.view, the Actor and its View put together;
+                  define.ts: Router.define; served.ts: what a server needs, serving()
+    actor/        the Router Actor: actor.ts tells it, shape.ts its Schemas, and one file
+                  per job: urls, moves, loads, updates, workers and commands
+    view/         drawing it: view.tsx; frame.tsx, what it draws around the app;
+                  context.tsx, links, hooks, the Metadata in the document
     scroll/       scroll restoration, as TanStack Router's: kept per entry, put back after each move
     adapter/      the port: where the URL lives
       browser/    the browser's own history, browser()
       tanstack/   TanStack Router's history, tanstack()
 ```
 
-`route` is pure data and depends on nothing else here, so Start reads it
-without the Router. `capabilities` uses `route`; `page` uses `route` and
-`capabilities`; `router` uses all three, and holds the Adapter and scroll
-restoration, which only it uses. `page` and `router` use
-`@kestack/kabuki/query` for the Query cache.
+`route` depends on nothing else here, so Start reads it without the
+Router. `page` uses `route`; `router` uses both. Inside `router`, `view`
+uses `actor`, and both use `scroll`; `actor` alone uses the Adapter.
+`page` and `router` use `@kestack/kabuki/query` for the Query cache.
 
 ## A page
 
@@ -574,8 +577,9 @@ a URL: what a server draws from, and how an app is drawn at the right page
 from the first frame. With no URL it is the browser's: an app on an Adapter
 gives it as `View.app`'s `input`, as Start's client does, since only an app
 whose Layer holds an Adapter owns the URL. A server then sets each page's
-`data.loader` with `AppRoot.fill(snapshot, served)`, from what its Loader
-came to: see [start.md](start.md#one-request).
+`data.loader` with `serving(router, AppRoot).fill(snapshot, served)`, from
+what its Loader came to, which `Start.app` does: see
+[start.md](start.md#one-request).
 
 Time Travel draws a Step, where nothing runs, so the URL stays where the
 Head is: a past Step is a drawing, and the Runtime stays where it is

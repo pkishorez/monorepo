@@ -8,10 +8,14 @@ import type { AnyRoute, PlaceData, Value } from '../../route/index.ts';
 import { linkOf, linkOptions } from './context.tsx';
 import type { Drawing, Sends } from './context.tsx';
 import { Frame } from './frame.tsx';
-import type { RouterMessage, RouterModel, RoutesLike } from '../actor/index.ts';
-import type { Moves } from '../actor/index.ts';
+import type {
+  Moves,
+  RouterMessage,
+  RouterModel,
+  RoutesLike,
+  Urls,
+} from '../actor/index.ts';
 import { Scrolling } from '../scroll/index.ts';
-import type { Urls } from '../actor/index.ts';
 
 /*
  * The Router's View: the root page's View inside the Frame and the

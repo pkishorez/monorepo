@@ -8,7 +8,7 @@ import type { Place, Value } from '../../route/index.ts';
  */
 
 /** What a page definition is to its reads: the pages under it, and its Query if it has a Loader. */
-export interface Paged {
+interface Paged {
   readonly children: object;
   readonly query?: unknown;
 }

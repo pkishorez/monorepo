@@ -8,9 +8,9 @@ import type { SavedHistory } from '../../core/history/index.ts';
 import { Snapshot } from '../../core/snapshot/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import type { Served } from '../../routing/router/index.ts';
-import { Start } from '../app/index.ts';
 import { View } from '../../react/view/index.ts';
 import type { AppRuntime } from '../../react/view/index.ts';
+import { Start } from '../app/index.ts';
 import { browser } from '../../routing/router/adapter/browser/index.ts';
 import {
   NOT_HERE,

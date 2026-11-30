@@ -40,8 +40,6 @@ export const serving = <Route extends AnyRoute>(
   restoreScroll: (route: Route) => restoreScroll(routes, route),
 });
 
-export type Serving = ReturnType<typeof serving>;
-
 /** A key the Router never gives: what a custom key gives back when it keeps the entry's own. */
 const ENTRY = '\u0000entry';
 
