@@ -17,7 +17,7 @@ from it.
 ## 1. The pages
 
 You wrote these in [Pages](/kabuki/pages): each Page's Shape and Build,
-its data Schema and Render Mode, and the router made from the root page.
+its Loader's Schema and Render Mode, and the router made from the root page.
 
 ```ts
 export const router = Router.define(App, { scrollRestoration: true });
@@ -94,7 +94,7 @@ Mode.
 ## 3. The Loaders
 
 `src/loaders.server.ts` runs on the server only. It holds one Loader per
-page with data:
+page with a `loader`:
 
 ```ts
 // src/loaders.server.ts: the server only
@@ -111,8 +111,8 @@ export const loaders = router.loaders({
 export default Start.server(loaders);
 ```
 
-`router.loaders` checks the list against your router. A page with data and
-no Loader, or a Loader for a page that has none, is a type error. So is a
+`router.loaders` checks the list against your router. A page with a `loader`
+and no Loader, or a Loader for a page that has none, is a type error. So is a
 static page with a param in its path and no `paths`: the build draws every
 static page, and can only draw the ones it's told are there.
 

@@ -15,7 +15,7 @@ export const Item = Page.define({
   params: { id: Schema.FiniteFromString },
   render: 'dynamic',
   staleTime: 30_000,
-  data: Schema.Struct({
+  loader: Schema.Struct({
     id: Schema.Number,
     name: Schema.String,
     /** When its Loader ran, in ms since the epoch. */
@@ -31,7 +31,7 @@ export const Item = Page.define({
 
 export const Items = Page.define({
   path: '/items',
-  data: Schema.Struct({
+  loader: Schema.Struct({
     items: Schema.Array(
       Schema.Struct({ id: Schema.Number, name: Schema.String }),
     ),

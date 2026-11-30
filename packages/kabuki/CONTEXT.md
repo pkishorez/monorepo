@@ -217,8 +217,8 @@ What a reader of a Query is set, TanStack Query's status and fetch status in one
 _Avoid_: status, state (that is an Actor's), loading
 
 **Query cache**:
-Every Query's answers, one entry per Query and key, its name and the canonical JSON of its encoded args, kept in the browser outside the Snapshot: a Capability, `QueryCache`, provided once. Every reader of a key shares its entry and one fetch at a time; a copy younger than its `staleTime` is shown and not fetched, an older one shown stale and fetched behind it. A key no one reads is dropped its `gcTime` after its last reader goes, and the least recently used past `maxEntries`, never one being read. A Query with `persist` keeps its answers in a store, read back when the cache starts. Commands steer it, each ending with no Message and each also an Effect: reload, prefetch or set a key, reload every key some tags name, and clear it all, as a sign-out does. A patch, a function, is no Command's args: a Mutation lays it, or an Effect applies it.
-_Avoid_: Data cache (that is the Router's, of Loaders), store, query client
+Every Query's answers, one entry per Query and key, its name and the canonical JSON of its encoded args, kept in the browser outside the Snapshot: a Capability, `QueryCache`, provided once. Every reader of a key shares its entry and one fetch at a time; a copy younger than its `staleTime` is shown and not fetched, an older one shown stale and fetched behind it. A key no one reads is dropped its `gcTime` after its last reader goes, and the least recently used past `maxEntries`, never one being read. A Query with `persist` keeps its answers in a store, read back when the cache starts. In a page a server drew, it is filled from each Page's `data.loader` before the first read starts, its answer as arrived when the server's Loader answered, or its failure: fresh for the reads that start as the page hydrates, whatever its Stale time, so hydrating fetches nothing. Commands steer it, each ending with no Message and each also an Effect: reload, prefetch or set a key, reload every key some tags name, and clear it all, as a sign-out does. A patch, a function, is no Command's args: a Mutation lays it, or an Effect applies it.
+_Avoid_: Data cache (the Router's, before a Loader was a Query), store, query client
 
 **Mutation**:
 One write, as `Mutation.make` makes it: a function from its args to an Effect, run inside a Command, a Worker or another Effect, so an Actor learns nothing new. Run, it lays its optimistic patches over the Query cache at once, its own layer, so every reader of those keys shows them; on success it reloads the keys its tags name and takes its patches off as the answers land; on a failure or an interruption it takes them off at once. Whether it is running is its Actor's State, so the History shows it.
@@ -235,35 +235,35 @@ The app's `router`: every Route of the app, read down from the root Page's Shape
 _Avoid_: route table, route map, Routes (its old name)
 
 **Page**:
-An Actor with a place in the URL, with its own Model, States, Messages, Children and Workers. Its Shape says where it is, what it loads and the Shapes of the Pages under it; its Build says how it behaves and names the Build of each Page under it. One Actor: nothing is written around it. It takes no Input: it exists before its data, and is handed its params, its query and its data's Status as Props. The Pages under it are its Children, there while the URL names them.
+An Actor with a place in the URL, with its own Model, States, Messages, Children, Workers and data. Its Shape says where it is, the Schema of what its Loader gives as `loader`, the tags that answer names, and the Shapes of the Pages under it; its Build says how it behaves and names the Build of each Page under it. One Actor: nothing is written around it. It takes no Input: it exists before its data, and is handed its params and its query as Props. Its Loader's answer is its `data.loader`, its Query's result, which Kabuki reads for it, so its own `data` may not name `loader`; a Page with no Loader has none. Its Loader as a Query is `TaskPage.query`, made when its router is made, for any Actor to read, reload or patch, and for a Mutation to name. The Pages under it are its Children, there while the URL names them.
 _Avoid_: route component, screen, view (a Page's View is a View)
 
 **Place**:
-Where a Page sits in the Router definition, named by its keys from the root, dotted: `Blog.Post`. The Router holds the data of each place on screen under that name. Not an Actor: there is no Actor around a Page.
+Where a Page sits in the Router definition, named by its keys from the root, dotted: `Blog.Post`. Its Page's Query is named after it, and its Loader is written under it. Not an Actor: there is no Actor around a Page.
 _Avoid_: route actor, wrapper, loader actor
 
 **Status**:
-Where a Page's data is: loading, failed, or ready with it, refreshing while it loads again behind what is shown, and when it goes stale. Ready also says whether the data waited: it took the place of a loading screen the Page drew, so a View may fade it in then alone; data that came while its Move was held, from a copy, or behind data shown did not wait. The Router hands it down to each Page as a Prop; a Page draws all three itself.
-_Avoid_: loading state, pending, async state
+Gone: what a Page's data was, loading, failed or ready, handed down by the Router as a Prop. A Page reads its `data.loader` now, a QueryResult whose `Pending`, `Failure` and `Success` say what Status did, and whose `fetching`, `stale` and `at` say what its `refreshing` and `info` did.
+_Avoid_: status (for a Page's data: say its `data.loader`), loading state
 
 **Router**:
-The one Actor routing adds, above the root Page, made from the Router definition: it holds the app's history, as entries and where it is in them, holds a Move up to its delay, 150 ms unless said, while the Pages it brings load, and is sent every Move. A Page that is still loading when the Move lands shows it, and its loading screen stays at least the Router's minimum, 300 ms unless said, so it never flashes. Both are timed by its Workers and land as Messages, so a Replay draws them the same. It holds the data of every place on screen and loads it, and hands each Page its own as its Status, down through the Pages above it. The only thing in an app that knows about URLs.
+The one Actor routing adds, above the root Page, made from the Router definition: it holds the app's history, as entries and where it is in them, holds a Move up to its delay, 150 ms unless said, while the Query cache loads the Pages it brings, and is sent every Move. A Page that is still loading when the Move lands shows it, and its loading screen stays at least the Router's minimum, 300 ms unless said, so it never flashes. The delay is timed by its Workers and lands as a Message, so a Replay draws it the same. It holds no data: each Page reads its own `data.loader`. It follows a Redirect a Page's Loader answers, during a Move or behind a Page on screen, which the Page never sees. It needs the Query cache in the browser, which Start provides. The only thing in an app that knows about URLs.
 _Avoid_: navigator, history (Kabuki's History is another thing), router (the Router definition)
 
 **Data cache**:
-The last data each place loaded, one copy per place and params, newest first, kept in the browser outside the Snapshot. A Move to a Page with a copy, Back, a link, or a Preload, shows it at once; a dynamic or client Page loads it again behind it once the copy is older than its Stale time. It holds a fixed number of copies, the least recently used dropped first, and never drops one for its age. The data a server drew the page with is kept in it too, as arrived when the server loaded it. Data reaches the app only in the Messages that bring it.
-_Avoid_: back cache, query cache, store
+Gone: the Router's own copies of the data each place loaded. A Page's Loader is a Query, and its answers are kept in the Query cache like any Query's: one cache, one Stale time, one way to reload.
+_Avoid_: data cache (say the Query cache), back cache
 
 **Stale time**:
-How long a copy in the Data cache stays fresh after it arrives, said on a dynamic or client Page and inherited by the Pages under it, the Router's unless said, none unless the Router says. A fresh copy is shown and not loaded again, by a Move or a Preload alike; an older one is shown and loaded again behind it. A static Page's copy is fresh until the next deploy, and a Reload ignores it.
+How long a Page's Loader's answer stays fresh in the Query cache after it arrives, its Query's `staleTime`, said on a dynamic or client Page and inherited by the Pages under it, the Router's unless said, none unless the Router says. A fresh answer is used and not loaded again, by a Move or a Preload alike, and what a server drew is fresh as its page hydrates, then counts from when it arrived; an older one is shown, stale, and loaded again behind it; an answer that landed within the Router's delay, as the one a Move waited for, is not loaded again as its Page starts reading it. A static Page's answer is fresh until the next deploy, and a Reload ignores it.
 _Avoid_: max age, freshness, cache time, GC time
 
 **Preload**:
-A Message asking the Router to warm the Data cache, and load the code of the lazy Views, for a Route the app may move to: from a link on hover or once in view, or from an Update. Nothing comes back.
+A Message asking the Router to prefetch the Query of every Page with a Loader on a Route the app may move to, and load the code of their lazy Views: from a link on hover or once in view, or from an Update. Nothing comes back.
 _Avoid_: prefetch
 
 **Reload**:
-Loading every Page on screen again, its data shown meanwhile, and dropping every other copy in the Data cache: after a save, or to retry a Page that failed. The Pages, their Models and States, stay. A Reload anew is for when what the data belongs to changed, as the signed-in account: the data shown is no one's any more, so it is never loaded behind, and every copy goes. The Router holds it as it holds a Move, the data shown until its delay at most, then each Page shows it is loading; a Move made meanwhile loads that data anew too.
+Loading the Query of every Page on screen again, its data shown meanwhile: after a save, or to retry a Page that failed. The Pages, their Models and States, stay. A Mutation that names a Page's tags does the same for the Pages it names. A Reload anew is for when what the data belongs to changed, as the signed-in account: the data shown is no one's any more, so the Query cache is cleared. The Router holds it as it holds a Move, the data shown until its delay at most, then each Page with a Loader is made again and shows it is loading; one whose new answer came in time stays, showing it. A Move made meanwhile loads that data anew too.
 _Avoid_: refresh (a browser's), invalidate, revalidate
 
 **Navigation**:
@@ -299,7 +299,7 @@ What a place says about itself to the browser and to search: its title, descript
 _Avoid_: head (the History's Head is another thing), meta, SEO, document
 
 **Loader**:
-How a place gets its data: one server function per Page that declares data, written with the options of its Render Mode. A static place's is given its path params alone, and one whose path names params lists its Paths too; a dynamic or client place's is given its query and the request as well. A Page that declares data and has no Loader is a type error. Loaders never wait on one another: a Page and the Pages under it load side by side. A Loader that fails says the place is not found, or Redirects; one that breaks fails its Page alone. Only Pages load: a part of a Page starts from its defaults or Props.
+How a place gets its data: one server function per Page that declares a `loader`, written with the options of its Render Mode. A static place's is given its path params alone, and one whose path names params lists its Paths too; a dynamic or client place's is given its query and the request as well. A Page that declares a `loader` and has no Loader is a type error. In the browser it is the Page's Query, `TaskPage.query`: asked with the same params, it asks the server's Loader, through the Loader RPC or the Static Data, and its answer is the Page's `data.loader`. On a server, or at the build, Start runs it before it draws and sets `data.loader`, so the Page is first drawn ready. Loaders never wait on one another: a Page and the Pages under it load side by side. A Loader that fails says the place is not found, a `PageFailure` its Page draws, or Redirects, which the Router follows; one that breaks fails its Page alone. Only a Page's Loader runs on a server: any other read is an Actor's `data`, read in the browser.
 _Avoid_: fetcher, data function, middleware
 
 **Paths**:
@@ -347,7 +347,7 @@ _Avoid_: plugin, hook, extension
 ### Serving
 
 **Start**:
-What makes an app's first drawing: for a URL, it reads the Route, takes each place's data from its Loader, starts every page from it and draws the result in the Document, with the Snapshot beside it, so the browser carries on from it. A static Page it draws at the build, with its Static Data kept beside it; any other, on the server, at the request. Never runs a Runtime: what it draws is pure. Serves the Loaders to the browser for every move after.
+What makes an app's first drawing: for a URL, it reads the Route, runs each place's Loader, sets each Page's `data.loader` from its answer and draws the result in the Document, with the Snapshot beside it, so the browser carries on from it, its Query cache filled from those answers. Nothing else reads on a server. A static Page it draws at the build, with its Static Data kept beside it; any other, on the server, at the request. Never runs a Runtime: what it draws is pure. Serves the Loaders to the browser for every move after.
 _Avoid_: framework, server, SSR
 
 **Document**:

@@ -25,7 +25,7 @@ export interface Entry<Route extends AnyRoute = AnyRoute> {
   readonly hash?: string;
 }
 
-/** A move the Router holds while it loads the data of its places: where to, and how; `reload` is a reload anew, on the Route shown. */
+/** A move the Router holds while the Query cache loads its pages: where to, and how; `reload` is a reload anew, on the Route shown. */
 export interface Pending<Route extends AnyRoute = AnyRoute> {
   readonly to: Route;
   readonly how: 'push' | 'replace' | 'load' | 'back' | 'forward' | 'reload';
@@ -279,9 +279,9 @@ export interface RouterState<Route extends AnyRoute = AnyRoute> {
   readonly forward: () => void;
   /** Move to entry `at` of the history. */
   readonly goTo: (at: number) => void;
-  /** Load every page on screen again, its data shown meanwhile: a failed page retries. `{ anew: true }` drops the data shown, as a move does. */
+  /** Load the Query of every page on screen again, its data shown meanwhile: a failed page retries. `{ anew: true }` clears the Query cache, and loads it as a move does. */
   readonly reload: (options?: ReloadOptions) => void;
-  /** Warm the Data cache for a Route. */
+  /** Prefetch the Queries of the pages of a Route, and the code of their lazy Views. */
   readonly preload: (route: Route) => void;
 }
 

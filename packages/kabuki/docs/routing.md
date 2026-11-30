@@ -2,18 +2,20 @@
 
 `@kestack/kabuki/routing` adds routing to a Kabuki app without changing how
 an app is written: a page is an Actor with a place in the URL, defined and
-built as any Actor is, the Router is one Actor above them, and a page's data
-is handed to it as Props. Core never imports it. Why it is built this way is
-in [ADR 0035](adr/0035-a-page-is-an-actor-and-its-place-loads-its-data.md)
-and [ADR 0037](adr/0037-a-page-is-defined-apart-from-its-build-and-the-router-holds-its-data.md).
+built as any Actor is, the Router is one Actor above them, and a page reads
+its Loader's answer as its own `data.loader`, a [Query](query.md) kept in
+the Query cache. Core never imports it. Why it is built this way is
+in [ADR 0035](adr/0035-a-page-is-an-actor-and-its-place-loads-its-data.md),
+[ADR 0037](adr/0037-a-page-is-defined-apart-from-its-build-and-the-router-holds-its-data.md)
+and [ADR 0055](adr/0055-a-page-loader-is-a-query.md).
 
 ## Four pieces
 
 ```
 Your pages and Views         Page.define, page.build, View.make     plain Kabuki Actors
-Router definition            Router.define(App, { … })             read down from the pages: Schemas, URL ⇄ Route, Metadata
-Router + Adapter             Router.view(router, AppView)          holds where the app is and every page's data; talks to the URL
-Data                         held by the Router                    loads each page's data, hands it down as `status`
+Router definition            Router.define(App, { … })             read down from the pages: Schemas, URL ⇄ Route, Metadata, each page's Query
+Router + Adapter             Router.view(router, AppView)          holds where the app is and every move; talks to the URL
+Data                         the Query cache                       each page's Loader as a Query, read by the page as data.loader
 ```
 
 ### Where the code lives
@@ -22,12 +24,13 @@ Data                         held by the Router                    loads each pa
 src/routing/
   route/          Routes as data: node.ts (the types), values.ts, places.ts, url.ts,
                   metadata.ts, loader.ts; route.ts makes the Routes from the pages
-  capabilities/   what pages and the Router share: Navigation, Loading, the Data cache
-  page/           page.ts: Page.define and a page's build; status.ts: what a page is handed;
-                  failures.ts: Page.notFound and Page.redirect
+  capabilities/   what pages and the Router share: Navigation, Loading, and Moving, its delay and minimum
+  page/           page.ts: Page.define and a page's build; loader.ts: its Loader as a Query;
+                  where/: the route a page is handed; failures.ts: Page.notFound and Page.redirect
   router/         router.tsx: the Router Actor, Router.view, put together from one file
                   per job: model, urls, moves, loads, updates, workers, view and commands;
-                  define.ts: Router.define; data.ts: the data of every place on screen;
+                  define.ts: Router.define; pages.ts: the pages a Route brings, with their Queries;
+                  served.ts: a page a server drew, filled and seeded;
                   context.tsx: links, hooks, the Metadata in the document;
                   frame.tsx: what it draws around the app
     scroll/       scroll restoration, as TanStack Router's: kept per entry, put back after each move
@@ -39,7 +42,8 @@ src/routing/
 `route` is pure data and depends on nothing else here, so Start reads it
 without the Router. `capabilities` uses `route`; `page` uses `route` and
 `capabilities`; `router` uses all three, and holds the Adapter and scroll
-restoration, which only it uses.
+restoration, which only it uses. `page` and `router` use
+`@kestack/kabuki/query` for the Query cache.
 
 ## A page
 
@@ -47,7 +51,8 @@ restoration, which only it uses.
 export const Task = Page.define({
   path: '/tasks/:task',
   params: { task: Schema.String },
-  data: TaskData,
+  loader: TaskData,
+  tags: ({ task }) => [`task:${task}`],
   metadata: ({ task }, data) => ({ title: data?.title ?? `Task ${task}` }),
   model: { draft: Schema.NullOr(Schema.String) },
   state: { Reading: {}, Editing: {} },
@@ -57,10 +62,10 @@ export const Task = Page.define({
 export const TaskLive = Task.build({
   init: () => ({ model: { draft: null }, state: { _tag: 'Reading' } }),
   on: {
-    Edit: (_, { props }) =>
-      props.status._tag === 'Ready'
+    Edit: (_, { data }) =>
+      data.loader.value._tag === 'Success'
         ? {
-            model: { draft: props.status.data.notes },
+            model: { draft: data.loader.value.value.notes },
             state: { _tag: 'Editing' },
           }
         : {},
@@ -69,53 +74,43 @@ export const TaskLive = Task.build({
   },
 });
 
-export const TaskView = View.make(TaskLive, ({ props }) => {
-  switch (props.status._tag) {
-    case 'Loading':
+export const TaskView = View.make(TaskLive, ({ data }) => {
+  const result = data.loader.value;
+  switch (result._tag) {
+    case 'Pending':
       return <TaskSkeleton />;
-    case 'Failed':
-      return <Failed reason={props.status.reason} />;
-    case 'Ready':
-      return <TaskBody task={props.status.data} />;
+    case 'Failure':
+      return <Failed reason={result.error.reason} />;
+    case 'Success':
+      return <TaskBody task={result.value} />;
   }
 });
 ```
 
 A page is made in the two steps any Actor is. `Page.define` is
 `Actor.define` with a place in the URL, and every field is optional: `path`,
-`params`, `query`, `data` (its Loader's Schema), `render`, `metadata` and
-`pages`, then the Actor's own `requires`, `model`, `state`, `message` and
-`queries`, each a Schema or what it is made of, as `Actor.define` takes them.
-The definition's `build` takes how it behaves, at the top and per State, as
-any Actor's does. A page with nothing to do is still built, `Home.build()`,
-as long as it has no pages, no State Schema and no init it needs. Every page has `Navigation`: it never lists it in `requires`.
+`params`, `query`, `loader` (its Loader's Schema), `tags`, `render`,
+`staleTime`, `metadata` and `pages`, then the Actor's own `requires`,
+`data`, `model`, `state`, `message` and `queries`, each a Schema or what it
+is made of, as `Actor.define` takes them. The definition's `build` takes how
+it behaves, at the top and per State, as any Actor's does. A page with
+nothing to do is still built, `Home.build()`, as long as it has no pages, no
+State Schema and no init it needs. Every page has `Navigation`, and a page
+with a `loader` has `QueryCache`: it never lists them in `requires`.
 
 A page takes no Input: it exists before its data. It is handed Props:
 
 - `params` and `query`: its own, typed from its Schemas.
-- `status`, if it has `data`: `Loading`, `Failed { reason, notFound }`, or
-  `Ready { data, refreshing }`. `refreshing` is true while the data loads
-  again behind what is shown. Its View draws all three with a `switch`, and
-  its Updates read it as Props: to keep an editable copy, an Update copies it
-  into the Model. Each also has `info`, good to know and never needed to
-  draw:
-
-  | `info`       | On        | What it says                                                                |
-  | ------------ | --------- | --------------------------------------------------------------------------- |
-  | `render`     | every one | `static`, `dynamic` or `client`                                             |
-  | `staleTime`  | every one | its Stale time, in ms; `null` for a static page                             |
-  | `from`       | `Ready`   | `server`, in the page the server drew; `browser`, loaded; `cache`, a copy   |
-  | `arrivedAt`  | `Ready`   | when the data arrived, in ms since the epoch: the Stale time counts from it |
-  | `freshUntil` | `Ready`   | when it goes stale, in ms since the epoch; `null` for a static page         |
-  | `took`       | `Ready`   | ms from asking to the answer, the network's time too; `null` for a copy     |
-
-  It comes in the Router's Messages, as the data does, so a past Step shows
-  it as it was.
-
 - `route`: where it sits. `route.name` is its dotted name; `route.page` is the Route one level down, if the
   URL goes on; `route.params` every path param down to it, its ancestors'
   too, typed loosely; the root's `route.notFound` is the path of a URL that
   names no page.
+
+A page with a `loader` reads its Loader's answer as `data.loader`, beside
+its own `data`, if any: see [A page's data is a Query](#a-pages-data-is-a-query).
+Its View draws each case of the `QueryResult` with a `switch`, and an Update
+that keeps an editable copy reads `data.loader` and copies it into the
+Model.
 
 A page is drawn with core's `View.make(TaskLive, draw)`, as any Actor is.
 `View.lazy(TaskLive, () => import('./task.view.tsx'))` loads its code when
@@ -128,7 +123,7 @@ default-exports `View.make(TaskLive, …)`.
 export const Project = Page.define({
   path: '/projects/:id',
   params: { id: Schema.FiniteFromString },
-  data: ProjectData,
+  loader: ProjectData,
   pages: { Task, Files },
 });
 
@@ -138,7 +133,7 @@ export const ProjectLive = Project.build({
 
 export const ProjectView = View.make(ProjectLive, (self) => (
   <section>
-    <ProjectHeader status={self.props.status} />
+    <ProjectHeader project={self.data.loader} />
     {self.children.Task && <TaskView instance={self.children.Task} />}
     {self.children.Files && <FilesView instance={self.children.Files} />}
     {!self.props.route.page && <Overview />}
@@ -156,7 +151,7 @@ fresh state, and a new query is the same page. `self.children.Task` is the
 task page itself. A page with pages is a place on its own when the URL ends
 at it, so there is no index page: the parent draws what it shows there. A
 parent decides where and whether its pages are drawn, and can draw one
-whatever its own status: a parent and its page load side by side.
+whatever its own `data.loader`: a parent and its page load side by side.
 
 ### The router: read down from the root
 
@@ -174,8 +169,8 @@ export const router = Router.define(App, {
 });
 ```
 
-The root page has no path and no data; its own `metadata` is under every
-place's. `Router.define` walks its `pages` down, from definitions alone: it
+The root page has no path and no `loader`; its own `metadata` is under
+every place's. `Router.define` walks its `pages` down, from definitions alone: it
 never imports a build or a View.
 
 - `router.Projects.Task({ id: 4, task: 'a' })` is a Route value, `{ _tag:
@@ -191,12 +186,16 @@ never imports a build or a View.
   dotted name, its key, what its Loader is handed and its Render Mode;
   `router.every` lists every place as Schemas, with its Stale time, which is what a Loader RPC is
   made from; `router.place` is the Schema of every dotted name.
+- Made, it makes the Query of every page with a `loader`, `Task.query`:
+  read before the router is made, it throws.
 
 Its options are how the Router behaves too: `redirect`, `notFound` (the
-not-found Route's Metadata, over the root page's), `base`, `delay`,
-`preload`, `preloadDelay`, `staleTime` (every dynamic or client page's that
-says none, 0 unless said), `cacheSize` (how many copies the Data cache
-keeps, 50 unless said), and the scroll options below.
+not-found Route's Metadata, over the root page's), `base`, `delay` (how
+long a move waits for its pages, 150 ms unless said), `minimum` (how long a
+loading screen stays at least, 300 ms unless said), `preload`,
+`preloadDelay`, `staleTime` (every dynamic or client page's that says none,
+0 unless said), and the scroll options below. How many answers are kept is
+the Query cache's to say: see [query.md](query.md#the-query-cache).
 
 #### Moving from an Update
 
@@ -223,16 +222,16 @@ it at once.
 #### Metadata
 
 `metadata` is a value, or worked out from the page's params and query and its
-data, `undefined` until it is there. The deepest place that says a field
+Loader's answer, `undefined` until it is there. The deepest place that says a field
 wins, field by field, Open Graph's too; the root page's is under them all.
 `router.metadata(route or url, data)` is pure, so a server can call it. In
-the browser the Router writes it again when a page's data comes, not only on
-a move.
+the browser the Router writes it again when a page's `data.loader` gets an
+answer, not only on a move.
 
 #### Data and Render Modes
 
-`data`, a Schema, says a page needs a Loader. Its Render Mode is when that
-data is first known, and so where the page is first drawn: `static`, at the
+`loader`, a Schema, says a page needs a Loader. Its Render Mode is when
+that data is first known, and so where the page is first drawn: `static`, at the
 build; `dynamic`, at each request, on the server; `client`, in the browser,
 the server sending the page loading. Each is later than the one before, and
 a page is never drawn earlier than the page above it. An app starts static,
@@ -247,12 +246,13 @@ the App Shell: see [start.md](start.md). Why is
 
 Set the mode once per section and let it inherit: a blog and its docs are
 static, the app behind sign-in is client. A page shared by several modes,
-as the root is, has no data, or static data, and sits above them. A part of
-a static page that must be fresh, as a product's stock, is a page under it
-that says `dynamic` or `client`, or loads in the browser with a Worker.
+as the root is, has no `loader`, or a static one, and sits above them. A
+part of a static page that must be fresh, as a product's stock, is a page
+under it that says `dynamic` or `client`, or a read of the page's own
+`data`, in the browser: see [data.md](data.md).
 
-`staleTime`, in milliseconds, is how long a copy of a page's data stays
-fresh in the Data cache once it arrives: see [Stale time](#stale-time). It
+`staleTime`, in milliseconds, is how long a page's Loader's answer stays
+fresh in the Query cache once it arrives: see [Stale time](#stale-time). It
 is inherited by the pages under it, and only a `dynamic` or `client` page
 has one: a static page's data is fresh until the next deploy, so
 `staleTime` on it is an error when the router is made.
@@ -273,7 +273,7 @@ export default router.loaders({
 ```
 
 `router.loaders` is a typing helper and runs nothing: one Loader per place
-with data, by its dotted name, and no other, each written with the options
+whose page has a `loader`, by its dotted name, and no other, each written with the options
 of its Render Mode. A Loader is the function that loads the place's data, or
 `{ load }`.
 
@@ -281,7 +281,7 @@ of its Render Mode. A Loader is the function that loads the place's data, or
   query: the place is the same whatever the query, which the page reads as
   Props. One whose own path names params is `{ paths, load }`: `paths`
   answers every path it is at, each with every path param down to it, and
-  only those are drawn; any other is not found. With no data it is
+  only those are drawn; any other is not found. With no `loader` it is
   `{ paths }` alone. A static place with no params of its own lists none:
   it is wherever the page above it is.
 - A **dynamic** or **client** place's is handed its query and the request
@@ -333,7 +333,7 @@ Page.redirect('https://accounts.example.com/sign-in'); // 302 out of the app
 
 **Guarding a section.** There is no guard: who may see a place is its
 Loader's to say. Write the check once and have each Loader under the section
-call it; a page with no data has no Loader, and nothing to hide.
+call it; a page with no `loader` has no Loader, and nothing to hide.
 
 ```ts
 const signedIn = (request: Request) =>
@@ -365,30 +365,53 @@ page to send them back: on a server's first drawing `request.url` is the
 page's, but in the browser a Loader is handed the Loader RPC's request, at
 `/_kabuki/load`.
 
-## The Router holds every page's data
+## A page's data is a Query
 
-There is no Actor around a page. The Router keeps the data of every place
-with data on the Route drawn, one entry per place, by dotted name, in its
-own Model, and hands each page its own as `status`, down through the pages
-above it: each page passes on only the statuses under it.
+There is no Actor around a page, and the Router holds no page's data. A
+page with a `loader` reads its Loader's answer itself, as a `data` entry
+named `loader` that Kabuki declares and reads for it: `LoaderEntry<A>`, a
+`DataEntry` of `QueryResult<A, PageFailure>`. Its own `data` may not name
+`loader`: that is a type error on `Page.define`, and an error when the
+router is made.
 
-- **Starts** as a move lands, each new place from what is known: the data
-  the move loaded before it landed, the server's, or the Data cache's copy,
-  which it shows and loads again. Knowing nothing, `Loading`. A place whose
-  key, its name and path params, did not change keeps what it has.
-- **Loads** with the Router's `place` Worker, one run per place whose data
-  is due: while it is Loading, after a reload, on a copy the Data cache
-  kept, or when its query changes. The data shown stays meanwhile,
-  `refreshing`. A loading screen stays at least 300ms, so it never flashes.
-- **Settles** each answer into its place: `Ready`, or `Failed`, not found or
-  broken, its own page alone. Loading again behind data shown keeps the data
-  when it fails for the same query. A Redirect replaces the entry, or leaves
-  the app for a URL outside it. An answer
-  for a place no longer on screen is dropped.
+| `data.loader`        | When                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `initial`, `Pending` | nothing kept for its args: a move that landed past its delay, a client page opened at, a Reload anew                |
+| `ready`, `Success`   | its answer: `fetching` while it loads again behind it, `stale` once older than its Stale time, `at` when it arrived |
+| `ready`, `Failure`   | not found, `error.notFound`, or broken, `error.reason`; `value` is the last answer, if any                          |
+| `changing`           | the query its Loader reads changed: the last answer shown until the new one                                         |
 
-Its Messages are `PlaceLoaded`, `PlaceFailed`, `PlaceRedirected` and
-`RedirectedAway`, each on
-the Timeline, Sent to the Router.
+A Loader that says not found, or breaks, fails its own page alone: the
+pages above it draw as they are. A Redirect is the Router's, during a move
+or loaded behind a page on screen: the page never sees one.
+
+**`Task.query` is that Query, for anyone.** `Router.define` makes it, once
+it knows the page's dotted name, its Render Mode and its Stale time:
+
+- its args are every path param down to the page, and its query too unless
+  it is static;
+- its success is the page's `loader`, its error `PageFailure`,
+  `{ reason, notFound }`;
+- its `run` asks the server's Loader through `Loading`, every page asked
+  for in the same moment in one request;
+- its `staleTime` is the page's; a static page's never goes stale until the
+  next deploy;
+- its tags are the page's `tags` and `page:<dotted name>`.
+
+Any Actor reads it, reloads it or patches it as any Query, and a Mutation
+names it in `optimistic` and its tags in `invalidates`. See
+[query.md](query.md).
+
+```ts
+const Rename = Mutation.make('Rename', {
+  run: ({ slug, title }: { slug: string; title: string }) =>
+    Posts.rename(slug, title),
+  optimistic: ({ slug, title }) => [
+    Post.query.patch({ slug }, (post) => ({ ...post, title })),
+  ],
+  invalidates: ({ slug }) => [`post:${slug}`],
+});
+```
 
 ## The Router: one Actor above the app
 
@@ -396,27 +419,27 @@ the Timeline, Sent to the Router.
 definition and the root page's View; `AppView` must draw a build of the
 router's root page, or it throws. Under Start an app writes
 `Start.app({ router, view: AppView, document, layer })`, which calls it. Its Model
-is the history, `entries` and `at`, each entry a Route, the last `move`, the
-`pending` move it holds, and the data of every place on screen. Its one
+is the history, `entries` and `at`, each entry a Route, the last `move` and
+the `pending` move it holds: no page's data. Its one
 Child is the root page's build, named `App`; each page under it is named
 after its key. Every move is one Message to it:
 
-| Message           | Sent by                                                           |
-| ----------------- | ----------------------------------------------------------------- |
-| `Pushed`          | a click on a `Router.Link`, or `Router.push`                      |
-| `Replaced`        | `Router.replace`                                                  |
-| `Went`            | `Router.back` and `Router.forward`, `useRouter`                   |
-| `WentBackTo`      | `Router.backTo`                                                   |
-| `Arrived`         | the Adapter: Back, Forward, a typed URL, a fresh load             |
-| `Loaded`          | the `load` Worker, with what the held move's new pages start from |
-| `Redirected`      | the `load` Worker, when a Loader Redirects                        |
-| `Waited`          | the `wait` Worker, when the move has waited its delay             |
-| `PlaceLoaded`     | the `place` Worker, with one place's data                         |
-| `PlaceFailed`     | the `place` Worker, when one place is not found or broke          |
-| `PlaceRedirected` | the `place` Worker, when a page on screen's Loader Redirects      |
-| `RedirectedAway`  | either Worker, when a Loader Redirects to a URL outside the app   |
-| `Reloaded`        | `Router.reload`, `Router.Retry`, a link to the page shown         |
-| `Preloading`      | a `Router.Link` that preloads, or `Router.preload`                |
+| Message          | Sent by                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------- |
+| `Pushed`         | a click on a `Router.Link`, or `Router.push`                                                    |
+| `Replaced`       | `Router.replace`                                                                                |
+| `Went`           | `Router.back` and `Router.forward`, `useRouter`                                                 |
+| `WentBackTo`     | `Router.backTo`                                                                                 |
+| `Arrived`        | the Adapter: Back, Forward, a typed URL, a fresh load                                           |
+| `Loaded`         | the `load` Worker, once the Query cache has an answer for every page the held move brings       |
+| `Waited`         | the `wait` Worker, when the move has waited its delay                                           |
+| `Redirected`     | the `load` Worker, when a held move's page Redirects; the `redirect` Worker, a page on screen's |
+| `RedirectedAway` | either Worker, when a Loader Redirects to a URL outside the app                                 |
+| `Reloaded`       | `Router.reload`, `Router.Retry`, a link to the page shown                                       |
+| `Preloading`     | a `Router.Link` that preloads, or `Router.preload`                                              |
+
+A page's answers are not among them: each page's Data entries show them on
+the Timeline.
 
 It Provides `Navigation` to every page, so a page returns `Router.push(…)`
 as a Command without listing it. An Actor under a page that moves the app
@@ -424,75 +447,99 @@ lists `Navigation` in its Requires.
 
 ### A move, held up to 150ms
 
-A move to pages whose data is not on screen is held: the page shown stays,
-`useRouter().pending` says where it goes, and a Worker asks `Loading` for
-the new pages' data. If it comes within the delay, or the Data cache has it,
-the move lands with each new place `Ready`, and no loading screen shows.
-Past the delay the move lands anyway, and each new place shows it is loading
-and is loaded on its own; a place's load joins the one the move started.
-Pages whose key, name and path params, did not change are kept, with their
-state. A newer move drops an older answer. `Router.define(App, { delay })`
-changes the 150ms.
+A move to pages with a Loader not on screen is held: the page shown stays,
+`useRouter().pending` says where it goes, and the `load` Worker asks the
+Query cache for the new pages. A page with an answer, fresh or stale, needs
+nothing more; one with none is prefetched. If every answer comes within the
+delay the move lands, `Loaded`, with each new page `ready`, and no loading
+screen shows: a page's read takes an answer that landed within the delay as
+it is, and loads nothing again.
 
-### The Data cache
+Past the delay the move lands anyway, `Waited`, and each new page with
+nothing kept is `initial`, its read joining the fetch on its way. Its
+loading screen stays at least the Router's `minimum`, 300 ms: a page whose
+read started with nothing kept holds its first answer back until then, so
+it never flashes. Pages whose key, name and path params, did not change are
+kept, with their state. A newer move drops an older answer.
+`Router.define(App, { delay, minimum })` changes the 150 ms and the 300 ms.
 
-The Router never loads data itself: it asks `Loading`, which a server or a
-test answers by running the Loaders, `Loading.memory`, and Start's browser by
-calling the Loader RPC. `Loading.cached(router, loading)` puts the Data cache
-in front of one; Start's browser does, a server never does, since a copy
-there would be shared by every visitor. It keeps the last data of each
-place, one copy per name and what its Loader is handed, the newest, up to
-the router's `cacheSize`, 50 unless said, the least recently used dropped
-first, never one for its age; a failure is never kept. A move
-to a page with a copy, Back, Forward or a plain link, starts it `Ready` at
-once: a fresh copy as it is, an older one `refreshing`, loaded again behind
-it. A place
-being loaded is joined, never asked for twice, by a move or by the load
-behind an older copy; a Reload's load joins nothing. Places asked for in the same
-moment are one request, each answered as it comes. The data a server drew the
-page with is kept the same way as the browser starts it, so Back to the
-first page is at once too.
+### The Query cache
+
+The Router loads nothing itself and keeps nothing: each page's Query asks
+`Loading`, which a server or a test answers by running the Loaders,
+`Loading.memory`, and Start's browser by calling the Loader RPC, and its
+answers are kept in the Query cache. Start provides the cache in the
+browser; an app of its own gives one beside its `Loading`:
+
+```ts
+View.app(Router.view(router, AppView), {
+  layer: Layer.mergeAll(Loading.memory(router, loaders), QueryCache.layer()),
+});
+```
+
+A server never has one: nothing reads there. With no `Loading`, a page's
+Query never answers, and the page stays `initial`.
+
+- **Back, Forward or a plain link** to a page with a fresh answer starts it
+  `ready` at once, and loads nothing; an older answer is shown `stale` and
+  loaded again behind it.
+- **A failure is kept** as the page's `Failure`, and its next read tries
+  again: a link to it, Back to it, a Reload.
+- **One fetch per key.** A page being loaded is joined, never asked for
+  twice, by a move, a Preload or the page's own read. Pages asked for in
+  the same moment are one request, each answered as it comes.
+- **Forgetting** is the cache's: a page no one reads is dropped its
+  `gcTime` after, and the least recently used past `maxEntries`.
+
+The answer a server drew the page with is in the cache too, so Back to the
+first page is at once: see [start.md](start.md#in-the-browser).
 
 ### Stale time
 
-A copy is fresh for its page's Stale time from when it arrives; the data a
-server drew the page with arrived when the server loaded it. A page's
-`status.info.freshUntil` says when its data goes stale.
+A page's answer is fresh for its Stale time from `at`, when it arrived; the
+answer a server drew the page with arrived when the server loaded it. A
+page's `data.loader.value.stale` says it is older.
 
 ```ts
 const Feed = Page.define({
   path: '/feed',
   render: 'dynamic',
-  data: FeedData,
+  loader: FeedData,
   staleTime: 30_000,
 });
 export const router = Router.define(App, { staleTime: 5_000 });
 ```
 
-- A move or a Preload to a page whose copy is fresh shows it and loads
-  nothing; an older copy is shown `refreshing` and loaded again behind it.
+- A move or a Preload to a page whose answer is fresh shows it and loads
+  nothing; an older one is shown `stale` and loaded again behind it.
 - A page's own, else its parent's, else the router's: 0 unless said, so
-  every copy of a dynamic or client page is loaded again when shown. A
-  static page's copy is fresh until the next deploy.
-- A Reload loads every page on screen whatever its Stale time, and drops
-  every other copy.
+  every answer of a dynamic or client page is loaded again when a page next
+  reads it. A static page's is fresh until the next deploy. It is the page's
+  Query's, `Feed.query.staleTime`; the Query cache's own `staleTime` is for
+  other Queries.
+- A Reload loads every page on screen whatever its Stale time.
 
 ### Reload and retry
 
 `Router.reload()`, a Command, `useRouter().reload()`, or `<Router.Retry>`, a
-button, loads every page on screen again: their data stays shown,
-`refreshing`, and the pages, their Models and States, are kept. A failed
-page goes back to loading. Every other copy in the Data cache is dropped. A
-link to the page shown does the same.
+button, reloads the Query of every page on screen, fresh or not: each
+`data.loader` stays shown, `fetching`, and the pages, their Models and
+States, are kept. A failed page shows its `Failure`, `fetching`, until the
+new answer. A link to the page shown does the same. A Mutation whose
+`invalidates` names a page's tags reloads only the pages it names.
 
 `Router.reload({ anew: true })` is for when what the data belongs to
 changed, as the signed-in account: the data shown is no one's any more, so
-it is never loaded behind. The Router holds it as a move, up to its delay,
-then each page shows it is loading. `{ anew: true, hold: true }` holds it
-until the new data comes, however long, so no page shows it is loading and
-the new data takes the old's place in one step. The Command ends once it
-lands, or once a move takes its place, so the Update that asked shows the
-wait, as an Account Switch dims the page it holds.
+the Query cache is cleared, every answer and the store's too. The Router
+holds it as a move, the data shown up to its delay at most. New answers
+that come within it take the old ones' place, and the pages stay; past it,
+each page with a Loader is made again, `initial` until its answer comes,
+its loading screen at least the `minimum`.
+`{ anew: true, hold: true }` holds it until the new data comes, however
+long, so no page shows it is loading and the new data takes the old's place
+in one step. The Command ends once it lands, or once a move takes its place,
+so the Update that asked shows the wait, as an Account Switch dims the page
+it holds. A move made meanwhile loads its data anew too.
 
 ### Preload
 
@@ -500,12 +547,12 @@ wait, as an Account Switch dims the page it holds.
 asks the Router to preload where it goes: on hover, focus or touch after the
 delay, 50ms; once the link scrolls into view; or never. `'intent'` unless the
 link or the router says. Each ask is a `Preloading` Message; the Router's
-Command warms the Data cache and the code of the lazy Views on that Route,
-and nothing comes back: a place with a fresh copy is not loaded. A preload
-of the page shown, or of the move held, asks nothing. `Router.preload(route)`
-does the same from an Update. A move during a preload joins it, and one
-after it shows the copy as its Stale time says. With no Data cache, from
-`Loading.cached`, only the code is preloaded.
+Command prefetches the Query of every page with a Loader on that Route, and
+loads the code of its lazy Views, and nothing comes back: a page with a
+fresh answer is not loaded. A preload of the page shown, or of the move
+held, asks nothing. `Router.preload(route)` does the same from an Update. A
+move during a preload joins it, and one after it shows the answer as its
+Stale time says. With no Query cache, only the code is preloaded.
 
 ### The Adapter: where the URL lives
 
@@ -526,21 +573,23 @@ View.app(AppRoot, {
 With an Adapter, the Router writes each move to the URL with a Command,
 stamping each history entry with a key, and a Worker hears the URL: a
 Back lands on an entry the Router knows. A redirect, or a URL that is not how
-its Route is written, is replaced. `startAt(url, known)` is the Router's
-Input at a URL with what its pages start from: what a server draws from, and
-how an app is drawn at the right page from the first frame. With no URL it
-is the browser's: an app on an Adapter gives it as `View.app`'s `input`, as
-Start's client does, since only an app whose Layer holds an Adapter owns the
-URL.
+its Route is written, is replaced. `startAt(url)` is the Router's Input at
+a URL: what a server draws from, and how an app is drawn at the right page
+from the first frame. With no URL it is the browser's: an app on an Adapter
+gives it as `View.app`'s `input`, as Start's client does, since only an app
+whose Layer holds an Adapter owns the URL. A server then sets each page's
+`data.loader` with `AppRoot.fill(snapshot, served)`, from what its Loader
+came to: see [start.md](start.md#one-request).
 
 Time Travel draws a Step, where nothing runs, so the URL stays where the
 Head is: a past Step is a drawing, and the Runtime stays where it is
-underneath. Nothing fetches either: each page's data is in the Router's
-Model, and a fetched answer is in the Message that brought it. A Fork runs no
-Command, so no move is written or gone again: the Worker that hears the URL
-starts again with the Router's data, and puts the browser on the Fork's
-entry, going Back or Forward to it if the browser kept it, else replacing
-the one shown.
+underneath. Nothing fetches either: each page's `data.loader` is set by
+its Data entries, so a past Step shows the answer it had then, and Replay
+runs no Query. A Fork runs no Command, so no move is written or gone again:
+the Worker that hears the URL starts again with the Router's data, and puts
+the browser on the Fork's entry, going Back or Forward to it if the browser
+kept it, else replacing the one shown. Each page's read starts again too,
+and finds its answer in the Query cache, or loads it.
 
 ## Scroll
 
@@ -617,8 +666,8 @@ the route Kabuki is drawn on. An app that animates a page out, as
 ## One click, a project to one of its tasks
 
 1. `Router.Link` drew `<a href="/projects/4/tasks/a">`. The Router's View catches the plain click and Sends `Pushed`.
-2. The project's key did not change, so only the task is new. The Router holds the move and asks for the task's data.
-3. It comes in 80ms: the move lands with the task's data `Ready` in the Router's Model, the project keeps its Model and its Workers, and its `pages` follow its Props: the task page is made, handed its data as `status`.
+2. The project's key did not change, so only the task is new. The Router holds the move, and its `load` Worker asks the Query cache to prefetch `Task.query` for `{ id: 4, task: 'a' }`; the cache asks `Loading`.
+3. It comes in 80ms, within the delay: the `load` Worker Sends `Loaded`, and the move lands. The project keeps its Model, its Workers and its `data.loader`, and its `pages` follow its Props: the task page is made, and its `data.loader` read finds the answer just landed and sets it at once, `ready`, in the same drain. No loading screen shows.
 4. With an Adapter, the `write the URL` Command pushes the URL; the Router writes the task's Metadata once it is drawn.
 
 ## Guards

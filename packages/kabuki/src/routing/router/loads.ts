@@ -1,18 +1,20 @@
 import type { AnyRoute } from '../capabilities/index.ts';
-import { Clock, Effect, Option, Schema } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 import { Command } from '../../core/actor/index.ts';
+import { QueryCache } from '../../query/index.ts';
 import { lazyOf } from '../../react/view/draw/index.ts';
-import { Loading } from '../capabilities/index.ts';
-import { knownOf } from '../page/status/index.ts';
-import type { AnyPageBuild } from '../page/index.ts';
-import type { Known } from '../page/status/index.ts';
+import { redirectOf } from '../page/index.ts';
+import type { AnyPageBuild, PageFailure } from '../page/index.ts';
+import type { QueryResult } from '../../query/index.ts';
 import type { Value } from '../route/index.ts';
 import type { PendingMove, RoutesLike, Send } from './model.ts';
+import { readsOn } from './pages.ts';
 
 /*
- * What the Router loads through `Loading`: the data a pending move wants,
- * and the data and code a preload warms, each beside the code of the lazy
- * Views it will draw.
+ * What the Router asks of the Query cache, if the Layer has one: the pages
+ * a pending move brings, and those a preload warms, each beside the code of
+ * the lazy Views it will draw; the pages on screen again, for a reload; and
+ * all of it cleared, for a reload anew.
  */
 export const loadsOf = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
@@ -20,6 +22,7 @@ export const loadsOf = <Route extends AnyRoute>(
 ) => {
   const RouteSchema = routes.route;
   type Send = SendOf<Route>;
+  const cache = Effect.serviceOption(QueryCache);
   /**
    * Starts loading the code of the lazy View of every page on `route`, so it
    * loads beside the page's data rather than after it. Code that fails to
@@ -40,64 +43,95 @@ export const loadsOf = <Route extends AnyRoute>(
     });
 
   /**
-   * Loads what the pending move wants, through `Loading`: with none, it
-   * lands without. The code of the lazy Views it will draw starts loading
-   * at the same time, so it is not a second wait after the data. A Redirect,
-   * the outermost first, moves on instead.
+   * Asks the Query cache for the pages the pending move wants: a page with
+   * an answer, fresh or stale, needs nothing more, its own read loads a
+   * stale one behind it; one with none is prefetched, and waited for. With
+   * no cache, it lands without. The code of the lazy Views it will draw
+   * starts loading at the same time, so it is not a second wait after the
+   * data. A Redirect, the outermost first, moves on instead.
    */
   const load = (pending: PendingMove<Route>, send: Send) =>
     Effect.gen(function* () {
       yield* preloadViews(pending.to);
-      const found = yield* Effect.serviceOption(Loading);
+      const found = yield* cache;
       const { id } = pending;
-      if (Option.isNone(found))
-        return yield* send({ _tag: 'Loaded', id, known: {} });
-      // Data loaded anew is never answered by a copy, nor joins a load
-      // asked before: the Data cache is dropped before it asks.
-      if (pending.anew && found.value.forget) yield* found.value.forget;
-      const places = routes
-        .places(pending.to)
-        .filter((place) => pending.wanted.includes(place.name));
-      const answers = yield* found.value.load(
-        places.map(({ name, params }) => ({ name, params })),
+      if (Option.isNone(found)) return yield* send({ _tag: 'Loaded', id });
+      const queries = found.value;
+      // Data loaded anew is never a copy, nor joins a load asked before.
+      if (pending.anew) yield* queries.clear;
+      const reads = readsOn(routes, pending.to).filter((read) =>
+        pending.wanted.includes(read.name),
       );
-      for (const { name } of places) {
-        const answer = answers[name];
-        if (answer?._tag === 'Redirect')
+      yield* Effect.forEach(
+        reads,
+        ({ query, args }) =>
+          Effect.flatMap(queries.result(query, args), (result) =>
+            result._tag === 'Success' && !result.placeholder
+              ? Effect.void
+              : queries.prefetch(query, args),
+          ),
+        { concurrency: 'unbounded', discard: true },
+      );
+      for (const { query, args } of reads) {
+        const to = redirectOf(
+          (yield* queries.result(query, args)) as QueryResult<
+            unknown,
+            PageFailure
+          >,
+        );
+        if (to)
           return yield* send(
-            answer.href === undefined
-              ? { _tag: 'Redirected', id, route: answer.route as Route }
-              : { _tag: 'RedirectedAway', href: answer.href, id },
+            to.href === undefined
+              ? { _tag: 'Redirected', id, route: to.route as Route }
+              : { _tag: 'RedirectedAway', href: to.href, id },
           );
       }
-      const known: Record<string, Known> = {};
-      const now = yield* Clock.currentTimeMillis;
-      for (const { name } of places) {
-        const each = answers[name] && knownOf(answers[name], now, 'browser');
-        if (each) known[name] = each;
-      }
-      yield* send({ _tag: 'Loaded', id, known });
+      yield* send({ _tag: 'Loaded', id });
     });
 
-  /** Warms the Data cache, and the code of the lazy Views, for a Route the app may move to. */
+  const args = Schema.Struct({ route: RouteSchema });
+
+  /** Prefetches the pages' Queries, and the code of the lazy Views, for a Route the app may move to. */
   const preload = Command.make('preload', {
-    args: Schema.Struct({ route: RouteSchema }),
+    args,
     run: ({ route }) =>
       Effect.gen(function* () {
         yield* preloadViews(route as Route);
-        const found = yield* Effect.serviceOption(Loading);
-        if (Option.isNone(found) || !found.value.preload) return;
-        yield* found.value.preload(
-          routes
-            .places(route as Route)
-            .filter((place) => place.input)
-            .map(({ name, params }) => ({ name, params })),
+        const found = yield* cache;
+        if (Option.isNone(found)) return;
+        yield* Effect.forEach(
+          readsOn(routes, route as Route),
+          ({ query, args }) => found.value.prefetch(query, args),
+          { concurrency: 'unbounded', discard: true },
         );
       }),
   });
 
-  return { load, preload };
+  /** Loads the Query of every page on the Route shown again, fresh or not. */
+  const reload = Command.make('reload the pages', {
+    args,
+    run: ({ route }) =>
+      Effect.gen(function* () {
+        const found = yield* cache;
+        if (Option.isNone(found)) return;
+        yield* Effect.forEach(
+          readsOn(routes, route as Route),
+          ({ query, args }) => found.value.reload(query, args),
+          { concurrency: 'unbounded', discard: true },
+        );
+      }),
+  });
+
+  return { load, preload, reload };
 };
+
+/** Clears the Query cache, if the Layer has one: what a reload anew does when no page on screen has a Loader. */
+export const clear = Command.make('clear the Query cache', {
+  run: () =>
+    Effect.flatMap(Effect.serviceOption(QueryCache), (found) =>
+      Option.isSome(found) ? found.value.clear : Effect.void,
+    ),
+});
 
 type SendOf<Route extends AnyRoute> = Send<Route>;
 

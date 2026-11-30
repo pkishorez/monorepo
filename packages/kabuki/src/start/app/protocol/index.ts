@@ -27,7 +27,12 @@ export {
   writeLine,
 } from './wire.ts';
 
-export type { DocumentType, ServedApp, StartApp } from './brand.ts';
+export type {
+  DocumentType,
+  QueryCacheOptions,
+  ServedApp,
+  StartApp,
+} from './brand.ts';
 export type { PageInfo, Pages } from './pages.ts';
 export type { Assets, Build, Drawn, Page, Script } from './page.ts';
 export type { Line, RoutesOnWire, Wanted } from './wire.ts';

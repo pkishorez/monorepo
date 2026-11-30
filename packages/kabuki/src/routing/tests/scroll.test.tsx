@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { View } from '../../react/index.ts';
 import { Page, Router } from '../index.ts';
 import { Loading } from '../capabilities/index.ts';
+import { QueryCache } from '../../query/index.ts';
 import {
   useElementScrollRestoration,
   useKeepScrollAnchor,
@@ -99,7 +100,7 @@ const Folder = Page.define({
 });
 const Slow = Page.define({
   path: '/slow',
-  data: Schema.Struct({ text: Schema.String }),
+  loader: Schema.Struct({ text: Schema.String }),
 });
 const Settings = Page.define({
   path: '/settings',
@@ -148,8 +149,12 @@ const FolderView = View.make(FolderLive, (self) => (
 ));
 
 const SlowLive = Slow.build();
-const SlowView = View.make(SlowLive, ({ props }) => (
-  <p>{props.status._tag === 'Ready' ? props.status.data.text : 'loading'}</p>
+const SlowView = View.make(SlowLive, ({ data }) => (
+  <p>
+    {data.loader.value._tag === 'Success'
+      ? data.loader.value.value.text
+      : 'loading'}
+  </p>
 ));
 /** Holds the slow page's Loader until it is let go. */
 let letGo: () => void = () => {};
@@ -232,7 +237,8 @@ const load = async () => {
             () => new Promise<void>((done) => (letGo = done)),
           ).pipe(Effect.as({ text: 'slow, there' })),
       }),
-    ) as Layer.Layer<never>,
+      QueryCache.layer(),
+    ) as Layer.Layer<QueryCache>,
     // A page load starts at the URL shown, as Start's client does.
     input: () => Root.startAt(),
     name: `scroll-${count++}`,

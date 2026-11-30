@@ -8,6 +8,7 @@ import { History, Runtime } from '../../core/index.ts';
 import { View } from '../../react/index.ts';
 import { Page, Router, useRouter } from '../index.ts';
 import { Loading } from '../capabilities/index.ts';
+import { QueryCache } from '../../query/index.ts';
 import { registry } from '../../react/view/registry.ts';
 import { keyIn } from '../router/adapter/index.ts';
 import { browser } from '../router/adapter/browser/index.ts';
@@ -306,29 +307,31 @@ describe('a page with data', () => {
   const Item = Page.define({
     path: '/items/:id',
     params: { id: Schema.FiniteFromString },
-    data: ItemData,
+    loader: ItemData,
     metadata: (_params, item) => ({
       title: item?.name ?? 'An item',
       ...(item ? { openGraph: { title: item.name } } : {}),
     }),
   });
   const ItemLive = Item.build();
-  const ItemView = View.make(ItemLive, ({ props }) => {
-    switch (props.status._tag) {
-      case 'Loading':
+  const ItemView = View.make(ItemLive, ({ props, data }) => {
+    const item = data.loader.value;
+    switch (item._tag) {
+      case 'Pending':
         return <main>loading item {props.params.id}</main>;
-      case 'Failed':
+      case 'Failure':
         return (
           <main>
-            item {props.params.id} broke: {props.status.reason}
+            item {props.params.id} broke: {item.error.reason}
+            {item.fetching && ' (retrying)'}
             <Router.Retry>retry</Router.Retry>
           </main>
         );
-      case 'Ready':
+      case 'Success':
         return (
           <main>
-            item {props.status.data.name}
-            {props.status.refreshing && ' (refreshing)'}
+            item {item.value.name}
+            {item.fetching && ' (refreshing)'}
           </main>
         );
     }
@@ -390,28 +393,23 @@ describe('a page with data', () => {
   let open: () => void = () => {};
   let broken = false;
   let calls: Array<number> = [];
-  const loading = Loading.cached(
+  const loading = Loading.memory(
     Shop,
-    Loading.memory(
-      Shop,
-      Shop.loaders({
-        Item: {
-          paths: () => Effect.succeed([{ id: 7 }]),
-          load: ({ id }) =>
-            Effect.sync(() => calls.push(id)).pipe(
-              Effect.andThen(
-                Effect.promise(
-                  () => new Promise<void>((done) => (open = done)),
-                ),
-              ),
-              Effect.andThen(() =>
-                broken ? Effect.die(new Error('the shelf fell')) : Effect.void,
-              ),
-              Effect.as({ name: `Lamp ${id}` }),
+    Shop.loaders({
+      Item: {
+        paths: () => Effect.succeed([{ id: 7 }]),
+        load: ({ id }) =>
+          Effect.sync(() => calls.push(id)).pipe(
+            Effect.andThen(
+              Effect.promise(() => new Promise<void>((done) => (open = done))),
             ),
-        },
-      }),
-    ),
+            Effect.andThen(() =>
+              broken ? Effect.die(new Error('the shelf fell')) : Effect.void,
+            ),
+            Effect.as({ name: `Lamp ${id}` }),
+          ),
+      },
+    }),
   );
   const drawShop = async () => {
     history.replaceState(null, '', '/');
@@ -419,7 +417,7 @@ describe('a page with data', () => {
     calls = [];
     const Root = Router.view(Shop, ShopView);
     const Drawn = View.app(Root, {
-      layer: Layer.mergeAll(browser(), loading),
+      layer: Layer.mergeAll(browser(), loading, QueryCache.layer()),
       name: `shop-${count++}`,
     });
     root = createRoot(host);
@@ -489,7 +487,9 @@ describe('a page with data', () => {
     expect(host.textContent).toContain('item 2 broke: the shelf fell');
     broken = false;
     await click('button');
-    expect(host.textContent).toContain('loading item 2');
+    expect(host.textContent).toContain(
+      'item 2 broke: the shelf fell (retrying)',
+    );
     await act(async () => open());
     await wait(400);
     expect(host.textContent).toContain('item Lamp 2');
@@ -564,6 +564,7 @@ describe('a page with data', () => {
     const Drawn = View.app(Root, {
       name: `server-${count++}`,
       input: () => Root.startAt('/items/4'),
+      layer: QueryCache.layer(),
     });
     expect(renderToString(<Drawn />)).toContain('loading item <!-- -->4');
   });

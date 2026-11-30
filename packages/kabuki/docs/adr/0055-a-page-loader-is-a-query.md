@@ -17,7 +17,7 @@ export const TaskPage = Page.define({
 });
 ```
 
-**The Loader's answer is the page's `data.loader`.** Every page with a `loader` has a `data` entry named `loader`, `DataEntry<QueryResult<A, PageFailure>>`, filled by Kabuki, so a page's own `data` may not name one: a type error on `Page.define` and an error when the router is made. A page without a `loader` has no such entry. `props.status` and `info` are gone: `QueryResult` says what `info` did, `at` and `stale`, and `render` and `staleTime` stay on the definition. `PageFailure` is `{ reason, notFound }`: not found and a redirect are still the Router's before a move lands, so a page sees one only when its data, loaded again behind it, comes back so.
+**The Loader's answer is the page's `data.loader`.** Every page with a `loader` has a `data` entry named `loader`, `DataEntry<QueryResult<A, PageFailure>>`, filled by Kabuki, so a page's own `data` may not name one: a type error on `Page.define` and an error when the router is made. A page without a `loader` has no such entry. `props.status` and `info` are gone: `QueryResult` says what `info` did, `at` and `stale`, and `render` and `staleTime` stay on the definition. `PageFailure` is `{ reason, notFound }`: a page draws its own not found, as a `Failure` with `notFound` true. A Redirect is still the Router's, before a move lands or after, so a page never sees one.
 
 **`TaskPage.query` is that Query, for anyone.** Its args are the page's params, its query too when not static; its success is `loader`; its `run` asks the server's Loader, as a move does now; its `staleTime` is the page's, and a static page's never goes stale until the next deploy; its tags are the page's `tags` and `page:<dotted name>`. Any Actor reads it, reloads it or patches it as any Query, and a Mutation names it in `optimistic` and its tags in `invalidates`.
 
@@ -38,3 +38,7 @@ export const TaskPage = Page.define({
 - The Router's page data is no longer on the Timeline as `PlaceLoaded`; each page's Data entries show it instead.
 - A page that copied its data into its Model for editing reads `data.loader` in the Update that starts the edit, as it read `props.status`.
 - The browser needs `QueryCache` for any app with a page that has a `loader`; Start provides it.
+- A page's read does not ask again for an answer that landed within the Router's delay, stale or not: it is the one the move that brought the page waited for, and a page whose Stale time is 0 would otherwise load twice on every move. A read that starts later, as on Back, follows the Stale time.
+- A Reload anew that lands late, its delay over before every page it waits on has its answer, makes each page with a `loader` again, so none shows data that is no one's any more, and none keeps its Model. One that lands with its answers, held or in time, keeps its pages: they show the new data already.
+- What a server drew a page with is fresh for the reads that start as the page hydrates, whatever its Stale time and however long ago it arrived, so hydrating never fetches. From the next read, move or reload on, the Stale time counts from when it arrived.
+- A page the server drew failed, not found or broken, is filled into the cache failed, and its Loader does not run again as the page hydrates. A Redirect is never drawn, so never filled.

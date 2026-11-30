@@ -1,6 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Page, Router } from '@kestack/kabuki/routing';
+import type { LoaderEntry } from '@kestack/kabuki/routing/types';
 import {
   Api,
   DeviceData,
@@ -103,7 +104,7 @@ export const Device = Page.define({
   render: 'dynamic',
   // A code's answer can change at any moment: looked up on every visit.
   staleTime: 0,
-  data: DeviceData,
+  loader: DeviceData,
   metadata: (_, data) => titled('Approve a sign-in')(data),
   requires: [Api],
   state: Schema.TaggedUnion({
@@ -146,7 +147,6 @@ export const Device = Page.define({
 });
 
 interface Props {
-  readonly status: { readonly _tag: string; readonly data?: DeviceData };
   readonly query: {
     readonly code?: string;
     readonly user_code?: string;
@@ -154,9 +154,18 @@ interface Props {
   };
 }
 
+interface Data {
+  readonly loader: LoaderEntry<DeviceData>;
+}
+
 /** Answers the code the data found, as `userId`. */
-const answering = (props: Props, userId: string, approve: boolean) => {
-  const found = pendingRequest(readyData(props.status));
+const answering = (
+  props: Props,
+  data: Data,
+  userId: string,
+  approve: boolean,
+) => {
+  const found = pendingRequest(readyData(data.loader));
   const code = codeOf(props.query);
   return found
     ? {
@@ -222,10 +231,12 @@ export const DeviceLive = Device.build({
         Overrode: ({ userId }, { model }) => ({
           model: { ...model, chosen: userId, overrode: true },
         }),
-        Approved: ({ userId }, { props }) => answering(props, userId, true),
-        Denied: ({ userId }, { props }) => answering(props, userId, false),
-        SignInAsChosen: ({ email }, { props }) => {
-          const found = pendingRequest(readyData(props.status));
+        Approved: ({ userId }, { props, data }) =>
+          answering(props, data, userId, true),
+        Denied: ({ userId }, { props, data }) =>
+          answering(props, data, userId, false),
+        SignInAsChosen: ({ email }, { data }) => {
+          const found = pendingRequest(readyData(data.loader));
           return found
             ? {
                 state: { _tag: 'SigningIn' },

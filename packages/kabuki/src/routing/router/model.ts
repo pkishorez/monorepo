@@ -8,7 +8,6 @@ import {
   reloadOptions,
 } from '../capabilities/navigation/index.ts';
 import type { MoveOptions, ReloadOptions } from '../capabilities/index.ts';
-import type { Known } from '../page/status/index.ts';
 import type {
   Codec,
   How,
@@ -18,8 +17,6 @@ import type {
   PlaceSchema,
   Read,
 } from '../route/index.ts';
-import { holdingSchema, placeMessages } from './data.ts';
-import type { Holding, PlaceMessage } from './data.ts';
 import type { AnyPageDefinition } from '../page/index.ts';
 import type { Rooted } from './define.ts';
 
@@ -31,8 +28,6 @@ import type { Rooted } from './define.ts';
 /** What the router needs of its definition. */
 export interface RoutesLike<Route> extends Rooted<AnyPageDefinition> {
   readonly route: Codec<Route>;
-  /** Every place with data, by dotted name, with its data's Schema. */
-  readonly data: ReadonlyArray<readonly [string, Codec<unknown>]>;
   readonly read: (url: string) => Read<Route>;
   readonly path: (route: Route) => string;
   readonly metadata: (of: Route | string, data?: PlaceData) => Metadata;
@@ -48,7 +43,7 @@ export const HOW: ReadonlyArray<How> = [
   'back',
   'forward',
 ];
-/** How a pending move lands: `arrive` is a push the URL already shows; `back` and `forward` go to an entry; `reload` stays on the entry shown, its data loaded anew. */
+/** How a pending move lands: `arrive` is a push the URL already shows; `back` and `forward` go to an entry; `reload` stays on the entry shown, its pages' data loaded anew. */
 export const LANDS = [
   'push',
   'replace',
@@ -62,13 +57,13 @@ export type Lands = (typeof LANDS)[number];
 /** Redirects followed in a row before a move gives up, as not found. */
 export const HOPS = 8;
 
-/** A move the Router holds while it loads the data of the places it brings. */
+/** A move the Router holds while the Query cache loads the pages it brings. */
 export interface PendingMove<Route> {
   /** Which load this is: an answer for any other is dropped. */
   readonly id: number;
   readonly to: Route;
   readonly how: Lands;
-  /** The places being loaded, by dotted name. */
+  /** The pages whose Queries are being loaded, by dotted name. */
   readonly wanted: ReadonlyArray<string>;
   /** How many Redirects led here. */
   readonly hops: number;
@@ -78,7 +73,7 @@ export interface PendingMove<Route> {
   readonly key: string | null;
   /** What the push or replace said besides where it goes. */
   readonly said?: MoveOptions;
-  /** A reload anew's: the Data cache is dropped before it asks, so nothing it loads is a copy, or joins a load asked before. */
+  /** A reload anew's: the Query cache is cleared before it asks, so nothing it loads is a copy, or joins a load asked before. */
   readonly anew?: boolean;
   /** A held reload anew's: it waits for its data however long, and never lands without it. */
   readonly hold?: boolean;
@@ -151,10 +146,10 @@ export interface RouterModel<Route> {
   readonly holding: Route | null;
   /** The id the next pending move gets. */
   readonly loads: number;
-  /** The data of each place with data on the Route drawn, by dotted name: each page is handed its own. */
-  readonly data: Holding;
-  /** How many times the app was reloaded: every place on screen loads its data again when it goes up. */
-  readonly reload: number;
+  /** Whether a reload anew waits for its move to land: the pages it lands on with a Loader are made again. */
+  readonly anew: boolean;
+  /** How many reloads anew have landed: each page with a Loader is keyed by it, so each one makes it again. */
+  readonly renew: number;
   /** Whether an Adapter holds the URL. */
   readonly attached: boolean;
   /** Whether the Adapter has said which URL the app opened at. */
@@ -177,20 +172,25 @@ export type RouterMessage<Route> =
   | { readonly _tag: 'Attached'; readonly session: string }
   | { readonly _tag: 'Left'; readonly url: string }
   | { readonly _tag: 'Waited'; readonly id: number }
+  | { readonly _tag: 'Loaded'; readonly id: number }
   | {
-      readonly _tag: 'Loaded';
-      readonly id: number;
-      readonly known: Readonly<Record<string, Known>>;
+      readonly _tag: 'Redirected';
+      /** The held move it ends; none for a page on screen. */
+      readonly id?: number;
+      readonly route: Route;
     }
-  | { readonly _tag: 'Redirected'; readonly id: number; readonly route: Route }
+  | {
+      readonly _tag: 'RedirectedAway';
+      readonly href: string;
+      /** The held move it ends, if it came from one. */
+      readonly id?: number;
+    }
   | ({ readonly _tag: 'Reloaded' } & ReloadOptions)
-  | { readonly _tag: 'Preloading'; readonly route: Route }
-  | PlaceMessage;
+  | { readonly _tag: 'Preloading'; readonly route: Route };
 
-/** The router's Input: the Route it starts at and what its places already start from. */
+/** The router's Input: the Route it starts at. */
 export interface RouterInput<Route> {
   readonly route: Route;
-  readonly known?: Readonly<Record<string, Known>>;
 }
 
 export type Single = { readonly _tag: 'Single' };
@@ -212,36 +212,8 @@ export const definitionOf = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
 ) => {
   const RouteSchema = routes.route;
-  /** What each place with data may start from, by dotted name, each with its own Schema. */
-  const KnownSchema = Schema.Struct(
-    Object.fromEntries(
-      routes.data.map(([name, data]) => [
-        name,
-        Schema.optionalKey(
-          Schema.Union([
-            Schema.TaggedStruct('Ready', {
-              data,
-              stale: Schema.Boolean,
-              from: Schema.Literals(['server', 'browser', 'cache']),
-              at: Schema.Number,
-              took: Schema.NullOr(Schema.Number),
-            }),
-            Schema.TaggedStruct('Failed', {
-              reason: Schema.String,
-              notFound: Schema.Boolean,
-            }),
-          ]),
-        ),
-      ]),
-    ),
-  ) as unknown as Codec<Readonly<Record<string, Known>>>;
   const actor = Actor.define('Router', {
-    input: Schema.UndefinedOr(
-      Schema.Struct({
-        route: RouteSchema,
-        known: Schema.optionalKey(KnownSchema),
-      }),
-    ),
+    input: Schema.UndefinedOr(Schema.Struct({ route: RouteSchema })),
     model: Schema.Struct({
       entries: Schema.Array(
         Schema.Struct({
@@ -276,8 +248,8 @@ export const definitionOf = <Route extends AnyRoute>(
       ),
       holding: Schema.NullOr(RouteSchema),
       loads: Schema.Number,
-      data: holdingSchema(routes),
-      reload: Schema.Number,
+      anew: Schema.Boolean,
+      renew: Schema.Number,
       attached: Schema.Boolean,
       loaded: Schema.Boolean,
     }),
@@ -307,14 +279,20 @@ export const definitionOf = <Route extends AnyRoute>(
       Attached: { session: Schema.String },
       Left: { url: Schema.String },
       Waited: { id: Schema.Number },
-      Loaded: { id: Schema.Number, known: KnownSchema },
-      Redirected: { id: Schema.Number, route: RouteSchema },
+      Loaded: { id: Schema.Number },
+      Redirected: {
+        id: Schema.optionalKey(Schema.Number),
+        route: RouteSchema,
+      },
+      RedirectedAway: {
+        href: Schema.String,
+        id: Schema.optionalKey(Schema.Number),
+      },
       Reloaded: Schema.Struct(reloadOptions).annotate({
         description:
-          'Loads the data of the pages shown again; anew: true drops what is shown, as after the signed-in account changed, and hold: true keeps it until the new data comes.',
+          'Loads the Queries of the pages shown again; anew: true clears the Query cache and makes those pages again, as after the signed-in account changed, and hold: true keeps what is shown until the new data comes.',
       }),
       Preloading: { route: RouteSchema },
-      ...placeMessages(routes),
     },
   } as never);
   return actor;

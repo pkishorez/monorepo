@@ -24,31 +24,31 @@ export const Stats = Schema.Struct({ visits: Schema.Number });
 export const BlogPost = Page.define({
   path: '/:slug',
   params: { slug: Schema.String },
-  data: Post,
+  loader: Post,
   metadata: (_params, post) =>
     post ? { title: post.title, openGraph: { title: post.title } } : {},
 });
 export const BlogPostLive = BlogPost.build();
 export const Blog = Page.define({
   path: '/blog',
-  data: Schema.Array(Summary),
+  loader: Schema.Array(Summary),
   metadata: { title: 'Blog' },
   pages: { Post: BlogPost },
 });
 export const BlogLive = Blog.build({ pages: { Post: BlogPostLive } });
 
-export const Settings = Page.define({ path: '/settings', data: Prefs });
+export const Settings = Page.define({ path: '/settings', loader: Prefs });
 export const SettingsLive = Settings.build();
 export const AccountActivity = Page.define({
   path: '/activity',
   render: 'client',
-  data: Activity,
+  loader: Activity,
 });
 export const AccountActivityLive = AccountActivity.build();
 export const Account = Page.define({
   path: '/account',
   render: 'dynamic',
-  data: Viewer,
+  loader: Viewer,
   metadata: { title: 'Account' },
   pages: { Settings, Activity: AccountActivity },
 });
@@ -64,7 +64,7 @@ export const HomeLive = Home.build();
 export const Dashboard = Page.define({
   path: '/dashboard',
   render: 'client',
-  data: Stats,
+  loader: Stats,
   metadata: { title: 'Dashboard' },
 });
 export const DashboardLive = Dashboard.build();

@@ -1,11 +1,10 @@
 import { Effect, Option, Schema } from 'effect';
 import { Command } from '../../core/actor/index.ts';
-import { Loading } from '../capabilities/index.ts';
 import { Adapter } from './adapter/index.ts';
 
 /*
  * The Router's Commands: what it asks of the URL, through the Adapter
- * if the Layer has one, and of the Data cache.
+ * if the Layer has one.
  */
 
 /** Through the Adapter, if the Layer has one: in memory, nothing. */
@@ -35,14 +34,4 @@ export const leave = Command.make('leave', {
   }),
   run: ({ url, replace }) =>
     adapter((at) => at.leave(url, replace ? { replace } : undefined)),
-});
-export const forget = Command.make('forget the Data cache', {
-  run: () =>
-    Effect.serviceOption(Loading).pipe(
-      Effect.flatMap((found) =>
-        Option.isSome(found) && found.value.forget
-          ? found.value.forget
-          : Effect.void,
-      ),
-    ),
 });

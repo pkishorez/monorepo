@@ -1,6 +1,9 @@
 import type { ComponentType, ReactNode } from 'react';
-import type { Layer } from 'effect';
+import type { Effect, Layer } from 'effect';
+import type { Snapshot } from '../../../core/snapshot/index.ts';
+import type { QueryCache } from '../../../query/index.ts';
 import type { Attachment, ViewOf } from '../../../react/view/index.ts';
+import type { Served } from '../../../routing/router/index.ts';
 import type {
   Codec,
   Metadata,
@@ -17,11 +20,15 @@ import type {
 
 /** What Start needs of the app the Router serves: what `Router.view(router, AppView)` gives. */
 export type ServedApp = ViewOf<any> & {
-  /** The Router's Input at a URL, with what its places start from, by dotted name. */
-  readonly startAt: (
-    url?: string,
-    known?: Readonly<Record<string, any>>,
-  ) => { readonly route: any; readonly known?: object } | undefined;
+  /** The Router's Input at a URL. */
+  readonly startAt: (url?: string) => { readonly route: any } | undefined;
+  /** A Snapshot with each page's `data.loader` set from what its Loader came to, by dotted name. */
+  readonly fill: (
+    snapshot: Snapshot<any>,
+    served: Readonly<Record<string, Served>>,
+  ) => Snapshot<any>;
+  /** Fills the Query cache from each page's `data.loader` in a Snapshot. */
+  readonly seed: (snapshot: Snapshot<any>) => Effect.Effect<void, never, any>;
   readonly href: (route: any) => string;
   /** The script that puts a page's scroll back before the app hydrates, or `null` where the Router restores none. */
   readonly restoreScroll?: (route: any) => string | null;
@@ -44,6 +51,11 @@ export type ServedApp = ViewOf<any> & {
 
 export type DocumentType = ComponentType<{ readonly children: ReactNode }>;
 
+/** How the Query cache Start provides in the browser is made, as `QueryCache.layer` takes it. */
+export type QueryCacheOptions = NonNullable<
+  Parameters<(typeof QueryCache)['layer']>[0]
+>;
+
 export const APP = Symbol.for('@kestack/kabuki/start/app');
 
 /** The app and what it needs in the browser: what `src/app` default-exports. */
@@ -56,8 +68,10 @@ export interface StartApp<A extends ServedApp = ServedApp> {
   readonly document?: DocumentType;
   /** What the App Shell shows until the browser has drawn the app. */
   readonly loading?: ReactNode;
-  /** What the app's Actors Require in the browser, besides the URL and the Loaders. */
+  /** What the app's Actors Require in the browser, besides the URL, the Loaders and the Query cache. */
   readonly layer?: Layer.Layer<any, never, never>;
+  /** How the Query cache Start provides in the browser is made: its `staleTime`, `gcTime`, `maxEntries` and `store`. */
+  readonly queryCache?: QueryCacheOptions;
   /** What runs beside the app in the browser, such as a devtool. */
   readonly attach?: ReadonlyArray<Attachment>;
 }

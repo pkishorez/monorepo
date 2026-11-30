@@ -1,4 +1,6 @@
-export { Page } from './page.ts';
+export { Page, bindPages } from './page.ts';
+export { argsOf, keyOf, redirectOf } from './loader.ts';
+export type { Bound, PageFailure, Redirected } from './loader.ts';
 export type { Href, RedirectOptions } from './failures.ts';
 export type {
   LoadError,
@@ -10,9 +12,11 @@ export type {
 export type {
   AnyPageBuild,
   AnyPageDefinition,
+  ArgsOf,
+  LoaderEntry,
   PageBuild,
   PageBuilder,
   PageDefinition,
+  PageQuery,
   Rootless,
 } from './page.ts';
-export type { Status } from './status/index.ts';

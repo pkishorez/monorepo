@@ -1,9 +1,8 @@
 import { Context, Effect, Exit, Layer, Scope, Stream } from 'effect';
 import { Loading } from '../../routing/capabilities/index.ts';
 import { Start } from '../app/index.ts';
-import { knownOf } from '../../routing/page/status/index.ts';
-import type { Known } from '../../routing/page/status/index.ts';
 import type { Outcome, Place, RenderMode } from '../../routing/route/index.ts';
+import type { Served } from '../../routing/router/index.ts';
 import {
   DATA,
   PAGES,
@@ -65,13 +64,14 @@ import {
  *             other or with no files, so the browser asks the Loader RPC.
  *             A Redirect is a `302`, or a `308` if it says it is permanent,
  *             to its Route or the URL outside the app it names. Each other
- *             place starts from what its Loader came to: its data, or
- *             failed, so its page draws that; a place not found makes the
- *             page a `404`, one that broke a `500`.
- * 5. Draw     the Router's init at the Route, its places started from what
- *             they loaded, as a History that starts from it, in the Document; see
- *             `draw.tsx`. A client place starts loading, and its page draws
- *             its loading screen.
+ *             page's `data.loader` is set from what its Loader came to: its
+ *             data, arrived when it did, or failed, so its page draws that;
+ *             a place not found makes the page a `404`, one that broke a
+ *             `500`.
+ * 5. Draw     the Router's init at the Route, each page's `data.loader` set,
+ *             as a History that starts from it, in the Document; see
+ *             `draw.tsx`. A client page's is not, and it draws its loading
+ *             screen. Nothing else reads on the server.
  * 6. Keep     a whole page whose places drawn here are all static, in the
  *             Cache under the build id; any other page, nowhere. Headers a
  *             Loader added go out with it.
@@ -228,7 +228,7 @@ export const handler = (options: HandlerOptions): Handler => {
     | Extract<Outcome, { readonly _tag: 'Redirect' }>
     | {
         readonly _tag: 'Loaded';
-        readonly known: Readonly<Record<string, Known>>;
+        readonly served: Readonly<Record<string, Served>>;
         readonly status: number;
       }
   > => {
@@ -236,7 +236,7 @@ export const handler = (options: HandlerOptions): Handler => {
     const outcomes = await Effect.runPromise(
       run(wanted.map(({ name, params }) => ({ name, params }))),
     );
-    const known: Record<string, Known> = {};
+    const served: Record<string, Served> = {};
     let status = 200;
     for (const { name } of wanted) {
       const outcome: Outcome = outcomes[name] ?? {
@@ -252,9 +252,9 @@ export const handler = (options: HandlerOptions): Handler => {
         );
         status = 500;
       }
-      known[name] = knownOf(outcome, Date.now(), 'server')!;
+      served[name] = { outcome, at: Date.now() };
     }
-    return { _tag: 'Loaded', known, status };
+    return { _tag: 'Loaded', served, status };
   };
 
   // 5. Draw
@@ -332,14 +332,14 @@ export const handler = (options: HandlerOptions): Handler => {
       // Unlisted, and no place with data says it is not found: the app's own not-found page.
       if (unlisted && answer.status === 200)
         return drawn(
-          { route: app.routes.NotFound({ path: url.pathname }), known: {} },
+          { route: app.routes.NotFound({ path: url.pathname }) },
           404,
           PRIVATE,
         );
       const status =
         route._tag === 'NotFound' || unlisted ? 404 : answer.status;
       return drawn(
-        { route, known: answer.known },
+        { route, served: answer.served },
         status,
         status === 200 ? cache : PRIVATE,
       );

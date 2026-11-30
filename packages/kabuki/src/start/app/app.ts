@@ -2,23 +2,29 @@ import type { ReactNode } from 'react';
 import type { Layer } from 'effect';
 import type { AnyActor } from '../../core/actor/index.ts';
 import type { Needs } from '../../core/runtime/index.ts';
+import type { QueryCache } from '../../query/index.ts';
 import { Router } from '../../routing/index.ts';
 import type { Navigation } from '../../routing/index.ts';
 import type { Attachment, ViewOf } from '../../react/view/index.ts';
 import type { PageBuild, PageDefinition } from '../../routing/page/index.ts';
 import { APP } from './protocol/index.ts';
-import type { DocumentType, StartApp } from './protocol/index.ts';
+import type {
+  DocumentType,
+  QueryCacheOptions,
+  StartApp,
+} from './protocol/index.ts';
 
 /*
  * What `src/app` hands Start, on both sides: `Start.app({ router, view,
- * document, loading, layer })`, the app's router and the View of its root
- * page, its Document, what the App Shell shows until the app is drawn, and
- * what its Actors Require in the browser, checked against them. Start reads
- * nothing else there, so the check cannot be skipped.
+ * document, loading, layer, queryCache })`, the app's router and the View
+ * of its root page, its Document, what the App Shell shows until the app is
+ * drawn, what its Actors Require in the browser, checked against them, and
+ * how the Query cache Start provides is made. Start reads nothing else
+ * there, so the check cannot be skipped.
  */
 
-/** What the root page's build still needs from above, besides what the Router Provides. */
-type NeedsOf<A> = Exclude<Needs<A>, Navigation>;
+/** What the root page's build still needs from above, besides what the Router and Start Provide. */
+type NeedsOf<A> = Exclude<Needs<A>, Navigation | QueryCache>;
 
 /** The app's Layer, which must cover every Capability the tree still needs. */
 type LayerOption<A> = [NeedsOf<A>] extends [never]
@@ -50,6 +56,12 @@ export type AppOptions<G extends PageDefinition, A extends PageBuild<G>> = {
    * when the app goes, as after a hot reload. Never on the server.
    */
   readonly attach?: ReadonlyArray<Attachment>;
+  /**
+   * How the Query cache Start provides in the browser is made, as
+   * `QueryCache.layer` takes it: its `staleTime`, `gcTime`, `maxEntries`,
+   * and the `store` the Queries with `persist` are kept in.
+   */
+  readonly queryCache?: QueryCacheOptions;
 } & LayerOption<A>;
 
 /**
@@ -61,7 +73,7 @@ export type AppOptions<G extends PageDefinition, A extends PageBuild<G>> = {
 export const app = <G extends PageDefinition, A extends PageBuild<G>>(
   options: AppOptions<G, A>,
 ): StartApp => {
-  const { router, view, document, loading, name, attach } = options;
+  const { router, view, document, loading, name, attach, queryCache } = options;
   const { layer } = options as {
     readonly layer?: Layer.Layer<any, never, never>;
   };
@@ -73,5 +85,6 @@ export const app = <G extends PageDefinition, A extends PageBuild<G>>(
     ...(name && { name }),
     ...(layer && { layer }),
     ...(attach && { attach }),
+    ...(queryCache && { queryCache }),
   } as unknown as StartApp;
 };

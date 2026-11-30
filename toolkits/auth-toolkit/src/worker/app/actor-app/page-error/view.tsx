@@ -5,13 +5,16 @@ import { ErrorPageLive } from './actor.ts';
 import { LinkButton, Skeleton } from '../../ui/index.ts';
 import { Frame } from '../frame/frame.tsx';
 import { TaskHeading, TaskHeadingPlaceholder } from '../frame/heading.tsx';
-import { Unready } from '../frame/unready.tsx';
+import { Unready, useWaited } from '../frame/unready.tsx';
 
 /** A sign-in that failed: what happened, then the way back, keeping `return_to`. */
-export const ErrorView = View.make(ErrorPageLive, ({ props }) => {
-  if (props.status._tag !== 'Ready')
+export const ErrorView = View.make(ErrorPageLive, (self) => {
+  const { props } = self;
+  const { loader } = self.data;
+  const waited = useWaited(loader);
+  if (loader.value._tag !== 'Success')
     return (
-      <Unready status={props.status}>
+      <Unready result={loader.value}>
         <div className="flex flex-col">
           <TaskHeadingPlaceholder
             title="Sign-in didn't finish"
@@ -21,7 +24,7 @@ export const ErrorView = View.make(ErrorPageLive, ({ props }) => {
         </div>
       </Unready>
     );
-  const { data, waited } = props.status;
+  const data = loader.value.value;
   const { error, error_description, return_to } = props.query;
   const reason =
     signInFailure(error, error_description, data.brand.name) ??

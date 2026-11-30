@@ -1,4 +1,4 @@
-import { Cause, Clock, Context, Effect, Layer, Stream } from 'effect';
+import { Cause, Clock, Context, Deferred, Effect, Layer, Stream } from 'effect';
 import { loadOf } from '../route/index.ts';
 import type {
   AnyLoad,
@@ -9,7 +9,6 @@ import type {
   RedirectError,
   RequiredToLoad,
 } from '../route/index.ts';
-import { cached } from './cache.ts';
 
 /** A place to load: its dotted name and what its Loader is handed, every path param down to it and its own query. */
 export interface Wanted {
@@ -17,71 +16,38 @@ export interface Wanted {
   readonly params: Readonly<Record<string, unknown>>;
 }
 
-/**
- * What loading one place came to, as `Loading` answers it. `stale` is a
- * copy the Data cache kept: shown at once, and loaded again behind it.
- * `at` is when the Data cache had the data arrive, in milliseconds since
- * the epoch; `cached` that it is a copy; `took` how long its load took.
- */
+/** What loading one place came to, as `Loading` answers it, with how long its load took. */
 export type Answer = Outcome & {
-  readonly stale?: boolean;
-  readonly at?: number;
-  /** From a copy the Data cache kept, not a load. */
-  readonly cached?: boolean;
   /** How long, in milliseconds, from asking for it to its answer. */
   readonly took?: number;
 };
 
 /**
- * The Capability the Router uses, if the Layer has it, to
- * load the data of places: many at once, each answered on its own, never
- * failing. In a browser under Start it is the Loader RPC's client behind
- * the Data cache; in a test, a memory one. With none, a place with data
- * stays loading.
+ * The Capability a page's Query asks, if the Layer has it, to load the data
+ * of places: many at once, each answered on its own, never failing. In a
+ * browser under Start it is the Loader RPC's client; on a server, at the
+ * build, in a test, a memory one that runs the Loaders in place. With none,
+ * a page's Query never answers, and the page stays `initial`.
  */
 export class Loading extends Context.Service<
   Loading,
   {
-    /**
-     * Loads each place: from a copy the Data cache keeps, else from its
-     * Loader. `again`, behind a stale copy shown, never answers from a copy
-     * but joins a load on its way; `fresh`, a reload's, joins nothing.
-     */
+    /** Loads each place, and answers each by its dotted name. */
     readonly load: (
       places: ReadonlyArray<Wanted>,
-      options?: { readonly fresh?: boolean; readonly again?: boolean },
     ) => Effect.Effect<Readonly<Record<string, Answer>>>;
     /**
      * Loads the places at once, and answers each by its dotted name as it
-     * comes, so a quick place never waits on a slow one. The Data cache
-     * asks through this when there is one.
+     * comes, so a quick place never waits on a slow one.
      */
     readonly each?: (
       places: ReadonlyArray<Wanted>,
     ) => Stream.Stream<readonly [string, Answer]>;
-    /** Starts loading the places the Data cache has no copy of, to keep: nothing waits for it. */
-    readonly preload?: (places: ReadonlyArray<Wanted>) => Effect.Effect<void>;
-    /** Drops every copy the Data cache keeps. */
-    readonly forget?: Effect.Effect<void>;
-    /**
-     * Keeps data a place already has, as if it had arrived `at`, now
-     * unless said: what a server drew the page with, so Back to it is at
-     * once. A copy already kept stays.
-     */
-    readonly keep?: (
-      place: Wanted,
-      data: unknown,
-      at?: number,
-    ) => Effect.Effect<void>;
   }
 >()('@kestack/kabuki/routing/Loading') {
   /** A `Loading` that runs the Loaders in place: for tests, stories, a server, and an app with no server. */
   static get memory() {
     return memory;
-  }
-  /** A `Loading` with the Data cache in front of another: `Loading.cached(routes, inner)`. */
-  static get cached() {
-    return cached;
   }
 }
 
@@ -103,20 +69,20 @@ export const outcomeOf = <R>(
         error._tag === 'NotFound' ? { _tag: 'NotFound' } : redirectOf(error),
       ),
     ),
-    Effect.catchCause((cause) => {
-      const error = Cause.squash(cause);
-      return Effect.succeed<Outcome>({
-        _tag: 'Broken',
-        reason: error instanceof Error ? error.message : String(error),
-      });
-    }),
+    Effect.catchCause((cause) => Effect.succeed<Outcome>(brokenOf(cause))),
   );
+
+const brokenOf = (cause: Cause.Cause<unknown>): Outcome => {
+  const error = Cause.squash(cause);
+  return {
+    _tag: 'Broken',
+    reason: error instanceof Error ? error.message : String(error),
+  };
+};
 
 /** What `memory` needs of a Routes tree: every place, with its Render Mode. */
 export interface RoutesWithPlaces {
   readonly every: ReadonlyArray<PlaceSchema>;
-  /** The Router's options: how many copies the Data cache keeps. */
-  readonly options?: { readonly cacheSize?: number };
 }
 
 type ServicesOf<L> = {
@@ -180,3 +146,103 @@ export const memory = <L extends Readonly<Record<string, AnyLoader>>>(
       };
     }),
   );
+
+/*
+ * Asking for one place, batched: the places asked for of one `Loading` in
+ * the same moment, as the pages a move brings, go in one ask of it, so many
+ * pages loading at once are one request, each answered as it comes. The ask
+ * runs on its own: a page that stops waiting does not stop it.
+ */
+
+type Ask = {
+  readonly place: Wanted;
+  readonly answer: Deferred.Deferred<Answer>;
+};
+type Service = typeof Loading.Service;
+
+const batches = new WeakMap<Service, Array<Ask>>();
+
+/** Asks of one batch, split so no ask names a place twice: answers come back by name. */
+const rounds = (
+  asks: ReadonlyArray<Ask>,
+): ReadonlyArray<ReadonlyArray<Ask>> => {
+  const out: Array<Array<Ask>> = [];
+  for (const ask of asks) {
+    const round = out.find((each) =>
+      each.every((other) => other.place.name !== ask.place.name),
+    );
+    if (round) round.push(ask);
+    else out.push([ask]);
+  }
+  return out;
+};
+
+/** One round of asks, each settled as it comes if the `Loading` can say so, and any left unanswered broken. */
+const askAll = (loading: Service, asks: ReadonlyArray<Ask>) => {
+  const left = new Map(asks.map((each) => [each.place.name, each]));
+  const settle = (name: string, answer: Answer) => {
+    const found = left.get(name);
+    if (!found) return Effect.void;
+    left.delete(name);
+    return Deferred.succeed(found.answer, answer);
+  };
+  const places = asks.map(({ place }) => place);
+  const answered = loading.each
+    ? Stream.runForEach(loading.each(places), ([name, answer]) =>
+        settle(name, answer),
+      )
+    : Effect.flatMap(loading.load(places), (answers) =>
+        Effect.forEach(
+          Object.entries(answers),
+          ([name, answer]) => settle(name, answer),
+          { discard: true },
+        ),
+      );
+  const rest = (reason: (name: string) => string) =>
+    Effect.forEach(
+      [...left.keys()],
+      (name) => settle(name, { _tag: 'Broken', reason: reason(name) }),
+      { discard: true },
+    );
+  return answered.pipe(
+    Effect.andThen(rest((name) => `no answer for ${name}`)),
+    Effect.catchCause((cause) => {
+      const broken = brokenOf(cause);
+      return rest(() => (broken._tag === 'Broken' ? broken.reason : ''));
+    }),
+  );
+};
+
+/** The next macrotask: every fiber started in this moment has asked by then. */
+const later = Effect.promise(
+  () => new Promise<void>((done) => setTimeout(done, 0)),
+);
+
+/** Asks `loading` for one place, with every other place asked for in the same moment. */
+export const askOne = (
+  loading: Service,
+  place: Wanted,
+): Effect.Effect<Answer> =>
+  Effect.suspend(() => {
+    const answer = Deferred.makeUnsafe<Answer>();
+    const batch = batches.get(loading);
+    if (batch) batch.push({ place, answer });
+    else {
+      batches.set(loading, [{ place, answer }]);
+      Effect.runFork(
+        Effect.andThen(
+          later,
+          Effect.suspend(() => {
+            const taken = batches.get(loading) ?? [];
+            batches.delete(loading);
+            return Effect.forEach(
+              rounds(taken),
+              (round) => askAll(loading, round),
+              { concurrency: 'unbounded', discard: true },
+            );
+          }),
+        ),
+      );
+    }
+    return Deferred.await(answer);
+  });

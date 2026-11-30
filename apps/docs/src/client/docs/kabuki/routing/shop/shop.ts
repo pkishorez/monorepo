@@ -12,7 +12,7 @@ export const Item = Schema.Struct({
 export const Product = Page.define({
   path: '/:id',
   params: { id: Schema.FiniteFromString },
-  data: Item,
+  loader: Item,
   render: 'dynamic',
   staleTime: 10_000,
   metadata: ({ id }, item) => ({ title: item?.name ?? `Product ${id}` }),
@@ -29,7 +29,7 @@ export const ProductLive = Product.build({
 // The list at /products, with the product it opens drawn beside it.
 export const Products = Page.define({
   path: '/products',
-  data: Schema.Struct({ items: Schema.Array(Item) }),
+  loader: Schema.Struct({ items: Schema.Array(Item) }),
   metadata: { title: 'Products' },
   pages: { Product },
 });
@@ -45,7 +45,7 @@ export const Thanks = Page.define({
 
 export const ThanksLive = Thanks.build();
 
-// The root page: no path, no data, every page under it.
+// The root page: no path, no Loader, every page under it.
 export const Shop = Page.define({
   metadata: { title: 'Shop' },
   pages: { Products, Thanks },

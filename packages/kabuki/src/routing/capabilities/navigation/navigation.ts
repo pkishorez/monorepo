@@ -26,8 +26,9 @@ export interface MoveOptions {
 export interface ReloadOptions {
   /**
    * `true`: the data shown is no one's any more, as after the signed-in
-   * account changed. It is not shown behind the load: the Router holds it as
-   * a move, up to its delay, then each page shows it is loading.
+   * account changed. The Query cache is cleared, and the Router holds it as
+   * a move, up to its delay; then each page with a Loader is made again,
+   * and shows it is loading.
    */
   readonly anew?: boolean;
   /**
@@ -87,13 +88,13 @@ export class Navigation extends Context.Service<
     /** Back, if the entry before is `route`; else replace this entry with it. */
     readonly backTo: (to: AnyRoute) => Effect.Effect<void>;
     /**
-     * Load every place on screen again, its data shown meanwhile, and drop
-     * every other copy the Data cache keeps; `{ anew: true }` drops the data
-     * shown too, and loads it as a move does. `{ anew: true, hold: true }`
-     * holds it until the new data comes, and ends once that lands.
+     * Load the Query of every page on screen again, its data shown
+     * meanwhile; `{ anew: true }` clears the Query cache, and loads it as a
+     * move does. `{ anew: true, hold: true }` holds it until the new data
+     * comes, and ends once that lands.
      */
     readonly reload: (options?: ReloadOptions) => Effect.Effect<void>;
-    /** Warm the Data cache, and the code of the lazy Views, for a Route the app may move to. */
+    /** Prefetch the pages' Queries, and the code of the lazy Views, for a Route the app may move to. */
     readonly preload: (to: AnyRoute) => Effect.Effect<void>;
   }
 >()('@kestack/kabuki/routing/Navigation') {}
@@ -143,12 +144,13 @@ export const forward = () => forwarding();
 /** Close something with a Route of its own, like a dialog: Back if the app came from `route`, else replace this entry with it. */
 export const backTo = (to: AnyRoute) => backingTo({ route: to });
 /**
- * Load every place on screen again, as after a save: the data shown stays
- * until the new data comes. `{ anew: true }`, when what the data belongs to
- * changed, as the signed-in account: the data shown goes, as on a move.
+ * Load the Query of every page on screen again, as after a save: the data
+ * shown stays until the new data comes. `{ anew: true }`, when what the data
+ * belongs to changed, as the signed-in account: the Query cache is cleared,
+ * and the pages with a Loader are made again, as on a move.
  * `{ anew: true, hold: true }` keeps it shown until the new data comes, and
  * the Command ends once that lands: the Update that asked shows the wait.
  */
 export const reload = (options: ReloadOptions = {}) => reloading(options);
-/** Warm the Data cache for a Route the app may move to next. */
+/** Prefetch the pages' Queries for a Route the app may move to next. */
 export const preload = (to: AnyRoute) => preloading({ route: to });

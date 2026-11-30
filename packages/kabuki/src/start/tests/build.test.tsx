@@ -182,9 +182,9 @@ describe('a static place under one with params', () => {
   const Guide = Page.define({
     path: '/:guide',
     params: { guide: Schema.String },
-    data: Data,
+    loader: Data,
   });
-  const About = Page.define({ path: '/about', data: Data });
+  const About = Page.define({ path: '/about', loader: Data });
   const Section = Page.define({
     path: '/docs/:section',
     params: { section: Schema.String },

@@ -1,0 +1,115 @@
+An Actor often shows values it doesn't own: whether the browser is online,
+a task a server holds. So far each one was a Worker you wrote by hand. It
+reads the value and Sends a Message, an Update copies it into the Model,
+and a Loading and a Failed State sit around it. That's a lot of plumbing
+for one value.
+
+So an Actor has a fourth kind of data beside its Model, State and Props:
+**data**, the values it reads from outside. You declare each one once, and
+write no Messages for it.
+
+## Say it in the Shape
+
+The Shape says what each entry holds: its Schema, and optionally the value
+it holds before anything arrived, its `initial`.
+
+```ts
+export const TaskPanel = Actor.define('TaskPanel', {
+  input: Schema.Struct({ taskId: Schema.String }),
+  model: { taskId: Schema.String },
+  data: {
+    online: { schema: Schema.Boolean, initial: true },
+    task: { schema: Task }, // null until it arrives
+  },
+});
+```
+
+## Read it in the Build
+
+The Build says how to read it. `read` is an Effect, handed `set`. A read
+that answers once calls `set` once. A read that follows a value calls it
+each time the value changes, and never ends.
+
+```ts
+export const TaskPanelLive = TaskPanel.build({
+  init: ({ taskId }) => ({ model: { taskId } }),
+  data: {
+    online: {
+      read: ({ set }) => Stream.runForEach(Connectivity.changes, set),
+    },
+    task: {
+      args: ({ model }) => ({ id: model.taskId }),
+      read: ({ args, set }) => Effect.flatMap(Tasks.get(args.id), set),
+    },
+  },
+});
+```
+
+`args` is worked out from the Model, State and Props, and handed to
+`read`. It never reads other `data`, so a read never waits on another.
+Reading never happens in an Update: Updates stay pure.
+
+## Draw its status
+
+Each entry is read as `{ status, value }`:
+
+| What it has              | `status`   | `value`                          |
+| ------------------------ | ---------- | -------------------------------- |
+| nothing yet              | `initial`  | the Shape's `initial`, or `null` |
+| a value for other `args` | `changing` | that value, kept                 |
+| a value for these `args` | `ready`    | it                               |
+
+So an Update that changes `model.taskId` makes `data.task` `changing` at
+once, the old task still there. The View can dim it, show a spinner, or
+hide it.
+
+```tsx
+const TaskPanelView = View.make(TaskPanelLive, ({ data, root }) =>
+  data.task.status === 'initial' ? (
+    <Spinner {...root} />
+  ) : (
+    <TaskCard
+      {...root}
+      task={data.task.value}
+      dimmed={data.task.status === 'changing'}
+    />
+  ),
+);
+```
+
+Views, Updates and Conditions all read `data` beside `model`, `state` and
+`props`.
+
+## The Runtime runs it
+
+You never start or stop a read. The Runtime follows them, the way it
+follows Workers:
+
+- When an entry's `args` change, the old read stops and a new one starts.
+  An answer for the old `args` that arrives late is dropped.
+- When the Instance goes, every read it had stops.
+- A read uses the Capabilities above it, as a Worker does.
+
+Every read starts again whenever the work starts: a Runtime made from a
+Snapshot, one started after a stop, a Fork. A value already there stays
+`ready` meanwhile. Nothing reads on a server.
+
+## Kept in the History
+
+What `set` gives isn't a Message. It's a **Data entry**: the entry's name,
+its `args` as a key, and the value. It goes in the History beside the
+Messages, so the timeline shows it. Playing it runs no Update. A value
+equal to the one already there adds nothing.
+
+Replay and Seek run no read: the Data entries give every value. Going back
+in time never fetches anything.
+
+<Callout title="Remember">
+  `data` is what an Actor reads from outside. Say its Schema in the Shape and
+  how to read it in the Build, and draw its `status`.
+</Callout>
+
+That's all of core. kabuki has three things and one add-on: the
+Definition, the Snapshot, the Runtime, and the History beside them. Two
+things come back into a Snapshot: a Message, and a value a read set. None
+of it needed a screen. Next, how React draws it: [View](/kabuki/view).

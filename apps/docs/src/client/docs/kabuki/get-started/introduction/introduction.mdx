@@ -21,9 +21,9 @@ the Actor decides what that means. Since every change goes through a
 Message, kabuki can keep them all. So you can see your app as it was at
 any moment, and carry on from there.
 
-## Four parts
+## Five parts
 
-kabuki comes in four parts, and you read them in order. Each is its own
+kabuki comes in five parts, and you read them in order. Each is its own
 import path, and each uses only the ones before it. An app takes as many
 as it needs, starting from core.
 
@@ -31,6 +31,8 @@ as it needs, starting from core.
   [Actor](/kabuki/actor).
 - **react**, `@kestack/kabuki/react`: drawing them with React. It starts at
   [View](/kabuki/view).
+- **query**, `@kestack/kabuki/query`: reading and writing a server's
+  data, cached and shared. It starts at [Queries](/kabuki/queries).
 - **routing**, `@kestack/kabuki/routing`: giving them a place in the URL.
   It starts at [Pages](/kabuki/pages).
 - **start**, `@kestack/kabuki/start`: serving them as one app. It starts at
@@ -57,6 +59,6 @@ than you need for a page that only shows data from a server.
 ## Where next
 
 Build a counter in five minutes in the [Quick start](/kabuki/quick-start),
-or read the four parts in order, starting with core's first page,
+or read the five parts in order, starting with core's first page,
 [Actor](/kabuki/actor). To see everything at once, open the
 [full-screen demo](/kabuki/demos/opening-an-app).

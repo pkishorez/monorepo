@@ -60,7 +60,7 @@ export const Login = Page.define({
   render: 'dynamic',
   // Who is signed in decides whether it shows at all: read on every visit.
   staleTime: 0,
-  data: LoginData,
+  loader: LoginData,
   metadata: (_, data) => titled('Sign in')(data),
   requires: [Api],
   model: Schema.Struct({
@@ -85,7 +85,7 @@ export const LoginLive = Login.build({
     },
   },
   on: {
-    GoogleChosen: (_, { model, props }) =>
+    GoogleChosen: (_, { model, props, data }) =>
       model.leaving
         ? {}
         : {
@@ -93,7 +93,7 @@ export const LoginLive = Login.build({
             command: google({
               returnTo: returnDestination(
                 props.query.return_to,
-                readyData(props.status),
+                readyData(data.loader),
               ),
             }),
           },

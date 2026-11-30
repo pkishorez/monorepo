@@ -6,6 +6,9 @@ import type {
   AnyChild,
   AnyDefined,
   Behavior,
+  DataEntry,
+  DataOfWritten,
+  DataWritten,
   DeclaredOf,
   DeclaredQueries,
   Doubled,
@@ -15,6 +18,7 @@ import type {
   ProvidedOf,
   QueriesByState,
   QueryWritten,
+  Reads,
   Refused,
   Requires,
   StructOf,
@@ -25,7 +29,10 @@ import type {
   Types,
   Undeclared,
   Unprovided,
+  Unread,
 } from '../../core/actor/index.ts';
+import { QueryCache } from '../../query/index.ts';
+import type { Query, QueryResult } from '../../query/index.ts';
 import { Navigation } from '../capabilities/index.ts';
 import {
   NotFoundError,
@@ -43,29 +50,39 @@ import type {
   LevelOf,
   MetadataOf,
   Node,
+  PlaceSchema,
   SaidMode,
   Simplify,
   Value,
 } from '../route/index.ts';
-import { statusSchema, whereSchema } from './status/index.ts';
-import type { Carried, Status, Where } from './status/index.ts';
+import {
+  PageFailure as PageFailureSchema,
+  loaderData,
+  loaderRead,
+  queryOf,
+} from './loader.ts';
+import type { Bound, PageFailure } from './loader.ts';
+import { whereSchema } from './where/index.ts';
+import type { Carried, Where } from './where/index.ts';
 
 /*
  * A page: an Actor with a place in the URL, in the same two steps as any.
  *
- * 1. Define  `Page.define({ path, params, query, data, pages, … })`: where
- *            it is in the URL, what it loads, the pages under it, and the
- *            Actor's own Schemas. Its Props are worked out from them. A page
- *            definition is an Actor definition and a node of the Routes:
- *            `Router.define(App)` reads the tree of them down from the root.
+ * 1. Define  `Page.define({ path, params, query, loader, pages, … })`:
+ *            where it is in the URL, what its Loader gives, the pages under
+ *            it, and the Actor's own Schemas, its own `data` among them.
+ *            Its Props are worked out from them. A page definition is an
+ *            Actor definition and a node of the Routes: `Router.define(App)`
+ *            reads the tree of them down from the root, and makes each
+ *            page's Query, `TaskPage.query`.
  * 2. Build   `Project.build({ pages, … })`: how it behaves, as an
  *            Actor's `build` takes it, and the build of each page under it,
  *            each made a Child: there while the URL names it, made again
- *            when its params change, handed its params, query, `status` and
- *            `route`.
+ *            when its params change, handed its params, query and `route`.
  *
- * Its data is not its own: the Router loads the data of every page on
- * screen and hands it down, each page its own `status`.
+ * Its Loader's answer is its `data.loader`, which Kabuki reads for it: its
+ * Query's result for its args, kept in the Query cache, and set by the
+ * server before the page is first drawn.
  */
 
 type Single = { readonly _tag: 'Single' };
@@ -82,6 +99,7 @@ export interface PageOptions<
   GW extends TaggedWritten | undefined,
   R extends Requires,
   QW extends { readonly [name: string]: QueryWritten } = {},
+  DW extends { readonly [name: string]: DataWritten } = {},
 > {
   /** What the page is about, as `Actor.define`'s `description`: in its Blueprint. */
   readonly description?: string;
@@ -91,8 +109,22 @@ export interface PageOptions<
   readonly params?: P;
   /** The Schema of each query field it reads; a change in one loads its data again. */
   readonly query?: Q;
-  /** The Schema of what its Loader gives: it needs one, in `loaders.server.ts`. */
-  readonly data?: Codec<D>;
+  /**
+   * The Schema of what its Loader gives: it needs one, in
+   * `loaders.server.ts`. The page reads the answer as `data.loader`.
+   */
+  readonly loader?: Codec<D>;
+  /**
+   * The tags its Loader's answer answers to, from its Query's args, for a
+   * Mutation's `invalidates` and `QueryCache.reload`; `page:<dotted name>`
+   * besides.
+   */
+  readonly tags?: (args: ArgsOf<P, Q>) => ReadonlyArray<string>;
+  /**
+   * What it reads from outside besides its Loader, by name, as any Actor's
+   * `data`: its Build says how. `loader` is its Loader's, never its own.
+   */
+  readonly data?: DW;
   /**
    * How it is first drawn, if later than the page above it: `dynamic`, at
    * the request, or `client`, in the browser. Its parent's unless said, and
@@ -101,15 +133,15 @@ export interface PageOptions<
    */
   readonly render?: M;
   /**
-   * How long, in milliseconds, a copy of its data stays fresh once it
-   * arrives: a Move or a Preload shows a fresh copy and loads nothing, and
-   * an older one is shown and loaded again behind it. Its parent's unless
-   * said, else the Router's. A static page has none: its data is fresh
-   * until the next deploy, so one that says it throws when the router is
-   * made.
+   * How long, in milliseconds, its Loader's answer stays fresh in the Query
+   * cache once it arrives: its Query's `staleTime`. A Move or a Preload uses
+   * a fresh answer and loads nothing; an older one is shown and loaded
+   * again behind it. Its parent's unless said, else the Router's. A static
+   * page has none: its data is fresh until the next deploy, so one that
+   * says it throws when the router is made.
    */
   readonly staleTime?: number;
-  /** What it says about itself, from its params, query and data once there. */
+  /** What it says about itself, from its params, query and its Loader's answer once there. */
   readonly metadata?: MetadataOf<P, Q, D>;
   /** The definitions of the pages under it, each named by its key here. */
   readonly pages?: C;
@@ -130,21 +162,48 @@ type StateOf<W> = [W] extends [undefined] ? Single : TaggedOf<W>;
 type MessageOf<W> = [W] extends [undefined] ? never : TaggedOf<W>;
 
 /** What a page is handed as Props. */
-export type PageProps<P extends Fields, Q extends Fields, D, C> = Simplify<
-  {
-    /** Its own path params. */
-    readonly params: Schema.Struct.Type<P>;
-    /** Its own query. */
-    readonly query: Schema.Struct.Type<Q>;
-    /** Where it sits; `route.page` is the Route one level down, if the URL goes on. */
-    readonly route: Where<LevelOf<C>>;
-  } & ([D] extends [never]
-    ? {}
-    : {
-        /** Its data: loading, failed, or there. */
-        readonly status: Status<D>;
-      })
+export type PageProps<P extends Fields, Q extends Fields, C> = {
+  /** Its own path params. */
+  readonly params: Schema.Struct.Type<P>;
+  /** Its own query. */
+  readonly query: Schema.Struct.Type<Q>;
+  /** Where it sits; `route.page` is the Route one level down, if the URL goes on. */
+  readonly route: Where<LevelOf<C>>;
+};
+
+/**
+ * What a page's Query is asked with: its own path params, those of the
+ * pages above it, and its own query unless it is static.
+ */
+export type ArgsOf<P extends Fields, Q extends Fields> = Simplify<
+  Schema.Struct.Type<P> & Partial<Schema.Struct.Type<Q>>
+> &
+  Readonly<Record<string, unknown>>;
+
+/** A page's Loader as a Query: `TaskPage.query`. */
+export type PageQuery<P extends Fields, Q extends Fields, D> = Query<
+  ArgsOf<P, Q>,
+  D,
+  PageFailure
 >;
+
+/** The `data.loader` of a page whose Loader gives `D`: its Query's result. */
+export type LoaderEntry<D> = DataEntry<
+  QueryResult<D, PageFailure>,
+  QueryResult<D, PageFailure>
+>;
+
+/** Every data entry of a page: its own, and `loader` if it has a Loader. */
+export type PageData<D, Own> = Simplify<
+  Own & ([D] extends [never] ? {} : { readonly loader: LoaderEntry<D> })
+>;
+
+/** What a page Requires besides its own: Navigation, and the Query cache if it has a Loader. */
+export type PageRequires<R extends Requires, D> = 0 extends 1 & D
+  ? Requires
+  : [D] extends [never]
+    ? readonly [...R, typeof Navigation]
+    : readonly [...R, typeof Navigation, typeof QueryCache];
 
 /** A page definition: a node of the Routes, and the definition of its Actor. */
 export interface PageDefinition<
@@ -158,26 +217,35 @@ export interface PageDefinition<
   Msg extends Tagged = any,
   R extends Requires = any,
   Qs extends DeclaredQueries = any,
+  Own = any,
 >
   extends
     Node<P, Q, C, D, M>,
     Defined<
       'Page',
       void,
-      PageProps<P, Q, D, C>,
+      PageProps<P, Q, C>,
       Model,
       State,
       Msg,
-      readonly [...R, typeof Navigation],
+      PageRequires<R, D>,
       never,
-      Qs
+      Qs,
+      PageData<D, Own>
     > {
+  /**
+   * Its Loader as a Query, for anyone: read, reload or patch it as any
+   * Query, and name its tags in a Mutation's `invalidates`. Made when its
+   * router is made: read before, it throws.
+   */
+  readonly query: [D] extends [never] ? never : PageQuery<P, Q, D>;
   /** Its types, as written: read by the types alone, never there. */
   readonly '~page'?: {
     readonly params: P;
     readonly query: Q;
     readonly children: C;
     readonly data: [D];
+    readonly own: Own;
     readonly model: Model;
     readonly state: State;
     readonly message: Msg;
@@ -198,32 +266,38 @@ export interface PageBuilder<
   Msg extends Tagged,
   R extends Requires,
   Qs extends DeclaredQueries,
+  Own,
 > {
   /**
    * How the page behaves, as an Actor's definition takes it, and under
    * `pages` the build of each page this one names. A page with nothing to
-   * say about how it behaves is built with nothing.
+   * say about how it behaves is built with nothing. Under `data` it says
+   * how it reads its own entries alone: `loader` is Kabuki's.
    */
   build<
     const B extends PageBehaviorOf<
-      PageDefinition<P, Q, C, D, M, Model, State, Msg, R, Qs>
+      PageDefinition<P, Q, C, D, M, Model, State, Msg, R, Qs, Own>
     >,
   >(
-    behavior: B & Undeclared<B, Qs> & Unprovided<B> & Doubled<B>,
+    behavior: B &
+      Undeclared<B, Qs> &
+      Unprovided<B> &
+      Doubled<B> &
+      Unread<B, Own>,
   ): BuiltPage<
-    PageDefinition<P, Q, C, D, M, Model, State, Msg, R, Qs> &
-      PageBuilder<P, Q, C, D, M, Model, State, Msg, R, Qs>,
+    PageDefinition<P, Q, C, D, M, Model, State, Msg, R, Qs, Own> &
+      PageBuilder<P, Q, C, D, M, Model, State, Msg, R, Qs, Own>,
     B
   >;
   build(
     ...nothing: {} extends PageBehaviorOf<
-      PageDefinition<P, Q, C, D, M, Model, State, Msg, R, Qs>
+      PageDefinition<P, Q, C, D, M, Model, State, Msg, R, Qs, Own>
     >
       ? []
       : [behavior: never]
   ): BuiltPage<
-    PageDefinition<P, Q, C, D, M, Model, State, Msg, R, Qs> &
-      PageBuilder<P, Q, C, D, M, Model, State, Msg, R, Qs>,
+    PageDefinition<P, Q, C, D, M, Model, State, Msg, R, Qs, Own> &
+      PageBuilder<P, Q, C, D, M, Model, State, Msg, R, Qs, Own>,
     {}
   >;
 }
@@ -260,6 +334,7 @@ interface PageTypes {
   readonly query: Fields;
   readonly children: object;
   readonly data: [unknown];
+  readonly own: unknown;
   readonly model: unknown;
   readonly state: Tagged;
   readonly message: Tagged;
@@ -270,29 +345,38 @@ interface PageTypes {
 type PropsOf<T extends PageTypes> = PageProps<
   T['params'],
   T['query'],
-  T['data'][0],
   T['children']
 >;
 
-type RequiresOf<T extends PageTypes> = readonly [
-  ...T['requires'],
-  typeof Navigation,
-];
+type RequiresOf<T extends PageTypes> = PageRequires<
+  T['requires'],
+  T['data'][0]
+>;
 
-/** How the page `D` defines may be built. */
+type DataOf<T extends PageTypes> = PageData<T['data'][0], T['own']>;
+
+/**
+ * How the page `D` defines may be built: as any Actor, reading every data
+ * entry, `loader` too, and saying how it reads its own alone.
+ */
 export type PageBehaviorOf<D> = D extends {
   readonly '~page'?: infer T extends PageTypes;
 }
-  ? Behavior<
-      void,
-      PropsOf<T>,
-      T['model'],
-      T['state'],
-      T['message'],
-      RequiresOf<T>,
-      never,
-      T['queries']
+  ? Omit<
+      Behavior<
+        void,
+        PropsOf<T>,
+        T['model'],
+        T['state'],
+        T['message'],
+        RequiresOf<T>,
+        never,
+        T['queries'],
+        DataOf<T>
+      >,
+      'data'
     > &
+      Reads<T['model'], T['state'], PropsOf<T>, RequiresOf<T>, T['own']> &
       WithPages<T['children']>
   : never;
 
@@ -337,13 +421,15 @@ export type BuiltPage<D, B> = D extends {
             B,
             T['queries']
           >[S];
-        }
+        },
+        never,
+        DataOf<T>
       >,
       PagesIn<B>
     >
   : never;
 
-/** The root page is no place: a page with a path, params or data is refused. */
+/** The root page is no place: a page with a path, params or a Loader is refused. */
 export type Rootless<G> = G extends {
   readonly '~page'?: {
     readonly params: infer P;
@@ -354,12 +440,24 @@ export type Rootless<G> = G extends {
     ? [keyof P] extends [never]
       ? unknown
       : { readonly 'the root page has no params': never }
-    : { readonly 'the root page has no data': never }
+    : { readonly 'the root page has no loader': never }
   : unknown;
 
+/** A page's own `data` naming `loader`, refused: it is its Loader's. */
+type Reserved<DW> = DW extends { readonly loader: unknown }
+  ? {
+      readonly data: {
+        readonly loader: '`loader` is the page’s Loader’s: its own data may not name it';
+      };
+    }
+  : unknown;
+
+/** Where a router hands a page what it knows once made: its place. */
+const BIND = Symbol.for('@kestack/kabuki/routing/bind');
+
 /**
- * A page definition: where it is in the URL, what it loads, the pages under
- * it, and its own Schemas. Its Props are worked out from them.
+ * A page definition: where it is in the URL, what its Loader gives, the
+ * pages under it, and its own Schemas. Its Props are worked out from them.
  */
 const define = <
   const P extends Fields = {},
@@ -372,9 +470,11 @@ const define = <
   const GW extends TaggedWritten | undefined = undefined,
   const R extends Requires = readonly [],
   const QW extends { readonly [name: string]: QueryWritten } = {},
+  const DW extends { readonly [name: string]: DataWritten } = {},
 >(
-  options: PageOptions<P, Q, D, M, C, MW, SW, GW, R, QW> &
-    Refused<{ readonly model: MW; readonly state: SW }>,
+  options: PageOptions<P, Q, D, M, C, MW, SW, GW, R, QW, DW> &
+    Refused<{ readonly model: MW; readonly state: SW }> &
+    Reserved<DW>,
 ): PageDefinition<
   P,
   Q,
@@ -385,7 +485,8 @@ const define = <
   StateOf<SW>,
   MessageOf<GW>,
   R,
-  DeclaredOf<{ readonly queries: QW }>
+  DeclaredOf<{ readonly queries: QW }>,
+  DataOfWritten<{ readonly data: DW }>
 > &
   PageBuilder<
     P,
@@ -397,47 +498,116 @@ const define = <
     StateOf<SW>,
     MessageOf<GW>,
     R,
-    DeclaredOf<{ readonly queries: QW }>
+    DeclaredOf<{ readonly queries: QW }>,
+    DataOfWritten<{ readonly data: DW }>
   > => {
   const params = (options.params ?? {}) as Fields;
-  const query = (options.query ?? {}) as Fields;
+  const search = (options.query ?? {}) as Fields;
   const pages = (options.pages ?? {}) as Children;
+  const loader = options.loader as Codec<unknown> | undefined;
+  const own = (options.data ?? {}) as Readonly<Record<string, DataWritten>>;
   const props = Schema.Struct({
     params: Schema.Struct(params),
-    query: Schema.Struct(query),
+    query: Schema.Struct(search),
     route: whereSchema(
       Object.keys(pages).length > 0 ? levelSchema(pages, false) : undefined,
     ),
-    ...(options.data ? { status: statusSchema(options.data) } : {}),
   });
+  const data = { ...own, ...(loader ? { loader: loaderData(loader) } : {}) };
   /** The page as an Actor: what its own `build` builds from. */
   const actor = (Actor.define as (name: string, written: object) => Buildable)(
     'Page',
     {
       props,
       ...(options.description ? { description: options.description } : {}),
-      requires: [...(options.requires ?? []), Navigation],
+      requires: [
+        ...(options.requires ?? []),
+        Navigation,
+        ...(loader ? [QueryCache] : []),
+      ],
       ...(options.model ? { model: options.model } : {}),
       ...(options.state ? { state: options.state } : {}),
       ...(options.message ? { message: options.message } : {}),
       ...(options.queries ? { queries: options.queries } : {}),
+      ...(Object.keys(data).length > 0 ? { data } : {}),
     },
   );
+  /** What it knows once its router is made: its dotted name, its Render Mode, its Query. */
+  let bound: Bound | undefined;
+  const boundOf = (): Bound => {
+    if (!bound)
+      throw new Error(
+        "[@kestack/kabuki/routing] a page's Query is read before its router is made: `Router.define` makes it",
+      );
+    return bound;
+  };
+  const bind = (place: PlaceSchema) => {
+    if (Object.hasOwn(own, 'loader'))
+      throw new Error(
+        `[@kestack/kabuki/routing] ${place.name} names \`loader\` in its own \`data\`: \`loader\` is its Loader's`,
+      );
+    if (!loader) return;
+    if (bound && bound.name !== place.name)
+      throw new Error(
+        `[@kestack/kabuki/routing] one page definition is at ${bound.name} and at ${place.name}: a page is at one place`,
+      );
+    const same =
+      bound?.staleTime === place.staleTime && bound.render === place.render;
+    bound = {
+      name: place.name,
+      render: place.render,
+      staleTime: place.staleTime,
+      query:
+        same && bound
+          ? bound.query
+          : queryOf(place, loader, options.tags as never),
+    };
+  };
   const definition = {
     name: 'Page',
     shape: actor.shape,
     path: options.path ?? '/',
     params,
-    query,
-    input: options.data,
+    search,
+    input: loader,
     render: options.render,
     staleTime: options.staleTime,
     metadata: options.metadata,
     children: pages,
+    get query() {
+      return boundOf().query;
+    },
+    [BIND]: bind,
     build: (behavior?: object) =>
-      build(definition as unknown as AnyPageDefinition, actor, behavior),
+      build(definition as unknown as AnyPageDefinition, actor, behavior, () =>
+        boundOf(),
+      ),
   };
   return definition as never;
+};
+
+/**
+ * Hands every page of a tree its place, as the router made it, by dotted
+ * name: each page with a Loader makes its Query. Throws for a page whose
+ * own `data` names `loader`.
+ */
+export const bindPages = (
+  children: Children,
+  places: ReadonlyArray<PlaceSchema>,
+) => {
+  const byName = new Map(places.map((place) => [place.name, place]));
+  const walk = (layer: Children, above: string) => {
+    for (const [tag, node] of Object.entries(layer)) {
+      const name = above ? `${above}.${tag}` : tag;
+      const bind = (node as unknown as Record<symbol, unknown>)[BIND] as
+        | ((place: PlaceSchema) => void)
+        | undefined;
+      const place = byName.get(name);
+      if (bind && place) bind(place);
+      walk(node.children as Children, name);
+    }
+  };
+  walk(children, '');
 };
 
 type Data = { readonly props: { readonly route: Carried } };
@@ -445,18 +615,6 @@ type Data = { readonly props: { readonly route: Carried } };
 /** An Actor's definition, loosely, with its own `build`. */
 type Buildable = AnyDefined & {
   readonly build: (behavior: object) => AnyActor;
-};
-
-/** What the places below `name` start from: each level hands down only the statuses under it. */
-const belowOf = (
-  data: Carried['data'],
-  name: string,
-): Carried['data'] | undefined => {
-  if (data === undefined) return undefined;
-  const below = Object.entries(data).filter(([each]) =>
-    each.startsWith(`${name}.`),
-  );
-  return below.length === 0 ? undefined : Object.fromEntries(below);
 };
 
 /** Its Child for each page under it: there while the URL names it, made again when its params change. */
@@ -488,36 +646,24 @@ const pagesOf = (
         {
           actor: build,
           while: (data: Data) => data.props.route.page?._tag === tag,
-          key: (data: Data) => paramsKey(definition, valueOf(data)),
+          // A page with a Loader is made again by each Reload anew.
+          key: (data: Data) =>
+            definition.input && data.props.route.renew
+              ? `${paramsKey(definition, valueOf(data))}~${data.props.route.renew}`
+              : paramsKey(definition, valueOf(data)),
           props: (data: Data) => {
             const value = valueOf(data);
             const { route } = data.props;
-            const name = nameOf(data);
-            const below = belowOf(route.data, name);
             return {
               params: pick(definition.params, value),
-              query: pick(definition.query, value),
+              query: pick(definition.search, value),
               route: {
-                name,
+                name: nameOf(data),
                 ...(value['page'] === undefined ? {} : { page: value['page'] }),
                 params: { ...route.params, ...pick(definition.params, value) },
                 notFound: null,
-                ...(below === undefined ? {} : { data: below }),
+                ...(route.renew ? { renew: route.renew } : {}),
               },
-              ...(definition.input
-                ? {
-                    // The Router hands every page with data its status;
-                    // before it does, the page's own render, its Stale
-                    // time not known here.
-                    status: route.data?.[name] ?? {
-                      _tag: 'Loading',
-                      info: {
-                        render: definition.render ?? 'static',
-                        staleTime: null,
-                      },
-                    },
-                  }
-                : {}),
             };
           },
         },
@@ -533,17 +679,27 @@ const pagesOf = (
 function build(
   definition: AnyPageDefinition,
   page: Buildable,
-  behavior: any = {},
+  behavior: any,
+  bound: () => Bound,
 ): unknown {
   type Made = Readonly<Record<string, AnyChild>>;
-  const { pages: builds = {}, ...written } = behavior as {
+  const {
+    pages: builds = {},
+    data: reads,
+    ...written
+  } = (behavior ?? {}) as {
     readonly pages?: Readonly<Record<string, AnyPageBuild>>;
+    readonly data?: Readonly<Record<string, unknown>>;
     readonly children?: Made;
     readonly states?: Record<string, { readonly children?: Made }>;
   };
   if (typeof written.children === 'function')
     throw new Error(
       "[@kestack/kabuki/routing] a page's `children` is an object of Children, each made with `Actor.child`, not a function",
+    );
+  if (definition.input && reads && Object.hasOwn(reads, 'loader'))
+    throw new Error(
+      "[@kestack/kabuki/routing] a page's Build reads `loader` itself: Kabuki reads it, from the page's Loader",
     );
   const pages = definition.children as Children;
   const own = [
@@ -557,8 +713,13 @@ function build(
       throw new Error(
         `[@kestack/kabuki/routing] a page's Child "${name}" has the name of one of its pages`,
       );
+  const data = {
+    ...reads,
+    ...(definition.input ? { loader: loaderRead(bound) } : {}),
+  };
   const actor = page.build({
     ...written,
+    ...(Object.keys(data).length > 0 ? { data } : {}),
     children: { ...written.children, ...pagesOf(pages, builds) },
   });
   return Object.assign(actor, { page: definition, pages: builds });
@@ -568,8 +729,10 @@ function build(
  * Pages: `define` says what one is, an Actor with a place in the URL, and
  * the pages under it; its own `build` says how it behaves, with the build of
  * each page under it. A Loader fails with `notFound()` and `redirect(route or
- * URL)`, whose Schemas are `NotFound` and `Redirect`. `wholeQuery` is a
- * query field holding the whole query, every pair as written.
+ * URL)`, whose Schemas are `NotFound` and `Redirect`; a page reads its
+ * Loader's failure as a `PageFailure`, whose Schema is `Failure`.
+ * `wholeQuery` is a query field holding the whole query, every pair as
+ * written.
  */
 export const Page = {
   define,
@@ -578,4 +741,5 @@ export const Page = {
   wholeQuery,
   NotFound: NotFoundError,
   Redirect: RedirectError,
+  Failure: PageFailureSchema,
 };

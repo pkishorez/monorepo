@@ -2,14 +2,15 @@
 
 `@kestack/kabuki/start` serves a routed Kabuki app from the platform its
 adapter names, Cloudflare Workers for now. For a URL it reads the Route,
-runs the Loaders of the pages it names, starts the Router with each page's
-data from what its Loader came to, and draws the result in the Document,
-with the Snapshot beside it; the browser hydrates that and carries on. A
-server never runs a Runtime, so what it draws is pure. Why is
+runs the Loaders of the pages it names, starts the Router at the Route with
+each page's `data.loader` set from what its Loader came to, and draws the
+result in the Document, with the Snapshot beside it; the browser fills its
+Query cache from that, hydrates it and carries on. A server never runs a
+Runtime, so what it draws is pure. Why is
 [ADR 0030](adr/0030-a-server-draws-pages-started-from-their-loaders.md), and
-[ADR 0035](adr/0035-a-page-is-an-actor-and-its-place-loads-its-data.md) and
+[ADR 0035](adr/0035-a-page-is-an-actor-and-its-place-loads-its-data.md),
 [ADR 0037](adr/0037-a-page-is-defined-apart-from-its-build-and-the-router-holds-its-data.md)
-for pages.
+and [ADR 0055](adr/0055-a-page-loader-is-a-query.md) for pages.
 
 When a page is first drawn is its Render Mode, and that is the whole of it:
 
@@ -29,8 +30,8 @@ and
 
 ```
 src/
-  pages/              Page.define and its build per page, its data and Render Mode; Router.define(App, { … })
-  app.tsx             default-exports Start.app({ router, view, document, layer })
+  pages/              Page.define and its build per page, its loader and Render Mode; Router.define(App, { … })
+  app.tsx             default-exports Start.app({ router, view, document, layer, queryCache })
   loaders.server.ts   default-exports Start.server(loaders), or Start.server({ layer, visitor }).loaders(loaders)
 vite.config.ts        plugins: [react(), start({ platform: cloudflare() })]
 alchemy.run.ts        Cloudflare.Website.Vite('Site')
@@ -163,14 +164,14 @@ request from a History of its own and makes no Runtime.
 
 ## The Loaders, by Render Mode
 
-`router.loaders({ … })` takes one Loader per place with data, each written
-with the options of its Render Mode:
+`router.loaders({ … })` takes one Loader per place whose page has a
+`loader`, each written with the options of its Render Mode:
 
-| The place is                  | Its Loader                                  | Handed                            |
-| ----------------------------- | ------------------------------------------- | --------------------------------- |
-| static, no params of its own  | `(params) => …`, or `{ load }`              | every path param down to it       |
-| static, its path names params | `{ paths, load }`; `{ paths }` with no data | the same                          |
-| dynamic or client             | `(params, request) => …`, or `{ load }`     | those, its query, and the request |
+| The place is                  | Its Loader                                      | Handed                            |
+| ----------------------------- | ----------------------------------------------- | --------------------------------- |
+| static, no params of its own  | `(params) => …`, or `{ load }`                  | every path param down to it       |
+| static, its path names params | `{ paths, load }`; `{ paths }` with no `loader` | the same                          |
+| dynamic or client             | `(params, request) => …`, or `{ load }`         | those, its query, and the request |
 
 `paths` answers every path the place is at, each with every path param down
 to it, typed as its Schemas read them: `[{ section: 'start', guide: 'install' }]`.
@@ -236,7 +237,7 @@ GET /account/settings
   1. read      /account/settings → Account › Settings
   2. split     Account, Account.Settings: dynamic, drawn here
   3. load      Account() and Account.Settings(), at once
-  4. start     the Router's init at the Route, with each place's data → a Snapshot
+  4. start     the Router's init at the Route, each page's data.loader set → a Snapshot
   5. draw      <Document><App saved /></Document>, every lazy View resolved
   6. keep      a dynamic place was drawn here: nowhere
 ```
@@ -255,13 +256,18 @@ GET /account/settings
    server no files, its Loader runs, handed its path params alone. A Redirect is a `302`, since it depends on the request, or a
    `308` if the Loader says it is permanent; to its Route, or to the URL
    outside the app it names. Any other
-   answer is what its page starts from: a page not found is drawn failed and
-   makes the response a `404`; a Loader that broke, its page drawn failed
-   and a `500`, logged. The pages above it are drawn as they are.
-4. **Start.** The Router's `startAt(url, known)` is its Input; its init,
-   holding each place's data from what its Loader came to, and every page's
-   init under it, is the Snapshot, saved as a History that starts from it.
-   Nothing runs.
+   answer is its page's `data.loader`: a page not found is drawn with its
+   `Failure`, `notFound`, and makes the response a `404`; a Loader that
+   broke, its page drawn with its `Failure` and a `500`, logged. The pages
+   above it are drawn as they are.
+4. **Start.** The Router's `startAt(url)` is its Input, and its init, with
+   every page's init under it, the first Snapshot. `fill(snapshot, served)`
+   on the Router's View then sets each page's `data.loader` from what its
+   Loader came to, keyed as its own read keys it: a `Success`, with `at`,
+   when the Loader answered, or a `Failure`. So each page is `ready` in the
+   first drawing, and never shows a spinner. Its other `data` entries are
+   `initial`: nothing else reads on a server. That Snapshot is saved as a
+   History that starts from it. Nothing runs.
 5. **Draw.** React draws the Document around the App drawn from that History
    and waits for every lazy View, so the HTML is whole. The lazy Views it drew
    are added to the head, their chunks preloaded and their styles linked,
@@ -280,21 +286,57 @@ GET /account/settings
 
 ## In the browser
 
-The client entry reads the saved History from the page, preloads the lazy
-Views the head names, and hydrates the Document with the browser's URL,
-the Loader RPC behind the Data cache, and the app's own Layer. Once mounted,
-the app's one Runtime is made from that History's Snapshot, running. The
-page says where the build kept the Static Data: a move to a static place
-reads its answer there with a `GET`, and asks the Loader RPC only for the
-dynamic and client places. A client
-page, drawn loading, has its data loaded by the Router once it starts. The Metadata the server drew is the Router's from
-then on: it writes it after every move, and when a page's data comes.
+The client entry reads the saved History from the page and preloads the
+lazy Views the head names. It makes the Query cache, once for the page,
+and seeds it from each page's `data.loader` in the History's Snapshot: an
+answer, arrived when the server's Loader answered, or a failure, not found
+or broken. A Redirect is never there: the server answered it. Then it
+hydrates the Document with the browser's URL, the Loader RPC as the
+`Loading` behind every page's Query, the Query cache, and the app's own
+Layer.
+
+Once mounted, the app's one Runtime is made from that History's Snapshot,
+running, and every read starts again. Each `data.loader` read finds its
+seeded answer and takes it as it is, fresh or stale, so hydrating fetches
+nothing and sets nothing new. From then on the page's Stale time rules,
+counted from when the server's Loader answered: a move or Back to it later
+finds it fresh or stale as any answer, and a Reload loads it again. The page's other `data` entries,
+`initial` in the server's drawing and the first one here alike, are read
+now.
+
+The page says where the build kept the Static Data: a move to a static
+place reads its answer there with a `GET`, and asks the Loader RPC only for
+the dynamic and client places. A client page, drawn loading, is loaded by
+its own read once the Runtime runs. The Metadata the server drew is the
+Router's from then on: it writes it after every move, and when a page's
+`data.loader` gets an answer. A hot reload keeps the same Query cache.
+
+### The Query cache
+
+Start provides the Query cache in the browser, so an app's Layer never
+gives one, and every Actor that reads a Query shares it with the pages.
+`Start.app({ …, queryCache })` says how it is made, as `QueryCache.layer`
+takes it: its `staleTime`, `gcTime`, `maxEntries`, and the `store` the
+Queries with `persist` are kept in.
+
+```tsx
+export default Start.app({
+  router,
+  view: AppView,
+  document: Document,
+  queryCache: { store: QueryStore.indexedDb('acme') },
+});
+```
+
+A page's own Stale time wins over the cache's `staleTime`, which is for
+the app's other Queries. See [query.md](query.md).
 
 ## The Loader RPC
 
-The browser asks for the data of the dynamic and client places asked for in
-the same moment at `POST /_kabuki/load`, all of them in one request, and the
-server answers each on its own line, as soon as its Loader is done. A static
+A page's Query asks `Loading`, which in the browser is the Loader RPC: the
+dynamic and client places asked for in the same moment go to
+`POST /_kabuki/load` in one request, and the server answers each on its own
+line, as soon as its Loader is done. A static
 place is not asked for here once a build kept the Static Data; asked anyway,
 or in dev, the server answers it too, from the Static Data where it has it:
 
@@ -308,14 +350,15 @@ or in dev, the server answers it too, from the Static Data where it has it:
 An outcome is `Loaded`, `NotFound`, `Redirect` with its Route or a URL
 outside the app, and `permanent` if it said so, or `Broken`
 with why. Start makes it from `router.every`: params are written with each
-place's params Schema, data with its data Schema, a Redirect's Route with
+place's params Schema, data with its `loader` Schema, a Redirect's Route with
 the Route Schema, so it cannot disagree with the router. The server hands
 each Loader the request that asked, cookies and all. It is a fixed protocol
 of JSON lines rather than an `effect/rpc` group: many places in one request,
 each answered as it comes, says it directly; a Loader needs the very
 `Request`; and the browser ships no RPC client. A malformed ask is a `400`;
-a request that gets no answer breaks the pages it asked for, and each can
-retry.
+a request that gets no answer breaks the pages it asked for, each a
+`Failure`, and each can retry. An answer is its page's Query's: the Query
+cache keeps it, and a Redirect is followed by the Router.
 
 ## The Pages and the App Shell
 
@@ -338,10 +381,11 @@ that hands the server no files, drawn and kept per build as a static page
 is. The server leaves a
 Suspense boundary where the app goes, showing what `Start.app({ loading })`
 says, so it paints before any script runs; the browser hydrates the Document
-and draws the app in it at its own URL. Its static places start from the
+and draws the app in it at its own URL. Its static pages start from the
 Static Data, read before the first frame if it comes within 150 ms, as it
-does from a service worker that keeps it, so a static page opens whole;
-every other place starts loading. A service worker can answer any page with
+does from a service worker that keeps it: their `data.loader` set from it
+and the Query cache seeded, as from a page a server drew, so a static page
+opens whole. Every other page starts `initial`. A service worker can answer any page with
 it. Under a `client` root the server does too: every
 URL is the App Shell with a `200`, one that names no page included, as the
 app reads it in the browser. Only a path with a file extension that names no

@@ -7,7 +7,7 @@ import { Frame } from '../frame/frame.tsx';
 import { TaskHeading, TaskHeadingPlaceholder } from '../frame/heading.tsx';
 import { GoogleSignIn } from '../frame/google-sign-in.tsx';
 import { useRoot } from '../root.ts';
-import { Unready } from '../frame/unready.tsx';
+import { Unready, useWaited } from '../frame/unready.tsx';
 
 /*
  * The Login Screen: "Sign in to {App}", "Sign in to continue to {Client}",
@@ -34,14 +34,17 @@ function LoginPlaceholder() {
   );
 }
 
-export const LoginView = View.make(LoginLive, ({ props, model, send }) => {
-  if (props.status._tag !== 'Ready')
+export const LoginView = View.make(LoginLive, (self) => {
+  const { props, model, send } = self;
+  const { loader } = self.data;
+  const waited = useWaited(loader);
+  if (loader.value._tag !== 'Success')
     return (
-      <Unready status={props.status}>
+      <Unready result={loader.value}>
         <LoginPlaceholder />
       </Unready>
     );
-  const { data, waited } = props.status;
+  const data = loader.value.value;
   const { brand, maxAccounts, continuing } = data;
   const { query } = props;
   const accounts = data.accounts.list.length;

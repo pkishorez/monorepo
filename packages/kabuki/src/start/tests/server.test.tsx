@@ -97,6 +97,36 @@ describe('a static page', () => {
     expect(runs.sort()).toEqual(['Blog', 'Blog.Post:hello']);
   });
 
+  it("sets each page's data.loader in the Snapshot it draws, so it is ready and shows no spinner", async () => {
+    const before = Date.now();
+    const { html } = await page('/blog/hello');
+    expect(html).not.toContain('loading…');
+    /** The `data.loader` the saved Snapshot keeps for the page `name`. */
+    const loaderOf = (at: any, name: string): any =>
+      at?.actor === name
+        ? at.data?.loader
+        : Object.values(at?.children ?? {})
+            .flat()
+            .map((child) => loaderOf(child, name))
+            .find(Boolean);
+    const { root } = saved(html).saved.start;
+    const post = loaderOf(root, 'Post');
+    // Keyed as the page's own read keys it: its args' canonical JSON.
+    expect(post.key).toBe('{"slug":"hello"}');
+    expect(post.value).toMatchObject({
+      _tag: 'Success',
+      value: { slug: 'hello', title: 'Hello', body: 'Hi.' },
+      fetching: false,
+      placeholder: false,
+      stale: false,
+    });
+    expect(post.value.at).toBeGreaterThanOrEqual(before);
+    expect(loaderOf(root, 'Blog')).toMatchObject({
+      key: '{}',
+      value: { _tag: 'Success' },
+    });
+  });
+
   it('is shared: kept in the Cache under the build id', async () => {
     const { response } = await page('/blog');
     expect(response.headers.get('cache-control')).toBe(
@@ -395,7 +425,7 @@ describe('what an app writes', () => {
   });
 
   it('takes Loaders that Require nothing alone', () => {
-    const Home = Page.define({ path: '/', data: Schema.String });
+    const Home = Page.define({ path: '/', loader: Schema.String });
     const plain = Router.define(Page.define({ pages: { Home } })).loaders({
       Home: () => Effect.succeed('hi'),
     });
@@ -407,7 +437,7 @@ describe('what an app writes', () => {
   });
 
   it('takes no Layers, or `undefined`, before the Loaders', () => {
-    const Home = Page.define({ path: '/', data: Schema.String });
+    const Home = Page.define({ path: '/', loader: Schema.String });
     const plain = Router.define(Page.define({ pages: { Home } })).loaders({
       Home: () => Effect.succeed('hi'),
     });
@@ -515,7 +545,7 @@ describe('what an app writes', () => {
     const Account = Page.define({
       path: '/account',
       render: 'dynamic',
-      data: Schema.Struct({ name: Schema.String }),
+      loader: Schema.Struct({ name: Schema.String }),
     });
     const Dynamic = Router.define(Page.define({ pages: { Home, Account } }));
     Server.server({ visitor: seen }).loaders(

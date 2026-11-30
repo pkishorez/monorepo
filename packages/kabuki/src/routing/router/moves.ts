@@ -1,7 +1,7 @@
 import type { AnyRoute } from '../capabilities/index.ts';
-import { holdingAt, anewOf } from './data.ts';
-import type { Known } from '../page/status/index.ts';
-import { forget, go, write } from './commands.ts';
+import { go, write } from './commands.ts';
+import { clear } from './loads.ts';
+import type { Loads } from './loads.ts';
 import { entryOf, scrollOf } from './model.ts';
 import type {
   Along,
@@ -17,14 +17,15 @@ import type {
 import type { Urls } from './urls.ts';
 
 /*
- * How the Router's Model moves, purely: a move lands at once when the data
- * of every place it brings is on screen, else it waits, pending, while the
- * places load; Back and Forward move the history at once; a reload loads
- * the places on screen again.
+ * How the Router's Model moves, purely: a move lands at once when every
+ * page it brings with a Loader is on screen, else it waits, pending, while
+ * the Query cache loads them; Back and Forward move the history at once; a
+ * reload loads the pages on screen again.
  */
 export const movesOf = <Route extends AnyRoute>(
   routes: RoutesLike<Route>,
   { href, same, start }: Urls<Route>,
+  loads: Loads<Route>,
 ) => {
   type Model = RouterModel<Route>;
   const current = (model: Model) => model.entries[model.at]!;
@@ -42,26 +43,31 @@ export const movesOf = <Route extends AnyRoute>(
       replace,
     });
 
-  /** The model with the data of the places on the Route it draws: each new place starts from what is known. */
-  const withData = (model: Model, known: Readonly<Record<string, Known>>) => ({
-    ...model,
-    data: holdingAt(routes, shown(model), model.data, known, model.reload),
-  });
-
   /**
-   * A move landing, with what its new places start from. A Redirect or not
-   * found on the entry shown keeps the move that led to it, now to where it
-   * ends.
+   * A move landing. A Redirect on the entry shown keeps the move that led to
+   * it, now to where it ends. A reload anew waiting for it lands with it.
+   * Landing `late`, after its delay, before every page it waits on has its
+   * answer, the pages with a Loader are made again, so none shows the data
+   * that is no one's any more; landing with every answer there, the pages
+   * already show the new data, and stay.
    */
   const land = (
     model: Model,
     to: Route,
     how: Lands,
-    known: Readonly<Record<string, Known>>,
     along: Along = {},
+    late = false,
   ): Out => {
     const out = landing(model, to, how, along);
-    return { ...out, model: withData(out.model as Model, known) };
+    if (!model.anew) return out;
+    return {
+      ...out,
+      model: {
+        ...(out.model as Model),
+        anew: false,
+        renew: late ? model.renew + 1 : model.renew,
+      },
+    };
   };
 
   const landing = (
@@ -125,9 +131,10 @@ export const movesOf = <Route extends AnyRoute>(
   };
 
   /**
-   * A move to `route`: it lands at once if every place it brings with data
-   * is already on screen; otherwise it waits, pending, while the `load`
-   * Worker loads the rest, at most `delay`.
+   * A move to `route`: it lands at once if every page it brings with a
+   * Loader is already on screen; otherwise it waits, pending, while the
+   * `load` Worker asks the Query cache for the rest, at most `delay`. While
+   * a reload anew waits, nothing on screen counts: it is made again.
    */
   const toward = (
     model: Model,
@@ -136,18 +143,14 @@ export const movesOf = <Route extends AnyRoute>(
     now: number,
     along: Along = {},
   ): Out => {
-    // Data being loaded anew is drawn only until the move lands.
     const drawn = new Set(
-      routes
-        .places(shown(model))
-        .filter((place) => !model.data[place.name]?.anew)
-        .map((place) => place.key),
+      model.anew ? [] : routes.places(shown(model)).map((place) => place.key),
     );
     const wanted = routes
       .places(route)
       .filter((place) => place.input && !drawn.has(place.key))
       .map((place) => place.name);
-    if (wanted.length === 0) return land(model, route, how, {}, along);
+    if (wanted.length === 0) return land(model, route, how, along);
     const pending: PendingMove<Route> = {
       id: model.loads,
       to: route,
@@ -206,47 +209,49 @@ export const movesOf = <Route extends AnyRoute>(
       pending: null,
       holding: null,
       loads: 0,
-      data: holdingAt(routes, route, {}, from?.known ?? {}, 0),
-      reload: 0,
+      anew: false,
+      renew: 0,
       attached: false,
       loaded: false,
     };
   };
 
+  /** A reload: the Query of every page on screen loads again, its data shown meanwhile. */
   const reloading = (model: Model): Out => ({
-    model: { ...model, reload: model.reload + 1 },
-    command: forget(),
+    command: loads.reload({ route: shown(model) }),
   });
 
   /**
-   * A reload anew: the data of every place on screen is no one's any more.
-   * It is shown while a move is held, as a move to another page would be,
-   * and never kept: the move held, if there is one, now loads it too, else
-   * the Router holds one to the Route shown. Held (`hold`), or joining a
-   * held one, it waits for its data however long.
+   * A reload anew: the data of every page on screen is no one's any more.
+   * The Query cache is cleared, by the move it holds before it asks for
+   * anything, and the pages with a Loader are shown while that move is
+   * held, as a move to another page would be: the move held, if there is
+   * one, now loads them too, else the Router holds one to the Route shown.
+   * Held (`hold`), or joining a held one, it waits for its data however
+   * long. With no page to wait for, it lands at once, and clears the cache
+   * all the same.
    */
   const reloadingAnew = (model: Model, now: number, hold: boolean): Out => {
-    const marked: Model = { ...model, data: anewOf(model.data) };
+    const marked: Model = { ...model, anew: true };
     const out = model.pending
       ? toward(marked, model.pending.to, model.pending.how, now, model.pending)
       : toward(marked, shown(model), 'reload', now);
     const next = out.model as Model | undefined;
-    if (next?.pending)
+    if (!next?.pending)
       return {
         ...out,
-        model: {
-          ...next,
-          pending: {
-            ...next.pending,
-            anew: true,
-            ...(hold || model.pending?.hold ? { hold: true } : {}),
-          },
-        },
+        command: [...([] as Array<Cmd>).concat(out.command ?? []), clear()],
       };
-    // Nothing on screen has data: what the Data cache keeps goes all the same.
     return {
       ...out,
-      command: [...([] as Array<Cmd>).concat(out.command ?? []), forget()],
+      model: {
+        ...next,
+        pending: {
+          ...next.pending,
+          anew: true,
+          ...(hold || model.pending?.hold === true ? { hold: true } : {}),
+        },
+      },
     };
   };
 

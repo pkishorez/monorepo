@@ -3,6 +3,7 @@ import type { Scope } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Loading, Router } from '@kestack/kabuki/routing';
+import { QueryCache } from '@kestack/kabuki/query';
 import type { Instance } from '@kestack/kabuki/types';
 import {
   type Account,
@@ -21,7 +22,7 @@ import {
   transferEntryIds,
   type Wallet,
 } from '../../../apis/pocket/index.ts';
-import { nextWalletName, Pages, router } from '../index.ts';
+import { Forecasts, nextWalletName, Pages, router } from '../index.ts';
 
 /*
  * The Replica page with two signed-in Accounts, over a Pocket Worker kept
@@ -278,21 +279,25 @@ const fakeWorker = () => {
 const workers = Layer.mergeAll(
   Layer.succeed(HelloHttp, {} as HelloHttp['Service']),
   Layer.succeed(HelloRpc, {} as HelloRpc['Service']),
+  Forecasts.layer,
 );
 
 const Root = Router.view(
   router,
   View.make(Pages.AppLive, () => null),
 );
-const loading = Loading.memory(
-  router,
-  router.loaders({
-    Static: () => Effect.succeed({ at: 0 }),
-    'Static.Dynamic': () => Effect.succeed({ at: 0 }),
-    'Static.Dynamic.Client': () => Effect.succeed({ at: 0 }),
-    Items: () => Effect.succeed({ items: [] }),
-    'Items.Item': ({ id }) => Effect.succeed({ id, name: 'Item', at: 0 }),
-  }),
+const loading = Layer.mergeAll(
+  Loading.memory(
+    router,
+    router.loaders({
+      Static: () => Effect.succeed({ at: 0 }),
+      'Static.Dynamic': () => Effect.succeed({ at: 0 }),
+      'Static.Dynamic.Client': () => Effect.succeed({ at: 0 }),
+      Items: () => Effect.succeed({ items: [] }),
+      'Items.Item': ({ id }) => Effect.succeed({ id, name: 'Item', at: 0 }),
+    }),
+  ),
+  QueryCache.layer(),
 );
 
 const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>

@@ -6,7 +6,7 @@ import { ENDING } from './story.ts';
 
 /*
  * The end of the page, past the story: where to go next. The field has
- * faded away by here, so it takes the whole width, centred: the docs' four
+ * faded away by here, so it takes the whole width, centred: the docs' five
  * Parts in a row, the quick start and the introduction; and under them,
  * quietly, the way back to the rest of the stack kabuki is part of. It is
  * as tall as the room between the header (57px) and the footer (69px,
@@ -39,7 +39,7 @@ export function Ending() {
           {ENDING.pitch}
         </p>
         <div className="mt-10 w-full max-w-4xl">
-          <PartLinks id="kabuki" label="kabuki's four parts" wide />
+          <PartLinks id="kabuki" label="kabuki's five parts" wide />
         </div>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Router.Link

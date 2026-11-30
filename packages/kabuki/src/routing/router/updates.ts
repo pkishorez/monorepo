@@ -3,10 +3,7 @@ import type {
   MoveOptions,
   ReloadOptions,
 } from '../capabilities/index.ts';
-import type { Known } from '../page/status/index.ts';
 import { leave, write } from './commands.ts';
-import { renewing, settle } from './data.ts';
-import type { PlaceMessage } from './data.ts';
 import type { Loads } from './loads.ts';
 import { HOPS, entryOf, saidOf } from './model.ts';
 import type { Cmd, Out, RouterModel } from './model.ts';
@@ -49,9 +46,9 @@ export const updatesOf = <Route extends AnyRoute>(
         same(route, current(model).route) &&
         (said.hash ?? '') === (current(model).hash ?? '')
       )
-        return renewing(model.data)
+        return model.anew
           ? reloadingAnew({ ...model, pending: null }, at, false)
-          : reloading({ ...model, pending: null });
+          : { ...reloading(model), model: { ...model, pending: null } };
       return toward(model, route, 'push', at, { said });
     },
     Replaced: (
@@ -155,33 +152,34 @@ export const updatesOf = <Route extends AnyRoute>(
       command: leave({ url }),
     }),
     // Still loading after the delay: the move lands without the data it
-    // waits on, and each new place shows it is loading, then loads it.
+    // waits on, and each new page shows it is loading.
     Waited: (
       { id }: { readonly id: number },
       { model }: { readonly model: Model },
     ): Out => {
       const pending = model.pending;
       if (pending?.id !== id) return {};
-      return land(model, pending.to, pending.how, {}, pending);
+      return land(model, pending.to, pending.how, pending, true);
     },
+    // Every page it waits on has its answer in the Query cache.
     Loaded: (
-      {
-        id,
-        known,
-      }: {
-        readonly id: number;
-        readonly known: Readonly<Record<string, Known>>;
-      },
+      { id }: { readonly id: number },
       { model }: { readonly model: Model },
     ): Out => {
       const pending = model.pending;
       if (pending?.id !== id) return {};
-      return land(model, pending.to, pending.how, known, pending);
+      return land(model, pending.to, pending.how, pending);
     },
     Redirected: (
-      { id, route }: { readonly id: number; readonly route: Route },
+      { id, route }: { readonly id?: number; readonly route: Route },
       { model, at }: { readonly model: Model; readonly at: number },
     ): Out => {
+      // A page on screen whose Loader Redirects, loaded behind it: the
+      // entry is replaced, unless a move there is held already.
+      if (id === undefined)
+        return model.pending && same(route, model.pending.to)
+          ? {}
+          : toward(model, route, 'replace', at);
       const pending = model.pending;
       if (pending?.id !== id) return {};
       const settled = { ...model, pending: null };
@@ -193,7 +191,7 @@ export const updatesOf = <Route extends AnyRoute>(
           : pending.how;
       if (pending.hops < HOPS)
         return toward(settled, route, how, at, { hops: pending.hops + 1 });
-      return land(settled, notFound(pending.to), how, {});
+      return land(settled, notFound(pending.to), how);
     },
     Reloaded: (
       { anew, hold }: ReloadOptions,
@@ -208,19 +206,6 @@ export const updatesOf = <Route extends AnyRoute>(
       (model.pending !== null && same(route, model.pending.to))
         ? {}
         : { command: preload({ route }) },
-    PlaceLoaded: (
-      message: Extract<PlaceMessage, { readonly _tag: 'PlaceLoaded' }>,
-      { model }: { readonly model: Model },
-    ): Out => ({ model: { ...model, data: settle(model.data, message) } }),
-    PlaceFailed: (
-      message: Extract<PlaceMessage, { readonly _tag: 'PlaceFailed' }>,
-      { model }: { readonly model: Model },
-    ): Out => ({ model: { ...model, data: settle(model.data, message) } }),
-    // A Loader's Redirect for a page on screen replaces the entry.
-    PlaceRedirected: (
-      { route }: { readonly route: AnyRoute },
-      { model, at }: { readonly model: Model; readonly at: number },
-    ) => toward(model, route as Route, 'replace', at),
     // A Loader's Redirect out of the app: the move it ends, if any, is
     // dropped, and the URL takes the entry's place. In memory, nothing is
     // left.

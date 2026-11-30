@@ -1,13 +1,15 @@
-import { useMemo } from 'react';
+import { use, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
 import { View } from '../../react/index.ts';
+import { AppContext } from '../../react/view/draw/index.ts';
 import type { ViewOf } from '../../react/view/index.ts';
+import type { Drawable } from '../../react/view/draw/index.ts';
 import type { AnyActor } from '../../core/actor/index.ts';
 import type { Address } from '../../core/snapshot/index.ts';
 import type { AnyRoute } from '../capabilities/index.ts';
+import type { PlaceData, Value } from '../route/index.ts';
 import { linkOf, linkOptions } from './context.tsx';
 import type { Drawing, Sends } from './context.tsx';
-import { readyOf, shownOf } from './data.ts';
 import { Frame } from './frame.tsx';
 import type { RouterMessage, RouterModel, RoutesLike } from './model.ts';
 import type { Moves } from './moves.ts';
@@ -18,6 +20,83 @@ import type { Urls } from './urls.ts';
  * The Router's View: the root page's View inside the Frame and the
  * scroll restoration, with plain clicks on links inside it caught as moves.
  */
+
+const none = () => () => {};
+
+/**
+ * The answer of each page drawn whose `data.loader` is ready with one, by
+ * dotted name, read from the pages themselves: what the Metadata is worked
+ * out from. The same object while those answers stay the same.
+ */
+const useLoaded = (page: Address, route: AnyRoute): PlaceData => {
+  const drawn = use(AppContext);
+  const last = useRef<{
+    readonly names: ReadonlyArray<string>;
+    readonly values: ReadonlyArray<unknown>;
+    readonly data: PlaceData;
+  }>(undefined);
+  const read =
+    (instance: ((address: Address) => Drawable | undefined) | undefined) =>
+    (): PlaceData => {
+      const names: Array<string> = [];
+      const values: Array<unknown> = [];
+      let at = instance?.(page);
+      let value: Value | undefined = route as unknown as Value;
+      let name = '';
+      while (at && value) {
+        const child = (
+          at.children as Readonly<
+            Record<string, { readonly address?: Address }>
+          >
+        )[value._tag];
+        if (!child?.address) break;
+        at = instance?.(child.address);
+        name = name ? `${name}.${value._tag}` : value._tag;
+        const entry = (
+          at?.data as
+            | Readonly<
+                Record<
+                  string,
+                  {
+                    readonly status: string;
+                    readonly value: {
+                      readonly _tag: string;
+                      readonly value?: unknown;
+                    };
+                  }
+                >
+              >
+            | undefined
+        )?.['loader'];
+        if (entry?.status === 'ready' && entry.value._tag === 'Success') {
+          names.push(name);
+          values.push(entry.value.value);
+        }
+        value = value['page'] as Value | undefined;
+      }
+      const was = last.current;
+      if (
+        was &&
+        was.names.length === names.length &&
+        names.every(
+          (each, index) =>
+            each === was.names[index] &&
+            Object.is(values[index], was.values[index]),
+        )
+      )
+        return was.data;
+      const data = Object.fromEntries(
+        names.map((each, index) => [each, values[index]]),
+      );
+      last.current = { names, values, data };
+      return data;
+    };
+  return useSyncExternalStore(
+    drawn?.subscribe ?? none,
+    read(drawn?.instance),
+    read(drawn?.served),
+  );
+};
 export const viewOf = <Route extends AnyRoute>(
   built: AnyActor,
   view: ViewOf<AnyActor>,
@@ -55,11 +134,11 @@ export const viewOf = <Route extends AnyRoute>(
       });
     };
     const drawn = shown(model);
+    const page = (
+      self.children as { readonly page: { readonly address: Address } }
+    ).page.address;
     // The Metadata follows the data of the pages drawn, not only the move.
-    const metadata = routes.metadata(
-      drawn,
-      readyOf(shownOf(routes, drawn, model.data, model.reload)),
-    );
+    const metadata = routes.metadata(drawn, useLoaded(page, drawn));
     // What links read never changes, and what `useRouter` reads changes only
     // with what it holds: the Router draws again on every Message, such as
     // a preload or a page's data, and nothing under it need draw with it.
@@ -94,7 +173,6 @@ export const viewOf = <Route extends AnyRoute>(
           : null,
         metadata,
       }),
-      // oxlint-disable-next-line react-hooks/exhaustive-deps -- `said` is the Metadata, as one string.
       [sends, model.entries, model.at, model.move, model.pending, said],
     );
     return (

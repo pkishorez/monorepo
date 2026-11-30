@@ -16,7 +16,7 @@ export const ErrorPage = Page.define({
     return_to: Schema.optionalKey(Schema.String),
   },
   render: 'dynamic',
-  data: PageData,
+  loader: PageData,
   metadata: (_, data) => titled("Sign-in didn't finish")(data),
   requires: [Api],
 });

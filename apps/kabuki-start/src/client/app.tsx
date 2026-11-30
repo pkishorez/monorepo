@@ -10,7 +10,7 @@ import { document } from '@kestack/web-platform/app/document';
 import { HelloHttp } from '../apis/hello-http/index.ts';
 import { HelloRpc } from '../apis/hello-rpc/index.ts';
 import { PocketRpc } from '../apis/pocket/index.ts';
-import { router } from '../shared/pages/index.ts';
+import { Forecasts, router } from '../shared/pages/index.ts';
 import { Devtools, Theme } from './components/index.ts';
 import { AppView } from './views/index.ts';
 import './styles.css';
@@ -19,7 +19,8 @@ import './styles.css';
  * The app as Start draws it, on the server and in the browser: the router,
  * the root page's View, the Document, and the browser's Layer: Accounts
  * from the Auth Worker, and a client per API Worker, each call going with
- * the session cookie. Where the Auth Worker is comes from the site's
+ * the session cookie, and the Forecasts service the Queries page reads;
+ * Start adds the Query cache. Where the Auth Worker is comes from the site's
  * `VITE_AUTH_URL`, which Alchemy sets and Vite inlines. The Accounts last
  * seen are kept in IndexedDB, without tokens, so the header opens on the
  * avatar while the Auth Worker confirms it; the table is opened only once
@@ -45,6 +46,7 @@ const layer = Layer.mergeAll(
   HelloHttp.layer,
   HelloRpc.layer,
   PocketRpc.layer,
+  Forecasts.layer,
   replicas,
 ).pipe(
   Layer.provideMerge(

@@ -1,6 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Page, Router } from '@kestack/kabuki/routing';
+import type { LoaderEntry } from '@kestack/kabuki/routing/types';
 import { Api, HomeData } from '../../api/index.ts';
 import { titled } from '../metadata.ts';
 import { followPageAccounts, readyData } from '../shown.ts';
@@ -92,7 +93,7 @@ const revokeGrant = Command.make('revokeGrant', {
 export const Home = Page.define({
   path: '/',
   render: 'dynamic',
-  data: HomeData,
+  loader: HomeData,
   metadata: (_, data) => titled('Your account')(data),
   requires: [Api, Toasts],
   model: Schema.Struct({
@@ -129,14 +130,9 @@ export const Home = Page.define({
 const without = (list: ReadonlyArray<string>, id: string) =>
   list.filter((each) => each !== id);
 
-type Status = {
-  readonly _tag: string;
-  readonly data?: typeof HomeData.Type;
-};
-
 /** Whether the page still shows the Account an answer was for. */
-const showing = (status: Status, userId: string) =>
-  readyData(status)?.accounts.active === userId;
+const showing = (loader: LoaderEntry<typeof HomeData.Type>, userId: string) =>
+  readyData(loader)?.accounts.active === userId;
 
 export const HomeLive = Home.build({
   init: () => ({ model: { pending: [], removed: [], confirming: false } }),
@@ -147,8 +143,8 @@ export const HomeLive = Home.build({
     },
   },
   on: {
-    SignInRevokeChosen: ({ id }, { model, props }) => {
-      const data = readyData(props.status);
+    SignInRevokeChosen: ({ id }, { model, data: { loader } }) => {
+      const data = readyData(loader);
       const signIn = data?.signIns.find((each) => each.id === id);
       const userId = data?.accounts.active;
       if (!signIn || !userId || model.pending.includes(id)) return {};
@@ -162,8 +158,8 @@ export const HomeLive = Home.build({
         }),
       };
     },
-    SignInRevoked: ({ id, userId, current }, { model, props }) =>
-      showing(props.status, userId)
+    SignInRevoked: ({ id, userId, current }, { model, data }) =>
+      showing(data.loader, userId)
         ? {
             model: {
               ...model,
@@ -173,8 +169,8 @@ export const HomeLive = Home.build({
             command: Router.reload(current ? { anew: true } : {}),
           }
         : { model: { ...model, pending: without(model.pending, id) } },
-    GrantRevokeChosen: ({ id }, { model, props }) => {
-      const data = readyData(props.status);
+    GrantRevokeChosen: ({ id }, { model, data: { loader } }) => {
+      const data = readyData(loader);
       const grant = data?.grants.find((each) => each.id === id);
       const userId = data?.accounts.active;
       if (!grant || !userId || model.pending.includes(id)) return {};
@@ -183,8 +179,8 @@ export const HomeLive = Home.build({
         command: revokeGrant({ id, userId, app: grant.client.name }),
       };
     },
-    GrantRevoked: ({ id, userId }, { model, props }) =>
-      showing(props.status, userId)
+    GrantRevoked: ({ id, userId }, { model, data }) =>
+      showing(data.loader, userId)
         ? {
             model: {
               ...model,
@@ -194,8 +190,8 @@ export const HomeLive = Home.build({
             command: Router.reload(),
           }
         : { model: { ...model, pending: without(model.pending, id) } },
-    ActionFailed: ({ id, userId, changed }, { model, props }) =>
-      showing(props.status, userId)
+    ActionFailed: ({ id, userId, changed }, { model, data }) =>
+      showing(data.loader, userId)
         ? {
             model: {
               ...model,
@@ -208,12 +204,12 @@ export const HomeLive = Home.build({
     ConfirmOpened: (_, { model }) => ({
       model: { ...model, confirming: true },
     }),
-    ConfirmClosed: (_, { model, props }) =>
-      model.pending.includes(othersOf(readyData(props.status)?.accounts.active))
+    ConfirmClosed: (_, { model, data }) =>
+      model.pending.includes(othersOf(readyData(data.loader)?.accounts.active))
         ? {}
         : { model: { ...model, confirming: false } },
-    OthersRevokeConfirmed: (_, { model, props }) => {
-      const data = readyData(props.status);
+    OthersRevokeConfirmed: (_, { model, data: { loader } }) => {
+      const data = readyData(loader);
       const userId = data?.accounts.active;
       return !userId || model.pending.includes(othersOf(userId))
         ? {}
@@ -227,8 +223,8 @@ export const HomeLive = Home.build({
             }),
           };
     },
-    OthersRevoked: ({ userId, ids }, { model, props }) =>
-      showing(props.status, userId)
+    OthersRevoked: ({ userId, ids }, { model, data }) =>
+      showing(data.loader, userId)
         ? {
             model: {
               ...model,

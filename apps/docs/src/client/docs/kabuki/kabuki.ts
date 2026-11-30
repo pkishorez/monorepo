@@ -25,7 +25,16 @@ import view, { headings as viewHeadings } from './react/view/view.mdx';
 import history, {
   headings as historyHeadings,
 } from './core/history/history.mdx';
+import outsideData, {
+  headings as outsideDataHeadings,
+} from './core/outside-data/outside-data.mdx';
 import app, { headings as appHeadings } from './react/app/app.mdx';
+import queries, {
+  headings as queriesHeadings,
+} from './query/queries/queries.mdx';
+import mutations, {
+  headings as mutationsHeadings,
+} from './query/mutations/mutations.mdx';
 import pages, { headings as pagesHeadings } from './routing/pages/pages.mdx';
 import moving, {
   headings as movingHeadings,
@@ -79,8 +88,11 @@ export const KABUKI: Record<Slug, Page> = {
   props: page(props, propsHeadings),
   capabilities: page(capabilities, capabilitiesHeadings),
   history: page(history, historyHeadings),
+  'outside-data': page(outsideData, outsideDataHeadings),
   view: page(view, viewHeadings),
   app: page(app, appHeadings),
+  queries: page(queries, queriesHeadings),
+  mutations: page(mutations, mutationsHeadings),
   pages: page(pages, pagesHeadings),
   moving: page(moving, movingHeadings),
   data: page(data, dataHeadings),

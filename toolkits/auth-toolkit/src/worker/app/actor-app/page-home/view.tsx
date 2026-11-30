@@ -15,7 +15,7 @@ import { ClientMark } from '../frame/client-mark.tsx';
 import { Frame } from '../frame/frame.tsx';
 import { useRoot } from '../root.ts';
 import { ago, onDay } from './time.ts';
-import { Unready } from '../frame/unready.tsx';
+import { Unready, useWaited } from '../frame/unready.tsx';
 
 /*
  * The Home Page: who is signed in, where, and which apps have access, each
@@ -230,14 +230,17 @@ const scopeWords = (grant: Grant) => {
   return words.length === 0 ? ['Know who you are'] : words;
 };
 
-export const HomeView = View.make(HomeLive, ({ props, model, send }) => {
-  if (props.status._tag !== 'Ready')
+export const HomeView = View.make(HomeLive, (self) => {
+  const { model, send } = self;
+  const { loader } = self.data;
+  const waited = useWaited(loader);
+  if (loader.value._tag !== 'Success')
     return (
-      <Unready status={props.status} layout="account">
+      <Unready result={loader.value} layout="account">
         <HomePlaceholder />
       </Unready>
     );
-  const { data, waited } = props.status;
+  const data = loader.value.value;
   const { brand, scopes } = data;
   const active = data.accounts.list.find(
     (account) => account.id === data.accounts.active,

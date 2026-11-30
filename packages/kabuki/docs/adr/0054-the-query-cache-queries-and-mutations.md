@@ -60,7 +60,7 @@ The read sets what the cache holds for the key at once, when it holds a copy or 
 - **Forgets.** A key no one reads is dropped `gcTime` after its last reader goes, and the least recently used past `maxEntries`, never one being read.
 - **Keeps.** A Query with `persist` writes each answer, encoded by its Schema, to the `store`, `QueryStore.indexedDb(name)` in the browser, and the cache reads them back when it starts.
 
-**Updates steer it with Commands, each ending with no Message:** `GetWeather.reload(args)`, `GetWeather.prefetch(args)`, `GetWeather.set(args, value)`, `GetWeather.patch(args, (value) => value)`, `QueryCache.reload({ tags })`, and `QueryCache.clear()`, which a sign-out uses so one person's answers never show for the next. Each is also an Effect, `GetWeather.reloadEffect(args)` and the like, for Workers and Commands of the app's own.
+**Updates steer it with Commands, each ending with no Message:** `GetWeather.reload(args)`, `GetWeather.prefetch(args)`, `GetWeather.set(args, value)`, `QueryCache.reload({ tags })`, and `QueryCache.clear()`, which a sign-out uses. Each is also an Effect, `GetWeather.reloadEffect(args)` and the like, for Workers and Commands of the app's own. A patch takes a function, which a Command's args, being data, cannot hold: `GetWeather.patch(args, fn)` is a patch for a Mutation's `optimistic`, and `GetWeather.patchEffect(args, fn)` lays one from an Effect.
 
 **A Mutation is one write, as an Effect.** `Mutation.make` gives a function from args to an Effect, so it runs inside a Command, a Worker or another Effect, and adds nothing an Actor must learn:
 
@@ -74,10 +74,10 @@ export const SaveNotes = Mutation.make('SaveNotes', {
   invalidates: ({ id }) => [`task:${id}`],
 });
 
-SaveNotes({ id, notes }); // Effect<void, SaveError, TasksApi | QueryCache>
+SaveNotes({ id, notes }); // Effect<what run answers, SaveError, TasksApi | QueryCache>
 ```
 
-Run, it lays its `optimistic` patches over the cache at once, so every reader of those keys shows them; runs `run`; and on success reloads every key its `invalidates` tags name, then takes its patches off as the answers land. On a failure or an interruption it takes its patches off at once. Whether it is running is the Actor's own business: the Update that asks for it moves to a `Saving` State, and the Message its Command ends with moves out, so the History shows the spinner. As a Worker, leaving `Saving` interrupts it and its patches go: a Cancel button for nothing.
+Run, it lays its `optimistic` patches over the cache at once, so every reader of those keys shows them; runs `run`; and on success reloads every key its `invalidates` tags name that is being read, marks the rest stale, and takes each patch off as its key's answer lands; a patch on a key no tag names is kept as the key's value, so nothing flashes back. On a failure or an interruption it takes its patches off at once. Whether it is running is the Actor's own business: the Update that asks for it moves to a `Saving` State, and the Message its Command ends with moves out, so the History shows the spinner. As a Worker, leaving `Saving` interrupts it and its patches go: a Cancel button for nothing.
 
 ## Considered Options
 
@@ -94,3 +94,4 @@ Run, it lays its `optimistic` patches over the cache at once, so every reader of
 - A Query's answers live outside the Snapshot. Time travel needs none of them: the Data entries keep every value an Instance was set.
 - Many Instances reading one key each get their own Data entries.
 - A defect in `run` is reported and leaves the entry as it was, `fetching` false; only `error` is a `Failure`.
+- `QueryCache.clear()` drops every copy, but an Instance reading a key keeps the value it was set until the new answer lands, since a read never sets `Pending`. Pages are safe, since a Reload anew remakes them; any other Actor showing one person's data must leave its State, or be remade, on a sign-out. A way for a read to put its entry back to `initial` is left for later.

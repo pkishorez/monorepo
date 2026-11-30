@@ -2,6 +2,7 @@ import { Effect, Layer } from 'effect';
 import type { Scope } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
+import { QueryCache, type QueryResult } from '@kestack/kabuki/query';
 import { Loading, Page, Router } from '@kestack/kabuki/routing';
 import type { Instance } from '@kestack/kabuki/types';
 import { Api, ApiError, pagesData, signedOAuthQuery } from '../../api/index.ts';
@@ -10,7 +11,7 @@ import { AppLive } from '../actor.ts';
 import { router } from '../routes.ts';
 
 /*
- * The pages running in memory, as in a browser tab: the Router, the Data
+ * The pages running in memory, as in a browser tab: the Router, the Query
  * cache and every page's Workers, over Loaders that read a pretend Auth
  * Worker and an Api that answers from it. Another tab is a change to the
  * Auth Worker's state, then `shown()`.
@@ -253,7 +254,10 @@ export const harness = (server: Server) => {
     router,
     View.make(AppLive, () => null),
   );
-  const loading = Loading.cached(router, Loading.memory(router, loaders));
+  const loading = Layer.mergeAll(
+    Loading.memory(router, loaders),
+    QueryCache.layer({ maxEntries: 0 }),
+  );
 
   /** The app, opened at `path` as a tab would: its data loads once it runs. */
   const open = (path = '/') =>
@@ -312,17 +316,17 @@ const walk = (at: Instance): ReadonlyArray<Instance> => [
 export const find = (app: Runtime, name: string) =>
   walk(app.snapshot.root).find((each) => each.actor === name);
 
-/** The data the page `name` shows, if it is Ready. */
+/** The data the page `name` shows, once its Loader answered. */
 export const shownData = <D = Record<string, any>>(
   app: Runtime,
   name: string,
 ) => {
-  const status = (
-    find(app, name)?.props as
-      | { readonly status?: { readonly _tag: string; readonly data?: D } }
+  const result = (
+    find(app, name)?.data as
+      | { readonly loader?: { readonly value: QueryResult<D, unknown> } }
       | undefined
-  )?.status;
-  return status?._tag === 'Ready' ? status.data : undefined;
+  )?.loader?.value;
+  return result?._tag === 'Success' ? result.value : undefined;
 };
 
 /** Sends the page `name` a Message. */

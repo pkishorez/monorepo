@@ -57,6 +57,15 @@ interface Entry {
   /** The last fetch's failure, until an answer replaces it. */
   error: { readonly error: unknown } | null;
   failures: number;
+  /** When the last fetch landed, answer or failure, in milliseconds; 0 if none has. */
+  landed: number;
+  /**
+   * Filled from a page a server drew, and not fetched since: fresh, answer
+   * or failure, for the reads that start as the page hydrates, the first
+   * one and any within its `dedupe` after it. A read that starts later, a
+   * fetch, a `set` or a `clear` ends it.
+   */
+  seeded: boolean;
   /** Marked old by a reload with no one reading it. */
   stale: boolean;
   /** The fetch on its way, and what waits for its answer. */
@@ -102,13 +111,17 @@ export interface QueryCacheShape {
   /**
    * Reads a key for as long as the Scope lasts: sets what the cache holds at
    * once, when it holds a copy or a placeholder, and each change after;
-   * fetches it if it has no answer or a stale one. Never sets `Pending`, and
-   * never ends.
+   * fetches it if it has no answer, a stale one, or a failure. Never sets
+   * `Pending`, and never ends. With `dedupe`, a fetch that landed less than
+   * that many milliseconds before is not asked again as the read starts,
+   * stale or failed: what a reader that comes right after a prefetch, as a
+   * page after the move that loaded it, shows as it is.
    */
   readonly follow: <Args, A, E, R>(
     query: Query<Args, A, E, R>,
     args: Args,
     set: (result: QueryResult<A, E>) => Effect.Effect<void>,
+    options?: { readonly dedupe?: number },
   ) => Effect.Effect<never, never, Scope.Scope | R>;
   /** What a new reader of the key would be shown now, `Pending` if nothing. */
   readonly result: <Args, A, E, R>(
@@ -130,6 +143,22 @@ export interface QueryCacheShape {
     query: Query<Args, A, E, R>,
     args: Args,
     value: A,
+  ) => Effect.Effect<void>;
+  /**
+   * Keeps what a server drew a page with, an answer that arrived `at`, in
+   * milliseconds since the epoch, or a failure, unless the key holds an
+   * answer already: what a browser fills the cache with before the first
+   * read starts. The reads that start first take it as it is, fresh or
+   * stale, answer or failure, so hydrating fetches nothing: the first, and
+   * any that starts within its `dedupe` after it. From then on it is any
+   * answer, fresh for its `staleTime` from `at`.
+   */
+  readonly seed: <Args, A, E, R>(
+    query: Query<Args, A, E, R>,
+    args: Args,
+    seeded:
+      | { readonly _tag: 'Success'; readonly value: A; readonly at: number }
+      | { readonly _tag: 'Failure'; readonly error: E },
   ) => Effect.Effect<void>;
   /** Changes the key's answer, if it has one. */
   readonly patch: <Args, A, E, R>(
@@ -179,9 +208,10 @@ const build = (options: QueryCacheOptions | undefined) =>
     const gcTimeOf = (entry: Entry) =>
       entry.query.gcTime ?? options?.gcTime ?? 5 * 60_000;
     const isStale = (entry: Entry, now: number) =>
-      entry.stale ||
-      entry.value === null ||
-      now - entry.value.at >= staleTimeOf(entry);
+      !entry.seeded &&
+      (entry.stale ||
+        entry.value === null ||
+        now - entry.value.at >= staleTimeOf(entry));
 
     /** What a reader of the entry is shown, its patches laid over it. */
     const resultOf = (entry: Entry, now: number): AnyResult => {
@@ -302,6 +332,8 @@ const build = (options: QueryCacheOptions | undefined) =>
           value: null,
           error: null,
           failures: 0,
+          landed: 0,
+          seeded: false,
           stale: false,
           fetch: null,
           readers: new Map(),
@@ -362,6 +394,8 @@ const build = (options: QueryCacheOptions | undefined) =>
         const { done } = entry.fetch;
         entry.fetch = null;
         const now = yield* Clock.currentTimeMillis;
+        entry.landed = now;
+        entry.seeded = false;
         if (Exit.isSuccess(exit)) {
           entry.value = { value: exit.value, at: now };
           entry.error = null;
@@ -424,6 +458,8 @@ const build = (options: QueryCacheOptions | undefined) =>
         const entry = entryOf(query, args, yield* contextOf);
         const now = yield* Clock.currentTimeMillis;
         yield* idle(entry);
+        // What a server drew is fresh as the page hydrates, not for a prefetch after.
+        if (entry.seeded && entry.landed > 0) entry.seeded = false;
         if (!isStale(entry, now) && !entry.error) return;
         yield* Deferred.await(yield* fetch(entry, false));
       });
@@ -432,12 +468,32 @@ const build = (options: QueryCacheOptions | undefined) =>
       Effect.gen(function* () {
         const entry = entryOf(query, args);
         entry.value = { value, at: yield* Clock.currentTimeMillis };
+        entry.seeded = false;
         entry.error = null;
         entry.failures = 0;
         entry.stale = false;
         yield* persist(entry);
         yield* notify(entry);
         yield* timeStale(entry);
+        yield* idle(entry);
+      });
+
+    const seed: QueryCacheShape['seed'] = (query, args, seeded) =>
+      Effect.gen(function* () {
+        const entry = entryOf(query, args);
+        if (!entry.value && !entry.error && !entry.fetch) {
+          if (seeded._tag === 'Success') {
+            entry.value = { value: seeded.value, at: seeded.at };
+            entry.failures = 0;
+          } else {
+            entry.error = { error: seeded.error };
+            entry.failures = 1;
+          }
+          entry.stale = false;
+          entry.seeded = true;
+          yield* notify(entry);
+          yield* timeStale(entry);
+        }
         yield* idle(entry);
       });
 
@@ -498,6 +554,8 @@ const build = (options: QueryCacheOptions | undefined) =>
         interrupt(entry.staleTimer);
         entry.staleTimer = null;
         entry.value = entry.error = null;
+        entry.landed = 0;
+        entry.seeded = false;
         entry.failures = 0;
         entry.stale = false;
         entry.patches = [];
@@ -558,7 +616,7 @@ const build = (options: QueryCacheOptions | undefined) =>
       );
     };
 
-    const follow: QueryCacheShape['follow'] = (query, args, set) =>
+    const follow: QueryCacheShape['follow'] = (query, args, set, options) =>
       Effect.gen(function* () {
         const context = yield* contextOf;
         const changes = yield* Queue.sliding<AnyResult>(1);
@@ -582,7 +640,17 @@ const build = (options: QueryCacheOptions | undefined) =>
             }),
         );
         const now = yield* Clock.currentTimeMillis;
-        if (isStale(entry, now) || entry.error) yield* fetch(entry, false);
+        const dedupe = options?.dedupe ?? 0;
+        // What a server drew is fresh for the first read, and any that
+        // starts within its dedupe after it; a later read ends that.
+        if (entry.seeded) {
+          if (entry.landed === 0) entry.landed = now;
+          else if (now - entry.landed >= dedupe) entry.seeded = false;
+        }
+        const just =
+          entry.seeded || (entry.landed > 0 && now - entry.landed < dedupe);
+        if ((isStale(entry, now) || entry.error) && !just)
+          yield* fetch(entry, false);
         reader(resultOf(entry, now));
         return yield* Effect.forever(
           Effect.flatMap(Queue.take(changes), (result) =>
@@ -614,6 +682,8 @@ const build = (options: QueryCacheOptions | undefined) =>
       value: null,
       error: null,
       failures: 0,
+      landed: 0,
+      seeded: false,
       stale: false,
       fetch: null,
       readers: new Map(),
@@ -630,6 +700,7 @@ const build = (options: QueryCacheOptions | undefined) =>
       reload,
       prefetch,
       set,
+      seed,
       patch,
       reloadTags,
       clear,
@@ -678,8 +749,9 @@ const follow = <Args, A, E, R>(
   query: Query<Args, A, E, R>,
   args: Args,
   set: (result: QueryResult<A, E>) => Effect.Effect<void>,
+  options?: { readonly dedupe?: number },
 ): Effect.Effect<never, never, Scope.Scope | QueryCache | R> =>
-  QueryCache.use((cache) => cache.follow(query, args, set));
+  QueryCache.use((cache) => cache.follow(query, args, set, options));
 
 const reloadEffect = ({
   tags,
