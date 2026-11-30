@@ -1,5 +1,5 @@
 export { Page, bindPages } from './page.ts';
-export { argsOf, keyOf, redirectOf } from './loader.ts';
+export { argsOf, dataKeyOf, redirectOf } from './loader.ts';
 export type { Bound, PageFailure, Redirected } from './loader.ts';
 export type { Href, RedirectOptions } from './failures.ts';
 export type {

@@ -2,7 +2,7 @@ import type { AnyRoute } from '../capabilities/index.ts';
 import { Effect, Option, Queue, Stream } from 'effect';
 import { QueryCache } from '../../query/index.ts';
 import type { QueryResult } from '../../query/index.ts';
-import { keyOf, redirectOf } from '../page/index.ts';
+import { dataKeyOf, redirectOf } from '../page/index.ts';
 import type { PageFailure } from '../page/index.ts';
 import { Adapter } from './adapter/index.ts';
 import type { Loads } from './loads.ts';
@@ -28,7 +28,7 @@ export const workersOf = <Route extends AnyRoute>(
   type Send = SendOf<Route>;
   /** One run per page with a Loader on screen: its name and its args' key. */
   const runOf = (read: PageRead) =>
-    `${read.name}|${keyOf(read.query, read.args)}`;
+    `${read.name}|${dataKeyOf(read.query, read.args)}`;
   const workers = {
     // Asks the Query cache for the pages the pending move wants; a newer move stops it.
     load: {

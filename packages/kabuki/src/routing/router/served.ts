@@ -4,7 +4,7 @@ import { Snapshot } from '../../core/snapshot/index.ts';
 import type { Instance } from '../../core/snapshot/index.ts';
 import { QueryCache } from '../../query/index.ts';
 import type { QueryResult } from '../../query/index.ts';
-import { keyOf } from '../page/index.ts';
+import { dataKeyOf } from '../page/index.ts';
 import type { PageFailure } from '../page/index.ts';
 import type { Outcome, Value } from '../route/index.ts';
 import type { RouterModel } from './model.ts';
@@ -95,7 +95,7 @@ export const fill = <Route>(
     if (!instance || value === undefined) continue;
     out = Snapshot.next(actor, out, {
       to: instance.address,
-      data: { name: 'loader', key: keyOf(query, args), value },
+      data: { name: 'loader', key: dataKeyOf(query, args), value },
       from: { kind: 'data', instance: instance.address, name: 'loader' },
       at: out.at,
     }).snapshot;
@@ -121,7 +121,7 @@ export const seed = <Route>(
     for (const { name, query, args } of readsOn(routes, route as Route)) {
       const kept = pages.get(name)?.data?.['loader'];
       const value = kept?.value as QueryResult<unknown, unknown> | undefined;
-      if (kept?.key !== keyOf(query, args) || value === undefined) continue;
+      if (kept?.key !== dataKeyOf(query, args) || value === undefined) continue;
       if (value._tag === 'Success' && !value.placeholder)
         yield* found.value.seed(query, args, {
           _tag: 'Success',

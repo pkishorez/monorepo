@@ -167,8 +167,12 @@ export const argsOf = (
 const encodedOf = (query: AnyQuery, args: unknown): unknown =>
   Schema.encodeUnknownSync(query.args)(args);
 
-/** The key core gives a page's `data.loader` read for its decoded `args`: what a server sets it for. */
-export const keyOf = (query: AnyQuery, args: unknown) =>
+/**
+ * The key the Snapshot keeps a page's `data.loader` under for its decoded
+ * `args`: what a server sets it for. Not the Query cache's key, which also
+ * names the Query: the two key different stores.
+ */
+export const dataKeyOf = (query: AnyQuery, args: unknown) =>
   canonical(encodedOf(query, args), 'the args of data "loader"');
 
 // 3. Read

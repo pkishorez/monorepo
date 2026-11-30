@@ -126,8 +126,12 @@ export const loadsOf = <Route extends AnyRoute>(
   return { load, preload, reload };
 };
 
-/** Clears the Query cache, if the Layer has one: what a reload anew does when no page on screen has a Loader. */
-export const clear = Command.make('clear the Query cache', {
+/**
+ * Forgets every answer in the Query cache, if the Layer has one, while what
+ * is shown stays until its new answer lands: what a reload anew does when no
+ * page on screen has a Loader. Not the cache's `clear`, which shows `Pending`.
+ */
+export const forget = Command.make('forget the Query cache', {
   run: () =>
     Effect.flatMap(Effect.serviceOption(QueryCache), (found) =>
       Option.isSome(found) ? found.value.forget : Effect.void,

@@ -1,6 +1,6 @@
 import type { AnyRoute } from '../capabilities/index.ts';
 import { go, write } from './commands.ts';
-import { clear } from './loads.ts';
+import { forget } from './loads.ts';
 import type { Loads } from './loads.ts';
 import { entryOf, scrollOf } from './model.ts';
 import type {
@@ -240,7 +240,7 @@ export const movesOf = <Route extends AnyRoute>(
     if (!next?.pending)
       return {
         ...out,
-        command: [...([] as Array<Cmd>).concat(out.command ?? []), clear()],
+        command: [...([] as Array<Cmd>).concat(out.command ?? []), forget()],
       };
     return {
       ...out,
