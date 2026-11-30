@@ -5,12 +5,15 @@ type Data = DataOf<typeof NewChatShape>;
 
 export const asksComputer = ({ props }: Data) => props.computers.length > 1;
 
-export const chosenOf = ({ model, props }: Data) => {
-  const [only, ...others] = props.computers;
-  if (model.picked !== null)
-    return props.computers.find((each) => each.id === model.picked) ?? null;
-  return others.length === 0 ? (only ?? null) : null;
-};
+export const chosenOf = ({ model, props }: Data) =>
+  props.computers.find((each) => each.id === model.picked) ??
+  props.computers.find((each) => each.reachable) ??
+  props.computers[0] ??
+  null;
 
-export const firstReachableOf = ({ props }: Data) =>
-  props.computers.find((each) => each.reachable)?.id ?? null;
+export const computerItemsOf = ({ props }: Data) =>
+  props.computers.map((computer) => ({
+    value: computer.id,
+    label: computer.reachable ? computer.name : `${computer.name} · offline`,
+    disabled: !computer.reachable,
+  }));

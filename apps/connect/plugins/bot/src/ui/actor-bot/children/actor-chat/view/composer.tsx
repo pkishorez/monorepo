@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { ArrowUpIcon, SquareIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
-import { Textarea } from '@kestack/web-platform/ui-deprecated/components/textarea';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { Kbd } from '@kestack/web-platform/ui/components/kbd';
+import { Textarea } from '@kestack/web-platform/ui/components/input';
 import { PROMPT_MAX } from '../logic/shared/index.ts';
 
 type ComposerProps = {
@@ -54,9 +55,9 @@ export function Composer(props: ComposerProps) {
         pending.current = sent;
         props.onSend(sent.id, sent.text);
       }}
-      className="shrink-0 bg-background pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className="shrink-0 bg-background pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <div className="flex items-end gap-1.5 rounded-xl border border-input bg-background p-1.5 shadow-xs transition-[border-color,box-shadow] duration-150 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30">
+      <div className="flex items-end gap-1 rounded-2xl border border-input bg-background p-1.5 transition-[border-color] duration-150 focus-within:border-ring">
         <label htmlFor={id} className="sr-only">
           Message Claude
         </label>
@@ -82,7 +83,7 @@ export function Composer(props: ComposerProps) {
             event.preventDefault();
             event.currentTarget.form?.requestSubmit();
           }}
-          className="max-h-48 min-h-9 flex-1 resize-none border-0 bg-transparent px-2 py-1.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
+          className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none [field-sizing:content] focus-visible:outline-none"
         />
         {props.running ? (
           <Button
@@ -92,7 +93,7 @@ export function Composer(props: ComposerProps) {
             aria-label="Stop Claude"
             disabled={props.stopping}
             onClick={props.onStop}
-            className="touch-manipulation pointer-coarse:size-11"
+            className="rounded-full"
           >
             <SquareIcon aria-hidden className="size-3.5 fill-current" />
           </Button>
@@ -102,14 +103,14 @@ export function Composer(props: ComposerProps) {
             size="icon"
             aria-label="Send message"
             disabled={props.sending || !props.ready}
-            className="touch-manipulation pointer-coarse:size-11"
+            className="rounded-full"
           >
             <ArrowUpIcon aria-hidden />
           </Button>
         )}
       </div>
-      <p className="mt-1.5 hidden px-2 text-xs text-muted-foreground pointer-fine:block">
-        Enter sends. Shift+Enter starts a new line.
+      <p className="mt-1.5 hidden items-center gap-1 px-2 text-caption text-muted-foreground pointer-fine:flex">
+        <Kbd>Enter</Kbd> sends, <Kbd keys="shift+enter" /> starts a new line.
       </p>
     </form>
   );

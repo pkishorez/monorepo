@@ -1,5 +1,6 @@
 @import '@kestack/web-platform/ui-deprecated/theme/global.css';
-@import '@kestack/web-platform/ui-deprecated/theme/font-inter.css';
+@import '@kestack/web-platform/ui/fonts.css';
+@import '@kestack/web-platform/ui/foundations.css';
 @import '@kestack/devtools-kabuki/inspector/sources.css';
 
 @source '../../plugins/todos/src/ui';
@@ -7,6 +8,6 @@
 
 @layer base {
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply bg-background text-foreground antialiased;
   }
 }

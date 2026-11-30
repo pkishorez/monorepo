@@ -87,13 +87,16 @@ export const BotView = View.make(Bot, (self) => {
       chats={chats}
       chatsProblem={problem}
       listing={listing}
-      pane={
+      newChat={
         self._tag === 'Starting' ? (
           <NewChatView
             key={self.children.newChat.address}
             instance={self.children.newChat}
           />
-        ) : self._tag === 'Chatting' ? (
+        ) : null
+      }
+      chat={
+        self._tag === 'Chatting' ? (
           <ChatView
             key={self.children.chat.address}
             instance={self.children.chat}

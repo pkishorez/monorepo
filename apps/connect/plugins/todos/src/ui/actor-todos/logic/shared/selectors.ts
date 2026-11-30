@@ -4,9 +4,9 @@ import type { TodosShape } from './shape.ts';
 type Data = DataOf<typeof TodosShape>;
 
 export const shownComputer = ({ model }: Data) =>
-  model.computers.length === 1
-    ? (model.computers[0] ?? null)
-    : (model.computers.find((each) => each.id === model.picked) ?? null);
+  model.computers.find((each) => each.id === model.picked) ??
+  model.computers[0] ??
+  null;
 
 export const shownIds = (data: Data) => {
   const shown = shownComputer(data);

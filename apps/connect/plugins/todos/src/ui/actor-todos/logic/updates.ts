@@ -6,7 +6,14 @@ export const init: InitOf<typeof TodosShape> = () => ({
 });
 
 export const updates: UpdatesOf<typeof TodosShape> = {
-  ComputersChanged: ({ computers }) => ({ model: { computers, heard: true } }),
+  ComputersChanged: ({ computers }, { model }) => ({
+    model: {
+      computers,
+      heard: true,
+      picked:
+        model.picked ?? computers.find((each) => each.reachable)?.id ?? null,
+    },
+  }),
   Picked: ({ computer }, { model }) =>
     model.computers.some((each) => each.id === computer)
       ? { model: { picked: computer } }

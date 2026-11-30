@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react';
+import { ChevronLeftIcon } from 'lucide-react';
 import { Router, useRouter } from '@kestack/kabuki/routing';
+import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { router } from '../logic/shared/index.ts';
+import { PageSwipe } from './page-swipe.tsx';
 import { ThemeToggle } from './theme.tsx';
-
-const NAV = [
-  { to: router.Plugins(), label: 'Plugins' },
-  { to: router.Computers(), label: 'Computers' },
-] as const;
 
 export function Body({
   account,
@@ -18,51 +16,61 @@ export function Body({
   readonly notFound: string | null;
 }) {
   const { route } = useRouter<typeof router.route.Type>();
+  const home = route._tag === 'Plugins';
+  const full = route._tag === 'Plugin';
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-40 border-b border-border bg-background">
-        <nav className="mx-auto flex h-14 w-full max-w-5xl items-center gap-3 px-5 text-sm sm:gap-6">
-          <span className="shrink-0 font-semibold tracking-tight">Connect</span>
-          <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1.5">
-            {NAV.map(({ to, label }) => (
-              <li key={label} className="shrink-0">
+    <GestureProvider>
+      <GestureZone className="flex min-h-dvh flex-col overflow-x-clip">
+        <header className="sticky top-0 z-sticky bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+          <nav
+            className={
+              full
+                ? 'mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-4'
+                : 'mx-auto flex h-14 w-full max-w-3xl items-center gap-2 px-4'
+            }
+          >
+            <Router.Link
+              to={router.Plugins()}
+              aria-label={home ? undefined : 'Back to Connect'}
+              className={
+                home
+                  ? 'flex h-11 items-center rounded-lg text-label focus-visible:outline-2 focus-visible:outline-ring'
+                  : '-ml-2 flex h-11 items-center gap-0.5 rounded-lg pr-3 pl-1 text-label text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring'
+              }
+            >
+              {!home && <ChevronLeftIcon aria-hidden className="size-5" />}
+              Connect
+            </Router.Link>
+            <div className="ml-auto flex items-center gap-1">
+              <ThemeToggle />
+              {account}
+            </div>
+          </nav>
+        </header>
+        <PageSwipe home={home}>
+          <main
+            className={
+              full
+                ? 'mx-auto flex w-full max-w-5xl flex-1 flex-col px-4'
+                : 'mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]'
+            }
+          >
+            {notFound !== null ? (
+              <p className="text-body text-muted-foreground">
+                Nothing at <code>{notFound}</code>.{' '}
                 <Router.Link
-                  to={to}
-                  aria-current={
-                    route._tag === to._tag ||
-                    route._tag.startsWith(`${to._tag}.`) ||
-                    (to._tag === 'Plugins' && route._tag === 'Plugin')
-                      ? 'page'
-                      : undefined
-                  }
-                  className="rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors duration-150 hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+                  to={router.Plugins()}
+                  className="underline underline-offset-4"
                 >
-                  {label}
+                  Go home
                 </Router.Link>
-              </li>
-            ))}
-          </ul>
-          <div className="flex shrink-0 items-center gap-2">
-            <ThemeToggle />
-            {account}
-          </div>
-        </nav>
-      </header>
-      <main
-        className={
-          route._tag === 'Plugin'
-            ? 'mx-auto w-full max-w-5xl flex-1 px-5 pt-6 pb-0 md:pb-6'
-            : 'mx-auto w-full max-w-5xl flex-1 px-5 pt-10 pb-24 *:max-w-3xl'
-        }
-      >
-        {notFound !== null ? (
-          <p className="text-sm text-muted-foreground">
-            Nothing at <code>{notFound}</code>.
-          </p>
-        ) : (
-          page
-        )}
-      </main>
-    </div>
+              </p>
+            ) : (
+              page
+            )}
+          </main>
+        </PageSwipe>
+      </GestureZone>
+    </GestureProvider>
   );
 }

@@ -6,6 +6,7 @@ export {
   chatTitleOf,
   isPicked,
   keyOf,
+  leftChatOf,
   listsChats,
   mcpKey,
   nameOf,

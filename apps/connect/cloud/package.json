@@ -40,9 +40,11 @@
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
+    "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "effect": "catalog:",
     "lucide-react": "catalog:",
+    "motion": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

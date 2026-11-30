@@ -17,6 +17,11 @@ export const aboutOf = ({ model }: Data) =>
 export const runningOn = ({ model }: Data) =>
   runsOn(model.account, model.plugin);
 
+export const troubledOn = (data: Data) =>
+  runningOn(data).filter(
+    (computer) => computer.statuses[data.model.plugin]?.state !== 'Ready',
+  );
+
 export const opens = (data: Data, plugin: string) =>
   data.model.plugin === plugin && runningOn(data).length > 0;
 

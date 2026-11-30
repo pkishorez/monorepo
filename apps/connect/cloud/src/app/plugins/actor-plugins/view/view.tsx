@@ -1,75 +1,136 @@
-import { ChevronRightIcon } from 'lucide-react';
+import { useId } from 'react';
+import { ChevronRightIcon, LaptopIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/routing';
+import { Badge } from '@kestack/web-platform/ui/components/badge';
 import { router } from '../../../logic/shared/index.ts';
 import {
+  Loading,
   NoComputer,
+  OnlineLine,
   SignedOut,
   StatusLine,
 } from '../../../view/shared/index.ts';
-import { pluginsListed } from '../logic/shared/index.ts';
+import { computersListed, pluginsListed } from '../logic/shared/index.ts';
 import type { PluginsShape } from '../logic/shared/index.ts';
 import { PluginIcon } from './plugin-icon.tsx';
 
 type BodyProps = ViewPropsOf<typeof PluginsShape>;
 
+function Heading({
+  id,
+  children,
+}: {
+  readonly id: string;
+  readonly children: string;
+}) {
+  return (
+    <h2 id={id} className="px-3 pb-1 text-caption text-muted-foreground">
+      {children}
+    </h2>
+  );
+}
+
+const ROW_LINK =
+  'flex min-h-16 items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-150 hover:bg-accent active:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+
 export function Body(self: BodyProps) {
+  const pluginsId = useId();
+  const computersId = useId();
   const { account } = self.model;
   if (self.model.heard && account === null) return <SignedOut />;
+  if (account === null || (!account.listed && account.problem === null))
+    return <Loading />;
+  const computers = computersListed(self);
   return (
-    <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Plugins</h1>
-      {account?.problem != null && (
-        <p role="alert" className="text-sm text-destructive">
+    <div className="flex flex-col gap-8 pt-2">
+      <h1 className="sr-only">Connect</h1>
+      {account.problem !== null && (
+        <p role="alert" className="px-3 text-body text-destructive">
           Couldn’t load your Computers: {account.problem}
         </p>
       )}
-      {account?.listed === true && account.computers.length === 0 && (
-        <NoComputer />
-      )}
-      <ul className="flex flex-col gap-3">
-        {pluginsListed(self).map((plugin) => (
-          <li
-            key={plugin.name}
-            className="group relative flex items-start gap-4 rounded-xl border border-border bg-card p-4 transition-colors duration-150 has-[a:hover]:bg-muted/50 sm:items-center"
-          >
-            <PluginIcon name={plugin.name} />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <h2 className="font-medium">
+      {account.listed && computers.length === 0 && <NoComputer />}
+      {computers.length > 0 && (
+        <section aria-labelledby={pluginsId} className="-mx-3 flex flex-col">
+          <Heading id={pluginsId}>Plugins</Heading>
+          <ul className="flex flex-col gap-1">
+            {pluginsListed(self).map((plugin) => (
+              <li key={plugin.name}>
                 <Router.Link
                   to={router.Plugin({ name: plugin.name })}
-                  className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
+                  className={ROW_LINK}
                 >
-                  {plugin.name}
+                  <PluginIcon name={plugin.name} />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-label capitalize">{plugin.name}</span>
+                    {plugin.on.length === 0 ? (
+                      <span className="truncate text-caption text-muted-foreground">
+                        Off · tap to turn on
+                      </span>
+                    ) : plugin.on.length === 1 ? (
+                      <StatusLine status={plugin.on[0]?.status} />
+                    ) : (
+                      <span className="text-caption text-muted-foreground tabular-nums">
+                        On {plugin.on.length} Computers
+                      </span>
+                    )}
+                  </span>
+                  <ChevronRightIcon
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
                 </Router.Link>
-              </h2>
-              <p className="text-sm text-muted-foreground">{plugin.about}</p>
-              <p className="text-sm">
-                {plugin.on.length === 0 ? (
-                  <span className="text-muted-foreground">
-                    Not on any Computer yet
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {computers.length > 0 && (
+        <section aria-labelledby={computersId} className="-mx-3 flex flex-col">
+          <Heading id={computersId}>Computers</Heading>
+          <ul className="flex flex-col gap-1">
+            {computers.map((computer) => (
+              <li key={computer.id}>
+                <Router.Link
+                  to={router.Computers.Computer({ id: computer.id })}
+                  className={ROW_LINK}
+                >
+                  <span
+                    aria-hidden
+                    className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
+                  >
+                    <LaptopIcon className="size-5" />
                   </span>
-                ) : plugin.on.length === 1 ? (
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="text-muted-foreground">
-                      {plugin.on[0]?.name}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-label">
+                        {computer.name}
+                      </span>
+                      {computer.outdated && (
+                        <Badge variant="outline">Outdated</Badge>
+                      )}
                     </span>
-                    <StatusLine status={plugin.on[0]?.status} />
+                    <span className="flex flex-wrap items-center gap-x-3">
+                      <OnlineLine
+                        online={computer.online}
+                        seen={computer.seen}
+                      />
+                      <span className="text-caption text-muted-foreground tabular-nums">
+                        {computer.plugins}
+                      </span>
+                    </span>
                   </span>
-                ) : (
-                  <span className="text-muted-foreground tabular-nums">
-                    On {plugin.on.length} Computers
-                  </span>
-                )}
-              </p>
-            </div>
-            <ChevronRightIcon
-              aria-hidden
-              className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-has-[a:hover]:translate-x-0.5"
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
+                  <ChevronRightIcon
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                </Router.Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }

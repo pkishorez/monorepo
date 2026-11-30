@@ -12,7 +12,7 @@ export type Computer = typeof Computer.Type;
 
 export const TodosShape = Actor.define('Todos', {
   description:
-    "The todos Plugin's screen: the to-dos of one Computer at a time, picked when more than one runs it.",
+    "The todos Plugin's screen: the to-dos of one Computer at a time, the first one reachable when it was first heard, until another is picked.",
   requires: [PluginLinks],
   model: {
     computers: Schema.Array(Computer),

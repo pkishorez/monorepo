@@ -20,8 +20,6 @@ export const updates: UpdatesOf<typeof NewChatShape> = {
     !props.computers.some((each) => each.id === computer && each.reachable)
       ? {}
       : { model: { picked: computer, ...fresh } },
-  ComputerUnpicked: (_, { model }) =>
-    model.creating ? {} : { model: { picked: null, ...fresh } },
   McpsListed: ({ mcps }) => ({ model: { mcps, listed: true } }),
   McpsUnlisted: ({ reason }) => ({ model: { unlisted: reason } }),
   StartAsked: ({ mcps }, data) => {
@@ -39,5 +37,6 @@ export const updates: UpdatesOf<typeof NewChatShape> = {
           emit: { _tag: 'Started', computer: args.computer, session: args.id },
         }
       : { model: { creating: false, problem: failed } },
-  Dismissed: () => ({ emit: { _tag: 'Abandoned' } }),
+  Dismissed: (_, { model }) =>
+    model.creating ? {} : { emit: { _tag: 'Abandoned' } },
 };

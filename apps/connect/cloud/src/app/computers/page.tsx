@@ -1,13 +1,11 @@
-import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { ComputersPage } from '../logic/shared/index.ts';
-import { Computers, ComputersView } from './actor-computers/index.ts';
+import { Router } from '@kestack/kabuki/routing';
+import { ComputersPage, router } from '../logic/shared/index.ts';
 import { ComputerPageLive, ComputerPageView } from './computer/page.tsx';
 import { StatusPageLive, StatusPageView } from './status/page.tsx';
 
 export const ComputersPageLive = ComputersPage.build({
   pages: { Computer: ComputerPageLive, Status: StatusPageLive },
-  children: { computers: Actor.child(Computers) },
 });
 
 export const ComputersPageView = View.make(
@@ -16,5 +14,16 @@ export const ComputersPageView = View.make(
     (children.Status && <StatusPageView instance={children.Status} />) ??
     (children.Computer && (
       <ComputerPageView instance={children.Computer} />
-    )) ?? <ComputersView instance={children.computers} />,
+    )) ?? (
+      <p className="pt-4 text-body text-muted-foreground">
+        Your Computers are on the{' '}
+        <Router.Link
+          to={router.Plugins()}
+          className="underline underline-offset-4"
+        >
+          home screen
+        </Router.Link>
+        .
+      </p>
+    ),
 );

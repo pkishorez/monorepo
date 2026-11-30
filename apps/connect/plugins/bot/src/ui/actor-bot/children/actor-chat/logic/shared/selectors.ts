@@ -46,9 +46,6 @@ const computerOf = ({ model, props }: Data, computer: string) =>
     computer === model.computer ? props.computerName : 'another Computer',
   );
 
-export const chipOf = (data: Data, pick: McpPick) =>
-  `${pick.plugin} · ${computerOf(data, pick.computer)}`;
-
 export const toolLineOf = (data: Data, tool: Tool) => {
   const where =
     tool.computer === ''

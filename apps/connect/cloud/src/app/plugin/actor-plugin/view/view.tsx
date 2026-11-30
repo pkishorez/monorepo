@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/routing';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { router } from '../../../logic/shared/index.ts';
 import {
+  Loading,
   NoComputer,
-  Notice,
   SignedOut,
   StatusLine,
 } from '../../../view/shared/index.ts';
-import { aboutOf, runningOn } from '../logic/shared/index.ts';
+import { aboutOf, runningOn, troubledOn } from '../logic/shared/index.ts';
 import type { PluginShape } from '../logic/shared/index.ts';
+import { Notice } from './notice.tsx';
 
 type BodyProps = ViewPropsOf<typeof PluginShape> & {
   readonly ui: ReactNode;
@@ -21,68 +22,66 @@ export function Body(self: BodyProps) {
   const about = aboutOf(self);
   if (about === null)
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="pt-4 text-body text-muted-foreground">
         This App has no Plugin called {model.plugin}.
       </p>
     );
   if (model.heard && model.account === null) return <SignedOut />;
-  if (model.account === null || !model.account.listed)
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (model.account === null || !model.account.listed) return <Loading />;
   if (model.account.computers.length === 0) return <NoComputer />;
-  const on = runningOn(self);
-  if (on.length === 0) {
+  if (runningOn(self).length === 0) {
+    const computers = model.account.computers;
     return (
-      <section className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold tracking-tight">{about.name}</h1>
-        <Notice>
-          <p className="max-w-prose">{about.about}</p>
-          <p>It isn’t turned on for any of your Computers yet.</p>
-          <div className="flex flex-wrap gap-2 pt-2">
-            {model.account.computers.map((computer) => (
-              <Button
-                key={computer.id}
-                variant={
-                  model.account?.computers.length === 1 ? 'default' : 'outline'
-                }
-                disabled={computer.busy.includes(model.plugin)}
-                onClick={() =>
-                  send({ _tag: 'TurnedOn', computer: computer.id })
-                }
-              >
-                Turn on for {computer.name}
-              </Button>
-            ))}
-          </div>
-          {model.account.computers.length > 1 && (
-            <p className="pt-1 text-xs">
-              Each Computer keeps its own data for {about.name}.
-            </p>
-          )}
+      <section className="flex flex-col gap-4 pt-2">
+        <h1 className="text-title capitalize">{about.name}</h1>
+        <Notice
+          title={`Turn on ${about.name}`}
+          actions={computers.map((computer) => (
+            <Button
+              key={computer.id}
+              variant={computers.length === 1 ? 'primary' : 'secondary'}
+              disabled={computer.busy.includes(model.plugin)}
+              onClick={() => send({ _tag: 'TurnedOn', computer: computer.id })}
+            >
+              {computers.length === 1
+                ? 'Turn on'
+                : `Turn on for ${computer.name}`}
+            </Button>
+          ))}
+        >
+          {about.about}
+          {computers.length > 1 &&
+            ` Each Computer keeps its own data for ${about.name}.`}
         </Notice>
       </section>
     );
   }
+  const troubled = troubledOn(self);
   return (
-    <section className="flex flex-col gap-4">
-      <ul
-        aria-label={`Computers ${about.name} runs on`}
-        className="-my-1 flex flex-nowrap gap-x-4 overflow-x-auto py-1 text-xs whitespace-nowrap"
-      >
-        {on.map((computer) => (
-          <li key={computer.id} className="shrink-0">
-            <Router.Link
-              to={router.Computers.Status({
-                id: computer.id,
-                name: model.plugin,
-              })}
-              className="inline-flex items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="text-muted-foreground">{computer.name}</span>
-              <StatusLine status={computer.statuses[model.plugin]} />
-            </Router.Link>
-          </li>
-        ))}
-      </ul>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {troubled.length > 0 && (
+        <ul
+          aria-label={`Computers where ${about.name} isn’t ready`}
+          className="flex flex-col gap-1 pb-3"
+        >
+          {troubled.map((computer) => (
+            <li key={computer.id}>
+              <Router.Link
+                to={router.Computers.Status({
+                  id: computer.id,
+                  name: model.plugin,
+                })}
+                className="flex min-h-11 items-center gap-2 rounded-lg bg-muted px-3 text-caption focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <span className="shrink-0 text-foreground">
+                  {computer.name}
+                </span>
+                <StatusLine status={computer.statuses[model.plugin]} />
+              </Router.Link>
+            </li>
+          ))}
+        </ul>
+      )}
       {self.ui}
     </section>
   );

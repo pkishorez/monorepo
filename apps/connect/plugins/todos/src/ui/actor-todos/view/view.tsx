@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
-  NativeSelect,
-  NativeSelectOption,
-} from '@kestack/web-platform/ui-deprecated/components/native-select';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@kestack/web-platform/ui/components/select';
 import { shownComputer } from '../logic/shared/index.ts';
 import type { TodosShape } from '../logic/shared/index.ts';
 
@@ -28,57 +30,43 @@ export function Body(self: BodyProps) {
   const { model, send } = self;
   const shown = shownComputer(self);
   const several = model.computers.length > 1;
+  const items = model.computers.map((each) => ({
+    value: each.id,
+    label: each.name,
+  }));
   return (
-    <section className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">To-dos</h1>
-          {several && (
-            <p className="text-sm text-muted-foreground">
-              Each Computer keeps its own list.
-            </p>
-          )}
-        </div>
+    <section className="flex w-full max-w-2xl flex-col gap-4 self-center pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <header className="flex min-h-11 items-center justify-between gap-3">
+        <h1 className="text-title">To-dos</h1>
         {several && shown !== null && (
-          <NativeSelect
-            size="sm"
-            aria-label="Computer"
+          <Select
+            items={items}
             value={shown.id}
-            onChange={(event) =>
-              send({ _tag: 'Picked', computer: event.target.value })
-            }
+            onValueChange={(value) => {
+              if (typeof value === 'string')
+                send({ _tag: 'Picked', computer: value });
+            }}
           >
-            {model.computers.map((each) => (
-              <NativeSelectOption key={each.id} value={each.id}>
-                {each.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            <SelectTrigger aria-label="Computer" className="w-auto max-w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )}
       </header>
       {model.heard && model.computers.length === 0 && (
-        <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
+        <p className="text-body text-muted-foreground">
           No Computer runs todos yet.
         </p>
       )}
-      {several && shown === null && (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
-          <p className="text-sm">Which Computer’s to-dos do you want?</p>
-          <div className="flex flex-wrap gap-2">
-            {model.computers.map((each) => (
-              <Button
-                key={each.id}
-                variant="outline"
-                onClick={() => send({ _tag: 'Picked', computer: each.id })}
-              >
-                {each.name}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
       {shown !== null && !shown.reachable && (
-        <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
+        <p className="text-body text-muted-foreground">
           {shown.name} {why(shown.status)}.
         </p>
       )}

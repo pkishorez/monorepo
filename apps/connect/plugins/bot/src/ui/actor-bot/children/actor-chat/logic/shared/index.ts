@@ -1,5 +1,4 @@
 export {
-  chipOf,
   isGone,
   isOpen,
   isRunning,

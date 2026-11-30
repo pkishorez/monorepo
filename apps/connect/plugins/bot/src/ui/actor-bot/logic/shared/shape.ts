@@ -46,7 +46,10 @@ export const BotShape = Actor.define('Bot', {
       { computer: Schema.String, session: Schema.String },
       'Open one chat, by the id of the Computer it runs on and its own id',
     ),
-    ChatClosed: {},
+    ChatClosed: asked(
+      {},
+      'Close the open chat, or the new chat being set up, and show the list of chats',
+    ),
     Started: { computer: Schema.String, session: Schema.String },
   },
 });

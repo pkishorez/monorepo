@@ -21,7 +21,7 @@ const asked = <F extends Schema.Struct.Fields>(
 
 export const NewChatShape = Actor.define('NewChat', {
   description:
-    'A new chat being set up: first the Computer it runs on, skipped when only one runs bot, then the MCPs it may use, then started.',
+    'A new chat being set up: the Computer it runs on, the first reachable one until another is picked, and the MCPs it may use, then started.',
   requires: [PluginLinks, Replicas],
   input: Schema.Struct({ id: Schema.String }),
   props: Schema.Struct({ computers: Schema.Array(Computer) }),
@@ -39,14 +39,16 @@ export const NewChatShape = Actor.define('NewChat', {
       { computer: Schema.String },
       'Run the new chat on this Computer, by its id; it must be online',
     ),
-    ComputerUnpicked: asked({}, 'Go back to picking the Computer'),
     McpsListed: { mcps: Schema.Array(Mcp) },
     McpsUnlisted: { reason: Schema.String },
     StartAsked: asked(
       { mcps: Schema.Array(McpPick) },
       'Start the chat on the picked Computer with these MCPs; none makes a plain chat',
     ),
-    Dismissed: asked({}, 'Leave without starting a chat'),
+    Dismissed: asked(
+      {},
+      'Leave without starting a chat; refused while the chat is being started (model.creating)',
+    ),
     Created: { args: CreateArgs, failed: Schema.NullOr(Schema.String) },
   },
   emits: {

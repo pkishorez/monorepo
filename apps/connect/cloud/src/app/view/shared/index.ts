@@ -1,2 +1,2 @@
-export { NoComputer, Notice, SignedOut } from './notice.tsx';
+export { Loading, NoComputer, SignedOut } from './notice.tsx';
 export { OnlineLine, StatusLine } from './status.tsx';

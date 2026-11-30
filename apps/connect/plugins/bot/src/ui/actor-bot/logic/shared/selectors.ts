@@ -34,6 +34,13 @@ export const keyOf = (chat: {
 export const chatKeyOf = ({ state }: DataOf<typeof BotShape, 'Chatting'>) =>
   keyOf({ computer: state.computer, id: state.session });
 
+export const leftChatOf = <
+  C extends { readonly computer: string; readonly id: string },
+>(
+  { model }: Data,
+  chats: ReadonlyArray<C>,
+) => chats.find((chat) => keyOf(chat) === model.left) ?? null;
+
 export const openedOf = ({ state }: Data) =>
   state._tag === 'Chatting'
     ? keyOf({ computer: state.computer, id: state.session })
