@@ -17,7 +17,7 @@
       "mcp": false
     },
     {
-      "hash": "f604cdc6a5dea11b9011d65bc3bb7b7ff5ed1db76f3428d4023f2b16f6228949",
+      "hash": "8f5aefab1598a944eb6752cf5ead5cd8186d6349443e9d2fbb32e8032346c2ee",
       "line": "Chats are kept in SQLite and survive a restart; rebuilt on the plugin kit",
       "minConnect": "0.0.6",
       "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",

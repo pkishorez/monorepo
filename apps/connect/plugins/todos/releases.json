@@ -31,7 +31,7 @@
       "mcp": true
     },
     {
-      "hash": "299c8aa3bff2643d7886d10033d0b943e5965217b639d15d5e3b0f4a79ce07e0",
+      "hash": "df22ec9364ccb6cef8e239701403882eae3704c3c0a7efb2cc8a42dc96509313",
       "line": "Rebuilt on the plugin kit: one server file, Instances, the Host API over HTTP",
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
