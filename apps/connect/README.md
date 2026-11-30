@@ -46,6 +46,7 @@ pnpm -F connect dev:real
 ```sh
 pnpm dev:pr         # from anywhere in the repository
 pnpm dev:pr --wait  # waits for the preview to reach this commit
+pnpm dev:pr second  # another Computer, pr<N>-second, beside the first
 ```
 
 - Every pull request that touches Connect gets its own Connect at

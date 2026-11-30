@@ -8,7 +8,15 @@ const WORKFLOW = 'deploy-connect.yml';
 const WAIT_EVERY = 15_000;
 const WAIT_AT_MOST = 20 * 60_000;
 
-const wait = process.argv.includes('--wait');
+const args = process.argv.slice(2);
+const wait = args.includes('--wait');
+const extra = args.find((arg) => !arg.startsWith('--'));
+if (extra !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(extra)) {
+  console.error(
+    `connect dev:pr: a Computer's name is lowercase letters, digits and dashes, not '${extra}'.`,
+  );
+  process.exit(1);
+}
 
 const say = (line: string) => console.log(`connect dev:pr: ${line}`);
 
@@ -156,8 +164,12 @@ if (existsSync(DEV))
     }
   }
 
-const name = `pr${pr.number}`;
+const home = `pr${pr.number}`;
+const name = extra === undefined ? home : `${home}-${extra}`;
 say(`#${pr.number} and its preview are both at ${short(head)}.`);
+say(
+  `running the Computer ${name}; \`pnpm dev:pr <name>\` runs another beside it.`,
+);
 say(`open ${cloud} on any device, your phone too, to reach this Computer.`);
 
 const fromPreview: NodeJS.ProcessEnv = {
@@ -166,7 +178,7 @@ const fromPreview: NodeJS.ProcessEnv = {
     new URL('../../../tsconfig.json', import.meta.url),
   ),
   NODE_OPTIONS: '--conditions=@kestack/source --import=tsx',
-  KE_CONNECT_DEV_HOME: join(DEV, name),
+  KE_CONNECT_DEV_HOME: join(DEV, home),
 };
 delete fromPreview['KE_PLUGIN_SOURCES'];
 delete fromPreview['KE_CONNECT_CLOUD'];
