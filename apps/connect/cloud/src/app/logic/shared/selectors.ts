@@ -1,3 +1,4 @@
+import type { AccountsState } from '@kestack/auth-toolkit/client';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { uTime } from '@kestack/std-toolkit/core';
 import type { Device } from './pages.ts';
@@ -56,3 +57,10 @@ export const openedOf = ({
   account: model.who?.id ?? '',
   opened: model.opened,
 });
+
+export const signedInAs = (state: AccountsState) =>
+  state._tag === 'SignedIn'
+    ? state.active
+    : state._tag === 'Checking'
+      ? (state.last ?? null)
+      : null;

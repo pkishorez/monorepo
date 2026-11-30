@@ -1,7 +1,7 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
-import { Accounts } from '@kestack/auth-toolkit/client';
+import { Accounts, AccountsState } from '@kestack/auth-toolkit/client';
 import { Actor, Runtime } from '@kestack/kabuki';
 import { Replicas, Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
@@ -13,6 +13,7 @@ import {
   ChangeInstance,
   SavedComputers,
   SavedReplica,
+  signedInAs,
 } from '../logic/shared/index.ts';
 
 const ACCOUNT = 'acct-1';
@@ -305,4 +306,25 @@ describe('the App’s saved copy', () => {
       ),
     10000,
   );
+});
+
+describe('who the saved copy belongs to', () => {
+  const ada = {
+    id: ACCOUNT,
+    email: 'ada@kestack.test',
+    name: 'Ada',
+    image: null,
+  };
+
+  it('is the Account last signed in while its sign-in cannot be checked', () => {
+    expect(signedInAs(AccountsState.Checking({ last: ada }))).toEqual(ada);
+  });
+
+  it('is nobody while checking a device that remembers no Account', () => {
+    expect(signedInAs(AccountsState.Checking({}))).toBeNull();
+  });
+
+  it('is nobody once signed out', () => {
+    expect(signedInAs(AccountsState.SignedOut())).toBeNull();
+  });
 });

@@ -65,7 +65,7 @@ export function Picker(props: PickerProps) {
                             {instance.name}
                           </span>
                           <span className="truncate text-caption text-muted-foreground">
-                            {instanceLineOf(instance)}
+                            {instanceLineOf(props.online, instance)}
                           </span>
                         </span>
                         {current && (

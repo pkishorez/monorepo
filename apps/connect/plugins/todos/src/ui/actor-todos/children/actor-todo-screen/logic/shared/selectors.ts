@@ -90,8 +90,8 @@ export const statusLineOf = (status: PluginStatus | null) => {
   }
 };
 
-export const instanceLineOf = (instance: Instance) =>
-  instance.status?._tag === 'Ready' && !instance.reachable
+export const instanceLineOf = (online: boolean, instance: Instance) =>
+  online && instance.status?._tag === 'Ready' && !instance.reachable
     ? `${instance.computerName} is offline`
     : statusLineOf(instance.status);
 

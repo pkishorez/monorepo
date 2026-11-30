@@ -65,9 +65,11 @@ function ToolLine({
           className="size-3.5 shrink-0 text-status-ready"
         />
       )}
-      <span className="min-w-0 flex-1 truncate">{line}</span>
+      <span className="max-w-[60%] shrink-0 truncate">{line}</span>
       {place !== null && (
-        <span className="shrink-0 font-sans text-caption">{place}</span>
+        <span className="ml-auto min-w-0 truncate font-sans text-caption">
+          {place}
+        </span>
       )}
     </li>
   );

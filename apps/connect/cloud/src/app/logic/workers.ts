@@ -7,25 +7,23 @@ import {
   openedOf,
   SavedComputers,
   SavedPlugins,
+  signedInAs,
 } from './shared/index.ts';
 
 export const workers: WorkersOf<typeof Device> = {
   account: {
     run: (self) =>
       Effect.flatMap(Accounts, ({ state }) =>
-        Stream.runForEach(state, (now) =>
-          self.send({
+        Stream.runForEach(state, (now) => {
+          const account = signedInAs(now);
+          return self.send({
             _tag: 'AccountChanged',
             who:
-              now._tag === 'SignedIn'
-                ? {
-                    id: now.active.id,
-                    name: now.active.name,
-                    email: now.active.email,
-                  }
-                : null,
-          }),
-        ),
+              account === null
+                ? null
+                : { id: account.id, name: account.name, email: account.email },
+          });
+        }),
       ),
   },
 };

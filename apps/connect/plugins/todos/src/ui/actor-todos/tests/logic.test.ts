@@ -3,6 +3,7 @@ import { droppedKeys } from '../logic/shared/index.ts';
 import { changesOf } from '../logic/shared/index.ts';
 import {
   blockOf,
+  instanceLineOf,
   reasonOf,
   shownOf,
 } from '../children/actor-todo-screen/logic/shared/index.ts';
@@ -113,5 +114,17 @@ describe('which Instance shows', () => {
 
   it('falls back to the first Ready Instance, whether reachable or not', () => {
     expect(shownOf(screen(null, 'gone/away', null))?.name).toBe('work');
+  });
+});
+
+describe('what the picker says of an Instance', () => {
+  const away = { ...work, reachable: false };
+
+  it('names its Computer offline while this device is online', () => {
+    expect(instanceLineOf(true, away)).toBe('Ada-MacBook is offline');
+  });
+
+  it('keeps its last Status while this device is offline', () => {
+    expect(instanceLineOf(false, away)).toBe('Ready');
   });
 });

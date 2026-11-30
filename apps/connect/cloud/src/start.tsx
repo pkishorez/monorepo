@@ -13,7 +13,7 @@ import { Replicas, Store } from '@kestack/std-toolkit/replica';
 import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 import { document } from '@kestack/web-platform/app/document';
 import { DeviceView, router, Theme } from './app/actor.tsx';
-import { SavedReplica } from './app/logic/shared/index.ts';
+import { SavedReplica, signedInAs } from './app/logic/shared/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { networkLayer } from './services/network/real/index.ts';
 import { reachLayer } from './services/reach/real/index.ts';
@@ -73,11 +73,11 @@ const storePerAccount = (prefix: string) =>
         return made;
       };
       const first = yield* accounts.current;
-      let active = first._tag === 'SignedIn' ? first.active.id : SIGNED_OUT;
+      let active = signedInAs(first)?.id ?? SIGNED_OUT;
       yield* Effect.forkScoped(
         Stream.runForEach(accounts.state, (now) =>
           Effect.sync(() => {
-            active = now._tag === 'SignedIn' ? now.active.id : SIGNED_OUT;
+            active = signedInAs(now)?.id ?? SIGNED_OUT;
           }),
         ),
       );

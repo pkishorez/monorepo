@@ -62,7 +62,7 @@ export const LARGE_TITLE_CLASS =
 
 /** The back button: a chevron and where it goes, 44px tall. */
 export const BACK_CLASS =
-  'h-11 max-w-40 gap-0.5 px-0 pr-3 pl-1.5 text-[16px] leading-[22px] font-normal text-foreground [&_svg]:size-5';
+  'h-11 max-w-40 min-w-0 shrink justify-start gap-0.5 px-0 pr-3 pl-1.5 text-[16px] leading-[22px] font-normal text-foreground [&_svg]:size-5 [&>span:first-child]:min-w-0';
 
 /** The dock: the screen's one primary action, over the home indicator. */
 export const DOCK_CLASS =
