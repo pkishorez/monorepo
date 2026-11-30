@@ -162,7 +162,9 @@ say(`open ${cloud} on any device, your phone too, to reach this Computer.`);
 
 const fromPreview: NodeJS.ProcessEnv = {
   ...process.env,
-  TSX_TSCONFIG_PATH: '../../../tsconfig.json',
+  TSX_TSCONFIG_PATH: fileURLToPath(
+    new URL('../../../tsconfig.json', import.meta.url),
+  ),
   NODE_OPTIONS: '--conditions=@kestack/source --import=tsx',
   KE_CONNECT_DEV_HOME: join(DEV, name),
 };
