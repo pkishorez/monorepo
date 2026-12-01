@@ -2,13 +2,13 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type Computer,
   instancesOf,
+  PLUGIN_NAMES,
   pluginTitle,
   reachable,
   type Saved,
   shownOf,
   type Tally,
   tallyOf,
-  UI_PLUGINS,
 } from '../../../../logic/shared/index.ts';
 import type { HomeShape } from './shape.ts';
 
@@ -21,7 +21,7 @@ const count = (n: number, one: string, many: string) =>
 
 export const pluginRowsOf = (data: Data) => {
   const saved = savedOf(data);
-  return UI_PLUGINS.map((plugin) => {
+  return PLUGIN_NAMES.map((plugin) => {
     const tally = tallyOf(
       instancesOf(saved, plugin).map(({ instance }) => instance),
     );

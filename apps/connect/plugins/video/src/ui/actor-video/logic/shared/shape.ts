@@ -1,12 +1,11 @@
-import { Cause, Effect, Exit, Queue, Schema, Stream } from 'effect';
-import { Actor } from '@kestack/kabuki';
+import { Cause, Effect, Exit, Schema, Stream } from 'effect';
+import { Page } from '@kestack/kabuki/routing';
 import {
-  clientOf,
-  instancesOf,
+  atOf,
+  FlatInstance,
   PluginLinks,
-  PluginStatus,
-  type InstanceAt,
-} from '@kestack/connect/plugin';
+  PluginUi,
+} from '@kestack/connect/plugin/ui';
 import { nextUlid } from '@kestack/std-toolkit/core';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import {
@@ -26,20 +25,26 @@ import {
   VideoPlugin,
 } from '@kestack/connect-plugin-video/api';
 
-export const keyOf = (at: InstanceAt) => `${at.computer}/${at.name}`;
-
-export const instanceAt = (key: string): InstanceAt => {
-  const at = key.lastIndexOf('/');
-  return { computer: key.slice(0, at), name: key.slice(at + 1) };
-};
-
 export const failedOf = (exit: Exit.Exit<unknown, unknown>) => {
   if (Exit.isSuccess(exit)) return null;
   const error = Cause.squash(exit.cause);
   return error instanceof Error ? error.message : String(error);
 };
 
-export const videoAt = (key: string) => clientOf(VideoPlugin, instanceAt(key));
+export class Unreachable extends Error {
+  constructor() {
+    super(
+      'Couldn’t reach this Instance. Check that it’s online, then try again.',
+    );
+  }
+}
+
+export const videoAt = (key: string) =>
+  Effect.flatMap(PluginUi.rpc(VideoPlugin), (rpc) => rpc.at(atOf(key))).pipe(
+    Effect.flatMap((video) =>
+      video === null ? Effect.fail(new Unreachable()) : Effect.succeed(video),
+    ),
+  );
 
 const decodeVideo = Schema.decodeUnknownEffect(Video.entity);
 export const encodeVideo = Schema.encodeEffect(Video.entity);
@@ -201,49 +206,9 @@ const watchingSetup: Strategy<string, typeof Seen.Type, PluginLinks> = {
     ),
 };
 
-const onlineNow = () =>
-  typeof navigator === 'undefined' || navigator.onLine !== false;
-
-export const onlineChanges: Stream.Stream<boolean> =
-  typeof window === 'undefined'
-    ? Stream.concat(Stream.make(true), Stream.never)
-    : Stream.callback<boolean>((queue) =>
-        Effect.acquireRelease(
-          Effect.sync(() => {
-            const told = () => void Queue.offerUnsafe(queue, onlineNow());
-            told();
-            window.addEventListener('online', told);
-            window.addEventListener('offline', told);
-            return told;
-          }),
-          (told) =>
-            Effect.sync(() => {
-              window.removeEventListener('online', told);
-              window.removeEventListener('offline', told);
-            }),
-        ),
-      ).pipe(Stream.changes);
-
-const reachable = ({ key }: { readonly key: string }) =>
-  Stream.unwrap(
-    Effect.map(instancesOf(VideoPlugin), (lists) =>
-      Stream.zipLatest(
-        lists.pipe(
-          Stream.map(({ instances }) =>
-            instances.some((each) => keyOf(each) === key && each.reachable),
-          ),
-        ),
-        onlineChanges,
-      ).pipe(
-        Stream.map(([open, online]) => open && online),
-        Stream.changes,
-      ),
-    ),
-  );
-
 export const VideoReplica = Replica.make('video', {
   key: Schema.String,
-  gate: reachable,
+  gate: PluginUi.gate(VideoPlugin),
   gcTime: '30 seconds',
   collections: {
     videos: { schema: Video, sync: oldToNew({ subscribe: videosOn }) },
@@ -368,20 +333,8 @@ export const SavePrefs = Replica.mutation('SavePrefs', {
     }),
 });
 
-export const Instance = Schema.Struct({
-  computer: Schema.String,
-  computerName: Schema.String,
-  name: Schema.String,
-  status: Schema.NullOr(PluginStatus),
-  reachable: Schema.Boolean,
-});
-export type Instance = typeof Instance.Type;
-
-export const Origins = Schema.Record(
-  Schema.String,
-  Schema.NullOr(Schema.String),
-);
-export type Origins = typeof Origins.Type;
+export const Instance = FlatInstance;
+export type Instance = FlatInstance;
 
 export const Block = Schema.Literals(['Offline', 'Away', 'NotRunning']);
 export type Block = typeof Block.Type;
@@ -392,51 +345,26 @@ export const OneVideo = Schema.Struct({
 });
 export type OneVideo = typeof OneVideo.Type;
 
-export const Move = Schema.Literals(['push', 'back', 'none']);
-
-const asked = <F extends Schema.Struct.Fields>(
-  fields: F,
-  description: string,
-) => Schema.Struct(fields).annotate({ description });
-
-export const VideoShape = Actor.define('Video', {
+export const VideoPage = Page.define({
   description:
-    "The video Plugin's screens: every video on every Computer that runs it, saved on this device, with one video opened on top of the list while it is made or watched.",
+    'One video on one video Instance, while it is made or watched, with the list of every video below it.',
+  path: '/:computer/:name/:id',
+  params: {
+    computer: Schema.String,
+    name: Schema.String,
+    id: Schema.String,
+  },
+  requires: [PluginLinks],
+  data: { instances: PluginUi.instances },
+});
+
+export const VideoShape = Page.define({
+  description:
+    "The video Plugin's screens: every video on every Computer that runs it, saved on this device, each video a page under it while it is made or watched.",
+  path: PluginUi.path(VideoPlugin),
   requires: [PluginLinks, Store],
-  props: Schema.Struct({ pick: Schema.NullOr(Schema.String) }),
-  model: {
-    instances: Schema.Array(Instance),
-    origins: Origins,
-    savedAt: Schema.NullOr(Schema.Finite),
-    heard: Schema.Boolean,
-    online: Schema.Boolean,
-    dropped: Schema.Array(Schema.String),
-    move: Move,
-  },
-  state: Schema.TaggedUnion({
-    Listing: {},
-    Watching: OneVideo.fields,
-  }),
-  message: {
-    InstancesHeard: {
-      instances: Schema.Array(Instance),
-      origins: Origins,
-      savedAt: Schema.Finite,
-      live: Schema.Boolean,
-    },
-    ConnectionChanged: { online: Schema.Boolean },
-    Dropped: { keys: Schema.Array(Schema.String) },
-    VideoOpened: OneVideo,
-    ScreenClosed: {},
-    BackAsked: asked(
-      {},
-      'Close the open video and go back to the list, as its back button or a swipe right does',
-    ),
-    UpAsked: {},
-    StatusAsked: { computer: Schema.String, instance: Schema.String },
-  },
-  emits: {
-    Upped: {},
-    StatusOpened: { computer: Schema.String, instance: Schema.String },
-  },
+  pages: { Video: VideoPage },
+  data: { instances: PluginUi.instances },
+  model: { dropped: Schema.Array(Schema.String) },
+  message: { Dropped: { keys: Schema.Array(Schema.String) } },
 });

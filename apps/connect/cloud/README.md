@@ -14,7 +14,10 @@ what their Release Logs say they are about, and their Statuses, from which
 Platform served by the same Worker, lists a User's Computers, adds, stops,
 starts and deletes Instances on each, shows each Instance's Status Page, and
 draws each Plugin's own screens, which talk to each Instance directly over
-its Computer's tunnel. It keeps what it shows on the device, in a
+its Computer's tunnel. Those screens are each Plugin's own pages under
+`/plugins/<name>`, mounted from one list, `src/app/logic/shared/plugins.ts`,
+and lent `PluginLinks` from the Device: the App names no Plugin anywhere
+else ([ADR 0027](../docs/adr/0027-a-plugin-ui-is-pages-under-its-name.md)). It keeps what it shows on the device, in a
 std-toolkit Replica per Account in IndexedDB: it paints that copy first,
 then refreshes it from the Cloud API, and drops a Computer or an Instance
 only when an answer no longer lists it. Signing an Account out deletes its

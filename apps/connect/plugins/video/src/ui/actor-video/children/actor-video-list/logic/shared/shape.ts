@@ -1,11 +1,12 @@
 import { Schema } from 'effect';
 import type { InitialQueryBuilder } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
+import { Navigation } from '@kestack/kabuki/routing';
+import { Origins, PluginLinks } from '@kestack/connect/plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import {
   Instance,
   OneVideo,
-  Origins,
   VideoReplica,
 } from '../../../../logic/shared/index.ts';
 
@@ -69,26 +70,24 @@ const asked = <F extends Schema.Struct.Fields>(
 export const VideoListShape = Actor.define('VideoList', {
   description:
     'Every video on every Computer that runs the video Plugin, newest first, one section per Computer as this device saved them, each Instance’s Setup while it is not ready, and a new video added from a YouTube link.',
-  requires: [VideoReplica],
+  requires: [VideoReplica, PluginLinks, Navigation],
   props: Schema.Struct({
-    current: Schema.NullOr(OneVideo),
     instances: Schema.Array(Instance),
     origins: Origins,
     savedAt: Schema.NullOr(Schema.Finite),
     heard: Schema.Boolean,
     online: Schema.Boolean,
-    pick: Schema.NullOr(Schema.String),
   }),
-  model: { adding: Schema.Boolean },
+  model: { adding: Schema.Boolean, replacing: Schema.Boolean },
   data: { videos: ListedVideos.result, setups: ListedSetups.result },
   message: {
     Picked: asked(
-      OneVideo.fields,
-      'Open one video, by its Instance as `<computer>/<instance>` and its YouTube id',
+      { ...OneVideo.fields, replace: Schema.Boolean },
+      'Open one video, by its Instance as `<computer>/<instance>` and its YouTube id; with replace, in place of the video open beside the list',
     ),
     NewVideoOpened: asked(
-      {},
-      'Open the New video sheet, to shorten a video from a YouTube link; refused while no Instance can take one',
+      { replace: Schema.Boolean },
+      'Open the New video sheet, to shorten a video from a YouTube link; with replace, the video it opens takes the place of the one open beside the list. Refused while no Instance can take one',
     ),
     NewVideoClosed: {},
     UpAsked: asked({}, 'Leave the videos for the Connect home screen'),
@@ -96,10 +95,5 @@ export const VideoListShape = Actor.define('VideoList', {
       { computer: Schema.String, instance: Schema.String },
       'Open the Status Page of one video Instance, to see why it isn’t running',
     ),
-  },
-  emits: {
-    Opened: OneVideo,
-    StatusOpened: { computer: Schema.String, instance: Schema.String },
-    Upped: {},
   },
 });

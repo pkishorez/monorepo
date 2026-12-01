@@ -155,9 +155,6 @@ export const toneOf = (shown: Shown): Tone => {
 export const runnerName = (runner: Runner) =>
   runner === 'docker' ? 'Docker' : 'Process';
 
-export const pluginTitle = (plugin: string) =>
-  plugin.charAt(0).toUpperCase() + plugin.slice(1);
-
 export const cloudReason = (saved: Saved, needs: string) =>
   !saved.online
     ? `You’re offline. ${needs} needs Connect Cloud.`
@@ -172,4 +169,3 @@ export const reasonOf = (error: unknown) =>
   typeof error === 'object' && error !== null && '_tag' in error
     ? String(error._tag)
     : String(error);
-export const UI_PLUGINS = ['todos', 'bot', 'video'] as const;

@@ -1,4 +1,3 @@
-export { ConnectBack, OuterStackProvider } from './connect-back.tsx';
 export { Details } from './details.tsx';
 export { NotRunning } from './not-running.tsx';
 export { Progress, useRising } from './progress.tsx';

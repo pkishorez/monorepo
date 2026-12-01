@@ -1,4 +1,11 @@
-import { resolveAsset, type PluginStatus } from '@kestack/connect/plugin';
+import {
+  flatOf,
+  keyOf,
+  type Origins,
+  type PluginInstances,
+  type PluginStatus,
+  resolveAsset,
+} from '@kestack/connect/plugin/ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { ReadResult } from '@kestack/std-toolkit/replica';
 import {
@@ -9,14 +16,15 @@ import {
 import {
   type Block,
   type Instance,
-  keyOf,
-  type Origins,
   PREFS_DEFAULT,
   type Prefs,
+  type VideoPage,
   type VideoShape,
 } from './shape.ts';
 
 type Data = InstanceOf<typeof VideoShape>;
+
+type PageData = InstanceOf<typeof VideoPage>;
 
 export type Tone = 'ready' | 'busy' | 'failed' | 'idle';
 
@@ -28,15 +36,19 @@ export type Mark =
   | 'warning'
   | 'failed';
 
-export const LIST = 'list';
-
 export const droppedKeys = (
   saved: ReadonlyArray<string>,
-  live: ReadonlyArray<{ readonly computer: string; readonly name: string }>,
+  live: ReadonlyArray<string>,
 ) => {
-  const kept = new Set(live.map(keyOf));
+  const kept = new Set(live);
   return saved.filter((key) => !kept.has(key));
 };
+
+export const liveKeysOf = (instances: PluginInstances) =>
+  flatOf(instances).map(keyOf);
+
+const flatFrom = (value: PluginInstances | null): ReadonlyArray<Instance> =>
+  value === null ? [] : flatOf(value);
 
 export const instanceOf = (instances: ReadonlyArray<Instance>, key: string) =>
   instances.find((each) => keyOf(each) === key) ?? null;
@@ -174,31 +186,52 @@ export const prefsOf = (result: ReadResult<Prefs>): Prefs => {
   return result.value?.[0] ?? PREFS_DEFAULT;
 };
 
-export const listPropsOf = ({ model, props, state }: Data) => ({
-  current: state._tag === 'Watching' ? { key: state.key, id: state.id } : null,
-  instances: model.instances,
-  origins: model.origins,
-  savedAt: model.savedAt,
-  heard: model.heard,
-  online: model.online,
-  pick: props.pick,
+export const listPropsOf = ({ data }: Data) => {
+  const value = data.instances.value;
+  return {
+    instances: flatFrom(value),
+    origins: value?.origins ?? {},
+    savedAt: value?.savedAt ?? null,
+    heard: value !== null,
+    online: value?.online ?? true,
+  };
+};
+
+export const isListed = ({ props }: Pick<Data, 'props'>) =>
+  props.route.page === undefined;
+
+export const screenInputOf = ({ props }: Pick<PageData, 'props'>) => ({
+  key: keyOf(props.params),
+  id: props.params.id,
 });
 
-export const screenKeyOf = (data: Pick<Data, 'state'>) =>
-  data.state._tag === 'Watching' ? `${data.state.key}/${data.state.id}` : LIST;
-
-export const screenPropsOf = ({
-  model,
-  state,
-}: InstanceOf<typeof VideoShape, 'Watching'>) => {
-  const instance = instanceOf(model.instances, state.key);
+export const screenPropsOf = ({ data, props }: PageData) => {
+  const value = data.instances.value;
+  const online = value?.online ?? true;
+  const instance = instanceOf(flatFrom(value), keyOf(props.params));
   return {
     computerName: instance?.computerName ?? 'its Computer',
-    name: instance?.name ?? state.key.slice(state.key.lastIndexOf('/') + 1),
-    block: blockOf(model.online, instance),
+    name: instance?.name ?? props.params.name,
+    block: blockOf(online, instance),
     status: instance?.status ?? null,
-    origins: model.origins,
-    online: model.online,
-    savedAt: model.savedAt,
+    origins: value?.origins ?? {},
+    online,
+    savedAt: value?.savedAt ?? null,
   };
+};
+
+export const openOf = (route: {
+  readonly _tag: string;
+  readonly page?: { readonly _tag: string; readonly [field: string]: unknown };
+}) => {
+  const page = route.page;
+  return page?._tag === 'Video' &&
+    typeof page['computer'] === 'string' &&
+    typeof page['name'] === 'string' &&
+    typeof page['id'] === 'string'
+    ? {
+        key: keyOf({ computer: page['computer'], name: page['name'] }),
+        id: page['id'],
+      }
+    : null;
 };

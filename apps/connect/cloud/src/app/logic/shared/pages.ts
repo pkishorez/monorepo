@@ -6,6 +6,7 @@ import { Copies } from '../../../services/copies/contract/index.ts';
 import { Network } from '../../../services/network/contract/index.ts';
 import { Reach } from '../../../services/reach/contract/index.ts';
 import { Store } from '@kestack/std-toolkit/replica';
+import { pluginPages } from './plugins.ts';
 import { Saved, SavedComputers, SavedPlugins } from './replica.ts';
 import { Who } from './saved.ts';
 
@@ -32,13 +33,6 @@ export const StatusPage = Page.define({
   }),
 });
 
-export const PluginPage = Page.define({
-  path: '/plugins/:plugin',
-  params: { plugin: Schema.String },
-  query: { i: Schema.optionalKey(Schema.String) },
-  metadata: ({ plugin }) => ({ title: `${plugin} · Connect` }),
-});
-
 export const SettingsPage = Page.define({
   path: '/settings',
   metadata: { title: 'Settings · Connect' },
@@ -52,8 +46,8 @@ export const Device = Page.define({
     Home: HomePage,
     Computer: ComputerPage,
     Status: StatusPage,
-    Plugin: PluginPage,
     Settings: SettingsPage,
+    ...pluginPages,
   },
   requires: [Accounts, Cloud, Reach, Network, Store, Saved, Copies],
   model: {

@@ -84,14 +84,14 @@ const draw = ({
   const self = {
     _tag: 'Main',
     model: { adding: false },
+    current,
+    replace: false,
     props: {
-      current,
       instances,
       origins: {},
       savedAt: Date.now() - 4 * 60_000,
       heard,
       online,
-      pick: null,
     },
     data: {
       videos: { value: { _tag: 'Success', value: videos, at: Date.now() } },
@@ -164,6 +164,7 @@ describe('the list of videos', () => {
       _tag: 'Picked',
       key: 'ada/default',
       id: 'one',
+      replace: false,
     });
   });
 

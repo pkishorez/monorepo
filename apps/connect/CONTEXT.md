@@ -188,11 +188,14 @@ API or MCP is never faked whole.
 _Avoid_: mock plugin, fake Computer, fake Plugin Server, stub
 
 **Plugin UI**:
-A Plugin's own screens: one root Kabuki Page at `/plugins/<name>` in the
-App, built into the App with it and loaded only when first opened. A Plugin
-may have none. It is handed every Instance of the Plugin on every Computer
-and decides itself what to do with more than one: show them side by side,
-or ask the User to pick one, and where to remember the pick.
+A Plugin's own screens: pages of the App's router under `/plugins/<name>`,
+each a URL, built into the App with it and listed once in the App's
+`plugins.ts`. A Plugin may have none. It reads every Computer of the Account
+and its Instances on each as data, reaches its own Plugin API on any of them
+through `PluginUi.rpc`, and decides itself what to do with more than one:
+show them side by side, or let the User pick one. It sends the App nothing;
+Back is the router's, and going home or to a Status Page are the two moves
+the App lends it.
 _Avoid_: frontend, plugin page, micro-frontend
 
 **Status Page**:
@@ -200,7 +203,8 @@ The page the App draws the same way for every Instance, at
 `/computers/<id>/plugins/<plugin>/<instance>`: whether it runs, crashed or is
 missing something, its log, restart, and stop, start or delete, all but
 the last three over the Computer API.
-All a Plugin with no Plugin UI shows.
+All a Plugin with no Plugin UI shows; one with a Plugin UI is opened from
+it at its root page.
 _Avoid_: fallback page, admin page
 
 **Independent Plugins**:

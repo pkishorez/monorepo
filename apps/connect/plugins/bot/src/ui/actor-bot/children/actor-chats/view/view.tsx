@@ -1,4 +1,6 @@
+import type { MouseEvent } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Router, useRouter } from '@kestack/kabuki/routing';
 import { freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import {
   SidebarLink,
@@ -6,9 +8,11 @@ import {
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import { chatRouteOf, openChatOf } from '../../../logic/shared/index.ts';
 import {
   type ChatsShape,
   isListing,
+  isOnline,
   sectionsOf,
 } from '../logic/shared/index.ts';
 
@@ -16,12 +20,21 @@ type BodyProps = ViewPropsOf<typeof ChatsShape>;
 
 const whenOf = (at: number) => freshness(at).replace(' ago', '');
 
+const plainClick = (event: MouseEvent) =>
+  event.button === 0 &&
+  !event.metaKey &&
+  !event.ctrlKey &&
+  !event.shiftKey &&
+  !event.altKey;
+
 export function Body(self: BodyProps) {
   const { send } = self;
   const listing = isListing(self);
+  const open = openChatOf(useRouter().route);
+  const replaces = open !== null;
   return (
     <div className="flex flex-col gap-6">
-      {sectionsOf(self).map((section) => (
+      {sectionsOf(self, open).map((section) => (
         <SidebarSection
           key={section.key}
           title={
@@ -40,7 +53,7 @@ export function Body(self: BodyProps) {
           )}
           {!listing && section.chats.length === 0 && (
             <li className="py-2 pr-2 pl-4 text-caption text-muted-foreground">
-              {!self.props.online
+              {!isOnline(self)
                 ? 'No chats saved on this phone.'
                 : section.ready
                   ? 'No chats yet.'
@@ -51,10 +64,17 @@ export function Body(self: BodyProps) {
             <SidebarLink
               key={chat.id}
               current={chat.current}
-              render={<button type="button" />}
-              onClick={() =>
-                send({ _tag: 'Picked', key: section.key, chat: chat.id })
+              render={
+                <Router.Link
+                  to={chatRouteOf({ key: section.key, chat: chat.id })}
+                />
               }
+              onClick={(event: MouseEvent) => {
+                if (!replaces || !plainClick(event)) return;
+                event.preventDefault();
+                if (!chat.current)
+                  send({ _tag: 'Picked', key: section.key, chat: chat.id });
+              }}
               className="w-full gap-3 text-left"
             >
               <span className="min-w-0 flex-1 truncate">{chat.title}</span>

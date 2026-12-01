@@ -14,20 +14,26 @@ import {
   Radio,
   RadioGroup,
 } from '@kestack/web-platform/ui/components/radio-group';
+import { keyOf } from '@kestack/connect/plugin/ui';
 import {
   blockOf,
   instanceLineOf,
-  keyOf,
   WEB_ON,
 } from '../../../logic/shared/index.ts';
 import { ToolsPicker } from '../../../view/shared/index.ts';
-import { chosenKey, type NewChatShape } from '../logic/shared/index.ts';
+import {
+  chosenKey,
+  instancesOf,
+  isOnline,
+  type NewChatShape,
+} from '../logic/shared/index.ts';
 
 type BodyProps = ViewPropsOf<typeof NewChatShape>;
 
 export function Body(self: BodyProps) {
-  const { model, props, send } = self;
+  const { model, send } = self;
   const chosen = chosenKey(self);
+  const online = isOnline(self);
   const where = (
     <FieldSet>
       <FieldLegend>Run Claude Code on</FieldLegend>
@@ -38,9 +44,9 @@ export function Body(self: BodyProps) {
           if (key) send({ _tag: 'InstancePicked', key });
         }}
       >
-        {props.instances.map((instance) => {
+        {instancesOf(self).map((instance) => {
           const key = keyOf(instance);
-          const open = blockOf(props.online, instance) === null;
+          const open = blockOf(online, instance) === null;
           return (
             <Label key={key}>
               <ListCheck line="label">
@@ -53,7 +59,7 @@ export function Body(self: BodyProps) {
                   {instance.name}
                 </span>
                 <span className="text-caption text-pretty text-muted-foreground">
-                  {instanceLineOf(props.online, instance)}
+                  {instanceLineOf(online, instance)}
                 </span>
               </span>
             </Label>

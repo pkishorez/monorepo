@@ -50,8 +50,7 @@ export const takenOf = (data: Data, plugin: string) =>
 export const startingName = (data: Data, plugin: string) =>
   takenOf(data, plugin).includes(DEFAULT_INSTANCE) ? '' : DEFAULT_INSTANCE;
 
-export const firstPlugin = (data: Data) =>
-  savedOf(data).plugins[0]?.name ?? 'todos';
+export const firstPlugin = (data: Data) => savedOf(data).plugins[0]?.name ?? '';
 
 export const nameProblemOf = (data: Data, adding: Adding) =>
   nameProblem(adding.name, takenOf(data, adding.plugin));

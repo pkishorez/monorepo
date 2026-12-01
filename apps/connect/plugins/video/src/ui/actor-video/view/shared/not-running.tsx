@@ -1,5 +1,5 @@
 import { PlugZapIcon } from 'lucide-react';
-import type { PluginStatus } from '@kestack/connect/plugin';
+import type { PluginStatus } from '@kestack/connect/plugin/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Empty,

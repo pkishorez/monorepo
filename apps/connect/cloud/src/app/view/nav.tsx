@@ -7,7 +7,7 @@ import {
   ShellSection,
 } from '@kestack/web-platform/ui/blocks/shell';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
-import { type Nav, router } from '../logic/shared/index.ts';
+import { type Nav, pluginRoute, router } from '../logic/shared/index.ts';
 import { PluginIcon } from './shared/index.ts';
 
 export function AppNav({ nav }: { readonly nav: Nav }) {
@@ -30,9 +30,7 @@ export function AppNav({ nav }: { readonly nav: Nav }) {
               plugin.tone && <StatusDot tone={plugin.tone} stale={nav.stale} />
             }
             current={plugin.current}
-            render={
-              <Router.Link to={router.Plugin({ plugin: plugin.plugin })} />
-            }
+            render={<Router.Link to={pluginRoute(plugin.plugin)} />}
           >
             {plugin.title}
           </ShellLink>

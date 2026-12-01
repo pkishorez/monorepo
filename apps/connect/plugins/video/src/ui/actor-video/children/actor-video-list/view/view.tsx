@@ -3,10 +3,14 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import { List } from '@kestack/web-platform/ui/blocks/list';
-import { Dock, StackScreen } from '@kestack/web-platform/ui/blocks/stack';
+import {
+  Dock,
+  StackBack,
+  StackScreen,
+} from '@kestack/web-platform/ui/blocks/stack';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { statusLineOf } from '../../../logic/shared/index.ts';
-import { ConnectBack, NotRunning } from '../../../view/shared/index.ts';
+import { type OneVideo, statusLineOf } from '../../../logic/shared/index.ts';
+import { NotRunning } from '../../../view/shared/index.ts';
 import {
   dockReasonOf,
   isEmpty,
@@ -24,6 +28,8 @@ type BodyProps = ViewPropsOf<typeof VideoListShape> & {
   readonly setups: Readonly<Record<string, ReactNode>>;
   readonly newVideo: ReactNode;
   readonly sheet: boolean;
+  readonly current: OneVideo | null;
+  readonly replace: boolean;
 };
 
 function Videos({
@@ -31,11 +37,13 @@ function Videos({
   part,
   computerName,
   many,
+  replace,
 }: {
   readonly self: BodyProps;
   readonly part: Part;
   readonly computerName: string;
   readonly many: boolean;
+  readonly replace: boolean;
 }) {
   const { send } = self;
   const status = () =>
@@ -75,7 +83,9 @@ function Videos({
             <Row
               key={row.id}
               row={row}
-              onOpen={() => send({ _tag: 'Picked', key: row.key, id: row.id })}
+              onOpen={() =>
+                send({ _tag: 'Picked', key: row.key, id: row.id, replace })
+              }
             />
           ))}
         </List>
@@ -86,12 +96,20 @@ function Videos({
 
 export function Body(self: BodyProps) {
   const { model, props, send } = self;
-  const sections = sectionsOf(self);
+  const { current, replace } = self;
+  const sections = sectionsOf(self, current);
   const reason = dockReasonOf(self);
   return (
     <StackScreen
       swipe={!model.adding && !self.sheet}
-      start={<ConnectBack onUp={() => send({ _tag: 'UpAsked' })} />}
+      start={
+        <StackBack
+          aria-label="Back to Connect"
+          onUp={() => send({ _tag: 'UpAsked' })}
+        >
+          Connect
+        </StackBack>
+      }
       column
       title="Videos"
       largeTitle="Videos"
@@ -100,7 +118,7 @@ export function Body(self: BodyProps) {
           <Dock reason={reason} shortcut="n">
             <Button
               disabled={reason !== null}
-              onClick={() => send({ _tag: 'NewVideoOpened' })}
+              onClick={() => send({ _tag: 'NewVideoOpened', replace })}
             >
               New video
             </Button>
@@ -143,6 +161,7 @@ export function Body(self: BodyProps) {
                 part={part}
                 computerName={section.computerName}
                 many={section.instances.length > 1}
+                replace={replace}
               />
             ))}
           </Section>

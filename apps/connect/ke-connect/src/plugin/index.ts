@@ -13,15 +13,8 @@ export {
   directoryFrom,
   DirectoryInstance,
 } from '../server/rpc/host/contract/index.js';
-export { clientOf, instancesOf, PluginLinks } from './links.js';
 export { Plugin, PluginCannotRun, PluginHost } from './plugin.js';
 export type { DirectorySource } from '../server/rpc/host/contract/index.js';
-export type {
-  InstanceAt,
-  PluginInstance,
-  PluginInstances,
-  PluginLinksService,
-} from './links.js';
 export type { Origins } from '../http/link/contract/index.js';
 export type {
   AnyPluginServer,

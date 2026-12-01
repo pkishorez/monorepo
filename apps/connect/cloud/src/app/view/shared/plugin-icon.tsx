@@ -1,15 +1,5 @@
-import {
-  BlocksIcon,
-  FilmIcon,
-  ListChecksIcon,
-  MessageSquareIcon,
-} from 'lucide-react';
-
-const ICONS: Readonly<Record<string, typeof ListChecksIcon>> = {
-  todos: ListChecksIcon,
-  bot: MessageSquareIcon,
-  video: FilmIcon,
-};
+import { BlocksIcon } from 'lucide-react';
+import { uiOf } from '../../logic/shared/index.ts';
 
 export function PluginIcon({
   plugin,
@@ -18,6 +8,6 @@ export function PluginIcon({
   readonly plugin: string;
   readonly className?: string;
 }) {
-  const Icon = ICONS[plugin] ?? BlocksIcon;
+  const Icon = uiOf(plugin)?.icon ?? BlocksIcon;
   return <Icon aria-hidden className={className} />;
 }

@@ -1,4 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { keyOf, type Origins } from '@kestack/connect/plugin/ui';
 import type { Video } from '@kestack/connect-plugin-video/api';
 import {
   assetOf,
@@ -7,9 +8,7 @@ import {
   currentStepOf,
   clock,
   type Instance,
-  keyOf,
   type OneVideo,
-  type Origins,
   overallOf,
   percentOf,
   shorterOf,
@@ -207,8 +206,11 @@ export type Section = {
   readonly instances: ReadonlyArray<Part>;
 };
 
-export const sectionsOf = (data: Data): ReadonlyArray<Section> => {
-  const { instances, online, origins, current } = data.props;
+export const sectionsOf = (
+  data: Data,
+  current: OneVideo | null = null,
+): ReadonlyArray<Section> => {
+  const { instances, online, origins } = data.props;
   const videos = videosOf(data);
   const computers = new Map<string, Array<Instance>>();
   for (const instance of instances)
@@ -259,5 +261,4 @@ export const setupPropsOf = (data: Data, key: string) => {
 export const newVideoPropsOf = (data: Data) => ({
   choices: eligibleOf(data),
   online: data.props.online,
-  pick: data.props.pick,
 });

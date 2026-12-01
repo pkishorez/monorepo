@@ -2,16 +2,15 @@ import type { AccountsState } from '@kestack/auth-toolkit/client';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { uTime } from '@kestack/std-toolkit/core';
 import type { Device } from './pages.ts';
+import { PLUGIN_NAMES, pluginTitle } from './plugins.ts';
 import {
   type Computer,
   initialOf,
   instancesOf,
   type Offered,
-  pluginTitle,
   reachable,
   type Saved,
   tallyOf,
-  UI_PLUGINS,
 } from './saved.ts';
 
 type Data = InstanceOf<typeof Device>;
@@ -70,7 +69,7 @@ export const navOf = (self: Data) => {
   const place = self.props.route.page as Place | undefined;
   return {
     home: place?._tag === 'Home',
-    plugins: UI_PLUGINS.map((plugin) => {
+    plugins: PLUGIN_NAMES.map((plugin) => {
       const tally = tallyOf(
         instancesOf(saved, plugin).map(({ instance }) => instance),
       );
@@ -83,7 +82,7 @@ export const navOf = (self: Data) => {
             : tally.starting > 0
               ? ('busy' as const)
               : null,
-        current: place?._tag === 'Plugin' && place.plugin === plugin,
+        current: place?._tag === plugin,
       };
     }),
     computers: (saved.computers ?? []).map((computer) => ({

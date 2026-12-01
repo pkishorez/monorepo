@@ -1,35 +1,40 @@
 import { Effect, Stream } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
-import { instancesOf } from '@kestack/connect/plugin';
+import { PluginLinks } from '@kestack/connect/plugin/ui';
+import { Store } from '@kestack/std-toolkit/replica';
 import { BotPlugin } from '@kestack/connect-plugin-bot/api';
-import { onlineChanges, type BotShape } from './shared/index.ts';
+import {
+  BotReplica,
+  droppedKeys,
+  liveKeysOf,
+  type BotShape,
+} from './shared/index.ts';
 
 export const workers: WorkersOf<typeof BotShape> = {
-  instances: {
+  prune: {
     run: (self) =>
-      Effect.flatMap(instancesOf(BotPlugin), (lists) =>
-        Stream.runForEach(lists, ({ instances, savedAt, live }) =>
-          self.send({
-            _tag: 'InstancesHeard',
-            instances: instances.map(
-              ({ computer, computerName, name, status, reachable }) => ({
-                computer,
-                computerName,
-                name,
-                status,
-                reachable,
-              }),
-            ),
-            savedAt,
-            live,
-          }),
-        ),
-      ),
-  },
-  online: {
-    run: (self) =>
-      Stream.runForEach(onlineChanges, (online) =>
-        self.send({ _tag: 'ConnectionChanged', online }),
-      ),
+      Effect.gen(function* () {
+        const links = yield* PluginLinks;
+        const store = yield* Store;
+        yield* Stream.runForEach(
+          links
+            .instances(BotPlugin.name)
+            .pipe(Stream.filter(({ live }) => live)),
+          (now) =>
+            Effect.gen(function* () {
+              const saved = (yield* store.list)
+                .filter(({ replica }) => replica === BotReplica.name)
+                .map(({ key }) => key);
+              const keys = droppedKeys(saved, liveKeysOf(now));
+              if (keys.length === 0) return;
+              yield* Effect.forEach(
+                keys,
+                (key) => store.remove(BotReplica, key),
+                { discard: true },
+              );
+              yield* self.send({ _tag: 'Dropped', keys });
+            }).pipe(Effect.ignore),
+        );
+      }),
   },
 };

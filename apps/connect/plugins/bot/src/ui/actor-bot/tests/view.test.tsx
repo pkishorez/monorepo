@@ -2,8 +2,8 @@ import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Message } from '@kestack/connect-plugin-bot/api';
-import { toolLineOf } from '../children/actor-chat/logic/shared/index.ts';
-import { Thread } from '../children/actor-chat/view/thread.tsx';
+import { toolLineOf } from '../chat/actor-chat/logic/shared/index.ts';
+import { Thread } from '../chat/actor-chat/view/thread.tsx';
 import { ToolsPicker } from '../view/shared/index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

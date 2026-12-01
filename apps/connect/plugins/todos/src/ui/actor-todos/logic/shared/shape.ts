@@ -1,12 +1,6 @@
-import { Effect, Queue, Schema, Stream } from 'effect';
-import { Actor } from '@kestack/kabuki';
-import {
-  clientOf,
-  instancesOf,
-  PluginLinks,
-  PluginStatus,
-  type InstanceAt,
-} from '@kestack/connect/plugin';
+import { Effect, Schema, Stream } from 'effect';
+import { Page } from '@kestack/kabuki/routing';
+import { atOf, PluginLinks, PluginUi } from '@kestack/connect/plugin/ui';
 import { nextUlid } from '@kestack/std-toolkit/core';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import {
@@ -16,13 +10,6 @@ import {
   type Wire,
 } from '@kestack/std-toolkit/replica';
 import { type Todo, TodosPlugin } from '@kestack/connect-plugin-todos/api';
-
-export const keyOf = (at: InstanceAt) => `${at.computer}/${at.name}`;
-
-export const instanceAt = (key: string): InstanceAt => {
-  const at = key.lastIndexOf('/');
-  return { computer: key.slice(0, at), name: key.slice(at + 1) };
-};
 
 export const TodoRow = EntityESchema.make('Todo', 'id', {
   title: Schema.String,
@@ -73,7 +60,8 @@ const watching: Strategy<string, typeof Seen.Type, PluginLinks> = {
   run: ({ key, state }) =>
     Stream.unwrap(
       Effect.gen(function* () {
-        const todos = yield* clientOf(TodosPlugin, instanceAt(key));
+        const rpc = yield* PluginUi.rpc(TodosPlugin);
+        const todos = yield* rpc.need(atOf(key));
         let seen = state.seen;
         return todos.Watch().pipe(
           Stream.mapEffect((now) =>
@@ -97,102 +85,39 @@ const watching: Strategy<string, typeof Seen.Type, PluginLinks> = {
     ),
 };
 
-const onlineNow = () =>
-  typeof navigator === 'undefined' || navigator.onLine !== false;
-
-export const onlineChanges: Stream.Stream<boolean> =
-  typeof window === 'undefined'
-    ? Stream.concat(Stream.make(true), Stream.never)
-    : Stream.callback<boolean>((queue) =>
-        Effect.acquireRelease(
-          Effect.sync(() => {
-            const told = () => void Queue.offerUnsafe(queue, onlineNow());
-            told();
-            window.addEventListener('online', told);
-            window.addEventListener('offline', told);
-            return told;
-          }),
-          (told) =>
-            Effect.sync(() => {
-              window.removeEventListener('online', told);
-              window.removeEventListener('offline', told);
-            }),
-        ),
-      ).pipe(Stream.changes);
-
-const reachable = ({ key }: { readonly key: string }) =>
-  Stream.unwrap(
-    Effect.map(instancesOf(TodosPlugin), (lists) =>
-      Stream.zipLatest(
-        lists.pipe(
-          Stream.map(({ instances }) =>
-            instances.some((each) => keyOf(each) === key && each.reachable),
-          ),
-        ),
-        onlineChanges,
-      ).pipe(
-        Stream.map(([open, online]) => open && online),
-        Stream.changes,
-      ),
-    ),
-  );
-
 export const TodosReplica = Replica.make('todos', {
   key: Schema.String,
-  gate: reachable,
+  gate: PluginUi.gate(TodosPlugin),
   gcTime: '30 seconds',
   collections: { todos: { schema: TodoRow, sync: watching } },
 });
 
-export const Pick = EntityESchema.make('Pick', 'id', {
-  instance: Schema.String,
-}).build();
+const asked = <F extends Schema.Struct.Fields>(
+  fields: F,
+  description: string,
+) => Schema.Struct(fields).annotate({ description });
 
-export const TodosDevice = Replica.make('todos-device', {
-  collections: { picks: { schema: Pick } },
-});
-
-export const Instance = Schema.Struct({
-  computer: Schema.String,
-  computerName: Schema.String,
-  name: Schema.String,
-  status: Schema.NullOr(PluginStatus),
-  reachable: Schema.Boolean,
-});
-export type Instance = typeof Instance.Type;
-
-export const Origins = Schema.Record(
-  Schema.String,
-  Schema.NullOr(Schema.String),
-);
-
-export const TodosShape = Actor.define('Todos', {
+export const InstancePage = Page.define({
   description:
-    "The todos Plugin's screen: the to-dos of one Instance at a time, saved on this device, read-only while it or this device is offline.",
+    'One Instance’s to-dos, saved on this device and read-only while it or this device is offline, and a new to-do added to it.',
+  path: '/:computer/:name',
+  params: { computer: Schema.String, name: Schema.String },
+});
+
+export const TodosShape = Page.define({
+  description:
+    'The todos Plugin: every Computer that runs it with its Instances, each Instance’s to-dos a page under it.',
+  path: PluginUi.path(TodosPlugin),
   requires: [PluginLinks, Store],
-  props: Schema.Struct({ pick: Schema.NullOr(Schema.String) }),
-  model: {
-    instances: Schema.Array(Instance),
-    origins: Origins,
-    savedAt: Schema.NullOr(Schema.Finite),
-    heard: Schema.Boolean,
-    online: Schema.Boolean,
-    dropped: Schema.Array(Schema.String),
-  },
+  pages: { Instance: InstancePage },
+  data: { instances: PluginUi.instances },
+  model: { dropped: Schema.Array(Schema.String) },
   message: {
-    InstancesHeard: {
-      instances: Schema.Array(Instance),
-      origins: Origins,
-      savedAt: Schema.Finite,
-      live: Schema.Boolean,
-    },
-    ConnectionChanged: { online: Schema.Boolean },
+    Picked: asked(
+      { computer: Schema.String, name: Schema.String },
+      'Show this Instance’s to-dos in place of the ones shown, from the list standing beside them',
+    ),
+    UpAsked: asked({}, 'Leave Todos for the Connect home screen'),
     Dropped: { keys: Schema.Array(Schema.String) },
-    UpAsked: {},
-    StatusAsked: { computer: Schema.String, instance: Schema.String },
-  },
-  emits: {
-    Upped: {},
-    StatusOpened: { computer: Schema.String, instance: Schema.String },
   },
 });

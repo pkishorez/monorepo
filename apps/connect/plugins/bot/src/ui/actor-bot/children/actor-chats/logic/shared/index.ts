@@ -1,5 +1,6 @@
 export {
   isListing,
+  isOnline,
   keysOf,
   sectionsOf,
   titleAt,

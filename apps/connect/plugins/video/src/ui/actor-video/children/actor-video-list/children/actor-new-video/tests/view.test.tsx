@@ -55,7 +55,7 @@ const draw = ({
       problem,
       existing,
     },
-    props: { choices, online: true, pick: null },
+    props: { choices, online: true },
     data: { prefs: { value: { _tag: 'Success', value: [] } } },
     send,
   } as unknown as ComponentProps<typeof Body>;

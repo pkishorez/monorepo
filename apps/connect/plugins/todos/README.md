@@ -22,13 +22,19 @@ same to-dos, so a change from either reaches every open `Watch`.
 `ke-connect` runs `dist/todos.mjs`, the Release; Connect Cloud's App imports
 `./api` and `./ui`, and its fake mode runs `./server` in the tab.
 
-The UI keeps each Instance's to-dos in a std-toolkit Replica on the device,
-filled from `Watch`. Below the list it shows the images and videos in the
-Instance's assets folder, from the refs `Assets` gives
-([ADR 0025](../../docs/adr/0025-a-plugin-serves-its-assets-folder-without-the-key.md)). Offline, or while the Computer or the Instance is away,
-it shows that copy with its age and turns writes off; a copy is deleted only
-when a live list of Instances no longer has it. It needs `PluginLinks` and a
-`Store` from the App.
+Its screens are pages of the App's router under `/plugins/todos`
+([ADR 0027](../../docs/adr/0027-a-plugin-ui-is-pages-under-its-name.md)):
+the root page lists every Computer and its todos Instances, standing as the
+column beside an open one from 1024px, and `/plugins/todos/<computer>/<name>`
+is one Instance's to-dos. A swipe is Back, so the swipe and the URL always
+agree. The UI keeps each Instance's to-dos in a std-toolkit Replica on the
+device, filled from `Watch`, and shows the images and videos in the
+Instance's assets folder below the list, from the refs `Assets` gives
+([ADR 0025](../../docs/adr/0025-a-plugin-serves-its-assets-folder-without-the-key.md)).
+Offline, or while the Computer or the Instance is away, it shows that copy
+with its age and turns writes off; a copy is deleted only when a live list
+of Instances no longer has it. All it takes from the App is
+`@kestack/connect/plugin/ui`'s `PluginLinks` and the Account's `Store`.
 
 ## Exports
 
@@ -52,7 +58,9 @@ when a live list of Instances no longer has it. It needs `PluginLinks` and a
 
 ### `./ui`
 
-The Plugin UI, which the App mounts at `/plugins/todos`; its exports are listed in [src/ui/](src/ui/).
+| Export    | What it does                                                                                                           |
+| --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `default` | The Plugin UI, made with `PluginUi.make`: its title, icon, root page with the pages under it, and its empty main area. |
 
 ## Usage
 
@@ -106,6 +114,49 @@ export default Plugin.server(
   once `make` returns and it listens. `Plugin.cannotRun(why)` fails it.
 - `src/tests/server.test.ts` runs the server with `listen` against a temp
   `PLUGIN_DATA` and a fake Host API, and calls it over RPC and MCP.
+
+### Lay out its screens
+
+The `ui` door exports one object; the App lists it and mounts its root page
+under `/plugins/<name>`. Every page below is the Plugin's own, lifted from
+`src/ui/`.
+
+```ts
+// src/ui/index.ts: the ./ui door
+export default PluginUi.make(TodosPlugin, {
+  title: 'Todos',
+  icon: ListChecksIcon,
+  page: TodosShape,
+  live: Todos,
+  replicas: [TodosReplica],
+  empty: TodosEmpty,
+  View: TodosView,
+});
+
+// src/ui/actor-todos/logic/shared/shape.ts: every page's definition
+export const InstancePage = Page.define({
+  path: '/:computer/:name',
+  params: { computer: Schema.String, name: Schema.String },
+});
+export const TodosShape = Page.define({
+  path: PluginUi.path(TodosPlugin),
+  pages: { Instance: InstancePage },
+  data: { instances: PluginUi.instances },
+  // …
+});
+
+// an Actor below a page reaches its own API on one Instance
+const rpc = yield * PluginUi.rpc(TodosPlugin);
+const todos = yield * rpc.at(atOf(key)); // null while it cannot be reached
+```
+
+- Its Instances arrive as data, `PluginUi.readInstances(TodosPlugin)`:
+  every Computer of the Account and its todos Instances, with no Key.
+- It moves between its own pages with `Router.replace(PluginUi.route(...))`,
+  and sends nothing to the App: `PluginUi.home()` and `PluginUi.status(...)`
+  are the two moves the App lends it.
+- `src/ui/actor-todos/tests/actor.test.ts` mounts it with
+  `@kestack/connect/plugin/testing`, as the App would.
 
 ### Release it
 

@@ -1,36 +1,40 @@
 import { Effect, Stream } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
-import { instancesOf } from '@kestack/connect/plugin';
+import { PluginLinks } from '@kestack/connect/plugin/ui';
+import { Store } from '@kestack/std-toolkit/replica';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
-import { onlineChanges, type TodosShape } from './shared/index.ts';
+import {
+  droppedKeys,
+  liveKeysOf,
+  TodosReplica,
+  type TodosShape,
+} from './shared/index.ts';
 
 export const workers: WorkersOf<typeof TodosShape> = {
-  instances: {
+  prune: {
     run: (self) =>
-      Effect.flatMap(instancesOf(TodosPlugin), (lists) =>
-        Stream.runForEach(lists, ({ instances, origins, savedAt, live }) =>
-          self.send({
-            _tag: 'InstancesHeard',
-            instances: instances.map(
-              ({ computer, computerName, name, status, reachable }) => ({
-                computer,
-                computerName,
-                name,
-                status,
-                reachable,
-              }),
-            ),
-            origins,
-            savedAt,
-            live,
-          }),
-        ),
-      ),
-  },
-  online: {
-    run: (self) =>
-      Stream.runForEach(onlineChanges, (online) =>
-        self.send({ _tag: 'ConnectionChanged', online }),
-      ),
+      Effect.gen(function* () {
+        const links = yield* PluginLinks;
+        const store = yield* Store;
+        yield* Stream.runForEach(
+          links
+            .instances(TodosPlugin.name)
+            .pipe(Stream.filter(({ live }) => live)),
+          (now) =>
+            Effect.gen(function* () {
+              const saved = (yield* store.list)
+                .filter(({ replica }) => replica === TodosReplica.name)
+                .map(({ key }) => key);
+              const keys = droppedKeys(saved, liveKeysOf(now));
+              if (keys.length === 0) return;
+              yield* Effect.forEach(
+                keys,
+                (key) => store.remove(TodosReplica, key),
+                { discard: true },
+              );
+              yield* self.send({ _tag: 'Dropped', keys });
+            }).pipe(Effect.ignore),
+        );
+      }),
   },
 };

@@ -16,7 +16,7 @@ import { useShell } from '@kestack/web-platform/ui/blocks/shell';
 import { StackScreen } from '@kestack/web-platform/ui/blocks/stack';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { Badge } from '@kestack/web-platform/ui/components/badge';
-import { initialOf, router } from '../../../logic/shared/index.ts';
+import { initialOf, pluginRoute, router } from '../../../logic/shared/index.ts';
 import {
   Failure,
   RowsSkeleton,
@@ -81,7 +81,7 @@ function Listed(self: ViewPropsOf<typeof HomeShape>) {
           {pluginRowsOf(self).map((row) => (
             <ListItem key={row.plugin} divider="glyph">
               <Router.Link
-                to={router.Plugin({ plugin: row.plugin })}
+                to={pluginRoute(row.plugin)}
                 {...ROW_DATA}
                 className={rowClass({ lines: 2 })}
               >

@@ -1,5 +1,7 @@
 import { Actor } from '@kestack/kabuki';
 import { useChildren, View } from '@kestack/kabuki/react';
+import { useRouter } from '@kestack/kabuki/routing';
+import { openOf } from '../../logic/shared/index.ts';
 import {
   InstanceSetup,
   InstanceSetupView,
@@ -37,8 +39,8 @@ export const VideoList = VideoListShape.build({
       while: isAdding,
       props: newVideoPropsOf,
       emits: {
-        Created: ({ key, id }) => ({ _tag: 'Picked', key, id }),
-        Opened: ({ key, id }) => ({ _tag: 'Picked', key, id }),
+        Created: ({ key, id }) => ({ _tag: 'Picked', key, id, replace: false }),
+        Opened: ({ key, id }) => ({ _tag: 'Picked', key, id, replace: false }),
         Abandoned: () => ({ _tag: 'NewVideoClosed' }),
       },
     }),
@@ -47,9 +49,12 @@ export const VideoList = VideoListShape.build({
 
 export const VideoListView = View.make(VideoList, (self) => {
   const sheets = useChildren(self.children.setup, sheetOf);
+  const current = openOf(useRouter().route);
   return (
     <Body
       {...self}
+      current={current}
+      replace={current !== null}
       sheet={sheets.some(Boolean)}
       setups={Object.fromEntries(
         self.children.setup.map((each) => [

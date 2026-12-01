@@ -1,7 +1,8 @@
 export {
+  isListed,
   listPropsOf,
-  screenPropsOf,
   VideoDevice,
+  VideoPage,
   VideoReplica,
   VideoShape,
 } from './shared/index.ts';

@@ -1,9 +1,11 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { type FlatInstance, keyOf } from '@kestack/connect/plugin/ui';
 import {
+  type ChatAt,
+  instancesIn,
   isStale,
-  keyOf,
+  onlineOf,
   toneOf,
-  type Instance,
 } from '../../../../logic/shared/index.ts';
 import type { ChatsShape } from './shape.ts';
 
@@ -15,7 +17,7 @@ const slugOf = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-const suffixOf = (online: boolean, instance: Instance) => {
+const suffixOf = (online: boolean, instance: FlatInstance) => {
   if (!online) return 'saved';
   if (instance.status?._tag === 'Ready')
     return instance.reachable ? '' : 'offline';
@@ -26,6 +28,8 @@ const suffixOf = (online: boolean, instance: Instance) => {
 export const isListing = ({ data }: Data) =>
   data.chats.value._tag === 'Pending';
 
+export const isOnline = ({ data }: Data) => onlineOf(data.instances.value);
+
 const rowsOf = ({ data }: Data) => {
   const result = data.chats.value;
   return result._tag === 'Pending' ? [] : (result.value ?? []);
@@ -34,10 +38,10 @@ const rowsOf = ({ data }: Data) => {
 export const titleOf = (title: string) =>
   title.trim() === '' ? 'New chat' : title;
 
-export const sectionsOf = (data: Data) => {
-  const { instances, online, current } = data.props;
+export const sectionsOf = (data: Data, current: ChatAt | null) => {
+  const online = isOnline(data);
   const rows = rowsOf(data).toSorted((a, b) => b.lastActivity - a.lastActivity);
-  return instances.map((instance) => {
+  return instancesIn(data.data.instances.value).map((instance) => {
     const key = keyOf(instance);
     const suffix = suffixOf(online, instance);
     return {
@@ -66,5 +70,5 @@ export const titleAt = (data: Data, key: string, chat: string) => {
 };
 
 export const keysOf = ({ props }: Pick<Data, 'props'>) => ({
-  keys: props.instances.map(keyOf),
+  keys: props.keys,
 });

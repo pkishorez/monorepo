@@ -1,7 +1,15 @@
-import type { PluginStatus } from '@kestack/connect/plugin';
-import type { WebTools } from '@kestack/connect-plugin-bot/api';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { type BotShape, type Instance, keyOf } from './shape.ts';
+import {
+  atOf,
+  type FlatInstance,
+  flatOf,
+  keyOf,
+  type PluginInstances,
+  type PluginStatus,
+  PluginUi,
+} from '@kestack/connect/plugin/ui';
+import { BotPlugin, type WebTools } from '@kestack/connect-plugin-bot/api';
+import { type BotShape } from './shape.ts';
 
 type Data = InstanceOf<typeof BotShape>;
 
@@ -9,17 +17,28 @@ export type Block = 'Offline' | 'Away' | 'NotRunning';
 
 export type Tone = 'ready' | 'busy' | 'failed' | 'idle';
 
+export interface ChatAt {
+  readonly key: string;
+  readonly chat: string;
+}
+
 export const droppedKeys = (
   saved: ReadonlyArray<string>,
-  live: ReadonlyArray<{ readonly computer: string; readonly name: string }>,
+  live: ReadonlyArray<string>,
 ) => {
-  const kept = new Set(live.map(keyOf));
+  const kept = new Set(live);
   return saved.filter((key) => !kept.has(key));
 };
 
+export const liveKeysOf = (instances: PluginInstances) =>
+  flatOf(instances).map(keyOf);
+
+export const instancesIn = (instances: PluginInstances | null) =>
+  instances === null ? [] : flatOf(instances);
+
 export const blockOf = (
   online: boolean,
-  instance: Instance | null,
+  instance: FlatInstance | null,
 ): Block | null => {
   if (instance === null) return 'NotRunning';
   if (!online) return 'Offline';
@@ -44,14 +63,14 @@ export const statusLineOf = (status: PluginStatus | null) => {
   }
 };
 
-export const instanceLineOf = (online: boolean, instance: Instance) => {
+export const instanceLineOf = (online: boolean, instance: FlatInstance) => {
   if (!online) return 'You’re offline';
   if (instance.status?._tag === 'Ready' && !instance.reachable)
     return `${instance.computerName} is offline`;
   return statusLineOf(instance.status);
 };
 
-export const toneOf = (instance: Instance): Tone => {
+export const toneOf = (instance: FlatInstance): Tone => {
   switch (instance.status?._tag) {
     case 'Ready':
       return 'ready';
@@ -65,43 +84,47 @@ export const toneOf = (instance: Instance): Tone => {
   }
 };
 
-export const isStale = (online: boolean, instance: Instance) =>
+export const isStale = (online: boolean, instance: FlatInstance) =>
   !online || (instance.status?._tag === 'Ready' && !instance.reachable);
 
-export const instanceOf = ({ model }: Data, key: string) =>
-  model.instances.find((each) => keyOf(each) === key) ?? null;
+export const onlineOf = (instances: PluginInstances | null) =>
+  instances?.online ?? true;
 
-export const canStart = ({ model }: Data) =>
-  model.online && model.instances.some((each) => blockOf(true, each) === null);
+export const heardOf = ({ data }: Data) => data.instances.value !== null;
+
+export const listedOf = ({ data }: Data) => instancesIn(data.instances.value);
+
+export const canStart = ({ data }: Data) =>
+  onlineOf(data.instances.value) &&
+  instancesIn(data.instances.value).some(
+    (each) => blockOf(true, each) === null,
+  );
+
+export const listsChats = (data: Data) => listedOf(data).length > 0;
 
 export const chatsPropsOf = (data: Data) => ({
-  instances: data.model.instances,
-  online: data.model.online,
-  current: currentOf(data),
+  keys: listedOf(data).map(keyOf),
 });
 
-export const listsChats = (data: Data) => data.model.instances.length > 0;
+export const startingOf = ({ model }: Data) =>
+  model.starting === null ? [] : [model.starting];
 
-export const chatPropsOf = (data: Data, key: string) => {
-  const instance = instanceOf(data, key);
-  return {
-    computerName: instance?.computerName ?? 'its Computer',
-    block: blockOf(data.model.online, instance),
-    status: statusLineOf(instance?.status ?? null),
-    failed: instance?.status?._tag === 'Failed',
-    savedAt: data.model.savedAt,
-  };
-};
+export const chatRouteOf = ({ key, chat }: ChatAt) =>
+  PluginUi.route(BotPlugin, { _tag: 'Chat', ...atOf(key), chat });
 
-export const newChatPropsOf = ({ model }: Data) => ({
-  instances: model.instances,
-  online: model.online,
-});
-
-export const currentOf = (data: Data) =>
-  data.state._tag === 'Chatting'
-    ? { key: data.state.key, chat: data.state.chat }
+export const openChatOf = (route: {
+  readonly _tag: string;
+  readonly page?: { readonly _tag: string; readonly [field: string]: unknown };
+}): ChatAt | null => {
+  const page = route.page;
+  if (page?._tag !== 'Chat') return null;
+  const { computer, name, chat } = page;
+  return typeof computer === 'string' &&
+    typeof name === 'string' &&
+    typeof chat === 'string'
+    ? { key: keyOf({ computer, name }), chat }
     : null;
+};
 
 type McpAt = {
   readonly computer: string;
@@ -162,6 +185,3 @@ export const toolsLineOf = (web: WebTools, mcps: number) => {
   if (word === null) return mcpCountOf(mcps);
   return mcps === 0 ? word : `${word} · ${mcpCountOf(mcps)}`;
 };
-
-export const startingOf = ({ model }: Data) =>
-  model.starting === null ? [] : [model.starting];

@@ -24,6 +24,16 @@
       "types": "./dist/plugin/node.d.ts",
       "default": "./dist/plugin/node.js"
     },
+    "./plugin/ui": {
+      "@kestack/source": "./src/plugin/ui.ts",
+      "types": "./dist/plugin/ui.d.ts",
+      "default": "./dist/plugin/ui.js"
+    },
+    "./plugin/testing": {
+      "@kestack/source": "./src/plugin/testing.ts",
+      "types": "./dist/plugin/testing.d.ts",
+      "default": "./dist/plugin/testing.js"
+    },
     "./plugin/tab": {
       "@kestack/source": "./src/plugin/tab.ts",
       "types": "./dist/plugin/tab.d.ts",
@@ -71,12 +81,14 @@
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "cloudflared": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "react": "catalog:"
   },
   "devDependencies": {
     "@kestack/monoverse": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

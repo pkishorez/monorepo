@@ -7,7 +7,7 @@ export {
   dataPathOf,
   isErrorLine,
   hashOf,
-  hasUi,
+  opensUi,
   instanceOf,
   linesOf,
   liveKey,

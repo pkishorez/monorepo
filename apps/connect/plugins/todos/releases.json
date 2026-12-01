@@ -43,6 +43,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "b46a15d1e0682bc557ef9ba1cfa849fd21093bf4c4e3b5a9fb72ee153ea1e171",
+      "line": "Rebuilt on the plugin kit's new ui door; it works as before",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

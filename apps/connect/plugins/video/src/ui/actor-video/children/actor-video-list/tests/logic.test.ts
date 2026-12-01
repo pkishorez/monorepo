@@ -82,25 +82,21 @@ const listed = ({
   videos = [],
   setups = [ready('ada/default')],
   pending = false,
-  current = null,
 }: {
   instances?: ReadonlyArray<typeof ada | Record<string, unknown>>;
   online?: boolean;
   videos?: ReadonlyArray<ReturnType<typeof video>>;
   setups?: ReadonlyArray<ReturnType<typeof ready>>;
   pending?: boolean;
-  current?: { key: string; id: string } | null;
 } = {}) =>
   ({
     model: { adding: false },
     props: {
-      current,
       instances,
       origins: { ada: 'https://ada.example' },
       savedAt: 5_000,
       heard: true,
       online,
-      pick: null,
     },
     data: {
       videos: {
@@ -229,10 +225,8 @@ describe('the sections', () => {
 
   it('marks the open video’s row', () => {
     const [section] = sectionsOf(
-      listed({
-        current: { key: 'ada/default', id: 'b' },
-        videos: [video({ id: 'a' }), video({ id: 'b' })],
-      }),
+      listed({ videos: [video({ id: 'a' }), video({ id: 'b' })] }),
+      { key: 'ada/default', id: 'b' },
     );
     expect(
       section!.instances[0]!.videos.map(({ id, current }) => [id, current]),

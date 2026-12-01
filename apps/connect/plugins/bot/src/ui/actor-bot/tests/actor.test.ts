@@ -1,79 +1,31 @@
-import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
-import type { Scope } from 'effect';
+import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Actor, Runtime } from '@kestack/kabuki';
-import {
-  type AnyPluginServer,
-  PluginLinks,
-  type PluginInstance,
-  type PluginInstances,
-} from '@kestack/connect/plugin';
+import type { AnyPluginServer } from '@kestack/connect/plugin';
+import type { UiComputer } from '@kestack/connect/plugin/ui';
 import { inTab } from '@kestack/connect/plugin/tab';
+import {
+  found,
+  type Handle,
+  handle,
+  mount,
+  run,
+} from '@kestack/connect/plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { fakeServer } from '../../../fake.ts';
 import { WEB_ON, type WebTools } from '../../../plugin.ts';
-import { Bot } from '../index.ts';
+import bot from '../../index.ts';
 
-const ADA: PluginInstance = {
-  computer: 'ada',
-  computerName: 'Ada-MacBook',
-  name: 'default',
-  status: { _tag: 'Ready' },
-  reachable: true,
-};
-
-const MINI: PluginInstance = {
-  ...ADA,
-  computer: 'mini',
-  computerName: 'studio-mini',
-};
-
-const listed = (
-  instances: ReadonlyArray<PluginInstance>,
-  live: boolean,
-): PluginInstances => ({ instances, origins: {}, savedAt: 1_000, live });
-
-const world = Effect.gen(function* () {
-  const lists = yield* SubscriptionRef.make(listed([ADA, MINI], false));
-  const protocol = yield* inTab(fakeServer as unknown as AnyPluginServer, {
-    database: 'bot-ui-test',
-    table: (source) => Memory.make(source).layer,
-  }).pipe(Effect.orDie);
-  const links = Layer.succeed(
-    PluginLinks,
-    PluginLinks.of({
-      instances: () => SubscriptionRef.changes(lists),
-      protocol: () => protocol,
-    }),
-  );
-  const store = MemoryStore.make();
-  return { lists, store, layer: Layer.mergeAll(links, store) };
+const computer = (id: string, name: string, reachable = true): UiComputer => ({
+  id,
+  name,
+  reachable,
+  instances: [{ name: 'default', status: { _tag: 'Ready' }, reachable }],
 });
 
-const Host = Actor.define('Host', {
-  model: { heard: Schema.Array(Schema.String) },
-  message: { Heard: { what: Schema.String } },
-});
-
-const HostLive = Host.build({
-  init: () => ({ model: { heard: [] } }),
-  on: {
-    Heard: ({ what }, { model }) => ({
-      model: { heard: [...model.heard, what] },
-    }),
-  },
-  children: {
-    bot: Actor.child(Bot, {
-      props: () => ({ initial: 'K' }),
-      emits: {
-        Upped: () => ({ _tag: 'Heard', what: 'Upped' }),
-        SettingsOpened: () => ({ _tag: 'Heard', what: 'SettingsOpened' }),
-      },
-    }),
-  },
-});
+const ADA = computer('ada', 'Ada-MacBook');
+const MINI = computer('mini', 'studio-mini');
 
 const rowsOf = <Row>(result: {
   readonly _tag: string;
@@ -81,61 +33,71 @@ const rowsOf = <Row>(result: {
 }): ReadonlyArray<Row> =>
   result._tag === 'Pending' ? [] : (result.value ?? []);
 
-const run = <A>(effect: Effect.Effect<A, unknown, Scope.Scope>) =>
-  Effect.runPromise(Effect.scoped(effect));
-
 const open = Effect.gen(function* () {
-  const { lists, store, layer } = yield* world;
-  const app = yield* Runtime.scoped(HostLive, { layer });
-  const bot = app.root.children.bot;
-  yield* bot.until(({ model }) => model.instances.length === 2);
-  return { lists, store, bot, host: app.root };
+  const protocol = yield* inTab(fakeServer as unknown as AnyPluginServer, {
+    database: 'bot-ui-test',
+    table: (source) => Memory.make(source).layer,
+  }).pipe(Effect.orDie);
+  const store = MemoryStore.make();
+  const mounted = yield* mount(bot, {
+    computers: [ADA, MINI],
+    protocol: () => protocol,
+    layer: store,
+  });
+  mounted.go();
+  const root = yield* handle(() => mounted.page());
+  yield* root.until(({ data }) => data.instances.value?.computers.length === 2);
+  return { ...mounted, root, store };
 });
 
+type Opened = Effect.Success<typeof open>;
+
+const chatOf = (mounted: Opened) =>
+  handle(() => mounted.page()?.children.Chat?.children.chat);
+
 const startChat = (
-  bot: Effect.Success<typeof open>['bot'],
+  mounted: Opened,
   id: string,
   key: string,
   web: WebTools = WEB_ON,
 ) =>
   Effect.gen(function* () {
-    bot.send({ _tag: 'NewChatOpened', id });
-    const starting = yield* bot.until(
-      ({ children }) => children.newChat.length === 1,
-    );
-    const newChat = starting.children.newChat[0]!;
+    const root = yield* handle(() => mounted.page());
+    root.send({ _tag: 'NewChatOpened', id, beside: false });
+    const newChat = yield* handle(() => root.children.newChat[0]);
     newChat.send({ _tag: 'InstancePicked', key });
     yield* newChat.until(({ model }) => model.listed);
     newChat.send({ _tag: 'StartAsked', mcps: [], web });
-    const chatting = yield* bot.until((each) => each._tag === 'Chatting');
-    if (chatting._tag !== 'Chatting') throw new Error('not chatting');
-    return chatting;
+    const chat: Handle = yield* chatOf(mounted);
+    yield* chat.until(({ model }) => model.chat === id);
+    return chat;
   });
 
-describe('Bot', () => {
+describe('bot', () => {
   it(
-    'starts a chat on the picked Instance, sends, renames and deletes it',
+    'starts a chat on the picked Instance at its own URL, sends, retools, renames and deletes it',
     () =>
       run(
         Effect.gen(function* () {
-          const { bot } = yield* open;
-          const chatting = yield* startChat(bot, 'chat-1', 'mini/default');
-          expect(chatting.state).toMatchObject({
-            key: 'mini/default',
+          const mounted = yield* open;
+          const chat = yield* startChat(mounted, 'chat-1', 'mini/default');
+          expect(mounted.page()?.props.route.page).toEqual({
+            _tag: 'Chat',
+            computer: 'mini',
+            name: 'default',
             chat: 'chat-1',
           });
-          expect(chatting.children.newChat).toHaveLength(0);
+          expect(mounted.page()?.children.newChat).toHaveLength(0);
 
-          const chat = chatting.children.chat;
           yield* chat.until(({ data }) => rowsOf(data.chat.value).length === 1);
           chat.send({ _tag: 'Sent', id: 'msg-1', text: '  hello  ' });
           chat.send({ _tag: 'Sent', id: 'msg-2', text: 'twice' });
           const answered = yield* chat.until(({ data }) =>
-            rowsOf(data.messages.value).some(
+            rowsOf<{ role: string; state: string }>(data.messages.value).some(
               (row) => row.role === 'assistant' && row.state === 'done',
             ),
           );
-          const said = rowsOf(answered.data.messages.value);
+          const said = rowsOf<{ id: string }>(answered.data.messages.value);
           expect(said.find((each) => each.id === 'msg-1')).toMatchObject({
             role: 'user',
             parts: [{ _tag: 'Text', text: 'hello' }],
@@ -149,45 +111,59 @@ describe('Bot', () => {
             delivered: 'msg-1',
           });
 
-          const listed = yield* bot.until(({ children }) =>
-            rowsOf(
-              children.chats?.data.chats.value ?? { _tag: 'Pending' },
-            ).some(
-              (row: { readonly id: string; readonly key: string }) =>
-                row.id === 'chat-1' && row.key === 'mini/default',
+          mounted.go();
+          yield* found(() =>
+            mounted.page()?.children.Chat === undefined ? true : null,
+          );
+          const chats = yield* handle(() => mounted.page()?.children.chats);
+          yield* chats.until(({ data }) =>
+            rowsOf<{ id: string; key: string }>(data.chats.value).some(
+              (row) => row.id === 'chat-1' && row.key === 'mini/default',
             ),
           );
-          expect(listed.children.chats).toBeDefined();
+          mounted.go({
+            _tag: 'Chat',
+            computer: 'mini',
+            name: 'default',
+            chat: 'chat-1',
+          });
+          const again = yield* chatOf(mounted);
+          yield* again.until(
+            ({ data }) => rowsOf(data.chat.value).length === 1,
+          );
 
-          chat.send({ _tag: 'SheetOpened', sheet: 'tools' });
-          chat.send({
+          again.send({ _tag: 'SheetOpened', sheet: 'tools' });
+          again.send({
             _tag: 'ToolsPicked',
             mcps: [],
             web: { search: false, fetch: true },
           });
-          yield* chat.until(({ model }) => model.saving);
-          const kept = yield* chat.until(({ model }) => !model.saving);
+          yield* again.until(({ model }) => model.saving);
+          const kept = yield* again.until(({ model }) => !model.saving);
           expect(kept.model).toMatchObject({ problem: null, sheet: 'none' });
-          const retooled = yield* chat.until(
-            ({ data }) => rowsOf(data.chat.value)[0]?.web.search === false,
+          const retooled = yield* again.until(
+            ({ data }) =>
+              rowsOf<{ web: WebTools }>(data.chat.value)[0]?.web.search ===
+              false,
           );
-          expect(rowsOf(retooled.data.chat.value)[0]?.web).toEqual({
-            search: false,
-            fetch: true,
-          });
+          expect(
+            rowsOf<{ web: WebTools }>(retooled.data.chat.value)[0]?.web,
+          ).toEqual({ search: false, fetch: true });
 
-          chat.send({ _tag: 'SheetOpened', sheet: 'rename' });
-          chat.send({ _tag: 'Renamed', title: '  Plans  ' });
-          const renamed = yield* chat.until(
+          again.send({ _tag: 'SheetOpened', sheet: 'rename' });
+          again.send({ _tag: 'Renamed', title: '  Plans  ' });
+          const renamed = yield* again.until(
             ({ model, data }) =>
-              !model.saving && rowsOf(data.chat.value)[0]?.title === 'Plans',
+              !model.saving &&
+              rowsOf<{ title: string }>(data.chat.value)[0]?.title === 'Plans',
           );
           expect(renamed.model.sheet).toBe('none');
 
-          chat.send({ _tag: 'SheetOpened', sheet: 'delete' });
-          chat.send({ _tag: 'DeleteAsked' });
-          const idle = yield* bot.until((each) => each._tag === 'Idle');
-          expect(idle.state).toEqual({ _tag: 'Idle' });
+          again.send({ _tag: 'SheetOpened', sheet: 'delete' });
+          again.send({ _tag: 'DeleteAsked' });
+          yield* found(() =>
+            mounted.page()?.props.route.page === undefined ? true : null,
+          );
         }),
       ),
     20_000,
@@ -198,21 +174,20 @@ describe('Bot', () => {
     () =>
       run(
         Effect.gen(function* () {
-          const { bot } = yield* open;
-          const chat = (yield* startChat(bot, 'chat-2', 'ada/default')).children
-            .chat;
+          const mounted = yield* open;
+          const chat = yield* startChat(mounted, 'chat-2', 'ada/default');
           chat.send({ _tag: 'Sent', id: 'msg-1', text: 'hello' });
           yield* chat.until(
             ({ model, data }) =>
               model.sending.length === 0 &&
-              rowsOf(data.messages.value).some(
+              rowsOf<{ role: string; state: string }>(data.messages.value).some(
                 (row) => row.role === 'assistant' && row.state === 'done',
               ),
           );
 
-          bot.send({ _tag: 'ConnectionChanged', online: false });
+          yield* mounted.setComputers([ADA, MINI], { online: false });
           const offline = yield* chat.until(
-            ({ props }) => props.block === 'Offline',
+            ({ data }) => data.instances.value?.online === false,
           );
           const kept = rowsOf(offline.data.messages.value).length;
           expect(kept).toBeGreaterThan(1);
@@ -238,30 +213,31 @@ describe('Bot', () => {
     () =>
       run(
         Effect.gen(function* () {
-          const { bot } = yield* open;
-          const off = (yield* startChat(bot, 'chat-5', 'ada/default', {
-            search: false,
-            fetch: false,
-          })).children.chat;
-          const plain = yield* off.until(
-            ({ data }) => rowsOf(data.chat.value).length === 1,
-          );
-          expect(rowsOf(plain.data.chat.value)[0]?.web).toEqual({
+          const mounted = yield* open;
+          const off = yield* startChat(mounted, 'chat-5', 'ada/default', {
             search: false,
             fetch: false,
           });
-          bot.send({ _tag: 'ChatGone' });
-          const on = (yield* startChat(bot, 'chat-6', 'ada/default')).children
-            .chat;
+          const plain = yield* off.until(
+            ({ data }) => rowsOf(data.chat.value).length === 1,
+          );
+          expect(
+            rowsOf<{ web: WebTools }>(plain.data.chat.value)[0]?.web,
+          ).toEqual({ search: false, fetch: false });
+          mounted.go();
+          yield* found(() =>
+            mounted.page()?.children.Chat === undefined ? true : null,
+          );
+          const on = yield* startChat(mounted, 'chat-6', 'ada/default');
           on.send({ _tag: 'Sent', id: 'msg-1', text: 'Who won?' });
           const answered = yield* on.until(({ data }) =>
-            rowsOf(data.messages.value).some(
+            rowsOf<{ role: string; state: string }>(data.messages.value).some(
               (row) => row.role === 'assistant' && row.state === 'done',
             ),
           );
-          const reply = rowsOf(answered.data.messages.value).find(
-            (row) => row.role === 'assistant',
-          );
+          const reply = rowsOf<{ role: string; parts: ReadonlyArray<unknown> }>(
+            answered.data.messages.value,
+          ).find((row) => row.role === 'assistant');
           expect(reply?.parts[0]).toMatchObject({
             _tag: 'Tool',
             tool: 'WebSearch',
@@ -274,14 +250,15 @@ describe('Bot', () => {
   it('refuses writes while the Computer is unreachable', () =>
     run(
       Effect.gen(function* () {
-        const { lists, bot } = yield* open;
-        const chat = (yield* startChat(bot, 'chat-3', 'ada/default')).children
-          .chat;
-        yield* SubscriptionRef.set(
-          lists,
-          listed([{ ...ADA, reachable: false }, MINI], true),
+        const mounted = yield* open;
+        const chat = yield* startChat(mounted, 'chat-3', 'ada/default');
+        yield* mounted.setComputers([
+          computer('ada', 'Ada-MacBook', false),
+          MINI,
+        ]);
+        yield* chat.until(
+          ({ data }) => data.instances.value?.computers[0]?.reachable === false,
         );
-        yield* chat.until(({ props }) => props.block === 'Away');
         chat.send({ _tag: 'Sent', id: 'msg-1', text: 'hello' });
         expect(chat.model.sending).toEqual([]);
       }),
@@ -292,11 +269,9 @@ describe('Bot', () => {
     () =>
       run(
         Effect.gen(function* () {
-          const opened = yield* open;
-          const { lists, bot } = opened;
-          const store = yield* Effect.provide(Store, opened.store);
-          const chat = (yield* startChat(bot, 'chat-4', 'ada/default')).children
-            .chat;
+          const mounted = yield* open;
+          const store = yield* Effect.provide(Store, mounted.store);
+          const chat = yield* startChat(mounted, 'chat-4', 'ada/default');
           yield* chat.until(({ data }) => rowsOf(data.chat.value).length === 1);
           const saved = () =>
             Effect.map(store.list, (all) =>
@@ -306,12 +281,15 @@ describe('Bot', () => {
             );
           expect(yield* saved()).toContain('ada/default');
 
-          yield* SubscriptionRef.set(lists, listed([MINI], false));
-          yield* bot.until(({ model }) => model.instances.length === 1);
+          mounted.go();
+          yield* found(() =>
+            mounted.page()?.children.Chat === undefined ? true : null,
+          );
+          yield* mounted.setComputers([MINI], { live: false });
           expect(yield* saved()).toContain('ada/default');
 
-          yield* SubscriptionRef.set(lists, listed([MINI], true));
-          const dropped = yield* bot.until(({ model }) =>
+          yield* mounted.setComputers([MINI], { live: true });
+          const dropped = yield* mounted.root.until(({ model }) =>
             model.dropped.includes('ada/default'),
           );
           expect(dropped.model.dropped).toEqual(['ada/default']);
@@ -321,28 +299,30 @@ describe('Bot', () => {
     20_000,
   );
 
-  it('emits Upped and SettingsOpened for the App to route', () =>
+  it('goes home from its root screen', () =>
     run(
       Effect.gen(function* () {
-        const { bot, host } = yield* open;
-        bot.send({ _tag: 'UpAsked' });
-        bot.send({ _tag: 'SettingsAsked' });
-        const heard = yield* host.until(
-          ({ model }) => model.heard.length === 2,
-        );
-        expect(heard.model.heard).toEqual(['Upped', 'SettingsOpened']);
+        const mounted = yield* open;
+        mounted.root.send({ _tag: 'UpAsked' });
+        yield* found(() => mounted.moved.find((each) => each._tag === 'Home'));
       }),
     ));
 
-  it('opens only a chat of a listed Instance', () =>
+  it('opens a chat of an Instance no Computer runs read-only', () =>
     run(
       Effect.gen(function* () {
-        const { bot } = yield* open;
-        bot.send({ _tag: 'DrawerChanged', open: true });
-        expect(bot.model.drawer).toBe(true);
-        bot.send({ _tag: 'ChatOpened', key: 'nowhere/x', chat: 'c' });
-        expect(bot._tag).toBe('Idle');
-        expect(bot.model.drawer).toBe(true);
+        const mounted = yield* open;
+        mounted.go({
+          _tag: 'Chat',
+          computer: 'nowhere',
+          name: 'x',
+          chat: 'c',
+        });
+        const chat = yield* chatOf(mounted);
+        yield* chat.until(({ data }) => data.instances.value !== null);
+        chat.send({ _tag: 'Sent', id: 'msg-1', text: 'hello' });
+        chat.send({ _tag: 'SheetOpened', sheet: 'rename' });
+        expect(chat.model).toMatchObject({ sending: [], sheet: 'none' });
       }),
     ));
 });

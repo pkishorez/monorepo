@@ -10,7 +10,6 @@ export {
   LIST_EVERY,
   NOTHING_SAVED,
   PluginStatus,
-  pluginTitle,
   reachable,
   reasonOf,
   Runner,
@@ -19,8 +18,18 @@ export {
   shownOf,
   tallyOf,
   toneOf,
-  UI_PLUGINS,
 } from './saved.ts';
+export { instancesFor, originsOf, releaseOf, sameInstances } from './links.ts';
+export {
+  hasUi,
+  PLUGIN_NAMES,
+  pluginLives,
+  pluginReplicas,
+  pluginRoute,
+  plugins,
+  pluginTitle,
+  uiOf,
+} from './plugins.ts';
 export {
   ChangeInstance,
   logIdOf,
@@ -34,7 +43,6 @@ export {
   ComputerPage,
   Device,
   HomePage,
-  PluginPage,
   router,
   SettingsPage,
   StatusPage,
@@ -50,3 +58,4 @@ export { readSaved, retrySaved } from './data.ts';
 export type { Shown, Tally } from './saved.ts';
 export type { Nav } from './selectors.ts';
 export type { Route } from './pages.ts';
+export type { PluginName } from './plugins.ts';

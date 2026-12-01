@@ -1,13 +1,11 @@
 import { Effect } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { clientOf } from '@kestack/connect/plugin';
 import { Replica } from '@kestack/std-toolkit/replica';
-import { BotPlugin } from '@kestack/connect-plugin-bot/api';
 import {
+  botAt,
   BotReplica,
   encodeChat,
   failedOf,
-  instanceAt,
 } from '../../../logic/shared/index.ts';
 import { CreateArgs } from './shared/index.ts';
 
@@ -16,7 +14,7 @@ const Create = Replica.mutation('CreateChat', {
   into: ({ key }: typeof CreateArgs.Type) => [BotReplica.at(key)],
   run: ({ key, id, mcps, web }) =>
     Effect.gen(function* () {
-      const bot = yield* clientOf(BotPlugin, instanceAt(key));
+      const bot = yield* botAt(key);
       const made = yield* bot
         .Create({ id, mcps, web })
         .pipe(

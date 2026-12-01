@@ -36,6 +36,13 @@
       "minConnect": "0.0.6",
       "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
       "mcp": false
+    },
+    {
+      "hash": "2b9dc1b60aad8ab9c4c090f2eeab3a6eea7be9df784ef4f9def3e1c6c5e9f4e3",
+      "line": "Rebuilt on the plugin kit's new ui door; it works as before",
+      "minConnect": "0.0.6",
+      "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
+      "mcp": false
     }
   ]
 }

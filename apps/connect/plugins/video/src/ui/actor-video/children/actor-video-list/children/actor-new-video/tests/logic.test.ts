@@ -36,7 +36,6 @@ const sheetOf = ({
   choices = [choice('default')],
   prefs = null as null | Record<string, unknown>,
   chosen = null as string | null,
-  pick = null as string | null,
   problem = null as string | null,
   online = true,
 } = {}) =>
@@ -49,7 +48,7 @@ const sheetOf = ({
       problem,
       existing: null,
     },
-    props: { choices, online, pick },
+    props: { choices, online },
     data: {
       prefs: {
         value: {
@@ -79,20 +78,17 @@ describe('what it runs with', () => {
     ).toBe('heavy');
   });
 
-  it('runs on the picked Instance, then the App’s pick, the remembered one, the first that can', () => {
+  it('runs on the picked Instance, then the remembered one, the first that can', () => {
     const choices = [
       choice('default', 'Video is still setting up on Ada-MacBook.'),
       choice('work'),
       choice('home'),
     ];
     expect(chosenOf(sheetOf({ choices }))?.key).toBe('ada/work');
-    expect(chosenOf(sheetOf({ choices, pick: 'ada/home' }))?.key).toBe(
+    expect(chosenOf(sheetOf({ choices, chosen: 'ada/home' }))?.key).toBe(
       'ada/home',
     );
-    expect(
-      chosenOf(sheetOf({ choices, chosen: 'ada/home', pick: 'ada/work' }))?.key,
-    ).toBe('ada/home');
-    expect(chosenOf(sheetOf({ choices, pick: 'ada/default' }))?.key).toBe(
+    expect(chosenOf(sheetOf({ choices, chosen: 'ada/default' }))?.key).toBe(
       'ada/work',
     );
   });

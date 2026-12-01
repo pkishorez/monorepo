@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   blockOf,
   byPlugin,
+  chatRouteOf,
   droppedKeys,
   mcpCountOf,
+  openChatOf,
   picksFrom,
   toolsLineOf,
   webFrom,
@@ -11,7 +13,7 @@ import {
 import {
   toolLineOf,
   toolsSummaryOf,
-} from '../children/actor-chat/logic/shared/index.ts';
+} from '../chat/actor-chat/logic/shared/index.ts';
 import { sectionsOf } from '../children/actor-chats/logic/shared/index.ts';
 
 const ada = {
@@ -24,10 +26,10 @@ const ada = {
 
 describe('which saved chats go', () => {
   it('drops only the Instances a live list no longer has', () => {
-    expect(droppedKeys(['ada/default', 'mini/default'], [ada])).toEqual([
-      'mini/default',
-    ]);
-    expect(droppedKeys(['ada/default'], [ada])).toEqual([]);
+    expect(
+      droppedKeys(['ada/default', 'mini/default'], ['ada/default']),
+    ).toEqual(['mini/default']);
+    expect(droppedKeys(['ada/default'], ['ada/default'])).toEqual([]);
   });
 });
 
@@ -52,6 +54,22 @@ describe('what a write is refused for', () => {
   });
 });
 
+describe('a chat’s place in the URL', () => {
+  it('is a page under bot, by its Instance and id, and reads back the same', () => {
+    const route = chatRouteOf({ key: 'ada/default', chat: 'c1' });
+    expect(route).toEqual({
+      _tag: 'bot',
+      page: { _tag: 'Chat', computer: 'ada', name: 'default', chat: 'c1' },
+    });
+    expect(openChatOf(route)).toEqual({ key: 'ada/default', chat: 'c1' });
+  });
+
+  it('names no chat on the list itself, or on another page', () => {
+    expect(openChatOf({ _tag: 'bot' })).toBeNull();
+    expect(openChatOf({ _tag: 'Home' })).toBeNull();
+  });
+});
+
 describe('the Chats sidebar', () => {
   const mini = {
     ...ada,
@@ -66,14 +84,31 @@ describe('the Chats sidebar', () => {
     lastActivity,
     state: 'idle',
   });
+  const computerOf = (instance: typeof ada) => ({
+    id: instance.computer,
+    name: instance.computerName,
+    reachable: instance.reachable,
+    instances: [
+      {
+        name: instance.name,
+        status: instance.status,
+        reachable: instance.reachable,
+      },
+    ],
+  });
   const sidebar = (online: boolean) =>
     ({
-      props: {
-        instances: [ada, mini],
-        online,
-        current: { key: 'ada/default', chat: 'b' },
-      },
+      props: { keys: ['ada/default', 'mini/default'] },
       data: {
+        instances: {
+          value: {
+            online,
+            live: true,
+            savedAt: 1,
+            origins: {},
+            computers: [computerOf(ada), computerOf(mini)],
+          },
+        },
         chats: {
           value: {
             _tag: 'Success',
@@ -86,9 +121,10 @@ describe('the Chats sidebar', () => {
         },
       },
     }) as unknown as Parameters<typeof sectionsOf>[0];
+  const current = { key: 'ada/default', chat: 'b' };
 
   it('has a section per Instance, its chats newest first, the current one marked', () => {
-    const [first, second] = sectionsOf(sidebar(true));
+    const [first, second] = sectionsOf(sidebar(true), current);
     expect(first?.path).toBe('ada-macbook/bot/default');
     expect(first?.chats.map((each) => [each.title, each.current])).toEqual([
       ['New chat', true],
@@ -99,7 +135,9 @@ describe('the Chats sidebar', () => {
   });
 
   it('marks every section stale while this device is offline', () => {
-    expect(sectionsOf(sidebar(false)).every((each) => each.stale)).toBe(true);
+    expect(
+      sectionsOf(sidebar(false), current).every((each) => each.stale),
+    ).toBe(true);
   });
 });
 

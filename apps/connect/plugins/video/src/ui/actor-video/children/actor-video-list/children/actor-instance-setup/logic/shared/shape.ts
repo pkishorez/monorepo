@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks } from '@kestack/connect/plugin';
+import { PluginLinks } from '@kestack/connect/plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { Browser } from '@kestack/connect-plugin-video/api';
 import { Block, VideoReplica } from '../../../../../../logic/shared/index.ts';

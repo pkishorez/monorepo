@@ -1,11 +1,21 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { blockOf, keyOf } from '../../../../logic/shared/index.ts';
+import { keyOf } from '@kestack/connect/plugin/ui';
+import {
+  blockOf,
+  instancesIn,
+  onlineOf,
+} from '../../../../logic/shared/index.ts';
 import type { NewChatShape } from './shape.ts';
 
 type Data = InstanceOf<typeof NewChatShape>;
 
-const startable = ({ props }: Data) =>
-  props.instances.filter((each) => blockOf(props.online, each) === null);
+export const instancesOf = ({ data }: Data) =>
+  instancesIn(data.instances.value);
+
+export const isOnline = ({ data }: Data) => onlineOf(data.instances.value);
+
+const startable = (data: Data) =>
+  instancesOf(data).filter((each) => blockOf(isOnline(data), each) === null);
 
 export const chosenOf = (data: Data) => {
   const open = startable(data);

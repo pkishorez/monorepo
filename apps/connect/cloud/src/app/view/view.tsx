@@ -29,11 +29,13 @@ export function Body({
   below,
   notFound,
   nav,
+  empty,
 }: {
   readonly top: ReactNode;
   readonly below: ReactNode;
   readonly notFound: string | null;
   readonly nav: Nav;
+  readonly empty: ReactNode;
 }) {
   const { entries, at, move, back } = useRouter();
   return (
@@ -43,7 +45,7 @@ export function Body({
         move={moveOf(move.how)}
         below={below}
         onBack={back}
-        empty={<PickInstance />}
+        empty={empty ?? <PickInstance />}
       >
         {notFound === null ? top : <NotFound path={notFound} />}
       </Stack>

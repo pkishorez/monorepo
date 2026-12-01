@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks } from '@kestack/connect/plugin';
+import { PluginLinks, PluginUi } from '@kestack/connect/plugin/ui';
 import { Mcp, McpPick, WebTools } from '@kestack/connect-plugin-bot/api';
-import { BotReplica, Instance } from '../../../../logic/shared/index.ts';
+import { BotReplica } from '../../../../logic/shared/index.ts';
 
 export const CreateArgs = Schema.Struct({
   key: Schema.String,
@@ -21,10 +21,6 @@ export const NewChatShape = Actor.define('NewChat', {
     'A new chat being set up: the bot Instance it runs on, the first Ready one until another is picked, and the tools it may use: the web and MCPs.',
   requires: [PluginLinks, BotReplica],
   input: Schema.Struct({ id: Schema.String }),
-  props: Schema.Struct({
-    instances: Schema.Array(Instance),
-    online: Schema.Boolean,
-  }),
   model: {
     id: Schema.String,
     picked: Schema.NullOr(Schema.String),
@@ -34,6 +30,7 @@ export const NewChatShape = Actor.define('NewChat', {
     creating: Schema.Boolean,
     problem: Schema.NullOr(Schema.String),
   },
+  data: { instances: PluginUi.instances },
   message: {
     InstancePicked: asked(
       { key: Schema.String },

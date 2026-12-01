@@ -1,90 +1,15 @@
-import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
-import type { Scope } from 'effect';
+import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Actor, Runtime } from '@kestack/kabuki';
-import {
-  type AnyPluginServer,
-  PluginLinks,
-  type PluginInstance,
-} from '@kestack/connect/plugin';
-import { inTab } from '@kestack/connect/plugin/tab';
-import { Memory } from '@kestack/std-toolkit/db/memory';
-import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
+import { handle, run } from '@kestack/connect/plugin/testing';
 import { fakeServer, fakeServerWith } from '../../../../../fake.ts';
-import { Video } from '../../../index.ts';
-
-const ADA: PluginInstance = {
-  computer: 'ada',
-  computerName: 'Ada-MacBook',
-  name: 'default',
-  status: { _tag: 'Ready' },
-  reachable: true,
-};
-
-const worldOf = (server: unknown) =>
-  Effect.gen(function* () {
-    const lists = yield* SubscriptionRef.make({
-      instances: [ADA],
-      origins: {},
-      savedAt: 1_000,
-      live: false,
-    });
-    const protocol = yield* inTab(server as AnyPluginServer, {
-      database: 'video-list-test',
-      table: (source) => Memory.make(source).layer,
-    }).pipe(Effect.orDie);
-    return Layer.mergeAll(
-      Layer.succeed(
-        PluginLinks,
-        PluginLinks.of({
-          instances: () => SubscriptionRef.changes(lists),
-          protocol: () => protocol,
-        }),
-      ),
-      MemoryStore.make(),
-    );
-  });
-
-const Host = Actor.define('Host', {
-  model: { heard: Schema.Array(Schema.String) },
-  message: { Heard: { what: Schema.String } },
-});
-
-const HostLive = Host.build({
-  init: () => ({ model: { heard: [] } }),
-  on: {
-    Heard: ({ what }, { model }) => ({
-      model: { heard: [...model.heard, what] },
-    }),
-  },
-  children: {
-    video: Actor.child(Video, {
-      props: () => ({ pick: null }),
-      emits: {
-        Upped: () => ({ _tag: 'Heard', what: 'Upped' }),
-        StatusOpened: () => ({ _tag: 'Heard', what: 'Status' }),
-      },
-    }),
-  },
-});
-
-const run = <A>(effect: Effect.Effect<A, unknown, Scope.Scope>) =>
-  Effect.runPromise(Effect.scoped(effect));
-
-const rowsOf = <R>(result: {
-  readonly _tag: string;
-  readonly value?: ReadonlyArray<R> | null;
-}) => (result._tag === 'Pending' ? [] : (result.value ?? []));
+import { listed, mountVideo, rowsOf, screenOf } from '../../../tests/world.ts';
 
 const openOn = (server: unknown) =>
   Effect.gen(function* () {
-    const layer = yield* worldOf(server);
-    const app = yield* Runtime.scoped(HostLive, { layer });
-    const video = app.root.children.video;
-    yield* video.until(({ model }) => model.heard);
-    const list = video.children.list;
-    const setup = list.children.setup[0]!;
-    return { video, list, setup };
+    const mounted = yield* mountVideo(server);
+    const list = yield* listed(mounted);
+    const setup = yield* handle(() => list.children.setup[0]);
+    return { mounted, list, setup };
   });
 
 const readyOf = (
@@ -97,15 +22,17 @@ describe('VideoList', () => {
     () =>
       run(
         Effect.gen(function* () {
-          const { video, list } = yield* openOn(fakeServer);
-          yield* list.until(({ data }) => readyOf(rowsOf(data.setups.value)));
-          list.send({ _tag: 'NewVideoOpened' });
-          const adding = yield* list.until(({ model }) => model.adding);
-          const sheet = adding.children.newVideo!;
+          const { mounted, list } = yield* openOn(fakeServer);
+          yield* list.until(({ data }: any) =>
+            readyOf(rowsOf(data.setups.value)),
+          );
+          list.send({ _tag: 'NewVideoOpened', replace: false });
+          yield* list.until(({ model }: any) => model.adding);
+          const sheet = yield* handle(() => list.children.newVideo);
           sheet.send({ _tag: 'LinkChanged', link: 'not a link' });
           sheet.send({ _tag: 'CreateAsked' });
           const wrong = yield* sheet.until(
-            ({ model }) => model.problem !== null,
+            ({ model }: any) => model.problem !== null,
           );
           expect(wrong.model.problem).toBe('That isn’t a YouTube link.');
 
@@ -115,20 +42,17 @@ describe('VideoList', () => {
           });
           sheet.send({ _tag: 'StrengthPicked', strength: 'heavy' });
           sheet.send({ _tag: 'CreateAsked' });
-          const opened = yield* video.until((now) => now._tag === 'Watching');
-          expect(opened.state).toMatchObject({
+          const screen = yield* screenOf(mounted);
+          expect(screen.model).toMatchObject({
             key: 'ada/default',
             id: 'dQw4w9WgXcQ',
           });
-          const listed = yield* list.until(({ data }) =>
-            rowsOf(data.videos.value).some(({ id }) => id === 'dQw4w9WgXcQ'),
+          const made = yield* screen.until(
+            ({ data }: any) => rowsOf(data.video.value).length === 1,
           );
           expect(
-            rowsOf(listed.data.videos.value).find(
-              ({ id }) => id === 'dQw4w9WgXcQ',
-            )?.strength,
+            rowsOf<{ strength: string }>(made.data.video.value)[0]?.strength,
           ).toBe('heavy');
-          expect(listed.model.adding).toBe(false);
         }),
       ),
     30_000,
@@ -139,25 +63,27 @@ describe('VideoList', () => {
     () =>
       run(
         Effect.gen(function* () {
-          const { video, list } = yield* openOn(fakeServer);
-          yield* list.until(({ data }) => readyOf(rowsOf(data.setups.value)));
-          list.send({ _tag: 'NewVideoOpened' });
-          const adding = yield* list.until(({ model }) => model.adding);
-          const sheet = adding.children.newVideo!;
+          const { mounted, list } = yield* openOn(fakeServer);
+          yield* list.until(({ data }: any) =>
+            readyOf(rowsOf(data.setups.value)),
+          );
+          list.send({ _tag: 'NewVideoOpened', replace: false });
+          yield* list.until(({ model }: any) => model.adding);
+          const sheet = yield* handle(() => list.children.newVideo);
           sheet.send({
             _tag: 'LinkChanged',
             link: 'https://www.youtube.com/watch?v=seedDone001',
           });
           sheet.send({ _tag: 'CreateAsked' });
           const exists = yield* sheet.until(
-            ({ model }) => model.existing !== null,
+            ({ model }: any) => model.existing !== null,
           );
           expect(exists.model.problem).toBe(
             'This video is already on Ada-MacBook.',
           );
           sheet.send({ _tag: 'ExistingOpened' });
-          const opened = yield* video.until((now) => now._tag === 'Watching');
-          expect(opened.state).toMatchObject({ id: 'seedDone001' });
+          const screen = yield* screenOf(mounted);
+          expect(screen.model).toMatchObject({ id: 'seedDone001' });
         }),
       ),
     30_000,
@@ -169,13 +95,14 @@ describe('VideoList', () => {
       run(
         Effect.gen(function* () {
           const { setup } = yield* openOn(fakeServer);
-          const warned = yield* setup.until(({ data }) =>
-            rowsOf(data.steps.value).some(
-              ({ id, status }) => id === 'cookies' && status._tag === 'Warning',
+          const warned = yield* setup.until(({ data }: any) =>
+            rowsOf<any>(data.steps.value).some(
+              ({ id, status }: any) =>
+                id === 'cookies' && status._tag === 'Warning',
             ),
           );
-          const cookies = rowsOf(warned.data.steps.value).find(
-            ({ id }) => id === 'cookies',
+          const cookies = rowsOf<any>(warned.data.steps.value).find(
+            ({ id }: any) => id === 'cookies',
           )!.status;
           if (cookies._tag !== 'Warning') throw new Error('not warned');
           const browser = cookies.browsers[0]!;
@@ -183,12 +110,13 @@ describe('VideoList', () => {
           setup.send({ _tag: 'BrowserPicked', browser });
           setup.send({ _tag: 'CookiesAsked' });
           const ended = yield* setup.until(
-            ({ model }) => model.busy === null && !model.sheet,
+            ({ model }: any) => model.busy === null && !model.sheet,
           );
           expect(ended.model.problem).toBeNull();
-          yield* setup.until(({ data }) =>
-            rowsOf(data.steps.value).some(
-              ({ id, status }) => id === 'cookies' && status._tag === 'Done',
+          yield* setup.until(({ data }: any) =>
+            rowsOf<any>(data.steps.value).some(
+              ({ id, status }: any) =>
+                id === 'cookies' && status._tag === 'Done',
             ),
           );
         }),
@@ -204,17 +132,21 @@ describe('VideoList', () => {
           const { setup } = yield* openOn(
             fakeServerWith({ missing: ['ffmpeg'] }),
           );
-          const blocked = yield* setup.until(({ data }) =>
-            rowsOf(data.steps.value).some(
-              ({ id, status }) => id === 'ffmpeg' && status._tag === 'Blocked',
+          const blocked = yield* setup.until(({ data }: any) =>
+            rowsOf<any>(data.steps.value).some(
+              ({ id, status }: any) =>
+                id === 'ffmpeg' && status._tag === 'Blocked',
             ),
           );
           expect(
-            rowsOf(blocked.data.steps.value).find(({ id }) => id === 'ffmpeg')
-              ?.status,
+            rowsOf<any>(blocked.data.steps.value).find(
+              ({ id }: any) => id === 'ffmpeg',
+            )?.status,
           ).toMatchObject({ command: 'brew install ffmpeg' });
           expect(setup.send({ _tag: 'RetryAsked' })).not.toBe('refused');
-          const ended = yield* setup.until(({ model }) => model.busy === null);
+          const ended = yield* setup.until(
+            ({ model }: any) => model.busy === null,
+          );
           expect(ended.model.problem).toBeNull();
         }),
       ),

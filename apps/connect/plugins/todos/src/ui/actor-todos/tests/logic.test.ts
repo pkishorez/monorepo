@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { droppedKeys } from '../logic/shared/index.ts';
-import { changesOf } from '../logic/shared/index.ts';
+import {
+  changesOf,
+  droppedKeys,
+  instanceStateOf,
+  openKeyOf,
+} from '../logic/shared/index.ts';
 import {
   blockOf,
-  instanceStateOf,
   reasonOf,
-  shownOf,
-} from '../children/actor-todo-screen/logic/shared/index.ts';
+} from '../instance/actor-todo-screen/logic/shared/index.ts';
 
 const work = {
   computer: 'ada',
@@ -19,12 +21,12 @@ const work = {
 describe('which saved data goes', () => {
   it('drops only the Instances a live list no longer has', () => {
     expect(
-      droppedKeys(['ada/work', 'ada/default', 'mini/default'], [work]),
+      droppedKeys(['ada/work', 'ada/default', 'mini/default'], ['ada/work']),
     ).toEqual(['ada/default', 'mini/default']);
   });
 
   it('keeps everything a live list still has', () => {
-    expect(droppedKeys(['ada/work'], [work])).toEqual([]);
+    expect(droppedKeys(['ada/work'], ['ada/work'])).toEqual([]);
   });
 });
 
@@ -77,43 +79,19 @@ describe('what the Watch stream changes', () => {
   });
 });
 
-describe('which Instance shows', () => {
-  const home = { ...work, name: 'home' };
-  const failed = {
-    ...work,
-    name: 'old',
-    reachable: false,
-    status: { _tag: 'Failed' as const, why: 'gone' },
-  };
-  const screen = (
-    chosen: string | null,
-    pick: string | null,
-    remembered: string | null,
-  ) =>
-    ({
-      model: { chosen },
-      props: { instances: [failed, work, home], pick },
-      data: {
-        remembered: {
-          status: 'ready',
-          value: {
-            _tag: 'Success',
-            value: remembered === null ? [] : [{ instance: remembered }],
-          },
-        },
-      },
-    }) as unknown as Parameters<typeof shownOf>[0];
-
-  it('shows the pick made here first, then ?i=, then the one this device remembers', () => {
-    expect(shownOf(screen('ada/home', 'ada/work', 'ada/old'))?.name).toBe(
-      'home',
-    );
-    expect(shownOf(screen(null, 'ada/home', 'ada/work'))?.name).toBe('home');
-    expect(shownOf(screen(null, null, 'ada/old'))?.name).toBe('old');
+describe('which Instance the list marks open', () => {
+  it('reads the Instance page from the Route shown', () => {
+    expect(
+      openKeyOf({
+        _tag: 'todos',
+        page: { _tag: 'Instance', computer: 'ada', name: 'work' },
+      }),
+    ).toBe('ada/work');
   });
 
-  it('falls back to the first Ready Instance, whether reachable or not', () => {
-    expect(shownOf(screen(null, 'gone/away', null))?.name).toBe('work');
+  it('marks none on the list itself, or on another page', () => {
+    expect(openKeyOf({ _tag: 'todos' })).toBeNull();
+    expect(openKeyOf({ _tag: 'Home' })).toBeNull();
   });
 });
 

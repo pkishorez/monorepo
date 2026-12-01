@@ -1,8 +1,10 @@
 import { Schema } from 'effect';
 import type { InitialQueryBuilder } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
+import { Navigation } from '@kestack/kabuki/routing';
+import { PluginLinks, PluginUi } from '@kestack/connect/plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
-import { BotReplica, Instance } from '../../../../logic/shared/index.ts';
+import { BotReplica } from '../../../../logic/shared/index.ts';
 
 const chatsOn = (q: InitialQueryBuilder, key: string, at: number) => {
   const alias = `chat${at}` as 'chat';
@@ -29,26 +31,19 @@ export const ListedChats = Replica.read('ListedChats', {
     },
 });
 
-const Current = Schema.Struct({ key: Schema.String, chat: Schema.String });
-
 export const ChatsShape = Actor.define('Chats', {
   description:
     'The chats of every bot Instance, newest first, as this device saved them, one section per Instance.',
-  requires: [BotReplica],
-  props: Schema.Struct({
-    instances: Schema.Array(Instance),
-    online: Schema.Boolean,
-    current: Schema.NullOr(Current),
-  }),
-  data: { chats: ListedChats.result },
+  requires: [PluginLinks, BotReplica, Navigation],
+  props: Schema.Struct({ keys: Schema.Array(Schema.String) }),
+  data: { chats: ListedChats.result, instances: PluginUi.instances },
   message: {
     Picked: Schema.Struct({
       key: Schema.String,
       chat: Schema.String,
     }).annotate({
       description:
-        'Open one chat, by its bot Instance as `<computer>/<instance>` and its id',
+        'Show one chat, by its bot Instance as `<computer>/<instance>` and its id, in place of the chat open beside this list',
     }),
   },
-  emits: { Opened: Current },
 });

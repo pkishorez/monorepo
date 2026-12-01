@@ -2,18 +2,21 @@ export {
   blockOf,
   byPlugin,
   canStart,
-  chatPropsOf,
+  chatRouteOf,
   chatsPropsOf,
-  currentOf,
   droppedKeys,
+  heardOf,
   instanceLineOf,
-  instanceOf,
+  instancesIn,
   isPicked,
   isStale,
+  listedOf,
   listsChats,
+  liveKeysOf,
   mcpCountOf,
   mcpKey,
-  newChatPropsOf,
+  onlineOf,
+  openChatOf,
   picksFrom,
   startingOf,
   statusLineOf,
@@ -22,15 +25,13 @@ export {
   webFrom,
 } from './selectors.ts';
 export {
+  botAt,
   BotReplica,
   BotShape,
+  ChatPage,
   encodeChat,
   encodeMessage,
   failedOf,
-  Instance,
-  instanceAt,
-  keyOf,
-  onlineChanges,
 } from './shape.ts';
 export { WEB_ON } from '@kestack/connect-plugin-bot/api';
 export type {
@@ -40,4 +41,4 @@ export type {
   Message,
   WebTools,
 } from '@kestack/connect-plugin-bot/api';
-export type { Block, Tone } from './selectors.ts';
+export type { Block, ChatAt, Tone } from './selectors.ts';

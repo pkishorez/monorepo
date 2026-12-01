@@ -55,9 +55,9 @@ const video = (overrides: Partial<Video>): Video => ({
 
 describe('which saved data goes', () => {
   it('drops only the Instances a live list no longer has', () => {
-    expect(droppedKeys(['ada/default', 'mini/default'], [ada])).toEqual([
-      'mini/default',
-    ]);
+    expect(
+      droppedKeys(['ada/default', 'mini/default'], ['ada/default']),
+    ).toEqual(['mini/default']);
   });
 });
 

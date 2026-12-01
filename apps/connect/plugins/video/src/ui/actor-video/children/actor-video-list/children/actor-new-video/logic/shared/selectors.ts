@@ -34,11 +34,7 @@ export const chosenOf = (data: Pick<Data, 'data' | 'model' | 'props'>) => {
   const find = (key: string | null) =>
     key === null ? undefined : open.find((each) => each.key === key);
   return (
-    find(data.model.chosen) ??
-    find(data.props.pick) ??
-    find(prefs(data).instance) ??
-    open[0] ??
-    null
+    find(data.model.chosen) ?? find(prefs(data).instance) ?? open[0] ?? null
   );
 };
 

@@ -12,14 +12,14 @@ import { ListDot } from '@kestack/web-platform/ui/blocks/list';
 import type { StatusTone } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { router, runnerName } from '../../../logic/shared/index.ts';
+import { pluginRoute, runnerName } from '../../../logic/shared/index.ts';
 import {
   adviceOf,
   cloudWhy as cloudReason,
   computerBlocked,
   computerOf,
   hashOf,
-  hasUi,
+  opensUi,
   instanceOf,
   onlineOf,
   savedOf,
@@ -96,18 +96,9 @@ export function Card(self: Self) {
       <p className="text-body text-muted-foreground">
         Running under {runnerName(instance.runner)}.
       </p>
-      {hasUi(self) && (
+      {opensUi(self) && (
         <Button
-          render={
-            <Router.Link
-              to={router.Plugin({
-                plugin: model.plugin,
-                ...(model.plugin === 'todos'
-                  ? { i: `${model.computer}/${model.instance}` }
-                  : {}),
-              })}
-            />
-          }
+          render={<Router.Link to={pluginRoute(model.plugin)} />}
           className="mt-1"
         >
           Open {titleOf(self)}

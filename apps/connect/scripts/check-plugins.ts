@@ -1,7 +1,28 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { latestOf } from '@kestack/connect/release-log';
 import { build, describe, plugins, readLog } from './release-log.ts';
 
 const problems: Array<string> = [];
+
+const LIST = fileURLToPath(
+  new URL('../cloud/src/app/logic/shared/plugins.ts', import.meta.url),
+);
+
+const listed = readFileSync(LIST, 'utf8');
+
+const hasUi = (name: string) =>
+  existsSync(
+    fileURLToPath(
+      new URL(`../plugins/${name}/src/ui/index.ts`, import.meta.url),
+    ),
+  );
+
+for (const name of plugins().filter(hasUi))
+  if (!listed.includes(`'@kestack/connect-plugin-${name}/ui'`))
+    problems.push(
+      `The ${name} Plugin has screens but the App does not list it: import @kestack/connect-plugin-${name}/ui in cloud/src/app/logic/shared/plugins.ts and add it to plugins.`,
+    );
 
 for (const name of plugins()) {
   const first = build(name);
