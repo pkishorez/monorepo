@@ -1,0 +1,102 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { InTheComposer, LongDraft } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+The prompt editor is where a prompt is written, in the Composer's editor
+slot. It holds plain text in CodeMirror, so a long draft types as
+quickly as a short one. A character such as `/` typed at the start of a
+word opens a picker at the caret, and what is picked goes in as a chip.
+Files pasted, dropped or attached are handed to the caller. It knows
+nothing of what a trigger offers or what is done with the files.
+
+## Using it
+
+```tsx
+import { Composer } from '@kestack/web-platform/ui/blocks/chat';
+import {
+  PromptAttach,
+  PromptEditor,
+} from '@kestack/web-platform/ui/blocks/prompt-editor';
+
+const skills: PromptTrigger = {
+  char: '/',
+  kind: 'skill',
+  label: 'Skills',
+  items: [
+    { value: 'review', label: 'review', description: 'Review the change' },
+  ],
+};
+const triggers = [skills];
+
+<Composer
+  onSend={(form) => {
+    send(new FormData(form).get('prompt'));
+    editor.current?.clear();
+  }}
+  chips={<PromptAttach onFiles={attach} />}
+>
+  <PromptEditor
+    ref={editor}
+    label="Prompt"
+    placeholder="Ask anything"
+    triggers={triggers}
+    onFiles={attach}
+  />
+</Composer>;
+```
+
+It is a form field: the form's data holds its text under `name`
+(`prompt` by default), and a reset of the form empties it. Keep
+`triggers` the same list between draws.
+
+## In the Composer
+
+Type `/` to pick a skill, narrow the list by typing on, and press Enter
+or tap one. Paste or drop a file on it, or press the paperclip.
+
+<InTheComposer />
+
+- **Enter sends under a mouse**, and Shift+Enter starts a line. On a
+  touch screen Enter starts a line and Send sends. Cmd or Ctrl+Enter
+  always sends. As the Composer's own textarea does.
+- **A trigger opens only at the start of a word**, so `a/b` and
+  `http://` stay text. ↑ and ↓ move through the list, Enter or Tab
+  picks, Escape closes it.
+- **A chip is one unit.** The caret steps over it and Backspace takes it
+  whole. Its text stays in the prompt, so what is sent is what was
+  written: `/review`. Only a pick makes a chip; the same words typed
+  stay text.
+- **Files go to `onFiles`**, pasted or dropped on the editor, or picked
+  with `PromptAttach`. The caller decides what it takes and keeps.
+  `wholePage` takes a paste or a drop anywhere on the page, but into
+  another field.
+
+## A trigger
+
+`char` is what is typed, `kind` what its chips are, and `label` what a
+screen reader calls its list. `items` is a list, narrowed as the person
+types by the label and any `keywords`, or a loader given what was typed
+after the character and an `AbortSignal`, aborted when they type on.
+
+A picked item becomes a chip showing the character and its label, and
+put in the text as the same. `chip` changes that: a file could show
+`theme.ts` and put in `@src/ui/theme.ts`.
+
+## Its handle
+
+`ref` gives a `PromptEditorHandle`: `focus()`, `text()`,
+`insert(text)` at the caret, `clear()`, `chips()` (each with its `kind`,
+`value`, `label` and `text`), and `dropChips(keep)`, which takes out,
+with their text, the chips `keep` says no to: the ones a new choice no
+longer offers.
+
+## Light
+
+CodeMirror is fetched only once the page is up. Until then the
+Composer's plain textarea stands in, drawn the same, and what is typed
+in it, the caret and the focus carry over. Only the part of a long text
+in view is drawn, and its text is read only as the form is sent, never
+on each key. Two thousand lines:
+
+<LongDraft />

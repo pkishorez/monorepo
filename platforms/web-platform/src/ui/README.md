@@ -32,9 +32,10 @@ Four parts, the first three each built only from the ones before it:
 Twenty-four components so far: Button, Menu and Command; Copy button;
 Tabs; Field, Input and Select; Checkbox, Radio group and Switch; Segmented
 control; Popover, Dialog and Drawer; Tooltip and Collapsible; Toast and
-Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Eleven blocks:
+Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Twelve blocks:
 the App Shell, the Gallery, the List and the Sidebar; Code and Markdown;
-Chat; Status dot, Freshness and Stale banner; the Thumb Picker.
+Chat and the Prompt editor; Status dot, Freshness and Stale banner; the
+Thumb Picker.
 
 ## Using it
 
@@ -177,6 +178,11 @@ ui/
       message.tsx        Message, MessageActions and Writing: one message's frame, and the dots while a reply is written
       transcript/        Transcript: the messages near the view drawn, older ones paged in above, the view never moved by itself
       composer.tsx       Composer and ComposerTextarea: the box at a chat's foot, an editor, attachments, chips, Send or Stop
+    prompt-editor/
+      prompt-editor.tsx  PromptEditor: the textarea standing in until CodeMirror is fetched, and the form field
+      picker.tsx         the picker at the caret: UI SDK's Trigger Menu, told what each trigger offers
+      files.tsx          files pasted, dropped or picked with PromptAttach, the paperclip, handed on
+      editor/            CodeMirror: plain text, Enter as the Composer sends, chips, and the adapter the picker reads it through
 ```
 
 Each of `tokens/`, `type/` and `motion/` holds its list in TypeScript, a
