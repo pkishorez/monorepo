@@ -146,7 +146,7 @@ export const openRun = ({ store, projects, harnesses, drivers }: Given) =>
         yield* store.sessions.insert(session);
         const step = 'startingHarness' as const;
         yield* report({ _tag: 'Step', step, state: 'running' });
-        yield* turns.send(session, prompt);
+        const sent = yield* turns.send(session, prompt);
         const started = yield* Effect.result(turns.started(session.id));
         if (started._tag === 'Failure') {
           yield* turns.ended(session.id);
@@ -159,9 +159,9 @@ export const openRun = ({ store, projects, harnesses, drivers }: Given) =>
         yield* report({ _tag: 'Step', step, state: 'done' });
         yield* Effect.forkIn(title(session, prepared, input.text), scope);
         const entity = yield* store.sessions.get(session.id);
-        if (entity === null)
+        if (entity === null || sent === null)
           return yield* Effect.die(new Error(`${session.id} went at start`));
-        return entity;
+        return { session: entity, prompt: sent };
       });
 
     const point = (session: Session) =>
@@ -232,9 +232,9 @@ export const openRun = ({ store, projects, harnesses, drivers }: Given) =>
               )
               .pipe(
                 Effect.matchCauseEffect({
-                  onSuccess: (session) =>
+                  onSuccess: ({ session, prompt: id }) =>
                     Effect.andThen(
-                      report({ _tag: 'Started', session }),
+                      report({ _tag: 'Started', session, prompt: id }),
                       Queue.end(steps),
                     ),
                   onFailure: (cause) => Queue.failCause(steps, cause),

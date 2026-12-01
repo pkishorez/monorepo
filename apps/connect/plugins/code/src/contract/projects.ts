@@ -41,6 +41,7 @@ export type Branch = typeof Branch.Type;
 export const Branches = Schema.Union([
   Schema.TaggedStruct('NotGit', {}),
   Schema.TaggedStruct('Git', {
+    home: Schema.String,
     current: Schema.NullOr(Schema.String),
     empty: Schema.Boolean,
     changed: Schema.Boolean,

@@ -17,6 +17,7 @@ describe("a Project's Where, described", () => {
         yield* world.session('elsewhere', `${HOME}/notes`);
         expect(yield* world.projects.branches(world.project.id)).toEqual({
           _tag: 'Git',
+          home: HOME,
           current: 'main',
           empty: false,
           changed: true,

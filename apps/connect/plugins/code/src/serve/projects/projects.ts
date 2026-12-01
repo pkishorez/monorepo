@@ -23,7 +23,12 @@ export const openProjects = (store: Store) =>
     const disk = yield* Disk;
     const git = yield* Git;
     const folders = openFolders(disk);
-    const where = openWhere(git, yield* disk.worktrees, store.sessions.active);
+    const where = openWhere(
+      git,
+      yield* disk.worktrees,
+      store.sessions.active,
+      yield* disk.home,
+    );
     const opening = yield* Semaphore.make(1);
 
     const found = (id: string) =>

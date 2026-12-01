@@ -89,7 +89,10 @@ export const StartStep = Schema.Union([
     step: Schema.Literals(START_STEPS),
     state: Schema.Literals(['running', 'done']),
   }),
-  Schema.TaggedStruct('Started', { session: Session.entity }),
+  Schema.TaggedStruct('Started', {
+    session: Session.entity,
+    prompt: Schema.String,
+  }),
 ]);
 export type StartStep = typeof StartStep.Type;
 

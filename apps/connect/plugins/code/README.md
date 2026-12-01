@@ -45,8 +45,12 @@ levels of its tree: this browser's view settings (Group by, a local
 Collection of the `code-device` replica); every code Instance's replica of
 Sessions and Projects (`code`), joined; the session list in the App's nested
 panel, with its Settled tab read on request; and the pages under it: a
-Session, a Project (where a Computer with no harness enabled shows its
-harness cards first) and the settings, each Computer with its harness cards.
+Session, a Project and the settings, each Computer with its harness cards.
+The Project page starts a Session: the Where line, the prompt with the
+harness's skills and attached files, and the model picker (harness, model,
+effort and permission, kept per Project in `code-device`, else the last
+choice); a Computer with no harness enabled shows its harness cards first.
+Send shows the start's steps, then opens the Session.
 The Project picker opens a folder with the folder browser. A row coming into
 view fetches its Session's last page ahead into `Tails`, a capability of the
 root that keeps the latest page of the last ten Sessions opened and of ten
@@ -213,8 +217,8 @@ yield *
 ```
 
 - `StartSession` streams each step (here a new worktree, then the harness),
-  then the Session; the Session's title and branch follow once its harness
-  has written a title.
+  then the Session with the id of its prompt; the Session's title and branch
+  follow once its harness has written a title.
 - The `Send` during the turn steers it and answers `null`; the steer shows
   where Claude took it. `Questions` streams the open request ids, and the
   Session shows `needsYou` until they are answered.

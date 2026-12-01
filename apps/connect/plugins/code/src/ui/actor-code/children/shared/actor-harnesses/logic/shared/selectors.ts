@@ -9,9 +9,6 @@ import type { HarnessesShape } from './shape.ts';
 
 type Data = InstanceOf<typeof HarnessesShape>;
 
-export const anyEnabledOf = ({ model }: Data) =>
-  model.cards === null ? null : model.cards.some((card) => card.enabled);
-
 export const isReading = ({ model }: Data) =>
   model.cards === null && model.unlisted === null;
 

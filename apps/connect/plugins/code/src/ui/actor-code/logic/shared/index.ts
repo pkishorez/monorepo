@@ -3,6 +3,7 @@ export {
   blockOf,
   hasInstances,
   droppedKeys,
+  fitChoice,
   heardOf,
   instancesIn,
   isPicking,
@@ -18,6 +19,9 @@ export {
   settingsRoute,
 } from './selectors.ts';
 export {
+  Choice,
+  Chosen,
+  CHOSEN_LAST,
   CodeDevice,
   CodeReplica,
   CodeShape,
