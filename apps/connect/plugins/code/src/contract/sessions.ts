@@ -159,12 +159,11 @@ export const SessionsApi = RpcGroup.make(
   Rpc.make('Send', {
     payload: {
       session: Id,
-      id: Id,
       text: Prompt,
       attachments: Schema.Array(Attachment),
       settings: Schema.optionalKey(Settings),
     },
-    success: Schema.Void,
+    success: Schema.NullOr(Schema.String),
     error: Schema.Union([SessionNotFound, HarnessNotEnabled]),
   }),
   Rpc.make('Stop', {
@@ -184,7 +183,7 @@ export const SessionsApi = RpcGroup.make(
     error: Schema.Union([SessionNotFound, QuestionNotAsked, HarnessFailed]),
   }),
   Rpc.make('Aside', {
-    payload: { session: Id, id: Id, text: Prompt },
+    payload: { session: Id, text: Prompt },
     success: Schema.Void,
     error: Schema.Union([SessionNotFound, NotForkable, HarnessFailed]),
   }),

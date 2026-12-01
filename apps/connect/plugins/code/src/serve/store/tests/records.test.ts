@@ -39,7 +39,10 @@ const everyPage = (store: Store) =>
     const pages: Array<ReadonlyArray<Message>> = [];
     let before: string | null = null;
     do {
-      const page: MessagePage = yield* store.records.page(target, before);
+      const page: MessagePage = yield* store.records.page(
+        [{ target, upTo: null }],
+        before,
+      );
       pages.push(page.messages);
       before = page.older;
     } while (before !== null);
@@ -88,7 +91,9 @@ describe('the Raw Record store', () => {
   it('answers an empty page for a Session with no records', () =>
     withStore((store) =>
       Effect.gen(function* () {
-        expect(yield* store.records.page(target, null)).toEqual({
+        expect(
+          yield* store.records.page([{ target, upTo: null }], null),
+        ).toEqual({
           messages: [],
           older: null,
         });

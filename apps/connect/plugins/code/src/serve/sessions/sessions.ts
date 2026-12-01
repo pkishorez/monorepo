@@ -1,53 +1,20 @@
-import { Clock, Effect, Stream } from 'effect';
-import type { Entity } from '@kestack/std-toolkit/core';
-import { PAGE, type Session, SessionNotFound } from '../../plugin.ts';
-import type { Store, Target } from '../store/index.ts';
-import { activeOnly, isSettled } from './list.ts';
+import { Effect } from 'effect';
+import type { Harnesses } from '../harnesses/index.ts';
+import type { Projects } from '../projects/index.ts';
+import type { Store } from '../store/index.ts';
+import { openDrivers } from './drive/index.ts';
+import { openReading } from './read/index.ts';
+import { openRun } from './run/index.ts';
 
-const targetOf = ({ id, harness, native }: Session): Target => ({
-  session: id,
-  harness,
-  native,
-});
+export const openSessions = (
+  store: Store,
+  projects: Projects,
+  harnesses: Harnesses,
+) =>
+  Effect.gen(function* () {
+    const drivers = yield* openDrivers(harnesses.autoMode);
+    const run = yield* openRun({ store, projects, harnesses, drivers });
+    return { ...openReading(store), ...run };
+  });
 
-export const openSessions = (store: Store) => {
-  const found = (session: string) =>
-    Effect.flatMap(store.sessions.get(session), (entity) =>
-      entity === null
-        ? Effect.fail(new SessionNotFound({ session }))
-        : Effect.succeed(entity),
-    );
-
-  return {
-    list: (after: Entity<Session> | null) =>
-      activeOnly(store.sessions.changes(after), after),
-    settled: (before: Entity<Session> | null) =>
-      store.sessions.newestFirst(before, isSettled, PAGE),
-    one: found,
-    messages: (session: string, before: string | null) =>
-      Effect.flatMap(found(session), ({ value }) =>
-        store.records.page(targetOf(value), before),
-      ),
-    live: (session: string, after: string | null) =>
-      Stream.unwrap(
-        Effect.map(found(session), ({ value }) =>
-          store.records.follow(targetOf(value), after),
-        ),
-      ),
-    settle: (session: string) =>
-      Effect.gen(function* () {
-        const entity = yield* found(session);
-        if (entity.value.settledAt !== null) return entity;
-        const now = yield* Clock.currentTimeMillis;
-        return yield* store.sessions.update(session, { settledAt: now });
-      }),
-    unsettle: (session: string) =>
-      Effect.gen(function* () {
-        const entity = yield* found(session);
-        if (entity.value.settledAt === null) return entity;
-        return yield* store.sessions.update(session, { settledAt: null });
-      }),
-  };
-};
-
-export type Sessions = ReturnType<typeof openSessions>;
+export type Sessions = Effect.Success<ReturnType<typeof openSessions>>;

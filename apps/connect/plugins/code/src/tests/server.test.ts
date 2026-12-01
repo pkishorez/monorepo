@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Cause, Effect, type Scope, Stream } from 'effect';
+import { Effect, type Scope, Stream } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fakeServerWith } from '../fake.ts';
 import { CodeApi } from '../plugin.ts';
@@ -78,7 +78,7 @@ describe('the code Plugin Server on its address, on fake harnesses', () => {
     expect(after!.map(({ enabled }) => enabled)).toEqual([true, false, false]);
   });
 
-  it('answers an empty list of Sessions, and a call not built yet fails plainly', () =>
+  it('answers an empty list of Sessions, and refuses a Session it does not have', () =>
     live(
       Effect.gen(function* () {
         const { code } = yield* codeAt(dataFolder());
@@ -86,10 +86,8 @@ describe('the code Plugin Server on its address, on fake harnesses', () => {
         expect(yield* code.SettledSessions({ before: null })).toEqual([]);
         const missing = yield* Effect.flip(code.Session({ session: 'nope' }));
         expect(missing._tag).toBe('SessionNotFound');
-        const exit = yield* Effect.exit(code.Stop({ session: 'one' }));
-        expect(exit._tag === 'Failure' && Cause.pretty(exit.cause)).toContain(
-          'Stop is not built yet',
-        );
+        const stopped = yield* Effect.flip(code.Stop({ session: 'one' }));
+        expect(stopped._tag).toBe('SessionNotFound');
       }),
     ));
 
