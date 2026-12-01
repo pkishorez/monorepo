@@ -5,6 +5,7 @@ import type { TodosShape } from './shared/index.ts';
 export const init: InitOf<typeof TodosShape> = () => ({
   model: {
     instances: [],
+    origins: {},
     savedAt: null,
     heard: false,
     online: true,
@@ -13,8 +14,8 @@ export const init: InitOf<typeof TodosShape> = () => ({
 });
 
 export const updates: UpdatesOf<typeof TodosShape> = {
-  InstancesHeard: ({ instances, savedAt, live }) => ({
-    model: { instances, savedAt, heard: true },
+  InstancesHeard: ({ instances, origins, savedAt, live }) => ({
+    model: { instances, origins, savedAt, heard: true },
     ...(live ? { command: drop({ live: instances }) } : {}),
   }),
   ConnectionChanged: ({ online }) => ({ model: { online } }),

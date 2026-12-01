@@ -32,7 +32,7 @@ const MINI: PluginInstance = {
 const listed = (
   instances: ReadonlyArray<PluginInstance>,
   live: boolean,
-): PluginInstances => ({ instances, savedAt: 1_000, live });
+): PluginInstances => ({ instances, origins: {}, savedAt: 1_000, live });
 
 const world = Effect.gen(function* () {
   const lists = yield* SubscriptionRef.make(listed([ADA, MINI], false));

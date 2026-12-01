@@ -61,4 +61,38 @@ describe('PluginLinks.instances', () => {
       sameInstances(live, instancesFor(saved(true, ['default']), 'todos')!),
     ).toBe(true);
   });
+
+  it('hands the tunnel URL of every Computer for its assets, and none while the device or the Computer is away', () => {
+    const live = saved(true, []);
+    expect(instancesFor(live, 'bot')!.origins).toEqual({
+      ada: 'https://ada.example',
+    });
+    expect(instancesFor(saved(false, []), 'bot')!.origins).toEqual({
+      ada: null,
+    });
+    const gone = {
+      ...live,
+      computers: live.computers!.map((computer) => ({
+        ...computer,
+        url: null,
+      })),
+    };
+    expect(instancesFor(gone, 'bot')!.origins).toEqual({ ada: null });
+  });
+
+  it('tells the list again when only a tunnel URL changed, so every asset is drawn from the new one', () => {
+    const before = instancesFor(saved(true, ['default']), 'todos')!;
+    const moved = saved(true, ['default']);
+    const after = instancesFor(
+      {
+        ...moved,
+        computers: moved.computers!.map((computer) => ({
+          ...computer,
+          url: 'https://ada-2.example',
+        })),
+      },
+      'todos',
+    )!;
+    expect(sameInstances(before, after)).toBe(false);
+  });
 });

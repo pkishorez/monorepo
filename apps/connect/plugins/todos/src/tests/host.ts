@@ -113,6 +113,7 @@ export const serving = (
     yield* listen(server as AnyPluginServer, {
       listen: `127.0.0.1:${port}`,
       data,
+      assets: '/plugin-assets/c1/todos/default',
       connectUrl: host.url,
       token: TOKEN,
     });

@@ -4,6 +4,7 @@ import { PluginLinks } from '@kestack/connect/plugin';
 import { Replica } from '@kestack/std-toolkit/replica';
 import {
   Instance,
+  Origins,
   TodosDevice,
   TodosReplica,
 } from '../../../../logic/shared/index.ts';
@@ -32,6 +33,7 @@ export const TodoScreenShape = Actor.define('TodoScreen', {
   requires: [PluginLinks, TodosReplica, TodosDevice],
   props: Schema.Struct({
     instances: Schema.Array(Instance),
+    origins: Origins,
     savedAt: Schema.NullOr(Schema.Finite),
     heard: Schema.Boolean,
     online: Schema.Boolean,

@@ -9,12 +9,14 @@ export default Plugin.server(
     yield* Plugin.starting('opening its to-dos');
     const table = yield* Plugin.table(todosTable);
     const todos = yield* openTodos.pipe(Effect.provideContext(table));
+    const assets = yield* Plugin.assets;
     return {
       api: {
         Watch: () => todos.watch,
         Add: ({ title }) => todos.add(title),
         SetDone: ({ id, done }) => todos.setDone(id, done),
         Remove: ({ id }) => todos.remove(id),
+        Assets: () => assets.list,
       },
       tools: {
         list_todos: () => Effect.map(todos.list, (all) => ({ todos: all })),

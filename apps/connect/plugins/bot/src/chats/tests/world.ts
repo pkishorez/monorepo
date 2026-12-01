@@ -84,6 +84,10 @@ export const memoryHost = Layer.effect(
         }),
       starting: () => Effect.void,
       directory: forever(),
+      assets: {
+        ref: (file) => `/plugin-assets/c1/bot/default/${file}`,
+        list: Effect.succeed([]),
+      },
     });
   }),
 );

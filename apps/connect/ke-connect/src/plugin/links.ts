@@ -1,5 +1,6 @@
 import { Context, Effect, Layer, type Scope, type Stream } from 'effect';
 import { RpcClient, type Rpc, type RpcGroup } from 'effect/rpc';
+import type { Origins } from '../http/link/contract/index.js';
 import type { PluginStatus } from '../server/rpc/heartbeat/contract/index.js';
 import type { PluginContract, PluginTools } from './plugin.js';
 
@@ -13,6 +14,7 @@ export interface PluginInstance {
 
 export interface PluginInstances {
   readonly instances: ReadonlyArray<PluginInstance>;
+  readonly origins: Origins;
   readonly savedAt: number;
   readonly live: boolean;
 }

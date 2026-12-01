@@ -3,7 +3,7 @@ import { mark, remove } from './commands.ts';
 import { todoOf, type TodoListShape } from './shared/index.ts';
 
 export const init: InitOf<typeof TodoListShape> = ({ key }) => ({
-  model: { key, returned: 0, problem: null },
+  model: { key, assets: [], returned: 0, problem: null },
 });
 
 export const updates: UpdatesOf<typeof TodoListShape> = {
@@ -25,6 +25,7 @@ export const updates: UpdatesOf<typeof TodoListShape> = {
           command: remove({ key: data.model.key, todo }),
         };
   },
+  AssetsHeard: ({ refs }) => ({ model: { assets: refs } }),
   Ended: ({ failed }, { model }) =>
     failed === null
       ? {}

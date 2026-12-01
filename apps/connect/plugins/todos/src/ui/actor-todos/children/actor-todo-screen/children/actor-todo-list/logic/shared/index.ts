@@ -1,4 +1,5 @@
 export {
+  assetsShownOf,
   checkedAtOf,
   countOf,
   failureOf,

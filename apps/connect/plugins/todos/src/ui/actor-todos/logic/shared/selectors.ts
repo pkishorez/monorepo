@@ -13,6 +13,7 @@ export const droppedKeys = (
 
 export const screenPropsOf = ({ model, props }: Data) => ({
   instances: model.instances,
+  origins: model.origins,
   savedAt: model.savedAt,
   heard: model.heard,
   online: model.online,

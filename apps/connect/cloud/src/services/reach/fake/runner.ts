@@ -27,6 +27,7 @@ import {
 } from '@kestack/connect/heartbeat';
 import {
   type AnyPluginServer,
+  assetsPath,
   type Directory,
   directoryFrom,
 } from '@kestack/connect/plugin';
@@ -180,6 +181,7 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
             Effect.runFork(setStatus(instance, { _tag: 'Starting', line }));
           },
           directory: SubscriptionRef.changes(directory).pipe(Stream.changes),
+          assets: assetsPath(computer.id, plugin, instance.name),
         }).pipe(Effect.mapError(whyOf));
         yield* setRunning(key, { hash: release.hash, protocol });
         yield* setStatus(instance, { _tag: 'Ready' });

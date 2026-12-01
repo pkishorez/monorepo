@@ -5,6 +5,7 @@ export {
   instanceAt,
   keyOf,
   onlineChanges,
+  Origins,
   Pick,
   TodosDevice,
   TodosReplica,

@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { PluginLinks } from '@kestack/connect/plugin';
 import { Replica } from '@kestack/std-toolkit/replica';
-import { TodosReplica } from '../../../../../../logic/shared/index.ts';
+import { Origins, TodosReplica } from '../../../../../../logic/shared/index.ts';
 
 export const InstanceTodos = Replica.read('InstanceTodos', {
   uses: [TodosReplica],
@@ -39,9 +39,11 @@ export const TodoListShape = Actor.define('TodoList', {
     writable: Schema.Boolean,
     computerName: Schema.String,
     name: Schema.String,
+    origins: Origins,
   }),
   model: {
     key: Schema.String,
+    assets: Schema.Array(Schema.String),
     returned: Schema.Finite,
     problem: Schema.NullOr(Schema.String),
   },
@@ -56,5 +58,6 @@ export const TodoListShape = Actor.define('TodoList', {
       'Remove one to-do for good; refused while the Instance or this device is offline',
     ),
     Ended: { failed: Schema.NullOr(Schema.String) },
+    AssetsHeard: { refs: Schema.Array(Schema.String) },
   },
 });

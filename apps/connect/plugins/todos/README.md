@@ -23,7 +23,9 @@ same to-dos, so a change from either reaches every open `Watch`.
 `./api` and `./ui`, and its fake mode runs `./server` in the tab.
 
 The UI keeps each Instance's to-dos in a std-toolkit Replica on the device,
-filled from `Watch`. Offline, or while the Computer or the Instance is away,
+filled from `Watch`. Below the list it shows the images and videos in the
+Instance's assets folder, from the refs `Assets` gives
+([ADR 0025](../../docs/adr/0025-a-plugin-serves-its-assets-folder-without-the-key.md)). Offline, or while the Computer or the Instance is away,
 it shows that copy with its age and turns writes off; a copy is deleted only
 when a live list of Instances no longer has it. It needs `PluginLinks` and a
 `Store` from the App.
@@ -35,7 +37,7 @@ when a live list of Instances no longer has it. It needs `PluginLinks` and a
 | Export         | What it does                                                                               |
 | -------------- | ------------------------------------------------------------------------------------------ |
 | `TodosPlugin`  | The Plugin Contract: its name, what it is about, its API and its MCP tools.                |
-| `TodosApi`     | The Plugin API: `Watch`, `Add`, `SetDone` and `Remove`.                                    |
+| `TodosApi`     | The Plugin API: `Watch`, `Add`, `SetDone`, `Remove`, and `Assets`, the refs of its assets. |
 | `TodosTools`   | The MCP tools: `list_todos`, `add_todo`, `complete_todo`, `reopen_todo` and `remove_todo`. |
 | `Todo`         | One to-do: its id, title, whether it is done, and when it was added.                       |
 | `TodoNotFound` | The error for a to-do the Instance does not have.                                          |

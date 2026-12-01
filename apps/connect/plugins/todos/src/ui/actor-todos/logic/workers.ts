@@ -8,7 +8,7 @@ export const workers: WorkersOf<typeof TodosShape> = {
   instances: {
     run: (self) =>
       Effect.flatMap(instancesOf(TodosPlugin), (lists) =>
-        Stream.runForEach(lists, ({ instances, savedAt, live }) =>
+        Stream.runForEach(lists, ({ instances, origins, savedAt, live }) =>
           self.send({
             _tag: 'InstancesHeard',
             instances: instances.map(
@@ -20,6 +20,7 @@ export const workers: WorkersOf<typeof TodosShape> = {
                 reachable,
               }),
             ),
+            origins,
             savedAt,
             live,
           }),

@@ -36,6 +36,7 @@ export const TodosApi = RpcGroup.make(
     success: Schema.Void,
     error: TodoNotFound,
   }),
+  Rpc.make('Assets', { success: Schema.Array(Schema.String) }),
 );
 
 const ById = Schema.Struct({

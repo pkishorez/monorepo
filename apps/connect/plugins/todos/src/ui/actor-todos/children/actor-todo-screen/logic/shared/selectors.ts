@@ -137,6 +137,7 @@ export const listPropsOf = (data: Data) => {
     writable: shownBlock(data) === null,
     computerName: shown?.computerName ?? '',
     name: shown?.name ?? '',
+    origins: data.props.origins,
   };
 };
 

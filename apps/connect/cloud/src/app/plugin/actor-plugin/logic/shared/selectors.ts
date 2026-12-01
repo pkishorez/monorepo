@@ -1,4 +1,8 @@
-import type { PluginInstance, PluginInstances } from '@kestack/connect/plugin';
+import type {
+  Origins,
+  PluginInstance,
+  PluginInstances,
+} from '@kestack/connect/plugin';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type Computer,
@@ -42,6 +46,14 @@ export const linksOf = (
       instance.status?._tag === 'Ready',
   }));
 
+export const originsOf = (saved: Saved): Origins =>
+  Object.fromEntries(
+    (saved.computers ?? []).map((computer) => [
+      computer.id,
+      saved.online && reachable(saved, computer) ? computer.url : null,
+    ]),
+  );
+
 export const instancesFor = (
   saved: Saved,
   plugin: string,
@@ -50,13 +62,15 @@ export const instancesFor = (
     ? null
     : {
         instances: linksOf(saved, plugin),
+        origins: originsOf(saved),
         savedAt: saved.savedAt ?? 0,
         live: saved.live,
       };
 
 export const sameInstances = (a: PluginInstances, b: PluginInstances) =>
   a.live === b.live &&
-  JSON.stringify(a.instances) === JSON.stringify(b.instances);
+  JSON.stringify(a.instances) === JSON.stringify(b.instances) &&
+  JSON.stringify(a.origins) === JSON.stringify(b.origins);
 
 export const releaseOf = (
   saved: Saved,

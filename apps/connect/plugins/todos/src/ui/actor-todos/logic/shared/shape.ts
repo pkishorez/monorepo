@@ -161,6 +161,11 @@ export const Instance = Schema.Struct({
 });
 export type Instance = typeof Instance.Type;
 
+export const Origins = Schema.Record(
+  Schema.String,
+  Schema.NullOr(Schema.String),
+);
+
 export const TodosShape = Actor.define('Todos', {
   description:
     "The todos Plugin's screen: the to-dos of one Instance at a time, saved on this device, read-only while it or this device is offline.",
@@ -168,6 +173,7 @@ export const TodosShape = Actor.define('Todos', {
   props: Schema.Struct({ pick: Schema.NullOr(Schema.String) }),
   model: {
     instances: Schema.Array(Instance),
+    origins: Origins,
     savedAt: Schema.NullOr(Schema.Finite),
     heard: Schema.Boolean,
     online: Schema.Boolean,
@@ -176,6 +182,7 @@ export const TodosShape = Actor.define('Todos', {
   message: {
     InstancesHeard: {
       instances: Schema.Array(Instance),
+      origins: Origins,
       savedAt: Schema.Finite,
       live: Schema.Boolean,
     },
