@@ -59,7 +59,7 @@ export class FolderExists extends Schema.TaggedError<FolderExists>()(
 
 export class InvalidFolderName extends Schema.TaggedError<InvalidFolderName>()(
   'InvalidFolderName',
-  { name: Schema.String },
+  { name: Schema.String, why: Schema.String },
 ) {}
 
 export class GitFailed extends Schema.TaggedError<GitFailed>()('GitFailed', {
@@ -68,5 +68,10 @@ export class GitFailed extends Schema.TaggedError<GitFailed>()('GitFailed', {
 
 export class WhereBlocked extends Schema.TaggedError<WhereBlocked>()(
   'WhereBlocked',
-  { why: Schema.String },
+  { why: Schema.String, sessions: Schema.Array(Schema.String) },
+) {}
+
+export class SwitchNotConfirmed extends Schema.TaggedError<SwitchNotConfirmed>()(
+  'SwitchNotConfirmed',
+  { branch: Schema.String, sessions: Schema.Array(Schema.String) },
 ) {}

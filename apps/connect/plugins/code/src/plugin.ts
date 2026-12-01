@@ -17,6 +17,7 @@ export {
   ProjectNotFound,
   QuestionNotAsked,
   SessionNotFound,
+  SwitchNotConfirmed,
   WhereBlocked,
 } from './contract/errors.ts';
 export {

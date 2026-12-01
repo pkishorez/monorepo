@@ -3,6 +3,7 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 import { MessageSchema, ReplySchema } from '@kestack/ai-toolkit/projection';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import {
+  FolderNotFound,
   GitFailed,
   HarnessFailed,
   HarnessNotEnabled,
@@ -10,6 +11,7 @@ import {
   ProjectNotFound,
   QuestionNotAsked,
   SessionNotFound,
+  SwitchNotConfirmed,
   WhereBlocked,
 } from './errors.ts';
 import { Effort, Harness } from './harnesses.ts';
@@ -136,6 +138,7 @@ export const SessionsApi = RpcGroup.make(
       id: Id,
       project: Id,
       where: Where,
+      confirmed: Schema.optionalKey(Schema.Boolean),
       harness: Harness,
       settings: Settings,
       text: Prompt,
@@ -144,8 +147,10 @@ export const SessionsApi = RpcGroup.make(
     success: StartStep,
     error: Schema.Union([
       ProjectNotFound,
+      FolderNotFound,
       HarnessNotEnabled,
       WhereBlocked,
+      SwitchNotConfirmed,
       GitFailed,
       HarnessFailed,
     ]),

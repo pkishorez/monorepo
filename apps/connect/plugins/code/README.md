@@ -17,12 +17,13 @@ Contract, put together from `src/contract/`: the harnesses with their fixed
 model and effort lists, the central permissions file
 (`contract/permissions.ts`: Ask, Auto and Full access, mapped to each
 harness's own settings; a level a harness cannot do is left out for it), the
-Projects and the Sessions. `src/edges/` are the Edges, the harness processes
-and the disk, each real and fake. `src/serve/` is the Plugin Server, in
+Projects and the Sessions. `src/edges/` are the Edges, the harness processes,
+the disk and git, each real and fake. `src/serve/` is the Plugin Server, in
 levels, each using only those below it: `store/` keeps everything in the
 Instance's SQLite through `Plugin.table`; `harnesses/` finds, enables and
 tests each harness on this Computer; `projects/` and `sessions/` answer for
-Projects and Sessions.
+Projects and Sessions. How folders open as Projects and how a new Session is
+put in its Where, checks and undo included, is [docs/where.md](docs/where.md).
 
 The store keeps every record a harness gives as it came, JSON text in one
 row per record, ordered by a ULID id, beside the records Code writes itself
@@ -80,8 +81,8 @@ are not built yet die saying so.
 | `Project`             | A Project: its folder, its name and when it was opened.                                                                 |
 | `Folder`              | A folder in a listing.                                                                                                  |
 | `FolderListing`       | The folders inside a folder, to pick a Project from.                                                                    |
-| `Branch`              | A git branch, its worktree, and the Sessions running in it.                                                             |
-| `Branches`            | A Project's git state: not git, or its branch, its changes, its Sessions and its branches.                              |
+| `Branch`              | A git branch, local or remote, the other folder it is out in, and the Sessions there.                                   |
+| `Branches`            | A Project's git state: not git, or its main folder's branch, changes and Sessions, and its branches.                    |
 | `Where`               | Where a new Session runs: here, an existing branch, or a new branch, in a worktree or the main folder.                  |
 | `Session`             | A Session: its Project, folder, branch, harness and native id, settings, title, state, needs-you mark and Settled time. |
 | `SessionState`        | `idle`, `running`, `failed`, `cancelled` or `interrupted`.                                                              |
@@ -107,7 +108,8 @@ are not built yet die saying so.
 | `FolderExists`        | Making a folder that is already there.                                                                                  |
 | `InvalidFolderName`   | A folder name that cannot be made.                                                                                      |
 | `GitFailed`           | A git step that failed, in plain words.                                                                                 |
-| `WhereBlocked`        | A branch switch refused, with why.                                                                                      |
+| `WhereBlocked`        | A Where refused before git runs, with why and the Sessions in the way.                                                  |
+| `SwitchNotConfirmed`  | Switching the main folder while idle Sessions there would see another branch, until the User agrees.                    |
 
 ### `./server`
 
@@ -117,11 +119,12 @@ are not built yet die saying so.
 
 ### `./fake`
 
-| Export           | What it does                                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `fakeEdges`      | ai-toolkit's fake harnesses and a fake disk; which harnesses are installed and which are signed out may be chosen. |
-| `fakeServerWith` | The Plugin Server on `fakeEdges` with the options given.                                                           |
-| `fakeServer`     | The Plugin Server in fake mode: Claude Code ready, Codex signed out, Antigravity not installed.                    |
+| Export           | What it does                                                                                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fakeEdges`      | ai-toolkit's fake harnesses, a fake disk and a fake git; which harnesses are installed and which are signed out, the folders and the repositories may be chosen. |
+| `fakeGit`        | Repositories kept in memory, whose next switch, worktree or rename can be made to fail, whole or half done.                                                      |
+| `fakeServerWith` | The Plugin Server on `fakeEdges` with the options given.                                                                                                         |
+| `fakeServer`     | The Plugin Server in fake mode: Claude Code ready, Codex signed out, Antigravity not installed.                                                                  |
 
 ## Usage
 

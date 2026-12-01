@@ -3,13 +3,16 @@ import * as ClaudeFake from '@kestack/ai-toolkit/harness/claude/fake';
 import * as CodexFake from '@kestack/ai-toolkit/harness/codex/fake';
 import { type Duration, Layer } from 'effect';
 import type { Harness } from '../contract/harnesses.ts';
-import { fakeDisk } from './disk/fake.ts';
+import { FAKE_FOLDERS, type FakeFolders, fakeDisk } from './disk/fake.ts';
 import { COMMANDS } from './edges.ts';
+import { type FakeGit, fakeGit } from './git/fake.ts';
 
 export interface FakeOptions {
   readonly installed?: ReadonlyArray<Harness>;
   readonly signedOut?: ReadonlyArray<Harness>;
   readonly linger?: Duration.Input;
+  readonly folders?: FakeFolders;
+  readonly git?: FakeGit;
 }
 
 const LINGER = '2 seconds';
@@ -47,6 +50,10 @@ export const fakeEdges = (options: FakeOptions = {}) => {
       ...(signedOut.includes('codex') ? { answers: codexSignedOut } : {}),
     }),
     AntigravityFake.layer({ linger }),
-    fakeDisk(installed.map((harness) => COMMANDS[harness])),
+    fakeDisk(
+      installed.map((harness) => COMMANDS[harness]),
+      options.folders ?? FAKE_FOLDERS,
+    ),
+    (options.git ?? fakeGit()).layer,
   );
 };
