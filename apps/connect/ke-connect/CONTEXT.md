@@ -8,7 +8,7 @@ How a computer is connected to the cloud so its User can reach it from anywhere:
 2. **Connect · SigningIn.** It uses the saved Sign-in, or signs in with a device code the first time.
 3. **Connect · SignedIn.** The **Tunnel** opens the local port, holds the **Key**, and starts the Cloudflare tunnel to the port.
 4. The **Heartbeat** reports the **Address** to Connect Cloud, which answers with the **Instances** and every Computer of the User, kept for the **Directory**.
-5. One **Plugin Server** runs per Instance, started by its **Runner** as a process or in Docker, on the address Connect gives it. It sets its Status, and asks for the Directory if it needs it, on the **Host API**. On the tunnel, every call that carries the Key goes to the **Computer API** at `/rpc`, or to an Instance at `/plugins/<plugin>/<instance>/<sha256>/rpc` or `/mcp`.
+5. One **Plugin Server** runs per Instance, started by its **Runner** as a process or in Docker, on the address Connect gives it. It sets its Status, and asks for the Directory if it needs it, on the **Host API**. On the tunnel, every call that carries the Key goes to the **Computer API** at `/rpc`, or to an Instance at `/plugins/<plugin>/<instance>/<sha256>/rpc` or `/mcp`. A GET for `/plugin-assets/<this computer>/<plugin>/<instance>/<file>` needs no Key: it goes to that Instance's `/assets/<file>`.
 6. Signed out, everything below Sign-in stops and Connect signs in again. Removed, Outdated or stopped, Connect is **Stopped** and `ke-connect` ends.
 
 ## The tree
@@ -157,7 +157,7 @@ The Tunnel's URL and the current Key: how the App reaches the Computer. Its URL 
 _Avoid_: endpoint, location
 
 **Key**:
-The secret every call must carry, as the `key.<key>` subprotocol on a WebSocket or the `ke-connect-key` header on HTTP. New on every start and every hour; the one before it is still taken for two minutes after, so a Plugin holding a Directory from before the rotation is not refused. A socket open when it changes stays open.
+The secret every call but a Plugin Asset's must carry, as the `key.<key>` subprotocol on a WebSocket or the `ke-connect-key` header on HTTP. New on every start and every hour; the one before it is still taken for two minutes after, so a Plugin holding a Directory from before the rotation is not refused. A socket open when it changes stays open.
 _Avoid_: token, password
 
 **Reachable**:

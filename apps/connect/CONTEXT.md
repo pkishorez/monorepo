@@ -104,11 +104,28 @@ _Avoid_: Plugin Definition (a Definition is Kabuki's Shape and Build), manifest,
 **Plugin Server**:
 A Plugin's running side: a server on the address `ke-connect` gives it,
 exposing the Plugin's API, its MCP, or both, as much of each as the Plugin
-chooses, and keeping its data in the folder it is given. It knows four
-things, `PLUGIN_LISTEN`, `PLUGIN_DATA`, `CONNECT_URL` and `CONNECT_TOKEN`,
-and nothing of whether it runs as a process or in Docker. Released as one
+chooses, and its Plugin Assets, and keeping its data in the folder it is
+given. It knows five things, `PLUGIN_LISTEN`, `PLUGIN_DATA`,
+`PLUGIN_ASSETS`, `CONNECT_URL` and `CONNECT_TOKEN`, and nothing of whether
+it runs as a process or in Docker. Released as one
 file; one Plugin Server runs per Instance.
 _Avoid_: engine, backend, daemon, Computer side, Plugin (alone, for the process)
+
+**Plugin Assets**:
+The files an Instance keeps in the `assets` folder inside its data folder,
+served to anyone with the URL: no Key, any origin, typed by their name, with
+byte ranges so a video seeks. Public by design, so nothing sensitive goes
+there. A Plugin names one by its Asset Ref, never by a URL.
+_Avoid_: static files, uploads, public folder, media
+
+**Asset Ref**:
+The path that names one Plugin Asset for good,
+`/plugin-assets/<computer id>/<plugin>/<instance>/<file>`. It never names
+the tunnel, so an API, an MCP or saved data keep it as it is, and it stays
+true across restarts; the App puts the Computer's tunnel URL in front only
+to draw it, with `resolveAsset`, and draws nothing while the Computer cannot
+be reached.
+_Avoid_: asset URL (that is the ref with the tunnel in front), asset path, link
 
 **Instance**:
 One Plugin running on one Computer under a name, with its own Runner, data
