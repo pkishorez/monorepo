@@ -189,6 +189,46 @@ describe('useBackSwipe', () => {
     expect(start.defaultPrevented).toBe(true);
   });
 
+  it('without its spring, goes back the moment a swipe lets go, from where it was', () => {
+    const onBack = render({ springOff: false });
+    act(() => pointer('pointerdown', 50));
+    through([100, 150, 200, 250, 300]);
+    act(() => vi.advanceTimersByTime(120));
+    act(() => pointer('pointerup', 300));
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(onBack.mock.calls[0]?.[0]).toMatchObject({ from: 250 });
+    expect(back.x.get()).toBe(250);
+  });
+
+  it('without its spring, a back button goes back at once, from rest', () => {
+    const onBack = render({ springOff: false });
+    act(() => back.back());
+    expect(onBack).toHaveBeenCalledWith({ from: 0, velocity: 0 });
+  });
+
+  it('takes the screen from where it is, even short of rest, without a jump', () => {
+    render();
+    act(() => back.x.jump(-60));
+    act(() => pointer('pointerdown', 100));
+    through([110, 120, 130]);
+    expect(back.x.get()).toBe(-30);
+  });
+
+  it('says when fingers take the screen', () => {
+    const onTake = vi.fn();
+    render({ onTake });
+    act(() => pointer('pointerdown', 50));
+    through([80, 110]);
+    expect(onTake).toHaveBeenCalledOnce();
+  });
+
+  it('reads its width when fingers take it, from a function', () => {
+    render({ width: () => 200 });
+    act(() => pointer('pointerdown', 50));
+    through([100, 150]);
+    expect(back.progress.get()).toBe(0.5);
+  });
+
   it('hears nothing while disabled', async () => {
     const onBack = render({ enabled: false });
     act(() => pointer('pointerdown', 50));

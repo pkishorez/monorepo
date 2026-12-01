@@ -112,8 +112,14 @@ describe('Dialog', () => {
 
   it('dims the page behind it', () => {
     draw({ defaultOpen: true });
+    // Black at 50% as an image, never a background color: iOS Safari
+    // paints its bars solid from a fixed element's background color.
     expect(classes(slot('dialog-backdrop'))).toEqual(
-      expect.arrayContaining(['bg-black/50', 'backdrop-blur-[6px]']),
+      expect.arrayContaining([
+        'bg-transparent',
+        'bg-[linear-gradient(oklch(0_0_0/0.5),oklch(0_0_0/0.5))]',
+        'backdrop-blur-[6px]',
+      ]),
     );
     // Clear and sharp as it comes in and as it leaves.
     expect(classes(slot('dialog-backdrop'))).toEqual(

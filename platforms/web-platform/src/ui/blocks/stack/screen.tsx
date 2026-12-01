@@ -1,9 +1,15 @@
 import { ChevronLeftIcon } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Button } from '../../components/button/index.ts';
 import { cn } from '../../foundations/index.ts';
-import { useStack, useStackSwipe } from './stack.tsx';
+import { useStack, useStackScroll, useStackSwipe } from './stack.tsx';
 import {
   BACK_CLASS,
   BAR_CLASS,
@@ -29,7 +35,8 @@ import {
  * own buttons at the end), the scroller with an optional large title at
  * its top, and an optional dock. With a large title, the bar's title
  * shows only once the large one has scrolled under the bar; the bar's
- * hairline shows once anything has.
+ * hairline shows once anything has. Its scroller opens where the stack
+ * last saw this screen scrolled, and tells the stack as it scrolls.
  */
 
 export type StackScreenProps = {
@@ -94,6 +101,18 @@ export function StackScreen({
     read();
   }, [read, hasLarge]);
 
+  const memory = useStackScroll();
+  useLayoutEffect(() => {
+    const at = scroller.current;
+    if (at) at.scrollTop = memory.restore();
+    read();
+  }, [memory, read]);
+
+  const scrolled = useCallback(() => {
+    read();
+    memory.keep(scroller.current?.scrollTop ?? 0);
+  }, [read, memory]);
+
   const attach = useCallback(
     (element: HTMLDivElement | null) => {
       scroller.current = element;
@@ -133,7 +152,7 @@ export function StackScreen({
         <div
           ref={attach}
           data-stack-scroll
-          onScroll={read}
+          onScroll={scrolled}
           className={SCROLL_CLASS}
         >
           <div

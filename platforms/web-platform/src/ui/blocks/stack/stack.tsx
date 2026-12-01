@@ -2,7 +2,12 @@ import {
   GestureProvider,
   GestureZone,
   useBackSwipe,
+  useForwardSwipe,
 } from '@kestack/use-gesture';
+import type {
+  BackSwipeLeave,
+  ForwardSwipeCome,
+} from '@kestack/use-gesture/types';
 import {
   animate,
   motion,
@@ -40,10 +45,24 @@ import {
  * and dimmed. A swipe right from anywhere on the top screen drags it off
  * 1:1 and brings the one below forward with it; that is use-gesture's
  * `useBackSwipe`. The back button runs the same leave from rest. A push
- * slides the new screen in from the right over the old one; a back the
- * stack did not start itself, the browser's or the system's, slides the
- * screen that was on top off from rest, drawn from a copy of it taken
- * as it went.
+ * slides the new screen in from the right over the old one.
+ *
+ * Every back, a swipe's, the button's, the browser's or the system's,
+ * goes back at once: the screen below is the top one, live, from that
+ * moment, so a second swipe takes it while the first is still sliding
+ * off. The screen leaving is a copy of it taken as it went, sliding on
+ * from where it was let go.
+ *
+ * With `ahead` and `onForward`, the screen just gone back from waits off
+ * to the right, and a swipe left draws it back in 1:1, covering the top
+ * screen as the top one covers the screen below; let go past half and it
+ * comes, the app going forward to it. Without them a swipe left is left
+ * to whatever else wants it.
+ *
+ * Each screen keeps where it was scrolled, by its key: the screen drawn
+ * below, the one ahead, and a screen gone back to all open where they
+ * were left. The stack follows the keys through its moves to know which
+ * screen each layer holds.
  *
  * The app tells the stack which screen is on top (`screen`, a key that
  * changes on every move), how it got there (`move`), what is below
@@ -57,18 +76,32 @@ type Shared = {
   readonly hasBelow: boolean;
   /** Takes the top screen off from rest, then calls the stack's `onBack`. */
   readonly back: () => void;
+  /** Whether a screen waits ahead, so forward can bring it back. */
+  readonly hasAhead: boolean;
+  /** Brings the screen ahead in, as a swipe left would, through the stack's `onForward`. */
+  readonly forward: () => void;
   /** What the top screen says of the swipe: off while a sheet covers it, or where a right swipe means something else. */
   readonly allowSwipe: (allowed: boolean) => void;
-  /** Whether this is the screen drawn below, which never steers the stack. */
+  /** Whether this is a screen drawn below or ahead, which never steers the stack. */
   readonly isBelow: boolean;
+  /** The key of the screen this layer holds, when the stack knows it. */
+  readonly key: string | undefined;
+  /** Where each screen was scrolled, by key. */
+  readonly scrolled: Map<string, number>;
 };
 
 const StackContext = createContext<Shared | null>(null);
 
-/** The stack around a screen: whether one is below it, and back. `null` outside a Stack. */
+/**
+ * The stack around a screen: whether one is below it and back, whether
+ * one waits ahead and forward, for a button that does what a swipe does.
+ * `null` outside a Stack.
+ */
 export function useStack(): {
   readonly hasBelow: boolean;
   readonly back: () => void;
+  readonly hasAhead: boolean;
+  readonly forward: () => void;
   readonly isBelow: boolean;
 } | null {
   const shared = useContext(StackContext);
@@ -76,8 +109,34 @@ export function useStack(): {
     shared && {
       hasBelow: shared.hasBelow,
       back: shared.back,
+      hasAhead: shared.hasAhead,
+      forward: shared.forward,
       isBelow: shared.isBelow,
     }
+  );
+}
+
+/**
+ * For a screen's scroller: where its screen was last scrolled, and a way
+ * to keep where it is now. Nothing outside a Stack, or where the stack
+ * doesn't know the screen.
+ */
+export function useStackScroll(): {
+  readonly restore: () => number;
+  readonly keep: (top: number) => void;
+} {
+  const shared = useContext(StackContext);
+  const key = shared?.key;
+  const scrolled = shared?.scrolled;
+  const still = shared?.isBelow ?? true;
+  return useMemo(
+    () => ({
+      restore: () => (key === undefined ? 0 : (scrolled?.get(key) ?? 0)),
+      keep: (top: number) => {
+        if (key !== undefined && !still) scrolled?.set(key, top);
+      },
+    }),
+    [key, scrolled, still],
   );
 }
 
@@ -101,6 +160,14 @@ export type StackProps = {
   readonly below?: ReactNode;
   /** The top screen has left: go back, as `history.back()` does. */
   readonly onBack: () => void;
+  /**
+   * The screen just gone back from, to bring back with a swipe left: give
+   * it with `onForward`, or neither. While both are given, a swipe left
+   * from anywhere draws it in.
+   */
+  readonly ahead?: ReactNode;
+  /** The screen ahead has come: go forward to it, as `history.forward()` does, with `move` a push. */
+  readonly onForward?: () => void;
   readonly className?: string;
   /** The top screen. */
   readonly children: ReactNode;
@@ -117,38 +184,110 @@ export function Stack({ className, ...props }: StackProps) {
   );
 }
 
+/**
+ * The keys of the screens, as the stack has seen them come and go: those
+ * up to the top one, and those gone back from, the nearest last. A push
+ * to the nearest one ahead is going forward to it; any other push leaves
+ * nothing ahead. Any other move to a screen already in the trail is a
+ * back to it, whatever the app calls it; to a new one, it replaces the
+ * top.
+ */
+type Trail = {
+  readonly at: string;
+  readonly keys: ReadonlyArray<string>;
+  readonly ahead: ReadonlyArray<string>;
+};
+
+const follow = (trail: Trail, screen: string, move: StackMove): Trail => {
+  if (trail.at === screen) return trail;
+  const { keys, ahead } = trail;
+  if (move === 'push')
+    return ahead.at(-1) === screen
+      ? { at: screen, keys: [...keys, screen], ahead: ahead.slice(0, -1) }
+      : { at: screen, keys: [...keys, screen], ahead: [] };
+  const found = keys.lastIndexOf(screen);
+  if (found >= 0)
+    return {
+      at: screen,
+      keys: keys.slice(0, found + 1),
+      ahead: [...ahead, ...keys.slice(found + 1).reverse()],
+    };
+  return { at: screen, keys: [...keys.slice(0, -1), screen], ahead };
+};
+
 /** A move under way, that a newer one stops. */
 type Moving = { readonly stop: () => void };
 
 const reduced = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
+const drawn = (node: ReactNode) =>
+  node !== undefined && node !== null && node !== false;
+
 function Layers({
   screen,
   move = 'none',
   below,
   onBack,
+  ahead,
+  onForward,
   children,
 }: Omit<StackProps, 'className'>) {
-  const hasBelow = below !== undefined && below !== null && below !== false;
+  const hasBelow = drawn(below);
+  const hasAhead = drawn(ahead) && onForward !== undefined;
   const [allowed, setAllowed] = useState(true);
-  const started = useRef(false);
+  // Set from a back or a forward until the app has moved: the stack
+  // starts no second move on a screen already going, as an app's
+  // `history.back()` may land a moment later.
+  const [moving, setMoving] = useState(false);
+  const going = useRef(false);
+  const go = (then: (() => void) | undefined) => {
+    if (going.current) return;
+    going.current = true;
+    setMoving(true);
+    then?.();
+  };
+  const leaving = useRef<BackSwipeLeave | null>(null);
+  const coming = useRef<ForwardSwipeCome | null>(null);
   const latest = useRef(onBack);
   latest.current = onBack;
+  const latestForward = useRef(onForward);
+  latestForward.current = onForward;
+  const trail = useRef<Trail>({ at: screen, keys: [screen], ahead: [] });
+  trail.current = follow(trail.current, screen, move);
+  const [scrolled] = useState(() => new Map<string, number>());
+  const top = useRef<HTMLDivElement>(null);
+  const enter = useRef<Moving | undefined>(undefined);
+  const fade = useMotionValue(1);
   const swipe = useBackSwipe({
-    enabled: hasBelow && allowed,
-    onBack: () => {
-      started.current = true;
-      latest.current();
+    enabled: hasBelow && allowed && !moving,
+    springOff: false,
+    width: () => top.current?.offsetWidth ?? 0,
+    onTake: () => {
+      enter.current?.stop();
+      fade.jump(1);
+    },
+    onBack: (leave) => {
+      if (going.current) return;
+      leaving.current = leave;
+      go(latest.current);
     },
   });
   const held = useRef(swipe);
   held.current = swipe;
-  const top = useRef<HTMLDivElement>(null);
+  const forward = useForwardSwipe({
+    enabled: hasAhead && allowed && !moving,
+    width: () => top.current?.offsetWidth ?? 0,
+    onForward: (come) => {
+      if (going.current) return;
+      coming.current = come;
+      go(latestForward.current);
+    },
+  });
+  const heldForward = useRef(forward);
+  heldForward.current = forward;
   const under = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
-  const fade = useMotionValue(1);
-  const enter = useRef<Moving | undefined>(undefined);
   const shown = useRef(screen);
   const copy = useRef<CopyOf | null>(null);
 
@@ -160,46 +299,73 @@ function Layers({
   const edge = useTransform(swipe.x, (x) =>
     x > 0 ? 'var(--elevation-edge)' : 'none',
   );
+  const topX = useTransform(
+    [swipe.x, forward.progress],
+    ([x = 0, p = 0]: Array<number>) => `calc(${x}px - ${UNDER_SHIFT * p}%)`,
+  );
+  const covered = forward.progress;
+  const aheadX = useTransform(forward.in, (v) => `calc(100% - ${v}px)`);
+  const aheadShown = useTransform(forward.in, (v) =>
+    v > 0 ? 'visible' : 'hidden',
+  );
 
   useLayoutEffect(() => {
     if (shown.current === screen) return;
     shown.current = screen;
+    going.current = false;
+    setMoving(false);
     enter.current?.stop();
     const taken = copy.current;
     copy.current = null;
+    const left = leaving.current ?? { from: 0, velocity: 0 };
+    leaving.current = null;
+    const came = coming.current;
+    coming.current = null;
     const { x, reset } = held.current;
-    if (started.current) {
-      started.current = false;
-      reset();
-      return;
-    }
+    heldForward.current.reset();
     if (move === 'push') {
-      enter.current = slideIn(x, fade, top, under);
+      ghost.current?.replaceChildren();
+      enter.current = came
+        ? comeIn(x, top, under, came)
+        : slideIn(x, fade, top, under);
       return;
     }
     reset();
-    if (move === 'back' && taken && ghost.current)
-      enter.current = slideOut(taken, ghost.current, x, top);
+    if (taken && ghost.current)
+      enter.current = slideOut(taken, ghost.current, x, top, left);
   }, [screen, move, fade]);
 
   useEffect(() => () => enter.current?.stop(), []);
 
   const back = useCallback(() => {
-    if (hasBelow) held.current.back();
+    if (hasBelow && !going.current) held.current.back();
   }, [hasBelow]);
+  const bringAhead = useCallback(() => {
+    if (hasAhead && !going.current) go(latestForward.current);
+  }, [hasAhead]);
 
   const shared = useMemo<Shared>(
-    () => ({ hasBelow, back, allowSwipe: setAllowed, isBelow: false }),
-    [hasBelow, back],
-  );
-  const underneath = useMemo<Shared>(
     () => ({
-      hasBelow: false,
-      back: () => {},
-      allowSwipe: () => {},
-      isBelow: true,
+      hasBelow,
+      back,
+      hasAhead,
+      forward: bringAhead,
+      allowSwipe: setAllowed,
+      isBelow: false,
+      key: screen,
+      scrolled,
     }),
-    [],
+    [hasBelow, back, hasAhead, bringAhead, screen, scrolled],
+  );
+  const belowKey = trail.current.keys.at(-2);
+  const aheadKey = trail.current.ahead.at(-1);
+  const underneath = useMemo<Shared>(
+    () => still(belowKey, scrolled),
+    [belowKey, scrolled],
+  );
+  const beyond = useMemo<Shared>(
+    () => still(aheadKey, scrolled),
+    [aheadKey, scrolled],
   );
 
   return (
@@ -220,13 +386,13 @@ function Layers({
       <motion.div
         ref={top}
         data-stack-layer="top"
-        style={{ x: swipe.x, boxShadow: edge, opacity: fade }}
+        style={{ x: topX, boxShadow: edge, opacity: fade }}
         className={LAYER_CLASS}
       >
         <StackContext value={shared}>
           <Keep
             screen={screen}
-            take={move === 'back' && !started.current}
+            take={move === 'back' || leaving.current !== null}
             onTaken={(taken) => {
               copy.current = taken;
             }}
@@ -234,11 +400,44 @@ function Layers({
             {children}
           </Keep>
         </StackContext>
+        {hasAhead && (
+          <motion.div style={{ opacity: covered }} className={DIM_CLASS} />
+        )}
       </motion.div>
+      {hasAhead && (
+        <motion.div
+          inert
+          aria-hidden
+          data-stack-layer="ahead"
+          style={{
+            x: aheadX,
+            visibility: aheadShown,
+            boxShadow: 'var(--elevation-edge)',
+          }}
+          className={LAYER_CLASS}
+        >
+          <StackContext value={beyond}>{ahead}</StackContext>
+        </motion.div>
+      )}
       <div ref={ghost} data-stack-layer="leaving" className="contents" />
     </>
   );
 }
+
+/** The context of a screen drawn below or ahead: it steers nothing, and only reads where it was scrolled. */
+const still = (
+  key: string | undefined,
+  scrolled: Map<string, number>,
+): Shared => ({
+  hasBelow: false,
+  back: () => {},
+  hasAhead: false,
+  forward: () => {},
+  allowSwipe: () => {},
+  isBelow: true,
+  key,
+  scrolled,
+});
 
 /** The screen that was on top, copied as it left: its elements, and where each was scrolled. */
 type CopyOf = {
@@ -248,8 +447,8 @@ type CopyOf = {
 
 /**
  * Holds the top screen, and copies it the moment before React swaps it for
- * another, when `take` says the swap is a back the stack did not start:
- * only then is the screen leaving gone before it could be moved.
+ * another, when `take` says the swap is a back: the screen leaving is gone
+ * from React before it could be moved, so the copy is what slides off.
  */
 class Keep extends Component<{
   readonly screen: string;
@@ -308,20 +507,53 @@ function slideIn(
   return animate(x, 0, PUSH);
 }
 
+/**
+ * The screen ahead, now the top one, goes the rest of its way in from
+ * where the swipe let it go, and the screen it covered goes on to its
+ * place below. Under reduced motion it is simply there.
+ */
+function comeIn(
+  x: MotionValue<number>,
+  top: RefObject<HTMLDivElement | null>,
+  under: RefObject<HTMLDivElement | null>,
+  came: ForwardSwipeCome,
+): Moving {
+  const width = top.current?.offsetWidth || innerWidth;
+  const from = Math.min(Math.max(width - came.from, 0), width);
+  if (reduced()) {
+    x.jump(0);
+    return { stop: () => {} };
+  }
+  x.jump(from);
+  if (top.current) top.current.style.transform = `translateX(${from}px)`;
+  if (under.current)
+    under.current.style.transform = `translateX(${(-width * UNDER_SHIFT * (1 - from / width)) / 100}px)`;
+  return animate(x, 0, { ...POP, velocity: -came.velocity });
+}
+
+/**
+ * The screen that was on top slides off from where it was let go, as a
+ * copy in its own layer, while the new top one comes forward from where
+ * the swipe had brought it. A finger stops only the one coming forward;
+ * the copy slides on and goes, under any that left after it.
+ */
 function slideOut(
   taken: CopyOf,
   host: HTMLElement,
   x: MotionValue<number>,
   top: RefObject<HTMLDivElement | null>,
+  left: BackSwipeLeave,
 ): Moving {
   const width = top.current?.offsetWidth || innerWidth;
+  const from = Math.min(Math.max(left.from, 0), width);
   const layer = document.createElement('div');
   layer.className = LAYER_CLASS;
   layer.setAttribute('inert', '');
   layer.setAttribute('aria-hidden', 'true');
   layer.style.boxShadow = 'var(--elevation-edge)';
+  layer.style.transform = `translateX(${from}px)`;
   layer.appendChild(taken.node);
-  host.appendChild(layer);
+  host.insertBefore(layer, host.firstChild);
   const all = taken.node.querySelectorAll('*');
   for (const [index, scrollTop] of taken.scrolled) {
     const element = all[index];
@@ -333,27 +565,20 @@ function slideOut(
     opacity.on('change', (now) => {
       layer.style.opacity = String(now);
     });
-    const fading = animate(opacity, 0, { ...FADE, onComplete: done });
-    return {
-      stop: () => {
-        fading.stop();
-        done();
-      },
-    };
+    animate(opacity, 0, { ...FADE, onComplete: done });
+    return { stop: () => {} };
   }
-  const under = -width * (UNDER_SHIFT / 100);
-  const coming = animate(x, [under, 0], { ...POP });
-  const away = motionValue(0);
+  const under = -width * (UNDER_SHIFT / 100) * (1 - from / width);
+  x.jump(under);
+  if (top.current) top.current.style.transform = `translateX(${under}px)`;
+  const coming = animate(x, 0, {
+    ...POP,
+    velocity: left.velocity * (UNDER_SHIFT / 100),
+  });
+  const away = motionValue(from);
   away.on('change', (now) => {
     layer.style.transform = `translateX(${now}px)`;
   });
-  const leaving = animate(away, width, { ...POP, onComplete: done });
-  return {
-    stop: () => {
-      coming.stop();
-      leaving.stop();
-      x.jump(0);
-      done();
-    },
-  };
+  animate(away, width, { ...POP, velocity: left.velocity, onComplete: done });
+  return { stop: () => coming.stop() };
 }

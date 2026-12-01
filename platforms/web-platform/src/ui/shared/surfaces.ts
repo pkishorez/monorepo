@@ -15,7 +15,17 @@ import { cn } from '../foundations/index.ts';
  * own popup's timing, the blur coming in with the dark from sharp and
  * clear (`DIM_HIDDEN`), so it never pops.
  */
-export const DIM = 'bg-black/50 backdrop-blur-[6px]';
+export const DIM =
+  'bg-transparent bg-[linear-gradient(oklch(0_0_0/0.5),oklch(0_0_0/0.5))] backdrop-blur-[6px]';
+
+/*
+ * Why the dim's black is an image and not a background color: iOS 26
+ * Safari colors its status bar and the strip under its toolbar from the
+ * background color of a fixed element at the screen's edge, painted
+ * solid. A dim drawn with `background-color` turns both bars black while
+ * the page shows through it grey. Drawn as an image it gives Safari no
+ * color to take, so the bars keep the page's own.
+ */
 
 /** The dim before it has come in, and as it leaves: clear and sharp. */
 export const DIM_HIDDEN = 'opacity-0 backdrop-blur-[0px]';

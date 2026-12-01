@@ -1,6 +1,6 @@
 # @kestack/use-gesture
 
-Touch gestures for React on the web: every finger of a touch in nested Gesture Zones, as Motion values, and the Swipe, Sidebar, Back Swipe and Pull to Refresh built on them.
+Touch gestures for React on the web: every finger of a touch in nested Gesture Zones, as Motion values, and the Swipe, Sidebar, Back and Forward Swipes and Pull to Refresh built on them.
 
 ## Big picture
 
@@ -14,8 +14,8 @@ every touch no zone wants.
 `useGesture` is the general hook: it reports every finger of a touch as
 Motion values and never decides what the touch means, so it can build any
 gesture: a pan, a pinch, a two-finger swipe. `useSwipe` reads one meaning
-from it, and `useSidebar`, `useBackSwipe` and `usePullToRefresh` are whole
-behaviours built from swipes. Reach for the most specific one that fits.
+from it, and `useSidebar`, `useBackSwipe`, `useForwardSwipe` and
+`usePullToRefresh` are whole behaviours built from swipes. Reach for the most specific one that fits.
 
 It is for the browser alone, built on React and Motion. It used to be a
 platform-free core with its web side in `@kestack/web-platform`; that
@@ -50,6 +50,7 @@ pnpm add @kestack/use-gesture react
 | `useSwipe`         | The Swipe: fingers moving one way, with live offset, velocity and whether letting go now would Commit.         |
 | `useSidebar`       | A panel that follows a swipe open or shut from one side of the screen and settles by the finger's momentum.    |
 | `useBackSwipe`     | A stacked screen dragged 1:1 off to the right, which leaves past half its width or on a flick, then goes back. |
+| `useForwardSwipe`  | The screen just gone back from, drawn back in 1:1 from the right edge by a swipe left, to go forward to it.    |
 | `usePullToRefresh` | A swipe down at the top of a list that the indicator follows, refreshing when let go past its distance.        |
 | `tension`          | Capped tension: px pulled past a limit, as the px something moves, each giving less and never reaching it.     |
 
@@ -125,7 +126,18 @@ const dim = useTransform(back.progress, (p) => 0.1 * (1 - p));
   500 px/s flick, unless it was moving back faster than 100 px/s or the
   finger came back more than 10px from the furthest point it reached.
 - It springs off, seeded with the release's velocity, and only then calls
-  `onBack`; `back()` does the same from rest, for a back button.
+  `onBack`; `back()` does the same from rest, for a back button. With
+  `springOff: false` it calls `onBack` at once with where the screen was
+  and how fast, and leaves the screen there, for a stack that draws the
+  rest of the way itself so the screen below can be taken at once.
+- Fingers take it from wherever it is, even short of rest while it still
+  settles in; `onTake` says so, to stop anything else moving it. `width`
+  may be a function, read as fingers take it, for a screen narrower than
+  the viewport.
+- `useForwardSwipe` is the same the other way: a swipe left draws the
+  screen ahead in from the right edge (`in`, `progress`), and past half,
+  or on a flick, calls `onForward` at once. It keeps the right edge from
+  the browser's own forward swipe.
 - Pulled left of rest, it gives with capped tension, never past 16px. It
   keeps the left edge from the browser's own back swipe, and swallows the
   click under a release that moved it.

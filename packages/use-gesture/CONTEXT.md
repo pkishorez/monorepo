@@ -85,3 +85,7 @@ _Avoid_: drawer, nav
 **Back Swipe**:
 The Pattern for a stacked screen dragged off to the right to go back, from anywhere on it, with the screen below drawn under it. It follows the finger exactly, and on release leaves or stays by where the finger's momentum would carry it, as a flick, and whether the finger came back first. It keeps the left edge from the browser's own back swipe while it is enabled.
 _Avoid_: swipe back, pop gesture, edge swipe
+
+**Forward Swipe**:
+The Back Swipe the other way: a swipe left, from anywhere on a stacked screen, that draws the screen just gone back from in from the right edge, exactly under the finger, and on release comes or goes away by the same rules. It keeps the right edge from the browser's own forward swipe while it is enabled.
+_Avoid_: swipe forward, redo gesture

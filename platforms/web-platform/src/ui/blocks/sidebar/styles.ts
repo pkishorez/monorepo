@@ -26,8 +26,13 @@ export const NARROW_ONLY = {
   lg: 'lg:hidden',
 } as const satisfies Record<SidebarBreakpoint, string>;
 
-/** The black behind the open drawer, as dark as `DIM` when it is all the way out. */
-export const SCRIM_CLASS = 'fixed inset-0 z-overlay bg-black';
+/**
+ * The black behind the open drawer, as dark as `DIM` when it is all the
+ * way out. It is an image, not a background color, so iOS Safari never
+ * paints its bars solid black from it (see `DIM` in shared/surfaces).
+ */
+export const SCRIM_CLASS =
+  'fixed inset-0 z-overlay bg-transparent bg-[linear-gradient(black,black)]';
 
 /** How dark the scrim gets: the docs' and Connect's `drawer-dim` in light. */
 export const DIM = 0.45;

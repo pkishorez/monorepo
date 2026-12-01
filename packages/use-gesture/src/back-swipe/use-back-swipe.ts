@@ -8,13 +8,32 @@ import { useEffect, useRef } from 'react';
 import { useGesture } from '../shared/gesture/index.ts';
 import { type SwipeRelease, tension, useSwipe } from '../shared/swipe/index.ts';
 
+/** Where the screen was, in px, and how fast it was going, in px/s, as it was decided gone. */
+export type BackSwipeLeave = {
+  readonly from: number;
+  readonly velocity: number;
+};
+
 export type BackSwipeOptions = {
   /** Whether a Swipe takes the screen back: true by default. Off on the first screen, and while a sheet is over it. */
   readonly enabled?: boolean;
-  /** The screen's width in px, how far it travels to leave: the viewport's by default, read as fingers take it. */
-  readonly width?: number;
-  /** The screen has left: pop it here. Called once, after the spring that takes it off. */
-  readonly onBack: () => void;
+  /**
+   * The screen's width in px, how far it travels to leave: the viewport's
+   * by default, read as fingers take it. A function is read then too, for
+   * a screen narrower than the viewport.
+   */
+  readonly width?: number | (() => number);
+  /**
+   * Whether the hook springs the screen off before `onBack`: true by
+   * default. False when the caller draws the screen leaving itself:
+   * `onBack` then runs the moment the screen is decided gone, and `x` is
+   * left where it was, so the screen under it can be taken at once.
+   */
+  readonly springOff?: boolean;
+  /** The screen has left: pop it here. Called once, after the spring that takes it off, or at once without it. */
+  readonly onBack: (leave: BackSwipeLeave) => void;
+  /** Fingers took the screen: stop anything else that moves it. */
+  readonly onTake?: () => void;
 };
 
 export type BackSwipe = {
@@ -72,7 +91,7 @@ const reduced = () =>
 export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
   const { enabled = true } = options;
   const x = useMotionValue(0);
-  const width = useRef(options.width ?? 0);
+  const width = useRef(typeof options.width === 'number' ? options.width : 0);
   const progress = useMotionValue(0);
   useEffect(
     () =>
@@ -91,17 +110,22 @@ export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
   const moved = useRef(false);
 
   const measure = () => {
-    width.current = latest.current.width ?? innerWidth;
+    const given = latest.current.width;
+    width.current =
+      (typeof given === 'function' ? given() : given) || innerWidth;
     return width.current;
   };
 
   const leave = (velocity = 0) => {
     animation.current?.stop();
+    const from = x.get();
     const gone = measure();
+    if (latest.current.springOff === false)
+      return latest.current.onBack({ from, velocity });
     const done = () => {
       animation.current = undefined;
       x.jump(gone);
-      latest.current.onBack();
+      latest.current.onBack({ from, velocity });
     };
     if (reduced()) {
       x.jump(gone);
@@ -141,8 +165,9 @@ export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
     reversal: REVERSAL,
     onStart: () => {
       animation.current?.stop();
+      latest.current.onTake?.();
       measure();
-      base.current = Math.max(x.get(), 0);
+      base.current = x.get();
       tracking.current = true;
       moved.current = true;
     },
@@ -166,8 +191,12 @@ export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
     () =>
       swipe.along.on('change', (along) => {
         if (!tracking.current) return;
+        // Taken short of rest, as while it still settles in from a back,
+        // it follows from there; only past where it was taken, or past
+        // rest, does it give with tension.
         const at = base.current + along;
-        x.set(at >= 0 ? at : tension(at, PULL));
+        const floor = Math.min(base.current, 0);
+        x.set(at >= floor ? at : floor + tension(at - floor, PULL));
       }),
     [swipe.along, x],
   );

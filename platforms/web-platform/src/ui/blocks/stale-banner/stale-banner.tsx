@@ -5,6 +5,7 @@ import {
   ACTION_CLASS,
   BANNER_CLASS,
   ICON_CLASS,
+  ICON_VARIANT_CLASS,
   TEXT_CLASS,
   VARIANT_CLASS,
 } from './styles.ts';
@@ -47,7 +48,12 @@ export function StaleBanner({
       data-variant={variant}
       className={cn(BANNER_CLASS, VARIANT_CLASS[variant], className)}
     >
-      {icon ?? <Icon aria-hidden className={ICON_CLASS} />}
+      {icon ?? (
+        <Icon
+          aria-hidden
+          className={cn(ICON_CLASS, ICON_VARIANT_CLASS[variant])}
+        />
+      )}
       <p className={TEXT_CLASS}>{children}</p>
       {action && (
         <button

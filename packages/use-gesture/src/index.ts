@@ -1,4 +1,5 @@
 export { useBackSwipe } from './back-swipe/index.ts';
+export { useForwardSwipe } from './forward-swipe/index.ts';
 export { usePullToRefresh } from './pull-to-refresh/index.ts';
 export {
   GestureProvider,

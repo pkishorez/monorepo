@@ -275,7 +275,8 @@ const pull = usePullToRefresh({ onRefresh: () => refetch(), distance: 72 });
 | Pattern            | Options                                                                                          | Returns                                        |
 | ------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
 | `useSidebar`       | `side`, `width`, `open`/`defaultOpen`, `onOpenChange`, `edge` (opt-in), `enabled`, `stretch` (0) | `x`, `progress`, `open`, `setOpen`, `dragging` |
-| `useBackSwipe`     | `onBack`, `enabled`, `width` (the viewport's)                                                    | `x`, `progress`, `dragging`, `back`, `reset`   |
+| `useBackSwipe`     | `onBack`, `enabled`, `width` (the viewport's; or a function), `springOff` (true), `onTake`       | `x`, `progress`, `dragging`, `back`, `reset`   |
+| `useForwardSwipe`  | `onForward`, `enabled`, `width` (the viewport's; or a function), `onTake`                        | `in`, `progress`, `dragging`, `reset`          |
 | `usePullToRefresh` | `onRefresh` (may return a promise), `distance` (72), `enabled`                                   | `y`, `progress`, `state`                       |
 
 A sidebar opens from a Swipe toward open that starts anywhere, or, with

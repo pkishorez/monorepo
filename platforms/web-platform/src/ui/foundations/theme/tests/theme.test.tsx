@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { THEME_DEFINITIONS } from '../../tokens/index.ts';
 import { themeFromCookies } from '../cookie.ts';
 import { applyTheme, schemeOf, themeScript } from '../document.ts';
@@ -83,6 +83,49 @@ describe('a theme on <html>', () => {
     expect(schemeOf('light')).toBe('light');
     expect(schemeOf('paper')).toBe('light');
     expect(schemeOf('midnight')).toBe('dark');
+  });
+});
+
+describe('a switch on iOS Safari', () => {
+  // iOS Safari is the browser that knows `-webkit-touch-callout`.
+  const onIOS = (ios: boolean) => {
+    vi.stubGlobal('CSS', {
+      supports: (property: string) =>
+        ios && property === '-webkit-touch-callout',
+    });
+    const animate = vi.fn(() => ({ finished: new Promise(() => {}) }));
+    Object.assign(HTMLElement.prototype, { animate });
+    return animate;
+  };
+  const curtain = () =>
+    document.querySelector<HTMLElement>('[data-theme-curtain]');
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    curtain()?.remove();
+    delete (HTMLElement.prototype as { animate?: unknown }).animate;
+  });
+
+  it('fades the new theme in from its own background, so Safari colors its status bar again', () => {
+    const animate = onIOS(true);
+    applyTheme('dark', true);
+    expect(curtain()).not.toBeNull();
+    expect(curtain()?.getAttribute('aria-hidden')).toBe('true');
+    expect(curtain()?.style.background).toBe(background('dark'));
+    expect(curtain()?.style.position).toBe('fixed');
+    expect(animate).toHaveBeenCalledOnce();
+  });
+
+  it('draws nothing when the page first takes its theme', () => {
+    onIOS(true);
+    applyTheme('dark');
+    expect(curtain()).toBeNull();
+  });
+
+  it('draws nothing in other browsers, where the switch stays instant', () => {
+    onIOS(false);
+    applyTheme('dark', true);
+    expect(curtain()).toBeNull();
   });
 });
 

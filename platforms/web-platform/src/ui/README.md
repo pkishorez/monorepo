@@ -30,8 +30,9 @@ Four parts, the first three each built only from the ones before it:
 
 Twenty components so far: Button, Menu and Command; Tabs; Field, Input and
 Select; Checkbox, Radio group and Switch; Popover, Dialog and Drawer; Toast
-and Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Two blocks:
-the Gallery and the Sidebar.
+and Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Six blocks:
+the Gallery, the Sidebar and the Stack; Status dot, Freshness and Stale
+banner.
 
 ## Using it
 

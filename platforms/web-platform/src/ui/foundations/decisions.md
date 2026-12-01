@@ -83,6 +83,15 @@ replaced it and why.
 - **No transitions fire while the theme changes.** Every transition is
   off until the next frame has painted, so all colors swap together
   rather than each fading at its own pace.
+- **On iOS Safari, a switch fades the new theme in.** iOS 26 Safari
+  ignores `theme-color` and reads its status bar's color from the page
+  once, again only when a large opaque fixed layer appears: a new
+  background on `<html>` left the bar the old theme's color until a
+  drawer opened. So there a switch covers the page in the new background,
+  in the browser's top layer, and fades it out over 200ms on the Out
+  curve; Safari reads the cover, and the reader sees the new theme fade
+  in. Other browsers swap at once, as above. It is an opacity fade alone,
+  so it stays under reduced motion.
 
 - **Roles, not sizes.** Text is named for where it sits: `text-caption`,
   `text-label`, `text-body`, `text-lede`, `text-title`,
@@ -224,6 +233,14 @@ replaced it and why.
   popup's own timing, so the page softens rather than snapping out of
   focus. Behind a sheet, UI SDK fades the dim as it moves, and its blur
   fades with it.
+- **The dim's black is an image, not a background color,** and so is the
+  black behind the Sidebar's drawer. iOS 26 Safari colors its status bar
+  and the strip under its toolbar from the background color of a fixed
+  element at the screen's edge, painted solid: a dim drawn as a color
+  turned both bars black while the page showed through it grey. An image
+  gives Safari no color to take, so the bars keep the page's own. They
+  are not dimmed with the page; Safari can't show a see-through color
+  there.
 
 ## Depth
 
