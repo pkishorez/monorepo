@@ -43,6 +43,9 @@ export const plainly = (error: unknown) => {
       return new Error('A folder of that name is already there.');
     case 'InvalidFolderName':
       return new Error(fieldOf(error, 'why'));
+    case 'QuestionNotAsked':
+      return new Error('That question isn’t open any more.');
+    case 'NotForkable':
     case 'HarnessNotReady':
     case 'HarnessFailed':
     case 'GitFailed':

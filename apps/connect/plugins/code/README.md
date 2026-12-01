@@ -51,6 +51,16 @@ harness's skills and attached files, and the model picker (harness, model,
 effort and permission, kept per Project in `code-device`, else the last
 choice); a Computer with no harness enabled shows its harness cards first.
 Send shows the start's steps, then opens the Session.
+The Session page opens at the end of its transcript from the page `Tails`
+keeps, pages upward through `Messages`, and follows `LiveMessages` from the
+newest record it has. Messages are drawn as items: a prompt, a reply in
+Markdown, a run of reasoning and tool calls folded into one line (each call
+drawn by its kind, a sub-agent opening its own work in a dialog, images in
+the Gallery), an Aside card, a turn's end with Fork. A cut output is read
+whole with `WholeMessage` when its step opens. Under it, the prompt steers
+a turn that runs; Stop, the model for the next turn (the harness stays),
+Ask aside and the context ring sit beside it, and an open question or
+approval takes its place until answered.
 The Project picker opens a folder with the folder browser. A row coming into
 view fetches its Session's last page ahead into `Tails`, a capability of the
 root that keeps the latest page of the last ten Sessions opened and of ten

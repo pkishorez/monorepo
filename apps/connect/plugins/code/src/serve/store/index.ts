@@ -1,3 +1,4 @@
+export { LONG_SESSION, seedLongSession } from './seed.ts';
 export { openStore } from './store.ts';
 export type {
   AttachedFile,

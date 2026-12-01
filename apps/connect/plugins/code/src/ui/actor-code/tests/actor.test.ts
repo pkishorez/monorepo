@@ -272,4 +272,45 @@ describe('code', () => {
       ),
     20_000,
   );
+
+  it(
+    'opens a Session at its end, sends a prompt pinned near the top, and follows what comes after it',
+    () =>
+      run(
+        Effect.gen(function* () {
+          const mounted = yield* open;
+          mounted.go({
+            _tag: 'Session',
+            computer: 'ada',
+            name: 'default',
+            session: 'S0',
+          } as never);
+          const session = yield* handle(
+            () => mounted.page()?.children.Session?.children.session,
+          );
+          const opened = yield* session.until(
+            ({ model, data }) =>
+              model.window !== null &&
+              rowsOf<{ state: string }>(data.session.value)[0]?.state ===
+                'idle',
+          );
+          expect(opened.model.window.messages.length).toBeGreaterThan(0);
+          session.send({ _tag: 'SendAsked', text: 'send' });
+          const sent = yield* session.until(
+            ({ model }) => model.pinned !== null && !model.sending,
+          );
+          const pinned = sent.model.pinned;
+          const followed = yield* session.until(({ model }) =>
+            model.window.messages.some(
+              (message: { id: string }) => message.id === pinned,
+            ),
+          );
+          expect(followed.model.window.newest).toMatch(/\S/);
+          yield* session.until(
+            ({ model }) => model.requests.length === 0 && model.cards !== null,
+          );
+        }),
+      ),
+    20_000,
+  );
 });

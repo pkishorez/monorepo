@@ -68,12 +68,17 @@ const unreadable = (run: Run, cause: unknown): ReadonlyArray<Message> => {
   ];
 };
 
-const projectRun = (target: Target, run: Run): ReadonlyArray<Message> => {
+const projectRun = (
+  target: Target,
+  run: Run,
+  limit: number | undefined,
+): ReadonlyArray<Message> => {
   try {
     if (run.writer === 'code')
       return projectOwn(run.entries as ReadonlyArray<Entry<OwnRecord>>);
     return PROJECTORS[run.writer].project(run.entries, {
       session: target.native ?? '',
+      ...(limit === undefined ? {} : { limit }),
     });
   } catch (cause) {
     return unreadable(run, cause);
@@ -83,5 +88,6 @@ const projectRun = (target: Target, run: Run): ReadonlyArray<Message> => {
 export const projected = (
   target: Target,
   records: ReadonlyArray<RawRecord>,
+  limit?: number,
 ): ReadonlyArray<Message> =>
-  join(runsOf(records).flatMap((run) => projectRun(target, run)));
+  join(runsOf(records).flatMap((run) => projectRun(target, run, limit)));

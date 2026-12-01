@@ -284,7 +284,11 @@ export function Transcript<T>({
       return true;
     };
 
-    const moved = Math.abs(outer.scrollTop - live.seen) >= 1;
+    // When the view grows, as when the composer under it gets shorter, the
+    // browser cuts the scroll to the new end: that move is not the reader's.
+    const most = outer.scrollHeight - outer.clientHeight;
+    const cut = live.seen > most + 0.5 && Math.abs(outer.scrollTop - most) < 1;
+    const moved = !cut && Math.abs(outer.scrollTop - live.seen) >= 1;
     if (why === 'scrolled') {
       if (moved) record();
     } else {

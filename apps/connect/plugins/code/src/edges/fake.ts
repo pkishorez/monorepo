@@ -6,6 +6,7 @@ import type { Harness } from '../contract/harnesses.ts';
 import { FAKE_FOLDERS, type FakeFolders, fakeDisk } from './disk/fake.ts';
 import { COMMANDS } from './edges.ts';
 import { type FakeGit, fakeGit } from './git/fake.ts';
+import { streaming } from './stream.ts';
 
 export interface FakeOptions {
   readonly installed?: ReadonlyArray<Harness>;
@@ -13,6 +14,7 @@ export interface FakeOptions {
   readonly linger?: Duration.Input;
   readonly folders?: FakeFolders;
   readonly git?: FakeGit;
+  readonly long?: number;
 }
 
 const LINGER = '2 seconds';
@@ -43,6 +45,7 @@ export const fakeEdges = (options: FakeOptions = {}) => {
   return Layer.mergeAll(
     ClaudeFake.layer({
       linger,
+      recordings: [...ClaudeFake.recordings, streaming],
       ...(signedOut.includes('claude') ? { answers: claudeSignedOut } : {}),
     }),
     CodexFake.layer({

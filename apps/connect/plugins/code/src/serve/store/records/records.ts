@@ -2,9 +2,19 @@ import { Clock, Effect, PubSub, Stream } from 'effect';
 import { join, type Message } from '@kestack/ai-toolkit/projection';
 import { type Entity, nextUlid } from '@kestack/std-toolkit/core';
 import type { QueryPage } from '@kestack/std-toolkit/db';
-import { PAGE, type MessagePage } from '../../../plugin.ts';
+import {
+  type LiveBatch,
+  PAGE,
+  type MessagePage,
+  WHOLE,
+} from '../../../plugin.ts';
 import type { Run } from '../entities.ts';
-import { type RawRecord, rawRecords, type Writer } from '../table.ts';
+import {
+  codeTable,
+  type RawRecord,
+  rawRecords,
+  type Writer,
+} from '../table.ts';
 import { projected, type Target } from './projection.ts';
 
 export interface Segment {
@@ -13,6 +23,12 @@ export interface Segment {
 }
 
 const BATCH = 100;
+
+export interface Appended {
+  readonly writer: Writer;
+  readonly record: unknown;
+  readonly at: number;
+}
 
 const keepErrors = (_: string, value: unknown) =>
   value instanceof Error
@@ -72,6 +88,7 @@ export const openRecords = (run: Run) =>
       Effect.gen(function* () {
         let messages: ReadonlyArray<Message> = [];
         let cursor = before;
+        let newest: string | null = null;
         for (const [index, segment] of chain.entries()) {
           const last = index === chain.length - 1;
           while (true) {
@@ -79,17 +96,23 @@ export const openRecords = (run: Run) =>
             const oldestFirst = items.map(({ value }) => value).reverse();
             const first = oldestFirst[0];
             if (first === undefined) break;
+            if (before === null && index === 0 && newest === null)
+              newest = oldestFirst.at(-1)?.id ?? null;
             messages = join([
               ...projected(segment.target, oldestFirst),
               ...messages,
             ]);
             cursor = first.id;
             if (messages.length >= size)
-              return { messages, older: last && !hasMore ? null : cursor };
+              return {
+                messages,
+                older: last && !hasMore ? null : cursor,
+                newest,
+              };
             if (!hasMore) break;
           }
         }
-        return { messages, older: null };
+        return { messages, older: null, newest };
       });
 
     const get = (session: string, id: string) =>
@@ -118,14 +141,16 @@ export const openRecords = (run: Run) =>
     const follow = (
       target: Target,
       after: string | null,
-    ): Stream.Stream<ReadonlyArray<Message>> =>
+    ): Stream.Stream<LiveBatch> =>
       Stream.unwrap(
         Effect.map(PubSub.subscribe(appended), (subscription) => {
           let cursor = after;
           const next = Effect.suspend(() =>
             Effect.map(newer(target.session, cursor), (found) => {
               cursor = found.at(-1)?.id ?? cursor;
-              return projected(target, found);
+              return cursor === null
+                ? null
+                : { messages: projected(target, found), newest: cursor };
             }),
           );
           return Stream.concat(
@@ -133,11 +158,26 @@ export const openRecords = (run: Run) =>
             Stream.fromSubscription(subscription).pipe(
               Stream.filter((session) => session === target.session),
               Stream.mapEffect(() => next),
-              Stream.filter((messages) => messages.length > 0),
+            ),
+          ).pipe(
+            Stream.filter(
+              (batch): batch is LiveBatch =>
+                batch !== null && batch.messages.length > 0,
             ),
           );
         }),
       );
+
+    const whole = (chain: ReadonlyArray<Segment>, id: string) =>
+      Effect.gen(function* () {
+        for (const { target, upTo } of chain) {
+          if (upTo !== null && id > upTo) continue;
+          const found = yield* get(target.session, id);
+          if (found !== null)
+            return projected(target, [found], WHOLE).at(0) ?? null;
+        }
+        return null;
+      });
 
     const append = (session: string, writer: Writer, record: unknown) =>
       Effect.gen(function* () {
@@ -156,7 +196,34 @@ export const openRecords = (run: Run) =>
         return kept.value;
       });
 
-    return { append, page, follow, get, findLast };
+    const appendAll = (session: string, rows: ReadonlyArray<Appended>) =>
+      Effect.forEach(
+        Array.from({ length: Math.ceil(rows.length / BATCH) }, (_, at) =>
+          rows.slice(at * BATCH, (at + 1) * BATCH),
+        ),
+        (chunk) =>
+          run(
+            Effect.gen(function* () {
+              const ops = yield* Effect.forEach(
+                chunk,
+                ({ writer, record, at }) =>
+                  Effect.flatMap(nextUlid, (id) =>
+                    rawRecords.insertOp({
+                      id,
+                      session,
+                      writer,
+                      record: textOf(record),
+                      at,
+                    }),
+                  ),
+              );
+              yield* codeTable.transact(ops);
+            }),
+          ),
+        { discard: true },
+      ).pipe(Effect.tap(() => PubSub.publish(appended, session)));
+
+    return { append, appendAll, page, follow, whole, get, findLast };
   });
 
 export type Records = Effect.Success<ReturnType<typeof openRecords>>;

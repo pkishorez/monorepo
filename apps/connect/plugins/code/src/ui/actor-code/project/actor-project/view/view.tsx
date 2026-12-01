@@ -18,7 +18,7 @@ import {
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { ModelPicker } from '../../../view/shared/index.ts';
+import { ModelPicker, PromptComposer } from '../../../view/shared/index.ts';
 import {
   askingOf,
   choiceOf,
@@ -31,7 +31,6 @@ import {
   reasonOf,
   skillsOf,
 } from '../logic/shared/index.ts';
-import { NewComposer } from './composer.tsx';
 import { WhereLine, WherePicker } from './where/index.ts';
 
 type BodyProps = ViewPropsOf<typeof ProjectShape> & {
@@ -100,7 +99,10 @@ function Dock(self: BodyProps) {
           </Button>
         </div>
       )}
-      <NewComposer
+      <PromptComposer
+        sendLabel="Start session"
+        placeholder="What should it do?"
+        autoFocus
         harness={choice?.harness ?? null}
         skills={skillsOf(self)}
         attachments={model.attachments}

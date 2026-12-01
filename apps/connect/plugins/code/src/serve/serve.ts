@@ -5,13 +5,17 @@ import { CodeApi } from '../plugin.ts';
 import { openHarnesses } from './harnesses/index.ts';
 import { openProjects } from './projects/index.ts';
 import { openSessions } from './sessions/index.ts';
-import { openStore } from './store/index.ts';
+import { openStore, type Store } from './store/index.ts';
 
-export const serveCode = <E>(edges: Layer.Layer<Edges, E, PluginHost>) =>
+export const serveCode = <E>(
+  edges: Layer.Layer<Edges, E, PluginHost>,
+  seed: (store: Store) => Effect.Effect<void> = () => Effect.void,
+) =>
   Effect.gen(function* () {
     yield* Plugin.starting('opening its Sessions');
     const given = yield* Layer.build(edges);
     const store = yield* openStore;
+    yield* Effect.forkScoped(seed(store));
     const harnesses = yield* openHarnesses(store.settings).pipe(
       Effect.provideContext(given),
     );
@@ -39,6 +43,7 @@ export const serveCode = <E>(edges: Layer.Layer<Edges, E, PluginHost>) =>
         Session: ({ session }) => sessions.one(session),
         Messages: ({ session, before }) => sessions.messages(session, before),
         LiveMessages: ({ session, after }) => sessions.live(session, after),
+        WholeMessage: ({ session, id }) => sessions.whole(session, id),
         Settle: ({ session }) => sessions.settle(session),
         Unsettle: ({ session }) => sessions.unsettle(session),
         StartSession: (input) => sessions.start(input),
