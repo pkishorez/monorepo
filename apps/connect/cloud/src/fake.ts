@@ -7,6 +7,7 @@ import {
   type SignInState,
 } from '@kestack/auth-toolkit/fake';
 import { fakeServer as botServer } from '@kestack/connect-plugin-bot/fake';
+import { fakeServer as codeServer } from '@kestack/connect-plugin-code/fake';
 import todosServer from '@kestack/connect-plugin-todos/server';
 import { fakeServer as videoServer } from '@kestack/connect-plugin-video/fake';
 import { FakeWorld } from '@kestack/kabuki/fake';
@@ -82,7 +83,12 @@ const keepSession = Layer.effectDiscard(
   ),
 );
 
-const SERVERS = { todos: todosServer, bot: botServer, video: videoServer };
+const SERVERS = {
+  todos: todosServer,
+  bot: botServer,
+  video: videoServer,
+  code: codeServer,
+};
 
 const CONTRACTS = Object.fromEntries(
   Object.entries(SERVERS).map(([name, server]) => [name, server.contract]),
@@ -98,6 +104,7 @@ const SEEDS: ReadonlyArray<{
   { plugin: 'todos', name: 'work', runner: 'docker', running: true },
   { plugin: 'bot', name: 'default', runner: 'process', running: true },
   { plugin: 'video', name: 'default', runner: 'process', running: true },
+  { plugin: 'code', name: 'default', runner: 'process', running: true },
   { plugin: 'todos', name: 'old', runner: 'process', running: false },
 ];
 

@@ -35,6 +35,7 @@
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect": "workspace:*",
     "@kestack/connect-plugin-bot": "workspace:*",
+    "@kestack/connect-plugin-code": "workspace:*",
     "@kestack/connect-plugin-todos": "workspace:*",
     "@kestack/connect-plugin-video": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
