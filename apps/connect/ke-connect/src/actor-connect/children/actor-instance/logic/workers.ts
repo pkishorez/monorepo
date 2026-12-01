@@ -78,6 +78,7 @@ const run = (self: Self) =>
         id: `${model.computer}/${id}`,
         file,
         data: model.home.data,
+        assets: model.assets,
         port,
         hostPort: props.hostPort ?? 0,
         token,

@@ -13,10 +13,11 @@ export const routeOf = (
   routes: Data['props']['routes'],
   plugin: string,
   instance: string,
-  hash: string,
+  hash: string | null,
 ): Route | null => {
   const route = routes[`${plugin}/${instance}`];
-  if (route === undefined || route.hash !== hash) return null;
+  if (route === undefined || (hash !== null && route.hash !== hash))
+    return null;
   return route.port === null || route.token === null
     ? 'starting'
     : { port: route.port, token: route.token };

@@ -1,4 +1,9 @@
 export {
+  assetsPath,
+  resolveAsset,
+  resolveAssets,
+} from '../http/link/contract/index.js';
+export {
   InstanceStatuses,
   PluginStatus,
 } from '../server/rpc/heartbeat/contract/index.js';
@@ -17,8 +22,10 @@ export type {
   PluginInstances,
   PluginLinksService,
 } from './links.js';
+export type { Origins } from '../http/link/contract/index.js';
 export type {
   AnyPluginServer,
+  PluginAssets,
   PluginContract,
   PluginHandlers,
   PluginHostService,

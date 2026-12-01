@@ -3,9 +3,11 @@ import type { RpcClient } from 'effect/rpc';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import { IDB } from '@kestack/std-toolkit/db/idb';
+import { assetsPath } from '../http/link/contract/index.js';
 import type { Directory } from '../server/rpc/host/contract/index.js';
 import {
   type AnyPluginServer,
+  assetsAt,
   PluginHost,
   type PluginTableSource,
 } from './plugin.js';
@@ -17,6 +19,7 @@ export interface InTabOptions {
   ) => Layer.Layer<StdTableService<Name>>;
   readonly onStarting?: (line: string) => void;
   readonly directory?: Stream.Stream<Directory>;
+  readonly assets?: string;
 }
 
 const NO_DIRECTORY: Directory = { computers: [] };
@@ -50,6 +53,10 @@ export const inTab = (
           directory:
             options.directory ??
             Stream.concat(Stream.make(NO_DIRECTORY), Stream.never),
+          assets: assetsAt(
+            options.assets ?? assetsPath('tab', contract.name, 'default'),
+            () => [],
+          ),
         }),
       ),
     );

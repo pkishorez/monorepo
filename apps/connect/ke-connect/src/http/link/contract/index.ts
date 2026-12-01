@@ -1,4 +1,8 @@
 export {
+  ASSETS_DOOR,
+  ASSETS_PREFIX,
+  assetsOfPath,
+  assetsPath,
   COMPUTER_PATH,
   HEALTH,
   KEY_EXPIRED,
@@ -13,6 +17,8 @@ export {
   pluginOfPath,
   pluginPath,
   PROTOCOL,
+  resolveAsset,
+  resolveAssets,
 } from './link.js';
 export { allowsOrigin, DEFAULT_ORIGINS } from './origins.js';
-export type { PluginAt, PluginDoor } from './link.js';
+export type { AssetsAt, Origins, PluginAt, PluginDoor } from './link.js';

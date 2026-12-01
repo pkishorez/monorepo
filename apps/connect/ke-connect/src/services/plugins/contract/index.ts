@@ -56,6 +56,7 @@ export interface RunnerStart {
   readonly id: string;
   readonly file: string;
   readonly data: string;
+  readonly assets: string;
   readonly port: number;
   readonly hostPort: number;
   readonly token: string;

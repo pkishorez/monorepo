@@ -86,6 +86,7 @@ const startOf = (
       id,
       file,
       data: join(root, 'data'),
+      assets: '/plugin-assets/test/bare/default',
       port: yield* Effect.orDie((yield* Plugins).port),
       hostPort,
       token: TOKEN,

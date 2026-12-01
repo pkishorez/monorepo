@@ -16,6 +16,7 @@ const Input = Schema.Struct({
   running: Schema.Boolean,
   computer: Schema.String,
   version: Schema.String,
+  assets: Schema.String,
   home: Schema.Struct({ data: Schema.String, log: Schema.String }),
 });
 

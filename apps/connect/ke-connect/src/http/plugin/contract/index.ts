@@ -1,6 +1,7 @@
 export const PluginEnv = {
   listen: 'PLUGIN_LISTEN',
   data: 'PLUGIN_DATA',
+  assets: 'PLUGIN_ASSETS',
   connectUrl: 'CONNECT_URL',
   connectToken: 'CONNECT_TOKEN',
 } as const;

@@ -24,6 +24,7 @@ export const TunnelShape = Actor.define('Tunnel', {
   props: {
     routes: Schema.Record(Schema.String, InstanceRoute),
     computer: Schema.String,
+    computerId: Schema.String,
   },
   model: {
     settings: Input,

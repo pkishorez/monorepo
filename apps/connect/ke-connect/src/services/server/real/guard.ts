@@ -1,6 +1,7 @@
 import type { IncomingHttpHeaders } from 'node:http';
 import { allowsOrigin } from '../../../http/link/contract/index.js';
 import {
+  assetsOfPath,
   HEALTH,
   KEY_HEADER,
   KEY_PREFIX,
@@ -25,6 +26,11 @@ const offered = (header: string | ReadonlyArray<string> | undefined) =>
 
 export const pathOf = (url: string | undefined) => (url ?? '').split('?')[0];
 
+export const isAsset = (url: string | undefined) =>
+  assetsOfPath(pathOf(url) ?? '') !== null;
+
+export const ANY_ORIGIN = { 'access-control-allow-origin': '*' };
+
 export const guard = (
   keys: () => ReadonlyArray<string>,
   origins: ReadonlyArray<string>,
@@ -34,6 +40,7 @@ export const guard = (
     readonly url?: string | undefined;
     readonly headers: IncomingHttpHeaders;
   }): Refusal | null => {
+    if (isAsset(request.url)) return null;
     const origin = request.headers['origin'];
     if (origin !== undefined && !allowed(origin))
       return { status: 403, text: 'This origin is not allowed' };

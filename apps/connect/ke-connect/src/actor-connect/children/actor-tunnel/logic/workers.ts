@@ -24,6 +24,7 @@ const server = (self: TunnelSelf) =>
         origins: now.model.settings.origins,
         keys: () => (now.model.key === '' ? [first] : keysOf(now)),
         computer: () => now.props.computer,
+        self: () => now.props.computerId,
         route: (plugin, instance, hash) =>
           routeOf(now.props.routes, plugin, instance, hash),
       }),

@@ -12,6 +12,7 @@ import {
   type Directory,
   directoryFrom,
 } from '../../../server/rpc/host/contract/index.js';
+import { assetsPath } from '../../../http/link/contract/index.js';
 import type { ConnectShape } from './shape.js';
 
 type Data = InstanceOf<typeof ConnectShape>;
@@ -113,12 +114,17 @@ export const homeOf = (
   return { data: join(folder, 'data'), log: join(folder, 'plugin.log') };
 };
 
-export const instanceInputOf = (model: Model, key: string) => {
+export const instanceInputOf = (
+  model: Model,
+  key: string,
+  computerId: string,
+) => {
   const instance = model.instances[idOfKey(key)]!;
   return {
     ...instance,
     computer: model.connection.name,
     version: model.connection.version,
+    assets: assetsPath(computerId, instance.plugin, instance.name),
     home: homeOf(model, instance.plugin, instance.name),
   };
 };

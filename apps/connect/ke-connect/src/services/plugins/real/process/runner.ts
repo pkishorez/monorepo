@@ -10,6 +10,7 @@ const envOf = (start: RunnerStart) => ({
   ...process.env,
   [PluginEnv.listen]: `${HOST}:${start.port}`,
   [PluginEnv.data]: start.data,
+  [PluginEnv.assets]: start.assets,
   [PluginEnv.connectUrl]: `http://${HOST}:${start.hostPort}`,
   [PluginEnv.connectToken]: start.token,
 });

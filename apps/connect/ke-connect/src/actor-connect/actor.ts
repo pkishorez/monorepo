@@ -28,9 +28,10 @@ export const Connect = ConnectShape.build({
       children: {
         tunnel: Actor.child(Tunnel, {
           input: ({ model }) => model.settings.tunnel,
-          props: ({ model }) => ({
+          props: ({ model, state }) => ({
             routes: routesOf(model),
             computer: model.settings.computerSocket,
+            computerId: state.who.connection.id,
           }),
           emits: {
             TunnelAddressChanged: ({ url, key }) => ({
@@ -43,7 +44,8 @@ export const Connect = ConnectShape.build({
         }),
         instances: Actor.child(Instance, {
           each: ({ model }) => instanceKeys(model),
-          input: ({ model }, key) => instanceInputOf(model, key),
+          input: ({ model, state }, key) =>
+            instanceInputOf(model, key, state.who.connection.id),
           props: ({ model }, key) => ({
             hostPort: model.hostPort,
             said: saidOf(model, key),

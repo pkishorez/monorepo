@@ -51,6 +51,61 @@ export const pluginOfPath = (path: string): PluginAt | null => {
       };
 };
 
+export const ASSETS_PREFIX = '/plugin-assets';
+
+export const ASSETS_DOOR = '/assets';
+
+export interface AssetsAt {
+  readonly computer: string;
+  readonly plugin: string;
+  readonly instance: string;
+  readonly file: string;
+}
+
+const COMPUTER_ID = '[A-Za-z0-9_-]{1,128}';
+
+const ASSETS = new RegExp(
+  `^${ASSETS_PREFIX}/(${COMPUTER_ID})/(${NAME})/(${NAME})(/.*)$`,
+);
+
+export const assetsPath = (
+  computer: string,
+  plugin: string,
+  instance: string,
+) => `${ASSETS_PREFIX}/${computer}/${plugin}/${instance}`;
+
+export const assetsOfPath = (path: string): AssetsAt | null => {
+  const found = ASSETS.exec(path);
+  return found === null || found[4] === '/'
+    ? null
+    : {
+        computer: found[1]!,
+        plugin: found[2]!,
+        instance: found[3]!,
+        file: found[4]!,
+      };
+};
+
+const REF = new RegExp(`${ASSETS_PREFIX}/(${COMPUTER_ID})/${NAME}/${NAME}/`);
+
+const REFS = new RegExp(`${REF.source}[^\\s"'()<>\\[\\]{}\`]*`, 'g');
+
+export type Origins = Readonly<Record<string, string | null>>;
+
+const withoutSlash = (url: string) => url.replace(/\/+$/, '');
+
+export const resolveAsset = (origins: Origins, ref: string): string | null => {
+  const found = ref.startsWith(ASSETS_PREFIX) ? REF.exec(ref) : null;
+  if (found === null || found.index !== 0) return null;
+  const origin = origins[found[1]!];
+  return origin === null || origin === undefined
+    ? null
+    : `${withoutSlash(origin)}${ref}`;
+};
+
+export const resolveAssets = (origins: Origins, text: string): string =>
+  text.replace(REFS, (ref) => resolveAsset(origins, ref) ?? ref);
+
 export const KEY_EXPIRED = 4401;
 
 export const PLUGIN_MISMATCH = 4409;

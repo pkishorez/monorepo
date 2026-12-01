@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -97,6 +97,7 @@ const run = (fixture: string, connectUrl: string, port: number) => {
         ...process.env,
         [PluginEnv.listen]: `127.0.0.1:${port}`,
         [PluginEnv.data]: data,
+        [PluginEnv.assets]: '/plugin-assets/c1/sample/default',
         [PluginEnv.connectUrl]: connectUrl,
         [PluginEnv.connectToken]: TOKEN,
       },
@@ -140,7 +141,7 @@ const sampleAt = (at: string) =>
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
-describe('a Plugin Server run by node on its four variables', () => {
+describe('a Plugin Server run by node on its five variables', () => {
   it(
     'sets its Status, serves /rpc behind its token and keeps its table in PLUGIN_DATA',
     () =>
@@ -177,6 +178,19 @@ describe('a Plugin Server run by node on its four variables', () => {
           const remembered = yield* client.Remember({ text: 'eggs' });
           expect([...remembered].sort()).toEqual(['eggs', 'milk']);
           expect(existsSync(join(sample.data, 'plugin.db'))).toBe(true);
+          expect(existsSync(join(sample.data, 'assets'))).toBe(true);
+          writeFileSync(join(sample.data, 'assets', 'note.txt'), 'hello');
+          const asset = yield* Effect.promise(() =>
+            fetch(`${at}/assets/note.txt`, {
+              headers: { [TOKEN_HEADER]: TOKEN },
+            }),
+          );
+          expect(asset.headers.get('content-type')).toContain('text/plain');
+          expect(yield* Effect.promise(() => asset.text())).toBe('hello');
+          const unsigned = yield* Effect.promise(() =>
+            fetch(`${at}/assets/note.txt`),
+          );
+          expect(unsigned.status).toBe(401);
           const first = yield* Stream.runHead(client.Directory());
           expect(first).toMatchObject({ _tag: 'Some', value: DIRECTORY });
         }),

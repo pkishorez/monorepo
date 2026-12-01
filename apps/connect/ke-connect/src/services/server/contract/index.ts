@@ -21,9 +21,10 @@ export interface ServerOptions {
   readonly origins: ReadonlyArray<string>;
   readonly keys: () => ReadonlyArray<string>;
   readonly computer: () => string;
+  readonly self: () => string;
   readonly route: (
     plugin: string,
     instance: string,
-    hash: string,
+    hash: string | null,
   ) => Route | null;
 }

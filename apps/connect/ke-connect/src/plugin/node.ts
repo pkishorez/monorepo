@@ -1,6 +1,6 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
   Cause,
@@ -21,6 +21,7 @@ import {
   HttpRouter,
   HttpServerRequest,
   HttpServerResponse,
+  HttpStaticServer,
 } from 'effect/http';
 import {
   type Rpc,
@@ -32,6 +33,7 @@ import {
 import { NodeHttpServer } from '@effect/platform-node';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
+import { ASSETS_DOOR } from '../http/link/contract/index.js';
 import {
   DESCRIBE_FLAG,
   MCP_PATH,
@@ -48,6 +50,7 @@ import {
 } from '../server/rpc/host/contract/index.js';
 import {
   type AnyPluginServer,
+  assetsAt,
   PluginCannotRun,
   PluginHost,
   whyOf,
@@ -56,6 +59,7 @@ import {
 export interface PluginPlace {
   readonly listen: string;
   readonly data: string;
+  readonly assets: string;
   readonly connectUrl: string;
   readonly token: string;
 }
@@ -83,6 +87,7 @@ const fromEnv = (variable: string) => {
 export const placeFromEnv = (): PluginPlace => ({
   listen: fromEnv(PluginEnv.listen),
   data: fromEnv(PluginEnv.data),
+  assets: fromEnv(PluginEnv.assets),
   connectUrl: fromEnv(PluginEnv.connectUrl),
   token: fromEnv(PluginEnv.connectToken),
 });
@@ -185,6 +190,22 @@ const onlyWithToken = (token: string) =>
     { global: true },
   );
 
+const ASSETS_FOLDER = 'assets';
+
+const filesIn = (folder: string): ReadonlyArray<string> =>
+  readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) =>
+      relative(folder, join(entry.parentPath, entry.name)).split(sep).join('/'),
+    )
+    .sort();
+
+const assetsOf = (place: PluginPlace) => {
+  const folder = join(place.data, ASSETS_FOLDER);
+  mkdirSync(folder, { recursive: true });
+  return { folder, host: assetsAt(place.assets, () => filesIn(folder)) };
+};
+
 const handlersOf = (server: AnyPluginServer, host: PluginHost['Service']) =>
   Effect.gen(function* () {
     const { contract } = server;
@@ -215,6 +236,7 @@ const serving = (
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
     const { host, port } = addressOf(place.listen);
+    const assets = assetsOf(place);
     const database = yield* Effect.cached(
       Effect.map(openDatabase(place.data), (opened) =>
         makeNodeSQLite({ database: opened }),
@@ -245,10 +267,17 @@ const serving = (
         starting: (line) =>
           connect.tell({ _tag: 'Starting', line }).pipe(Effect.ignore),
         directory: connect.directory,
+        assets: assets.host,
       }),
     );
+    const files = HttpStaticServer.layer({
+      root: assets.folder,
+      prefix: ASSETS_DOOR,
+    });
     yield* Layer.build(
-      HttpRouter.serve(Layer.mergeAll(routes, onlyWithToken(place.token))).pipe(
+      HttpRouter.serve(
+        Layer.mergeAll(routes, files, onlyWithToken(place.token)),
+      ).pipe(
         Layer.provide(
           NodeHttpServer.layer(createServer, {
             port,

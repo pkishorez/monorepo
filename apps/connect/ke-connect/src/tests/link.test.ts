@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { client as socketClient } from '@kestack/rpc-toolkit/rpc/websocket';
 import {
+  assetsPath,
   COMPUTER_PATH,
   KEY_HEADER,
   keyProtocols,
@@ -50,6 +52,8 @@ process.env['NODE_OPTIONS'] = [
   .join(' ');
 
 const ORIGINS = ['https://*.kishore.app'];
+
+const COMPUTER_ID = 'computer-1';
 
 const REPO_TSCONFIG = fileURLToPath(
   new URL('../../../../../tsconfig.json', import.meta.url),
@@ -134,6 +138,7 @@ const started = (
       id: `test/echo/${token.slice(0, 6)}`,
       file,
       data: options.data ?? join(root, 'data'),
+      assets: assetsPath(COMPUTER_ID, 'echo', 'default'),
       port,
       hostPort: host.port,
       token,
@@ -174,9 +179,12 @@ const routed = (
       origins: ORIGINS,
       keys: () => keys,
       computer: () => computer,
+      self: () => COMPUTER_ID,
       route: (plugin, instance, hash) => {
         const found = routes()[`${plugin}/${instance}`];
-        return found === undefined || found.hash !== hash ? null : found.route;
+        return found === undefined || (hash !== null && found.hash !== hash)
+          ? null
+          : found.route;
       },
     });
     return {
@@ -286,6 +294,145 @@ const closeOf = (url: string, protocols: ReadonlyArray<string>) =>
 
 const post = (url: string, headers: Record<string, string> = {}) =>
   Effect.promise(() => fetch(url, { method: 'POST', body: '', headers }));
+
+const ASSET_BYTES = Buffer.from(
+  Array.from({ length: 1000 }, (_, at) => at % 256),
+);
+
+const withAssets = Effect.gen(function* () {
+  const at = yield* linked;
+  const folder = join(at.echo.data, 'assets');
+  mkdirSync(join(folder, 'videos'), { recursive: true });
+  writeFileSync(join(folder, 'videos', 'clip one.mp4'), ASSET_BYTES);
+  writeFileSync(join(folder, 'cat.png'), ASSET_BYTES);
+  writeFileSync(join(at.echo.data, 'secret.txt'), 'not an asset');
+  const base = `http://127.0.0.1:${at.port}${assetsPath(COMPUTER_ID, 'echo', 'default')}`;
+  return { ...at, base };
+});
+
+const get = (url: string, headers: Record<string, string> = {}) =>
+  Effect.promise(() => fetch(url, { headers }));
+
+const rawGet = (port: number, path: string) =>
+  Effect.promise(
+    () =>
+      new Promise<{ status: number; body: string }>((resolve, reject) => {
+        const asked = request(
+          { host: '127.0.0.1', port, path, method: 'GET' },
+          (answered) => {
+            let body = '';
+            answered.on('data', (chunk) => (body += chunk));
+            answered.on('end', () =>
+              resolve({ status: answered.statusCode ?? 0, body }),
+            );
+          },
+        );
+        asked.on('error', reject);
+        asked.end();
+      }),
+  );
+
+describe('Plugin Assets through the Computer', () => {
+  it(
+    'serves a file from the Instance assets folder with no key, typed by its name',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const at = yield* withAssets;
+          const video = yield* get(`${at.base}/videos/clip%20one.mp4`, {
+            origin: 'https://elsewhere.example',
+          });
+          expect(video.status).toBe(200);
+          expect(video.headers.get('content-type')).toBe('video/mp4');
+          expect(video.headers.get('accept-ranges')).toBe('bytes');
+          expect(video.headers.get('access-control-allow-origin')).toBe('*');
+          expect(
+            Buffer.from(yield* Effect.promise(() => video.arrayBuffer())),
+          ).toEqual(ASSET_BYTES);
+          const image = yield* get(`${at.base}/cat.png`);
+          expect(image.headers.get('content-type')).toBe('image/png');
+        }),
+      ),
+    30_000,
+  );
+
+  it(
+    'answers a byte range, so a video can seek',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const at = yield* withAssets;
+          const part = yield* get(`${at.base}/videos/clip%20one.mp4`, {
+            range: 'bytes=100-199',
+          });
+          expect(part.status).toBe(206);
+          expect(part.headers.get('content-range')).toBe('bytes 100-199/1000');
+          expect(
+            Buffer.from(yield* Effect.promise(() => part.arrayBuffer())),
+          ).toEqual(ASSET_BYTES.subarray(100, 200));
+        }),
+      ),
+    30_000,
+  );
+
+  it(
+    'serves nothing outside the assets folder, nor for another Computer or Instance',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const at = yield* withAssets;
+          const prefix = assetsPath(COMPUTER_ID, 'echo', 'default');
+          for (const path of [
+            `${prefix}/../secret.txt`,
+            `${prefix}/%2e%2e/secret.txt`,
+            `${prefix}/..%2Fsecret.txt`,
+            `${prefix}/videos/../../secret.txt`,
+            `${prefix}/missing.png`,
+            `${assetsPath('computer-2', 'echo', 'default')}/cat.png`,
+            `${assetsPath(COMPUTER_ID, 'echo', 'other')}/cat.png`,
+          ]) {
+            const answered = yield* rawGet(at.port, path);
+            expect(answered.status, path).toBe(404);
+            expect(answered.body, path).not.toContain('not an asset');
+          }
+        }),
+      ),
+    30_000,
+  );
+
+  it(
+    'still asks for the key everywhere else',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const at = yield* withAssets;
+          expect((yield* post(at.http)).status).toBe(401);
+          const closed = yield* Effect.promise(() =>
+            closeOf(`${at.base.replace(/^http/, 'ws')}/cat.png`, []),
+          );
+          expect(closed.code).not.toBe(1000);
+        }),
+      ),
+    30_000,
+  );
+
+  it(
+    'gives the Plugin a reference to each file that never names the tunnel',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const at = yield* withAssets;
+          const echo = yield* overHttp(at.http, 'first-key');
+          const prefix = assetsPath(COMPUTER_ID, 'echo', 'default');
+          expect(yield* echo.assets({ file: './assets/a b/c.png' })).toEqual({
+            ref: `${prefix}/a%20b/c.png`,
+            all: [`${prefix}/cat.png`, `${prefix}/videos/clip%20one.mp4`],
+          });
+        }),
+      ),
+    30_000,
+  );
+});
 
 describe('a call through the Computer to an Instance', () => {
   it(

@@ -19,7 +19,31 @@ export interface PluginHostService {
   ) => Effect.Effect<Context.Context<StdTableService<Name>>, PluginCannotRun>;
   readonly starting: (line: string) => Effect.Effect<void>;
   readonly directory: Stream.Stream<Directory>;
+  readonly assets: PluginAssets;
 }
+
+export interface PluginAssets {
+  readonly ref: (file: string) => string;
+  readonly list: Effect.Effect<ReadonlyArray<string>>;
+}
+
+const insideAssets = (file: string) =>
+  file
+    .replace(/^\.?\/+/, '')
+    .replace(/^assets\/+/, '')
+    .split('/')
+    .filter((part) => part !== '' && part !== '.' && part !== '..')
+    .map(encodeURIComponent)
+    .join('/');
+
+export const assetsAt = (
+  prefix: string,
+  files: () => ReadonlyArray<string>,
+): PluginAssets => {
+  const ref = (file: string) =>
+    `${prefix.replace(/\/+$/, '')}/${insideAssets(file)}`;
+  return { ref, list: Effect.sync(() => files().map(ref)) };
+};
 
 export class PluginHost extends Context.Service<
   PluginHost,
@@ -95,6 +119,11 @@ const directory: Effect.Effect<
   PluginHost
 > = Effect.map(PluginHost, (host) => host.directory);
 
+const assets: Effect.Effect<PluginAssets, never, PluginHost> = Effect.map(
+  PluginHost,
+  (host) => host.assets,
+);
+
 const cannotRun = (why: string) => new PluginCannotRun({ why });
 
 export const whyOf = (error: unknown): string =>
@@ -110,5 +139,6 @@ export const Plugin = {
   table,
   starting,
   directory,
+  assets,
   cannotRun,
 } as const;

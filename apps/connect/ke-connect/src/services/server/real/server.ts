@@ -10,6 +10,8 @@ import { connect, type Socket } from 'node:net';
 import { Effect } from 'effect';
 import { PortFailed, type ServerOptions } from '../contract/index.js';
 import {
+  ASSETS_DOOR,
+  assetsOfPath,
   COMPUTER_PATH,
   HEALTH,
   KEY_EXPIRED,
@@ -17,11 +19,14 @@ import {
   pluginOfPath,
   PROTOCOL,
 } from '../../../http/link/contract/index.js';
+import type { AssetsAt } from '../../../http/link/contract/index.js';
 import { TOKEN_HEADER } from '../../../http/plugin/contract/index.js';
 import {
+  ANY_ORIGIN,
   corsOf,
   EXPIRED,
   guard,
+  isAsset,
   pathOf,
   type Refusal,
   withoutKey,
@@ -41,6 +46,27 @@ const STARTING: Refusal = {
   text: 'This Instance is starting; try again shortly',
 };
 
+const assetTargetOf = (
+  asset: AssetsAt,
+  query: string,
+  options: ServerOptions,
+): Passed | Refusal => {
+  if (asset.computer !== options.self())
+    return { status: 404, text: 'These assets are on another Computer' };
+  const route = options.route(asset.plugin, asset.instance, null);
+  if (route === null)
+    return {
+      status: 404,
+      text: `This Computer runs no ${asset.plugin}/${asset.instance}`,
+    };
+  if (route === 'starting') return STARTING;
+  return {
+    to: { port: route.port },
+    path: `${ASSETS_DOOR}${asset.file}${query}`,
+    token: route.token,
+  };
+};
+
 const targetOf = (
   url: string | undefined,
   options: ServerOptions,
@@ -53,6 +79,8 @@ const targetOf = (
       path: `${COMPUTER_PATH}${query}`,
       token: null,
     };
+  const asset = assetsOfPath(path);
+  if (asset !== null) return assetTargetOf(asset, query, options);
   const asked = pluginOfPath(path);
   if (asked === null) return { status: 404, text: 'Not found' };
   const route = options.route(asked.plugin, asked.instance, asked.hash);
@@ -240,7 +268,9 @@ export const listen = (options: ServerOptions) =>
       const corsFor = corsOf(options.origins);
       const open = new Set<Socket>();
       const listener = createServer((request, response) => {
-        const cors = corsFor(request.headers.origin);
+        const cors = isAsset(request.url)
+          ? ANY_ORIGIN
+          : corsFor(request.headers.origin);
         if (
           request.method === 'OPTIONS' &&
           'access-control-allow-origin' in cors
@@ -264,6 +294,11 @@ export const listen = (options: ServerOptions) =>
           open.add(socket);
           socket.once('close', () => open.delete(socket));
           socket.on('error', () => socket.destroy());
+          if (isAsset(request.url))
+            return answerRaw(socket, {
+              status: 404,
+              text: 'Plugin Assets are not served over a WebSocket',
+            });
           const refused = allowed(request);
           if (refused === EXPIRED)
             return closeWith(request, socket, KEY_EXPIRED, 'key expired');

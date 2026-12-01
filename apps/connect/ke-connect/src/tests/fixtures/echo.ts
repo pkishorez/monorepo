@@ -20,6 +20,13 @@ export const Echo = RpcGroup.make(
     success: Schema.Array(Schema.String),
   }),
   Rpc.make('directory', { success: Directory, stream: true }),
+  Rpc.make('assets', {
+    payload: { file: Schema.String },
+    success: Schema.Struct({
+      ref: Schema.String,
+      all: Schema.Array(Schema.String),
+    }),
+  }),
 );
 
 const EchoTools = Toolkit.make(
@@ -56,6 +63,7 @@ export const echoServer = Plugin.server(
     yield* Plugin.starting('finding its notes');
     const table = yield* Plugin.table(notesTable);
     const directory = yield* Plugin.directory;
+    const assets = yield* Plugin.assets;
     const remember = (text: string) =>
       Effect.gen(function* () {
         yield* notes.insert({
@@ -79,6 +87,8 @@ export const echoServer = Plugin.server(
         count: ({ to }) => Stream.range(1, to),
         remember: ({ text }) => remember(text),
         directory: () => directory,
+        assets: ({ file }) =>
+          Effect.map(assets.list, (all) => ({ ref: assets.ref(file), all })),
       },
       tools: { echo: ({ text }) => Effect.succeed({ text }) },
     };

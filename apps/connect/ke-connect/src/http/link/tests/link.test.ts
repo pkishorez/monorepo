@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assetsOfPath,
+  assetsPath,
   COMPUTER_PATH,
   KEY_EXPIRED,
   keyExpired,
@@ -9,6 +11,8 @@ import {
   PLUGIN_MISMATCH,
   pluginOfPath,
   pluginPath,
+  resolveAsset,
+  resolveAssets,
 } from '../contract/index.js';
 
 const HASH = 'a'.repeat(64);
@@ -71,5 +75,56 @@ describe('the Link', () => {
 
   it('keeps a mismatch reason short enough for a close frame', () => {
     expect(Buffer.byteLength(mismatchReason(HASH))).toBeLessThanOrEqual(123);
+  });
+});
+
+describe('Plugin Assets', () => {
+  const ref = `${assetsPath('c1', 'todos', 'default')}/photos/cat.jpg`;
+
+  it('names a file by its Computer, Plugin and Instance, which never change', () => {
+    expect(ref).toBe('/plugin-assets/c1/todos/default/photos/cat.jpg');
+    expect(assetsOfPath(ref)).toEqual({
+      computer: 'c1',
+      plugin: 'todos',
+      instance: 'default',
+      file: '/photos/cat.jpg',
+    });
+  });
+
+  it('reads no path without a file, or outside the prefix', () => {
+    for (const path of [
+      '/plugin-assets/c1/todos/default',
+      '/plugin-assets/c1/todos/default/',
+      '/plugin-assets/c1/todos',
+      `/plugins/todos/default/${HASH}/rpc`,
+      '/assets/cat.jpg',
+    ])
+      expect(assetsOfPath(path)).toBeNull();
+  });
+
+  it("puts the Computer's tunnel URL in front, and gives nothing while it cannot be reached", () => {
+    const origins = { c1: 'https://a.trycloudflare.com/', c2: null };
+    expect(resolveAsset(origins, ref)).toBe(
+      'https://a.trycloudflare.com/plugin-assets/c1/todos/default/photos/cat.jpg',
+    );
+    expect(
+      resolveAsset(origins, '/plugin-assets/c2/todos/default/a.png'),
+    ).toBeNull();
+    expect(
+      resolveAsset(origins, '/plugin-assets/c3/todos/default/a.png'),
+    ).toBeNull();
+    expect(resolveAsset(origins, './assets/a.png')).toBeNull();
+  });
+
+  it('resolves every reference inside a text and leaves the rest as it was', () => {
+    const origins = { c1: 'https://a.trycloudflare.com' };
+    expect(
+      resolveAssets(
+        origins,
+        `See ![cat](${ref}) and (/plugin-assets/c9/todos/default/x.mp4).`,
+      ),
+    ).toBe(
+      'See ![cat](https://a.trycloudflare.com/plugin-assets/c1/todos/default/photos/cat.jpg) and (/plugin-assets/c9/todos/default/x.mp4).',
+    );
   });
 });
