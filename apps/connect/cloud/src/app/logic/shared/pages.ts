@@ -35,11 +35,31 @@ export const StatusPage = Page.define({
 
 export const SETTINGS_SECTIONS = ['account', 'appearance', 'data'] as const;
 
+export const SETTINGS_TITLES = {
+  account: 'Account',
+  appearance: 'Appearance',
+  data: 'Saved data',
+} as const;
+
 export const SettingsPage = Page.define({
   path: '/settings/:section',
   params: { section: Schema.Literals(SETTINGS_SECTIONS) },
   metadata: { title: 'Settings · Connect' },
 });
+
+export const Place = Schema.TaggedUnion({
+  Home: {},
+  Computer: { id: Schema.String },
+  Status: {
+    id: Schema.String,
+    plugin: Schema.String,
+    instance: Schema.String,
+  },
+  Settings: { section: Schema.Literals(SETTINGS_SECTIONS) },
+  Plugin: { plugin: Schema.String },
+});
+
+export type Place = typeof Place.Type;
 
 export const Device = Page.define({
   render: 'client',
@@ -70,6 +90,10 @@ export const Device = Page.define({
     },
     Cleared: {},
     Retried: {},
+    Picked: Schema.Struct({ place: Place }).annotate({
+      description:
+        'Go to a place picked with the Thumb Picker: Home, a Computer, an Instance, a Plugin or a Settings section',
+    }),
   },
 });
 

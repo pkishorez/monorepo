@@ -27,7 +27,11 @@ import {
   ListText,
   ListTitle,
 } from '@kestack/web-platform/ui/blocks/list';
-import { router, SETTINGS_SECTIONS } from '../../../logic/shared/index.ts';
+import {
+  router,
+  SETTINGS_SECTIONS,
+  SETTINGS_TITLES,
+} from '../../../logic/shared/index.ts';
 import { Theme, usePendingPress } from '../../../view/shared/index.ts';
 import { VERSION } from './version.ts';
 import {
@@ -43,12 +47,6 @@ const sizeOf = (bytes: number) =>
 
 type Self = ViewPropsOf<typeof SettingsShape>;
 
-const TITLES = {
-  account: 'Account',
-  appearance: 'Appearance',
-  data: 'Saved data',
-} as const;
-
 export function Sections({ props }: Self) {
   return (
     <Nested title="Settings">
@@ -58,7 +56,7 @@ export function Sections({ props }: Self) {
           link={<Router.Link to={router.Settings({ section })} />}
           current={props.section === section}
         >
-          {TITLES[section]}
+          {SETTINGS_TITLES[section]}
         </NestedItem>
       ))}
     </Nested>
@@ -68,7 +66,7 @@ export function Sections({ props }: Self) {
 export function Body(self: Self & { readonly switcher: ReactNode }) {
   const { section } = self.props;
   return (
-    <Page title={TITLES[section]}>
+    <Page title={SETTINGS_TITLES[section]}>
       {section === 'account' ? (
         <Account {...self} />
       ) : section === 'appearance' ? (

@@ -119,7 +119,7 @@ _Avoid_: environment, deployment, target
 ### Thumb Picker
 
 **Thumb Picker**:
-A menu a still left thumb opens and another finger walks, built on @kestack/use-gesture's `useGesture`. It holds with a Thumb Lock and moves by the Tree Walk.
+A Block, `ui/blocks/thumb-picker`: places a still left thumb opens and another finger walks, near the top of the screen over the page dimmed, built on @kestack/use-gesture's `useGesture`. It holds with a Thumb Lock and moves by the Tree Walk; one card shows the open list under a trail of the lists opened, and opening or going back slides the lists sideways.
 _Avoid_: radial menu, gesture menu
 
 **Thumb Lock**:

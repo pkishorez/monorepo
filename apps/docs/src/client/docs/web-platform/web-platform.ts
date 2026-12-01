@@ -71,6 +71,9 @@ import appShell, {
   headings as appShellHeadings,
 } from './blocks/app-shell/app-shell.mdx';
 import list, { headings as listHeadings } from './blocks/list/list.mdx';
+import thumbPicker, {
+  headings as thumbPickerHeadings,
+} from './blocks/thumb-picker/thumb-picker.mdx';
 import statusDot, {
   headings as statusDotHeadings,
 } from './blocks/status-dot/status-dot.mdx';
@@ -124,6 +127,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   list: page(list, listHeadings),
   'app-shell': page(appShell, appShellHeadings),
   sidebar: page(sidebar, sidebarHeadings),
+  'thumb-picker': page(thumbPicker, thumbPickerHeadings),
   'status-dot': page(statusDot, statusDotHeadings),
   freshness: page(freshness, freshnessHeadings),
   'stale-banner': page(staleBanner, staleBannerHeadings),

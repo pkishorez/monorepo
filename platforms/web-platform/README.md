@@ -11,7 +11,7 @@ It has five modules, each depending only on the ones before it:
 - `ui`: the new UI, foundations first, then components, then blocks; see [src/ui/README.md](./src/ui/README.md).
 - `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures, keys, sounds), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
-- `recipes/*`: whole features built from `ui-deprecated`: the Frame, the Account Switcher, the Vim status line, Local sign-in, Kabuki's Devtools, the Thumb Picker, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
+- `recipes/*`: whole features built from `ui-deprecated`: the Frame, the Account Switcher, the Vim status line, Local sign-in, Kabuki's Devtools, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
 - `app`: putting it together: `app/vite` is the one Vite plugin an app lists, `app/document` the Document it passes to `Start.app`, and `app/alchemy` how it is deployed on its Stages.
 
 Why the Web Platform may break while the Toolkits keep what persists is [ADR 0006](../../docs/adr/0006-platforms-may-break-toolkits-keep-what-persists.md). It ships built `dist/` (from `vp pack`). Terms are in [CONTEXT.md](./CONTEXT.md); the PWA's decisions are in [docs/adr/](./docs/adr/).
@@ -27,7 +27,7 @@ An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.cs
 
 - `@kestack/auth-toolkit`: `./recipes/account-switcher` follows its `Accounts`, by the sign-in service's cookie, or over its Sign-in fake.
 - `react`, `react-dom`: every component, Recipe and the Document render with React 19.
-- `@kestack/use-gesture`: the touch gestures `./ui-deprecated/input` passes through, and that the Frame, the Thumb Picker, swipe rows, the image viewer and the touch layers are built on.
+- `@kestack/use-gesture`: the touch gestures `./ui-deprecated/input` passes through, and that the Frame, swipe rows, the image viewer, the touch layers and the App Shell, Sidebar, Gallery and Thumb Picker blocks are built on.
 - `@kestack/use-keys` (optional): the Binding and Shortcut types `./ui-deprecated/input` shows, and the `createKeys` keyboard `./recipes/keyboard` shows. `./ui-deprecated/theme/global.css` draws every `keys.Surface` from its data attributes, so a `keys.Provider` needs no `appearance` (also alone as `./ui-deprecated/theme/keys.css`).
 - `effect` (optional): the PWA subpaths and the diff and source viewers are built on it.
 - `vite` (optional): needed by `./pwa/vite` and `./app/vite`.
@@ -334,6 +334,7 @@ One path per block of the new UI: a whole interaction built from its components,
 | `status-dot`: `StatusDot`                                                                                                                        | A dot for a live state: `ready`, `busy` (breathing), `failed`, or `idle` as a hollow ring; dimmed while `stale`.                                                                                                                                         |
 | `stale-banner`: `StaleBanner`                                                                                                                    | One sentence that what shows is a saved copy, or that a refresh failed, with an optional action.                                                                                                                                                         |
 | `freshness`: `Freshness`, `freshness`                                                                                                            | How long ago a time was, as a phone says it: `just now`, `4 min ago`, `yesterday`; it keeps itself current.                                                                                                                                              |
+| `thumb-picker`: `ThumbPicker`                                                                                                                    | Two fingers walk a tree of places: the left thumb held still, another finger swipes; up and down move, right opens, left goes back, lifting goes.                                                                                                        |
 
 ### `@kestack/web-platform/pwa`
 
@@ -437,12 +438,6 @@ The Dock devtools sit in beside a page, and the Dialog that opens them over a pa
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DevtoolsDialog` | Opens devtools full screen over a page it never wraps or lays out, drawn beside it, from the Dock's corner button and Ctrl+/ unless `shortcut` is off; Escape closes them, unless something inside took it first. Kept open across reloads; on a phone, nothing with `onPhones` off.                                                                                                                          |
 | `DevtoolsDock`   | Wraps a page with devtools opened from a corner button of one fixed size and place, or Ctrl+/ unless `shortcut` is off: full screen, a resizable bar or side panel, or a floating window, kept across reloads; phones get only full screen and the bar, or nothing with `onPhones` off. With `scrolls="window"`, a page that scrolls the window stays in the document's flow, the bar or panel fixed over it. |
-
-### `@kestack/web-platform/recipes/thumb-picker`
-
-| Export        | What it does                                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `ThumbPicker` | Picks from a menu by a thumb's swipe while another finger holds still: up and down Step, right opens, left goes back, lifting chooses. |
 
 ### `@kestack/web-platform/recipes/swipe-row`
 

@@ -12,6 +12,7 @@ import { data, init, updates, workers } from './logic/index.ts';
 import {
   Device,
   pluginLives,
+  pickerOf,
   pluginReplicas,
   railOf,
 } from './logic/shared/index.ts';
@@ -58,11 +59,13 @@ export const DeviceLive = Device.build({
 });
 
 export const DeviceView = View.make(DeviceLive, (self) => {
-  const { root, props, children } = self;
+  const { root, props, children, send } = self;
   return (
     <div {...root}>
       <Body
         rail={railOf(self)}
+        picker={pickerOf(self)}
+        onPicked={(place) => send({ _tag: 'Picked', place })}
         page={
           (children.Home && <HomePageView instance={children.Home} />) ??
           (children.Computer && (

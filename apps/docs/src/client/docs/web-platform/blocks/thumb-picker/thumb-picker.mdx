@@ -1,0 +1,113 @@
+A thumb picker moves you around an app with two fingers, from wherever
+you are. Rest your left thumb on the screen, then swipe with another
+finger: the app's places open in one card near the top of the screen,
+clear of your thumbs, and lifting the finger goes to the one you landed on. It is for touch screens only;
+a mouse never opens it.
+
+## Try it
+
+This site has one. On a phone or a tablet, anywhere on any page:
+
+1. Rest your left thumb on the left half of the screen and keep it still.
+2. Put another finger down and drag it down. After 14px the picker
+   opens on the page you are reading: the trail at its top names its
+   package and section, and the page itself is marked with a dot.
+3. Every 25px down or up moves one row. Right opens the marked row's
+   own rows; left goes back to the list it came from.
+4. Lift the finger to go there. Lift your thumb first to call it off.
+
+Walk to kabuki, std-toolkit or web-platform this way, and to any of
+their pages.
+
+## Using it
+
+```tsx
+import { GestureProvider, GestureZone } from '@kestack/use-gesture';
+import {
+  ThumbPicker,
+  type Choice,
+} from '@kestack/web-platform/ui/blocks/thumb-picker';
+
+const tree: ReadonlyArray<Choice> = [
+  { id: 'home', label: 'Home', onSelect: () => go('/') },
+  {
+    id: 'settings',
+    label: 'Settings',
+    children: [
+      {
+        id: 'account',
+        label: 'Account',
+        onSelect: () => go('/settings/account'),
+      },
+      {
+        id: 'appearance',
+        label: 'Appearance',
+        onSelect: () => go('/settings/appearance'),
+      },
+    ],
+  },
+];
+
+<GestureProvider>
+  <GestureZone className="min-h-dvh">
+    <App />
+    <ThumbPicker title="My app" tree={tree} start={['settings', 'account']} />
+  </GestureZone>
+</GestureProvider>;
+```
+
+- `tree` is every choice. A choice has an `id`, a `label`, an optional
+  `icon`, an `onSelect` for what choosing it does, and `children`. A
+  choice with children and no `onSelect` is only a way into them.
+- `start` is where the app is: the ids from the top of the tree down to
+  the current place. The picker opens there, and marks it with a dot.
+- `onFeedback` hears each `lock`, `step`, `open`, `back` and `wrong`, so
+  the app can play a sound or a short vibration. This site vibrates on
+  phones that can.
+- `title` names the first list, at the start of the trail: "Menu"
+  unless told. This site's is "ke stack".
+- `reveal` and `step` change the distances: 14px before it shows, and
+  25px for each move.
+
+It reads the touches of the Gesture Zone it is drawn in, so draw it in
+one that covers the screen. A touch of one finger is left alone, so the
+page still scrolls, and swipes such as the menu's still work.
+
+## Moving
+
+- **Down and up** move one row each 25px, whichever way the finger has
+  gone further. A long list shows a window of its rows,
+  faded at an end with more past it, that scrolls only as the marked
+  row nears an end, as a native list does.
+- **Right** opens the marked row. Its list slides in from the right as
+  the list you were in slides out to the left, a short slide and a fade, and the row's name joins the end of the trail. A row with more
+  inside has a chevron.
+- **Left** goes back: the open list slides out to the right as the one
+  before comes back from the left, and the trail loses its last name.
+  It opens again on the row you left it at.
+- **A push the wrong way**, right on a row with nothing inside or left
+  at the top, shakes the card once.
+
+## Choosing
+
+- **Lift the swiping finger** to choose the marked row.
+- **Lift your thumb first** to call it off: nothing changes.
+- **Come back to where you started** and lift, and nothing changes
+  either, nor does lifting before the picker has shown. So a swipe you regret is undone by swiping back.
+
+The page changes only once you lift, never while you walk, so passing
+over a row costs nothing.
+
+## How it looks
+
+It is one compact card about 100px below the top of the screen, since
+your thumbs work the middle and the bottom. Its rows are short, as they
+are moved to and never tapped. Across its top is the trail: every list
+you opened, the open one last. Once it is longer than the card, its
+start slides out past the left edge, faded, and its end stays in sight.
+The card grows or shrinks to the list it shows.
+
+The page behind is dimmed and blurred, as under any popup, and the
+picker sits in the browser's top layer, so nothing covers it. A line at
+the foot of the screen says what each way does. It fades in and out
+with a slight zoom. Under reduced motion it appears and leaves at once.

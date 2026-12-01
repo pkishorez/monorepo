@@ -15,7 +15,7 @@ export type { Choice } from './tree.ts';
 export type Distances = { readonly reveal: number; readonly step: number };
 
 /** The distances a walk keeps unless told others. */
-export const DISTANCES: Distances = { reveal: 14, step: 30 };
+export const DISTANCES: Distances = { reveal: 14, step: 25 };
 
 /** Where the moving finger is, in px from where it landed. */
 export type Point = { readonly x: number; readonly y: number };
@@ -39,18 +39,27 @@ export type Walk = {
 /** What a move did: Stepped, opened a choice, went back, or went wrong. */
 export type Event = 'step' | 'open' | 'back' | 'wrong';
 
-/** A walk starting on the top-level choice `start` names, else the first. */
+/**
+ * A walk starting where `start` names, as deep as its ids lead: on the
+ * place the app is, with each list on the way to it open. Where the
+ * first id names nothing, it starts on the first top-level choice,
+ * and no deeper.
+ */
 export const begin = <C extends Choice<C>>(
   tree: ReadonlyArray<C>,
   start: ReadonlyArray<string>,
 ): Walk => {
+  const first = tree.findIndex((choice) => choice.id === start[0]);
+  const path = [Math.max(0, first)];
+  let list = first < 0 ? [] : (tree[first]?.children ?? []);
+  for (const id of start.slice(1)) {
+    const at = list.findIndex((choice) => choice.id === id);
+    if (at < 0) break;
+    path.push(at);
+    list = list[at]?.children ?? [];
+  }
   return {
-    path: [
-      Math.max(
-        0,
-        tree.findIndex((choice) => choice.id === start[0]),
-      ),
-    ],
+    path,
     anchor: { x: 0, y: 0 },
     memory: new Map(),
     wrong: undefined,

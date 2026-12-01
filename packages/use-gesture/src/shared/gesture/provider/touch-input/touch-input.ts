@@ -168,7 +168,9 @@ const CLICK_WAIT_MS = 600;
 /**
  * A release over a link or button that must not also click it. The click
  * arrives later than the release, so it is swallowed until it comes, the
- * next finger lands, or CLICK_WAIT_MS passes.
+ * next finger lands, or CLICK_WAIT_MS passes. Only the browser's own click
+ * is swallowed: one the page makes itself, such as a picker following a
+ * link as a finger lifts, goes through.
  */
 const swallowNextClick = (win: Window) => {
   const stop = () => {
@@ -177,6 +179,7 @@ const swallowNextClick = (win: Window) => {
     win.clearTimeout(timer);
   };
   const swallow = (event: Event) => {
+    if (!event.isTrusted) return;
     event.preventDefault();
     event.stopPropagation();
     stop();

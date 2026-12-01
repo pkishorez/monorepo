@@ -238,6 +238,17 @@ const TABLE = [
         ],
       },
       {
+        title: 'Touch',
+        docs: [
+          {
+            slug: 'thumb-picker',
+            title: 'Thumb Picker',
+            summary:
+              'A thumb held still and a finger swiping walk to any place in the app.',
+          },
+        ],
+      },
+      {
         title: 'Status',
         docs: [
           {

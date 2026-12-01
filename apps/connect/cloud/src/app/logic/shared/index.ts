@@ -44,15 +44,19 @@ export {
   ComputerPage,
   Device,
   HomePage,
+  Place,
   router,
   SETTINGS_SECTIONS,
+  SETTINGS_TITLES,
   SettingsPage,
   StatusPage,
 } from './pages.ts';
 export {
   currentOf,
   openedOf,
+  pickerOf,
   railOf,
+  routeOf,
   savedOf,
   signedInAs,
   signedInIds,
@@ -63,6 +67,8 @@ export type {
   ComputerRow,
   ComputersPanel,
   EntryId,
+  Picker,
+  PickerNode,
   Rail,
 } from './selectors.ts';
 export type { Route } from './pages.ts';

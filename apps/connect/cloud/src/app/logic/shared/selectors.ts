@@ -1,11 +1,19 @@
 import type { AccountsState } from '@kestack/auth-toolkit/client';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { uTime } from '@kestack/std-toolkit/core';
-import type { Device } from './pages.ts';
+import {
+  type Device,
+  type Place,
+  type Route,
+  router,
+  SETTINGS_SECTIONS,
+  SETTINGS_TITLES,
+} from './pages.ts';
 import {
   hasUi,
   PLUGIN_NAMES,
   type PluginName,
+  pluginRoute,
   pluginTitle,
 } from './plugins.ts';
 import {
@@ -65,16 +73,17 @@ const savedAtOf = (rows: ReadonlyArray<Computer> | null) => {
   return stamps.length === 0 ? null : Math.max(...stamps);
 };
 
-type Place = {
+type Here = {
   readonly _tag: string;
   readonly id?: string;
   readonly plugin?: string;
   readonly instance?: string;
+  readonly section?: string;
 };
 
 export type EntryId = 'home' | 'settings' | PluginName;
 
-export const currentOf = (place: Place | undefined): EntryId => {
+export const currentOf = (place: Here | undefined): EntryId => {
   const tag = place?._tag;
   if (tag === 'Settings') return 'settings';
   if (tag !== undefined && hasUi(tag)) return tag;
@@ -128,7 +137,7 @@ const byPluginThenName = (
 
 const computersPanelOf = (
   saved: Saved,
-  place: Place | undefined,
+  place: Here | undefined,
 ): ComputersPanel => {
   if (!saved.heard) return { _tag: 'Loading' };
   if (saved.account === null) return { _tag: 'SignedOut' };
@@ -165,7 +174,7 @@ const computersPanelOf = (
 
 export const railOf = (self: Data) => {
   const saved = savedOf(self);
-  const place = self.props.route.page as Place | undefined;
+  const place = self.props.route.page as Here | undefined;
   return {
     current: currentOf(place),
     stale: !saved.live,
@@ -179,6 +188,133 @@ export const railOf = (self: Data) => {
 };
 
 export type Rail = ReturnType<typeof railOf>;
+
+export type PickerNode = {
+  readonly id: string;
+  readonly label: string;
+  readonly entry: EntryId | null;
+  readonly place: Place;
+  readonly children: ReadonlyArray<PickerNode>;
+};
+
+export type Picker = {
+  readonly tree: ReadonlyArray<PickerNode>;
+  readonly start: ReadonlyArray<string>;
+};
+
+const instanceId = (plugin: string, name: string) => `${plugin}/${name}`;
+
+const leaf = (id: string, label: string, place: Place): PickerNode => ({
+  id,
+  label,
+  entry: null,
+  place,
+  children: [],
+});
+
+const startOf = (here: Here | undefined): ReadonlyArray<string> => {
+  if (here === undefined || here._tag === 'Home') return ['home'];
+  if (here._tag === 'Computer') return ['home', here.id ?? ''];
+  if (here._tag === 'Status')
+    return [
+      'home',
+      here.id ?? '',
+      instanceId(here.plugin ?? '', here.instance ?? ''),
+    ];
+  if (here._tag === 'Settings') return ['settings', here.section ?? ''];
+  return hasUi(here._tag) ? [here._tag] : ['home'];
+};
+
+export const pickerOf = (self: Data): Picker => {
+  const saved = savedOf(self);
+  const computers = saved.computers ?? [];
+  const home: PickerNode = {
+    id: 'home',
+    label: 'Home',
+    entry: 'home',
+    place: { _tag: 'Home' },
+    children: computers.map((computer) => ({
+      id: computer.id,
+      label: computer.name,
+      entry: null,
+      place: { _tag: 'Computer', id: computer.id },
+      children: computer.instances
+        .map((instance) => ({
+          title: pluginTitle(instance.plugin),
+          ...instance,
+        }))
+        .toSorted(byPluginThenName)
+        .map((instance) =>
+          leaf(
+            instanceId(instance.plugin, instance.name),
+            instance.name === 'default'
+              ? instance.title
+              : `${instance.title} · ${instance.name}`,
+            {
+              _tag: 'Status',
+              id: computer.id,
+              plugin: instance.plugin,
+              instance: instance.name,
+            },
+          ),
+        ),
+    })),
+  };
+  const pluginNodes = PLUGIN_NAMES.map((plugin): PickerNode => ({
+    id: plugin,
+    label: pluginTitle(plugin),
+    entry: plugin,
+    place: { _tag: 'Plugin', plugin },
+    children: instancesOf(saved, plugin).map(({ computer, instance }) =>
+      leaf(
+        instanceId(computer.id, instance.name),
+        instance.name === 'default'
+          ? computer.name
+          : `${computer.name} · ${instance.name}`,
+        {
+          _tag: 'Status',
+          id: computer.id,
+          plugin,
+          instance: instance.name,
+        },
+      ),
+    ),
+  }));
+  const settings: PickerNode = {
+    id: 'settings',
+    label: 'Settings',
+    entry: 'settings',
+    place: { _tag: 'Settings', section: 'account' },
+    children: SETTINGS_SECTIONS.map((section) =>
+      leaf(section, SETTINGS_TITLES[section], { _tag: 'Settings', section }),
+    ),
+  };
+  return {
+    tree: [home, ...pluginNodes, settings],
+    start: startOf(self.props.route.page as Here | undefined),
+  };
+};
+
+export const routeOf = (place: Place): Route => {
+  switch (place._tag) {
+    case 'Home':
+      return router.Home();
+    case 'Computer':
+      return router.Computer({ id: place.id });
+    case 'Status':
+      return router.Status({
+        id: place.id,
+        plugin: place.plugin,
+        instance: place.instance,
+      });
+    case 'Settings':
+      return router.Settings({ section: place.section });
+    case 'Plugin':
+      return hasUi(place.plugin)
+        ? (pluginRoute(place.plugin) as Route)
+        : router.Home();
+  }
+};
 
 export const openedOf = ({
   model,

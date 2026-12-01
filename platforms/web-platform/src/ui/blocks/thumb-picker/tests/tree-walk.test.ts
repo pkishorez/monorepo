@@ -8,7 +8,7 @@ import {
   type Event,
   lists,
   move,
-} from '../index.ts';
+} from '../tree-walk/index.ts';
 
 const { reveal: REVEAL, step: STEP } = DISTANCES;
 
@@ -117,6 +117,12 @@ describe('a Tree Walk Stepping up and down', () => {
   it('starts where it was told, else on the first', () => {
     expect(begin(TREE, ['about']).path).toEqual([3]);
     expect(begin(TREE, ['nowhere']).path).toEqual([0]);
+  });
+
+  it('starts deep, with each list on the way open, as far as the ids lead', () => {
+    expect(begin(TREE, ['settings', 'keys']).path).toEqual([2, 1]);
+    expect(begin(TREE, ['settings', 'nowhere']).path).toEqual([2]);
+    expect(begin(TREE, ['nowhere', 'general']).path).toEqual([0]);
   });
 });
 

@@ -7,8 +7,15 @@ import {
   type AppShellEntry,
 } from '@kestack/web-platform/ui/blocks/app-shell';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
-import { pluginRoute, type Rail, router } from '../logic/shared/index.ts';
+import {
+  type Picker as PickerData,
+  type Place,
+  pluginRoute,
+  type Rail,
+  router,
+} from '../logic/shared/index.ts';
 import { ComputersNested } from './computers.tsx';
+import { Picker } from './picker.tsx';
 import { PluginIcon } from './shared/index.ts';
 
 export function Body({
@@ -17,8 +24,12 @@ export function Body({
   notFound,
   pluginNested,
   settingsNested,
+  picker,
+  onPicked,
 }: {
   readonly rail: Rail;
+  readonly picker: PickerData;
+  readonly onPicked: (place: Place) => void;
   readonly page: ReactNode;
   readonly notFound: string | null;
   readonly pluginNested: ReactNode;
@@ -52,6 +63,7 @@ export function Body({
   return (
     <AppShell aria-label="Connect" entries={entries} current={rail.current}>
       {notFound === null ? page : <NotFound path={notFound} />}
+      <Picker picker={picker} onPicked={onPicked} />
     </AppShell>
   );
 }
