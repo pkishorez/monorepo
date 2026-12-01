@@ -1,8 +1,6 @@
 import { Clock, Effect, Layer, Result } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
 import type { Entity } from '@kestack/std-toolkit/core';
-import type { StdTableService } from '@kestack/std-toolkit/db';
-import { SQLite, type SQLiteDriver } from '@kestack/std-toolkit/db/sqlite';
 import {
   ConnectionRemoved,
   ConnectionTaken,
@@ -15,10 +13,10 @@ import {
   type KeptConnection,
 } from '../contract/index.js';
 import {
+  type CloudTable,
   type ConnectionRecord,
   connections,
-  connectionsTable,
-} from './table.js';
+} from '../../../db/index.js';
 
 const callerOf = (principal: Principal) => ({
   userId: principal.user.id,
@@ -169,11 +167,9 @@ const change = <E>(
     );
   });
 
-type Table = StdTableService<'connections'>;
-
 const make = Effect.gen(function* () {
-  const table = yield* Effect.context<Table>();
-  const over = <A, E>(effect: Effect.Effect<A, E, Table>) =>
+  const table = yield* Effect.context<CloudTable>();
+  const over = <A, E>(effect: Effect.Effect<A, E, CloudTable>) =>
     Effect.provideContext(effect, table);
   return Connections.of({
     report: (principal, input) => over(report(principal, input)),
@@ -186,8 +182,5 @@ const make = Effect.gen(function* () {
   });
 });
 
-export const connectionsOver = <E, R>(table: Layer.Layer<Table, E, R>) =>
+export const connectionsOver = <E, R>(table: Layer.Layer<CloudTable, E, R>) =>
   Layer.effect(Connections, make).pipe(Layer.provide(table));
-
-export const connectionsLayer = (driver: SQLiteDriver) =>
-  connectionsOver(SQLite.make(connectionsTable, { database: driver }).layer);

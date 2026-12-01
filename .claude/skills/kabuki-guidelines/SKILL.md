@@ -43,6 +43,7 @@ few named folders, the **doors**. A file may import:
 | `capabilities/*/contract/`                       | a Context.Service the Actor provides            |
 | `services/*/contract/`                           | a Context.Service the app or a feature offers   |
 | `server/rpc/contract/`, `server/rpc/*/contract/` | what a feature's browser and server agree on    |
+| `server/db/`                                     | a server's table, for its services' `real/`     |
 | `mcp/*/contract/`                                | a server's MCP tools, for that server only      |
 | `http/*/contract/`                               | a server's non-RPC routes, for that server only |
 
@@ -109,7 +110,7 @@ monoverse/
 
 ### The server
 
-Every unit of a server is a folder with a `contract/` and a `real/`:
+Every unit of a server but `db/` is a folder with a `contract/` and a `real/`:
 
 ```
 server/
@@ -131,11 +132,20 @@ server/
 │       ├── contract/      door for the server: the endpoints and their Schemas
 │       ├── real/          the handlers Layer
 │       └── tests/
+├── db/                  door: the server's one table and every entity in it
+│   ├── index.ts           the table, the entities, their records, and the table's service type
+│   ├── table.ts           StdTable.make(…) and its indexes
+│   ├── <entity>.ts        one per entity: its record, with its history, and .entity(…) on the table
+│   └── tests/             the table safe to ship, each record readable at every version
 ├── services/
 │   └── snapshots/       one Context.Service the handlers share, in the shape of capabilities/
 └── tests/               the server end to end
 ```
 
+- Only a service's `real/` reads or writes an entity; a handler goes
+  through the service, and the browser half never imports `db/`. The
+  door is open to the whole feature, so review checks this, not lint. `server/index.ts` builds the table's Layer once
+  and gives it to every service.
 - A handler's helpers live in its group's `real/`. What several groups need
   and does IO becomes a `services/<name>/`; what both halves run and is
   pure goes in `rpc/contract/`.

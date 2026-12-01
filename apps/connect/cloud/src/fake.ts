@@ -17,7 +17,7 @@ import {
   appHandlers,
   catalogLayer,
   connectionsOver,
-  connectionsTable,
+  cloudTable,
   heartbeatHandlers,
 } from './server/index.ts';
 import { AppApi } from './server/rpc/app/contract/index.ts';
@@ -126,7 +126,7 @@ const catalog = Object.fromEntries(
 const table = Layer.unwrap(
   Effect.sync(
     () =>
-      IDB.make(connectionsTable, {
+      IDB.make(cloudTable, {
         database: IDB.database({ databaseName: 'connect:fake-cloud' }),
         mode: 'disposable',
       }).layer,

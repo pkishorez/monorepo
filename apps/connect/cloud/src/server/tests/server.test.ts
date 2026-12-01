@@ -19,7 +19,7 @@ import {
   VERSION_HEADER,
 } from '@kestack/connect/heartbeat';
 import { APP_PATH } from '../rpc/app/contract/index.js';
-import { connectionsTable, serveOver } from '../index.js';
+import { cloudTable, serveOver } from '../index.js';
 
 const SITE = 'https://code.test';
 const ORIGINS = ['https://*.test'];
@@ -60,7 +60,7 @@ const driver = makeNodeSQLite({ path: ':memory:' });
 
 beforeAll(() =>
   Effect.runPromise(
-    SQLite.setup(connectionsTable, { database: driver, mode: 'persistent' }),
+    SQLite.setup(cloudTable, { database: driver, mode: 'persistent' }),
   ),
 );
 

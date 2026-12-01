@@ -1,7 +1,7 @@
 import { Effect, Layer, Schema } from 'effect';
 import { auth, type AuthOptions } from '@kestack/auth-toolkit/server';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
-import type { SQLiteDriver } from '@kestack/std-toolkit/db/sqlite';
+import { SQLite, type SQLiteDriver } from '@kestack/std-toolkit/db/sqlite';
 import {
   type D1SQLiteConfig,
   type D1Statement,
@@ -18,6 +18,7 @@ import {
   VERSION_HEADER,
 } from '@kestack/connect/heartbeat';
 import { allowsOrigin } from '@kestack/connect/link';
+import { cloudTable } from './db/index.js';
 import { AppApi, APP_PATH } from './rpc/app/contract/index.js';
 import { appHandlers } from './rpc/app/real/index.js';
 import { heartbeatHandlers } from './rpc/heartbeat/real/index.js';
@@ -32,13 +33,9 @@ import {
   catalogLayer,
   releaseFileKey,
 } from './services/catalog/real/index.js';
-import {
-  connectionsLayer,
-  connectionsOver,
-  connectionsTable,
-} from './services/connections/real/index.js';
+import { connectionsOver } from './services/connections/real/index.js';
 
-export { connectionsTable };
+export { cloudTable };
 
 export {
   appHandlers,
@@ -82,7 +79,8 @@ export const serveOver = (options: {
     catalog: options.catalog ?? {},
     files: options.files,
   });
-  const services = Layer.mergeAll(catalog, connectionsLayer(options.driver));
+  const table = SQLite.make(cloudTable, { database: options.driver }).layer;
+  const services = Layer.mergeAll(catalog, connectionsOver(table));
   const heartbeat = server(
     HeartbeatApi,
     Layer.mergeAll(

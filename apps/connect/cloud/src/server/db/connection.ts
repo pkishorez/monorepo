@@ -1,7 +1,7 @@
 import { Schema, Struct } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { InstanceStatuses, Runner } from '@kestack/connect/heartbeat';
+import { cloudTable } from './table.js';
 
 const DEFAULT = 'default';
 
@@ -70,12 +70,7 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
 
 export type ConnectionRecord = typeof ConnectionRecord.Type;
 
-export const connectionsTable = StdTable.make('connections')
-  .primary('pk', 'sk')
-  .gsi('GSI1', 'GSI1PK', 'GSI1SK')
-  .build();
-
-export const connections = connectionsTable
+export const connections = cloudTable
   .entity(ConnectionRecord)
   .primary({ pk: ['id'] })
   .index('GSI1', 'byOwner', { pk: ['userId'], sk: ['id'] })

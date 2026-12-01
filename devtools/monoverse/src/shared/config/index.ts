@@ -17,6 +17,7 @@ export const presets: Readonly<Record<PresetName, Rules>> = {
         'services/*/contract',
         'server/rpc/contract',
         'server/rpc/*/contract',
+        'server/db',
         'http/*/contract',
         'mcp/*/contract',
       ],

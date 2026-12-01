@@ -31,7 +31,15 @@ const units = listTree([
   'src/feature/server/mcp/tools/tests/tools.test.ts',
   'src/feature/server/other/contract/index.ts',
   'src/feature/server/other/real/index.ts',
+  'src/feature/server/db/index.ts',
+  'src/feature/server/db/table.ts',
+  'src/feature/server/services/rows/real/index.ts',
   'src/feature/actor-feature/index.ts',
+]);
+const dbs = listTree([
+  'package.json',
+  'src/feature/server/services/db/index.ts',
+  'src/feature/server/services/rows/real/index.ts',
 ]);
 const judgeUnit = (from: string, to: string) =>
   judgeImport(units, kabuki, `src/feature/${from}`, `src/feature/${to}`);
@@ -61,6 +69,31 @@ describe('an MCP Toolkit contract, mcp/*/contract', () => {
   it('opens no other folder named contract', () => {
     expect(
       judgeUnit('server/other/real/index.ts', 'server/other/contract/index.ts'),
+    ).toEqual({ ok: false, reason: 'door', doors: kabuki.doors });
+  });
+});
+
+describe("a server's database, server/db", () => {
+  it('is open to the services of its server', () => {
+    expect(
+      judgeUnit('server/services/rows/real/index.ts', 'server/db/index.ts'),
+    ).toEqual({ ok: true, door: 'src/feature/server/db' });
+  });
+
+  it('opens no other folder named db', () => {
+    expect(
+      judgeImport(
+        dbs,
+        kabuki,
+        'src/feature/server/services/rows/real/index.ts',
+        'src/feature/server/services/db/index.ts',
+      ),
+    ).toEqual({ ok: false, reason: 'door', doors: kabuki.doors });
+  });
+
+  it('keeps its inside private', () => {
+    expect(
+      judgeUnit('server/services/rows/real/index.ts', 'server/db/table.ts'),
     ).toEqual({ ok: false, reason: 'door', doors: kabuki.doors });
   });
 });

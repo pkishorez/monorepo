@@ -28,7 +28,7 @@ import type { Node } from '@kestack/devtools-kabuki/devtools';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
 import { AppApi, APP_PATH } from '@kestack/connect-cloud/app';
-import { connectionsTable, serveOver } from '@kestack/connect-cloud/server';
+import { cloudTable, serveOver } from '@kestack/connect-cloud/server';
 import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
@@ -149,7 +149,7 @@ const about = {
 const startCloud = async (minConnect?: string) => {
   const driver = makeNodeSQLite({ path: ':memory:' });
   await Effect.runPromise(
-    SQLite.setup(connectionsTable, { database: driver, mode: 'persistent' }),
+    SQLite.setup(cloudTable, { database: driver, mode: 'persistent' }),
   );
   const answer = serveOver({
     guard: fakeGuard.rpc(),
