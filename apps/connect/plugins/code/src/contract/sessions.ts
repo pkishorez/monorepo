@@ -75,8 +75,17 @@ export const Prompt = Schema.Trim.check(
 export const MessagePage = Schema.Struct({
   messages: Schema.Array(MessageSchema),
   older: Schema.NullOr(Schema.String),
+  newest: Schema.NullOr(Schema.String),
 });
 export type MessagePage = typeof MessagePage.Type;
+
+export const LiveBatch = Schema.Struct({
+  messages: Schema.Array(MessageSchema),
+  newest: Schema.String,
+});
+export type LiveBatch = typeof LiveBatch.Type;
+
+export const WHOLE = 1_000_000;
 
 export const START_STEPS = [
   'switchingBranch',
@@ -122,9 +131,14 @@ export const SessionsApi = RpcGroup.make(
   }),
   Rpc.make('LiveMessages', {
     payload: { session: Id, after: Schema.NullOr(Schema.String) },
-    success: Schema.Array(MessageSchema),
+    success: LiveBatch,
     error: SessionNotFound,
     stream: true,
+  }),
+  Rpc.make('WholeMessage', {
+    payload: { session: Id, id: Id },
+    success: Schema.NullOr(MessageSchema),
+    error: SessionNotFound,
   }),
   Rpc.make('Settle', {
     payload: OnSession,

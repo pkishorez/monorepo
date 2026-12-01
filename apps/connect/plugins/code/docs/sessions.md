@@ -59,3 +59,19 @@ streams the ids of the open ones and the Session's `needsYou` follows them.
   Session becomes `interrupted`, and it is resumed once with a prompt that
   says so, unless its last prompt was itself such a resume or the harness is
   no longer enabled.
+
+## Reading a Session
+
+- `Messages` answers a page from the end and, for the first page, `newest`:
+  the id of the Session's newest record. `LiveMessages` follows from there
+  and says `newest` with each batch, so a reader that comes back follows on
+  from where it was, even when streamed chunks were joined into one Message.
+- Output and file contents past 4000 characters are cut. `WholeMessage`
+  projects the one record again, whole, through the Fork chain.
+
+## Fake mode
+
+`fakeServerWith({ long: n })` seeds a Project and a Session of `n` turns
+of Claude records (every kind of tool, sub-agents, a screenshot, a failed
+turn, Asides), once. The fake Claude streams a reply, word by word, for the
+prompt `stream`; `question` and `permission` ask.

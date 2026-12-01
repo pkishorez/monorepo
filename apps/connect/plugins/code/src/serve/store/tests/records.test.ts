@@ -96,6 +96,7 @@ describe('the Raw Record store', () => {
         ).toEqual({
           messages: [],
           older: null,
+          newest: null,
         });
       }),
     ));
@@ -110,9 +111,9 @@ describe('the Raw Record store', () => {
         });
         const seen = yield* store.records
           .follow(target, first.id)
-          .pipe(Stream.take(2), Stream.runCollect, Effect.forkChild);
+          .pipe(Stream.take(1), Stream.runCollect, Effect.forkChild);
         yield* Effect.sleep('10 millis');
-        yield* store.records.append('s1', 'code', {
+        const two = yield* store.records.append('s1', 'code', {
           type: 'notice',
           text: 'two',
         });
@@ -121,10 +122,40 @@ describe('the Raw Record store', () => {
           text: 'no',
         });
         const batches = [...(yield* Fiber.join(seen))];
-        expect(batches[0]).toEqual([]);
-        expect(batches[1]!.map(({ parts }) => parts)).toEqual([
+        expect(batches.map(({ newest }) => newest)).toEqual([two.id]);
+        expect(batches[0]!.messages.map(({ parts }) => parts)).toEqual([
           [{ type: 'notice', text: 'two' }],
         ]);
+      }),
+    ));
+
+  it('says the newest record of a first page, and reads one Message whole', () =>
+    withStore((store) =>
+      Effect.gen(function* () {
+        const long = 'x'.repeat(5000);
+        const result = yield* store.records.append('s1', 'claude', {
+          _tag: 'Record',
+          record: {
+            type: 'user',
+            parent_tool_use_id: null,
+            message: {
+              role: 'user',
+              content: [
+                { type: 'tool_result', tool_use_id: 'call', content: long },
+              ],
+            },
+          },
+        });
+        const page = yield* store.records.page([{ target, upTo: null }], null);
+        expect(page.newest).toBe(result.id);
+        const cut = page.messages[0]!.parts[0]!;
+        expect(cut.type === 'result' && cut.truncated).toBe(true);
+        const whole = yield* store.records.whole(
+          [{ target, upTo: null }],
+          result.id,
+        );
+        const part = whole?.parts[0];
+        expect(part?.type === 'result' ? part.output.length : 0).toBe(5000);
       }),
     ));
 });

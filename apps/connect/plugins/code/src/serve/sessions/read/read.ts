@@ -25,6 +25,12 @@ export const openReading = (store: Store) => {
         const chain = yield* chainOf(store, value);
         return yield* store.records.page(chain, before);
       }),
+    whole: (session: string, id: string) =>
+      Effect.gen(function* () {
+        const { value } = yield* found(session);
+        const chain = yield* chainOf(store, value);
+        return yield* store.records.whole(chain, id);
+      }),
     live: (session: string, after: string | null) =>
       Stream.unwrap(
         Effect.map(found(session), ({ value }) =>

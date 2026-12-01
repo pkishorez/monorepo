@@ -42,7 +42,8 @@ export type RecordingEntry =
         readonly options: Omit<Parameters<CanUseTool>[2], 'signal'>;
       };
     }
-  | { readonly exit: string };
+  | { readonly exit: string }
+  | { readonly wait: number };
 export interface Recording {
   readonly name: string;
   readonly entries: ReadonlyArray<RecordingEntry>;

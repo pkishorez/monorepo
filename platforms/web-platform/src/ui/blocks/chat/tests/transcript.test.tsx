@@ -25,6 +25,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
  */
 
 const VIEW = 500;
+let view = VIEW;
 /** The column's room under the last message, as `pb-8` draws it. */
 const FOOT = 32;
 const OLDER_ROW = 48;
@@ -65,7 +66,7 @@ const layout = (scroller: HTMLElement) => {
     }
   }
   boxes.set(column, { top: start, height: y + FOOT - start });
-  boxes.set(scroller, { top: 0, height: VIEW });
+  boxes.set(scroller, { top: 0, height: view });
   return boxes;
 };
 
@@ -121,7 +122,7 @@ beforeAll(() => {
         return scrolls.get(this) ?? 0;
       },
       set(this: HTMLElement, value: number) {
-        const most = Math.max(0, contentHeight(this) - VIEW);
+        const most = Math.max(0, contentHeight(this) - view);
         scrolls.set(this, Math.min(Math.max(value, 0), most));
       },
     },
@@ -129,14 +130,14 @@ beforeAll(() => {
       configurable: true,
       get(this: HTMLElement) {
         return this.getAttribute('role') === 'log'
-          ? Math.max(VIEW, contentHeight(this))
+          ? Math.max(view, contentHeight(this))
           : 0;
       },
     },
     clientHeight: {
       configurable: true,
       get(this: Element) {
-        return this.getAttribute('role') === 'log' ? VIEW : 0;
+        return this.getAttribute('role') === 'log' ? view : 0;
       },
     },
   });
@@ -151,6 +152,7 @@ let root: Root;
 
 beforeEach(() => {
   heights.clear();
+  view = VIEW;
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -195,7 +197,7 @@ const drawnKeys = () =>
   );
 const topOf = (key: string) =>
   host.querySelector(`[data-key="${key}"]`)!.getBoundingClientRect().top;
-const atEnd = () => scroller().scrollTop === scroller().scrollHeight - VIEW;
+const atEnd = () => scroller().scrollTop === scroller().scrollHeight - view;
 const jump = () =>
   host.querySelector<HTMLButtonElement>(
     '[aria-label="Go to the latest message"]',
@@ -287,6 +289,21 @@ describe('Transcript', () => {
     });
     expect(topOf('sent')).toBe(16);
     expect(jump()).not.toBe(null);
+  });
+
+  it('keeps a sent message near the top when the view grows under it', () => {
+    const items = itemsOf(0, 30);
+    show(items);
+    show(items);
+    view = 300;
+    show(items);
+    const sent = [...items, { id: 'sent', text: 'Fix it' }];
+    show(sent, { pinned: 'sent' });
+    expect(topOf('sent')).toBe(16);
+    view = VIEW;
+    scrollTo(scroller().scrollTop);
+    show(sent, { pinned: 'sent' });
+    expect(topOf('sent')).toBe(16);
   });
 
   it('does not move to what is pinned on its first draw', () => {

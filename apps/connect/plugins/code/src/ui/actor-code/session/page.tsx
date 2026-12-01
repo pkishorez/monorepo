@@ -10,6 +10,7 @@ export const SessionPageLive = SessionPage.build({
       input: ({ props }) => ({
         key: keyOf(props.params),
         session: props.params.session,
+        sent: props.query.sent ?? null,
       }),
     }),
   },

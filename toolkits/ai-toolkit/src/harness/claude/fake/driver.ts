@@ -102,6 +102,10 @@ export const fakeDriver = (
               );
               return yield* Effect.never;
             }
+            if ('wait' in entry) {
+              yield* Effect.sleep(entry.wait);
+              continue;
+            }
             if ('request' in entry) {
               const controller = new AbortController();
               abort = controller;

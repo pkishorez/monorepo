@@ -7,7 +7,7 @@ import {
   type SignInState,
 } from '@kestack/auth-toolkit/fake';
 import { fakeServer as botServer } from '@kestack/connect-plugin-bot/fake';
-import { fakeServer as codeServer } from '@kestack/connect-plugin-code/fake';
+import { fakeServerWith as codeServerWith } from '@kestack/connect-plugin-code/fake';
 import todosServer from '@kestack/connect-plugin-todos/server';
 import { fakeServer as videoServer } from '@kestack/connect-plugin-video/fake';
 import { FakeWorld } from '@kestack/kabuki/fake';
@@ -87,7 +87,7 @@ const SERVERS = {
   todos: todosServer,
   bot: botServer,
   video: videoServer,
-  code: codeServer,
+  code: codeServerWith({ long: 2000 }),
 };
 
 const CONTRACTS = Object.fromEntries(

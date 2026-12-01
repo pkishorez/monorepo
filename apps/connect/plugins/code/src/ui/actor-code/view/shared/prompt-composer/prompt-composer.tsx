@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { FileIcon, XIcon } from 'lucide-react';
 import { Composer } from '@kestack/web-platform/ui/blocks/chat';
 import {
@@ -51,7 +51,7 @@ const MARKS: Readonly<Record<Harness, string>> = {
 
 const NO_TRIGGERS: ReadonlyArray<PromptTrigger> = [];
 
-type NewComposerProps = {
+export type PromptComposerProps = {
   readonly harness: Harness | null;
   readonly skills: ReadonlyArray<Skill> | null;
   readonly attachments: ReadonlyArray<Attachment>;
@@ -59,6 +59,11 @@ type NewComposerProps = {
   readonly sending: boolean;
   readonly reason: string | null;
   readonly chip: ReactNode;
+  readonly end?: ReactNode;
+  readonly sendLabel: string;
+  readonly placeholder: string;
+  readonly autoFocus?: boolean;
+  readonly editor?: RefObject<PromptEditorHandle | null>;
   readonly onSend: (text: string) => void;
   readonly onAttached: (
     attachments: ReadonlyArray<Attachment>,
@@ -67,8 +72,9 @@ type NewComposerProps = {
   readonly onRemove: (index: number) => void;
 };
 
-export function NewComposer(props: NewComposerProps) {
-  const editor = useRef<PromptEditorHandle>(null);
+export function PromptComposer(props: PromptComposerProps) {
+  const own = useRef<PromptEditorHandle>(null);
+  const editor = props.editor ?? own;
   const { harness, skills } = props;
 
   const triggers = useMemo(() => {
@@ -99,7 +105,7 @@ export function NewComposer(props: NewComposerProps) {
     editor.current?.dropChips(
       (chip) => chip.kind !== 'skill' || names.has(chip.value),
     );
-  }, [skills]);
+  }, [skills, editor]);
 
   const attach = (files: ReadonlyArray<File>) => {
     void readFiles(files).then(({ attachments, refused }) =>
@@ -113,7 +119,7 @@ export function NewComposer(props: NewComposerProps) {
       data-zone-gesture="disabled"
       sendDisabled={props.sending}
       reason={props.reason ?? undefined}
-      sendLabel="Start session"
+      sendLabel={props.sendLabel}
       onSend={(form) => {
         const text = String(new FormData(form).get('prompt') ?? '');
         if (text.trim() !== '') props.onSend(text);
@@ -156,9 +162,14 @@ export function NewComposer(props: NewComposerProps) {
         )
       }
       chips={
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
           <PromptAttach onFiles={attach} disabled={props.sending} />
           {props.chip}
+          {props.end !== undefined && (
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              {props.end}
+            </div>
+          )}
         </div>
       }
     >
@@ -168,14 +179,14 @@ export function NewComposer(props: NewComposerProps) {
         label="Prompt"
         placeholder={
           triggers.length > 0
-            ? 'What should it do? / for skills'
-            : 'What should it do?'
+            ? `${props.placeholder} / for skills`
+            : props.placeholder
         }
         triggers={triggers}
         onFiles={attach}
         wholePage
         disabled={props.sending}
-        autoFocus
+        autoFocus={props.autoFocus ?? false}
       />
     </Composer>
   );

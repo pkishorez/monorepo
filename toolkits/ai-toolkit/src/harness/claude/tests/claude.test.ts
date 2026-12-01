@@ -352,6 +352,32 @@ describe('Claude on the fake driver', () => {
     ),
   );
 
+  it.effect('a wait in a recording pauses its replay there', () =>
+    Effect.gen(function* () {
+      const claude = yield* Claude;
+      const run = yield* collect(claude.create({ cwd, prompt: 'slow' })).pipe(
+        Effect.forkChild,
+      );
+      yield* Effect.sleep('10 millis').pipe(TestClock.withLive);
+      expect(run.pollUnsafe()).toBeUndefined();
+      yield* TestClock.adjust('1 second');
+      expect(ended(yield* Fiber.join(run)).status).toBe('completed');
+    }).pipe(
+      fake({
+        recordings: [
+          {
+            name: 'slow',
+            entries: [
+              ...recording('create').entries.slice(0, 3),
+              { wait: 1000 },
+              ...recording('create').entries.slice(3),
+            ],
+          },
+        ],
+      }),
+    ),
+  );
+
   it.effect('harness-specific methods answer from fixed data', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;

@@ -154,4 +154,4 @@ program.pipe(Effect.provide(ClaudeFake.layer({ linger: '5 seconds' })));
 ```
 
 - Ids are made fresh on every replay; `send`, queueing, steering, `cancel` and `linger` behave as with the real Layer.
-- A recording entry `{ exit: 'why' }` makes the fake process die there, to test a Run that ends `failed`.
+- A recording entry `{ exit: 'why' }` makes the fake process die there, to test a Run that ends `failed`; `{ wait: ms }` pauses the replay there, to stream as a real Run does.
