@@ -30,12 +30,14 @@ export function Body({
   notFound,
   nav,
   empty,
+  beside,
 }: {
   readonly top: ReactNode;
   readonly below: ReactNode;
   readonly notFound: string | null;
   readonly nav: Nav;
   readonly empty: ReactNode;
+  readonly beside: boolean;
 }) {
   const { entries, at, move, back } = useRouter();
   return (
@@ -44,6 +46,7 @@ export function Body({
         screen={entries[at]?.key ?? ''}
         move={moveOf(move.how)}
         below={below}
+        beside={beside}
         onBack={back}
         empty={empty ?? <PickInstance />}
       >

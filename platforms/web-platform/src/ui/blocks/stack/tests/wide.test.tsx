@@ -115,6 +115,18 @@ describe('Stack from WIDE', () => {
     expect(top.querySelector('section')?.dataset.place).toBe('main');
   });
 
+  it('hides a column below that the top screen does not belong to, and keeps it inert', () => {
+    draw(
+      <Stack screen="home" below={<List />} beside={false} onBack={() => {}}>
+        <Detail name="home" />
+      </Stack>,
+    );
+    const below = layer('below')!;
+    expect(below.className).toContain('lg:hidden');
+    expect(below.hasAttribute('inert')).toBe(true);
+    expect(layer('top')?.className).toContain('lg:flex-1');
+  });
+
   it('draws `empty` beside a column on top, and hides the main screen below', () => {
     draw(
       <Stack

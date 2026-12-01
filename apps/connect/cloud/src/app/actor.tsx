@@ -11,6 +11,7 @@ import { ComputerPageLive, ComputerPageView } from './computer/page.tsx';
 import { HomePageLive, HomePageView } from './home/page.tsx';
 import { data, init, updates, workers } from './logic/index.ts';
 import {
+  besideOf,
   Device,
   navOf,
   pluginLives,
@@ -69,6 +70,7 @@ export const DeviceView = View.make(DeviceLive, (self) => {
         below={props.route.below ? screen(Page.below(children)) : null}
         notFound={props.route.notFound}
         nav={navOf(self)}
+        beside={besideOf(self)}
         empty={pluginEmptyOf(props.route.page?._tag)}
       />
     </div>

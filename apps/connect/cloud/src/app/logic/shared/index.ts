@@ -48,6 +48,7 @@ export {
   StatusPage,
 } from './pages.ts';
 export {
+  besideOf,
   navOf,
   openedOf,
   savedOf,

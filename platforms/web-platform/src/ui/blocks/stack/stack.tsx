@@ -209,6 +209,12 @@ export type StackProps = {
   readonly move?: StackMove;
   /** The screen below the top one, or nothing on the first screen. */
   readonly below?: ReactNode;
+  /**
+   * From WIDE, whether a `column` screen below may stand beside the top one:
+   * only when the top one belongs to it, as a list's item does. Below WIDE
+   * the screen below is drawn under the top one whatever this says.
+   */
+  readonly beside?: boolean;
   /** The top screen has left: go back, as `history.back()` does. */
   readonly onBack: () => void;
   /**
@@ -286,6 +292,7 @@ function Layers({
   ahead,
   onForward,
   empty,
+  beside = true,
   children,
 }: Omit<StackProps, 'className'>) {
   const hasBelow = drawn(below);
@@ -311,7 +318,7 @@ function Layers({
   }, []);
   const topIsColumn = topColumns > 0;
   // From WIDE the screen below stands as the column beside the top one.
-  const belowStands = hasBelow && belowColumns > 0 && !topIsColumn;
+  const belowStands = hasBelow && beside && belowColumns > 0 && !topIsColumn;
   const [allowed, setAllowed] = useState(true);
   // Set from a back or a forward until the app has moved: the stack
   // starts no second move on a screen already going, as an app's

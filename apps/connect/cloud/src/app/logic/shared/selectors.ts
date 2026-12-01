@@ -1,7 +1,7 @@
 import type { AccountsState } from '@kestack/auth-toolkit/client';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { uTime } from '@kestack/std-toolkit/core';
-import type { Device } from './pages.ts';
+import { type Device, router } from './pages.ts';
 import { PLUGIN_NAMES, pluginTitle } from './plugins.ts';
 import {
   type Computer,
@@ -103,6 +103,18 @@ export const navOf = (self: Data) => {
 };
 
 export type Nav = ReturnType<typeof navOf>;
+
+const pathOf = (route: Parameters<typeof router.path>[0]) =>
+  router.path(route).split('?')[0] ?? '';
+
+export const besideOf = ({ props }: Data) => {
+  const { page, below } = props.route;
+  return (
+    page !== undefined &&
+    below !== undefined &&
+    pathOf(page).startsWith(`${pathOf(below)}/`)
+  );
+};
 
 export const openedOf = ({
   model,
