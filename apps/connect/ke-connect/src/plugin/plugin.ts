@@ -27,22 +27,26 @@ export interface PluginAssets {
   readonly list: Effect.Effect<ReadonlyArray<string>>;
 }
 
-const insideAssets = (file: string) =>
+const encoded = (file: string) =>
   file
-    .replace(/^\.?\/+/, '')
-    .replace(/^assets\/+/, '')
     .split('/')
     .filter((part) => part !== '' && part !== '.' && part !== '..')
     .map(encodeURIComponent)
     .join('/');
 
+const withoutFolder = (file: string) =>
+  file.replace(/^\.?\/+/, '').replace(/^assets\/+/, '');
+
 export const assetsAt = (
   prefix: string,
   files: () => ReadonlyArray<string>,
 ): PluginAssets => {
-  const ref = (file: string) =>
-    `${prefix.replace(/\/+$/, '')}/${insideAssets(file)}`;
-  return { ref, list: Effect.sync(() => files().map(ref)) };
+  const refOf = (file: string) =>
+    `${prefix.replace(/\/+$/, '')}/${encoded(file)}`;
+  return {
+    ref: (file) => refOf(withoutFolder(file)),
+    list: Effect.sync(() => files().map(refOf)),
+  };
 };
 
 export class PluginHost extends Context.Service<

@@ -24,7 +24,7 @@
       "mcp": false
     },
     {
-      "hash": "f45017672f8e2a7d77c22bea25be8b3057766370f6e33fabf2ff24c6820efd46",
+      "hash": "84a769fbdec7e917ef381093959af7ef76cd6c852e15497d83747e2efd032dfe",
       "line": "Serves its assets folder at /plugin-assets",
       "minConnect": "0.0.6",
       "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",

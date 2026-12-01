@@ -38,7 +38,7 @@
       "mcp": true
     },
     {
-      "hash": "42bb47feb795620e167ecf54b4dc5fd0d05dddef408d8aeae4ae8bbbeb6edba6",
+      "hash": "3711dd4393c02caa3c599bdb86ea78d1c7d3bf58d9bc17db761ffec38317531e",
       "line": "Serves its assets folder, and its screen shows the images and videos in it",
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",

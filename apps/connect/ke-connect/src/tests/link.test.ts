@@ -305,6 +305,8 @@ const withAssets = Effect.gen(function* () {
   mkdirSync(join(folder, 'videos'), { recursive: true });
   writeFileSync(join(folder, 'videos', 'clip one.mp4'), ASSET_BYTES);
   writeFileSync(join(folder, 'cat.png'), ASSET_BYTES);
+  mkdirSync(join(folder, 'assets'), { recursive: true });
+  writeFileSync(join(folder, 'assets', 'inner.png'), ASSET_BYTES);
   writeFileSync(join(at.echo.data, 'secret.txt'), 'not an asset');
   const base = `http://127.0.0.1:${at.port}${assetsPath(COMPUTER_ID, 'echo', 'default')}`;
   return { ...at, base };
@@ -426,8 +428,16 @@ describe('Plugin Assets through the Computer', () => {
           const prefix = assetsPath(COMPUTER_ID, 'echo', 'default');
           expect(yield* echo.assets({ file: './assets/a b/c.png' })).toEqual({
             ref: `${prefix}/a%20b/c.png`,
-            all: [`${prefix}/cat.png`, `${prefix}/videos/clip%20one.mp4`],
+            all: [
+              `${prefix}/assets/inner.png`,
+              `${prefix}/cat.png`,
+              `${prefix}/videos/clip%20one.mp4`,
+            ],
           });
+          const inner = yield* get(
+            `http://127.0.0.1:${at.port}${prefix}/assets/inner.png`,
+          );
+          expect(inner.status).toBe(200);
         }),
       ),
     30_000,
