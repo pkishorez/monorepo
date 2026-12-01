@@ -1,6 +1,6 @@
 # @kestack/ai-toolkit
 
-Coding agent harnesses as Effect Services, each true to its own harness: Claude Code, Codex, OpenCode, Antigravity and any ACP agent, with one live instance per session and a fake for each
+Coding agent harnesses as Effect Services, each true to its own harness: Claude Code, Codex, OpenCode, Antigravity and any ACP agent, with one live instance per session and a fake for each, and projectors that turn their records into Messages
 
 ## Big picture
 
@@ -9,6 +9,8 @@ Each Coding Harness has its own SDK or protocol, its own records and its own ide
 Every Service has the same few verbs where its harness can do them: `create`, `fork` and `send` stream a Run, first `Started` with the harness's native id and last `Ended`; `send` queues behind the Run in progress, or with `mode: 'steer'` joins it where the harness steers; `respond` and `cancel` reach the live instance; `watch` and `live` show it. The native id is the only id. A router keeps at most one live instance per id, starts one on demand and lets it go after `linger`. The rest of each Service is what that harness alone can answer: context usage, rate limits, models, past sessions and more. The package keeps nothing on disk.
 
 The source is grouped by kind: every harness lives under `src/harness/` and is exported under `./harness/*`, so other kinds, such as speech, can sit beside it later. The harness folders share no code and import nothing from each other. The rules they follow are in [docs/contract.md](docs/contract.md).
+
+Beside them, `src/projection/` turns the records of Claude Code, Codex and Antigravity into one kind of Message a UI draws, a page at a time, as Code keeps Raw Records and projects them on read ([ADR 0029](../../apps/connect/docs/adr/0029-code-and-bot-keep-raw-records-and-project-on-read.md)). Its projectors import only each harness's `contract/` types.
 
 ## Install
 
@@ -24,13 +26,14 @@ Install and sign in to the harnesses you use: `claude`, `codex`, `agy`, or any o
 
 Each harness is one Service in three subpaths: the Service and its errors, `/real` for the Layer over the real harness, and `/fake` for the Layer over recordings. ACP gives the Service's type instead of a tag, so an app declares one tag per ACP agent and makes its Layer with `layer(tag, options)`. Their tables are in each harness's README.
 
-| Subpath                                                                                                                  | What it does                                              |
-| ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| [`./harness/claude`](src/harness/claude/README.md), `./harness/claude/real`, `./harness/claude/fake`                     | Claude Code through the Claude Agent SDK.                 |
-| [`./harness/codex`](src/harness/codex/README.md), `./harness/codex/real`, `./harness/codex/fake`                         | Codex through `codex app-server`.                         |
-| [`./harness/opencode`](src/harness/opencode/README.md), `./harness/opencode/real`, `./harness/opencode/fake`             | OpenCode v2, hosted in-process by `@opencode/sdk/effect`. |
-| [`./harness/antigravity`](src/harness/antigravity/README.md), `./harness/antigravity/real`, `./harness/antigravity/fake` | Antigravity through `agy acp`, with its own extensions.   |
-| [`./harness/acp`](src/harness/acp/README.md), `./harness/acp/real`, `./harness/acp/fake`                                 | Any Agent Client Protocol agent, one tag per agent.       |
+| Subpath                                                                                                                  | What it does                                                |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| [`./harness/claude`](src/harness/claude/README.md), `./harness/claude/real`, `./harness/claude/fake`                     | Claude Code through the Claude Agent SDK.                   |
+| [`./harness/codex`](src/harness/codex/README.md), `./harness/codex/real`, `./harness/codex/fake`                         | Codex through `codex app-server`.                           |
+| [`./harness/opencode`](src/harness/opencode/README.md), `./harness/opencode/real`, `./harness/opencode/fake`             | OpenCode v2, hosted in-process by `@opencode/sdk/effect`.   |
+| [`./harness/antigravity`](src/harness/antigravity/README.md), `./harness/antigravity/real`, `./harness/antigravity/fake` | Antigravity through `agy acp`, with its own extensions.     |
+| [`./harness/acp`](src/harness/acp/README.md), `./harness/acp/real`, `./harness/acp/fake`                                 | Any Agent Client Protocol agent, one tag per agent.         |
+| [`./projection`](src/projection/README.md)                                                                               | Messages from records: one schema, a projector per harness. |
 
 ## Usage
 
