@@ -1,8 +1,9 @@
 import bot from '@kestack/connect-plugin-bot/ui';
+import code from '@kestack/connect-plugin-code/ui';
 import todos from '@kestack/connect-plugin-todos/ui';
 import video from '@kestack/connect-plugin-video/ui';
 
-export const plugins = { todos, bot, video };
+export const plugins = { todos, bot, video, code };
 
 type Plugins = typeof plugins;
 

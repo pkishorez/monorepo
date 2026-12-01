@@ -52,7 +52,14 @@ describe('the Thumb Picker’s places', () => {
   const { tree } = pickerOf(deviceAt(router.Home()));
 
   it('are the rail’s entries, in its order', () => {
-    expect(ids(tree)).toEqual(['home', 'todos', 'bot', 'video', 'settings']);
+    expect(ids(tree)).toEqual([
+      'home',
+      'todos',
+      'bot',
+      'video',
+      'code',
+      'settings',
+    ]);
   });
 
   it('hold each Computer under Home, and its Instances under it', () => {

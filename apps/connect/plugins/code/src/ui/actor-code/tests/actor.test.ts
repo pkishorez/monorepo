@@ -1,0 +1,203 @@
+import { Effect, Layer, Stream } from 'effect';
+import { RpcClient } from 'effect/rpc';
+import { describe, expect, it } from 'vitest';
+import type { AnyPluginServer } from '@kestack/connect/plugin';
+import type { UiComputer } from '@kestack/connect/plugin/ui';
+import { inTab } from '@kestack/connect/plugin/tab';
+import { found, handle, mount, run } from '@kestack/connect/plugin/testing';
+import { Memory } from '@kestack/std-toolkit/db/memory';
+import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
+import { fakeServerWith } from '../../../fake.ts';
+import { CodeApi } from '../../../plugin.ts';
+import code from '../../index.ts';
+
+const computer = (id: string, name: string): UiComputer => ({
+  id,
+  name,
+  reachable: true,
+  instances: [{ name: 'default', status: { _tag: 'Ready' }, reachable: true }],
+});
+
+const ADA = computer('ada', 'Ada-MacBook');
+
+const rowsOf = <Row>(result: {
+  readonly _tag: string;
+  readonly value?: ReadonlyArray<Row> | null;
+}): ReadonlyArray<Row> =>
+  result._tag === 'Pending' ? [] : (result.value ?? []);
+
+const SETTINGS = {
+  model: 'default',
+  effort: null,
+  permission: 'auto',
+} as const;
+
+const open = Effect.gen(function* () {
+  const protocol = yield* inTab(
+    fakeServerWith({ linger: '1 millis' }) as unknown as AnyPluginServer,
+    {
+      database: `code-ui-test-${Math.random()}`,
+      table: (source) => Memory.make(source).layer,
+    },
+  ).pipe(Effect.orDie);
+  const given = yield* Layer.build(protocol);
+  const api = yield* RpcClient.make(CodeApi).pipe(Effect.provideContext(given));
+  yield* api.Harnesses().pipe(
+    Stream.filter((cards) =>
+      cards.some(
+        ({ harness, found }) => harness === 'claude' && found._tag === 'Ready',
+      ),
+    ),
+    Stream.runHead,
+  );
+  yield* api.EnableHarness({ harness: 'claude' });
+  const project = yield* api.OpenProject({ path: '~/code/app' });
+  for (const [at, text] of ['Fix the login form', 'Add dark mode'].entries())
+    yield* Stream.runDrain(
+      api.StartSession({
+        id: `S${at}`,
+        project: project.value.id,
+        where: { _tag: 'Here' },
+        harness: 'claude',
+        settings: SETTINGS,
+        text,
+        attachments: [],
+      }),
+    );
+  const mounted = yield* mount(code, {
+    computers: [ADA],
+    protocol: () => protocol,
+    layer: MemoryStore.make(),
+  });
+  mounted.go();
+  const root = yield* handle(() => mounted.page());
+  yield* root.until(({ data }) => data.instances.value?.computers.length === 1);
+  return { ...mounted, root, project: project.value.id };
+});
+
+type Opened = Effect.Success<typeof open>;
+
+const listOf = (mounted: Opened) =>
+  handle(() => mounted.page()?.children.sessions);
+
+const activeIds = (list: { readonly data: any }) =>
+  rowsOf<{ id: string; settledAt: number | null }>(list.data.sessions.value)
+    .filter((row) => row.settledAt === null)
+    .map((row) => row.id)
+    .toSorted();
+
+describe('code', () => {
+  it(
+    'lists every active Session, keeps Group by, settles one with Undo and reads the Settled ones on request',
+    () =>
+      run(
+        Effect.gen(function* () {
+          const mounted = yield* open;
+          const list = yield* listOf(mounted);
+          yield* list.until((now) => activeIds(now).length === 2);
+
+          list.send({ _tag: 'GroupPicked', groupBy: 'project' });
+          yield* list.until(
+            ({ data }) =>
+              rowsOf<{ groupBy: string }>(data.prefs.value)[0]?.groupBy ===
+              'project',
+          );
+
+          list.send({ _tag: 'SettleAsked', key: 'ada/default', session: 'S0' });
+          const settling = yield* list.until(
+            (now) => activeIds(now).join() === 'S1',
+          );
+          expect(settling.model.undo).toMatchObject({ session: 'S0' });
+          list.send({ _tag: 'UndoAsked' });
+          yield* list.until(
+            (now) => activeIds(now).length === 2 && now.model.undo === null,
+          );
+
+          list.send({ _tag: 'SettleAsked', key: 'ada/default', session: 'S1' });
+          yield* list.until((now) => activeIds(now).join() === 'S0');
+          list.send({ _tag: 'TabPicked', tab: 'settled' });
+          const settled = yield* list.until(
+            ({ model }) => model.settled['ada/default']?._tag === 'Listed',
+          );
+          expect(
+            settled.model.settled['ada/default'].rows.map(
+              (row: { id: string }) => row.id,
+            ),
+          ).toEqual(['S1']);
+          list.send({
+            _tag: 'UnsettleAsked',
+            key: 'ada/default',
+            session: 'S1',
+          });
+          yield* list.until((now) => activeIds(now).length === 2);
+        }),
+      ),
+    20_000,
+  );
+
+  it(
+    'opens a folder through the picker and lands on its Project page, its harness cards there',
+    () =>
+      run(
+        Effect.gen(function* () {
+          const mounted = yield* open;
+          mounted.root.send({ _tag: 'NewSessionAsked' });
+          const picker = yield* handle(() => mounted.page()?.children.picker);
+          yield* picker.until(
+            ({ data }) => rowsOf(data.projects.value).length === 1,
+          );
+          picker.send({ _tag: 'BrowseAsked', key: 'ada/default' });
+          const browser = yield* handle(
+            () => mounted.page()?.children.picker?.children.browser[0],
+          );
+          const home = yield* browser.until(
+            ({ model }) => model.listing !== null,
+          );
+          browser.send({
+            _tag: 'FolderEntered',
+            path: `${home.model.listing.path}/code`,
+          });
+          yield* browser.until(({ model }) =>
+            model.listing?.folders.some(
+              (folder: { name: string }) => folder.name === 'site',
+            ),
+          );
+          browser.send({ _tag: 'CreateAsked', name: 'demo' });
+          yield* browser.until(({ model }) =>
+            String(model.listing?.path).endsWith('/code/demo'),
+          );
+          browser.send({ _tag: 'OpenAsked' });
+          yield* found(() =>
+            mounted.page()?.props.route.page?._tag === 'Project' ? true : null,
+          );
+          expect(mounted.page()?.children.picker).toBeUndefined();
+          const page = yield* handle(
+            () => mounted.page()?.children.Project?.children.project,
+          );
+          const shown = yield* page.until(
+            ({ data }) => rowsOf(data.project.value).length === 1,
+          );
+          expect(
+            rowsOf<{ name: string }>(shown.data.project.value)[0]?.name,
+          ).toBe('demo');
+          const cards = yield* handle(
+            () =>
+              mounted.page()?.children.Project?.children.project?.children
+                .harnesses,
+          );
+          yield* cards.until(({ model }) =>
+            model.cards?.some(
+              (card: { harness: string; enabled: boolean }) =>
+                card.harness === 'claude' && card.enabled,
+            ),
+          );
+          cards.send({ _tag: 'TestAsked', harness: 'claude' });
+          const tested = yield* cards.until(
+            ({ model }) => model.tests.claude !== undefined,
+          );
+          expect(tested.model.tests.claude._tag).toBe('Replied');
+        }),
+      ),
+    20_000,
+  );
+});
