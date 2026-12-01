@@ -6,7 +6,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
-    "directory": "apps/connect/ke-connect"
+    "directory": "apps/connect/cli"
   },
   "license": "MIT",
   "type": "module",

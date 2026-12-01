@@ -1,15 +1,15 @@
 {
-  "name": "connect",
+  "name": "connect-dev",
   "description": "Runs every part of Connect at once for development, releases its Plugins, and tests ke-connect against a real Connect Cloud.",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "check:plugins": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
+    "check:plugins": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
     "dev:pr": "node scripts/dev-pr.ts",
     "dev:real": "node scripts/dev-real.ts",
-    "lint": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
-    "release:plugin": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/release-plugin.ts",
+    "lint": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
+    "release:plugin": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/release-plugin.ts",
     "test": "vitest run"
   },
   "engines": {

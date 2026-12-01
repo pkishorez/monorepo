@@ -51,7 +51,7 @@ jobs:
         with:
           node-version: 24.18.0
 
-      # The `connect` package depends on Connect Cloud, ke-connect and,
+      # The `connect-dev` package depends on Connect Cloud, ke-connect and,
       # through Connect Cloud, every Plugin, so a change to any of them or
       # what they build on deploys.
       - name: Check connect affected
@@ -62,7 +62,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo 'affected=true' >> "$GITHUB_OUTPUT"
           else
-            .github/scripts/affected.sh apps/connect .github/workflows/deploy-connect.yml "$BASE"
+            .github/scripts/affected.sh apps/connect/dev .github/workflows/deploy-connect.yml "$BASE"
           fi
 
   deploy:
@@ -111,7 +111,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter connect... --filter public-monorepo
+        run: pnpm install --frozen-lockfile --filter connect-dev... --filter public-monorepo
 
       - name: ke-connect is released
         if: env.STAGE == 'prod'
@@ -119,12 +119,12 @@ jobs:
 
       # Alchemy bundles the Worker itself.
       - name: Build workspace dependencies
-        run: pnpm --filter 'connect^...' run build
+        run: pnpm --filter 'connect-dev^...' run build
 
       # Builds each Plugin's one file, which the deploy uploads, and fails
       # when one is not the latest in its Release Log.
       - name: Build and check the Plugins
-        run: pnpm -F connect check:plugins
+        run: pnpm -F connect-dev check:plugins
 
       - name: Bootstrap Alchemy state store
         run: pnpm -C apps/connect/cloud exec alchemy state bootstrap --backend cloudflare

@@ -12,10 +12,10 @@ export interface Described {
   readonly mcp: boolean;
 }
 
-const PLUGINS = fileURLToPath(new URL('../plugins/', import.meta.url));
+const PLUGINS = fileURLToPath(new URL('../../plugins/', import.meta.url));
 
 const CONNECT_PACKAGE = fileURLToPath(
-  new URL('../ke-connect/package.json', import.meta.url),
+  new URL('../../cli/package.json', import.meta.url),
 );
 
 const DESCRIBE_FLAG = '--describe';

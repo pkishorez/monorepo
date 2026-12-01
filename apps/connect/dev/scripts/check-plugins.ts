@@ -6,7 +6,7 @@ import { build, describe, plugins, readLog } from './release-log.ts';
 const problems: Array<string> = [];
 
 const LIST = fileURLToPath(
-  new URL('../cloud/src/app/logic/shared/plugins.ts', import.meta.url),
+  new URL('../../cloud/src/app/logic/shared/plugins.ts', import.meta.url),
 );
 
 const listed = readFileSync(LIST, 'utf8');
@@ -14,7 +14,7 @@ const listed = readFileSync(LIST, 'utf8');
 const hasUi = (name: string) =>
   existsSync(
     fileURLToPath(
-      new URL(`../plugins/${name}/src/ui/index.ts`, import.meta.url),
+      new URL(`../../plugins/${name}/src/ui/index.ts`, import.meta.url),
     ),
   );
 

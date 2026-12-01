@@ -5,7 +5,7 @@ Connect Cloud on one Cloudflare Worker: the App, where a User reaches their Comp
 ## Big picture
 
 Connect Cloud is the part of Connect that lives in the cloud. `ke-connect`
-(in [`@kestack/connect`](../ke-connect/README.md)) sends it a Report on every
+(in [`@kestack/connect`](../cli/README.md)) sends it a Report on every
 Heartbeat, with each of its Instances' Status, and is answered with its
 Instances, each at its Plugin's latest Release and that Release's
 `minConnect`, and with every Computer of its User, each with its Instances,
@@ -62,7 +62,7 @@ built from that Computer's latest Heartbeat answer by the same
 `pnpm dev:real` runs the Worker on this machine under `alchemy dev`, at the
 URL `portless get connect.kishore` prints for this branch, with a local D1
 and the dev Auth at `auth.kishore.computer`, which must be running.
-`pnpm -F connect dev:real` starts it with a real `ke-connect` beside it.
+`pnpm -F connect-dev dev:real` starts it with a real `ke-connect` beside it.
 
 ### Test it
 

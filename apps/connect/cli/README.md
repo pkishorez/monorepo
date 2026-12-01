@@ -18,11 +18,11 @@ Everything of one Computer is in one folder, `~/.local/share/kestack/connect/<co
 
 ```sh
 pnpm -F @kestack/connect dev
-pnpm -F connect dev:real
+pnpm -F connect-dev dev:real
 ```
 
 - `dev` runs Connect on a fake world of every Service: no network, no sign-in. Pick `ke-connect-fakes` in DevTools; the `cloud` Fake adds, stops and deletes Instances, the `plugins` Fake crashes them or stops Docker.
-- `pnpm -F connect dev:real` runs this branch's Connect Cloud and, once it answers, the Computer `dev` with every real Service against it. `pnpm -F @kestack/connect dev:real` runs only the Computer, against a Connect Cloud already running.
+- `pnpm -F connect-dev dev:real` runs this branch's Connect Cloud and, once it answers, the Computer `dev` with every real Service against it. `pnpm -F @kestack/connect dev:real` runs only the Computer, against a Connect Cloud already running.
 - `dev:real` runs each Plugin from its source in `apps/connect/plugins` (`KE_PLUGIN_SOURCES`). Under Process, a wrapper imports `<plugin>/src/server.ts`'s default export and calls `serve` under tsx. Under Docker, which cannot run tsx from this machine's `node_modules`, it runs the Plugin's `pnpm run build` and mounts the bundle.
 - `dev:real` keeps the Computer's folder, and the cache, in `apps/connect/.dev/`, or in `KE_CONNECT_DEV_HOME` when set, as `pnpm dev:pr` sets it to `.dev/pr<N>/`; never in the folders a Computer of the User's own uses.
 - Both attach to the DevTools at `KE_DEVTOOLS`, `http://127.0.0.1:14400` unless set.
@@ -31,10 +31,10 @@ To run it as it ships:
 
 ```sh
 pnpm -F @kestack/connect build
-node apps/connect/ke-connect/bin/ke-connect.mjs serve --cloud https://connect.kishore.app
-node apps/connect/ke-connect/bin/ke-connect.mjs list
-node apps/connect/ke-connect/bin/ke-connect.mjs stop
-node apps/connect/ke-connect/bin/ke-connect.mjs remove main
+node apps/connect/cli/bin/ke-connect.mjs serve --cloud https://connect.kishore.app
+node apps/connect/cli/bin/ke-connect.mjs list
+node apps/connect/cli/bin/ke-connect.mjs stop
+node apps/connect/cli/bin/ke-connect.mjs remove main
 ```
 
 - `serve [name]` runs a Computer, `main` unless named; a second `serve` of the same name only says where the first runs.

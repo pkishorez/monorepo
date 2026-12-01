@@ -33,16 +33,16 @@ import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
-import { OUTDATED_EXIT } from '../ke-connect/src/commands/index.ts';
-import { computerFolders } from '../ke-connect/src/folders/index.ts';
+import { OUTDATED_EXIT } from '../../cli/src/commands/index.ts';
+import { computerFolders } from '../../cli/src/folders/index.ts';
 import { KEY_HEADER, pluginPath } from '@kestack/connect/link';
-import { CLOUDFLARED_FILE } from '../ke-connect/src/services/cloudflared/real/index.ts';
-import { Echo } from '../ke-connect/src/tests/fixtures/echo.ts';
-import { releaseOf } from '../ke-connect/src/tests/fixtures/releases.ts';
+import { CLOUDFLARED_FILE } from '../../cli/src/services/cloudflared/real/index.ts';
+import { Echo } from '../../cli/src/tests/fixtures/echo.ts';
+import { releaseOf } from '../../cli/src/tests/fixtures/releases.ts';
 
-const ROOT = fileURLToPath(new URL('../ke-connect/', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../cli/', import.meta.url));
 const KE_CONNECT = fileURLToPath(
-  new URL('../ke-connect/src/tests/fixtures/ke-connect.ts', import.meta.url),
+  new URL('../../cli/src/tests/fixtures/ke-connect.ts', import.meta.url),
 );
 const TUNNEL = 'https://e2e-test.trycloudflare.com';
 const EMAIL = 'dev@kestack.test';

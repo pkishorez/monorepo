@@ -109,7 +109,7 @@ export default Plugin.server(
   (`src/server.ts`) and `./ui`; a Plugin with a Plugin Fake adds `./fake`.
   The UI imports the Contract through `./api`, as another Plugin would.
 - There is no `main.ts`: `vite.config.ts` uses `pluginPack` from
-  `../../scripts/plugin-pack.ts`, which wraps `src/server.ts` in `serve`.
+  `../../dev/scripts/plugin-pack.ts`, which wraps `src/server.ts` in `serve`.
 - `Plugin.starting` is the Instance's Status while it starts; it is Ready
   once `make` returns and it listens. `Plugin.cannotRun(why)` fails it.
 - `src/tests/server.test.ts` runs the server with `listen` against a temp
@@ -164,8 +164,8 @@ A Computer runs only a released build, so a change to anything the server
 bundles needs a Release in the same PR.
 
 ```sh
-pnpm -F connect release:plugin todos "What changed, in one line"
-pnpm -F connect check:plugins   # run by lint: fails when the build is not the latest Release
+pnpm -F connect-dev release:plugin todos "What changed, in one line"
+pnpm -F connect-dev check:plugins   # run by lint: fails when the build is not the latest Release
 ```
 
 - `release:plugin` builds `dist/todos.mjs` and appends a Release to

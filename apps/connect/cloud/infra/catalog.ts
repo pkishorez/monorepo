@@ -13,10 +13,7 @@ import { where } from './stage.ts';
 
 const PLUGINS = fileURLToPath(new URL('../../plugins/', import.meta.url));
 
-const CONNECT_PACKAGE = new URL(
-  '../../ke-connect/package.json',
-  import.meta.url,
-);
+const CONNECT_PACKAGE = new URL('../../cli/package.json', import.meta.url);
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 

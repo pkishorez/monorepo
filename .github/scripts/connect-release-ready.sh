@@ -8,7 +8,7 @@
 set -euo pipefail
 
 PACKAGE=@kestack/connect
-MANIFEST=apps/connect/ke-connect/package.json
+MANIFEST=apps/connect/cli/package.json
 WAIT_SECONDS=${WAIT_SECONDS:-600}
 EVERY=30
 

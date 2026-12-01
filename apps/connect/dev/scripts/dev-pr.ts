@@ -3,7 +3,7 @@ import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DEV = fileURLToPath(new URL('../.dev/', import.meta.url));
+const DEV = fileURLToPath(new URL('../../.dev/', import.meta.url));
 const WORKFLOW = 'deploy-connect.yml';
 const WAIT_EVERY = 15_000;
 const WAIT_AT_MOST = 20 * 60_000;
@@ -175,7 +175,7 @@ say(`open ${cloud} on any device, your phone too, to reach this Computer.`);
 const fromPreview: NodeJS.ProcessEnv = {
   ...process.env,
   TSX_TSCONFIG_PATH: fileURLToPath(
-    new URL('../../../tsconfig.json', import.meta.url),
+    new URL('../../../../tsconfig.json', import.meta.url),
   ),
   NODE_OPTIONS: '--conditions=@kestack/source --import=tsx',
   KE_CONNECT_DEV_HOME: join(DEV, home),
