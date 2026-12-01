@@ -291,6 +291,12 @@ const TABLE = [
             summary:
               'A conversation: thousands of messages drawn a few at a time, and the composer.',
           },
+          {
+            slug: 'prompt-editor',
+            title: 'Prompt editor',
+            summary:
+              'Where a prompt is written: plain text, a picker at the caret that puts in chips, files handed on.',
+          },
         ],
       },
       {

@@ -45,6 +45,9 @@ catalogs:
     '@cloudflare/workers-types':
       specifier: 5.20261023.1
       version: 5.20261023.1
+    '@codemirror/commands':
+      specifier: 6.11.1
+      version: 6.11.1
     '@codemirror/lang-json':
       specifier: 6.0.2
       version: 6.0.2
@@ -54,6 +57,12 @@ catalogs:
     '@codemirror/language-data':
       specifier: 6.5.2
       version: 6.5.2
+    '@codemirror/state':
+      specifier: 6.7.6
+      version: 6.7.6
+    '@codemirror/view':
+      specifier: 6.43.15
+      version: 6.43.15
     '@effect/opentelemetry':
       specifier: 4.1.5
       version: 4.1.5
@@ -1490,6 +1499,9 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.9.0(@date-fns/tz@1.4.1)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@codemirror/commands':
+        specifier: 'catalog:'
+        version: 6.11.1
       '@codemirror/lang-json':
         specifier: 'catalog:'
         version: 6.0.2
@@ -1499,6 +1511,12 @@ importers:
       '@codemirror/language-data':
         specifier: 'catalog:'
         version: 6.5.2
+      '@codemirror/state':
+        specifier: 'catalog:'
+        version: 6.7.6
+      '@codemirror/view':
+        specifier: 'catalog:'
+        version: 6.43.15
       '@fontsource-variable/inter':
         specifier: 'catalog:'
         version: 5.3.0

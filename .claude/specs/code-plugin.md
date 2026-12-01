@@ -272,3 +272,14 @@ names/types the next steps use, known gaps), committing, and reporting.
 - Message spacing: a user message starts a turn (more room above), set by the transcript via `data-from`.
 - Bot: thread and composer now use the block; `sentOf` selector pins its last send; its `useMedia` went (unused). Verified in the Connect App in fake mode.
 - Gaps: iOS momentum may stop when an item above the view is measured mid-fling (scrollTop is set); not tried on a device — step 11 should. No keyboard shortcuts for jump. Transcript-wide Gallery still not done.
+
+### 3. Prompt editor — done
+
+- Block `@kestack/web-platform/ui/blocks/prompt-editor`: `PromptEditor`, `PromptAttach`; types `PromptTrigger`, `PromptItem`, `PromptChip`, `PromptEditorHandle`. Docs page `apps/docs/.../web-platform/blocks/prompt-editor` (in the Composer with a `/` skills trigger, the paperclip, a 2,000-line draft).
+- `<PromptEditor name="prompt" label placeholder defaultValue triggers onFiles wholePage onChange disabled autoFocus ref />` goes in `Composer`'s children. Its text reaches the form's data under `name` (a hidden field set on submit/`formdata`, never per key); `form.reset()` empties it. Enter: as `ComposerTextarea` (mouse sends, Shift+Enter line; touch Enter line; Cmd/Ctrl+Enter sends).
+- `PromptTrigger = { char, kind, label, items: PromptItem[] | (query, signal) => Promise<PromptItem[]>, chip?(item) => { label, text } }`; `PromptItem = { value, label, description?, keywords? }`. Keep `triggers` stable. Default chip: shows and sends `${char}${label}`.
+- Handle: `focus()`, `text()`, `insert(text)`, `clear()`, `chips()` → `{ kind, value, label, text }[]`, `dropChips(keep)` (takes the chip and its text out — step 9 calls it when the harness changes).
+- Files: paste/drop on the editor → `onFiles(files)`; `wholePage` takes paste/drop anywhere but other fields (text goes in at the caret); `<PromptAttach onFiles accept? label?>` is the paperclip for the Composer's `chips`. The caller shows attachments (Composer's `attachments` slot) and decides limits.
+- How: `editor/` (CodeMirror: `view.ts` keys/theme/files, `chips.ts` atomic decorations, `adapter.ts` UI SDK `TextEditorAdapter`) is a dynamic import; `ComposerTextarea` stands in until it loads and hands over text, caret and focus. The picker is UI SDK's `TriggerMenu` (`@ui-sdk/react/trigger-menu`) through that adapter, drawn with `POPUP`/`ITEM`. Added deps `@codemirror/{view,state,commands}`.
+- Decisions: plain text has nothing to highlight, so step 1's Lezer highlighter is not used here; no fading insert highlight (motion rule "when in doubt, don't animate"); chips only from a pick (typed `/review` stays text); a chip whose text is edited is dropped, its text kept.
+- Gaps: undo of a chip pick restores text, redo brings the text back without the chip; not tried on a real touch device (step 11); `onChange` stringifies the whole text per edit, so use it sparingly.
