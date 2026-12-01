@@ -40,6 +40,18 @@ active Sessions; after that it gets every change, so it learns when one is
 settled or brought back. Settled Sessions come only on request,
 `SettledSessions`, latest first.
 
+`src/ui/` is the Plugin UI, which the App mounts at `/plugins/code`, in the
+levels of its tree: this browser's view settings (Group by, a local
+Collection of the `code-device` replica); every code Instance's replica of
+Sessions and Projects (`code`), joined; the session list in the App's nested
+panel, with its Settled tab read on request; and the pages under it: a
+Session, a Project (where a Computer with no harness enabled shows its
+harness cards first) and the settings, each Computer with its harness cards.
+The Project picker opens a folder with the folder browser. A row coming into
+view fetches its Session's last page ahead into `Tails`, a capability of the
+root that keeps the latest page of the last ten Sessions opened and of ten
+more fetched ahead.
+
 No harness is enabled at first. Each is checked when the server starts and
 on `CheckHarnesses`: not on the `PATH` is Missing, with an install hint;
 found but not signed in (Claude's `about`, Codex's `account`) is SignedOut,
@@ -127,6 +139,12 @@ in plan mode and answers the reply, or fails with why.
 | `fakeGit`        | Repositories kept in memory, whose next switch, worktree or rename can be made to fail, whole or half done.                                                      |
 | `fakeServerWith` | The Plugin Server on `fakeEdges` with the options given.                                                                                                         |
 | `fakeServer`     | The Plugin Server in fake mode: Claude Code ready, Codex signed out, Antigravity not installed.                                                                  |
+
+### `./ui`
+
+| Export    | What it does                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `default` | The Plugin UI: the session list beside the page, a Session, a Project, the settings, and the Project picker, for the App. |
 
 ## Usage
 
