@@ -161,7 +161,7 @@ _Avoid_: backend, endpoint
 
 **Plugin MCP**:
 The MCP a Plugin Server exposes for agents. For now only an agent Connect
-itself runs, such as KE Code's or `bot`'s, may call it.
+itself runs, such as `code`'s or `bot`'s, may call it.
 _Avoid_: tools server, agent API
 
 **Directory**:
@@ -239,9 +239,11 @@ _Avoid_: version, bundle
 ### bot
 
 **Bot**:
-The Plugin for chatting with Claude Code on one of the User's Computers,
-which may use the web (search, and reading pages) and the Plugin MCPs the
-User picks for each Chat, on any of their Computers. Its Plugin UI lists the Chats of every Instance of it.
+The Plugin for automations: chatting with Claude Code on one of the User's
+Computers, which may use the web (search, and reading pages) and the Plugin
+MCPs the User picks for each Chat, on any of their Computers, and later
+running on a schedule. Not for coding in a folder; that is Code. Its Plugin
+UI lists the Chats of every Instance of it.
 _Avoid_: KE Bot, assistant, agent (that is Claude Code), chatbot
 
 **Chat**:
@@ -251,3 +253,55 @@ title and its last activity.
 Kept in the Instance's data folder with its Messages, so it survives a
 restart; the User renames and deletes it.
 _Avoid_: thread, conversation, session, Claude session (that is Claude Code's own id)
+
+### code
+
+**Code**:
+The Plugin for real coding work: running a Coding Harness in a Project on
+one of the User's Computers, as Sessions. Its Plugin UI lists the Sessions
+of every Instance of it. The successor of the Code app.
+_Avoid_: KE Code, Code app (the one it replaces), IDE, bot (that is for automations)
+
+**Project**:
+A folder on one Computer that the User opened in Code, and every Session
+started in it, in its main folder or in one of its worktrees.
+_Avoid_: repo, workspace, folder (alone)
+
+**Session**:
+One piece of coding work in `code`: a Coding Harness running in a Project,
+on the main folder or a worktree, with its Raw Records, model, title and
+whether it is Settled. Kept by the Instance it runs on.
+_Avoid_: chat (that is Bot's), thread, conversation, Session (the Web Platform's, per Account)
+
+**Fork**:
+A Session started from another at one of its turns, sharing everything
+before it without copying it, and going its own way after.
+_Avoid_: branch (that is git's), copy, clone
+
+**Aside**:
+A side question the User asks while a Session works, answered from what
+the Session knows so far, kept in its transcript and marked as unseen by
+the Coding Harness: it never changes what the Session does next.
+_Avoid_: Btw (the old mode it replaces), side chat, note
+
+**Coding Harness**:
+An agent program on a Computer that Code drives through ai-toolkit: Claude
+Code, Codex or Antigravity. None is enabled until the User enables it on
+that Computer; the model picker offers only enabled ones.
+_Avoid_: agent (alone), provider, model (that is what a harness runs), backend
+
+**Raw Record**:
+One record exactly as a Coding Harness gave it, kept in the Instance's
+SQLite, never changed. The truth of a Session; nothing a harness said is
+lost.
+_Avoid_: event, log, transcript, message (that is its projection)
+
+**Projection**:
+The Messages the UI draws, made from a Session's Raw Records each time they
+are read, by the projector of the harness that wrote them. Never stored.
+_Avoid_: view model, transcript, cache
+
+**Settled**:
+A Session put away as finished, out of the list of active ones but kept
+whole; sending to it again un-settles it.
+_Avoid_: archived, closed, done, deleted
