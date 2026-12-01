@@ -33,9 +33,18 @@ const stopAll = (code: number) => {
   process.exitCode = code;
 };
 
-const start = (label: string, filter: string, script: string) => {
+const extra = process.argv[2];
+const computer = extra === undefined ? 'dev' : `dev-${extra}`;
+
+const start = (
+  label: string,
+  filter: string,
+  script: string,
+  env: NodeJS.ProcessEnv = {},
+) => {
   const child = spawn('pnpm', ['--filter', filter, script], {
     stdio: 'inherit',
+    env: { ...process.env, ...env },
   });
   child.on('exit', (code) => {
     console.log(`connect dev:real: ${label} stopped`);
@@ -56,14 +65,22 @@ if (!(await answers(AUTH))) {
 }
 
 const cloud = await portless('connect.kishore');
-start('Connect Cloud', '@kestack/connect-cloud', 'dev:real');
-
-while (!(await answers(cloud))) {
-  if (running.some((child) => child.exitCode !== null)) process.exit(1);
-  await new Promise((resolve) => setTimeout(resolve, 1000));
+if (await answers(cloud)) {
+  console.log(
+    `connect dev:real: Connect Cloud already answers at ${cloud}; running only the Computer ${computer} against it`,
+  );
+} else {
+  start('Connect Cloud', '@kestack/connect-cloud', 'dev:real');
+  while (!(await answers(cloud))) {
+    if (running.some((child) => child.exitCode !== null)) process.exit(1);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  console.log(`connect dev:real: Connect Cloud answers at ${cloud}`);
 }
 
 console.log(
-  `connect dev:real: Connect Cloud answers at ${cloud}; starting ke-connect`,
+  `connect dev:real: starting the Computer ${computer}; \`pnpm -F connect-dev dev:real <name>\` runs another beside it.`,
 );
-start('ke-connect', '@kestack/connect', 'dev:real');
+start('ke-connect', '@kestack/connect', 'dev:real', {
+  KE_CONNECT_NAME: computer,
+});

@@ -22,12 +22,16 @@ runs the Claude Code installed and signed in on the Computer.
 ```sh
 pnpm -F auth-worker dev  # once, for every worktree
 pnpm -F connect-dev dev:real
+pnpm -F connect-dev dev:real second  # another Computer, dev-second, beside the first
 ```
 
 - It stops at once, saying so, when the Auth Worker does not answer.
 - It starts Connect Cloud's `dev:real` under Portless, waits until it
   answers, then starts `ke-connect serve dev` against it, with a real
   Cloudflare tunnel.
+- Given a name, it runs the Computer `dev-<name>` instead. When Connect
+  Cloud already answers, it runs only the Computer against it, so a second
+  run sits beside the first. Each Computer signs in on its own.
 - `ke-connect` runs each Plugin from its source in `apps/connect/plugins/`, not from its
   Release, so a change shows on its Status Page's Restart.
 - The Computer `dev` keeps its data in `apps/connect/.dev/`, git-ignored, never in
