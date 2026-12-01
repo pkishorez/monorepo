@@ -7,7 +7,7 @@ import {
   type Project,
   type Session,
 } from '../../plugin.ts';
-import { feedOf } from './feed.ts';
+import { everyAfter, feedOf } from './feed.ts';
 import { harnessSettings, projectRecords, sessionRecords } from './table.ts';
 
 type Table = StdTableService<'code'>;
@@ -50,6 +50,12 @@ export const openSessions = (run: Run) =>
         Effect.map(run(sessionRecords.get({ id })), (found) =>
           found !== null && isLive(found) ? found : null,
         ),
+      active: Effect.map(everyAfter(forward, null), (all) =>
+        all
+          .filter(isLive)
+          .map(({ value }) => value)
+          .filter(({ settledAt }) => settledAt === null),
+      ),
       newestFirst: (
         before: Entity<Session> | null,
         keep: (session: Session) => boolean,
@@ -85,7 +91,18 @@ export const openProjects = (run: Run) =>
           pageAfter(after),
         ),
       );
-    return { changes: feedOf(forward, changed) };
+    return {
+      changes: feedOf(forward, changed),
+      get: (id: string) =>
+        Effect.map(run(projectRecords.get({ id })), (found) =>
+          found !== null && isLive(found) ? found.value : null,
+        ),
+      all: Effect.map(everyAfter(forward, null), (all) => all.filter(isLive)),
+      insert: (project: Project) =>
+        Effect.tap(run(projectRecords.insert(project)), () =>
+          PubSub.publish(changed, undefined),
+        ),
+    };
   });
 
 export const openSettings = (run: Run) => ({

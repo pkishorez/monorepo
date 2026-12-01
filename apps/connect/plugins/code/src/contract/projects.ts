@@ -32,14 +32,17 @@ export type FolderListing = typeof FolderListing.Type;
 
 export const Branch = Schema.Struct({
   name: Schema.String,
+  remote: Schema.Boolean,
   worktree: Schema.NullOr(Schema.String),
   sessions: Schema.Array(Schema.String),
 });
+export type Branch = typeof Branch.Type;
 
 export const Branches = Schema.Union([
   Schema.TaggedStruct('NotGit', {}),
   Schema.TaggedStruct('Git', {
     current: Schema.NullOr(Schema.String),
+    empty: Schema.Boolean,
     changed: Schema.Boolean,
     running: Schema.Array(Schema.String),
     idle: Schema.Array(Schema.String),
@@ -88,6 +91,6 @@ export const ProjectsApi = RpcGroup.make(
   Rpc.make('Branches', {
     payload: { project: Schema.String },
     success: Branches,
-    error: ProjectNotFound,
+    error: Schema.Union([ProjectNotFound, FolderNotFound]),
   }),
 );

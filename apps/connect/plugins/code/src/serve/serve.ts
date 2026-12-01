@@ -26,7 +26,9 @@ export const serveCode = <E>(edges: Layer.Layer<Edges, E, PluginHost>) =>
     const harnesses = yield* openHarnesses(store.settings).pipe(
       Effect.provideContext(given),
     );
-    const projects = openProjects(store);
+    const projects = yield* openProjects(store).pipe(
+      Effect.provideContext(given),
+    );
     const sessions = openSessions(store);
     return {
       api: CodeApi.of({
@@ -37,10 +39,10 @@ export const serveCode = <E>(edges: Layer.Layer<Edges, E, PluginHost>) =>
         TestHarness: ({ harness }) => harnesses.test(harness),
         Skills: later('Skills', 7),
         Projects: ({ '>': after }) => projects.list(after),
-        ListFolder: later('ListFolder', 6),
-        CreateFolder: later('CreateFolder', 6),
-        OpenProject: later('OpenProject', 6),
-        Branches: later('Branches', 6),
+        ListFolder: ({ path, query }) => projects.listFolder(path, query),
+        CreateFolder: ({ parent, name }) => projects.createFolder(parent, name),
+        OpenProject: ({ path }) => projects.open(path),
+        Branches: ({ project }) => projects.branches(project),
         Sessions: ({ '>': after }) => sessions.list(after),
         SettledSessions: ({ before }) => sessions.settled(before),
         Session: ({ session }) => sessions.one(session),

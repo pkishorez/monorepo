@@ -92,4 +92,19 @@ describe('the code Plugin Server on its address, on fake harnesses', () => {
         );
       }),
     ));
+
+  it('opens a fake-mode folder as a Project and describes its branches', () =>
+    live(
+      Effect.gen(function* () {
+        const { code } = yield* codeAt(dataFolder());
+        const home = yield* code.ListFolder({ path: '~' });
+        expect(home.folders.map(({ name }) => name)).toEqual(['code', 'notes']);
+        const project = yield* code.OpenProject({ path: '~/code/app' });
+        expect(project.value.name).toBe('app');
+        const branches = yield* code.Branches({ project: project.value.id });
+        expect(branches._tag === 'Git' && branches.current).toBe('main');
+        const outside = yield* Effect.flip(code.ListFolder({ path: '/' }));
+        expect(outside._tag).toBe('OutsideHome');
+      }),
+    ));
 });
