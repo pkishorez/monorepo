@@ -34,6 +34,7 @@ export const describe = (
   state: GitState,
   folder: string,
   sessions: ReadonlyArray<Session>,
+  home: string,
 ): Branches => {
   const below = belowOf(state.top, folder);
   const local = state.local.map(({ name }) => name);
@@ -63,6 +64,7 @@ export const describe = (
   };
   return {
     _tag: 'Git',
+    home,
     current: state.branch,
     empty: state.commit === null,
     changed: state.changed,

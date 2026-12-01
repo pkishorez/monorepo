@@ -252,6 +252,7 @@ export const openWhere = (
   git: Git['Service'],
   worktrees: string,
   sessions: Effect.Effect<ReadonlyArray<Session>>,
+  home: string,
 ) => {
   const locks = new Map<string, Semaphore.Semaphore>();
   const lockOf = (key: string) => {
@@ -267,7 +268,7 @@ export const openWhere = (
       Effect.gen(function* () {
         const state = yield* git.read(project.path);
         if (state === null) return { _tag: 'NotGit' } as const;
-        return describe(state, project.path, yield* sessions);
+        return describe(state, project.path, yield* sessions, home);
       }),
 
     start: <A, E, R>(

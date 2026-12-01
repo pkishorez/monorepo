@@ -19,6 +19,7 @@ export const SessionPage = Page.define({
   description: 'One Session on one code Instance.',
   path: '/:computer/:name/sessions/:session',
   params: { ...OnInstance, session: Schema.String },
+  query: { sent: Schema.optionalKey(Schema.String) },
 });
 
 export const ProjectPage = Page.define({

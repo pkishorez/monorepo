@@ -7,8 +7,15 @@ import {
   type PluginInstances,
   PluginUi,
 } from '@kestack/connect/plugin/ui';
-import { CodePlugin } from '@kestack/connect-plugin-code/api';
-import type { CodeShape, SessionAt } from './shape/index.ts';
+import {
+  CodePlugin,
+  DEFAULT_LEVEL,
+  DEFAULT_MODEL,
+  EFFORTS,
+  type HarnessCard,
+  levelsOf,
+} from '@kestack/connect-plugin-code/api';
+import type { Choice, CodeShape, SessionAt } from './shape/index.ts';
 
 type Data = InstanceOf<typeof CodeShape>;
 
@@ -70,8 +77,17 @@ export const droppedKeys = (
 export const liveKeysOf = (instances: PluginInstances) =>
   flatOf(instances).map(keyOf);
 
-export const sessionRouteOf = ({ key, session }: SessionAt) =>
-  PluginUi.route(CodePlugin, { _tag: 'Session', ...atOf(key), session });
+export const sessionRouteOf = ({
+  key,
+  session,
+  sent,
+}: SessionAt & { readonly sent?: string }) =>
+  PluginUi.route(CodePlugin, {
+    _tag: 'Session',
+    ...atOf(key),
+    session,
+    ...(sent === undefined ? {} : { sent }),
+  });
 
 export const projectRouteOf = ({ key, project }: ProjectAt) =>
   PluginUi.route(CodePlugin, { _tag: 'Project', ...atOf(key), project });
@@ -116,3 +132,28 @@ export const pickerPropsOf = (data: Data) => ({
 });
 
 export const isPicking = (data: Data) => data.model.picking;
+
+export const fitChoice = (
+  wanted: Choice | null,
+  enabled: ReadonlyArray<HarnessCard>,
+): Choice | null => {
+  const card =
+    enabled.find((each) => each.harness === wanted?.harness) ?? enabled[0];
+  if (card === undefined) return null;
+  const { harness } = card;
+  const kept = wanted?.harness === harness ? wanted : null;
+  return {
+    harness,
+    model: card.models.some(({ id }) => id === kept?.model)
+      ? (kept?.model ?? DEFAULT_MODEL)
+      : DEFAULT_MODEL,
+    effort:
+      wanted?.effort != null && EFFORTS[harness].includes(wanted.effort)
+        ? wanted.effort
+        : null,
+    permission:
+      wanted !== null && levelsOf(harness).includes(wanted.permission)
+        ? wanted.permission
+        : DEFAULT_LEVEL,
+  };
+};

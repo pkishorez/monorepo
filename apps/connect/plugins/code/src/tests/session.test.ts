@@ -138,6 +138,10 @@ describe('a whole Session on the fake Claude Code', () => {
           'startingHarness done',
           'Started',
         ]);
+        const started = [...steps].at(-1);
+        expect(started?._tag === 'Started' ? started.prompt : null).toMatch(
+          /\S/,
+        );
 
         const [request] = yield* asked(code, 'session-one');
         const waiting = yield* sessionUntil(

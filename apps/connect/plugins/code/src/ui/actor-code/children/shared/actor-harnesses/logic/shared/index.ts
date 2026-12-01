@@ -1,6 +1,5 @@
 export {
   actionOf,
-  anyEnabledOf,
   commandOf,
   hintOf,
   isReading,

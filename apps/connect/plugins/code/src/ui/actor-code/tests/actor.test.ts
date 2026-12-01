@@ -180,22 +180,94 @@ describe('code', () => {
           expect(
             rowsOf<{ name: string }>(shown.data.project.value)[0]?.name,
           ).toBe('demo');
-          const cards = yield* handle(
-            () =>
-              mounted.page()?.children.Project?.children.project?.children
-                .harnesses,
-          );
-          yield* cards.until(({ model }) =>
+          const ready = yield* page.until(({ model }) =>
             model.cards?.some(
               (card: { harness: string; enabled: boolean }) =>
                 card.harness === 'claude' && card.enabled,
             ),
           );
-          cards.send({ _tag: 'TestAsked', harness: 'claude' });
-          const tested = yield* cards.until(
-            ({ model }) => model.tests.claude !== undefined,
+          expect(ready.model.branches).toEqual({ _tag: 'NotGit' });
+          expect(
+            mounted.page()?.children.Project?.children.project?.children
+              .harnesses,
+          ).toBeUndefined();
+        }),
+      ),
+    20_000,
+  );
+
+  it(
+    'starts a Session from its Project page: the model picked and remembered, the main folder switched once confirmed, then the Session opened with its prompt kept',
+    () =>
+      run(
+        Effect.gen(function* () {
+          const mounted = yield* open;
+          mounted.root.send({
+            _tag: 'ProjectPicked',
+            key: 'ada/default',
+            project: mounted.project,
+          });
+          const page = yield* handle(
+            () => mounted.page()?.children.Project?.children.project,
           );
-          expect(tested.model.tests.claude._tag).toBe('Replied');
+          yield* page.until(
+            ({ model }) =>
+              model.branches?._tag === 'Git' && model.cards !== null,
+          );
+          const choice = {
+            harness: 'claude',
+            model: 'opus',
+            effort: 'high',
+            permission: 'ask',
+          } as const;
+          page.send({ _tag: 'ChoicePicked', choice });
+          yield* page.until(
+            ({ data }) => rowsOf(data.chosen.value).length === 2,
+          );
+
+          const list = yield* listOf(mounted);
+          yield* list.until(
+            (now) =>
+              rowsOf<{ state: string }>(now.data.sessions.value).filter(
+                ({ state }) => state === 'idle',
+              ).length === 2,
+          );
+          page.send({ _tag: 'WhereOpened' });
+          yield* page.until(
+            ({ model }) => !model.reading && model.branches.idle.length === 2,
+          );
+          page.send({ _tag: 'BranchPicked', branch: 'fix/typo' });
+          page.send({ _tag: 'SwitchPicked', switching: true });
+          page.send({ _tag: 'SendAsked', text: 'Fix the typo' });
+          const asking = yield* page.until(
+            ({ model }) => model.sending?._tag === 'Confirming',
+          );
+          expect(asking.model.sending.sessions.toSorted()).toEqual([
+            'S0',
+            'S1',
+          ]);
+          page.send({ _tag: 'SwitchConfirmed' });
+
+          const route = yield* found(() => {
+            const at = mounted.page()?.props.route.page;
+            return at?._tag === 'Session' ? at : null;
+          });
+          expect(route.sent).toMatch(/\S/);
+          const started = yield* list.until((now) =>
+            rowsOf<{ id: string }>(now.data.sessions.value).some(
+              (row) => row.id === route.session,
+            ),
+          );
+          expect(
+            rowsOf<Record<string, unknown>>(started.data.sessions.value).find(
+              (row) => row.id === route.session,
+            ),
+          ).toMatchObject({
+            branch: 'fix/typo',
+            model: 'opus',
+            effort: 'high',
+            permission: 'ask',
+          });
         }),
       ),
     20_000,

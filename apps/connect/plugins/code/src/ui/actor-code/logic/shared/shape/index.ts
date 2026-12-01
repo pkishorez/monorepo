@@ -1,4 +1,13 @@
-export { CodeDevice, GROUP_BYS, GroupBy, Prefs, PREFS } from './device.ts';
+export {
+  Choice,
+  Chosen,
+  CHOSEN_LAST,
+  CodeDevice,
+  GROUP_BYS,
+  GroupBy,
+  Prefs,
+  PREFS,
+} from './device.ts';
 export {
   CodeShape,
   ProjectPage,

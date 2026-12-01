@@ -45,6 +45,8 @@ export const plainly = (error: unknown) => {
       return new Error(fieldOf(error, 'why'));
     case 'HarnessNotReady':
     case 'HarnessFailed':
+    case 'GitFailed':
+    case 'WhereBlocked':
       return new Error(fieldOf(error, 'why'));
     case 'HarnessNotEnabled':
       return new Error('Enable it first.');
