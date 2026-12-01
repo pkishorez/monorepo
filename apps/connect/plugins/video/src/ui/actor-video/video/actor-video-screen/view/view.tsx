@@ -3,11 +3,7 @@ import { EllipsisIcon, ExternalLinkIcon, Trash2Icon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
-import {
-  Dock,
-  StackBack,
-  StackScreen,
-} from '@kestack/web-platform/ui/blocks/stack';
+import { Dock, Page } from '@kestack/web-platform/ui/blocks/app-shell';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Menu,
@@ -16,6 +12,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
+import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { Action, VideoScreenShape } from '../logic/shared/index.ts';
 import {
@@ -30,7 +27,7 @@ import {
 import { Delete } from './delete.tsx';
 import { Failed } from './failed.tsx';
 import { Watch, type WatchBar } from './watch/index.ts';
-import { LoadingBlock, ProgressBlock, StepsAndLog, Title } from './working.tsx';
+import { LoadingBlock, ProgressBlock, StepsAndLog } from './working.tsx';
 
 type Self = ViewPropsOf<typeof VideoScreenShape>;
 
@@ -64,20 +61,19 @@ function Banner(self: Self) {
       return null;
     case 'Offline':
       return (
-        <StaleBanner className="mt-4">
+        <StaleBanner>
           You’re offline. Showing what this phone saved{age}.
         </StaleBanner>
       );
     case 'Away':
       return (
-        <StaleBanner className="mt-4">
+        <StaleBanner>
           {props.computerName} is offline. This is the video as it was{age}.
         </StaleBanner>
       );
     case 'NotRunning':
       return (
         <StaleBanner
-          className="mt-4"
           variant={props.status?._tag === 'Failed' ? 'failed' : 'stale'}
           action={{
             label: 'See what’s wrong',
@@ -167,23 +163,23 @@ function More(self: Self) {
 
 export function Body({ log, clip, ...given }: BodyProps) {
   const self = useShown(given);
-  const { model, props, send } = self;
+  const { props } = self;
   const phase = phaseOf(self);
   const title = titleOf(self);
   const shown = phase !== 'Loading' && phase !== 'Gone';
   const bar: WatchBar = {
-    start: <StackBack onUp={() => send({ _tag: 'UpAsked' })}>Videos</StackBack>,
-    title: shown ? (title ?? undefined) : undefined,
+    title:
+      phase === 'Loading' ? (
+        <Skeleton className="my-1 h-[calc(1lh-0.5rem)] w-48" />
+      ) : (
+        (title ?? 'Video')
+      ),
     subtitle: (
       <>
         {props.computerName} · {props.name}
       </>
     ),
     end: shown ? <More {...self} /> : null,
-  };
-  const screen = {
-    ...bar,
-    swipe: model.sheet === 'none',
   };
 
   const page = (() => {
@@ -192,17 +188,16 @@ export function Body({ log, clip, ...given }: BodyProps) {
         return <Watch {...self} bar={bar} clip={clip} />;
       case 'Loading':
         return (
-          <StackScreen {...screen} largeTitle={<Title title={null} />}>
+          <Page {...bar}>
             <div role="status" aria-label="Loading the video">
               <LoadingBlock />
             </div>
-          </StackScreen>
+          </Page>
         );
       case 'Working':
         return (
-          <StackScreen
-            {...screen}
-            largeTitle={<Title title={title} />}
+          <Page
+            {...bar}
             dock={
               <ActionDock self={self} action="stop" variant="secondary">
                 Stop
@@ -212,13 +207,12 @@ export function Body({ log, clip, ...given }: BodyProps) {
             <Banner {...self} />
             <ProgressBlock {...self} />
             <StepsAndLog {...self} log={log} />
-          </StackScreen>
+          </Page>
         );
       case 'Stopped':
         return (
-          <StackScreen
-            {...screen}
-            largeTitle={<Title title={title} />}
+          <Page
+            {...bar}
             dock={
               <ActionDock self={self} action="resume" variant="primary">
                 Resume
@@ -228,13 +222,12 @@ export function Body({ log, clip, ...given }: BodyProps) {
             <Banner {...self} />
             <ProgressBlock {...self} />
             <StepsAndLog {...self} log={log} />
-          </StackScreen>
+          </Page>
         );
       case 'Failed':
         return (
-          <StackScreen
-            {...screen}
-            largeTitle={<Title title={title} />}
+          <Page
+            {...bar}
             dock={
               <ActionDock self={self} action="resume" variant="primary">
                 Try again
@@ -244,17 +237,17 @@ export function Body({ log, clip, ...given }: BodyProps) {
             <Banner {...self} />
             <Failed {...self} />
             <StepsAndLog {...self} log={log} />
-          </StackScreen>
+          </Page>
         );
       case 'Gone':
         return (
-          <StackScreen {...screen}>
+          <Page {...bar}>
             <div className="flex min-h-[50dvh] items-center justify-center p-6">
               <p className="max-w-xs text-center text-body text-balance text-muted-foreground">
                 {goneLineOf(self)}
               </p>
             </div>
-          </StackScreen>
+          </Page>
         );
     }
   })();

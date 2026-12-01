@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Router } from '@kestack/kabuki/routing';
+import {
+  Nested,
+  NestedItem,
+  Page,
+} from '@kestack/web-platform/ui/blocks/app-shell';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
-import { StackBack, StackScreen } from '@kestack/web-platform/ui/blocks/stack';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
@@ -22,6 +27,7 @@ import {
   ListText,
   ListTitle,
 } from '@kestack/web-platform/ui/blocks/list';
+import { router, SETTINGS_SECTIONS } from '../../../logic/shared/index.ts';
 import { Theme, usePendingPress } from '../../../view/shared/index.ts';
 import { VERSION } from './version.ts';
 import {
@@ -35,23 +41,49 @@ const sizeOf = (bytes: number) =>
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
-export function Body(
-  self: ViewPropsOf<typeof SettingsShape> & { readonly switcher: ReactNode },
-) {
-  const { model, send } = self;
-  const saved = savedOf(self);
-  const storage = storageOf(self);
-  const { theme, setTheme } = Theme.useTheme();
-  const press = usePendingPress(model.pending);
+type Self = ViewPropsOf<typeof SettingsShape>;
+
+const TITLES = {
+  account: 'Account',
+  appearance: 'Appearance',
+  data: 'Saved data',
+} as const;
+
+export function Sections({ props }: Self) {
   return (
-    <StackScreen
-      start={
-        <StackBack onUp={() => send({ _tag: 'Upped' })}>Connect</StackBack>
-      }
-      title="Settings"
-      largeTitle="Settings"
-      swipe={!model.clearing}
-    >
+    <Nested title="Settings">
+      {SETTINGS_SECTIONS.map((section) => (
+        <NestedItem
+          key={section}
+          link={<Router.Link to={router.Settings({ section })} />}
+          current={props.section === section}
+        >
+          {TITLES[section]}
+        </NestedItem>
+      ))}
+    </Nested>
+  );
+}
+
+export function Body(self: Self & { readonly switcher: ReactNode }) {
+  const { section } = self.props;
+  return (
+    <Page title={TITLES[section]}>
+      {section === 'account' ? (
+        <Account {...self} />
+      ) : section === 'appearance' ? (
+        <Appearance />
+      ) : (
+        <Data {...self} />
+      )}
+    </Page>
+  );
+}
+
+function Account(self: Self & { readonly switcher: ReactNode }) {
+  const saved = savedOf(self);
+  return (
+    <>
       <ListSection title="Account">
         <div className="flex items-center justify-between gap-3">
           <ListText>
@@ -61,22 +93,42 @@ export function Body(
           {self.switcher}
         </div>
       </ListSection>
-      <ListSection title="Appearance">
-        <Tabs
-          value={theme === 'dark' ? 'dark' : 'light'}
-          onValueChange={(value) => {
-            if (value === 'light' || value === 'dark') setTheme(value);
-          }}
-        >
-          <TabsList variant="pill" aria-label="Theme">
-            <TabsTab value="light">Light</TabsTab>
-            <TabsTab value="dark">Dark</TabsTab>
-          </TabsList>
-        </Tabs>
-        <p className="mt-2 text-caption text-muted-foreground">
-          Set for this phone only.
-        </p>
-      </ListSection>
+      <p className="mt-10 text-caption text-muted-foreground tabular-nums">
+        Connect {VERSION}
+      </p>
+    </>
+  );
+}
+
+function Appearance() {
+  const { theme, setTheme } = Theme.useTheme();
+  return (
+    <ListSection title="Theme">
+      <Tabs
+        value={theme === 'dark' ? 'dark' : 'light'}
+        onValueChange={(value) => {
+          if (value === 'light' || value === 'dark') setTheme(value);
+        }}
+      >
+        <TabsList variant="pill" aria-label="Theme">
+          <TabsTab value="light">Light</TabsTab>
+          <TabsTab value="dark">Dark</TabsTab>
+        </TabsList>
+      </Tabs>
+      <p className="mt-2 text-caption text-muted-foreground">
+        Set for this phone only.
+      </p>
+    </ListSection>
+  );
+}
+
+function Data(self: Self) {
+  const { model, send } = self;
+  const saved = savedOf(self);
+  const storage = storageOf(self);
+  const press = usePendingPress(model.pending);
+  return (
+    <>
       <ListSection title="Saved on this phone">
         <p className="text-body tabular-nums">
           {storage === null ? 'Size unknown' : sizeOf(storage)}
@@ -105,9 +157,6 @@ export function Body(
           </p>
         )}
       </ListSection>
-      <p className="mt-10 text-caption text-muted-foreground tabular-nums">
-        Connect {VERSION}
-      </p>
       <Dialog
         open={model.clearing}
         onOpenChange={(open) => {
@@ -134,6 +183,6 @@ export function Body(
           </DialogActions>
         </DialogContent>
       </Dialog>
-    </StackScreen>
+    </>
   );
 }

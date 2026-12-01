@@ -1,0 +1,5 @@
+---
+'@kestack/web-platform': patch
+---
+
+Adds the App Shell block, `@kestack/web-platform/ui/blocks/app-shell`: an app's whole screen as Discord lays one out, a rail of entries, the current entry's nested panel, and the page. From 768px the three stand side by side; below it the rail and the panel are a drawer under the page, which a swipe right anywhere or the page's sidebar button moves aside, and following a link in the panel moves back. The app says only which entry is current. `AppShell` takes `entries` (`id`, `label`, `icon`, `link`, `nested`, `badge`, `end`) and the page; `Nested`, `NestedGroup`, `NestedItem` and `NestedNote` draw a panel, its title at once and its rows' shape while they load; `Page` is a page with its bar, scroller and `Dock`, and the `page` container its content sizes from; `useShortcut` and `useAppShell` come with them. The current entry's bar and the current row's wash slide to their place, and a panel's rows swap as the entry changes. A `List` reads the `page` container for its gutter, and its keys run through one page.

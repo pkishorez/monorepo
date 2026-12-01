@@ -16,6 +16,7 @@ import {
 import {
   type Block,
   type Instance,
+  type OneVideo,
   PREFS_DEFAULT,
   type Prefs,
   type VideoPage,
@@ -186,7 +187,10 @@ export const prefsOf = (result: ReadResult<Prefs>): Prefs => {
   return result.value?.[0] ?? PREFS_DEFAULT;
 };
 
-export const listPropsOf = ({ data }: Data) => {
+const openOf = ({ page }: Data['props']['route']): OneVideo | null =>
+  page === undefined ? null : { key: keyOf(page), id: page.id };
+
+export const listPropsOf = ({ data, props }: Data) => {
   const value = data.instances.value;
   return {
     instances: flatFrom(value),
@@ -194,11 +198,9 @@ export const listPropsOf = ({ data }: Data) => {
     savedAt: value?.savedAt ?? null,
     heard: value !== null,
     online: value?.online ?? true,
+    current: openOf(props.route),
   };
 };
-
-export const isListed = ({ props }: Pick<Data, 'props'>) =>
-  props.route.page === undefined;
 
 export const screenInputOf = ({ props }: Pick<PageData, 'props'>) => ({
   key: keyOf(props.params),
@@ -218,20 +220,4 @@ export const screenPropsOf = ({ data, props }: PageData) => {
     online,
     savedAt: value?.savedAt ?? null,
   };
-};
-
-export const openOf = (route: {
-  readonly _tag: string;
-  readonly page?: { readonly _tag: string; readonly [field: string]: unknown };
-}) => {
-  const page = route.page;
-  return page?._tag === 'Video' &&
-    typeof page['computer'] === 'string' &&
-    typeof page['name'] === 'string' &&
-    typeof page['id'] === 'string'
-    ? {
-        key: keyOf({ computer: page['computer'], name: page['name'] }),
-        id: page['id'],
-      }
-    : null;
 };

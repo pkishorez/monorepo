@@ -61,8 +61,5 @@ export const updates: UpdatesOf<typeof StatusShape> = {
     model: { asking: null, failed: { action, reason } },
   }),
   FailureSeen: () => ({ model: { failed: null } }),
-  Upped: (_, { model }) => ({
-    command: Router.replace(router.Computer({ id: model.computer })),
-  }),
   Retried: () => ({ command: retry({}) }),
 };

@@ -6,7 +6,7 @@ import {
 } from '@kestack/web-platform/recipes/account-switcher';
 import { readSaved } from '../../logic/shared/index.ts';
 import { data, init, SettingsShape, updates } from './logic/index.ts';
-import { Body } from './view/index.ts';
+import { Body, Sections } from './view/index.ts';
 
 export const Settings = SettingsShape.build({
   init,
@@ -24,4 +24,8 @@ export const SettingsView = View.make(Settings, (self) => (
     {...self}
     switcher={<AccountSwitcherView instance={self.children.switcher} />}
   />
+));
+
+export const SettingsNestedView = View.make(Settings, (self) => (
+  <Sections {...self} />
 ));

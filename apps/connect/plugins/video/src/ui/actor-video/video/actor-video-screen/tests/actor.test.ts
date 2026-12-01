@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { found, run } from '@kestack/connect/plugin/testing';
 import {
   KEY,
-  listOf,
   mountVideo,
   opened as openedIn,
   rowsOf,
@@ -58,14 +57,16 @@ describe('VideoScreen', () => {
   );
 
   it(
-    'deletes a video once confirmed, then goes back to the list',
+    'deletes a video once confirmed, then leaves its page',
     () =>
       run(
         Effect.gen(function* () {
           const { mounted, screen } = yield* opened('seedDone001');
           screen.send({ _tag: 'DeleteAsked' });
           screen.send({ _tag: 'DeleteConfirmed' });
-          yield* listOf(mounted);
+          yield* found(() =>
+            mounted.page()?.children.Video === undefined ? true : null,
+          );
 
           mounted.go({
             _tag: 'Video',

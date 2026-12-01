@@ -1,6 +1,6 @@
-import type { MouseEvent } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Router, useRouter } from '@kestack/kabuki/routing';
+import type { ReactNode } from 'react';
+import { Router } from '@kestack/kabuki/routing';
 import { EllipsisIcon, PlusIcon } from 'lucide-react';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import {
@@ -15,11 +15,11 @@ import {
   ROW_DATA,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
+import { Dock, Page } from '@kestack/web-platform/ui/blocks/app-shell';
 import {
-  Dock,
-  StackBack,
-  StackScreen,
-} from '@kestack/web-platform/ui/blocks/stack';
+  StatusDot,
+  type StatusTone,
+} from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Menu,
@@ -28,13 +28,15 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import {
-  type Route,
   router,
+  runnerName,
   shownOf,
+  stateWord,
   toneOf,
 } from '../../../logic/shared/index.ts';
 import {
   Failure,
+  PluginIcon,
   RowsSkeleton,
   SavedBanner,
 } from '../../../view/shared/index.ts';
@@ -44,7 +46,6 @@ import {
   type ComputerShape,
   dockerFor,
   onlineOf,
-  openOf,
   savedOf,
   sectionsOf,
 } from '../logic/shared/index.ts';
@@ -59,16 +60,10 @@ export function Body(self: Self) {
   const computer = computerOf(self);
   const blocked = addReason(self);
   return (
-    <StackScreen
-      column
-      start={
-        <StackBack onUp={() => send({ _tag: 'Upped' })}>Connect</StackBack>
+    <Page
+      title={
+        computer?.name ?? (saved.computers === null ? 'Computer' : 'Not found')
       }
-      title={computer?.name}
-      largeTitle={
-        computer?.name ?? (saved.computers === null ? undefined : 'Not found')
-      }
-      swipe={model.adding === null && model.dialog === null}
       end={
         computer && (
           <Menu>
@@ -105,7 +100,7 @@ export function Body(self: Self) {
       }
       dock={
         computer && (
-          <Dock reason={blocked ?? undefined} shortcut="n">
+          <Dock reason={blocked ?? undefined} shortcut="n" bar>
             <Button
               disabled={blocked !== null}
               onClick={() => send({ _tag: 'AddOpened', plugin: null })}
@@ -134,16 +129,9 @@ export function Body(self: Self) {
       )}
       {computer && <AddSheet {...self} />}
       {computer && <ComputerDialogs {...self} />}
-    </StackScreen>
+    </Page>
   );
 }
-
-const plainClick = (event: MouseEvent) =>
-  event.button === 0 &&
-  !event.metaKey &&
-  !event.ctrlKey &&
-  !event.shiftKey &&
-  !event.altKey;
 
 function Listed(self: Self) {
   const saved = savedOf(self);
@@ -151,7 +139,6 @@ function Listed(self: Self) {
   const online = onlineOf(self);
   const docker = dockerFor(self);
   const stale = !online || !saved.live;
-  const open = openOf(useRouter<Route>().route, computer.id);
   return (
     <>
       <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-muted-foreground">
@@ -194,39 +181,39 @@ function Listed(self: Self) {
         onRetry={() => self.send({ _tag: 'Retried' })}
       />
       {sectionsOf(self).map((section) => (
-        <ListSection key={section.plugin} title={section.title}>
+        <ListSection
+          key={section.plugin}
+          title={
+            <span className="flex items-center gap-2">
+              <PluginIcon plugin={section.plugin} className="size-3.5" />
+              {section.title}
+            </span>
+          }
+          end={
+            <Button
+              variant="ghost"
+              size="xs"
+              flush="end"
+              disabled={addReason(self) !== null}
+              aria-label={`Add a ${section.title} instance`}
+              onClick={() =>
+                self.send({ _tag: 'AddOpened', plugin: section.plugin })
+              }
+            >
+              <PlusIcon aria-hidden />
+              Add
+            </Button>
+          }
+        >
           {section.instances.length === 0 ? (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-caption text-muted-foreground">
-                Not running on {computer.name}.
-              </p>
-              <Button
-                variant="ghost"
-                disabled={addReason(self) !== null}
-                onClick={() =>
-                  self.send({ _tag: 'AddOpened', plugin: section.plugin })
-                }
-                flush="end"
-              >
-                <PlusIcon aria-hidden />
-                Add
-              </Button>
-            </div>
+            <p className="text-caption text-muted-foreground">
+              Not running on {computer.name}.
+            </p>
           ) : (
             <List navigable aria-label={`${section.title} Instances`}>
               {section.instances.map((instance) => {
                 const shown = shownOf(instance);
-                const current =
-                  open?.plugin === instance.plugin &&
-                  open.instance === instance.name;
-                const line =
-                  shown._tag === 'Failed' ? (
-                    <Failure className="line-clamp-2">
-                      Failed: {shown.why}
-                    </Failure>
-                  ) : shown._tag === 'Starting' && shown.line !== null ? (
-                    <ListCaption>{shown.line}</ListCaption>
-                  ) : null;
+                const unknown = !online;
                 return (
                   <ListItem key={instance.name} divider="dot">
                     <Router.Link
@@ -235,30 +222,28 @@ function Listed(self: Self) {
                         plugin: instance.plugin,
                         instance: instance.name,
                       })}
-                      aria-current={current ? 'page' : undefined}
-                      onClick={(event) => {
-                        if (open === null || !plainClick(event)) return;
-                        event.preventDefault();
-                        if (current) return;
-                        self.send({
-                          _tag: 'InstancePicked',
-                          plugin: instance.plugin,
-                          instance: instance.name,
-                        });
-                      }}
                       {...ROW_DATA}
-                      className={rowClass({ lines: line === null ? 1 : 2 })}
+                      className={rowClass({ lines: 2 })}
                     >
-                      <ListDot tone={toneOf(shown)} stale={stale} />
                       <ListText>
                         <ListTitle>{instance.name}</ListTitle>
-                        {line}
+                        {shown._tag === 'Failed' ? (
+                          <Failure className="truncate">{shown.why}</Failure>
+                        ) : (
+                          <ListCaption>
+                            {runnerName(instance.runner)}
+                            {shown._tag === 'Starting' &&
+                              shown.line !== null &&
+                              ` · ${shown.line}`}
+                          </ListCaption>
+                        )}
                       </ListText>
-                      {line === null && (
-                        <span className="text-caption text-muted-foreground">
-                          {stale && !online ? 'Unknown' : shown._tag}
-                        </span>
-                      )}
+                      <State
+                        tone={unknown ? 'idle' : toneOf(shown)}
+                        stale={stale}
+                      >
+                        {unknown ? 'Unknown' : stateWord(shown)}
+                      </State>
                       <ListChevron />
                     </Router.Link>
                   </ListItem>
@@ -269,5 +254,22 @@ function Listed(self: Self) {
         </ListSection>
       ))}
     </>
+  );
+}
+
+function State({
+  tone,
+  stale,
+  children,
+}: {
+  readonly tone: StatusTone;
+  readonly stale: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <span className="flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground">
+      {tone !== 'ready' && <StatusDot tone={tone} stale={stale} />}
+      {children}
+    </span>
   );
 }

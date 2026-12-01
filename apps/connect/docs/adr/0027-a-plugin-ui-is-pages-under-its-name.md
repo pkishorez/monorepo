@@ -1,5 +1,10 @@
 # A Plugin UI is pages under its name, mounted from one list
 
+> **Status:** partly replaced. How a Plugin UI is drawn, the stack of screens
+> and the columns beside them, is [ADR 0028](./0028-the-app-is-a-rail-a-nested-panel-and-a-page.md)'s now:
+> a Plugin hands the App a `View` and a `Nested`, and `PluginUi.home` and
+> `empty` are gone. That its screens are pages under its name stands.
+
 A Plugin's screens are pages of the App's one router, under
 `/plugins/<name>`, as the App's own are. Its `ui` door exports one object,
 made with `PluginUi.make`: its name, title and icon, its root page's

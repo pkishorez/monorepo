@@ -92,11 +92,6 @@ export const TodosReplica = Replica.make('todos', {
   collections: { todos: { schema: TodoRow, sync: watching } },
 });
 
-const asked = <F extends Schema.Struct.Fields>(
-  fields: F,
-  description: string,
-) => Schema.Struct(fields).annotate({ description });
-
 export const InstancePage = Page.define({
   description:
     'One Instance’s to-dos, saved on this device and read-only while it or this device is offline, and a new to-do added to it.',
@@ -113,11 +108,6 @@ export const TodosShape = Page.define({
   data: { instances: PluginUi.instances },
   model: { dropped: Schema.Array(Schema.String) },
   message: {
-    Picked: asked(
-      { computer: Schema.String, name: Schema.String },
-      'Show this Instance’s to-dos in place of the ones shown, from the list standing beside them',
-    ),
-    UpAsked: asked({}, 'Leave Todos for the Connect home screen'),
     Dropped: { keys: Schema.Array(Schema.String) },
   },
 });

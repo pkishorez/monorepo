@@ -63,7 +63,7 @@ const startChat = (
 ) =>
   Effect.gen(function* () {
     const root = yield* handle(() => mounted.page());
-    root.send({ _tag: 'NewChatOpened', id, beside: false });
+    root.send({ _tag: 'NewChatOpened', id });
     const newChat = yield* handle(() => root.children.newChat[0]);
     newChat.send({ _tag: 'InstancePicked', key });
     yield* newChat.until(({ model }) => model.listed);
@@ -299,12 +299,24 @@ describe('bot', () => {
     20_000,
   );
 
-  it('goes home from its root screen', () =>
+  it('marks the open chat in its list, and none on its placeholder page', () =>
     run(
       Effect.gen(function* () {
         const mounted = yield* open;
-        mounted.root.send({ _tag: 'UpAsked' });
-        yield* found(() => mounted.moved.find((each) => each._tag === 'Home'));
+        const chats = yield* handle(() => mounted.page()?.children.chats);
+        expect(chats.props.current).toBeNull();
+        mounted.go({
+          _tag: 'Chat',
+          computer: 'ada',
+          name: 'default',
+          chat: 'c1',
+        });
+        yield* chats.until(
+          ({ props }) =>
+            props.current?.key === 'ada/default' && props.current.chat === 'c1',
+        );
+        mounted.go();
+        yield* chats.until(({ props }) => props.current === null);
       }),
     ));
 

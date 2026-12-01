@@ -23,7 +23,6 @@ import { createPortal } from 'react-dom';
 import { renderElement } from '@ui-sdk/react/primitive';
 import type { RenderProp } from '@ui-sdk/react/primitive';
 import { cn } from '../../foundations/index.ts';
-import { useColumnOnScreen } from '../stack/index.ts';
 import {
   COLUMN,
   DIM,
@@ -54,10 +53,7 @@ import type { SidebarBreakpoint } from './styles.ts';
  * from inside a blurred header must be. While the drawer is open it is a
  * modal dialog: the page under it holds still, the keyboard starts in it,
  * and goes back to the trigger as it shuts. Shut, it is inert.
- *
- * As a column, a `SidebarPanel` tells a `Shell` around it that a column
- * is on screen, so the App's sidebar becomes its rail. Either way, ↑ and
- * ↓, Home and End move the keyboard among its links.
+ * ↑ and ↓, Home and End move the keyboard among its links.
  */
 
 type Shared = {
@@ -359,7 +355,6 @@ function Panel({
   const { open, setOpen, x, progress, dragging, wide, breakpoint, width, id } =
     useShared(column ? 'SidebarPanel' : 'SidebarDrawer');
   const drawer = !(column && wide);
-  useColumnOnScreen(!drawer);
   const panel = useRef<HTMLDivElement>(null);
   // Seen only once any of it is out, so its shadow never shows at the edge.
   const visibility = useTransform(progress, (p) =>

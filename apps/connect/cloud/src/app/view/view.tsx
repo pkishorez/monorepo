@@ -1,76 +1,64 @@
 import type { ReactNode } from 'react';
-import { Router, useRouter } from '@kestack/kabuki/routing';
-import { MonitorIcon } from 'lucide-react';
-import { Shell } from '@kestack/web-platform/ui/blocks/shell';
+import { Router } from '@kestack/kabuki/routing';
+import { HouseIcon, SettingsIcon } from 'lucide-react';
 import {
-  Stack,
-  StackBack,
-  StackScreen,
-} from '@kestack/web-platform/ui/blocks/stack';
-import type { StackMove } from '@kestack/web-platform/ui/blocks/stack';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyIcon,
-  EmptyTitle,
-} from '@kestack/web-platform/ui/components/empty';
-import { type Nav, router } from '../logic/shared/index.ts';
-import { AppNav } from './nav.tsx';
-
-const moveOf = (how: string): StackMove =>
-  how === 'push' || how === 'forward'
-    ? 'push'
-    : how === 'back'
-      ? 'back'
-      : 'none';
+  AppShell,
+  Page,
+  type AppShellEntry,
+} from '@kestack/web-platform/ui/blocks/app-shell';
+import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
+import { pluginRoute, type Rail, router } from '../logic/shared/index.ts';
+import { ComputersNested } from './computers.tsx';
+import { PluginIcon } from './shared/index.ts';
 
 export function Body({
-  top,
-  below,
+  rail,
+  page,
   notFound,
-  nav,
-  empty,
-  beside,
+  pluginNested,
+  settingsNested,
 }: {
-  readonly top: ReactNode;
-  readonly below: ReactNode;
+  readonly rail: Rail;
+  readonly page: ReactNode;
   readonly notFound: string | null;
-  readonly nav: Nav;
-  readonly empty: ReactNode;
-  readonly beside: boolean;
+  readonly pluginNested: ReactNode;
+  readonly settingsNested: ReactNode;
 }) {
-  const { entries, at, move, back } = useRouter();
+  const entries: ReadonlyArray<AppShellEntry> = [
+    {
+      id: 'home',
+      label: 'Home',
+      icon: <HouseIcon aria-hidden />,
+      link: <Router.Link to={router.Home()} />,
+      nested: () => <ComputersNested panel={rail.computers} />,
+    },
+    ...rail.plugins.map((plugin): AppShellEntry => ({
+      id: plugin.plugin,
+      label: plugin.title,
+      icon: <PluginIcon plugin={plugin.plugin} />,
+      link: <Router.Link to={pluginRoute(plugin.plugin)} />,
+      badge: plugin.tone && <StatusDot tone={plugin.tone} stale={rail.stale} />,
+      nested: () => pluginNested,
+    })),
+    {
+      id: 'settings',
+      label: 'Settings',
+      icon: <SettingsIcon aria-hidden />,
+      link: <Router.Link to={router.Settings({ section: 'account' })} />,
+      end: true,
+      nested: () => settingsNested,
+    },
+  ];
   return (
-    <Shell aria-label="Connect" nav={<AppNav nav={nav} />}>
-      <Stack
-        screen={entries[at]?.key ?? ''}
-        move={moveOf(move.how)}
-        below={below}
-        beside={beside}
-        onBack={back}
-        empty={empty ?? <PickInstance />}
-      >
-        {notFound === null ? top : <NotFound path={notFound} />}
-      </Stack>
-    </Shell>
-  );
-}
-
-function PickInstance() {
-  return (
-    <Empty className="flex-1">
-      <EmptyIcon>
-        <MonitorIcon aria-hidden />
-      </EmptyIcon>
-      <EmptyTitle>Pick an Instance</EmptyTitle>
-      <EmptyDescription>Its status, log and data show here.</EmptyDescription>
-    </Empty>
+    <AppShell aria-label="Connect" entries={entries} current={rail.current}>
+      {notFound === null ? page : <NotFound path={notFound} />}
+    </AppShell>
   );
 }
 
 function NotFound({ path }: { readonly path: string }) {
   return (
-    <StackScreen start={<StackBack>Connect</StackBack>} title="Not found">
+    <Page title="Not found">
       <p className="pt-2 text-body text-muted-foreground">
         Nothing at <span className="text-foreground">{path}</span>.{' '}
         <Router.Link
@@ -80,6 +68,6 @@ function NotFound({ path }: { readonly path: string }) {
           Go home
         </Router.Link>
       </p>
-    </StackScreen>
+    </Page>
   );
 }

@@ -143,14 +143,10 @@ describe('todos', () => {
     20_000,
   );
 
-  it('goes home from the list, and to an Instance’s Status Page from its screen', () =>
+  it('opens an Instance’s Status Page from its screen', () =>
     run(
       Effect.gen(function* () {
         const mounted = yield* open;
-        mounted.go();
-        const root = yield* handle(() => mounted.page());
-        root.send({ _tag: 'UpAsked' });
-        yield* found(() => mounted.moved.find((each) => each._tag === 'Home'));
         mounted.go({ _tag: 'Instance', computer: 'ada', name: 'home' });
         const screen = yield* screenOf(mounted);
         yield* screen.until(({ data }: any) => data.instances.value !== null);

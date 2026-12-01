@@ -1,0 +1,126 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Shell } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+The App Shell is an app's whole screen, laid out as Discord lays out its
+own: a **rail** of entries down the left, the current entry's **nested
+panel** beside it, and the **page**. From 768px the three stand side by
+side. Below it the page fills the screen, and the rail and the panel are
+a drawer under it: swipe right anywhere, or press the page's sidebar
+button, and the page moves aside to show them.
+
+The app says one thing, which entry is current, from its route. Every
+layout rule follows from that. No page says where it is drawn or how wide
+the screen is.
+
+## Using it
+
+```tsx
+import {
+  AppShell,
+  Nested,
+  NestedItem,
+  Page,
+} from '@kestack/web-platform/ui/blocks/app-shell';
+
+<AppShell
+  aria-label="Connect"
+  current="bot"
+  entries={[
+    {
+      id: 'home',
+      label: 'Home',
+      icon: <HouseIcon />,
+      link: <Link to="/" />,
+      nested: () => <Computers />,
+    },
+    {
+      id: 'bot',
+      label: 'Bot',
+      icon: <BotIcon />,
+      link: <Link to="/plugins/bot" />,
+      nested: () => (
+        <Nested title="Chats" loading={!heard}>
+          {chats.map((chat) => (
+            <NestedItem
+              key={chat.id}
+              link={<Link to={chat.path} />}
+              current={chat.open}
+            >
+              {chat.title}
+            </NestedItem>
+          ))}
+        </Nested>
+      ),
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      icon: <SettingsIcon />,
+      link: <Link to="/settings" />,
+      end: true,
+      nested: () => <Sections />,
+    },
+  ]}
+>
+  <Page title="Fix the bug">…</Page>
+</AppShell>;
+```
+
+Open Bot to see its chats load, pick one, then narrow the window under
+768px and swipe:
+
+<Shell />
+
+## How it behaves
+
+| You                                | Below 768px                                     | From 768px         |
+| ---------------------------------- | ----------------------------------------------- | ------------------ |
+| Swipe right, or the sidebar button | the page moves aside, shrinks a little and dims | nothing to open    |
+| Tap another entry in the rail      | the drawer stays open; its panel swaps in       | its panel swaps in |
+| Follow a link in the nested panel  | the drawer shuts, the page shows                | the page shows     |
+| Swipe left, tap the page, or Esc   | the drawer shuts                                | nothing to shut    |
+
+- Only the current entry's `nested` is called, so an entry's list loads
+  only once the app goes there.
+- As the current entry changes, its panel's contents close and the next
+  one's open. The bar beside the current entry, and the wash under the
+  current row, slide to their new place.
+- A page opened after the shell first drew fades in. Under reduced motion
+  nothing slides.
+- A swipe a page wants for itself, such as tabs or a row that swipes,
+  stays the page's: the innermost Gesture Zone that wants a direction
+  takes it, and the drawer only gets what is left.
+
+## The parts
+
+- **`AppShell`** takes `entries`, the `current` entry's id, and the page
+  as children. `aria-label` names the rail. `className` sets its height
+  when it doesn't fill the screen, as in this demo.
+- **An entry** is `{ id, label, icon, link, nested, badge?, end? }`: a
+  20px Lucide `icon` in a 44px square, its `label` for screen readers and
+  its `title`, `link` a router's link to its first page, `nested` the
+  function that draws its panel, a `badge` such as a StatusDot on its
+  corner, and `end` to put it at the rail's foot, as Settings is.
+- **`Nested`** is a panel: its `title` and an `end` for a button or two
+  in a 52px header, then its rows. `loading` shows the rows' shape
+  instead, and the title still shows at once.
+- **`NestedGroup`** is rows under a `title`, which is a `link` when the
+  group has a page of its own, `current` while it is shown.
+- **`NestedItem`** is one row: a `link`, a `start` such as a StatusDot,
+  its label, and an `end` such as how long ago. It is 44px under a thumb
+  and 32px under a mouse. ↑ and ↓ move among the rows.
+- **`NestedNote`** is a quiet line among the rows: why there are none.
+- **`Page`** is the page: a 52px bar with its `title`, the page's one
+  `h1`, a `subtitle`, and its own buttons at the `end`, then its content,
+  768px at most, and an optional `dock`. Below 768px the bar starts with
+  the sidebar button. `scroll={false}` lets the content fill the page and
+  scroll itself, as a chat does. The page is the `page` container: write
+  `@md/page:`, never `md:`, to change a page's layout with its room.
+- **`Dock`** is the page's one primary action at its foot, with the
+  `reason` it is off, and a `shortcut` key that presses it.
+- **`useShortcut(key, run)`** runs `run` on a key with no modifier, but
+  not while typing or while a dialog or menu is open.
+- **`useAppShell()`** gives `open` and `setOpen` for the drawer, and
+  `sideBySide`, for a part of the app that must open it itself.

@@ -7,8 +7,8 @@ import {
 } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
+import { Page } from '@kestack/web-platform/ui/blocks/app-shell';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
-import { StackBack, StackScreen } from '@kestack/web-platform/ui/blocks/stack';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
@@ -150,12 +150,8 @@ export function Body(self: BodyProps) {
   const problem = problemOf(self);
 
   return (
-    <StackScreen
+    <Page
       scroll={false}
-      swipe={sheet === 'none'}
-      start={
-        <StackBack onUp={() => send({ _tag: 'UpAsked' })}>Chats</StackBack>
-      }
       title={title}
       subtitle={subtitleOf(self)}
       end={
@@ -196,9 +192,43 @@ export function Body(self: BodyProps) {
           </Menu>
         </>
       }
+      dock={
+        <>
+          {problem !== null && sheet === 'none' && (
+            <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 @3xl/page:px-8">
+              <p
+                role="alert"
+                className="min-w-0 flex-1 text-caption text-pretty text-failed-foreground"
+              >
+                {problem}
+              </p>
+              {model.problem !== null && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  flush="end"
+                  onClick={() => send({ _tag: 'ProblemDismissed' })}
+                  className="shrink-0"
+                >
+                  Dismiss
+                </Button>
+              )}
+            </div>
+          )}
+          <Composer
+            running={isRunning(self)}
+            sending={model.sending.length > 0}
+            stopping={model.stopping}
+            reason={isGone(self) ? 'This chat is gone.' : reasonOf(self)}
+            delivered={model.delivered}
+            onSend={(id, text) => send({ _tag: 'Sent', id, text })}
+            onStop={() => send({ _tag: 'Stopped' })}
+          />
+        </>
+      }
     >
       {place.block !== null && (
-        <div className="mx-auto w-full max-w-3xl px-4 py-1 @3xl/screen:px-8">
+        <div className="mx-auto w-full max-w-3xl px-4 py-1 @3xl/page:px-8">
           <Banner {...self} />
         </div>
       )}
@@ -217,36 +247,6 @@ export function Body(self: BodyProps) {
           placeOf={(tool) => toolPlaceOf(self, tool)}
         />
       )}
-      {problem !== null && sheet === 'none' && (
-        <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 @3xl/screen:px-8">
-          <p
-            role="alert"
-            className="min-w-0 flex-1 text-caption text-pretty text-failed-foreground"
-          >
-            {problem}
-          </p>
-          {model.problem !== null && (
-            <Button
-              variant="ghost"
-              size="xs"
-              flush="end"
-              onClick={() => send({ _tag: 'ProblemDismissed' })}
-              className="shrink-0"
-            >
-              Dismiss
-            </Button>
-          )}
-        </div>
-      )}
-      <Composer
-        running={isRunning(self)}
-        sending={model.sending.length > 0}
-        stopping={model.stopping}
-        reason={isGone(self) ? 'This chat is gone.' : reasonOf(self)}
-        delivered={model.delivered}
-        onSend={(id, text) => send({ _tag: 'Sent', id, text })}
-        onStop={() => send({ _tag: 'Stopped' })}
-      />
       <Drawer open={sheet === 'tools'} onOpenChange={close}>
         <DrawerContent>
           <DrawerTitle>Tools for this chat</DrawerTitle>
@@ -303,6 +303,6 @@ export function Body(self: BodyProps) {
           </DialogActions>
         </DialogContent>
       </Dialog>
-    </StackScreen>
+    </Page>
   );
 }

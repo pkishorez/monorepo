@@ -1,7 +1,6 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { type FlatInstance, keyOf } from '@kestack/connect/plugin/ui';
 import {
-  type ChatAt,
   instancesIn,
   isStale,
   onlineOf,
@@ -10,12 +9,6 @@ import {
 import type { ChatsShape } from './shape.ts';
 
 type Data = InstanceOf<typeof ChatsShape>;
-
-const slugOf = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
 
 const suffixOf = (online: boolean, instance: FlatInstance) => {
   if (!online) return 'saved';
@@ -38,16 +31,17 @@ const rowsOf = ({ data }: Data) => {
 export const titleOf = (title: string) =>
   title.trim() === '' ? 'New chat' : title;
 
-export const sectionsOf = (data: Data, current: ChatAt | null) => {
+export const sectionsOf = (data: Data) => {
   const online = isOnline(data);
+  const current = data.props.current;
   const rows = rowsOf(data).toSorted((a, b) => b.lastActivity - a.lastActivity);
   return instancesIn(data.data.instances.value).map((instance) => {
     const key = keyOf(instance);
-    const suffix = suffixOf(online, instance);
     return {
       key,
       computerName: instance.computerName,
-      path: `${slugOf(instance.computerName)}/bot/${instance.name}${suffix === '' ? '' : ` · ${suffix}`}`,
+      name: instance.name,
+      suffix: suffixOf(online, instance),
       tone: toneOf(instance),
       stale: isStale(online, instance),
       ready: instance.status?._tag === 'Ready',

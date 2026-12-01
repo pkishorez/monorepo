@@ -123,7 +123,7 @@ export function Cuts({ player, place, active, keeper, ...self }: CutsProps) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-2 @3xl/screen:px-8 group-data-split/watch:px-0">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-2 @3xl/page:px-8 @4xl/page:px-0">
         <Filter {...self} />
         <span className="text-caption text-muted-foreground tabular-nums">
           {removedLineOf(self)}
@@ -132,7 +132,7 @@ export function Cuts({ player, place, active, keeper, ...self }: CutsProps) {
       <div
         ref={scroller}
         tabIndex={-1}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] outline-none @3xl/screen:px-8 group-data-split/watch:-mx-8"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] outline-none @3xl/page:px-8 @4xl/page:-mx-8"
       >
         {shown.length === 0 ? (
           <p className="py-3 text-body text-muted-foreground">

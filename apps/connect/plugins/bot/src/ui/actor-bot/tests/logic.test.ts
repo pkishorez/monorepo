@@ -65,12 +65,12 @@ describe('a chat’s place in the URL', () => {
   });
 
   it('names no chat on the list itself, or on another page', () => {
-    expect(openChatOf({ _tag: 'bot' })).toBeNull();
-    expect(openChatOf({ _tag: 'Home' })).toBeNull();
+    expect(openChatOf({})).toBeNull();
+    expect(openChatOf({ page: { _tag: 'Settings' } })).toBeNull();
   });
 });
 
-describe('the Chats sidebar', () => {
+describe('the Chats panel', () => {
   const mini = {
     ...ada,
     computer: 'mini',
@@ -96,9 +96,12 @@ describe('the Chats sidebar', () => {
       },
     ],
   });
-  const sidebar = (online: boolean) =>
+  const panel = (online: boolean) =>
     ({
-      props: { keys: ['ada/default', 'mini/default'] },
+      props: {
+        keys: ['ada/default', 'mini/default'],
+        current: { key: 'ada/default', chat: 'b' },
+      },
       data: {
         instances: {
           value: {
@@ -121,23 +124,23 @@ describe('the Chats sidebar', () => {
         },
       },
     }) as unknown as Parameters<typeof sectionsOf>[0];
-  const current = { key: 'ada/default', chat: 'b' };
-
-  it('has a section per Instance, its chats newest first, the current one marked', () => {
-    const [first, second] = sectionsOf(sidebar(true), current);
-    expect(first?.path).toBe('ada-macbook/bot/default');
+  it('has a group per Instance, its chats newest first, the open one marked', () => {
+    const [first, second] = sectionsOf(panel(true));
+    expect(first).toMatchObject({
+      computerName: 'Ada-MacBook',
+      name: 'default',
+      suffix: '',
+    });
     expect(first?.chats.map((each) => [each.title, each.current])).toEqual([
       ['New chat', true],
       ['a', false],
     ]);
-    expect(second?.path).toBe('studio-mini/bot/default · offline');
+    expect(second?.suffix).toBe('offline');
     expect(second?.stale).toBe(true);
   });
 
-  it('marks every section stale while this device is offline', () => {
-    expect(
-      sectionsOf(sidebar(false), current).every((each) => each.stale),
-    ).toBe(true);
+  it('marks every group stale while this device is offline', () => {
+    expect(sectionsOf(panel(false)).every((each) => each.stale)).toBe(true);
   });
 });
 

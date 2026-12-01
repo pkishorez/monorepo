@@ -20,12 +20,6 @@ export interface Where<Page = Value> {
   readonly params: Readonly<Record<string, unknown>>;
   /** The URL's path when it names no place; only the root sees one. */
   readonly notFound: string | null;
-  /**
-   * The Route one level down of the history entry under the one shown, when
-   * the Router keeps the page below (`Router.define(App, { below: true })`):
-   * only the root sees one. Its pages there are `Page.below(children)`.
-   */
-  readonly below?: Page;
 }
 
 /**
@@ -43,9 +37,7 @@ export interface Carried<Page = Value> extends Where<Page> {
 export const whereSchema = (page: Codec<unknown> | undefined) =>
   Schema.Struct({
     name: Schema.String,
-    ...(page
-      ? { page: Schema.optionalKey(page), below: Schema.optionalKey(page) }
-      : {}),
+    ...(page ? { page: Schema.optionalKey(page) } : {}),
     params: Schema.Record(Schema.String, Schema.Unknown),
     notFound: Schema.NullOr(Schema.String),
     renew: Schema.optionalKey(Schema.Number),

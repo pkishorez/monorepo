@@ -116,7 +116,6 @@ export const ChatShape = Actor.define('Chat', {
       'Delete this chat and its messages from its Instance, for good',
     ),
     ProblemDismissed: asked({}, 'Hide what went wrong with the last request'),
-    UpAsked: asked({}, 'Go back to the chats of every bot Instance'),
     Delivered: Ended(DeliverArgs),
     Repicked: Ended(RepickArgs),
     Retitled: Ended(RetitleArgs),

@@ -59,10 +59,6 @@ export const StatusShape = Actor.define('Status', {
     Settled: { action: Action },
     Failed: { action: Action, reason: Schema.String },
     FailureSeen: asked({}, 'Dismiss what went wrong with the last action'),
-    Upped: asked(
-      {},
-      'Go up to this Instance’s Computer when no screen is below its Status Page',
-    ),
     Retried: asked({}, 'Ask Connect Cloud for the Computers again now'),
   },
 });

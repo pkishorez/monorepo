@@ -108,5 +108,4 @@ export const updates: UpdatesOf<typeof ChatShape> = {
         }
       : { model: { saving: false, problem: failed } },
   ProblemDismissed: () => ({ model: { problem: null } }),
-  UpAsked: () => ({ command: Router.replace(PluginUi.route(BotPlugin)) }),
 };

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DEV = fileURLToPath(new URL('../../.dev/', import.meta.url));
+const DEV = fileURLToPath(new URL('../.dev/', import.meta.url));
 const WORKFLOW = 'deploy-connect.yml';
 const WAIT_EVERY = 15_000;
 const WAIT_AT_MOST = 20 * 60_000;

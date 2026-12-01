@@ -8,5 +8,5 @@ Density follows the pointer. The new UI keeps a thumb's sizes on touch (44px con
 - Input, Textarea, Select, Command and menu items set their text in `text-control`: 16px on touch, 14px under a mouse.
 - List gains `ListText`, `ListTitle`, `ListCaption` and `ListCheck`. Rows are 44/36px and 56/48px, padded so a title and caption fill them exactly; a lead centers on a one-line row; ↑/↓ carry on across a screen's `ListSection`s. From 1024px a row's wash is inset and rounded, with its text on the gutter. `ListDot` defaults to `line="title"`.
 - Rows, nav links and menu items take a faint wash, 5% of the text color (8% when current), with no change of text color.
-- Sidebar gains `SidebarHeader` and a `render` prop on `SidebarTrigger` and `SidebarClose`; a section's path is set in the sans. Shell spaces a section after a top link itself, with a hairline in the rail.
+- Sidebar gains `SidebarHeader` and a `render` prop on `SidebarTrigger` and `SidebarClose`; a section's path is set in the sans.
 - Monospace is for code alone, and apps compose components without restyling them: both rules are in `composition.md`, with a test that no component or block sets `font-mono`.

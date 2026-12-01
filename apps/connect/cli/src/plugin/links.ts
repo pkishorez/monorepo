@@ -71,7 +71,6 @@ export interface PluginLinksService {
     plugin: string,
     at: InstanceAt,
   ) => Layer.Layer<RpcClient.Protocol>;
-  readonly home: Effect.Effect<void>;
   readonly status: (plugin: string, at: InstanceAt) => Effect.Effect<void>;
 }
 

@@ -69,7 +69,7 @@ export const PATH_CLASS =
 /**
  * A header across the top of a sidebar: as tall as a screen's bar, 52px
  * at every pointer, its title on the 16px gutter (4px, then 12px) in
- * `text-bar`, as a `StackAside`'s header sets its own, and its buttons at
+ * `text-bar`, as an App Shell page's bar sets its own, and its buttons at
  * the end, their edge 4px in.
  */
 export const HEADER_CLASS = 'flex h-13 shrink-0 items-center gap-1 px-1';

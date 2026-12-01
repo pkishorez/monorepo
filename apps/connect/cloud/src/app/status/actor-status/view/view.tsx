@@ -1,6 +1,6 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/routing';
-import { StackBack, StackScreen } from '@kestack/web-platform/ui/blocks/stack';
+import { Page } from '@kestack/web-platform/ui/blocks/app-shell';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { router } from '../../../logic/shared/index.ts';
 import { SavedBanner } from '../../../view/shared/index.ts';
@@ -22,19 +22,20 @@ export function Body(self: Self) {
   const computer = computerOf(self);
   const instance = instanceOf(self);
   return (
-    <StackScreen
-      start={
-        <StackBack onUp={() => send({ _tag: 'Upped' })}>
-          {computer?.name ?? 'Computer'}
-        </StackBack>
-      }
+    <Page
       title={model.instance}
-      largeTitle={model.instance}
-      swipe={!model.deleting}
+      subtitle={
+        <>
+          {titleOf(self)} on{' '}
+          <Router.Link
+            to={router.Computer({ id: model.computer })}
+            className="underline-offset-4 hover:underline"
+          >
+            {computer?.name ?? model.computer}
+          </Router.Link>
+        </>
+      }
     >
-      <p className="mt-1 text-caption text-muted-foreground">
-        {titleOf(self)} on {computer?.name ?? model.computer}
-      </p>
       {saved.computers === null ? (
         <Skeleton aria-busy className="mt-6 h-40 w-full rounded-3xl" />
       ) : instance === null || computer === null ? (
@@ -65,6 +66,6 @@ export function Body(self: Self) {
           <DeleteDialog {...self} />
         </>
       )}
-    </StackScreen>
+    </Page>
   );
 }

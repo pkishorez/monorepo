@@ -1,18 +1,19 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { keyOf, type Origins } from '@kestack/connect/plugin/ui';
-import type { Video } from '@kestack/connect-plugin-video/api';
+import {
+  atOf,
+  keyOf,
+  type Origins,
+  PluginUi,
+} from '@kestack/connect/plugin/ui';
+import { type Video, VideoPlugin } from '@kestack/connect-plugin-video/api';
 import {
   assetOf,
   type Block,
   blockOf,
-  currentStepOf,
   clock,
   type Instance,
   type OneVideo,
   overallOf,
-  percentOf,
-  shorterOf,
-  STEP_LABELS,
   type Tone,
 } from '../../../../logic/shared/index.ts';
 import type { VideoListShape } from './shape.ts';
@@ -97,57 +98,40 @@ export const refreshFailedOf = ({
   props.instances.length > 0 &&
   data.videos.value._tag === 'Failure';
 
+export const videoRouteOf = ({ key, id }: OneVideo) =>
+  PluginUi.route(VideoPlugin, { _tag: 'Video', ...atOf(key), id });
+
 export type Row = {
   readonly key: string;
   readonly id: string;
-  readonly title: string | null;
+  readonly title: string;
   readonly state: Video['state'];
-  readonly line: string;
+  readonly end: string;
   readonly tone: Tone | null;
   readonly overall: number | null;
   readonly current: boolean;
   readonly thumbnail: string | null;
 };
 
-const doneLineOf = (video: Video) =>
-  [
-    video.result === null ? null : clock(video.result.duration),
-    shorterOf(video),
-  ]
-    .filter((part) => part !== null)
-    .join(' · ') || 'Done';
-
-const QUEUED: Readonly<Record<string, string>> = {
-  setup: 'Waiting for setup',
-  lane: 'Waiting for another video',
-};
-
-const lineOf = (video: Video) => {
+const endOf = (video: Video) => {
   switch (video.state) {
     case 'done':
-      return doneLineOf(video);
+      return video.result === null ? 'Done' : clock(video.result.duration);
     case 'running':
-      return STEP_LABELS[currentStepOf(video).step];
+      return '';
     case 'queued':
-      return QUEUED[video.waiting ?? ''] ?? 'Waiting to start';
+      return 'Waiting';
     case 'stopped':
-      return 'Stopped at';
+      return 'Stopped';
     case 'failed':
-      return `Failed while ${STEP_LABELS[video.error?.step ?? currentStepOf(video).step].toLowerCase()}`;
+      return 'Failed';
   }
 };
 
-export const rowLineOf = (row: Row, overall: number | null) => {
-  if (overall === null) return row.line;
-  switch (row.state) {
-    case 'running':
-      return `${row.line} · ${percentOf(overall)}`;
-    case 'stopped':
-      return `${row.line} ${percentOf(overall)}`;
-    default:
-      return row.line;
-  }
-};
+export const rowEndOf = (row: Row, overall: number | null) =>
+  row.state === 'running' && overall !== null
+    ? `${Math.round(Math.min(Math.max(overall, 0), 1) * 100)}%`
+    : row.end;
 
 const TONE: Readonly<Record<Video['state'], Tone | null>> = {
   done: null,
@@ -167,9 +151,9 @@ export const rowOf = (
 ): Row => ({
   key: video.key,
   id: video.id,
-  title: video.title,
+  title: video.title ?? `YouTube video ${video.id}`,
   state: video.state,
-  line: lineOf(video),
+  end: endOf(video),
   tone: TONE[video.state],
   overall:
     video.state === 'running' || video.state === 'stopped'
@@ -206,11 +190,8 @@ export type Section = {
   readonly instances: ReadonlyArray<Part>;
 };
 
-export const sectionsOf = (
-  data: Data,
-  current: OneVideo | null = null,
-): ReadonlyArray<Section> => {
-  const { instances, online, origins } = data.props;
+export const sectionsOf = (data: Data): ReadonlyArray<Section> => {
+  const { instances, online, origins, current } = data.props;
   const videos = videosOf(data);
   const computers = new Map<string, Array<Instance>>();
   for (const instance of instances)
@@ -248,6 +229,21 @@ export const isEmpty = (data: Data) =>
   data.props.instances.some(
     (each) => blockOf(data.props.online, each) !== 'NotRunning',
   );
+
+export const isLoadingOf = (data: Data) =>
+  !data.props.heard || (data.props.instances.length > 0 && isListing(data));
+
+export type Placeholder = 'none' | 'first' | 'pick';
+
+export const placeholderOf = (data: Data): Placeholder | null => {
+  if (!data.props.heard) return null;
+  if (data.props.instances.length === 0) return 'none';
+  if (isEmpty(data)) return 'first';
+  return videosOf(data).length > 0 ? 'pick' : null;
+};
+
+export const isOpenOf = ({ props }: Pick<Data, 'props'>) =>
+  props.current !== null;
 
 export const setupPropsOf = (data: Data, key: string) => {
   const instance = instanceAt(data, key);

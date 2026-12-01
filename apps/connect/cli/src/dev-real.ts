@@ -4,7 +4,7 @@ import { main } from './main.js';
 
 const DEV_HOME = resolve(
   process.env['KE_CONNECT_DEV_HOME'] ??
-    fileURLToPath(new URL('../../.dev/', import.meta.url)),
+    fileURLToPath(new URL('../../dev/.dev/', import.meta.url)),
 );
 
 process.env['XDG_DATA_HOME'] = join(DEV_HOME, 'share');

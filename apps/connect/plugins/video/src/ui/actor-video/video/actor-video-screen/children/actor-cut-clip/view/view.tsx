@@ -1,7 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { useWide } from '@kestack/web-platform/ui/blocks/stack';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Drawer,
@@ -80,12 +79,11 @@ const SEEKING = 'video, input, textarea, select, [role="slider"]';
 export function Body(self: Self) {
   const { props, send } = self;
   const about = clipAboutOf(self);
-  const wide = useWide();
   const move = (n: number | null) => {
     if (n !== null) send({ _tag: 'MoveAsked', n });
   };
   const keyed = (event: KeyboardEvent<HTMLElement>) => {
-    if (!wide || event.defaultPrevented) return;
+    if (event.defaultPrevented) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey)
       return;
     if (event.target instanceof Element && event.target.closest(SEEKING))
@@ -122,8 +120,8 @@ export function Body(self: Self) {
           <Button
             variant="ghost"
             disabled={props.previous === null}
-            aria-keyshortcuts={wide ? 'ArrowLeft' : undefined}
-            title={wide ? 'Previous (←)' : undefined}
+            aria-keyshortcuts="ArrowLeft"
+            title="Previous (←)"
             flush="start"
             onClick={() => move(props.previous)}
           >
@@ -133,8 +131,8 @@ export function Body(self: Self) {
           <Button
             variant="ghost"
             disabled={props.next === null}
-            aria-keyshortcuts={wide ? 'ArrowRight' : undefined}
-            title={wide ? 'Next (→)' : undefined}
+            aria-keyshortcuts="ArrowRight"
+            title="Next (→)"
             flush="end"
             onClick={() => move(props.next)}
           >

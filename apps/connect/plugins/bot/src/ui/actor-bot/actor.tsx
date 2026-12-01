@@ -14,7 +14,7 @@ import {
   updates,
   workers,
 } from './logic/index.ts';
-import { Body } from './view/index.ts';
+import { Body, NestedBody } from './view/index.ts';
 
 export const Bot = BotShape.build({
   init,
@@ -44,11 +44,17 @@ export const BotView = View.make(Bot, (self) => (
     chat={
       self.children.Chat ? <ChatPageView instance={self.children.Chat} /> : null
     }
-    chats={
-      self.children.chats ? <ChatsView instance={self.children.chats} /> : null
-    }
     newChat={self.children.newChat.map((each) => (
       <NewChatView key={each.key} instance={each} />
     ))}
+  />
+));
+
+export const BotNestedView = View.make(Bot, (self) => (
+  <NestedBody
+    {...self}
+    chats={
+      self.children.chats ? <ChatsView instance={self.children.chats} /> : null
+    }
   />
 ));

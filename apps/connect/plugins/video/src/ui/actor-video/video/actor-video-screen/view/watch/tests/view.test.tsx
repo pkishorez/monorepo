@@ -2,35 +2,14 @@ import { MotionGlobalConfig } from 'motion/react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Stack } from '@kestack/web-platform/ui/blocks/stack';
 import { Watch, type WatchProps } from '../index.ts';
 import { dataWith, type Given, ID, KEY } from './fixtures.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-let wide = false;
-
-const realRect = Element.prototype.getBoundingClientRect;
-Element.prototype.getBoundingClientRect = function (this: Element) {
-  if (!(this instanceof HTMLElement && this.hasAttribute('data-layout')))
-    return realRect.call(this);
-  const width = wide ? 1200 : 390;
-  return {
-    x: 0,
-    y: 0,
-    top: 0,
-    left: 0,
-    right: width,
-    bottom: 0,
-    width,
-    height: 0,
-    toJSON: () => ({}),
-  };
-} as Element['getBoundingClientRect'];
-
 window.matchMedia = (query: string) =>
   ({
-    matches: query.includes('min-width') ? wide : false,
+    matches: false,
     media: query,
     addEventListener: () => {},
     removeEventListener: () => {},
@@ -52,7 +31,6 @@ let root: Root;
 
 beforeEach(() => {
   MotionGlobalConfig.instantAnimations = true;
-  wide = false;
   play.mockClear();
   pause.mockClear();
   Object.assign(HTMLMediaElement.prototype, { play, pause });
@@ -73,7 +51,6 @@ afterEach(() => {
 });
 
 const BAR = {
-  start: <span>Videos</span>,
   title: 'A river valley, walked',
   subtitle: 'Ada-MacBook',
   end: null,
@@ -87,18 +64,20 @@ const draw = (given: Given = {}) => {
     bar: BAR,
     clip: null,
   } as unknown as WatchProps;
-  act(() =>
-    root.render(
-      <Stack screen="video" onBack={() => {}} below={<p>the list</p>}>
-        <Watch {...self} />
-      </Stack>,
-    ),
-  );
+  act(() => root.render(<Watch {...self} />));
   return { send };
 };
 
 const screen = () =>
-  host.querySelector<HTMLElement>('[data-stack-layer="top"]')!;
+  host.querySelector<HTMLElement>('section[data-place="page"]')!;
+
+const tabsIn = (list: string) => [
+  ...screen().querySelectorAll<HTMLElement>(`${list} [role="tab"]`),
+];
+
+const UNDER = '[data-under]';
+
+const BESIDE = '[role="tablist"]:not([data-under])';
 
 const video = () => screen().querySelector('video');
 
@@ -108,9 +87,7 @@ const button = (name: string) =>
   );
 
 const tab = (name: string) =>
-  [...screen().querySelectorAll<HTMLElement>('[role="tab"]')].find((each) =>
-    each.textContent?.startsWith(name),
-  );
+  tabsIn(UNDER).find((each) => each.textContent?.startsWith(name));
 
 const sent = (send: ReturnType<typeof vi.fn>) =>
   send.mock.calls.map(([message]) => message as { _tag: string });
@@ -148,20 +125,16 @@ describe('watching a done video on a phone', () => {
     expect(player.getAttribute('preload')).toBe('metadata');
     expect(player.closest('[data-zone-gesture="disabled"]')).not.toBeNull();
     expect(screen().textContent).toContain('27:55 · 34% shorter · 4 cuts');
-    expect(screen().querySelector('h1')?.textContent).toBe(
+    expect(screen().querySelectorAll('h1')).toHaveLength(1);
+    expect(screen().querySelector('header h1')?.textContent).toBe(
       'A river valley, walked',
     );
-    expect(screen().querySelector('header')?.textContent).not.toContain(
-      'A river valley, walked',
-    );
-    expect(
-      [...screen().querySelectorAll('h2')].map((each) => each.textContent),
-    ).not.toContain('Summary');
-    expect(
-      [...screen().querySelectorAll('[role="tab"]')].map(
-        (each) => each.firstChild?.textContent,
-      ),
-    ).toEqual(['Summary', 'Transcript', 'Cuts']);
+    expect(tabsIn(UNDER).map((each) => each.firstChild?.textContent)).toEqual([
+      'Summary',
+      'Transcript',
+      'Cuts',
+    ]);
+    expect(tab('Summary')?.getAttribute('aria-selected')).toBe('true');
     expect(tab('Cuts')?.textContent).toContain('4');
     expect(screen().textContent).toContain(
       'A walk along a river, from its source to the sea.',
@@ -252,7 +225,7 @@ describe('watching a done video on a phone', () => {
     expect(screen().textContent).toContain(
       'Ada-MacBook is offline, so this video can’t play.',
     );
-    expect(screen().querySelectorAll('[role="tab"]')).toHaveLength(3);
+    expect(tabsIn(UNDER)).toHaveLength(3);
   });
 
   it('resumes where it was left, and says so for 4 s', () => {
@@ -341,33 +314,40 @@ describe('watching a done video on a phone', () => {
   });
 });
 
-describe('watching a done video on a wide screen', () => {
-  it('puts the summary beside the player and the transcript and cuts in tabs', () => {
-    wide = true;
+describe('watching a done video on a wide page', () => {
+  it('puts the summary under the player and the transcript and cuts beside it', () => {
     draw();
+    const beside = screen().querySelector<HTMLElement>('[data-beside]')!;
+    expect(beside.className).toContain('@4xl/page:block');
+    expect(beside.querySelector('h2')?.textContent).toBe('Summary');
+    expect(tabsIn(BESIDE).map((each) => each.firstChild?.textContent)).toEqual([
+      'Transcript',
+      'Cuts',
+    ]);
+    expect(tabsIn(BESIDE)[0]?.getAttribute('aria-selected')).toBe('true');
     expect(
-      [...screen().querySelectorAll('[role="tab"]')].map(
-        (each) => each.firstChild?.textContent,
-      ),
-    ).toEqual(['Transcript', 'Cuts']);
-    expect(tab('Transcript')?.getAttribute('aria-selected')).toBe('true');
-    expect(screen().textContent).toContain(
-      'A walk along a river, from its source to the sea.',
+      screen()
+        .querySelector('ul[aria-label="Transcript"]')
+        ?.closest('[role="tabpanel"]')?.className,
+    ).toContain('@4xl/page:group-data-[tab=summary]/watch:flex');
+  });
+
+  it('asks for the cuts from the tabs beside the player', () => {
+    const { send } = draw();
+    act(() =>
+      tabsIn(BESIDE)
+        .find((each) => each.textContent?.startsWith('Cuts'))!
+        .click(),
     );
-    expect(
-      [...screen().querySelectorAll('h2')].map((each) => each.textContent),
-    ).toContain('Summary');
-    expect(screen().querySelector('header')?.textContent).toContain(
-      'A river valley, walked',
-    );
+    expect(sent(send)).toContainEqual({ _tag: 'TabChanged', tab: 'cuts' });
   });
 
   it('turns theater on and off', () => {
-    wide = true;
     const { send } = draw();
     const theater = screen().querySelector<HTMLButtonElement>(
       'button[aria-label="Theater"]',
     )!;
+    expect(theater.className).toContain('@4xl/page:inline-flex');
     expect(theater.getAttribute('aria-pressed')).toBe('false');
     act(() => theater.click());
     expect(sent(send)).toContainEqual({

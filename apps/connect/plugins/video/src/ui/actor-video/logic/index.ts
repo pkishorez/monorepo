@@ -1,5 +1,4 @@
 export {
-  isListed,
   listPropsOf,
   VideoDevice,
   VideoPage,

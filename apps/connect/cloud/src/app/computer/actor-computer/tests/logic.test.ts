@@ -5,7 +5,7 @@ import {
   type Saved,
 } from '../../../logic/shared/index.ts';
 import { init, updates } from '../logic/index.ts';
-import { openOf, shownProblemOf } from '../logic/shared/index.ts';
+import { shownProblemOf } from '../logic/shared/index.ts';
 
 const computer = (names: ReadonlyArray<string>): Computer => ({
   id: 'ada',
@@ -97,46 +97,5 @@ describe('the Add instance sheet', () => {
         pending: false,
       }),
     ).toEqual({ _tag: 'Taken' });
-  });
-});
-
-describe('picking an Instance beside the Computer', () => {
-  it('knows which Instance of this Computer is open', () => {
-    expect(
-      openOf(
-        { _tag: 'Status', id: 'ada', plugin: 'todos', instance: 'work' },
-        'ada',
-      ),
-    ).toEqual({ plugin: 'todos', instance: 'work' });
-    expect(
-      openOf(
-        { _tag: 'Status', id: 'mini', plugin: 'todos', instance: 'work' },
-        'ada',
-      ),
-    ).toBeNull();
-    expect(openOf({ _tag: 'Computer', id: 'ada' }, 'ada')).toBeNull();
-  });
-
-  it('replaces the open Status Page, so history keeps one entry per Computer', () => {
-    const model = init({ id: 'ada' }).model as Held['model'];
-    const after = (
-      updates.InstancePicked as (...given: ReadonlyArray<unknown>) => {
-        readonly command?: { readonly name: string; readonly args: unknown };
-      }
-    )(
-      { _tag: 'InstancePicked', plugin: 'todos', instance: 'default' },
-      heldOf(model, savedWith(['default'])),
-    );
-    expect(after.command).toMatchObject({
-      name: 'replace',
-      args: {
-        route: {
-          _tag: 'Status',
-          id: 'ada',
-          plugin: 'todos',
-          instance: 'default',
-        },
-      },
-    });
   });
 });

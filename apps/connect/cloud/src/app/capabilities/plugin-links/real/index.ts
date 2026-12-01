@@ -51,7 +51,6 @@ export const pluginLinksLayer = (self: SelfOf<typeof Device>) =>
               ),
             ),
           ),
-        home: navigation.replace(router.Home()),
         status: (plugin, at) =>
           navigation.push(
             router.Status({ id: at.computer, plugin, instance: at.name }),

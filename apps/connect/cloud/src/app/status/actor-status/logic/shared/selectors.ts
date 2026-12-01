@@ -119,3 +119,85 @@ export const logArgsOf = ({
 
 const findPlugin = (saved: Saved, name: string) =>
   saved.plugins.find((each) => each.name === name) ?? null;
+
+type CardState = 'Unknown' | 'Starting' | 'Running' | 'Failed' | 'Stopped';
+
+const CARD_TONES = {
+  Unknown: 'idle',
+  Starting: 'busy',
+  Running: 'ready',
+  Failed: 'failed',
+  Stopped: 'idle',
+} as const;
+
+const stateOf = (shown: Shown, online: boolean): CardState => {
+  if (!online) return 'Unknown';
+  switch (shown._tag) {
+    case 'Ready':
+      return 'Running';
+    case 'Failed':
+      return 'Failed';
+    case 'Stopped':
+      return 'Stopped';
+    default:
+      return 'Starting';
+  }
+};
+
+export const cardOf = (data: Data) => {
+  const shown = shownFor(data);
+  const instance = instanceOf(data);
+  const computer = computerOf(data);
+  if (shown === null || instance === null || computer === null) return null;
+  const { asking } = data.model;
+  const state = stateOf(shown, onlineOf(data));
+  const runner = instance.runner === 'docker' ? 'in Docker' : 'as a process';
+  const restartWhy = computerBlocked(data)
+    ? savedOf(data).online
+      ? `Restart and the log need ${computer.name} online.`
+      : 'You’re offline. Restart needs your Computer.'
+    : null;
+  const switchWhy = cloudWhy(
+    data,
+    instance.running ? 'Stopping it' : 'Starting it',
+  );
+  const hash = hashOf(data);
+  const note =
+    shown._tag === 'Starting'
+      ? (shown.line ?? `Starting ${runner}.`)
+      : shown._tag === 'Preparing'
+        ? hash === null
+          ? `Waiting for ${computer.name} to pick it up.`
+          : `Downloading Release ${hash.short}.`
+        : shown._tag === 'Ready'
+          ? `Running ${runner} on ${computer.name}.`
+          : 'You stopped it. Its data is kept.';
+  return {
+    shown,
+    computer,
+    state,
+    tone: CARD_TONES[state],
+    word:
+      state === 'Unknown'
+        ? 'Unknown right now'
+        : state === 'Starting' && asking === 'Restart'
+          ? 'Restarting'
+          : state,
+    note,
+    running: instance.running,
+    controls:
+      state === 'Running' || state === 'Starting' || state === 'Unknown',
+    canRestart: state === 'Running' && restartWhy === null && asking === null,
+    canRestartFailed: restartWhy === null && asking === null,
+    canSwitch: switchWhy === null && asking === null,
+    asking,
+    why:
+      state === 'Unknown'
+        ? (switchWhy ?? `It applies when ${computer.name} is back.`)
+        : state === 'Failed'
+          ? restartWhy
+          : state === 'Running'
+            ? (switchWhy ?? restartWhy)
+            : switchWhy,
+  };
+};

@@ -1,1 +1,1 @@
-export { Settings, SettingsView } from './actor.tsx';
+export { Settings, SettingsNestedView, SettingsView } from './actor.tsx';

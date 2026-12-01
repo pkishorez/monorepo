@@ -13,22 +13,6 @@ import { progressOf, stepsOf } from '../logic/shared/selectors/index.ts';
 
 type Self = ViewPropsOf<typeof VideoScreenShape>;
 
-export function Title({ title }: { readonly title: string | null }) {
-  return (
-    <span
-      title={title ?? undefined}
-      className="line-clamp-2 block min-h-[2lh] @[40rem]/screen:line-clamp-1 @[40rem]/screen:min-h-[1lh]"
-    >
-      {title ?? (
-        <>
-          <Skeleton className="my-1 h-[calc(1lh-0.5rem)] w-11/12" />
-          <Skeleton className="my-1 h-[calc(1lh-0.5rem)] w-2/3 @[40rem]/screen:hidden" />
-        </>
-      )}
-    </span>
-  );
-}
-
 function Block({
   label,
   percent,

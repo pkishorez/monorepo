@@ -99,24 +99,22 @@ export const ChatPage = Page.define({
 
 export const BotShape = Page.define({
   description:
-    'The bot Plugin: the chats of every bot Instance, saved on this device, one section per Instance, each chat a page under it, and a new chat.',
+    'The bot Plugin: the chats of every bot Instance, saved on this device and grouped by Instance, each chat a page under it, and a new chat.',
   path: PluginUi.path(BotPlugin),
   requires: [PluginLinks, Store],
   pages: { Chat: ChatPage },
   data: { instances: PluginUi.instances },
   model: {
     starting: Schema.NullOr(Schema.String),
-    beside: Schema.Boolean,
     dropped: Schema.Array(Schema.String),
   },
   message: {
     NewChatOpened: asked(
-      { id: Schema.String, beside: Schema.Boolean },
-      'Set up a new chat, named by this fresh id; its Instance and tools are picked next. `beside` says a chat is open beside this list, which the new chat then takes the place of',
+      { id: Schema.String },
+      'Set up a new chat, named by this fresh id; its Instance and tools are picked next, and it opens once started',
     ),
     NewChatClosed: {},
     Started: { key: Schema.String, chat: Schema.String },
-    UpAsked: asked({}, 'Leave bot for the Connect home screen'),
     Dropped: { keys: Schema.Array(Schema.String) },
   },
 });

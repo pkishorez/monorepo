@@ -21,7 +21,7 @@ it. Sign-in is auth-toolkit's Sign-in fake.
 `pnpm dev:real` runs everything for real: Connect Cloud under `alchemy dev` at
 `connect.kishore.computer`, a real `ke-connect serve` with a real cloudflared
 tunnel beside it, and real sign-in. Its data stays in the git-ignored
-`apps/connect/.dev/`, never in the folders the User's own Computer uses.
+`apps/connect/dev/.dev/`, never in the folders the User's own Computer uses.
 
 ## Considered Options
 

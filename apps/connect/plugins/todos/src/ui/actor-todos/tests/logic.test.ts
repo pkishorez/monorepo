@@ -80,18 +80,19 @@ describe('what the Watch stream changes', () => {
 });
 
 describe('which Instance the list marks open', () => {
+  const at = (page?: object) =>
+    ({ props: { route: { page } } }) as unknown as Parameters<
+      typeof openKeyOf
+    >[0];
+
   it('reads the Instance page from the Route shown', () => {
     expect(
-      openKeyOf({
-        _tag: 'todos',
-        page: { _tag: 'Instance', computer: 'ada', name: 'work' },
-      }),
+      openKeyOf(at({ _tag: 'Instance', computer: 'ada', name: 'work' })),
     ).toBe('ada/work');
   });
 
-  it('marks none on the list itself, or on another page', () => {
-    expect(openKeyOf({ _tag: 'todos' })).toBeNull();
-    expect(openKeyOf({ _tag: 'Home' })).toBeNull();
+  it('marks none on the Plugin’s own page', () => {
+    expect(openKeyOf(at())).toBeNull();
   });
 });
 

@@ -57,15 +57,10 @@ export const instanceRouteOf = (instance: FlatInstance) =>
     name: instance.name,
   });
 
-export const openKeyOf = (route: {
-  readonly _tag: string;
-  readonly page?: { readonly _tag: string; readonly [field: string]: unknown };
-}) =>
-  route.page?._tag === 'Instance' &&
-  typeof route.page['computer'] === 'string' &&
-  typeof route.page['name'] === 'string'
-    ? keyOf({ computer: route.page['computer'], name: route.page['name'] })
-    : null;
+export const openKeyOf = ({ props }: Data) => {
+  const { page } = props.route;
+  return page?._tag === 'Instance' ? keyOf(page) : null;
+};
 
 export const statusLineOf = (status: PluginStatus | null) => {
   if (status === null) return 'No report yet';

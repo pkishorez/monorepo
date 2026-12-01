@@ -56,10 +56,10 @@ hour of video.
 The UI keeps each Instance's videos, their Detail, their log and its Setup in
 a std-toolkit Replica on the device, filled from `Videos`, `Detail`, `Log` and
 `Setup`, and this device's choices (strength, Instance, layout, where each
-video was left) in a second one. It runs its own Stack inside the App's: the
-list of every video on every Computer is its first screen, and an open video
-is pushed on top of it, so a swipe right goes back to the list and, from the
-list, out of the Plugin. It needs `PluginLinks` and a `Store` from the App.
+video was left) in a second one. It hands the App two Views of one Instance:
+its nested panel, every video on every Computer as a link to its page, and its
+page area, the open video or, while none is, a page with each Instance's Setup.
+The App lays them out. It needs `PluginLinks` and a `Store` from the App.
 
 ## Exports
 

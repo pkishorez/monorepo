@@ -1,5 +1,6 @@
 export { Action, StatusShape } from './shape.ts';
 export {
+  cardOf,
   cloudWhy,
   computerBlocked,
   computerOf,

@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 import type { InitialQueryBuilder } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
-import { Navigation } from '@kestack/kabuki/routing';
 import { PluginLinks, PluginUi } from '@kestack/connect/plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { BotReplica } from '../../../../logic/shared/index.ts';
@@ -33,17 +32,13 @@ export const ListedChats = Replica.read('ListedChats', {
 
 export const ChatsShape = Actor.define('Chats', {
   description:
-    'The chats of every bot Instance, newest first, as this device saved them, one section per Instance.',
-  requires: [PluginLinks, BotReplica, Navigation],
-  props: Schema.Struct({ keys: Schema.Array(Schema.String) }),
+    'The chats of every bot Instance, newest first, as this device saved them, grouped by Instance, each a link to its page, the open one marked.',
+  requires: [PluginLinks, BotReplica],
+  props: Schema.Struct({
+    keys: Schema.Array(Schema.String),
+    current: Schema.NullOr(
+      Schema.Struct({ key: Schema.String, chat: Schema.String }),
+    ),
+  }),
   data: { chats: ListedChats.result, instances: PluginUi.instances },
-  message: {
-    Picked: Schema.Struct({
-      key: Schema.String,
-      chat: Schema.String,
-    }).annotate({
-      description:
-        'Show one chat, by its bot Instance as `<computer>/<instance>` and its id, in place of the chat open beside this list',
-    }),
-  },
 });

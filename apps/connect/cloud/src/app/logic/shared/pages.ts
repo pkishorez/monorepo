@@ -33,15 +33,17 @@ export const StatusPage = Page.define({
   }),
 });
 
+export const SETTINGS_SECTIONS = ['account', 'appearance', 'data'] as const;
+
 export const SettingsPage = Page.define({
-  path: '/settings',
+  path: '/settings/:section',
+  params: { section: Schema.Literals(SETTINGS_SECTIONS) },
   metadata: { title: 'Settings · Connect' },
 });
 
 export const Device = Page.define({
   render: 'client',
   metadata: { title: 'Connect' },
-  below: true,
   pages: {
     Home: HomePage,
     Computer: ComputerPage,

@@ -1,13 +1,35 @@
+import { Effect } from 'effect';
+import { MotionGlobalConfig } from 'motion/react';
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Message } from '@kestack/connect-plugin-bot/api';
+import { Kabuki, View } from '@kestack/kabuki/react';
+import { Page, Router } from '@kestack/kabuki/routing';
+import type { AnyPluginServer } from '@kestack/connect/plugin';
+import { inTab } from '@kestack/connect/plugin/tab';
+import { handle, mount, run } from '@kestack/connect/plugin/testing';
+import type { UiComputer } from '@kestack/connect/plugin/ui';
+import { Memory } from '@kestack/std-toolkit/db/memory';
+import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
+import { WEB_ON, type Message } from '@kestack/connect-plugin-bot/api';
+import { fakeServer } from '../../../fake.ts';
+import bot from '../../index.ts';
+import { BotNestedView, BotView } from '../index.ts';
 import { toolLineOf } from '../chat/actor-chat/logic/shared/index.ts';
 import { Thread } from '../chat/actor-chat/view/thread.tsx';
 import { ToolsPicker } from '../view/shared/index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 Object.assign(Element.prototype, { getAnimations: () => [] });
+window.matchMedia = (query: string) =>
+  ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+  }) as unknown as MediaQueryList;
 
 let host: HTMLDivElement;
 let root: Root;
@@ -257,4 +279,125 @@ describe('a reply in the thread', () => {
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noreferrer');
   });
+});
+
+const computer = (id: string, name: string): UiComputer => ({
+  id,
+  name,
+  reachable: true,
+  instances: [{ name: 'default', status: { _tag: 'Ready' }, reachable: true }],
+});
+
+const Home = Page.define({ path: '/' });
+const App = Page.define({ pages: { Home, bot: bot.page } });
+const AppLive = App.build({ pages: { Home: Home.build(), bot: bot.live } });
+const Drawn = Router.view(
+  Router.define(App),
+  View.make(AppLive, ({ children }) =>
+    children.bot ? (
+      <>
+        <BotNestedView instance={children.bot} />
+        <BotView instance={children.bot} />
+      </>
+    ) : null,
+  ),
+);
+
+const seen = <A,>(read: () => A | null | undefined | false) =>
+  Effect.gen(function* () {
+    for (let tries = 0; tries < 200; tries++) {
+      const value = read();
+      if (value !== null && value !== undefined && value !== false)
+        return value;
+      yield* Effect.promise(
+        () => new Promise<void>((done) => setTimeout(done, 20)),
+      );
+    }
+    return yield* Effect.die(new Error('never drawn'));
+  });
+
+const drawBot = Effect.gen(function* () {
+  const protocol = yield* inTab(fakeServer as unknown as AnyPluginServer, {
+    database: 'bot-view-test',
+    table: (source) => Memory.make(source).layer,
+  }).pipe(Effect.orDie);
+  const mounted = yield* mount(bot, {
+    computers: [
+      computer('ada', 'Ada-MacBook'),
+      computer('mini', 'studio-mini'),
+    ],
+    protocol: () => protocol,
+    layer: MemoryStore.make(),
+  });
+  mounted.go();
+  root.render(<Kabuki of={mounted.runtime as never} view={Drawn} />);
+  return mounted;
+});
+
+const pressN = () =>
+  document.body.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+  );
+
+const panel = () => host.querySelector<HTMLElement>('[data-nested]');
+const page = () => host.querySelector<HTMLElement>('[data-place="page"]');
+
+describe('the bot Plugin, drawn', () => {
+  beforeEach(() => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
+    MotionGlobalConfig.instantAnimations = true;
+  });
+
+  afterEach(() => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    MotionGlobalConfig.instantAnimations = false;
+  });
+
+  it(
+    'lists the chats of each Instance beside its placeholder page, and starts one from N',
+    () =>
+      run(
+        Effect.gen(function* () {
+          const mounted = yield* drawBot;
+          const groups = yield* seen(() => {
+            const found = panel()?.querySelectorAll('section');
+            return found?.length === 2 ? found : null;
+          });
+          expect(panel()?.querySelector('h2')?.textContent).toBe('Chats');
+          expect(groups[0]?.textContent).toContain('Ada-MacBook / default');
+          expect(groups[1]?.textContent).toContain('studio-mini / default');
+          yield* seen(() => panel()?.textContent?.includes('No chats yet.'));
+          expect(page()?.querySelector('h1')?.textContent).toBe('Bot');
+          expect(page()?.textContent).toContain('Pick a chat');
+
+          const newChat = yield* seen(() =>
+            host.querySelector<HTMLButtonElement>(
+              '[aria-label="New chat"]:not(:disabled)',
+            ),
+          );
+          expect(newChat.getAttribute('aria-keyshortcuts')).toBe('n');
+          yield* Effect.sleep('100 millis');
+          pressN();
+          yield* seen(() =>
+            document.body.textContent?.includes('Run Claude Code on'),
+          );
+          const root = yield* handle(() => mounted.page());
+          const sheet = yield* handle(() => root.children.newChat[0]);
+          sheet.send({ _tag: 'InstancePicked', key: 'mini/default' });
+          yield* sheet.until(({ model }) => model.listed);
+          sheet.send({ _tag: 'StartAsked', mcps: [], web: WEB_ON });
+
+          yield* seen(
+            () => page()?.querySelector('h1')?.textContent === 'New chat',
+          );
+          const row = yield* seen(() =>
+            panel()?.querySelector<HTMLAnchorElement>('a[aria-current="page"]'),
+          );
+          expect(row.textContent).toContain('New chat');
+          expect(row.getAttribute('href')).toContain('/mini/default/');
+          expect(page()?.querySelector('textarea[name="text"]')).not.toBeNull();
+        }),
+      ),
+    20_000,
+  );
 });

@@ -125,5 +125,4 @@ export const updates: UpdatesOf<typeof VideoScreenShape> = {
   StatusAsked: (_, { model }) => ({
     command: PluginUi.status(VideoPlugin, atOf(model.key)),
   }),
-  UpAsked: () => ({ command: Router.replace(listRoute) }),
 };

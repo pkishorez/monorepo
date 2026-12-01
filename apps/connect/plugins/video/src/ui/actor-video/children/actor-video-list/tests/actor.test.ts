@@ -26,7 +26,7 @@ describe('VideoList', () => {
           yield* list.until(({ data }: any) =>
             readyOf(rowsOf(data.setups.value)),
           );
-          list.send({ _tag: 'NewVideoOpened', replace: false });
+          list.send({ _tag: 'NewVideoOpened' });
           yield* list.until(({ model }: any) => model.adding);
           const sheet = yield* handle(() => list.children.newVideo);
           sheet.send({ _tag: 'LinkChanged', link: 'not a link' });
@@ -67,7 +67,7 @@ describe('VideoList', () => {
           yield* list.until(({ data }: any) =>
             readyOf(rowsOf(data.setups.value)),
           );
-          list.send({ _tag: 'NewVideoOpened', replace: false });
+          list.send({ _tag: 'NewVideoOpened' });
           yield* list.until(({ model }: any) => model.adding);
           const sheet = yield* handle(() => list.children.newVideo);
           sheet.send({

@@ -213,6 +213,12 @@ const TABLE = [
       {
         docs: [
           {
+            slug: 'app-shell',
+            title: 'App Shell',
+            summary:
+              'A rail of entries, the current one’s nested panel, and the page; a drawer under the page on a phone.',
+          },
+          {
             slug: 'gallery',
             title: 'Gallery',
             summary: 'Things on the page, opened over it to look at closely.',
@@ -224,22 +230,10 @@ const TABLE = [
               'Rows edge to edge, a hairline between them where the text starts.',
           },
           {
-            slug: 'shell',
-            title: 'Shell',
-            summary:
-              'An app’s sidebar beside its Stack on a desktop, a rail beside a column.',
-          },
-          {
             slug: 'sidebar',
             title: 'Sidebar',
             summary:
               'A column on a wide screen, a drawer a swipe pulls out on a phone.',
-          },
-          {
-            slug: 'stack',
-            title: 'Stack',
-            summary:
-              'A phone app’s screens, one over another; from 1024px, side by side.',
           },
         ],
       },

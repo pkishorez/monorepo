@@ -122,7 +122,7 @@ export const VideoScreenShape = Actor.define('VideoScreen', {
     CutMoved: { n: Schema.Int },
     LayoutChanged: asked(
       { layout: Layout },
-      'Put the player above both columns (theater) or beside them (split), on a wide screen; this device remembers it',
+      'Put the player across the top of the page (theater) or beside the transcript and cuts (split), once the page is wide enough for both; this device remembers it',
     ),
     PlayerChanged: asked(
       { speed: Schema.Finite, volume: Schema.Finite, muted: Schema.Boolean },
@@ -144,7 +144,7 @@ export const VideoScreenShape = Actor.define('VideoScreen', {
     ),
     DeleteConfirmed: asked(
       {},
-      'Delete the video, its short video, transcripts, summary and clips from its Computer for good, then go back to the list',
+      'Delete the video, its short video, transcripts, summary and clips from its Computer for good, then leave its page',
     ),
     SheetClosed: asked({}, 'Close the open question without doing anything'),
     ProblemDismissed: asked({}, 'Hide what went wrong with the last request'),
@@ -153,6 +153,5 @@ export const VideoScreenShape = Actor.define('VideoScreen', {
       {},
       'Open the Status Page of this video’s Instance, to see why it isn’t running',
     ),
-    UpAsked: asked({}, 'Go back to every video'),
   },
 });

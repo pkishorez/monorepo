@@ -42,7 +42,7 @@ type ToolsProps = {
 const MEASURE = 'max-w-[44rem]';
 
 const FRAME =
-  'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/screen:px-8';
+  'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8';
 
 function Loading() {
   return (

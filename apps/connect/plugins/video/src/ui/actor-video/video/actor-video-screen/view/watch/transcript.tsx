@@ -130,7 +130,7 @@ export function Transcript({
       <div
         ref={scroller}
         tabIndex={-1}
-        className="absolute inset-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] outline-none @3xl/screen:px-8 group-data-split/watch:-mx-8"
+        className="absolute inset-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] outline-none @3xl/page:px-8 @4xl/page:-mx-8"
       >
         {lines.length === 0 ? (
           <p className="py-3 text-body text-muted-foreground">

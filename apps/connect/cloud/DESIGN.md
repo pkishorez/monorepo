@@ -35,16 +35,18 @@ state). It is a sketch in plain HTML: copy its numbers, not its code.
 5. **The screen follows the finger 1:1.** No `FOLLOW` factor. What a swipe
    reveals (the screen below, the Chats drawer) is drawn under it and moves
    with it.
-6. **Swipe right means "up a level", everywhere.** On a stacked screen it
-   goes back; in Bot on a phone it opens Chats. There is no swipe forward
-   and no swipe left to navigate.
+6. **Swipe right opens the drawer, everywhere below 768px.** It shows the
+   rail and the current entry's Nested Panel under the Page; swipe left, a
+   tap on the Page or following a link shuts it. A swipe a Page wants for
+   itself, such as a row that swipes, stays the Page's. There is no back
+   swipe and no swipe forward.
 7. **Decide on distance OR velocity, seeded springs, no bounce** (§5
    numbers). A release that rested 90ms is placed, not thrown.
 8. **Thumb first, then the pointer.** 44px targets, 16px input text, the
    screen's one primary action in the bottom dock, `env(safe-area-inset-*)`
    on every edge bar, `100dvh` never `100vh`, hover only through
    Tailwind's `hover:`. Under a mouse (`pointer-fine:`) rows tighten to the
-   numbers in §2.4; from 1024px the frame changes (§10), the screens don't.
+   numbers in §2.4; from 768px the frame changes (§10), the screens don't.
 9. **Mono is for code, and only code.** `font-mono` is for text a person
    copies into a terminal or reads as program output: commands to copy,
    logs, and code in Markdown. Everything else is Inter: Instance names,
@@ -53,12 +55,12 @@ state). It is a sketch in plain HTML: copy its numbers, not its code.
    second face. An app never picks a font of its own.
 10. **Delete keeps data, and every delete says so.** Deleting an Instance
     names the folder its data stays in and how to get it back.
-11. **One app, two frames.** Below 1024px the App is a stack of phone
-    screens; from 1024px depth becomes width: lists stand as columns,
-    detail fills the main area, and an App sidebar replaces Home's role and
-    every "‹ Connect". The switch lives in web-platform's blocks (`Stack`,
-    `StackScreen`, `Dock`, `Shell`, `Sidebar`); a screen never writes `lg:`
-    to change its frame (§10).
+11. **One frame, every width.** The App is web-platform's App Shell: the
+    rail, the current entry's Nested Panel, and the Page; side by side from
+    768px, a drawer under the Page below it
+    ([ADR 0028](../docs/adr/0028-the-app-is-a-rail-a-nested-panel-and-a-page.md)).
+    A screen never writes `md:` or `lg:` to change its frame; inside a Page,
+    layout follows the Page's own width (`@…/page:`).
 12. **Say a thing once.** A fact already on screen is not said again: no
     "step 6 of 8" beside a list of the 8 steps, no heading that repeats
     its tab, no "Online" over a list of what a Computer holds. Where a
@@ -140,7 +142,7 @@ Inter for words, JetBrains Mono for identifiers; both already in
 `@kestack/web-platform/ui/fonts.css`. Roles from
 `foundations/type/type.ts`. `text-screen` and `text-bar` are web-platform
 roles now (they were Connect utilities in `styles.css`), so `cn` knows them
-as sizes and every app built on the Stack has them:
+as sizes and every app built on the App Shell has them:
 
 | Role           | Size / leading / weight / tracking | Use                                                                  |
 | -------------- | ---------------------------------- | -------------------------------------------------------------------- |
@@ -206,8 +208,7 @@ as sizes and every app built on the Stack has them:
 | Keyboard over composer (iOS)  | `useKeyboardOver`, `useVisibleViewport` from `@kestack/web-platform/recipes/touch-layers`                          | Lifts Bot's composer and Todos' dock                                                                   |
 | Online, storage               | `useOnline`, `useStoragePersistence` from `@kestack/web-platform/pwa`                                              | Ask for persistent storage after the first save                                                        |
 | Gestures                      | `GestureProvider`, `GestureZone`, `useSwipe`, `useSidebar` from `@kestack/use-gesture`                             | One provider at the Device root                                                                        |
-| Screens, columns, dock        | `Stack`, `StackScreen`, `StackBack`, `StackAside`, `Dock` from `@kestack/web-platform/ui/blocks/stack`             | Phone stack below 1024px, columns from it (§10)                                                        |
-| App sidebar and icon rail     | `Shell`, `ShellSection`, `ShellLink`, `ShellAccount` from `…/ui/blocks/shell`                                      | One, around the Device's `Stack`                                                                       |
+| Frame, pages, dock            | `AppShell`, `Nested`, `NestedGroup`, `NestedItem`, `Page`, `Dock` from `@kestack/web-platform/ui/blocks/app-shell` | One `AppShell` at the Device root (§4.2)                                                               |
 | Sections, lists, rows         | `ListSection`, `List`, `ListItem`, `rowClass`, `ListDot`, `ListChevron` from `…/ui/blocks/list`                    | Replaces `view/shared/rows.tsx`; Plugins use it too                                                    |
 | Local storage                 | `IDB` from `@kestack/std-toolkit/db/idb`                                                                           | Already opens the `connect` database in `start.tsx`                                                    |
 
@@ -243,23 +244,14 @@ Read, never pressed: inside a Computer row the row is the target.
 first under the large title. A refresh that failed while online is the
 `FailedBanner` variant with a `Retry` text button.
 
-**`StackScreen`** the screen frame: nav bar (back, title, end slot), the
-scroller, an optional dock. Owns the back swipe (§4) and the large title
-that hands over to the bar title once scrolled past (title fades in 150ms,
-hairline appears when anything is under the bar). From 1024px it draws
-itself as a column or the main area (§10). These blocks moved to
-web-platform; the names stay.
-
-**`StackBack`** a 20px chevron and the place's name in 16/22 regular,
-44px tall under every pointer. The chevron's point sits on the 16px
-gutter, the large title's edge (row 4px + button `pl-[5px]` + the glyph's
-own 6.7px). Its label truncates at 160px. From 1024px it shows only when
-nothing else on screen leads back.
+**`Page`** the screen frame: a 52px bar (below 768px the `panel-left`
+button that opens the drawer, the title, the Page's own buttons), the
+scroller, an optional dock. The bar's hairline appears once anything is
+under it. It is the `page` container (§10.3).
 
 **`Dock`** the bottom bar holding the screen's one primary action and, when
 it is disabled, the reason under it (`text-caption text-muted-foreground`,
-centered). From 1024px its action moves to the header's end and the
-reason sits left of it (§10).
+centered).
 
 **`Freshness`** formats `savedAt` relative to now: `now` (< 60s), `4 min ago`,
 `3 h ago`, `yesterday`, `Mon`, `12 Nov`, with a no-break space between number and unit so they never wrap apart. Updates every 30s, `tabular-nums`.
@@ -269,66 +261,45 @@ reason sits left of it (§10).
 ### 4.1 Map
 
 ```
-/                         Home: Plugins, then Computers
-├─ /computers/:id         Computer: its Plugins and Instances      [+ Add instance sheet]
-│  └─ /computers/:id/plugins/:plugin/:instance   Status Page          [Delete dialog]
-├─ /plugins/todos[?i=:computer/:instance]        Todos               [Instance picker sheet]
-├─ /plugins/bot                                  Bot (Chats + chat)  [New chat, Tools sheets]
-├─ /plugins/video                                Video (list ▸ video) [New video, browser sign-in, cut sheets]
-└─ /settings              Account, Appearance, This phone
+rail       Nested Panel                          Page
+⌂ Home     Computers, each with its Instances    /                        Home: welcome
+                                                 /computers/:id           a Computer      [Add instance sheet]
+                                                 /computers/:id/plugins/:plugin/:instance   Status Page [Delete dialog]
+Todos      Instances by Computer                 /plugins/todos           placeholder
+                                                 /plugins/todos/:computer/:name   the to-dos
+Bot        chats by Instance        [New chat]   /plugins/bot             placeholder   [New chat, Tools sheets]
+                                                 /plugins/bot/:computer/:name/:chat   the chat
+Video      videos by Instance       [New video]  /plugins/video           placeholder   [setup, New video]
+                                                 /plugins/video/…         a video       [browser sign-in, cut sheets]
+⚙ Settings Account, Appearance, Saved data       /settings/:section       that section
 ```
 
-The Status Page route gains `:instance` (today it is `/:id/plugins/:name`).
-Sheets are not routes: each is one step.
+Sheets are not routes: each is one step. Every link is a push, and the
+browser's back walks the history as it was made.
 
-**The stack.** The App keeps the screens visited, at most 5, in memory, and
-draws the one under the top as an `inert` underlay. Back pops the stack
-(and `history.back()`); a cold deep link builds the stack from the route's
-ancestors as the map shows. The Router must be able to render the previous
-Page under the current one; if Kabuki's Router can't, add that to Kabuki,
-don't fake it with a screenshot. Android's system back and the browser's
-back button pop with the same animation from rest.
+### 4.2 The drawer (below 768px)
 
-### 4.2 Back swipe (every stacked screen; not Home)
+web-platform's `AppShell`, on `useSidebar({ side: 'left', width: 85% of the
+screen })`:
 
-| Phase   | Rule                                                                                                                                                                                                                                                                                                               |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Where   | One finger, starting anywhere on the screen; the 24px left edge is guarded (`guardsEdge: 'left'`) so Safari's own back never runs as well.                                                                                                                                                                         |
-| Start   | Direction read at the first `touchmove` (use-gesture). Horizontal and rightward: the App takes it. Anything else: the browser scrolls and the swipe never starts. A finger on an input, textarea or `data-zone-gesture="disabled"` never starts one. An inner element that can still scroll right keeps the touch. |
-| Track   | Top screen `x = offset` (1:1). Underlay `x = -25% × (1 − p)`, `p = x / width`. Underlay dim `underlay-dim × (1 − p)`. Top screen shows `--elevation-edge` only while `x > 0`. Pulled left of 0: capped tension `d / (1.5 +                                                                                         | d   | / 16)`, at most 16px. |
-| Release | Velocity over the last 100ms; 0 if the finger rested 90ms. `projected = offset + velocity × 0.15s`. **Commit** when `projected ≥ 50% width` OR `velocity ≥ 500 px/s`, AND velocity > −100 px/s, AND the finger didn't come back more than 10px from its furthest point. Otherwise cancel.                          |
-| Settle  | Commit: spring `visualDuration 0.28, bounce 0`, seeded with the release velocity, to `x = width`, then pop. Cancel: spring `visualDuration 0.2, bounce 0`, seeded, to 0. A new touch mid-spring grabs it where it is.                                                                                              |
-| After   | Clicks are swallowed for 300ms after a swipe, so the release never presses a row.                                                                                                                                                                                                                                  |
-| Off     | Home; while a sheet or dialog is open; in Bot on a phone (Bot's right swipe opens Chats).                                                                                                                                                                                                                          |
+| Phase     | Rule                                                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open      | Swipe right from anywhere on the Page; the Page follows 1:1, moving aside, shrinking 4%, rounding its corners and dimming. Or the Page's `panel-left` button. |
+| Stay open | Tapping another rail entry: its Nested Panel swaps in.                                                                                                        |
+| Close     | Swipe left, tap the Page, Esc, or follow any link in the Nested Panel.                                                                                        |
+| Settle    | `useSidebar`'s springs, no bounce, seeded with the finger's velocity; past open it stretches at most 16px. Reduced motion: jumps.                             |
+| A11y      | `role="dialog" aria-modal` while open, `inert` while shut, the Page `inert` while open; focus moves to the current row on open.                               |
 
-Build it on `useSwipe({ direction: 'right', fingers: 1, commit: { velocity: 500 } })`
-and decide in both `onCommit` and `onCancel` from `release.projected`
-and `release.velocity`, since `useSwipe` alone commits on raw distance.
-`useSwipe` doesn't track the pull-back; keep the furthest `offset` from its
-`offset` MotionValue, or add a `reversal: 10` option to it.
+From 768px there is no drawer and no swipe: the rail, the Nested Panel
+(272px) and the Page stand side by side.
 
-Today's `page-swipe.tsx` fails all of this: the page moves at 0.4× the
-finger, nothing is under it, 80px commits, swipe left goes _forward_, and
-it springs back to 0 while the route changes. Delete it and
-`plugins/bot/src/ui/actor-bot/view/panel-swipe.tsx` (same faults at 0.5×,
-plus a hidden swipe-left-opens-last-chat).
+### 4.3 The Nested Panel
 
-### 4.3 Bot's Chats drawer (phone, < 768px)
-
-`Sidebar` from §3.1, which is `useSidebar({ side: 'left', width: min(304, 0.85 × viewport) })`:
-
-| Phase     | Rule                                                                                                                                                                                                             |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open      | Swipe right from anywhere on the chat (not the composer). Panel `x` follows 1:1 from `−width`; scrim opacity `drawer-dim × p`. Or tap the `panel-left` button.                                                   |
-| Close     | Swipe left anywhere (panel or scrim), tap the scrim, Esc, pick a chat, or New chat.                                                                                                                              |
-| Release   | `projected = offset + velocity × 0.15s` (use-gesture's). Opens if it would end ≥ 30% open; while open, closes if it would end < 70% open.                                                                        |
-| Settle    | `useSidebar`'s own springs: open `visualDuration 0.13`, close `0.10`, bounce 0, seeded with velocity. Reduced motion: jumps.                                                                                     |
-| Past open | Pulling right beyond fully open stretches with capped tension, at most 16px; the panel's background extends 40px off its left edge so no gap shows. `useSidebar` stops dead today: add a `stretch` option to it. |
-| A11y      | `role="dialog" aria-modal` while open, `inert` while shut, focus moves to the current chat on open and back to the `panel-left` button on close.                                                                 |
-
-Below 1024px Chats is this drawer. From 1024px it is a persistent column,
-320px (360px from 1280px), with a hairline right border, and the swipe is
-off; there a right swipe on a touch screen is the back swipe.
+A 52px header with its title and its "New …" button; its rows under it,
+grouped where they have a parent (a Computer, a bot Instance). Its title
+shows at once; until its rows are read, their shape shows instead. The
+current row's wash slides to it from the one before; the current entry's
+bar on the rail does the same.
 
 ### 4.4 Sheets
 
@@ -360,22 +331,20 @@ screen alone does nothing for what is inside its scroll area. The
 
 ## 5. Motion
 
-| What                              | How                                                                                                                                                |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Push a screen                     | Top from `x = 100%` to 0, underlay 0 → −25%, dim 0 → `underlay-dim`, 350ms `ease-out` `cubic-bezier(0.32,0.72,0,1)` (web-platform's Page duration) |
-| Pop (button, system back)         | The commit spring from rest, 0.28                                                                                                                  |
-| Gestures                          | §4 springs; always seeded with release velocity; never bounce                                                                                      |
-| Sheet in / out                    | 250ms / 200ms `ease-out`, scrim with it                                                                                                            |
-| Dialog                            | Web-platform's own                                                                                                                                 |
-| Row press, button press           | 150ms; buttons `scale(0.97)` (Button already does)                                                                                                 |
-| Rail bar to current chat          | 250ms `cubic-bezier(0.23,1,0.32,1)`, appears in place the first time                                                                               |
-| Bar title, hairline               | 150ms opacity                                                                                                                                      |
-| Busy dot                          | Opacity 1 → 0.35 → 1, 1.6s `ease-in-out`, infinite; the only loop in the App                                                                       |
-| Status changes (Starting → Ready) | No animation: the dot and words swap                                                                                                               |
-| Lists loading in, to-do added     | No animation                                                                                                                                       |
-| From 1024px: any move             | No slide, no swipe. The main area swaps at once, or fades in over 120ms `ease-out` (opacity only); a column never moves. Reduced motion: at once   |
-| From 1024px: sidebar ↔ icon rail  | At once; a width that animates moves every column beside it                                                                                        |
-| Video progress bar                | `transform: scaleX` over 200ms `ease-out`; it never goes backwards                                                                                 |
+| What                              | How                                                                                                  |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Page opened                       | Fades in over 150ms `ease-out`, opacity only; nothing slides                                         |
+| Gestures                          | §4 springs; always seeded with release velocity; never bounce                                        |
+| Sheet in / out                    | 250ms / 200ms `ease-out`, scrim with it                                                              |
+| Dialog                            | Web-platform's own                                                                                   |
+| Row press, button press           | 150ms; buttons `scale(0.97)` (Button already does)                                                   |
+| Current entry, current row        | The rail's bar and the row's wash slide to it, spring `visualDuration 0.25`, bounce 0                |
+| Nested Panel swap                 | The old panel's rows fade out 120ms `ease-in`, the next fade in over 200ms `ease-out`, 8px of travel |
+| Bar title, hairline               | 150ms opacity                                                                                        |
+| Busy dot                          | Opacity 1 → 0.35 → 1, 1.6s `ease-in-out`, infinite; the only loop in the App                         |
+| Status changes (Starting → Ready) | No animation: the dot and words swap                                                                 |
+| Lists loading in, to-do added     | No animation                                                                                         |
+| Video progress bar                | `transform: scaleX` over 200ms `ease-out`; it never goes backwards                                   |
 
 Reduced motion: every slide becomes a 150ms opacity crossfade; drawers and
 sheets jump; the busy dot stops breathing (solid). Keyboard-driven moves
@@ -409,13 +378,16 @@ could land on a different state than the one shown.
 
 ## 7. Screens
 
-Every screen: `StackScreen`, `background`, a `max-w-3xl` column. Phone
+Every screen is an App Shell `Page`: a 52px bar with its title and its own
+buttons, `background`, a `max-w-3xl` column. No bar has a back button: the
+drawer is how you go elsewhere (§4.2). Where a screen below says "back",
+"large title" or "column", read the Page's bar and the Nested Panel. Phone
 screenshots are 390×844 in `/tmp/connect-design/shots/`.
 
 ### Home `/`
 
-Bar: "Connect" (`text-bar`) on the gutter, avatar button → Settings right. No
-large title. **Plugins** section: a row per Plugin with a UI: 36px glyph
+Title "Home". A welcome: "Welcome to Connect" (`text-screen`) and one line
+on what Connect is. **Plugins** section: a row per Plugin with a UI: 36px glyph
 tile (`bg-muted`, Lucide `list-checks` / `message-square` / `film`), name,
 "6 Instances · 1 failed" (failure words in `failed-foreground`; "on N
 Computers" is cut). **Computers** section: a row per Computer: name
@@ -423,8 +395,7 @@ Computers" is cut). **Computers** section: a row per Computer: name
 caption: "5 Instances" or "4 ready · 1 failed", then one failure line if
 any Instance Failed. The `InstanceChip`s are cut from Home: ten chips
 said what the Computer screen says. `Outdated` Badge after the name when
-`ke-connect` is too old. Signed out: today's `SignedOut`. From 1024px Home
-is the Overview (§10).
+`ke-connect` is too old. Signed out: today's `SignedOut`.
 
 ### Computer `/computers/:id`
 
@@ -567,7 +538,7 @@ title `ListTitle` on one line, one status line:
 | Stopped | `Stopped at 40%`              | idle ring                                      |
 | Failed  | `Failed while downloading`    | failed dot, line in `failed-foreground`        |
 
-Dock: `primary` "New video" (shortcut N from 1024px).
+Dock: `primary` "New video" (shortcut N).
 
 **A video, working.** The large title is the video's title, clamped to 2
 lines (1 from a 40rem-wide screen) in a box of exactly that height, with
@@ -588,17 +559,17 @@ in `muted-foreground`, "Finished steps are kept." Dock: `primary`
 caption; then "Details". Dock: `primary` "Try again".
 
 **Done.** The video edge to edge (phone) or `rounded-lg` in the gutter
-(from 1024px); under it the title (`text-bar`, 2 lines) and one caption,
+(on a wide Page); under it the title (`text-bar`, 2 lines) and one caption,
 `0:22 · 45% shorter · 9 cuts`; then tabs Summary, Transcript, Cuts. The
 Summary tab has no "Summary" heading (the tab says it); Chapters and Key
 points share one row grid, a 3rem time column then the text, each row one
-button that plays from there. The bar holds only back and `⋯` on a phone.
+button that plays from there. The bar holds only `⋯`.
 
 **A cut** (Drawer): title "Cut 2 · Ad", description the reason and
 `0:07–0:11 · 4.3 s`; the stage is always an `aspect-video rounded-lg`
 box, whatever it holds (player, "Preparing clip…", a problem and "Try
 again"), so the sheet never changes height; Previous and Next under it,
-and ← → from 1024px.
+and ← → with a keyboard.
 
 ### Settings `/settings`
 
@@ -642,70 +613,28 @@ content), `antialiased` once on `body`, `font-synthesis: none`. The shell
 is `h-dvh`. Test on a real iPhone, installed and in Safari, and a real
 Android before calling a gesture done: emulation shows none of §4.
 
-## 10. Desktop (from 1024px)
+## 10. From 768px
 
-The same routes, actors and screens; only the frame changes. Below 1024px
-(`lg`) the App is §4's phone stack at every width, tablets included. From
-1024px: no swipe, no slide, no dock, no "‹ Connect".
+The same routes, Actors and Pages; only the frame changes (§4.2): the
+rail, the Nested Panel and the Page stand side by side, with no swipe and
+no drawer.
 
-### 10.1 The frame
+### 10.1 Actions where the pointer is
 
-```
-┌ App sidebar 240 ┬ main ───────────────────────────────┐   nothing open in a column
-│ Connect         │ Overview                            │
-│ ⌂ Overview      │                                     │
-│ Plugins …       │                                     │
-│ Computers …     │                                     │
-│ (A) Ada         │                                     │
-└─────────────────┴─────────────────────────────────────┘
-┌56┬ column 320 (360 from 1280) ┬ main ──────────────────┐   a list is open
-│⌂ │ Videos         [New video] │ title        ⋯ [Stop]  │
-│▤ │ rows…                      │ content, max-w-3xl     │
-└──┴────────────────────────────┴────────────────────────┘
-```
-
-| Part        | Rule                                                                                                                                                                                                                                                                                                                  |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App sidebar | `Shell`: 240px, hairline right border, `bg-background`. "Connect" (`text-bar`) on top; ⌂ Overview; **Plugins**: a link per Plugin with its glyph, a dot only when one of its Instances is starting or failed; **Computers**: a link per Computer, its dot and name; at the foot the account (avatar, name) → Settings |
-| Icon rail   | 56px, icons only, each with an `aria-label` and a `title`. It replaces the sidebar whenever a column is on screen (Video, Todos, Bot, a Computer); nobody toggles it                                                                                                                                                  |
-| Column      | 320px, 360px from 1280px, not resizable, hairline right border. A list: the Video list, Todos' lists, Bot's Chats, a Computer's Instances. Its header is 52px: title (`text-bar`, left) and its actions; no large title, no back                                                                                      |
-| Main        | Everything else. Header 52px: title and subtitle left (or the large title in the content, as on a phone), the screen's buttons, then its primary action last. Content `max-w-3xl` centered, 32px gutter                                                                                                               |
-| Empty main  | While a column has nothing open, the main area says what goes there: `Empty`, centered, icon + `text-lede` title + one line, and the key that starts one. "Pick a video" / "Or press N to shorten a new one." "Pick an Instance" / "Its status, log and data show here."                                              |
-
-### 10.2 Where each screen goes
-
-| Route / screen | Column                                                                     | Main                                                                                                 |
-| -------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Home           | —                                                                          | Overview: Home's sections, large title "Overview"; no wordmark, no avatar (the sidebar has both)     |
-| Computer       | the Computer (its Instances)                                               | Empty: "Pick an Instance"                                                                            |
-| Status Page    | the Computer, row current                                                  | the Status Page, no back                                                                             |
-| Todos          | Todos' lists: Instances by Computer, as the picker lists them              | the to-dos; the title is the Instance name, no chevron; "Add a to-do" sits at the top of the content |
-| Bot            | Chats (`Sidebar` from `lg`, 320px); its "‹ Connect" and avatar footer gone | the chat                                                                                             |
-| Video          | the list, row current                                                      | the video, or Empty "Pick a video"                                                                   |
-| Settings       | —                                                                          | Settings                                                                                             |
-
-Picking another row in a column replaces what main shows; it never pushes
-a history entry per pick.
-
-### 10.3 Actions where the pointer is
-
-- The Dock's action is a normal-width button at the header's end, the
-  primary one last; its reason sits left of it in caption, 2 lines at most.
-  A dock that holds a field (Todos) is a row at the top of the content.
+- The Dock stays at the Page's foot, its action stretched to the content's
+  width, its reason under it.
 - Drawers are centered dialogs (they are from 640px on anything but a
   touch screen).
 - Swipe actions become hover: a row's own buttons show on hover and focus.
-- Rows are 40px (one line) and 48px (two lines) under a mouse; the current
-  row in a column is `bg-accent`.
 
-### 10.4 Keyboard
+### 10.2 Keyboard
 
 | Key                | Does                                                                                                                    |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| Tab                | Sidebar → column → main, in that order                                                                                  |
-| ↑ / ↓, Home / End  | Move through a column's rows (focus only; it opens nothing)                                                             |
+| Tab                | Rail → Nested Panel → Page, in that order                                                                               |
+| ↑ / ↓, Home / End  | Move through the Nested Panel's rows (focus only; it opens nothing)                                                     |
 | Enter              | Open the focused row                                                                                                    |
-| Esc                | Close the dialog or menu; with none open, focus back to the column's current row                                        |
+| Esc                | Close the dialog or menu                                                                                                |
 | N                  | The screen's "New …": New video, New chat, Add instance, focus "Add a to-do". Not ⌘N: browsers keep it for a new window |
 | Delete / Backspace | On a focused to-do: remove it, with Undo                                                                                |
 | ← / →              | In a cut: previous, next                                                                                                |
@@ -715,9 +644,9 @@ Every key is shown where its action is: in the button's `title` and
 `aria-keyshortcuts`. Focus rings are always visible
 (`focus-visible:outline-2 outline-ring`).
 
-### 10.5 Content follows its column
+### 10.3 Content follows its Page
 
-Screen content sizes from its container (`@container` on the screen), not
-the viewport: prose stops at 65ch, lists and media take the column. A
-video's split layout (video + summary | transcript and cuts) starts when
-its main area is 960px wide, never at a viewport breakpoint.
+Page content sizes from its container (`@container/page`), not the
+viewport: prose stops at 65ch, lists and media take the Page. A video's
+split layout (video + summary | transcript and cuts) starts when its Page
+is wide enough, never at a viewport breakpoint.

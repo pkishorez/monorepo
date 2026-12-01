@@ -31,17 +31,6 @@ export const movesOf = <Route extends AnyRoute>(
   const current = (model: Model) => model.entries[model.at]!;
   /** The Route drawn: the current entry's, or the one a held Back or Forward still draws. */
   const shown = (model: Model) => model.holding ?? current(model).route;
-  /**
-   * The Route of the entry under the one drawn, when the root page keeps the
-   * page below. A held Back still draws the entry it leaves, so the page
-   * below it is the one it goes to; a held Forward has none.
-   */
-  const below = (model: Model): Route | undefined => {
-    if (!routes.root.below) return undefined;
-    if (model.holding !== null)
-      return model.pending?.how === 'back' ? current(model).route : undefined;
-    return model.entries[model.at - 1]?.route;
-  };
   /** A key no entry has had, in this page load or any before it. */
   const fresh = (model: Model) => `${model.session}.${model.next}`;
   /** An entry's URL: its Route's, and its hash. */
@@ -143,7 +132,7 @@ export const movesOf = <Route extends AnyRoute>(
 
   /**
    * A move to `route`: it lands at once if every page it brings with a
-   * Loader is already on screen, or drawn below it; otherwise it waits, pending, while the
+   * Loader is already on screen; otherwise it waits, pending, while the
    * `load` Worker asks the Query cache for the rest, at most `delay`. While
    * a reload anew waits, nothing on screen counts: it is made again.
    */
@@ -154,13 +143,8 @@ export const movesOf = <Route extends AnyRoute>(
     now: number,
     along: Along = {},
   ): Out => {
-    const under = below(model);
     const drawn = new Set(
-      model.anew
-        ? []
-        : [shown(model), ...(under ? [under] : [])].flatMap((at) =>
-            routes.places(at).map((place) => place.key),
-          ),
+      model.anew ? [] : routes.places(shown(model)).map((place) => place.key),
     );
     const wanted = routes
       .places(route)
@@ -274,7 +258,6 @@ export const movesOf = <Route extends AnyRoute>(
   return {
     current,
     shown,
-    below,
     fresh,
     urlOf,
     writing,

@@ -25,8 +25,12 @@ The opaque strip at the top edge of an app that nothing covers, in the Theme's b
 _Avoid_: header background, notch fill
 
 **Frame**:
-The layout every app screen sits in: the Status Bar Surface, the Sidebar, and the header with its title and actions. On a narrow screen the Sidebar shows in its Sidebar Mode; on a wide one it stays beside the page.
-_Avoid_: app shell (the PWA's App Shell is what boots offline), layout, chrome
+The layout every app screen sits in. In the new UI it is the `app-shell` block: the Rail, the current entry's Nested Panel, and the Page, side by side from 768px; below it the Rail and the Nested Panel are a drawer under the Page that a swipe right opens. In the deprecated UI it is the Status Bar Surface, the Sidebar, and the header with its title and actions, the Sidebar shown in its Sidebar Mode on a narrow screen.
+_Avoid_: app shell in prose (the PWA's App Shell is what boots offline; `AppShell` is only the block's code name), layout, chrome
+
+**Nested Panel**:
+The current Rail entry's own list in the Frame, beside the Rail: a Plugin's chats, Home's Computers. Only the current entry's is drawn, so nothing in another entry's loads until the app goes there; following a link in it opens a Page, and below 768px shuts the drawer.
+_Avoid_: second sidebar, column, sub-nav
 
 **Sidebar Mode**:
 How the Frame's Sidebar shows on a narrow screen: Slide, beside the page as the page moves aside and dims, or Full Screen, a page of its own in the page's place. Either opens with a swipe right and closes with a swipe left.

@@ -57,11 +57,11 @@ End to jump to the ends:
 - **`List`** is the `ul`. It runs past the content's gutter to the
   screen's edges, so a row's press fills the width, and sets `--gutter`
   so the row's text comes back to the content's edge: 16px, and 32px
-  once the screen is 48rem wide. It reads the `screen` container a
-  `StackScreen` sets. `navigable` lets ↑/↓ move focus between its rows
-  and Home/End to the ends; Enter still does the opening. In a Stack's
-  screen every navigable list is one run, so the keys carry on from one
-  `ListSection` into the next, and never into another column.
+  once the page is 48rem wide. It reads the `page` container an App
+  Shell `Page` sets. `navigable` lets ↑/↓ move focus between its rows
+  and Home/End to the ends; Enter still does the opening. In a `Page`
+  every navigable list is one run, so the keys carry on from one
+  `ListSection` into the next, and never into the nested panel.
 - **`ListItem`** is one `li` and the hairline above it. There is none
   above the first, so none hangs under the last.
 - **`rowClass({ lines, press })`** is a row's classes, for the app's own

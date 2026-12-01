@@ -37,7 +37,6 @@ const links = Effect.gen(function* () {
     PluginLinks.of({
       instances: () => SubscriptionRef.changes(lists),
       protocol: () => protocol,
-      home: Effect.void,
       status: () => Effect.void,
     }),
   );

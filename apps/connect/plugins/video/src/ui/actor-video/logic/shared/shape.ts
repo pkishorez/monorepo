@@ -346,8 +346,7 @@ export const OneVideo = Schema.Struct({
 export type OneVideo = typeof OneVideo.Type;
 
 export const VideoPage = Page.define({
-  description:
-    'One video on one video Instance, while it is made or watched, with the list of every video below it.',
+  description: 'One video on one video Instance, while it is made or watched.',
   path: '/:computer/:name/:id',
   params: {
     computer: Schema.String,
@@ -360,7 +359,7 @@ export const VideoPage = Page.define({
 
 export const VideoShape = Page.define({
   description:
-    "The video Plugin's screens: every video on every Computer that runs it, saved on this device, each video a page under it while it is made or watched.",
+    'The video Plugin: every video on every Computer that runs it, saved on this device and listed beside the page, each video a page under it while it is made or watched.',
   path: PluginUi.path(VideoPlugin),
   requires: [PluginLinks, Store],
   pages: { Video: VideoPage },

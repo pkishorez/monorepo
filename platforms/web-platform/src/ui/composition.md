@@ -62,12 +62,14 @@ page, a chat.
 - **A wash, not a fill.** A row, a nav link or a menu item under the
   pointer takes a faint wash, 5% of the text color, and the current one
   8%. Its text keeps its color, and nothing moves.
-- **One app, two frames.** Below 1024px an app is a stack of phone
-  screens; from 1024px depth becomes width, lists stand as columns and
-  detail fills the main area. The switch lives in `Stack`, `StackScreen`,
-  `Dock`, `Shell` and `Sidebar`, so a screen never writes `lg:` to change
-  its frame: one screen, written once, fits both.
-- **Edges meet the gutter.** The bar's back chevron and end icons, the
+- **One frame, every width.** An app is the App Shell: a rail of
+  entries, the current entry's nested panel, and the page. From 768px
+  the three stand side by side; below it the rail and the panel are a
+  drawer under the page. The app says only which entry is current; a
+  page never says where it is drawn, and changes its own layout with
+  `@…/page:` container queries, never `md:` or `lg:`. Going deeper is a
+  row in the nested panel, never a screen stacked on another.
+- **Edges meet the gutter.** The bar's end icons, the
   dock's button and every row's text start and stop on the content's
   16px (or 32px) gutter, because the bar, the dock and a `List` share
   the content's frame. Things that line up read as one surface; 8px off
@@ -186,8 +188,8 @@ Apps compose web-platform's components; they never restyle them.
   takes `divider="check"`.
 - **A dot centers on the first line.** In a one-line row it centers on
   the row, whatever the text is set in.
-- **The keys run through a screen.** Every `navigable` list in one
-  screen, or one column, is one run: ↑/↓ carry on across its sections.
+- **The keys run through a page.** Every `navigable` list in one
+  page, or one nested panel, is one run: ↑/↓ carry on across its sections.
 - **On a phone a row's wash runs edge to edge; from 1024px it is inset**
   8px from the sides, rounded, with the text still on the gutter.
 

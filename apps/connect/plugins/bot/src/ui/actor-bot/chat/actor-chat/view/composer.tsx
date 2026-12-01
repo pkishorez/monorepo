@@ -46,7 +46,7 @@ export function Composer(props: ComposerProps) {
       }}
       className="relative shrink-0 bg-background pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-background before:to-transparent before:content-['']"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/screen:px-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8">
         <div className="flex items-end gap-1 rounded-3xl border border-input bg-background p-1.5 transition-[border-color] duration-150 focus-within:border-ring has-disabled:bg-muted/40">
           <label htmlFor={id} className="sr-only">
             Message Claude

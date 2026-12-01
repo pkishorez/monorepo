@@ -1,1 +1,1 @@
-export { Body } from './view.tsx';
+export { Body, Sections } from './view.tsx';

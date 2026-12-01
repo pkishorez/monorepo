@@ -2,7 +2,6 @@ import { MotionGlobalConfig } from 'motion/react';
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Stack } from '@kestack/web-platform/ui/blocks/stack';
 import { Body } from '../view/index.ts';
 import { dataWith, type Given, videoWith } from './fixtures.ts';
 
@@ -44,17 +43,12 @@ const draw = (given: Given = {}) => {
     log: <p>the log</p>,
     clip: null,
   } as unknown as Self;
-  act(() =>
-    root.render(
-      <Stack screen="video" onBack={() => {}} below={<p>the list</p>}>
-        <Body {...self} />
-      </Stack>,
-    ),
-  );
+  act(() => root.render(<Body {...self} />));
   return { send, self };
 };
 
-const top = () => host.querySelector<HTMLElement>('[data-stack-layer="top"]')!;
+const top = () =>
+  host.querySelector<HTMLElement>('section[data-place="page"]')!;
 
 const button = (name: string) =>
   [...document.querySelectorAll<HTMLButtonElement>('button')].find(
@@ -72,7 +66,7 @@ describe('the video screen', () => {
     );
     const title = top().querySelector('h1');
     expect(title?.textContent).toBe('');
-    expect(title?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
+    expect(title?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
   });
 
   it('shows a video being made: its step, all eight steps, the log and Stop', () => {
@@ -108,12 +102,16 @@ describe('the video screen', () => {
     expect(sent(send)).toEqual(['StopAsked']);
   });
 
-  it('keeps the title’s place with skeleton lines before it has a title', () => {
+  it('names the page plainly before it has a title', () => {
     draw({ video: videoWith({ title: null }) });
-    const title = top().querySelector('h1');
-    expect(title?.textContent).toBe('');
-    expect(title?.querySelector('span')?.className).toContain('min-h-[2lh]');
+    expect(top().querySelector('h1')?.textContent).toBe('Video');
     expect(top().textContent).not.toContain('Getting the video…');
+  });
+
+  it('draws no way back: the App’s sidebar is the way up', () => {
+    draw();
+    expect(top().querySelectorAll('h1')).toHaveLength(1);
+    expect(button('Videos')).toBeUndefined();
   });
 
   it('turns every write off while offline, and says why', () => {
@@ -190,14 +188,7 @@ describe('the video screen', () => {
         log: null,
         clip: null,
       }) as unknown as Self;
-    const draw = (self: Self) =>
-      act(() =>
-        root.render(
-          <Stack screen="video" onBack={() => {}} below={<p>the list</p>}>
-            <Body {...self} />
-          </Stack>,
-        ),
-      );
+    const draw = (self: Self) => act(() => root.render(<Body {...self} />));
     draw(
       shown({
         video: videoWith({ state: 'stopped' }),

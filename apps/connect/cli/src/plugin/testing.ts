@@ -14,9 +14,9 @@ import {
 import type { PageRoute, PluginUiOf } from './ui.js';
 
 export interface Moved {
-  readonly _tag: 'Home' | 'Status';
-  readonly plugin?: string;
-  readonly at?: InstanceAt;
+  readonly _tag: 'Status';
+  readonly plugin: string;
+  readonly at: InstanceAt;
 }
 
 export interface Handle {
@@ -71,7 +71,6 @@ export const mount = (ui: PluginUiOf, options: MountOptions) =>
       PluginLinks.of({
         instances: () => SubscriptionRef.changes(instances),
         protocol: (_, at) => options.protocol(at),
-        home: Effect.sync(() => void moved.push({ _tag: 'Home' })),
         status: (plugin, at) =>
           Effect.sync(() => void moved.push({ _tag: 'Status', plugin, at })),
       }),

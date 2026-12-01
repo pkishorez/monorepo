@@ -9,22 +9,16 @@ import {
 } from 'lucide-react';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { ListDot } from '@kestack/web-platform/ui/blocks/list';
-import type { StatusTone } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { pluginRoute, runnerName } from '../../../logic/shared/index.ts';
+import { pluginRoute } from '../../../logic/shared/index.ts';
 import {
   adviceOf,
-  cloudWhy as cloudReason,
-  computerBlocked,
-  computerOf,
-  hashOf,
+  cardOf,
   opensUi,
-  instanceOf,
-  onlineOf,
   savedOf,
   sentenceOf,
-  shownFor,
   type StatusShape,
   titleOf,
 } from '../logic/shared/index.ts';
@@ -33,185 +27,112 @@ type Self = ViewPropsOf<typeof StatusShape>;
 
 export function Card(self: Self) {
   const { model, send } = self;
-  const shown = shownFor(self)!;
-  const instance = instanceOf(self)!;
-  const computer = computerOf(self)!;
-  const saved = savedOf(self);
-  const online = onlineOf(self);
-  const asking = model.asking;
+  const card = cardOf(self)!;
+  const { shown, computer, state, asking } = card;
+  const live = savedOf(self).live;
   const ask = (action: 'Restart' | 'Stop' | 'Start') => () =>
     send({ _tag: 'Asked', action });
-  const restartWhy = computerBlocked(self)
-    ? saved.online
-      ? `Restart and the log need ${computer.name} online.`
-      : 'You’re offline. Restart needs your Computer.'
-    : null;
-  const cloudWhy = cloudReason(
-    self,
-    instance.running ? 'Stopping it' : 'Starting it',
-  );
+  const failed = state === 'Failed';
+  const pressed = (action: 'Restart' | 'Stop' | 'Start', icon: ReactNode) =>
+    asking === action ? <Spinner aria-hidden /> : icon;
 
-  const head = (tone: StatusTone, word: string, failed = false) => (
-    <p
-      className={cn(
-        'flex gap-2.5 text-body font-semibold',
-        failed && 'text-failed-foreground',
-      )}
-    >
-      <ListDot line="body" tone={tone} size="large" stale={!saved.live} />
-      {word}
-    </p>
-  );
-
-  const unknown = !online;
-  const body: ReactNode = unknown ? (
-    <>
-      {head('idle', 'Unknown right now')}
-      <p className="text-body text-muted-foreground">
+  const line: ReactNode =
+    state === 'Unknown' ? (
+      <>
         Last known {shown._tag}, <Freshness at={computer.lastSeen} />.
-      </p>
-    </>
-  ) : shown._tag === 'Preparing' ? (
-    <>
-      {head('busy', 'Preparing')}
-      <p className="text-caption text-muted-foreground">
-        {hashOf(self) === null
-          ? 'Waiting for its Computer to pick it up'
-          : `Downloading Release ${hashOf(self)!.short}`}
-      </p>
-    </>
-  ) : shown._tag === 'Starting' ? (
-    <>
-      {head('busy', 'Starting')}
-      {shown.line !== null && (
-        <p className="text-caption break-words text-foreground">{shown.line}</p>
-      )}
-      <p className="text-caption text-muted-foreground">
-        It has a minute to be ready, or it fails and waits for you.
-      </p>
-    </>
-  ) : shown._tag === 'Ready' ? (
-    <>
-      {head('ready', 'Ready')}
-      <p className="text-body text-muted-foreground">
-        Running under {runnerName(instance.runner)}.
-      </p>
-      {opensUi(self) && (
-        <Button
-          render={<Router.Link to={pluginRoute(model.plugin)} />}
-          className="mt-1"
-        >
-          Open {titleOf(self)}
-          <ArrowUpRightIcon aria-hidden />
-        </Button>
-      )}
-    </>
-  ) : shown._tag === 'Failed' ? (
-    <>
-      {head('failed', 'Failed', true)}
-      <p className="text-body text-foreground">
-        <b className="font-semibold">{sentenceOf(shown.why)}</b>{' '}
-        {adviceOf(shown.why, computer.name)}
-      </p>
-      <p className="text-body text-muted-foreground">
-        It stays stopped until you restart it or a new Release arrives.
-      </p>
-      <Button
-        disabled={restartWhy !== null || asking !== null}
-        onClick={ask('Restart')}
-        className="mt-1"
-      >
-        <RotateCwIcon aria-hidden />
-        {asking === 'Restart' ? 'Restarting…' : 'Restart'}
-      </Button>
-      {restartWhy && <Why>{restartWhy}</Why>}
-    </>
-  ) : (
-    <>
-      {head('idle', 'Stopped')}
-      <p className="text-body text-muted-foreground">
-        You stopped it. Its data is kept.
-      </p>
-      <Button
-        disabled={cloudWhy !== null || asking !== null}
-        onClick={ask('Start')}
-        className="mt-1"
-      >
-        <PlayIcon aria-hidden />
-        {asking === 'Start' ? 'Starting…' : 'Start'}
-      </Button>
-      {cloudWhy && <Why>{cloudWhy}</Why>}
-    </>
-  );
+      </>
+    ) : shown._tag === 'Failed' ? (
+      <>
+        <b className="font-semibold text-foreground">{sentenceOf(shown.why)}</b>{' '}
+        {adviceOf(shown.why, computer.name)} It stays stopped until you restart
+        it or a new Release arrives.
+      </>
+    ) : (
+      card.note
+    );
 
-  const runs =
-    !unknown &&
-    (shown._tag === 'Ready' ||
-      shown._tag === 'Starting' ||
-      shown._tag === 'Preparing');
+  const action: ReactNode =
+    state === 'Failed' ? (
+      <Button disabled={!card.canRestartFailed} onClick={ask('Restart')}>
+        {pressed('Restart', <RotateCwIcon aria-hidden />)}
+        Restart
+      </Button>
+    ) : state === 'Stopped' ? (
+      <Button disabled={!card.canSwitch} onClick={ask('Start')}>
+        {pressed('Start', <PlayIcon aria-hidden />)}
+        Start
+      </Button>
+    ) : (state === 'Running' || state === 'Starting') && opensUi(self) ? (
+      <Button
+        {...(state === 'Running'
+          ? { render: <Router.Link to={pluginRoute(model.plugin)} /> }
+          : { disabled: true })}
+      >
+        Open {titleOf(self)}
+        <ArrowUpRightIcon aria-hidden />
+      </Button>
+    ) : null;
+
   return (
     <>
       <section
         aria-label="Status"
         className={cn(
-          'mt-6 flex flex-col gap-3 rounded-3xl p-4 ring-1 ring-border ring-inset',
-          !unknown &&
-            shown._tag === 'Failed' &&
-            'bg-failed-surface ring-failed-border',
+          'mt-6 flex flex-col gap-4 rounded-2xl p-4 ring-1 ring-border ring-inset @md/page:flex-row @md/page:items-start',
+          failed && 'bg-failed-surface ring-failed-border',
         )}
       >
-        {body}
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p
+            aria-live="polite"
+            className={cn(
+              'flex gap-2.5 text-body font-semibold',
+              failed && 'text-failed-foreground',
+            )}
+          >
+            <ListDot line="body" tone={card.tone} size="large" stale={!live} />
+            {card.word}
+          </p>
+          <p
+            className={cn(
+              'text-caption text-pretty text-muted-foreground',
+              !failed && 'truncate',
+            )}
+          >
+            {line}
+          </p>
+        </div>
+        {action && (
+          <div className="flex shrink-0 flex-col gap-2 @md/page:items-end">
+            {action}
+          </div>
+        )}
       </section>
-      {unknown && (
-        <div className="mt-3 flex flex-col gap-2">
+      {card.controls && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <Button
             variant="secondary"
-            disabled={cloudWhy !== null || asking !== null}
-            onClick={ask(instance.running ? 'Stop' : 'Start')}
+            disabled={!card.canRestart}
+            onClick={ask('Restart')}
           >
-            {instance.running ? (
-              <SquareIcon aria-hidden />
-            ) : (
-              <PlayIcon aria-hidden />
-            )}
-            {instance.running
-              ? asking === 'Stop'
-                ? 'Stopping…'
-                : 'Stop'
-              : asking === 'Start'
-                ? 'Starting…'
-                : 'Start'}
+            {pressed('Restart', <RotateCwIcon aria-hidden />)}
+            Restart
           </Button>
-          <Why>{cloudWhy ?? `It applies when ${computer.name} is back.`}</Why>
+          <Button
+            variant="secondary"
+            disabled={!card.canSwitch}
+            onClick={ask(card.running ? 'Stop' : 'Start')}
+          >
+            {card.running
+              ? pressed('Stop', <SquareIcon aria-hidden />)
+              : pressed('Start', <PlayIcon aria-hidden />)}
+            {card.running ? 'Stop' : 'Start'}
+          </Button>
         </div>
       )}
-      {runs && (
-        <div className="mt-3 flex flex-col gap-2">
-          <div className="flex gap-2">
-            {shown._tag === 'Ready' && (
-              <Button
-                variant="secondary"
-                disabled={restartWhy !== null || asking !== null}
-                onClick={ask('Restart')}
-                className="flex-1"
-              >
-                <RotateCwIcon aria-hidden />
-                {asking === 'Restart' ? 'Restarting…' : 'Restart'}
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              disabled={cloudWhy !== null || asking !== null}
-              onClick={ask('Stop')}
-              className="flex-1"
-            >
-              <SquareIcon aria-hidden />
-              {asking === 'Stop' ? 'Stopping…' : 'Stop'}
-            </Button>
-          </div>
-          {(cloudWhy ?? (shown._tag === 'Ready' ? restartWhy : null)) && (
-            <Why>{cloudWhy ?? restartWhy}</Why>
-          )}
+      {card.why && (
+        <div className="mt-2">
+          <Why>{card.why}</Why>
         </div>
       )}
       {model.failed !== null && model.failed.action !== 'Delete' && (

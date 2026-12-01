@@ -21,8 +21,8 @@ import { AppColors, Panel } from '../../../shared/panel/index.ts';
 
 /*
  * A Computer's screen in small: its instances, each a dot and two lines,
- * and its Plugins, each a glyph and one line. The box is the `screen`
- * container a StackScreen would be, so the rows run to its edges and the
+ * and its Plugins, each a glyph and one line. The box is the `page`
+ * container an App Shell Page would be, so the rows run to its edges and the
  * text keeps the gutter. The arrows move between the instances.
  */
 
@@ -49,8 +49,8 @@ function Screen({ children }: { readonly children: ReactNode }) {
   return (
     <Panel>
       <AppColors>
-        <div className="mx-auto w-full max-w-3xl overflow-hidden rounded-xl border border-border @container/screen">
-          <div className="px-4 pb-4 @3xl/screen:px-8">{children}</div>
+        <div className="mx-auto w-full max-w-3xl overflow-hidden rounded-xl border border-border @container/page">
+          <div className="px-4 pb-4 @3xl/page:px-8">{children}</div>
         </div>
       </AppColors>
     </Panel>

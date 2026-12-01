@@ -21,8 +21,6 @@ export const isReadyOf = (data: Pick<Data, 'data'>) =>
     ({ id, status }) => id === 'ready' && status._tag === 'Done',
   );
 
-export const sheetOf = ({ model }: Pick<Data, 'model'>) => model.sheet;
-
 const TOOLS = ['ffmpeg', 'ffprobe', 'yt-dlp', 'claude'];
 
 export type Stage = {

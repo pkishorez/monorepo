@@ -1,6 +1,5 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Navigation } from '@kestack/kabuki/routing';
 import { PluginLinks, PluginUi } from '@kestack/connect/plugin/ui';
 import { TodosReplica } from '../../../../logic/shared/index.ts';
 
@@ -17,7 +16,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const TodoScreenShape = Actor.define('TodoScreen', {
   description:
     'One Instance’s to-dos screen: its to-dos as this device saved them, and a new to-do added to it.',
-  requires: [PluginLinks, TodosReplica, Navigation],
+  requires: [PluginLinks, TodosReplica],
   input: Schema.Struct({ key: Schema.String }),
   model: {
     key: Schema.String,
@@ -36,7 +35,6 @@ export const TodoScreenShape = Actor.define('TodoScreen', {
       'Add the drafted to-do to this Instance; refused while it or this device is offline, or the draft is blank',
     ),
     AddEnded: { title: Schema.String, failed: Schema.NullOr(Schema.String) },
-    UpAsked: asked({}, 'Go back to every todos Instance'),
     StatusAsked: asked(
       {},
       'Open this Instance’s Status Page, to see why it isn’t running',

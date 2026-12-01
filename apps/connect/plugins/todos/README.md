@@ -24,10 +24,11 @@ same to-dos, so a change from either reaches every open `Watch`.
 
 Its screens are pages of the App's router under `/plugins/todos`
 ([ADR 0027](../../docs/adr/0027-a-plugin-ui-is-pages-under-its-name.md)):
-the root page lists every Computer and its todos Instances, standing as the
-column beside an open one from 1024px, and `/plugins/todos/<computer>/<name>`
-is one Instance's to-dos. A swipe is Back, so the swipe and the URL always
-agree. The UI keeps each Instance's to-dos in a std-toolkit Replica on the
+`/plugins/todos/<computer>/<name>` is one Instance's to-dos. The App draws
+two Views of the root page: its nested panel lists every Computer and its
+todos Instances, each a link to its page, and its page area shows the open
+Instance's to-dos, or a page asking to pick one. The App places the two; the
+Plugin never lays out its own screen. The UI keeps each Instance's to-dos in a std-toolkit Replica on the
 device, filled from `Watch`, and shows the images and videos in the
 Instance's assets folder below the list, from the refs `Assets` gives
 ([ADR 0025](../../docs/adr/0025-a-plugin-serves-its-assets-folder-without-the-key.md)).
@@ -58,9 +59,9 @@ of Instances no longer has it. All it takes from the App is
 
 ### `./ui`
 
-| Export    | What it does                                                                                                           |
-| --------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `default` | The Plugin UI, made with `PluginUi.make`: its title, icon, root page with the pages under it, and its empty main area. |
+| Export    | What it does                                                                                                                      |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | The Plugin UI, made with `PluginUi.make`: its title, icon, root page with the pages under it, its page View and its nested panel. |
 
 ## Usage
 
@@ -129,8 +130,8 @@ export default PluginUi.make(TodosPlugin, {
   page: TodosShape,
   live: Todos,
   replicas: [TodosReplica],
-  empty: TodosEmpty,
   View: TodosView,
+  Nested: TodosNestedView,
 });
 
 // src/ui/actor-todos/logic/shared/shape.ts: every page's definition
@@ -152,9 +153,12 @@ const todos = yield * rpc.at(atOf(key)); // null while it cannot be reached
 
 - Its Instances arrive as data, `PluginUi.readInstances(TodosPlugin)`:
   every Computer of the Account and its todos Instances, with no Key.
-- It moves between its own pages with `Router.replace(PluginUi.route(...))`,
-  and sends nothing to the App: `PluginUi.home()` and `PluginUi.status(...)`
-  are the two moves the App lends it.
+- `View` draws the page area: the open Instance's to-dos as a `Page`, or a
+  `Page` asking to pick one. `Nested` draws the nested panel: a `Nested` of
+  links, `Router.Link` to `PluginUi.route(...)`, one per Instance. Both are
+  Views of the same root page, mounted at once.
+- It sends one move to the App, `PluginUi.status(...)`, to open an
+  Instance's Status Page.
 - `src/ui/actor-todos/tests/actor.test.ts` mounts it with
   `@kestack/connect/plugin/testing`, as the App would.
 

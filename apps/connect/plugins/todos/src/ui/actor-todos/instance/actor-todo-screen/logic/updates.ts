@@ -1,4 +1,3 @@
-import { Router } from '@kestack/kabuki/routing';
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { PluginUi } from '@kestack/connect/plugin/ui';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
@@ -28,9 +27,6 @@ export const updates: UpdatesOf<typeof TodoScreenShape> = {
           },
         }
       : { model: { adding: null, problem: failed } },
-  UpAsked: () => ({
-    command: Router.replace(PluginUi.route(TodosPlugin)),
-  }),
   StatusAsked: (_, data) => {
     const shown = shownOf(data);
     return shown === null

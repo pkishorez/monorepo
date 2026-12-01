@@ -95,8 +95,9 @@ export function useWindowed({
     const element = list.current;
     const holder = scroller.current;
     if (element === null || holder === null) return null;
-    const at = element.getBoundingClientRect().top;
     const box = holder.getBoundingClientRect();
+    if (box.height === 0) return null;
+    const at = element.getBoundingClientRect().top;
     return { top: box.top - at, bottom: box.bottom - at };
   };
   const jump = (index: number) => {

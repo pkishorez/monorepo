@@ -23,9 +23,12 @@ import {
   dockReasonOf,
   eligibleOf,
   isEmpty,
-  rowLineOf,
+  isLoadingOf,
+  placeholderOf,
+  rowEndOf,
   rowOf,
   sectionsOf,
+  videoRouteOf,
 } from '../logic/shared/index.ts';
 
 const ada = {
@@ -82,12 +85,14 @@ const listed = ({
   videos = [],
   setups = [ready('ada/default')],
   pending = false,
+  current = null,
 }: {
   instances?: ReadonlyArray<typeof ada | Record<string, unknown>>;
   online?: boolean;
   videos?: ReadonlyArray<ReturnType<typeof video>>;
   setups?: ReadonlyArray<ReturnType<typeof ready>>;
   pending?: boolean;
+  current?: { key: string; id: string } | null;
 } = {}) =>
   ({
     model: { adding: false },
@@ -97,6 +102,7 @@ const listed = ({
       savedAt: 5_000,
       heard: true,
       online,
+      current,
     },
     data: {
       videos: {
@@ -118,7 +124,7 @@ const running = (progress: number | null) =>
 describe('a video’s row', () => {
   const origins = { ada: 'https://ada.example' };
 
-  it('says how much shorter a done video got', () => {
+  it('says how long a done video is', () => {
     const row = rowOf(
       origins,
       video({
@@ -129,37 +135,30 @@ describe('a video’s row', () => {
         },
       }),
     );
-    expect(rowLineOf(row, row.overall)).toBe('27:55 · 34% shorter');
+    expect(rowEndOf(row, row.overall)).toBe('27:55');
     expect(row.tone).toBeNull();
   });
 
-  it('says the step and how far the whole video is, while running', () => {
+  it('says how far the whole video is, while running', () => {
     const row = rowOf(
       origins,
       video({ state: 'running', steps: running(0.42) }),
     );
     expect(row.overall).toBeCloseTo(0.417);
-    expect(rowLineOf(row, row.overall)).toBe('Transcribing · 42%');
-    expect(rowLineOf(row, 0.5)).toBe('Transcribing · 50%');
-    expect(rowLineOf(row, row.overall)).not.toContain('of 8');
+    expect(rowEndOf(row, row.overall)).toBe('42%');
+    expect(rowEndOf(row, 0.5)).toBe('50%');
     expect(row).toMatchObject({ tone: 'busy', state: 'running' });
   });
 
-  it('says what a queued video waits for', () => {
+  it('says a queued, stopped or failed video is so', () => {
     expect(
-      rowOf(origins, video({ state: 'queued', waiting: 'lane' })).line,
-    ).toBe('Waiting for another video');
-    expect(
-      rowOf(origins, video({ state: 'queued', waiting: 'setup' })).line,
-    ).toBe('Waiting for setup');
-  });
-
-  it('says where it stopped or failed', () => {
+      rowOf(origins, video({ state: 'queued', waiting: 'lane' })).end,
+    ).toBe('Waiting');
     const stopped = rowOf(
       origins,
       video({ state: 'stopped', steps: running(0.42) }),
     );
-    expect(rowLineOf(stopped, stopped.overall)).toBe('Stopped at 42%');
+    expect(rowEndOf(stopped, stopped.overall)).toBe('Stopped');
     expect(stopped.tone).toBe('idle');
     const failed = rowOf(
       origins,
@@ -170,10 +169,16 @@ describe('a video’s row', () => {
       }),
     );
     expect(failed).toMatchObject({
-      line: 'Failed while choosing the cuts',
+      end: 'Failed',
       tone: 'failed',
       state: 'failed',
     });
+  });
+
+  it('names a video with no title yet by its id', () => {
+    expect(rowOf(origins, video({ title: null })).title).toBe(
+      'YouTube video abcdefghijk',
+    );
   });
 
   it('draws its thumbnail from the tunnel its Computer has now', () => {
@@ -225,8 +230,10 @@ describe('the sections', () => {
 
   it('marks the open video’s row', () => {
     const [section] = sectionsOf(
-      listed({ videos: [video({ id: 'a' }), video({ id: 'b' })] }),
-      { key: 'ada/default', id: 'b' },
+      listed({
+        videos: [video({ id: 'a' }), video({ id: 'b' })],
+        current: { key: 'ada/default', id: 'b' },
+      }),
     );
     expect(
       section!.instances[0]!.videos.map(({ id, current }) => [id, current]),
@@ -301,5 +308,37 @@ describe('the empty list', () => {
     expect(
       isEmpty(listed({ instances: [{ ...ada, status: { _tag: 'Stopped' } }] })),
     ).toBe(false);
+  });
+});
+
+describe('the placeholder page', () => {
+  it('asks to pick a video once there are some, and says why when there are none', () => {
+    expect(placeholderOf(listed({ videos: [video()] }))).toBe('pick');
+    expect(placeholderOf(listed())).toBe('first');
+    expect(placeholderOf(listed({ instances: [] }))).toBe('none');
+    expect(placeholderOf(listed({ pending: true }))).toBeNull();
+  });
+});
+
+describe('the nested panel', () => {
+  it('loads while the videos are read', () => {
+    expect(isLoadingOf(listed({ pending: true }))).toBe(true);
+    expect(isLoadingOf(listed())).toBe(false);
+  });
+
+  it('links each video to its page under the Plugin', () => {
+    expect(videoRouteOf({ key: 'ada/default', id: 'b' })).toEqual({
+      _tag: 'video',
+      page: { _tag: 'Video', computer: 'ada', name: 'default', id: 'b' },
+    });
+  });
+
+  it('opens a new video as its own page', () => {
+    const changes = play(
+      { _tag: 'Picked', key: 'ada/default', id: 'b' },
+      listed(),
+    );
+    expect(changes.model).toEqual({ adding: false });
+    expect(changes.command).toBeDefined();
   });
 });

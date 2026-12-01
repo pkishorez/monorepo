@@ -19,7 +19,7 @@ export const SECTION_TITLE_CLASS =
  * content's edge: 16px, 32px from a 48rem-wide screen.
  */
 export const LIST_CLASS =
-  '-mx-4 [--gutter:1rem] @3xl/screen:-mx-8 @3xl/screen:[--gutter:2rem]';
+  '-mx-4 [--gutter:1rem] @3xl/page:-mx-8 @3xl/page:[--gutter:2rem]';
 
 /** What leads a row's text, and so where the hairline above it starts. */
 export type ListDivider = 'none' | 'text' | 'dot' | 'check' | 'glyph' | 'media';

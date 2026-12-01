@@ -1,2 +1,2 @@
-export { Bot, BotView } from './actor.tsx';
+export { Bot, BotNestedView, BotView } from './actor.tsx';
 export { BotReplica, BotShape } from './logic/index.ts';

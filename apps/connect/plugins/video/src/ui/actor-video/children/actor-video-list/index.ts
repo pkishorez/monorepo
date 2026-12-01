@@ -1,1 +1,1 @@
-export { VideoList, VideoListView } from './actor.tsx';
+export { VideoList, VideoListNestedView, VideoListView } from './actor.tsx';

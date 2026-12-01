@@ -3,11 +3,7 @@ import { ListChecksIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
-import {
-  Dock,
-  StackBack,
-  StackScreen,
-} from '@kestack/web-platform/ui/blocks/stack';
+import { Dock, Page } from '@kestack/web-platform/ui/blocks/app-shell';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -128,7 +124,6 @@ export function Body(self: BodyProps) {
   const reason = model.problem ?? reasonOf(block);
   const dock = shown !== null && !notice && (
     <Dock
-      wide="top"
       shortcut="n"
       reason={
         reason === null ? null : model.problem !== null ? (
@@ -174,10 +169,7 @@ export function Body(self: BodyProps) {
   );
 
   return (
-    <StackScreen
-      start={
-        <StackBack onUp={() => send({ _tag: 'UpAsked' })}>Todos</StackBack>
-      }
+    <Page
       title={shown?.name ?? 'Todos'}
       subtitle={shown === null ? undefined : shown.computerName}
       end={end}
@@ -221,6 +213,6 @@ export function Body(self: BodyProps) {
             {self.list}
           </>
         ))}
-    </StackScreen>
+    </Page>
   );
 }

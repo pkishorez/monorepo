@@ -1,8 +1,7 @@
 import { MotionGlobalConfig } from 'motion/react';
-import { act, type ComponentProps } from 'react';
+import { act, type ComponentProps, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Stack } from '@kestack/web-platform/ui/blocks/stack';
 import { STEPS, type Video } from '@kestack/connect-plugin-video/api';
 import { Body } from '../view/index.ts';
 
@@ -79,19 +78,19 @@ const draw = ({
   online = true,
   heard = true,
   current = null as { key: string; id: string } | null,
+  newVideo = null as ReactNode,
   send = vi.fn(),
 }) => {
   const self = {
     _tag: 'Main',
     model: { adding: false },
-    current,
-    replace: false,
     props: {
       instances,
       origins: {},
       savedAt: Date.now() - 4 * 60_000,
       heard,
       online,
+      current,
     },
     data: {
       videos: { value: { _tag: 'Success', value: videos, at: Date.now() } },
@@ -117,14 +116,11 @@ const draw = ({
   } as unknown as Self;
   act(() =>
     root.render(
-      <Stack screen="list" move="none" onBack={() => {}}>
-        <Body
-          {...self}
-          setups={{ 'ada/default': <p>the setup card</p> }}
-          newVideo={null}
-          sheet={false}
-        />
-      </Stack>,
+      <Body
+        {...self}
+        setups={{ 'ada/default': <p>the setup card</p> }}
+        newVideo={newVideo}
+      />,
     ),
   );
   return send;
@@ -137,68 +133,32 @@ const button = (name: string) =>
     each.textContent?.includes(name),
   );
 
-describe('the list of videos', () => {
-  it('shows each video with its status, and opens one', () => {
-    const send = draw({
-      videos: [
-        video({ id: 'one', title: 'First talk', createdAt: 1 }),
-        video({
-          id: 'two',
-          title: 'Second talk',
-          createdAt: 2,
-          state: 'failed',
-          error: { step: 'clean-up', message: 'no' },
-        }),
-      ],
-    });
-    expect(text()).toContain('Ada-MacBook');
-    expect(text()).not.toContain('ada-macbook/video/default');
-    expect(text()).not.toContain('Online');
+describe('the placeholder page', () => {
+  it('asks to pick a video, under the setup cards, when no video is open', () => {
+    draw({ videos: [video({ id: 'one', title: 'First talk' })] });
+    expect(host.querySelector('h1')?.textContent).toBe('Video');
     expect(text()).toContain('the setup card');
-    expect(text().indexOf('Second talk')).toBeLessThan(
-      text().indexOf('First talk'),
-    );
-    expect(text()).toContain('Failed while choosing the cuts');
-    act(() => button('First talk')!.click());
-    expect(send).toHaveBeenCalledWith({
-      _tag: 'Picked',
-      key: 'ada/default',
-      id: 'one',
-      replace: false,
-    });
+    expect(text()).toContain('Pick a video');
+    expect(text()).not.toContain('First talk');
   });
 
-  it('marks the open video’s row', () => {
+  it('draws no page while a video is open, but keeps the New video sheet', () => {
     draw({
-      current: { key: 'ada/default', id: 'two' },
-      videos: [
-        video({ id: 'one', title: 'First talk', createdAt: 1 }),
-        video({ id: 'two', title: 'Second talk', createdAt: 2 }),
-      ],
+      current: { key: 'ada/default', id: 'one' },
+      videos: [video({ id: 'one' })],
+      newVideo: <p>the new video sheet</p>,
     });
-    expect(button('Second talk')!.getAttribute('aria-current')).toBe('page');
-    expect(button('First talk')!.hasAttribute('aria-current')).toBe(false);
+    expect(host.querySelector('h1')).toBeNull();
+    expect(text()).toBe('the new video sheet');
   });
 
-  it('says how far a running video is overall, with a bar on its thumbnail', () => {
-    draw({
-      videos: [
-        video({
-          state: 'running',
-          steps: STEPS.map((step, at) => ({
-            step,
-            state: at === 0 ? 'running' : 'pending',
-            progress: at === 0 ? 0.3 : null,
-          })),
-        }),
-      ],
-    });
-    expect(text()).toContain('Getting the video · 1%');
-    expect(text()).not.toContain('of 8');
-    expect(host.querySelector('[role="progressbar"]')).toBeNull();
+  it('adds a video from its dock', () => {
+    const send = draw({});
+    act(() => button('New video')!.click());
+    expect(send).toHaveBeenCalledWith({ _tag: 'NewVideoOpened' });
   });
 
-  it('says it can’t add a video while setting up, beside the disabled button', () => {
+  it('says it can’t add a video while setting up, under the disabled button', () => {
     draw({ ready: false });
     expect(
       button('New video')?.hasAttribute('disabled') ||
@@ -216,6 +176,7 @@ describe('the list of videos', () => {
   it('says no Computer runs Video, or that there are no videos yet', () => {
     draw({ instances: [] });
     expect(text()).toContain('No Computer runs Video');
+    expect(button('New video')).toBeUndefined();
     draw({});
     expect(text()).toContain('No videos yet');
   });
@@ -235,8 +196,9 @@ describe('the list of videos', () => {
     });
   });
 
-  it('shows skeleton rows until the Instances are heard', () => {
+  it('shows nothing to pick until the Instances are heard', () => {
     draw({ heard: false });
-    expect(host.querySelector('[aria-label="Loading videos"]')).not.toBeNull();
+    expect(text()).not.toContain('Pick a video');
+    expect(text()).not.toContain('No Computer runs Video');
   });
 });

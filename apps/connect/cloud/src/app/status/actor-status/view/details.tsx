@@ -145,7 +145,7 @@ export function Log(self: Self) {
           ref={block}
           tabIndex={0}
           aria-label="Log"
-          className="max-h-72 overflow-y-auto overscroll-contain rounded-xl bg-muted px-3 py-2.5 font-mono text-[12px] leading-[18px] break-words whitespace-pre-wrap"
+          className="h-60 overflow-y-auto overscroll-contain rounded-xl bg-muted px-3 py-2.5 font-mono text-[12px] leading-[18px] break-words whitespace-pre-wrap"
         >
           {lines.map((line, at) => (
             <span

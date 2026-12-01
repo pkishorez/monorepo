@@ -125,10 +125,6 @@ const rpc = <Rpcs extends Rpc.Any, Tools extends PluginTools>(
     };
   });
 
-const home = Command.make('home', {
-  run: () => Effect.flatMap(PluginLinks, (links) => links.home),
-});
-
 const openStatus = Command.make('status', {
   args: Schema.Struct({
     plugin: Schema.String,
@@ -147,8 +143,8 @@ export interface PluginUiParts {
   readonly page: unknown;
   readonly live: unknown;
   readonly View: unknown;
+  readonly Nested: unknown;
   readonly replicas?: ReadonlyArray<unknown>;
-  readonly empty?: unknown;
 }
 
 export type PluginUiOf<Parts extends PluginUiParts = PluginUiParts> = Parts & {
@@ -171,7 +167,6 @@ export const PluginUi = {
   readInstances,
   rpc,
   gate,
-  home,
   status,
 } as const;
 

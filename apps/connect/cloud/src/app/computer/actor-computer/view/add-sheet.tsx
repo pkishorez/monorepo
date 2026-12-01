@@ -1,6 +1,6 @@
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { TriangleAlertIcon } from 'lucide-react';
+import { ContainerIcon, CpuIcon, TriangleAlertIcon } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Drawer,
@@ -23,7 +23,7 @@ import {
   RadioGroup,
 } from '@kestack/web-platform/ui/components/radio-group';
 import { pluginTitle, type Runner } from '../../../logic/shared/index.ts';
-import { usePendingPress } from '../../../view/shared/index.ts';
+import { PluginIcon, usePendingPress } from '../../../view/shared/index.ts';
 import { prefersKeyboard } from './keyboard.ts';
 import {
   type Adding,
@@ -35,12 +35,16 @@ import {
   onlineOf,
   savedOf,
   shownProblemOf,
+  takenOf,
 } from '../logic/shared/index.ts';
 
 type Self = ViewPropsOf<typeof ComputerShape>;
 
 const CARD =
-  'flex w-full cursor-pointer items-start gap-3 rounded-xl px-3.5 py-3 ring-1 ring-border ring-inset transition-colors duration-150 has-[[data-checked]]:ring-2 has-[[data-checked]]:ring-foreground';
+  'flex w-full cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 ring-border ring-inset transition-[background-color,box-shadow] duration-150 ease-out pointer-fine:hover:bg-foreground/3 has-[[data-checked]]:bg-foreground/3 has-[[data-checked]]:ring-2 has-[[data-checked]]:ring-foreground';
+
+const GLYPH =
+  'grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-foreground [&_svg]:size-4.5';
 
 export function AddSheet(self: Self) {
   const { model, send } = self;
@@ -73,7 +77,7 @@ export function AddSheet(self: Self) {
               event.preventDefault();
               send({ _tag: 'AddSubmitted' });
             }}
-            className="flex min-h-0 flex-col gap-6 overflow-y-auto overscroll-contain"
+            className="@container flex min-h-0 flex-col gap-6 overflow-y-auto overscroll-contain"
           >
             <Plugins self={self} adding={adding} />
             <Name self={self} adding={adding} id={nameId} />
@@ -113,17 +117,30 @@ function Plugins({
         }}
         className="gap-2"
       >
-        {plugins.map((plugin) => (
-          <label key={plugin.name} className={CARD}>
-            <Radio value={plugin.name} className="mt-0.5" />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-label">{pluginTitle(plugin.name)}</span>
-              <span className="text-caption text-muted-foreground">
-                {plugin.about}
+        {plugins.map((plugin) => {
+          const count = takenOf(self, plugin.name).length;
+          return (
+            <label key={plugin.name} className={CARD}>
+              <span className={GLYPH}>
+                <PluginIcon plugin={plugin.name} />
               </span>
-            </span>
-          </label>
-        ))}
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex items-baseline gap-2">
+                  <span className="text-label">{pluginTitle(plugin.name)}</span>
+                  {count > 0 && (
+                    <span className="text-caption text-muted-foreground tabular-nums">
+                      {count} here
+                    </span>
+                  )}
+                </span>
+                <span className="line-clamp-2 text-caption text-muted-foreground">
+                  {plugin.about}
+                </span>
+              </span>
+              <Radio value={plugin.name} className="mt-0.5" />
+            </label>
+          );
+        })}
       </RadioGroup>
     </FieldSet>
   );
@@ -215,9 +232,21 @@ function ProblemCopy({
 const RUNNERS: ReadonlyArray<{
   readonly runner: Runner;
   readonly title: string;
+  readonly about: string;
+  readonly icon: ReactNode;
 }> = [
-  { runner: 'process', title: 'Process' },
-  { runner: 'docker', title: 'Docker' },
+  {
+    runner: 'process',
+    title: 'Process',
+    about: 'Runs with node. Quickest to start.',
+    icon: <CpuIcon aria-hidden />,
+  },
+  {
+    runner: 'docker',
+    title: 'Docker',
+    about: 'A fresh container on every start.',
+    icon: <ContainerIcon aria-hidden />,
+  },
 ];
 
 function Runners({
@@ -230,6 +259,9 @@ function Runners({
   const computer = computerOf(self)!;
   const docker = dockerFor(self);
   const online = onlineOf(self);
+  const warning = useId();
+  const warned =
+    docker === 'missing' || (adding.runner === 'docker' && !online);
   return (
     <FieldSet>
       <FieldLegend>Runner</FieldLegend>
@@ -239,37 +271,44 @@ function Runners({
           if (runner)
             self.send({ _tag: 'RunnerPicked', runner: runner as Runner });
         }}
-        className="gap-2"
+        className="grid gap-2 @sm:grid-cols-2"
       >
-        {RUNNERS.map(({ runner, title }) => (
+        {RUNNERS.map(({ runner, title, about, icon }) => (
           <label key={runner} className={CARD}>
-            <Radio value={runner} className="mt-0.5" />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-label">{title}</span>
-              <span className="text-caption text-muted-foreground">
-                {runner === 'process'
-                  ? `Runs with node on ${computer.name}. Quickest to start.`
-                  : 'A fresh container on every start, with its data folder mounted in.'}
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="flex items-center gap-2 text-label [&_svg]:size-4 [&_svg]:text-muted-foreground">
+                {icon}
+                {title}
               </span>
-              {runner === 'docker' && docker === 'missing' && (
-                <span className="mt-1.5 flex gap-1.5 text-caption text-stale-foreground">
-                  <TriangleAlertIcon
-                    aria-hidden
-                    className="mt-px size-3.5 shrink-0"
-                  />
-                  Docker isn’t running on {computer.name}. This Instance fails
-                  until it is.
-                </span>
-              )}
-              {runner === 'docker' && !online && (
-                <span className="mt-1.5 text-caption text-stale-foreground">
-                  {computer.name} is offline, so we can’t tell if it has Docker.
-                </span>
-              )}
+              <span className="text-caption text-muted-foreground">
+                {about}
+              </span>
             </span>
+            <Radio
+              value={runner}
+              aria-describedby={
+                runner === 'docker' && warned ? warning : undefined
+              }
+              className="mt-0.5"
+            />
           </label>
         ))}
       </RadioGroup>
+      {docker === 'missing' && (
+        <p
+          id={warning}
+          className="flex gap-1.5 text-caption text-stale-foreground"
+        >
+          <TriangleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />
+          Docker isn’t running on {computer.name}. A Docker Instance fails until
+          it is.
+        </p>
+      )}
+      {docker !== 'missing' && adding.runner === 'docker' && !online && (
+        <p id={warning} className="text-caption text-stale-foreground">
+          {computer.name} is offline, so we can’t tell if it has Docker.
+        </p>
+      )}
     </FieldSet>
   );
 }

@@ -34,18 +34,13 @@ describe('video', () => {
   );
 
   it(
-    'opens a video as its own page above the list, and goes back to the list',
+    'opens a video as its own page, and keeps the list beside it',
     () =>
       run(
         Effect.gen(function* () {
           const mounted = yield* mountVideo();
           const list = yield* listed(mounted);
-          list.send({
-            _tag: 'Picked',
-            key: KEY,
-            id: 'seedDone001',
-            replace: false,
-          });
+          list.send({ _tag: 'Picked', key: KEY, id: 'seedDone001' });
           const screen = yield* screenOf(mounted);
           expect(screen.model).toMatchObject({ key: KEY, id: 'seedDone001' });
           const shown = yield* screen.until(
@@ -53,29 +48,27 @@ describe('video', () => {
           );
           expect(idsOf(shown.data.video.value)).toEqual(['seedDone001']);
 
-          screen.send({ _tag: 'UpAsked' });
-          yield* listOf(mounted);
+          const kept = yield* listOf(mounted);
+          expect(kept.props.current).toEqual({ key: KEY, id: 'seedDone001' });
         }),
       ),
     20_000,
   );
 
   it(
-    'leaves the Plugin from the list, and opens an Instance’s Status Page',
+    'opens an Instance’s Status Page from the list',
     () =>
       run(
         Effect.gen(function* () {
           const mounted = yield* mountVideo();
           const list = yield* listed(mounted);
-          list.send({ _tag: 'UpAsked' });
           list.send({
             _tag: 'StatusAsked',
             computer: 'ada',
             instance: 'default',
           });
-          yield* found(() => (mounted.moved.length === 2 ? true : null));
+          yield* found(() => (mounted.moved.length === 1 ? true : null));
           expect(mounted.moved).toEqual([
-            { _tag: 'Home' },
             {
               _tag: 'Status',
               plugin: 'video',

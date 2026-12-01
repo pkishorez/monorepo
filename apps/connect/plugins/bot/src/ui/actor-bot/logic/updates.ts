@@ -1,22 +1,18 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { Router } from '@kestack/kabuki/routing';
-import { PluginUi } from '@kestack/connect/plugin/ui';
 import { canStart, chatRouteOf, type BotShape } from './shared/index.ts';
 
 export const init: InitOf<typeof BotShape> = () => ({
-  model: { starting: null, beside: false, dropped: [] },
+  model: { starting: null, dropped: [] },
 });
 
 export const updates: UpdatesOf<typeof BotShape> = {
-  NewChatOpened: ({ id, beside }, data) =>
-    canStart(data) ? { model: { starting: id, beside } } : {},
+  NewChatOpened: ({ id }, data) =>
+    canStart(data) ? { model: { starting: id } } : {},
   NewChatClosed: () => ({ model: { starting: null } }),
-  Started: ({ key, chat }, { model }) => ({
+  Started: ({ key, chat }) => ({
     model: { starting: null },
-    command: (model.beside ? Router.replace : Router.push)(
-      chatRouteOf({ key, chat }),
-    ),
+    command: Router.push(chatRouteOf({ key, chat })),
   }),
-  UpAsked: () => ({ command: PluginUi.home() }),
   Dropped: ({ keys }) => ({ model: { dropped: keys } }),
 };

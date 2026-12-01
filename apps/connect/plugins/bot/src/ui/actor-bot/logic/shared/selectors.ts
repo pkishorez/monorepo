@@ -104,6 +104,7 @@ export const listsChats = (data: Data) => listedOf(data).length > 0;
 
 export const chatsPropsOf = (data: Data) => ({
   keys: listedOf(data).map(keyOf),
+  current: openChatOf(data.props.route),
 });
 
 export const startingOf = ({ model }: Data) =>
@@ -113,7 +114,6 @@ export const chatRouteOf = ({ key, chat }: ChatAt) =>
   PluginUi.route(BotPlugin, { _tag: 'Chat', ...atOf(key), chat });
 
 export const openChatOf = (route: {
-  readonly _tag: string;
   readonly page?: { readonly _tag: string; readonly [field: string]: unknown };
 }): ChatAt | null => {
   const page = route.page;

@@ -12,18 +12,17 @@ import {
   ROW_DATA,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
-import { useShell } from '@kestack/web-platform/ui/blocks/shell';
-import { StackScreen } from '@kestack/web-platform/ui/blocks/stack';
+import { Page } from '@kestack/web-platform/ui/blocks/app-shell';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { Badge } from '@kestack/web-platform/ui/components/badge';
-import { initialOf, pluginRoute, router } from '../../../logic/shared/index.ts';
+import { pluginRoute, router } from '../../../logic/shared/index.ts';
 import {
   Failure,
   RowsSkeleton,
   SavedBanner,
   SignedOut,
 } from '../../../view/shared/index.ts';
-import { AvatarLink, PluginGlyph } from './glyph.tsx';
+import { PluginGlyph } from './glyph.tsx';
 import { NoComputer } from './no-computer.tsx';
 import {
   computerRowsOf,
@@ -36,18 +35,15 @@ import {
 export function Body(self: ViewPropsOf<typeof HomeShape>) {
   const saved = savedOf(self);
   const screen = screenOf(saved);
-  const { nav } = useShell();
   return (
-    <StackScreen
-      start={nav ? undefined : <span className="pl-3 text-bar">Connect</span>}
-      end={
-        nav || screen === 'Unknown' ? undefined : (
-          <AvatarLink initial={initialOf(saved)} />
-        )
-      }
-      title={nav ? 'Overview' : undefined}
-      largeTitle={nav ? 'Overview' : undefined}
-    >
+    <Page title="Home">
+      <div className="flex flex-col gap-2 pt-4 pb-2">
+        <h2 className="text-screen text-balance">Welcome to Connect</h2>
+        <p className="max-w-prose text-body text-pretty text-muted-foreground">
+          Connect runs Plugins on your own Computers and lets you use them from
+          here, online or off. Open the sidebar to pick a Computer or a Plugin.
+        </p>
+      </div>
       {screen !== 'SignedOut' && screen !== 'Unknown' && (
         <SavedBanner
           saved={saved}
@@ -68,7 +64,7 @@ export function Body(self: ViewPropsOf<typeof HomeShape>) {
       ) : (
         <Listed {...self} />
       )}
-    </StackScreen>
+    </Page>
   );
 }
 

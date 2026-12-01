@@ -2,10 +2,13 @@ import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { PluginUi } from '@kestack/connect/plugin/ui';
 import { VideoPlugin } from '@kestack/connect-plugin-video/api';
-import { VideoList, VideoListView } from './children/actor-video-list/index.ts';
+import {
+  VideoList,
+  VideoListNestedView,
+  VideoListView,
+} from './children/actor-video-list/index.ts';
 import {
   init,
-  isListed,
   listPropsOf,
   updates,
   VideoShape,
@@ -21,22 +24,22 @@ export const Video = VideoShape.build({
   data: { instances: PluginUi.readInstances(VideoPlugin) },
   pages: { Video: VideoPageLive },
   children: {
-    list: Actor.child(VideoList, { while: isListed, props: listPropsOf }),
+    list: Actor.child(VideoList, { props: listPropsOf }),
   },
 });
 
 export const VideoView = View.make(Video, (self) => (
   <Body
     {...self}
-    list={
-      self.children.list ? (
-        <VideoListView instance={self.children.list} />
-      ) : null
-    }
+    list={<VideoListView instance={self.children.list} />}
     video={
       self.children.Video ? (
         <VideoPageView instance={self.children.Video} />
       ) : null
     }
   />
+));
+
+export const VideoNestedView = View.make(Video, (self) => (
+  <VideoListNestedView instance={self.children.list} />
 ));

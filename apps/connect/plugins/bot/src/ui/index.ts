@@ -1,8 +1,13 @@
 import { MessageSquareIcon } from 'lucide-react';
 import { PluginUi } from '@kestack/connect/plugin/ui';
 import { BotPlugin } from '@kestack/connect-plugin-bot/api';
-import { Bot, BotReplica, BotShape, BotView } from './actor-bot/index.ts';
-import { BotEmpty } from './empty.tsx';
+import {
+  Bot,
+  BotNestedView,
+  BotReplica,
+  BotShape,
+  BotView,
+} from './actor-bot/index.ts';
 
 export default PluginUi.make(BotPlugin, {
   title: 'Bot',
@@ -10,6 +15,6 @@ export default PluginUi.make(BotPlugin, {
   page: BotShape,
   live: Bot,
   replicas: [BotReplica],
-  empty: BotEmpty,
   View: BotView,
+  Nested: BotNestedView,
 });

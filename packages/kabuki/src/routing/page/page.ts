@@ -145,15 +145,6 @@ export interface PageOptions<
   readonly metadata?: MetadataOf<P, Q, D>;
   /** The definitions of the pages under it, each named by its key here. */
   readonly pages?: C;
-  /**
-   * Whether it keeps the page below: the pages of the history entry under
-   * the one shown are made too, beside the pages shown, so its View can draw
-   * the page below under the current one, as a stack of screens does. Its
-   * Router hands it that entry's Route as `route.below`, and
-   * `Page.below(children)` reads its pages there. The root page's alone is
-   * read; false unless said.
-   */
-  readonly below?: boolean;
   /** The Capabilities its own Workers, Commands and Provides use. `Navigation` is always among them. */
   readonly requires?: R;
   /** Always a struct, its Schema or its fields: an Update gives only the fields that change. */
@@ -248,8 +239,6 @@ export interface PageDefinition<
    * router is made: read before, it throws.
    */
   readonly query: [D] extends [never] ? never : PageQuery<P, Q, D>;
-  /** Whether it keeps the page below, as `Page.define`'s `below`. */
-  readonly below: boolean;
   /** Its types, as written: read by the types alone, never there. */
   readonly '~page'?: {
     readonly params: P;
@@ -579,7 +568,6 @@ const define = <
     staleTime: options.staleTime,
     metadata: options.metadata,
     children: pages,
-    below: options.below === true,
     get query() {
       return boundOf().query;
     },
@@ -635,21 +623,13 @@ type Buildable = AnyDefined & {
   readonly build: (behavior: object) => AnyActor;
 };
 
-/** What a page's Child below is named after: the page's key, then BELOW. */
-const BELOW = '~below';
-
-/**
- * Its Child for each page under it: there while the URL names it, made again
- * when its params change. When it keeps the page below, beside each is its
- * Child below: the same page, there while the Route below names it.
- */
+/** Its Child for each page under it: there while the URL names it, made again when its params change. */
 const pagesOf = (
   definitions: Children,
   builds: Readonly<Record<string, AnyPageBuild>>,
-  keepsBelow: boolean,
 ) =>
   Object.fromEntries(
-    Object.entries(definitions).flatMap(([tag, definition]) => {
+    Object.entries(definitions).map(([tag, definition]) => {
       const build = builds[tag];
       if (!build)
         throw new Error(
@@ -660,62 +640,38 @@ const pagesOf = (
           `[@kestack/kabuki/routing] the build given for the page "${tag}" is built from another page's definition`,
         );
       named(build, tag);
+      const valueOf = ({ props }: Data) => props.route.page as Value;
       const nameOf = ({ props }: Data) =>
         props.route.name ? `${props.route.name}.${tag}` : tag;
-      const slot = (valueOf: (data: Data) => Value | undefined) => ({
-        actor: build,
-        while: (data: Data) => valueOf(data)?._tag === tag,
-        // A page with a Loader is made again by each Reload anew.
-        key: (data: Data) =>
-          definition.input && data.props.route.renew
-            ? `${paramsKey(definition, valueOf(data)!)}~${data.props.route.renew}`
-            : paramsKey(definition, valueOf(data)!),
-        props: (data: Data) => {
-          const value = valueOf(data)!;
-          const { route } = data.props;
-          return {
-            params: pick(definition.params, value),
-            query: pick(definition.search, value),
-            route: {
-              name: nameOf(data),
-              ...(value['page'] === undefined ? {} : { page: value['page'] }),
-              params: { ...route.params, ...pick(definition.params, value) },
-              notFound: null,
-              ...(route.renew ? { renew: route.renew } : {}),
-            },
-          };
-        },
-      });
-      const shown = [
+      return [
         tag,
-        slot(({ props }) => props.route.page as Value | undefined),
-      ] as const;
-      return keepsBelow
-        ? [
-            shown,
-            [
-              `${tag}${BELOW}`,
-              slot(({ props }) => props.route.below as Value | undefined),
-            ] as const,
-          ]
-        : [shown];
+        {
+          actor: build,
+          while: (data: Data) => data.props.route.page?._tag === tag,
+          // A page with a Loader is made again by each Reload anew.
+          key: (data: Data) =>
+            definition.input && data.props.route.renew
+              ? `${paramsKey(definition, valueOf(data))}~${data.props.route.renew}`
+              : paramsKey(definition, valueOf(data)),
+          props: (data: Data) => {
+            const value = valueOf(data);
+            const { route } = data.props;
+            return {
+              params: pick(definition.params, value),
+              query: pick(definition.search, value),
+              route: {
+                name: nameOf(data),
+                ...(value['page'] === undefined ? {} : { page: value['page'] }),
+                params: { ...route.params, ...pick(definition.params, value) },
+                notFound: null,
+                ...(route.renew ? { renew: route.renew } : {}),
+              },
+            };
+          },
+        },
+      ];
     }),
   );
-
-/**
- * The pages of the history entry under the one shown, by key, as
- * `self.children` holds the pages shown: each there while the Route below
- * names it, so a View can draw the page below under the current one. Only
- * the root has them, and only when its Router keeps the page below.
- */
-const below = <C extends object>(
-  children: C,
-): { readonly [K in keyof C]?: C[K] } =>
-  Object.fromEntries(
-    Object.entries(children)
-      .filter(([name, child]) => name.endsWith(BELOW) && child !== undefined)
-      .map(([name, child]) => [name.slice(0, -BELOW.length), child]),
-  ) as never;
 
 /**
  * A page built: how it behaves, as an Actor's definition takes it, and
@@ -766,10 +722,7 @@ function build(
   const actor = page.build({
     ...written,
     ...(Object.keys(data).length > 0 ? { data } : {}),
-    children: {
-      ...written.children,
-      ...pagesOf(pages, builds, definition.below),
-    },
+    children: { ...written.children, ...pagesOf(pages, builds) },
   });
   return Object.assign(actor, { page: definition, pages: builds });
 }
@@ -777,8 +730,7 @@ function build(
 /**
  * Pages: `define` says what one is, an Actor with a place in the URL, and
  * the pages under it; its own `build` says how it behaves, with the build of
- * each page under it. `below` reads, from a page's Children, the pages of
- * the history entry under the one shown. A Loader fails with `notFound()` and `redirect(route or
+ * each page under it. A Loader fails with `notFound()` and `redirect(route or
  * URL)`, whose Schemas are `NotFound` and `Redirect`; a page reads its
  * Loader's failure as a `PageFailure`, whose Schema is `Failure`.
  * `wholeQuery` is a query field holding the whole query, every pair as
@@ -786,7 +738,6 @@ function build(
  */
 export const Page = {
   define,
-  below,
   notFound,
   redirect,
   wholeQuery,

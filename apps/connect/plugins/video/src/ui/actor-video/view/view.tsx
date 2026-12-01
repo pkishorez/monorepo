@@ -8,5 +8,10 @@ type BodyProps = ViewPropsOf<typeof VideoShape> & {
 };
 
 export function Body(self: BodyProps) {
-  return self.video ?? self.list;
+  return (
+    <>
+      {self.video}
+      {self.list}
+    </>
+  );
 }

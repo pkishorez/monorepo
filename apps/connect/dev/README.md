@@ -34,7 +34,7 @@ pnpm -F connect-dev dev:real second  # another Computer, dev-second, beside the 
   run sits beside the first. Each Computer signs in on its own.
 - `ke-connect` runs each Plugin from its source in `apps/connect/plugins/`, not from its
   Release, so a change shows on its Status Page's Restart.
-- The Computer `dev` keeps its data in `apps/connect/.dev/`, git-ignored, never in
+- The Computer `dev` keeps its data in `apps/connect/dev/.dev/`, git-ignored, never in
   the folders a Computer of the User's own uses.
 - Ctrl-C stops both; either one stopping stops the other.
 
@@ -54,7 +54,7 @@ pnpm dev:pr second  # another Computer, pr<N>-second, beside the first
   the branch, the pull request and its preview are all on one commit; the
   preview tells its commit at `/rpc/version`.
 - It then runs this branch's `ke-connect` as the Computer `pr<N>` against
-  that preview, keeping its data in `apps/connect/.dev/pr<N>/`. Its Plugins download
+  that preview, keeping its data in `apps/connect/dev/.dev/pr<N>/`. Its Plugins download
   from the preview, as a User's Computer gets them, never from source.
 - Open the preview's URL on any device, a phone too, to reach it. The
   folder of a closed pull request's preview is removed on the next run.

@@ -2,7 +2,11 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
 import { Account } from '../../../../capabilities/account/contract/index.ts';
-import { NOTHING_SAVED, Saved } from '../../../../logic/shared/index.ts';
+import {
+  NOTHING_SAVED,
+  Saved,
+  SETTINGS_SECTIONS,
+} from '../../../../logic/shared/index.ts';
 
 const asked = <F extends Schema.Struct.Fields>(
   fields: F,
@@ -11,8 +15,9 @@ const asked = <F extends Schema.Struct.Fields>(
 
 export const SettingsShape = Actor.define('Settings', {
   description:
-    'Settings for this phone: the account, the theme, and the copy of your Computers this phone keeps for when it is offline.',
+    'Settings for this phone, one section at a time: the account, the theme, and the copy of your Computers this phone keeps for when it is offline.',
   requires: [Account, Navigation],
+  props: Schema.Struct({ section: Schema.Literals(SETTINGS_SECTIONS) }),
   data: {
     saved: { schema: Saved, initial: NOTHING_SAVED },
     storage: { schema: Schema.NullOr(Schema.Finite) },
@@ -30,6 +35,5 @@ export const SettingsShape = Actor.define('Settings', {
       'Clear the copy of your Computers and Plugins this phone keeps for when it is offline. Your Computers keep their own data',
     ),
     Cleared: {},
-    Upped: asked({}, 'Go up to Home when no screen is below Settings'),
   },
 });

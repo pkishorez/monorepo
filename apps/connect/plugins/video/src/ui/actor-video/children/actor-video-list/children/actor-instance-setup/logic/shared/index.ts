@@ -9,7 +9,6 @@ export {
   isReadyOf,
   isWarnedOf,
   setupLineOf,
-  sheetOf,
   stagesOf,
   stepsOf,
   writeReasonOf,

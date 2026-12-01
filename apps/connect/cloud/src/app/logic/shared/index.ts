@@ -16,6 +16,7 @@ export {
   runnerName,
   Saved,
   shownOf,
+  stateWord,
   tallyOf,
   toneOf,
 } from './saved.ts';
@@ -44,19 +45,25 @@ export {
   Device,
   HomePage,
   router,
+  SETTINGS_SECTIONS,
   SettingsPage,
   StatusPage,
 } from './pages.ts';
 export {
-  besideOf,
-  navOf,
+  currentOf,
   openedOf,
+  railOf,
   savedOf,
   signedInAs,
   signedInIds,
 } from './selectors.ts';
 export { readSaved, retrySaved } from './data.ts';
 export type { Shown, Tally } from './saved.ts';
-export type { Nav } from './selectors.ts';
+export type {
+  ComputerRow,
+  ComputersPanel,
+  EntryId,
+  Rail,
+} from './selectors.ts';
 export type { Route } from './pages.ts';
 export type { PluginName } from './plugins.ts';

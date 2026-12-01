@@ -7,10 +7,10 @@ export {
   NAME_MAX,
   nameProblemOf,
   onlineOf,
-  openOf,
   savedOf,
   sectionsOf,
   shownProblemOf,
   startingName,
+  takenOf,
 } from './selectors.ts';
 export type { NameProblem } from './shape.ts';

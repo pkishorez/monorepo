@@ -152,6 +152,18 @@ export const toneOf = (shown: Shown): Tone => {
   }
 };
 
+export const stateWord = (shown: Shown): string => {
+  switch (shown._tag) {
+    case 'Ready':
+      return 'Running';
+    case 'Preparing':
+    case 'Starting':
+      return 'Starting';
+    default:
+      return shown._tag;
+  }
+};
+
 export const runnerName = (runner: Runner) =>
   runner === 'docker' ? 'Docker' : 'Process';
 

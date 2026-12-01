@@ -67,8 +67,9 @@ import gallery, {
 import sidebar, {
   headings as sidebarHeadings,
 } from './blocks/sidebar/sidebar.mdx';
-import stack, { headings as stackHeadings } from './blocks/stack/stack.mdx';
-import shell, { headings as shellHeadings } from './blocks/shell/shell.mdx';
+import appShell, {
+  headings as appShellHeadings,
+} from './blocks/app-shell/app-shell.mdx';
 import list, { headings as listHeadings } from './blocks/list/list.mdx';
 import statusDot, {
   headings as statusDotHeadings,
@@ -121,9 +122,8 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   kbd: page(kbd, kbdHeadings),
   gallery: page(gallery, galleryHeadings),
   list: page(list, listHeadings),
-  shell: page(shell, shellHeadings),
+  'app-shell': page(appShell, appShellHeadings),
   sidebar: page(sidebar, sidebarHeadings),
-  stack: page(stack, stackHeadings),
   'status-dot': page(statusDot, statusDotHeadings),
   freshness: page(freshness, freshnessHeadings),
   'stale-banner': page(staleBanner, staleBannerHeadings),

@@ -4,11 +4,11 @@ import { VideoPlugin } from '@kestack/connect-plugin-video/api';
 import {
   Video,
   VideoDevice,
+  VideoNestedView,
   VideoReplica,
   VideoShape,
   VideoView,
 } from './actor-video/index.ts';
-import { VideoEmpty } from './empty.tsx';
 
 export default PluginUi.make(VideoPlugin, {
   title: 'Video',
@@ -16,6 +16,6 @@ export default PluginUi.make(VideoPlugin, {
   page: VideoShape,
   live: Video,
   replicas: [VideoReplica, VideoDevice],
-  empty: VideoEmpty,
   View: VideoView,
+  Nested: VideoNestedView,
 });
