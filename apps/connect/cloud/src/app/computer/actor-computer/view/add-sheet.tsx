@@ -16,7 +16,6 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-  Label,
 } from '@kestack/web-platform/ui/components/field';
 import { Input } from '@kestack/web-platform/ui/components/input';
 import {
@@ -41,7 +40,7 @@ import {
 type Self = ViewPropsOf<typeof ComputerShape>;
 
 const CARD =
-  'flex w-full cursor-pointer items-start gap-3 rounded-xl px-3.5 py-3 font-normal ring-1 ring-border ring-inset transition-colors duration-150 has-[[data-checked]]:ring-2 has-[[data-checked]]:ring-foreground';
+  'flex w-full cursor-pointer items-start gap-3 rounded-xl px-3.5 py-3 ring-1 ring-border ring-inset transition-colors duration-150 has-[[data-checked]]:ring-2 has-[[data-checked]]:ring-foreground';
 
 export function AddSheet(self: Self) {
   const { model, send } = self;
@@ -87,10 +86,7 @@ export function AddSheet(self: Self) {
           </form>
         )}
         <DrawerActions>
-          <Button
-            className="w-full"
-            onClick={press(() => send({ _tag: 'AddSubmitted' }))}
-          >
+          <Button onClick={press(() => send({ _tag: 'AddSubmitted' }))}>
             Add instance
           </Button>
         </DrawerActions>
@@ -118,7 +114,7 @@ function Plugins({
         className="gap-2"
       >
         {plugins.map((plugin) => (
-          <Label key={plugin.name} className={CARD}>
+          <label key={plugin.name} className={CARD}>
             <Radio value={plugin.name} className="mt-0.5" />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-label">{pluginTitle(plugin.name)}</span>
@@ -126,7 +122,7 @@ function Plugins({
                 {plugin.about}
               </span>
             </span>
-          </Label>
+          </label>
         ))}
       </RadioGroup>
     </FieldSet>
@@ -158,7 +154,6 @@ function Name({
         spellCheck={false}
         autoComplete="off"
         enterKeyHint="done"
-        className="font-mono"
       />
       {problem === null ? (
         <FieldDescription>
@@ -192,11 +187,7 @@ function ProblemCopy({
 }) {
   switch (problem._tag) {
     case 'Empty':
-      return (
-        <>
-          Give it a name, like <code className="font-mono">work</code>.
-        </>
-      );
+      return <>Give it a name, like work.</>;
     case 'Shape':
       return (
         <>
@@ -204,7 +195,7 @@ function ProblemCopy({
           <button
             type="button"
             onClick={() => onFix(problem.suggestion)}
-            className="relative font-mono underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
+            className="relative underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
           >
             {problem.suggestion}
           </button>
@@ -215,7 +206,7 @@ function ProblemCopy({
       return (
         <>
           {pluginTitle(adding.plugin)} already has an Instance called{' '}
-          <code className="font-mono">{adding.name}</code> on {computer}.
+          {adding.name} on {computer}.
         </>
       );
   }
@@ -251,7 +242,7 @@ function Runners({
         className="gap-2"
       >
         {RUNNERS.map(({ runner, title }) => (
-          <Label key={runner} className={CARD}>
+          <label key={runner} className={CARD}>
             <Radio value={runner} className="mt-0.5" />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-label">{title}</span>
@@ -276,7 +267,7 @@ function Runners({
                 </span>
               )}
             </span>
-          </Label>
+          </label>
         ))}
       </RadioGroup>
     </FieldSet>

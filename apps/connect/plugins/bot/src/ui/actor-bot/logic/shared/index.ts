@@ -18,6 +18,8 @@ export {
   startingOf,
   statusLineOf,
   toneOf,
+  toolsLineOf,
+  webFrom,
 } from './selectors.ts';
 export {
   BotReplica,
@@ -30,10 +32,12 @@ export {
   keyOf,
   onlineChanges,
 } from './shape.ts';
+export { WEB_ON } from '@kestack/connect-plugin-bot/api';
 export type {
   Chat,
   Mcp,
   McpPick,
   Message,
+  WebTools,
 } from '@kestack/connect-plugin-bot/api';
 export type { Block, Tone } from './selectors.ts';

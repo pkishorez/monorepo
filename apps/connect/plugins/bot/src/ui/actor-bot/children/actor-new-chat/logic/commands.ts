@@ -14,11 +14,11 @@ import { CreateArgs } from './shared/index.ts';
 const Create = Replica.mutation('CreateChat', {
   uses: [BotReplica],
   into: ({ key }: typeof CreateArgs.Type) => [BotReplica.at(key)],
-  run: ({ key, id, mcps }) =>
+  run: ({ key, id, mcps, web }) =>
     Effect.gen(function* () {
       const bot = yield* clientOf(BotPlugin, instanceAt(key));
       const made = yield* bot
-        .Create({ id, mcps })
+        .Create({ id, mcps, web })
         .pipe(
           Effect.mapError(
             () =>

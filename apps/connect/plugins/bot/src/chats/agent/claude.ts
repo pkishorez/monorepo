@@ -9,7 +9,7 @@ import { StdTable } from '@kestack/std-toolkit/db';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import type { Part } from '../../plugin.ts';
 import { Agent, AgentFailed } from './index.ts';
-import { optionsOf, serversOf } from './options.ts';
+import { mayUse, optionsOf, serversOf } from './options.ts';
 import { partsBuilder } from './parts.ts';
 
 export const claudeTable = StdTable.make('claude').primary('pk', 'sk').build();
@@ -51,6 +51,7 @@ const make = Effect.gen(function* () {
           const servers = serversOf(input.mcps);
           const options = optionsOf(input, servers);
           const built = partsBuilder(servers);
+          const allowed = mayUse(input.web);
           let current: string | null = known;
           let recorded = false;
           const outs =
@@ -76,21 +77,22 @@ const make = Effect.gen(function* () {
                   : Effect.as(remember(input.chat, fresh), parts);
               }
               case 'Requested': {
-                const mcp = out.request.toolName.startsWith('mcp__');
+                const may = allowed(out.request.toolName);
                 return current === null
                   ? Effect.succeed(null)
                   : claude
                       .respond(
                         current,
                         out.request.options.requestId,
-                        mcp
+                        may
                           ? {
                               behavior: 'allow',
                               updatedInput: out.request.input,
                             }
                           : {
                               behavior: 'deny',
-                              message: 'The bot may use only MCP tools',
+                              message:
+                                'The bot may use only MCP tools and the web tools its chat allows',
                             },
                       )
                       .pipe(Effect.ignore, Effect.as(null));

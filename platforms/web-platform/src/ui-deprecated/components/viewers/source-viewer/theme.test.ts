@@ -29,7 +29,13 @@ const cssOf = () =>
     ...declarationsOf(githubLight),
     '}',
     '',
-    ".dark .shiki,\n[data-theme='dark'] .shiki {",
+    [
+      '.dark .shiki,',
+      "[data-theme='dark'] .shiki,",
+      "[data-ui-theme='dark'] .shiki,",
+      "[data-ui-theme='midnight'] .shiki,",
+      "[data-ui-theme='forest'] .shiki {",
+    ].join('\n'),
     ...declarationsOf(githubDark),
     '}',
   ].join('\n');

@@ -1,4 +1,5 @@
 export {
+  answerOf,
   chatOf,
   checkedAtOf,
   isGone,
@@ -15,6 +16,8 @@ export {
   titleOf,
   toolLineOf,
   toolPlaceOf,
+  toolsSummaryOf,
+  webOf,
 } from './selectors.ts';
 export {
   ChatMessages,

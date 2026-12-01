@@ -58,7 +58,7 @@ export const updates: UpdatesOf<typeof ChatShape> = {
     isWritable(data) ? { model: { sheet, unlisted: null } } : {},
   SheetClosed: (_, { model }) =>
     model.saving ? {} : { model: { sheet: 'none' } },
-  McpsPicked: ({ mcps }, data) =>
+  ToolsPicked: ({ mcps, web }, data) =>
     data.model.saving || !isWritable(data)
       ? {}
       : {
@@ -67,6 +67,7 @@ export const updates: UpdatesOf<typeof ChatShape> = {
             key: data.model.key,
             chat: data.model.chat,
             mcps,
+            web,
           }),
         },
   Renamed: ({ title }, data) => {

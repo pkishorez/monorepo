@@ -8,7 +8,8 @@ import {
   SquareIcon,
 } from 'lucide-react';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
-import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
+import { ListDot } from '@kestack/web-platform/ui/blocks/list';
+import type { StatusTone } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { router, runnerName } from '../../../logic/shared/index.ts';
@@ -50,18 +51,14 @@ export function Card(self: Self) {
     instance.running ? 'Stopping it' : 'Starting it',
   );
 
-  const head = (
-    tone: Parameters<typeof StatusDot>[0]['tone'],
-    word: string,
-    failed = false,
-  ) => (
+  const head = (tone: StatusTone, word: string, failed = false) => (
     <p
       className={cn(
-        'flex items-center gap-2.5 text-body font-semibold',
+        'flex gap-2.5 text-body font-semibold',
         failed && 'text-failed-foreground',
       )}
     >
-      <StatusDot tone={tone} size="large" stale={!saved.live} />
+      <ListDot line="body" tone={tone} size="large" stale={!saved.live} />
       {word}
     </p>
   );
@@ -77,7 +74,7 @@ export function Card(self: Self) {
   ) : shown._tag === 'Preparing' ? (
     <>
       {head('busy', 'Preparing')}
-      <p className="font-mono text-caption text-muted-foreground">
+      <p className="text-caption text-muted-foreground">
         {hashOf(self) === null
           ? 'Waiting for its Computer to pick it up'
           : `Downloading Release ${hashOf(self)!.short}`}
@@ -87,9 +84,7 @@ export function Card(self: Self) {
     <>
       {head('busy', 'Starting')}
       {shown.line !== null && (
-        <p className="font-mono text-caption break-words text-foreground">
-          {shown.line}
-        </p>
+        <p className="text-caption break-words text-foreground">{shown.line}</p>
       )}
       <p className="text-caption text-muted-foreground">
         It has a minute to be ready, or it fails and waits for you.
@@ -113,7 +108,7 @@ export function Card(self: Self) {
               })}
             />
           }
-          className="mt-1 w-full"
+          className="mt-1"
         >
           Open {titleOf(self)}
           <ArrowUpRightIcon aria-hidden />
@@ -133,7 +128,7 @@ export function Card(self: Self) {
       <Button
         disabled={restartWhy !== null || asking !== null}
         onClick={ask('Restart')}
-        className="mt-1 w-full"
+        className="mt-1"
       >
         <RotateCwIcon aria-hidden />
         {asking === 'Restart' ? 'Restarting…' : 'Restart'}
@@ -149,7 +144,7 @@ export function Card(self: Self) {
       <Button
         disabled={cloudWhy !== null || asking !== null}
         onClick={ask('Start')}
-        className="mt-1 w-full"
+        className="mt-1"
       >
         <PlayIcon aria-hidden />
         {asking === 'Start' ? 'Starting…' : 'Start'}
@@ -231,19 +226,19 @@ export function Card(self: Self) {
       {model.failed !== null && model.failed.action !== 'Delete' && (
         <div
           role="alert"
-          className="mt-3 flex items-start gap-3 rounded-xl bg-failed-surface px-3 py-2.5 text-caption text-failed-foreground ring-1 ring-failed-border ring-inset"
+          className="mt-3 flex items-center gap-3 rounded-xl bg-failed-surface px-3 py-2.5 text-caption text-failed-foreground ring-1 ring-failed-border ring-inset"
         >
           <p className="flex-1">
             Couldn’t {model.failed.action.toLowerCase()} it:{' '}
             {failureWords(model.failed.reason)}
           </p>
-          <button
-            type="button"
+          <Button
+            variant="surface"
+            size="xs"
             onClick={() => send({ _tag: 'FailureSeen' })}
-            className="relative font-medium text-foreground after:absolute after:-inset-3 after:content-['']"
           >
             Dismiss
-          </button>
+          </Button>
         </div>
       )}
     </>

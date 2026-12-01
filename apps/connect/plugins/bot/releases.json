@@ -29,6 +29,13 @@
       "minConnect": "0.0.6",
       "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
       "mcp": false
+    },
+    {
+      "hash": "7a8b20caeb74891770b25fd7d89a07da0c8149923ab86220d85e30cf30acf41a",
+      "line": "Each chat may search the web and read web pages, two switches beside its MCPs, both on by default",
+      "minConnect": "0.0.6",
+      "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
+      "mcp": false
     }
   ]
 }

@@ -5,6 +5,7 @@
 
 @source '../../plugins/todos/src/ui';
 @source '../../plugins/bot/src/ui';
+@source '../../plugins/video/src/ui';
 
 :root {
   --status-ready: oklch(0.6 0.15 150);
@@ -44,20 +45,6 @@
   --color-failed-border: var(--failed-border);
   --color-stale-surface: var(--stale-surface);
   --color-stale-foreground: var(--stale-foreground);
-}
-
-@utility text-screen {
-  font-size: 1.75rem;
-  line-height: calc(34 / 28);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-}
-
-@utility text-bar {
-  font-size: 1rem;
-  line-height: calc(22 / 16);
-  font-weight: 600;
 }
 
 @layer base {

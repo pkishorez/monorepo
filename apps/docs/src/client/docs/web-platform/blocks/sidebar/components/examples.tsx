@@ -2,11 +2,13 @@ import {
   Sidebar,
   SidebarClose,
   SidebarGroup,
+  SidebarHeader,
   SidebarLink,
   SidebarPanel,
   SidebarSection,
   SidebarTrigger,
 } from '@kestack/web-platform/ui/blocks/sidebar';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { MessageSquareIcon, PanelLeftIcon, XIcon } from 'lucide-react';
 import { GestureZone } from '@kestack/use-gesture';
 import { useState } from 'react';
@@ -49,16 +51,20 @@ export function Chats() {
               aria-label="Chats"
               className="md:w-68 md:shrink-0 md:border-r md:border-border"
             >
-              <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-4">
-                <span className="text-label">Chats</span>
-                <SidebarClose
-                  data-autofocus
-                  aria-label="Close chats"
-                  className="grid size-11 place-items-center rounded-md text-muted-foreground md:hidden"
-                >
-                  <XIcon className="size-4" />
-                </SidebarClose>
-              </div>
+              <SidebarHeader
+                end={
+                  <SidebarClose
+                    data-autofocus
+                    aria-label="Close chats"
+                    className="md:hidden"
+                    render={<Button variant="ghost" size="icon" />}
+                  >
+                    <XIcon aria-hidden />
+                  </SidebarClose>
+                }
+              >
+                Chats
+              </SidebarHeader>
               <div
                 data-sidebar-scroll
                 className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-2 pb-4"
@@ -92,14 +98,14 @@ export function Chats() {
               </div>
             </SidebarPanel>
             <div className="flex min-w-0 flex-1 flex-col">
-              <div className="flex h-12 items-center gap-2 border-b border-border px-2">
+              <div className="flex h-13 items-center gap-1 border-b border-border px-1">
                 <SidebarTrigger
                   aria-label="Chats"
-                  className="grid size-11 place-items-center rounded-md text-muted-foreground"
+                  render={<Button variant="ghost" size="icon" />}
                 >
-                  <PanelLeftIcon className="size-4" />
+                  <PanelLeftIcon aria-hidden />
                 </SidebarTrigger>
-                <span className="truncate px-2 text-label">{current}</span>
+                <span className="truncate px-3 text-bar">{current}</span>
               </div>
               <div className="grid flex-1 place-items-center p-6 text-caption text-muted-foreground">
                 <MessageSquareIcon className="size-5" />

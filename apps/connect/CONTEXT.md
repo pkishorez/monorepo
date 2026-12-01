@@ -236,13 +236,14 @@ _Avoid_: version, bundle
 
 **Bot**:
 The Plugin for chatting with Claude Code on one of the User's Computers,
-which may use the Plugin MCPs the User picks for each Chat, on any of their
-Computers. Its Plugin UI lists the Chats of every Instance of it.
+which may use the web (search, and reading pages) and the Plugin MCPs the
+User picks for each Chat, on any of their Computers. Its Plugin UI lists the Chats of every Instance of it.
 _Avoid_: KE Bot, assistant, agent (that is Claude Code), chatbot
 
 **Chat**:
 One conversation with Claude Code in `bot`, kept by the Instance it runs on,
-with the Instances whose MCPs it may use, its title and its last activity.
+with whether it may use the web, the Instances whose MCPs it may use, its
+title and its last activity.
 Kept in the Instance's data folder with its Messages, so it survives a
 restart; the User renames and deletes it.
 _Avoid_: thread, conversation, session, Claude session (that is Claude Code's own id)

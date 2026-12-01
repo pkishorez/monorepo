@@ -1,4 +1,5 @@
 import type { PluginStatus } from '@kestack/connect/plugin';
+import type { WebTools } from '@kestack/connect-plugin-bot/api';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { type BotShape, type Instance, keyOf } from './shape.ts';
 
@@ -143,6 +144,24 @@ export const isPicked = (picked: ReadonlyArray<McpAt>, mcp: McpAt) =>
 
 export const mcpCountOf = (count: number) =>
   count === 1 ? '1 MCP' : `${count === 0 ? 'No' : count} MCPs`;
+
+export const webFrom = (values: ReadonlyArray<string>): WebTools => ({
+  search: values.includes('search'),
+  fetch: values.includes('fetch'),
+});
+
+const webWordOf = (web: WebTools) => {
+  if (web.search && web.fetch) return 'Web';
+  if (web.search) return 'Web search';
+  if (web.fetch) return 'Web pages';
+  return null;
+};
+
+export const toolsLineOf = (web: WebTools, mcps: number) => {
+  const word = webWordOf(web);
+  if (word === null) return mcpCountOf(mcps);
+  return mcps === 0 ? word : `${word} · ${mcpCountOf(mcps)}`;
+};
 
 export const startingOf = ({ model }: Data) =>
   model.starting === null ? [] : [model.starting];

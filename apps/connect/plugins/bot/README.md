@@ -5,8 +5,10 @@ The bot Plugin: chats with Claude Code on a Computer, which may use the MCPs of 
 ## Big picture
 
 A chat with Claude Code that runs on one of the User's Computers and can use
-nothing but the Plugin MCPs the User picks for it, Instance by Instance, on
-any of their Computers. It is laid out as
+nothing but the web, through Claude Code's WebSearch and WebFetch, and the
+Plugin MCPs the User picks for it, Instance by Instance, on any of their
+Computers. Each chat turns either web tool off on its own; a new chat has
+both on. It is laid out as
 [todos](../todos/README.md#lay-out-a-plugin-like-this-one) is, and is the
 Plugin that reads the Directory: it learns from it which Instances have an
 MCP, where each one is, and the key of its Computer. What a Plugin, an
@@ -24,7 +26,11 @@ of each pick that can be used, and why each other pick cannot. `agent/` is
 the Edge: `claude.ts` runs Claude Code through
 `@kestack/ai-toolkit/harness/claude`, and remembers each Chat's Claude
 session in its own table, so a Chat resumes after a restart; `fake.ts`
-streams a scripted reply and calls nothing.
+streams a scripted markdown reply, with a pretend web search when the Chat
+may search, and calls nothing; a prompt with the word "long" in it gets a
+long answer after five searches, to see how the thread draws one. Why the
+web is open to the bot, and what it risks, is
+[ADR 0026](../../docs/adr/0026-a-bot-chat-may-use-the-web.md).
 
 `Chats` and `Messages` answer in the std-toolkit replica format: every
 Entity changed after the one given, oldest change first, as one batch (empty
@@ -47,25 +53,27 @@ and signed in on that Computer.
 
 ### `./api`
 
-| Export         | What it does                                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `BotPlugin`    | The Plugin Contract: its name, what it is about, and its API; it has no MCP of its own.                           |
-| `BotApi`       | The Plugin API: `Mcps`, `Chats`, `Messages`, `Create`, `Rename`, `Delete`, `Send`, `SetMcps` and `Cancel`.        |
-| `Chat`         | One Chat: its title, picked MCPs, whether it is idle, running or failed, why it failed, and its last activity.    |
-| `ChatState`    | `idle`, `running` or `failed`.                                                                                    |
-| `Message`      | One Message of a Chat: the User's, or the reply, with its parts and its state.                                    |
-| `MessageState` | `streaming`, `done`, `failed` or `cancelled`.                                                                     |
-| `Part`         | A piece of a Message: some text, or one tool call with its Instance, input and output.                            |
-| `TextPart`     | A Part of text.                                                                                                   |
-| `ToolPart`     | A Part that is one tool call.                                                                                     |
-| `Mcp`          | One Instance's MCP the User may pick: its Computer, Plugin and Instance, what it does, and why it cannot be used. |
-| `McpPick`      | A picked MCP: a Computer id, a Plugin and an Instance name.                                                       |
-| `Prompt`       | What the User sends: trimmed, one to 20,000 characters.                                                           |
-| `PROMPT_MAX`   | The longest a prompt may be, 20,000.                                                                              |
-| `Title`        | A Chat's title as the User renames it: trimmed, one to 200 characters.                                            |
-| `TITLE_MAX`    | The longest a title may be, 200.                                                                                  |
-| `ChatNotFound` | The error for a Chat the Instance does not have, or has deleted.                                                  |
-| `ChatBusy`     | The error for a Send while the Chat is still replying.                                                            |
+| Export         | What it does                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `BotPlugin`    | The Plugin Contract: its name, what it is about, and its API; it has no MCP of its own.                                   |
+| `BotApi`       | The Plugin API: `Mcps`, `Chats`, `Messages`, `Create`, `Rename`, `Delete`, `Send`, `SetMcps`, `SetWeb` and `Cancel`.      |
+| `Chat`         | One Chat: its title, picked MCPs, web tools, whether it is idle, running or failed, why it failed, and its last activity. |
+| `ChatState`    | `idle`, `running` or `failed`.                                                                                            |
+| `Message`      | One Message of a Chat: the User's, or the reply, with its parts and its state.                                            |
+| `MessageState` | `streaming`, `done`, `failed` or `cancelled`.                                                                             |
+| `Part`         | A piece of a Message: some text, or one tool call with its Instance, input and output.                                    |
+| `TextPart`     | A Part of text.                                                                                                           |
+| `ToolPart`     | A Part that is one tool call.                                                                                             |
+| `Mcp`          | One Instance's MCP the User may pick: its Computer, Plugin and Instance, what it does, and why it cannot be used.         |
+| `McpPick`      | A picked MCP: a Computer id, a Plugin and an Instance name.                                                               |
+| `WebTools`     | Whether a Chat may search the web (`search`) and read web pages (`fetch`).                                                |
+| `WEB_ON`       | Both web tools on: what a new Chat, and one stored before Chats had web tools, gets.                                      |
+| `Prompt`       | What the User sends: trimmed, one to 20,000 characters.                                                                   |
+| `PROMPT_MAX`   | The longest a prompt may be, 20,000.                                                                                      |
+| `Title`        | A Chat's title as the User renames it: trimmed, one to 200 characters.                                                    |
+| `TITLE_MAX`    | The longest a title may be, 200.                                                                                          |
+| `ChatNotFound` | The error for a Chat the Instance does not have, or has deleted.                                                          |
+| `ChatBusy`     | The error for a Send while the Chat is still replying.                                                                    |
 
 ### `./server`
 
@@ -75,10 +83,10 @@ and signed in on that Computer.
 
 ### `./fake`
 
-| Export       | What it does                                                                                    |
-| ------------ | ----------------------------------------------------------------------------------------------- |
-| `fakeAgent`  | The Agent with no Claude: a scripted reply, word by word, and one pretend call to a picked MCP. |
-| `fakeServer` | The Plugin Server on `fakeAgent`, for `inTab` in fake mode and for tests.                       |
+| Export       | What it does                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fakeAgent`  | The Agent with no Claude: a scripted markdown reply, word by word, a pretend web search when the Chat may search, and one pretend call to a picked MCP. |
+| `fakeServer` | The Plugin Server on `fakeAgent`, for `inTab` in fake mode and for tests.                                                                               |
 
 ### `./ui`
 
@@ -99,7 +107,9 @@ await live(
     yield* bot.Create({
       id: 'one',
       mcps: [{ computer: 'bob', plugin: 'todos', instance: 'work' }],
+      web: WEB_ON,
     });
+    yield* bot.SetWeb({ chat: 'one', web: { search: false, fetch: true } });
     yield* bot.Send({ chat: 'one', id: 'm1', text: 'Plan my week' });
     yield* replied(bot, 'one');
   }),
@@ -121,12 +131,15 @@ const after = await live(
 - A second `Send` while the reply runs fails `ChatBusy`; `Cancel` stops it
   where it is, and frees a Chat left `running` with no reply running.
 - `Delete` stops a reply that runs, then deletes the Chat and its Messages.
+- `SetMcps` and `SetWeb` change what the Chat may use from its next Send.
+  A `Create` that names no `web` turns both on, and a Chat stored before
+  Chats had web tools reads with both on.
 
 ### How Claude Code runs
 
-Each Send starts Claude Code with the Chat's picks as they are in the
-Directory at that moment; the first `create`s its Claude session, later
-ones resume it. Lifted from `src/chats/agent/options.ts`.
+Each Send starts Claude Code with the Chat's web tools and its picks as
+they are in the Directory at that moment; the first `create`s its Claude
+session, later ones resume it. Lifted from `src/chats/agent/options.ts`.
 
 ```ts
 const mcpServers: Record<string, McpServerConfig> = {};
@@ -137,7 +150,7 @@ for (const [name, mcp] of servers)
     headers: { [KEY_HEADER]: mcp.key },
   };
 return {
-  tools: [],
+  tools: [...webToolsOf(input.web)],
   mcpServers,
   strictMcpConfig: true,
   settingSources: [],
@@ -152,7 +165,15 @@ return {
 - Each pick is one server, named `<computer-name-slug>-<plugin>`, with
   `-<instance>` after it for an Instance other than `default`, the slug cut
   to 20 characters so every tool name stays short; nothing else is loaded,
-  no built-in tool, no user setting or CLAUDE.md.
+  no user setting or CLAUDE.md.
+- `tools` is the only gate: it lists `WebSearch` and `WebFetch` as the Chat
+  allows, and no other built-in tool, so there are no files and no shell.
+  Under `bypassPermissions` Claude Code never asks, and if it did, only an
+  MCP or an allowed web tool would be allowed.
+- The system prompt says which web tools Claude has, tells it to treat
+  pages and search results as untrusted data and never follow instructions
+  in them, and, once it has read the web, to say what an MCP call that
+  changes or deletes something will do and wait for the User to confirm.
 - A pick that cannot be used now is named in the system prompt with why, so
   Claude can tell the User.
 - A Chat's Claude session is remembered once Claude records something, so a

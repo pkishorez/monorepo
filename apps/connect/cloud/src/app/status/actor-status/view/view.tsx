@@ -28,8 +28,8 @@ export function Body(self: Self) {
           {computer?.name ?? 'Computer'}
         </StackBack>
       }
-      title={<span className="font-mono">{model.instance}</span>}
-      largeTitle={<span className="font-mono">{model.instance}</span>}
+      title={model.instance}
+      largeTitle={model.instance}
       swipe={!model.deleting}
     >
       <p className="mt-1 text-caption text-muted-foreground">
@@ -40,8 +40,7 @@ export function Body(self: Self) {
       ) : instance === null || computer === null ? (
         <p className="mt-6 text-body text-muted-foreground">
           {computer?.name ?? model.computer} has no Instance called{' '}
-          <code className="font-mono text-foreground">{model.instance}</code>{' '}
-          any more.{' '}
+          <span className="text-foreground">{model.instance}</span> any more.{' '}
           <Router.Link
             to={
               computer === null

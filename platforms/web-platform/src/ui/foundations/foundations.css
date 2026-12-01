@@ -9,6 +9,7 @@
  */
 @import './tokens/tokens.css';
 @import './type/type.css';
+@import './density/density.css';
 @import './motion/motion.css';
 @import './layers/layers.css';
 @import './depth/depth.css';

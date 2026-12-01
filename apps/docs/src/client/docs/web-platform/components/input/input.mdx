@@ -50,8 +50,9 @@ each state looks.
 ## Touch and mouse
 
 An input is 44px tall under a thumb and 36px under a mouse, like a
-button. Its text stays 16px everywhere, so iOS doesn't zoom in when it
-takes focus. In a group, the clear button fills the group's height on
+button: `h-control`, from [Density](/web-platform/density). Its text is
+16px under a thumb, so iOS doesn't zoom in when it takes focus, and 14px
+under a mouse, as shadcn sets it: `text-control`. In a group, the clear button fills the group's height on
 touch, and shrinks to a small square under a mouse.
 
 ## Composing it

@@ -3,7 +3,12 @@ import { eq } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { PluginLinks } from '@kestack/connect/plugin';
 import { Replica } from '@kestack/std-toolkit/replica';
-import { Mcp, McpPick, type Part } from '@kestack/connect-plugin-bot/api';
+import {
+  Mcp,
+  McpPick,
+  type Part,
+  WebTools,
+} from '@kestack/connect-plugin-bot/api';
 import { BotReplica } from '../../../../logic/shared/index.ts';
 
 export type Tool = Extract<Part, { readonly _tag: 'Tool' }>;
@@ -19,6 +24,7 @@ export const DeliverArgs = Schema.Struct({
 export const RepickArgs = Schema.Struct({
   ...OneChat.fields,
   mcps: Schema.Array(McpPick),
+  web: WebTools,
 });
 
 export const RetitleArgs = Schema.Struct({
@@ -51,7 +57,7 @@ export const ChatMessages = Replica.read('ChatMessages', {
         .orderBy(({ message }) => message.createdAt, 'asc'),
 });
 
-export const Sheet = Schema.Literals(['none', 'mcps', 'rename', 'delete']);
+export const Sheet = Schema.Literals(['none', 'tools', 'rename', 'delete']);
 
 const Ended = <A extends Schema.Top>(args: A) => ({
   args,
@@ -65,7 +71,7 @@ const asked = <F extends Schema.Struct.Fields>(
 
 export const ChatShape = Actor.define('Chat', {
   description:
-    'One chat with Claude Code on one bot Instance, as this device saved it: its messages as they stream in, a message sent, Claude stopped, its MCPs changed, renamed or deleted. Read-only while it or this device is offline.',
+    'One chat with Claude Code on one bot Instance, as this device saved it: its messages as they stream in, a message sent, Claude stopped, its tools (web and MCPs) changed, renamed or deleted. Read-only while it or this device is offline.',
   requires: [PluginLinks, BotReplica],
   input: OneChat,
   props: Schema.Struct({
@@ -98,13 +104,13 @@ export const ChatShape = Actor.define('Chat', {
     ),
     Stopped: asked({}, 'Stop the answer Claude is writing in this chat'),
     SheetOpened: asked(
-      { sheet: Schema.Literals(['mcps', 'rename', 'delete']) },
-      'Open the MCPs this chat may use, its rename field, or the question before deleting it',
+      { sheet: Schema.Literals(['tools', 'rename', 'delete']) },
+      'Open the tools this chat may use (web and MCPs), its rename field, or the question before deleting it',
     ),
     SheetClosed: asked({}, 'Close the open sheet without changing anything'),
-    McpsPicked: asked(
-      { mcps: Schema.Array(McpPick) },
-      'Let this chat use exactly these MCPs from its next message on',
+    ToolsPicked: asked(
+      { mcps: Schema.Array(McpPick), web: WebTools },
+      'Let this chat use exactly these MCPs, and search the web or read web pages as `web` says, from its next message on',
     ),
     Renamed: asked({ title: Schema.String }, 'Give this chat a new title'),
     DeleteAsked: asked(

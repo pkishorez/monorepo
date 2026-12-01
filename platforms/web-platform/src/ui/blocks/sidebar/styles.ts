@@ -56,12 +56,25 @@ export const COLUMN = {
   lg: 'lg:static lg:z-auto lg:w-auto lg:shadow-none lg:before:hidden lg:transform-none! lg:visible!',
 } as const satisfies Record<SidebarBreakpoint, string>;
 
-/** A section's heading: its title in full-strength text, an import path or the like under it in mono. */
+/**
+ * A section's heading: its title in full-strength text, an import path or
+ * the like under it as a caption. A path is a name, not code, so it is
+ * set in the sans like everything else; monospace is for code alone.
+ */
 export const HEADING_CLASS = 'px-2';
-export const TITLE_CLASS =
-  'block text-[14px] leading-5 font-semibold tracking-tight text-foreground';
+export const TITLE_CLASS = 'block text-label font-semibold text-foreground';
 export const PATH_CLASS =
-  'mt-0.5 block truncate font-mono text-[11px] leading-4 text-muted-foreground';
+  'mt-0.5 block truncate text-caption text-muted-foreground';
+
+/**
+ * A header across the top of a sidebar: as tall as a screen's bar, 52px
+ * at every pointer, its title on the 16px gutter (4px, then 12px) in
+ * `text-bar`, as a `StackAside`'s header sets its own, and its buttons at
+ * the end, their edge 4px in.
+ */
+export const HEADER_CLASS = 'flex h-13 shrink-0 items-center gap-1 px-1';
+export const HEADER_TITLE_CLASS = 'min-w-0 flex-1 truncate pl-3 text-bar';
+export const HEADER_END_CLASS = 'flex shrink-0 items-center';
 
 /** The line a section's links hang off. */
 export const RAIL_CLASS = 'relative mt-2.5 ml-2 border-l border-border';
@@ -76,8 +89,14 @@ export const BAR_MOVE =
 
 /** A group's title, on the line above its links; the first group's sits closer to the heading. */
 export const GROUP_TITLE_CLASS =
-  'pt-4 pr-2 pb-1 pl-4 text-[12px] leading-5 font-semibold text-muted-foreground group-first-of-type/sidebar-group:pt-1.5';
+  'pt-4 pr-2 pb-1 pl-4 text-caption font-semibold text-muted-foreground group-first-of-type/sidebar-group:pt-1.5';
 
-/** One link: 32px under a mouse, 44px under a thumb, the current one in full-strength text. */
+/**
+ * One link: `min-h-item`, 44px under a thumb and 32px under a mouse, in
+ * `text-control`. Its wash is inset 4px from the line, with rounded
+ * corners, and its text 16px from the line as before: a faint 5% on
+ * hover, 8% and full-strength text while it is the current one, never
+ * heavier, so nothing shifts.
+ */
 export const LINK_CLASS =
-  'flex min-h-8 items-center rounded-r-md py-1 pr-2 pl-4 text-[13.5px] text-muted-foreground transition-colors duration-150 pointer-coarse:min-h-11 hover:bg-muted/60 hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+  'ml-1 flex min-h-item items-center rounded-md py-1 pr-2 pl-3 text-control text-muted-foreground transition-colors duration-150 ease-out hover:bg-foreground/5 aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';

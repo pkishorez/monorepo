@@ -14,16 +14,23 @@ import {
 import type {
   ComponentProps,
   CSSProperties,
+  KeyboardEvent as KeyEvent,
   MouseEvent,
   ReactNode,
   RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { renderElement } from '@ui-sdk/react/primitive';
+import type { RenderProp } from '@ui-sdk/react/primitive';
 import { cn } from '../../foundations/index.ts';
+import { useColumnOnScreen } from '../stack/index.ts';
 import {
   COLUMN,
   DIM,
   DRAWER_CLASS,
+  HEADER_CLASS,
+  HEADER_END_CLASS,
+  HEADER_TITLE_CLASS,
   NARROW_ONLY,
   SCRIM_CLASS,
   SWIPES,
@@ -47,6 +54,10 @@ import type { SidebarBreakpoint } from './styles.ts';
  * from inside a blurred header must be. While the drawer is open it is a
  * modal dialog: the page under it holds still, the keyboard starts in it,
  * and goes back to the trigger as it shuts. Shut, it is inert.
+ *
+ * As a column, a `SidebarPanel` tells a `Shell` around it that a column
+ * is on screen, so the App's sidebar becomes its rail. Either way, ↑ and
+ * ↓, Home and End move the keyboard among its links.
  */
 
 type Shared = {
@@ -180,46 +191,84 @@ export function useSidebarState(): {
   return { open, setOpen };
 }
 
-export type SidebarTriggerProps = Omit<ComponentProps<'button'>, 'type'>;
+export type SidebarTriggerProps = Omit<ComponentProps<'button'>, 'type'> & {
+  /**
+   * What it is drawn as, such as a Button:
+   * `render={<Button variant="ghost" size="icon" />}`. A plain `button`
+   * by default.
+   */
+  readonly render?: RenderProp;
+};
 
 /** The button that opens the drawer, hidden from the breakpoint up. Give it an `aria-label` when it holds only an icon. */
 export function SidebarTrigger({
   className,
   onClick,
+  render,
   ...props
 }: SidebarTriggerProps) {
   const { open, setOpen, id, breakpoint, trigger } =
     useShared('SidebarTrigger');
-  return (
-    <button
-      ref={trigger}
-      type="button"
-      aria-expanded={open}
-      aria-controls={id}
-      {...props}
-      onClick={(event) => {
+  return renderElement(
+    'button',
+    {
+      ref: trigger,
+      type: 'button',
+      'aria-expanded': open,
+      'aria-controls': id,
+      ...props,
+      onClick: (event: MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
         if (!event.defaultPrevented) setOpen(true);
-      }}
-      className={cn(NARROW_ONLY[breakpoint], className)}
-    />
+      },
+      className: cn(NARROW_ONLY[breakpoint], className),
+    },
+    render,
   );
 }
 
-export type SidebarCloseProps = Omit<ComponentProps<'button'>, 'type'>;
+export type SidebarCloseProps = Omit<ComponentProps<'button'>, 'type'> & {
+  /** What it is drawn as, such as `<Button variant="ghost" size="icon" />`. */
+  readonly render?: RenderProp;
+};
 
 /** A button that shuts the drawer. */
-export function SidebarClose({ onClick, ...props }: SidebarCloseProps) {
+export function SidebarClose({ onClick, render, ...props }: SidebarCloseProps) {
   const { setOpen } = useShared('SidebarClose');
-  return (
-    <button
-      type="button"
-      {...props}
-      onClick={(event) => {
+  return renderElement(
+    'button',
+    {
+      type: 'button',
+      ...props,
+      onClick: (event: MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
         if (!event.defaultPrevented) setOpen(false);
-      }}
-    />
+      },
+    },
+    render,
+  );
+}
+
+/**
+ * A sidebar's header: its title in `text-bar` on the 16px gutter, and an
+ * `end` for a button or two, as tall as a screen's bar, 52px, at every
+ * pointer, so the two line up side by side.
+ */
+export function SidebarHeader({
+  end,
+  children,
+}: {
+  /** Buttons at its end: a `ghost` `size="icon"` Button, such as New. */
+  readonly end?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className={HEADER_CLASS}>
+      <h2 className={HEADER_TITLE_CLASS}>{children}</h2>
+      {end !== undefined && end !== null && (
+        <div className={HEADER_END_CLASS}>{end}</div>
+      )}
+    </div>
   );
 }
 
@@ -261,18 +310,56 @@ export function SidebarDrawer({ container, ...props }: SidebarDrawerProps) {
   return host && createPortal(<Panel {...props} column={false} />, host);
 }
 
+/** The links ↑/↓ move among: a link, or what a `SidebarLink` draws as. */
+const LINKS = 'a[href],[data-sidebar-link]:not(:disabled)';
+
+/** ↑/↓ to the link before or after the focused one, Home/End to the ends. */
+const moveAmongLinks = (event: KeyEvent<HTMLDivElement>) => {
+  const { key } = event;
+  if (
+    key !== 'ArrowDown' &&
+    key !== 'ArrowUp' &&
+    key !== 'Home' &&
+    key !== 'End'
+  )
+    return;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const target = event.target as HTMLElement;
+  if (target.closest('input,textarea,select,[contenteditable="true"]')) return;
+  const links = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>(LINKS),
+  );
+  const at = links.indexOf(target);
+  if (at < 0 && key !== 'Home' && key !== 'End') return;
+  const next =
+    key === 'Home'
+      ? 0
+      : key === 'End'
+        ? links.length - 1
+        : Math.min(
+            Math.max(at + (key === 'ArrowDown' ? 1 : -1), 0),
+            links.length - 1,
+          );
+  const link = links[next];
+  if (!link) return;
+  event.preventDefault();
+  link.focus();
+};
+
 function Panel({
   column,
   closeOnLink = true,
   className,
   style,
   onClick,
+  onKeyDown,
   children,
   ...props
 }: SidebarPanelProps & { readonly column: boolean }) {
   const { open, setOpen, x, progress, dragging, wide, breakpoint, width, id } =
     useShared(column ? 'SidebarPanel' : 'SidebarDrawer');
   const drawer = !(column && wide);
+  useColumnOnScreen(!drawer);
   const panel = useRef<HTMLDivElement>(null);
   // Seen only once any of it is out, so its shadow never shows at the edge.
   const visibility = useTransform(progress, (p) =>
@@ -315,6 +402,10 @@ function Panel({
         {...props}
         id={id}
         onClick={closeOnFollow}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (!event.defaultPrevented) moveAmongLinks(event);
+        }}
         style={
           {
             ...style,

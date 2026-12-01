@@ -123,6 +123,9 @@ export const updates: UpdatesOf<typeof ComputerShape> = {
     ...(removed ? { command: Router.replace(router.Home()) } : {}),
   }),
   ActionFailed: ({ reason }) => ({ model: { pending: false, failed: reason } }),
+  InstancePicked: ({ plugin, instance }, { model }) => ({
+    command: Router.replace(router.Status({ id: model.id, plugin, instance })),
+  }),
   Upped: () => ({ command: Router.replace(router.Home()) }),
   Retried: () => ({ command: retry({}) }),
 };

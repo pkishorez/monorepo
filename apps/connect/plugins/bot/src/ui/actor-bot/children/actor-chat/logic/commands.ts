@@ -65,15 +65,17 @@ const Deliver = Replica.mutation('Deliver', {
 const Repick = Replica.mutation('Repick', {
   uses: [BotReplica],
   into: ({ key }: typeof RepickArgs.Type) => [BotReplica.at(key)],
-  optimistic: ({ key, chat, mcps }: typeof RepickArgs.Type) =>
+  optimistic: ({ key, chat, mcps, web }: typeof RepickArgs.Type) =>
     BotReplica.at(key).chats.update(chat, (draft) => {
       draft.mcps = [...mcps];
+      draft.web = { ...web };
     }),
-  run: ({ key, chat, mcps }) =>
+  run: ({ key, chat, mcps, web }) =>
     Effect.gen(function* () {
       const bot = yield* botAt(key);
+      yield* bot.SetMcps({ chat, mcps }).pipe(Effect.mapError(plainly));
       const saved = yield* bot
-        .SetMcps({ chat, mcps })
+        .SetWeb({ chat, web })
         .pipe(Effect.mapError(plainly));
       return [yield* encodeChat(saved)];
     }).pipe(Effect.scoped),
@@ -114,6 +116,7 @@ const Remove = Replica.mutation('RemoveChat', {
             id: row.id,
             title: row.title,
             mcps: row.mcps,
+            web: row.web,
             state: row.state,
             problem: row.problem,
             createdAt: row.createdAt,

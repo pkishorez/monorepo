@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Entity } from '@kestack/std-toolkit/core';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import type { Message } from '../../plugin.ts';
+import { type Message, WEB_ON, type WebTools } from '../../plugin.ts';
 import { Agent, AgentFailed } from '../agent/index.ts';
 import { fakeAgent } from '../agent/fake.ts';
 import { type Chats, openChats, titleOf } from '../chats.ts';
@@ -12,6 +12,8 @@ import { botTable, chatRecords, messageRecords } from '../table.ts';
 import { forever } from './world.ts';
 
 type Table = StdTableService<'bot'>;
+
+const NO_WEB = { search: false, fetch: false };
 
 const failingAgent = Layer.succeed(
   Agent,
@@ -75,8 +77,8 @@ describe('Chats', () => {
   it('answers with every Chat changed after the cursor, an empty batch when none, then each change', () =>
     run((chats) =>
       Effect.gen(function* () {
-        yield* chats.create('one', []);
-        yield* chats.create('two', []);
+        yield* chats.create('one', [], WEB_ON);
+        yield* chats.create('two', [], WEB_ON);
         const [first] = yield* Stream.runCollect(
           Stream.take(chats.chats(null), 1),
         );
@@ -90,7 +92,7 @@ describe('Chats', () => {
           Stream.runCollect(Stream.take(chats.chats(newest), 3)),
         );
         yield* Effect.sleep('10 millis');
-        yield* chats.create('three', []);
+        yield* chats.create('three', [], WEB_ON);
         yield* chats.setMcps('one', [
           { computer: 'ada', plugin: 'todos', instance: 'default' },
         ]);
@@ -107,10 +109,12 @@ describe('Chats', () => {
   it('makes a Chat once for its id', () =>
     run((chats) =>
       Effect.gen(function* () {
-        const made = yield* chats.create('one', []);
-        const again = yield* chats.create('one', [
-          { computer: 'ada', plugin: 'todos', instance: 'default' },
-        ]);
+        const made = yield* chats.create('one', [], WEB_ON);
+        const again = yield* chats.create(
+          'one',
+          [{ computer: 'ada', plugin: 'todos', instance: 'default' }],
+          WEB_ON,
+        );
         expect(again).toEqual(made);
         expect(made.value.state).toBe('idle');
       }),
@@ -119,7 +123,7 @@ describe('Chats', () => {
   it('writes the user Message, streams the reply to done, and titles the Chat from the first one', () =>
     run((chats) =>
       Effect.gen(function* () {
-        yield* chats.create('one', []);
+        yield* chats.create('one', [], NO_WEB);
         const sent = yield* chats.send('one', 'm1', 'Hello there\nsecond line');
         expect(sent.value).toMatchObject({
           role: 'user',
@@ -169,9 +173,11 @@ describe('Chats', () => {
   it('shows a Tool part naming the first picked MCP, calling nothing', () =>
     run((chats) =>
       Effect.gen(function* () {
-        yield* chats.create('one', [
-          { computer: 'bob', plugin: 'todos', instance: 'default' },
-        ]);
+        yield* chats.create(
+          'one',
+          [{ computer: 'bob', plugin: 'todos', instance: 'default' }],
+          NO_WEB,
+        );
         yield* Effect.sleep('10 millis');
         yield* chats.send('one', 'm1', 'What is on my list?');
         const [, reply] = yield* settled(chats, 'one');
@@ -184,10 +190,62 @@ describe('Chats', () => {
       }),
     ));
 
+  it('keeps the web tools a Chat is made with, changes them, and runs the agent with them', () => {
+    const asked: Array<WebTools> = [];
+    const telling = Layer.succeed(
+      Agent,
+      Agent.of({
+        run: (input) => {
+          asked.push(input.web);
+          return Stream.empty;
+        },
+        cancel: () => Effect.void,
+      }),
+    );
+    return run(
+      (chats) =>
+        Effect.gen(function* () {
+          const made = yield* chats.create('one', [], WEB_ON);
+          expect(made.value.web).toEqual(WEB_ON);
+          const changed = yield* chats.setWeb('one', {
+            search: true,
+            fetch: false,
+          });
+          expect(changed.value.web).toEqual({ search: true, fetch: false });
+          yield* chats.send('one', 'm1', 'Look it up');
+          yield* settled(chats, 'one');
+          expect(asked).toEqual([{ search: true, fetch: false }]);
+          const missing = yield* Effect.flip(chats.setWeb('nope', NO_WEB));
+          expect(missing._tag).toBe('ChatNotFound');
+        }),
+      telling,
+    );
+  });
+
+  it('shows a web search line first when the Chat may search the web', () =>
+    run((chats) =>
+      Effect.gen(function* () {
+        yield* chats.create('one', [], WEB_ON);
+        yield* chats.send('one', 'm1', 'Who won?');
+        const [, reply] = yield* settled(chats, 'one');
+        expect(reply!.parts[0]).toMatchObject({
+          _tag: 'Tool',
+          computer: '',
+          tool: 'WebSearch',
+          input: '{"query":"Who won?"}',
+          output: expect.stringContaining('searches nothing'),
+        });
+        expect(reply!.parts.at(-1)).toMatchObject({
+          _tag: 'Text',
+          text: expect.stringContaining('**fake bot**'),
+        });
+      }),
+    ));
+
   it('refuses a Send while the Chat runs, and one to a Chat it does not have', () =>
     run((chats) =>
       Effect.gen(function* () {
-        yield* chats.create('one', []);
+        yield* chats.create('one', [], WEB_ON);
         yield* chats.send('one', 'm1', 'Hello');
         const busy = yield* Effect.flip(chats.send('one', 'm2', 'Again'));
         expect(busy._tag).toBe('ChatBusy');
@@ -201,7 +259,7 @@ describe('Chats', () => {
   it('cancels a reply where it is, and the Chat takes the next Send', () =>
     run((chats) =>
       Effect.gen(function* () {
-        yield* chats.create('one', []);
+        yield* chats.create('one', [], NO_WEB);
         yield* chats.send('one', 'm1', 'Hello');
         yield* Effect.sleep('100 millis');
         yield* chats.cancel('one');
@@ -219,7 +277,7 @@ describe('Chats', () => {
   it('frees a Chat left running with no reply running, cancelling the reply it left', () =>
     run((chats) =>
       Effect.gen(function* () {
-        yield* chats.create('one', []);
+        yield* chats.create('one', [], WEB_ON);
         yield* chatRecords.getAndUpdate({ id: 'one' }, { state: 'running' });
         yield* messageRecords.insert({
           id: 'r1',
@@ -244,7 +302,7 @@ describe('Chats', () => {
     run(
       (chats) =>
         Effect.gen(function* () {
-          yield* chats.create('one', []);
+          yield* chats.create('one', [], WEB_ON);
           yield* chats.send('one', 'm1', 'Hello');
           const [, reply] = yield* settled(chats, 'one');
           expect(reply!.state).toBe('failed');
@@ -262,7 +320,7 @@ describe('Chats', () => {
   it('renames a Chat, and its first message no longer titles it', () =>
     run((chats) =>
       Effect.gen(function* () {
-        yield* chats.create('one', []);
+        yield* chats.create('one', [], WEB_ON);
         const renamed = yield* chats.rename('one', 'Groceries');
         expect(renamed.value.title).toBe('Groceries');
         yield* chats.send('one', 'm1', 'Milk and eggs');
@@ -276,7 +334,7 @@ describe('Chats', () => {
   it('moves a Chat’s last activity on each Send and reply, not on a rename', () =>
     run((chats) =>
       Effect.gen(function* () {
-        const made = yield* chats.create('one', []);
+        const made = yield* chats.create('one', [], WEB_ON);
         expect(made.value.lastActivity).toBe(made.value.createdAt);
         yield* Effect.sleep('5 millis');
         yield* chats.send('one', 'm1', 'Hello');
@@ -294,8 +352,8 @@ describe('Chats', () => {
   it('deletes a Chat and its Messages, stopping a reply that runs', () =>
     run((chats) =>
       Effect.gen(function* () {
-        yield* chats.create('one', []);
-        yield* chats.create('two', []);
+        yield* chats.create('one', [], WEB_ON);
+        yield* chats.create('two', [], WEB_ON);
         yield* chats.send('one', 'm1', 'Hello');
         yield* Effect.sleep('50 millis');
         yield* chats.remove('one');
@@ -334,6 +392,7 @@ describe('Chats', () => {
           id: 'one',
           title: 'Left running',
           mcps: [],
+          web: WEB_ON,
           state: 'running',
           problem: null,
           createdAt: 1,

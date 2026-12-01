@@ -50,7 +50,9 @@ the menu open while they change; an action closes it.
 ## Touch and mouse
 
 The menu opens beside its trigger on every screen. Items are 44px tall
-under a thumb and about 32px under a mouse. Like Select, it never opens
+under a thumb and 32px under a mouse (`min-h-item`), their text 16px and
+14px (`text-control`). The highlighted item takes a faint wash, 5% of
+the text color, with no change of text color. Like Select, it never opens
 as a sheet, for the same reasons. Like Select, it holds the page still
 while open, and keeps focus in the menu until it closes. Pass
 `modal={false}` to let the page scroll.

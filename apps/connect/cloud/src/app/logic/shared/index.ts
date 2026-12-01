@@ -17,6 +17,7 @@ export {
   runnerName,
   Saved,
   shownOf,
+  tallyOf,
   toneOf,
   UI_PLUGINS,
 } from './saved.ts';
@@ -38,6 +39,14 @@ export {
   SettingsPage,
   StatusPage,
 } from './pages.ts';
-export { openedOf, savedOf, signedInAs, signedInIds } from './selectors.ts';
+export {
+  navOf,
+  openedOf,
+  savedOf,
+  signedInAs,
+  signedInIds,
+} from './selectors.ts';
 export { readSaved, retrySaved } from './data.ts';
-export type { Shown } from './saved.ts';
+export type { Shown, Tally } from './saved.ts';
+export type { Nav } from './selectors.ts';
+export type { Route } from './pages.ts';

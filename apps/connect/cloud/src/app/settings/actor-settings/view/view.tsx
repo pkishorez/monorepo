@@ -16,7 +16,13 @@ import {
   TabsList,
   TabsTab,
 } from '@kestack/web-platform/ui/components/tabs';
-import { Section, Theme, usePendingPress } from '../../../view/shared/index.ts';
+import {
+  ListCaption,
+  ListSection,
+  ListText,
+  ListTitle,
+} from '@kestack/web-platform/ui/blocks/list';
+import { Theme, usePendingPress } from '../../../view/shared/index.ts';
 import { VERSION } from './version.ts';
 import {
   savedOf,
@@ -46,22 +52,16 @@ export function Body(
       largeTitle="Settings"
       swipe={!model.clearing}
     >
-      <Section title="Account">
+      <ListSection title="Account">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-col">
-            <span className="truncate text-label">
-              {saved.who?.name ?? 'Signed out'}
-            </span>
-            {saved.who && (
-              <span className="truncate text-caption text-muted-foreground">
-                {saved.who.email}
-              </span>
-            )}
-          </div>
+          <ListText>
+            <ListTitle>{saved.who?.name ?? 'Signed out'}</ListTitle>
+            {saved.who && <ListCaption>{saved.who.email}</ListCaption>}
+          </ListText>
           {self.switcher}
         </div>
-      </Section>
-      <Section title="Appearance">
+      </ListSection>
+      <ListSection title="Appearance">
         <Tabs
           value={theme === 'dark' ? 'dark' : 'light'}
           onValueChange={(value) => {
@@ -76,8 +76,8 @@ export function Body(
         <p className="mt-2 text-caption text-muted-foreground">
           Set for this phone only.
         </p>
-      </Section>
-      <Section title="Saved on this phone">
+      </ListSection>
+      <ListSection title="Saved on this phone">
         <p className="text-body tabular-nums">
           {storage === null ? 'Size unknown' : sizeOf(storage)}
           {saved.savedAt !== null && (
@@ -93,8 +93,9 @@ export function Body(
         </p>
         <Button
           variant="ghost"
+          flush="start"
           onClick={() => send({ _tag: 'ClearOpened' })}
-          className="-ml-3 mt-1"
+          className="mt-1"
         >
           Clear saved data
         </Button>
@@ -103,8 +104,8 @@ export function Body(
             Cleared. It fills again as you use the App.
           </p>
         )}
-      </Section>
-      <p className="mt-10 font-mono text-caption text-muted-foreground">
+      </ListSection>
+      <p className="mt-10 text-caption text-muted-foreground tabular-nums">
         Connect {VERSION}
       </p>
       <Dialog

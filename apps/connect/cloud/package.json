@@ -36,6 +36,7 @@
     "@kestack/connect": "workspace:*",
     "@kestack/connect-plugin-bot": "workspace:*",
     "@kestack/connect-plugin-todos": "workspace:*",
+    "@kestack/connect-plugin-video": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",

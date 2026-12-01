@@ -1,7 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-export const WIDE = '(min-width: 48rem)';
-
 export const COARSE = '(pointer: coarse)';
 
 export const useMedia = (query: string, server = false): boolean =>

@@ -8,7 +8,7 @@ import {
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
-import { StackScreen } from '@kestack/web-platform/ui/blocks/stack';
+import { StackScreen, useWide } from '@kestack/web-platform/ui/blocks/stack';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
@@ -36,9 +36,7 @@ import { TITLE_MAX } from '@kestack/connect-plugin-bot/api';
 import {
   ChatsTrigger,
   COARSE,
-  McpPicker,
-  useMedia,
-  WIDE,
+  ToolsPicker,
 } from '../../../view/shared/index.ts';
 import {
   checkedAtOf,
@@ -55,6 +53,7 @@ import {
   titleOf,
   toolLineOf,
   toolPlaceOf,
+  webOf,
 } from '../logic/shared/index.ts';
 import { Composer } from './composer.tsx';
 import { Thread } from './thread.tsx';
@@ -144,7 +143,7 @@ function RenameForm(self: BodyProps) {
 
 export function Body(self: BodyProps) {
   const { model, props, send } = self;
-  const wide = useMedia(WIDE, true);
+  const wide = useWide();
   const writable = isWritable(self);
   const title = titleOf(self);
   const sheet = model.sheet;
@@ -165,9 +164,9 @@ export function Body(self: BodyProps) {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Change MCPs"
+            aria-label="Change tools"
             disabled={!writable}
-            onClick={() => send({ _tag: 'SheetOpened', sheet: 'mcps' })}
+            onClick={() => send({ _tag: 'SheetOpened', sheet: 'tools' })}
           >
             <SlidersHorizontalIcon aria-hidden />
           </Button>
@@ -200,7 +199,7 @@ export function Body(self: BodyProps) {
       }
     >
       {props.block !== null && (
-        <div className="mx-auto w-full max-w-3xl px-4 pt-1 pb-1">
+        <div className="mx-auto w-full max-w-3xl px-4 py-1 @3xl/screen:px-8">
           <Banner {...self} />
         </div>
       )}
@@ -220,7 +219,7 @@ export function Body(self: BodyProps) {
         />
       )}
       {problem !== null && sheet === 'none' && (
-        <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4">
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 @3xl/screen:px-8">
           <p
             role="alert"
             className="min-w-0 flex-1 text-caption text-pretty text-failed-foreground"
@@ -230,8 +229,10 @@ export function Body(self: BodyProps) {
           {model.problem !== null && (
             <Button
               variant="ghost"
+              size="xs"
+              flush="end"
               onClick={() => send({ _tag: 'ProblemDismissed' })}
-              className="shrink-0 text-caption"
+              className="shrink-0"
             >
               Dismiss
             </Button>
@@ -247,23 +248,26 @@ export function Body(self: BodyProps) {
         onSend={(id, text) => send({ _tag: 'Sent', id, text })}
         onStop={() => send({ _tag: 'Stopped' })}
       />
-      <Drawer open={sheet === 'mcps'} onOpenChange={close}>
+      <Drawer open={sheet === 'tools'} onOpenChange={close}>
         <DrawerContent>
-          <DrawerTitle>MCPs for this chat</DrawerTitle>
+          <DrawerTitle>Tools for this chat</DrawerTitle>
           <DrawerDescription>
-            Claude can use these Instances’ tools in this chat.
+            Claude can use these in this chat, from your next message on.
           </DrawerDescription>
           <div className="pt-4">
-            <McpPicker
+            <ToolsPicker
               mcps={model.mcps}
               listed={model.listed}
               unlisted={model.unlisted}
               picked={pickedOf(self)}
+              web={webOf(self)}
               busy={model.saving}
               ready={writable}
-              submit="Save MCPs"
+              submit="Save tools"
               problem={model.problem}
-              onSubmit={(mcps) => send({ _tag: 'McpsPicked', mcps: [...mcps] })}
+              onSubmit={({ mcps, web }) =>
+                send({ _tag: 'ToolsPicked', mcps: [...mcps], web })
+              }
             />
           </div>
         </DrawerContent>

@@ -7,6 +7,7 @@ export {
   NAME_MAX,
   nameProblemOf,
   onlineOf,
+  openOf,
   savedOf,
   sectionsOf,
   shownProblemOf,

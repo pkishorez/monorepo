@@ -5,7 +5,13 @@ import {
   droppedKeys,
   mcpCountOf,
   picksFrom,
+  toolsLineOf,
+  webFrom,
 } from '../logic/shared/index.ts';
+import {
+  toolLineOf,
+  toolsSummaryOf,
+} from '../children/actor-chat/logic/shared/index.ts';
 import { sectionsOf } from '../children/actor-chats/logic/shared/index.ts';
 
 const ada = {
@@ -118,5 +124,151 @@ describe('the MCP picker', () => {
 
   it('counts MCPs in words', () => {
     expect([0, 1, 2].map(mcpCountOf)).toEqual(['No MCPs', '1 MCP', '2 MCPs']);
+  });
+});
+
+describe('the web tools of the picker', () => {
+  it('reads which web tools are checked', () => {
+    expect(webFrom(['search', 'fetch'])).toEqual({ search: true, fetch: true });
+    expect(webFrom(['fetch'])).toEqual({ search: false, fetch: true });
+    expect(webFrom([])).toEqual({ search: false, fetch: false });
+  });
+
+  it('says what a chat may use under its title', () => {
+    const on = { search: true, fetch: true };
+    const off = { search: false, fetch: false };
+    expect(toolsLineOf(on, 2)).toBe('Web · 2 MCPs');
+    expect(toolsLineOf(on, 0)).toBe('Web');
+    expect(toolsLineOf({ search: true, fetch: false }, 1)).toBe(
+      'Web search · 1 MCP',
+    );
+    expect(toolsLineOf({ search: false, fetch: true }, 0)).toBe('Web pages');
+    expect(toolsLineOf(off, 0)).toBe('No MCPs');
+    expect(toolsLineOf(off, 3)).toBe('3 MCPs');
+  });
+});
+
+describe('a tool line in the thread', () => {
+  const tool = (tool: string, input: object | string, over: object = {}) => ({
+    _tag: 'Tool' as const,
+    id: 'c',
+    computer: '',
+    plugin: '',
+    instance: '',
+    tool,
+    input: typeof input === 'string' ? input : JSON.stringify(input),
+    output: 'done',
+    failed: false,
+    ...over,
+  });
+
+  it('reads a web search as a sentence, as it runs, ends and fails', () => {
+    const search = { query: 'Connect release notes' };
+    expect(toolLineOf(tool('WebSearch', search, { output: null }))).toBe(
+      'Searching the web for “Connect release notes”',
+    );
+    expect(toolLineOf(tool('WebSearch', search))).toBe(
+      'Searched the web for “Connect release notes”',
+    );
+    expect(toolLineOf(tool('WebSearch', search, { failed: true }))).toBe(
+      'Couldn’t search the web for “Connect release notes”',
+    );
+    expect(toolLineOf(tool('WebSearch', '{"que', { output: null }))).toBe(
+      'Searching the web',
+    );
+  });
+
+  it('reads a web page by its host and path', () => {
+    const page = {
+      url: 'https://www.example.com/docs/start?x=1',
+      prompt: 'Sum',
+    };
+    expect(toolLineOf(tool('WebFetch', page))).toBe(
+      'Read example.com/docs/start',
+    );
+    expect(toolLineOf(tool('WebFetch', { url: 'https://example.com/' }))).toBe(
+      'Read example.com',
+    );
+    expect(toolLineOf(tool('WebFetch', page, { output: null }))).toBe(
+      'Reading example.com/docs/start',
+    );
+    expect(toolLineOf(tool('WebFetch', '', { output: null }))).toBe(
+      'Reading a web page',
+    );
+  });
+
+  it('keeps an MCP tool as its Plugin and name, and another tool by its name', () => {
+    expect(
+      toolLineOf(tool('list_todos', {}, { computer: 'ada', plugin: 'todos' })),
+    ).toBe('todos · list_todos');
+    expect(toolLineOf(tool('Bash', { command: 'ls\n-la' }))).toBe('Bash ls');
+  });
+});
+
+describe('a run of tools in the thread, in one line', () => {
+  const tool = (tool: string, over: object = {}) => ({
+    _tag: 'Tool' as const,
+    id: tool,
+    computer: '',
+    plugin: '',
+    instance: '',
+    tool,
+    input: JSON.stringify({ query: 'q', url: 'https://example.com/a' }),
+    output: 'done',
+    failed: false,
+    ...over,
+  });
+  const searches = (count: number) =>
+    Array.from({ length: count }, () => tool('WebSearch'));
+  const mcp = tool('list_todos', { computer: 'ada', plugin: 'todos' });
+
+  it('counts what was done, the web first', () => {
+    expect(toolsSummaryOf(searches(5))).toEqual({
+      line: 'Searched the web 5 times',
+      failed: null,
+      step: 'done',
+      web: true,
+    });
+    expect(toolsSummaryOf(searches(2)).line).toBe('Searched the web twice');
+    expect(toolsSummaryOf([...searches(1), tool('WebFetch')]).line).toBe(
+      'Searched the web once and read 1 page',
+    );
+    expect(
+      toolsSummaryOf([tool('WebFetch'), tool('WebFetch'), mcp, mcp, mcp]),
+    ).toMatchObject({ line: 'Read 2 pages and used 3 tools', web: false });
+    expect(toolsSummaryOf([...searches(2), tool('WebFetch'), mcp]).line).toBe(
+      'Searched the web twice, read 1 page and used 1 tool',
+    );
+  });
+
+  it('says one tool as its own line', () => {
+    expect(toolsSummaryOf([mcp])).toEqual({
+      line: 'todos · list_todos',
+      failed: null,
+      step: 'done',
+      web: false,
+    });
+  });
+
+  it('says the tool that runs while one does', () => {
+    expect(
+      toolsSummaryOf([...searches(2), tool('WebFetch', { output: null })]),
+    ).toMatchObject({ line: 'Reading example.com/a', step: 'running' });
+  });
+
+  it('says how many failed once all are done', () => {
+    expect(
+      toolsSummaryOf([...searches(3), tool('WebSearch', { failed: true })]),
+    ).toMatchObject({
+      line: 'Searched the web 4 times',
+      failed: '1 failed',
+      step: 'failed',
+    });
+    expect(toolsSummaryOf([tool('WebSearch', { failed: true })])).toEqual({
+      line: 'Couldn’t search the web for “q”',
+      failed: null,
+      step: 'failed',
+      web: true,
+    });
   });
 });

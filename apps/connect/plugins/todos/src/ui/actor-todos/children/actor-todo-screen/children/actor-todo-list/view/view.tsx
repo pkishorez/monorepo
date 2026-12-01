@@ -1,5 +1,12 @@
 import { ListChecksIcon, XIcon } from 'lucide-react';
+import type { KeyboardEvent } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import {
+  List,
+  ListCheck,
+  ListItem,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
 import { SwipeRow } from '@kestack/web-platform/recipes/swipe-row';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
@@ -9,7 +16,6 @@ import {
   EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
-import { Label } from '@kestack/web-platform/ui/components/field';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { Assets } from './assets.tsx';
 import {
@@ -22,12 +28,22 @@ import {
 
 type BodyProps = ViewPropsOf<typeof TodoListShape>;
 
+const CHECKBOX = 'button[role="checkbox"]';
+
+const focusBeside = (row: HTMLElement) => {
+  const item = row.closest('li');
+  const beside = item?.nextElementSibling ?? item?.previousElementSibling;
+  beside?.querySelector<HTMLElement>(CHECKBOX)?.focus();
+};
+
 function Loading() {
   return (
     <div aria-busy className="flex flex-col">
       {[0.6, 0.45, 0.7].map((width) => (
-        <div key={width} className="flex h-13 items-center gap-3 px-1">
-          <Skeleton className="size-5 rounded-sm" />
+        <div key={width} className="flex min-h-row items-center gap-3">
+          <span className="flex w-5 shrink-0 justify-center">
+            <Skeleton className="size-5" />
+          </span>
           <Skeleton className="h-4" style={{ width: `${width * 100}%` }} />
         </div>
       ))}
@@ -38,32 +54,45 @@ function Loading() {
 export function Body(self: BodyProps) {
   const { model, props, send } = self;
   const todos = todosOf(self);
+  const removeOn = (id: string) => (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
+    if (!props.writable) return;
+    event.preventDefault();
+    focusBeside(event.currentTarget);
+    send({ _tag: 'Removed', id });
+  };
   if (isPending(self))
     return props.writable ? (
       <Loading />
     ) : (
       <p className="py-10 text-center text-body text-pretty text-muted-foreground">
         This phone hasn’t saved the to-dos of{' '}
-        <span className="font-mono">{props.name}</span> yet.
+        <span className="font-medium">{props.name}</span> yet.
       </p>
     );
   return (
     <div className="flex flex-col">
       {todos.length === 0 ? (
-        <Empty className="py-14">
+        <Empty>
           <EmptyIcon>
             <ListChecksIcon aria-hidden />
           </EmptyIcon>
           <EmptyTitle>Nothing to do</EmptyTitle>
-          <EmptyDescription className="max-w-[28ch]">
+          <EmptyDescription>
             To-dos you add here are kept on {props.computerName}, in{' '}
-            <span className="font-mono">{props.name}</span>.
+            <span className="font-medium">{props.name}</span>.
           </EmptyDescription>
         </Empty>
       ) : (
-        <ul aria-label="To-dos" className="-mx-4 flex flex-col pt-1">
+        <List aria-label="To-dos">
           {todos.map((todo) => (
-            <li key={`${todo.id}-${model.returned}`}>
+            <ListItem
+              key={`${todo.id}-${model.returned}`}
+              divider="check"
+              className="before:z-1"
+            >
               <SwipeRow
                 direction="left"
                 enabled={props.writable}
@@ -76,44 +105,51 @@ export function Body(self: BodyProps) {
                 onSwipe={() => send({ _tag: 'Removed', id: todo.id })}
                 className="rounded-none"
               >
-                <div className="relative flex min-h-13 items-center pr-2 pl-4 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-13 after:border-b-(length:--hairline) after:border-border after:content-['']">
-                  <Label className="flex min-h-13 min-w-0 flex-1 cursor-pointer items-center gap-3.5 font-normal has-data-disabled:cursor-default">
-                    <Checkbox
-                      checked={todo.done}
-                      disabled={!props.writable}
-                      onCheckedChange={(checked) =>
-                        send({
-                          _tag: 'Marked',
-                          id: todo.id,
-                          done: checked === true,
-                        })
-                      }
-                    />
+                <div
+                  onKeyDown={removeOn(todo.id)}
+                  className={`group/row ${rowClass({ lines: 1, press: false })}`}
+                >
+                  <label className="flex min-w-0 flex-1 cursor-pointer gap-3 has-data-disabled:cursor-default">
+                    <ListCheck>
+                      <Checkbox
+                        checked={todo.done}
+                        disabled={!props.writable}
+                        onCheckedChange={(checked) =>
+                          send({
+                            _tag: 'Marked',
+                            id: todo.id,
+                            done: checked === true,
+                          })
+                        }
+                      />
+                    </ListCheck>
                     <span
                       className={
                         todo.done
-                          ? 'min-w-0 py-3 text-body wrap-anywhere text-muted-foreground line-through decoration-border'
-                          : 'min-w-0 py-3 text-body wrap-anywhere'
+                          ? 'min-w-0 flex-1 text-control wrap-anywhere text-muted-foreground line-through decoration-border'
+                          : 'min-w-0 flex-1 text-control wrap-anywhere'
                       }
                     >
                       {todo.title}
                     </span>
-                  </Label>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remove ${todo.title}`}
-                    disabled={!props.writable}
-                    onClick={() => send({ _tag: 'Removed', id: todo.id })}
-                    className="text-muted-foreground"
-                  >
-                    <XIcon aria-hidden />
-                  </Button>
+                  </label>
+                  <span className="flex h-0 items-center transition-opacity duration-150 ease-out pointer-fine:opacity-0 pointer-fine:group-focus-within/row:opacity-100 pointer-fine:group-hover/row:opacity-100">
+                    <Button
+                      variant="quiet"
+                      size="icon-sm"
+                      flush="end"
+                      aria-label={`Remove ${todo.title}`}
+                      disabled={!props.writable}
+                      onClick={() => send({ _tag: 'Removed', id: todo.id })}
+                    >
+                      <XIcon aria-hidden />
+                    </Button>
+                  </span>
                 </div>
               </SwipeRow>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
       {model.problem !== null && (
         <p role="alert" className="pt-3 text-caption text-failed-foreground">
@@ -121,7 +157,7 @@ export function Body(self: BodyProps) {
         </p>
       )}
       {todos.length > 0 && (
-        <p className="pt-3 text-caption text-muted-foreground tabular-nums">
+        <p className="pt-2 text-caption text-muted-foreground tabular-nums">
           {leftOf(self)} left
         </p>
       )}

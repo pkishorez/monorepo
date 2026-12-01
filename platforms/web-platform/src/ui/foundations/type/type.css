@@ -17,6 +17,10 @@
   --text-label--line-height: calc(20 / 14);
   --text-label--font-weight: 500;
   --text-label--letter-spacing: 0em;
+  --text-bar: 1rem;
+  --text-bar--line-height: calc(22 / 16);
+  --text-bar--font-weight: 600;
+  --text-bar--letter-spacing: 0em;
   --text-body: 1rem;
   --text-body--line-height: calc(24 / 16);
   --text-body--font-weight: 400;
@@ -25,6 +29,10 @@
   --text-lede--line-height: calc(28 / 20);
   --text-lede--font-weight: 400;
   --text-lede--letter-spacing: 0em;
+  --text-screen: 1.75rem;
+  --text-screen--line-height: calc(34 / 28);
+  --text-screen--font-weight: 600;
+  --text-screen--letter-spacing: -0.015em;
   --text-title: 2.25rem;
   --text-title--line-height: calc(42 / 36);
   --text-title--font-weight: 600;

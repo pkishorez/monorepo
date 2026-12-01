@@ -1,5 +1,12 @@
 import { PlugZapIcon } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Empty,
+  EmptyActions,
+  EmptyDescription,
+  EmptyIcon,
+  EmptyTitle,
+} from '@kestack/web-platform/ui/components/empty';
 import type { PluginStatus } from '@kestack/connect/plugin';
 import { statusLineOf } from '../logic/shared/index.ts';
 
@@ -11,25 +18,23 @@ type NoticeProps = {
 
 export function Notice({ computer, status, onStatus }: NoticeProps) {
   return (
-    <div className="flex flex-col items-center gap-2 px-2 py-12 text-center">
-      <span className="mb-1 flex size-9 items-center justify-center rounded-lg bg-muted [&_svg]:size-4.5">
+    <Empty>
+      <EmptyIcon>
         <PlugZapIcon aria-hidden />
-      </span>
-      <p className="text-[16px] leading-6 font-medium text-balance">
-        Todos isn’t running on {computer}
-      </p>
-      <p
-        className={
-          status?._tag === 'Failed'
-            ? 'text-caption text-pretty text-failed-foreground'
-            : 'text-caption text-pretty text-muted-foreground'
-        }
-      >
-        {statusLineOf(status)}
-      </p>
-      <Button variant="secondary" onClick={onStatus} className="mt-2">
-        See what’s wrong
-      </Button>
-    </div>
+      </EmptyIcon>
+      <EmptyTitle>Todos isn’t running on {computer}</EmptyTitle>
+      <EmptyDescription>
+        {status?._tag === 'Failed' ? (
+          <span className="text-failed-foreground">{statusLineOf(status)}</span>
+        ) : (
+          statusLineOf(status)
+        )}
+      </EmptyDescription>
+      <EmptyActions>
+        <Button variant="secondary" onClick={onStatus}>
+          See what’s wrong
+        </Button>
+      </EmptyActions>
+    </Empty>
   );
 }

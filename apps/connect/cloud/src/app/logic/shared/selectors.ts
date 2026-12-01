@@ -2,7 +2,17 @@ import type { AccountsState } from '@kestack/auth-toolkit/client';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { uTime } from '@kestack/std-toolkit/core';
 import type { Device } from './pages.ts';
-import type { Computer, Offered, Saved } from './saved.ts';
+import {
+  type Computer,
+  initialOf,
+  instancesOf,
+  type Offered,
+  pluginTitle,
+  reachable,
+  type Saved,
+  tallyOf,
+  UI_PLUGINS,
+} from './saved.ts';
 
 type Data = InstanceOf<typeof Device>;
 
@@ -48,6 +58,52 @@ const savedAtOf = (rows: ReadonlyArray<Computer> | null) => {
   });
   return stamps.length === 0 ? null : Math.max(...stamps);
 };
+
+type Place = {
+  readonly _tag: string;
+  readonly id?: string;
+  readonly plugin?: string;
+};
+
+export const navOf = (self: Data) => {
+  const saved = savedOf(self);
+  const place = self.props.route.page as Place | undefined;
+  return {
+    home: place?._tag === 'Home',
+    plugins: UI_PLUGINS.map((plugin) => {
+      const tally = tallyOf(
+        instancesOf(saved, plugin).map(({ instance }) => instance),
+      );
+      return {
+        plugin,
+        title: pluginTitle(plugin),
+        tone:
+          tally.failed > 0
+            ? ('failed' as const)
+            : tally.starting > 0
+              ? ('busy' as const)
+              : null,
+        current: place?._tag === 'Plugin' && place.plugin === plugin,
+      };
+    }),
+    computers: (saved.computers ?? []).map((computer) => ({
+      id: computer.id,
+      name: computer.name,
+      tone: reachable(saved, computer) ? ('ready' as const) : ('idle' as const),
+      current:
+        (place?._tag === 'Computer' || place?._tag === 'Status') &&
+        place.id === computer.id,
+    })),
+    stale: !saved.live,
+    account: {
+      initial: initialOf(saved),
+      name: saved.who?.name || saved.who?.email || 'Settings',
+      current: place?._tag === 'Settings',
+    },
+  };
+};
+
+export type Nav = ReturnType<typeof navOf>;
 
 export const openedOf = ({
   model,

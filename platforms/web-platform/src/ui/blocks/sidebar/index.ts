@@ -2,6 +2,7 @@ export {
   Sidebar,
   SidebarClose,
   SidebarDrawer,
+  SidebarHeader,
   SidebarPanel,
   SidebarTrigger,
   useSidebarState,

@@ -4,8 +4,20 @@ import { cn } from '../foundations/index.ts';
  * The surfaces more than one component draws: the box a value is typed
  * or picked in, the layer that floats above the page, a row in that
  * layer, and the sheet that rises from the bottom of the screen. Each is
- * sized for a thumb first and tightens under a mouse with
- * `pointer-fine:`, like Button.
+ * sized by the density foundation: `h-control`, `min-h-item` and
+ * `text-control` are a thumb's size on touch and shadcn's under a mouse,
+ * on their own.
+ */
+
+/*
+ * The wash on a row under the pointer: 5% of the text color over the
+ * surface, so it is as faint in a dark theme as in a light one, with no
+ * change of text color and nothing moving. Pressed and highlighted rows
+ * take the same wash; the current one a step more, 8%. Every row, nav
+ * link and menu item draws these numbers:
+ *
+ *   hover, press, highlight   bg-foreground/5
+ *   current                   bg-foreground/8
  */
 
 /**
@@ -33,15 +45,17 @@ export const DIM_HIDDEN = 'opacity-0 backdrop-blur-[0px]';
 /** What the dim's fade changes: how dark it is and how blurred. */
 export const DIM_FADE = 'transition-[opacity,backdrop-filter]';
 
-/** The box an Input is typed in and a Select's value shows in. */
+/**
+ * The box an Input is typed in and a Select's value shows in: 44px and
+ * 16px text on touch, 36px and 14px under a mouse.
+ */
 export const CONTROL = cn(
-  'flex h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-transparent px-3 text-body',
+  'flex h-control w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-transparent px-3 text-control pointer-fine:gap-1.5 pointer-fine:px-2.5',
   'transition-[color,background-color,border-color] duration-150 ease-out',
   'outline-none placeholder:text-muted-foreground',
   'focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring',
   'aria-invalid:border-destructive aria-invalid:outline-destructive data-invalid:border-destructive data-invalid:outline-destructive',
   'data-disabled:cursor-not-allowed data-disabled:opacity-50 disabled:cursor-not-allowed disabled:opacity-50',
-  'pointer-fine:h-9',
 );
 
 /**
@@ -57,14 +71,17 @@ export const POPUP = cn(
   'motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100',
 );
 
-/** A row in a popup: a menu item or a select option. */
+/**
+ * A row in a popup: a menu item, a select option or a command. 44px and
+ * 16px text on touch, shadcn's 32px and 14px under a mouse.
+ */
 export const ITEM = cn(
-  'relative flex min-h-11 shrink-0 cursor-default items-center gap-2 rounded-lg px-3 text-body outline-none select-none',
+  'relative flex min-h-item shrink-0 cursor-default items-center gap-2 rounded-lg px-3 text-control outline-none select-none',
   'touch-manipulation [-webkit-tap-highlight-color:transparent]',
-  'data-highlighted:bg-accent data-highlighted:text-accent-foreground',
+  'data-highlighted:bg-foreground/5',
   'data-disabled:pointer-events-none data-disabled:opacity-50',
   '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
-  'pointer-fine:min-h-8 pointer-fine:px-2 pointer-fine:text-label pointer-fine:font-normal',
+  'pointer-fine:gap-1.5 pointer-fine:px-2',
 );
 
 /**

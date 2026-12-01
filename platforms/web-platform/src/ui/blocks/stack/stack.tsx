@@ -29,14 +29,23 @@ import {
 } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { cn } from '../../foundations/index.ts';
+import { overlayOpen, useWide, wideNow } from './frame.ts';
+import { useInShell, useShellColumn } from '../shell/index.ts';
 import {
+  COLUMN_LAYER_CLASS,
   DIM_CLASS,
+  EMPTY_CLASS,
   FADE,
+  HIDDEN_LAYER_CLASS,
   LAYER_CLASS,
+  LEAVING_CLASS,
+  MAIN_LAYER_CLASS,
   POP,
   PUSH,
   STACK_CLASS,
+  STILL_LAYER_CLASS,
   UNDER_SHIFT,
+  WIDE_FADE,
 } from './styles.ts';
 
 /*
@@ -67,6 +76,13 @@ import {
  * The app tells the stack which screen is on top (`screen`, a key that
  * changes on every move), how it got there (`move`), what is below
  * (`below`), and how to go back (`onBack`). It moves nothing itself.
+ *
+ * From WIDE the layers stand side by side instead, in the same DOM order
+ * and never moved between parents: a layer holding a `StackScreen
+ * column` (it says so itself) is the left column, the top layer holding
+ * any other screen is the main area, and a below layer holding no column
+ * is not drawn. With a column on top, `empty` fills the main area. No
+ * swipe and no slide; a move to a main screen fades it in over 120ms.
  */
 
 export type StackMove = 'push' | 'back' | 'none';
@@ -88,6 +104,14 @@ type Shared = {
   readonly key: string | undefined;
   /** Where each screen was scrolled, by key. */
   readonly scrolled: Map<string, number>;
+  /** From WIDE, whether the screen below stands as the column beside this one. */
+  readonly belowIsColumn: boolean;
+  /** Whether this layer is drawn from WIDE, inside every stack around it. */
+  readonly shown: boolean;
+  /** Whether its screen is live: on top, or standing as the column. It keeps its scroll then. */
+  readonly live: boolean;
+  /** Tells the stack this layer holds a column screen, until the returned undo runs. */
+  readonly column: () => () => void;
 };
 
 const StackContext = createContext<Shared | null>(null);
@@ -103,6 +127,8 @@ export function useStack(): {
   readonly hasAhead: boolean;
   readonly forward: () => void;
   readonly isBelow: boolean;
+  /** True from WIDE while the screen below stands as the column beside this one. */
+  readonly belowIsColumn: boolean;
 } | null {
   const shared = useContext(StackContext);
   return (
@@ -112,9 +138,34 @@ export function useStack(): {
       hasAhead: shared.hasAhead,
       forward: shared.forward,
       isBelow: shared.isBelow,
+      belowIsColumn: shared.belowIsColumn,
     }
   );
 }
+
+/**
+ * For a column of a screen's own, a `StackAside` or a `SidebarPanel`:
+ * while `on`, and while its layer is drawn, the Shell around draws its
+ * rail.
+ */
+export function useColumnOnScreen(on: boolean): void {
+  const shown = useContext(StackContext)?.shown ?? true;
+  useShellColumn(on && shown);
+}
+
+/** For a `StackScreen column`: tells its layer it holds a column, and the Shell one is on screen. */
+export function useStackColumn(on: boolean): void {
+  const mark = useContext(StackContext)?.column;
+  useLayoutEffect(() => {
+    if (!on || !mark) return;
+    return mark();
+  }, [on, mark]);
+  useColumnOnScreen(on);
+}
+
+/** Whether this layer is drawn from WIDE: a hidden one's keys are off. */
+export const useStackShown = (): boolean =>
+  useContext(StackContext)?.shown ?? true;
 
 /**
  * For a screen's scroller: where its screen was last scrolled, and a way
@@ -128,15 +179,15 @@ export function useStackScroll(): {
   const shared = useContext(StackContext);
   const key = shared?.key;
   const scrolled = shared?.scrolled;
-  const still = shared?.isBelow ?? true;
+  const live = shared?.live ?? false;
   return useMemo(
     () => ({
       restore: () => (key === undefined ? 0 : (scrolled?.get(key) ?? 0)),
       keep: (top: number) => {
-        if (key !== undefined && !still) scrolled?.set(key, top);
+        if (key !== undefined && live) scrolled?.set(key, top);
       },
     }),
-    [key, scrolled, still],
+    [key, scrolled, live],
   );
 }
 
@@ -168,6 +219,8 @@ export type StackProps = {
   readonly ahead?: ReactNode;
   /** The screen ahead has come: go forward to it, as `history.forward()` does, with `move` a push. */
   readonly onForward?: () => void;
+  /** From WIDE, what fills the main area while a `column` screen is on top. */
+  readonly empty?: ReactNode;
   readonly className?: string;
   /** The top screen. */
   readonly children: ReactNode;
@@ -175,9 +228,10 @@ export type StackProps = {
 
 /** The screens: the top one, and the one below it while there is one. */
 export function Stack({ className, ...props }: StackProps) {
+  const inShell = useInShell();
   return (
     <GestureProvider>
-      <GestureZone className={cn(STACK_CLASS, className)}>
+      <GestureZone className={cn(STACK_CLASS, inShell && 'h-full', className)}>
         <Layers {...props} />
       </GestureZone>
     </GestureProvider>
@@ -231,10 +285,33 @@ function Layers({
   onBack,
   ahead,
   onForward,
+  empty,
   children,
 }: Omit<StackProps, 'className'>) {
   const hasBelow = drawn(below);
   const hasAhead = drawn(ahead) && onForward !== undefined;
+  const wide = useWide();
+  const shownAround = useContext(StackContext)?.shown ?? true;
+  // What each layer holds, as its screens say: a column, or not.
+  const [belowColumns, setBelowColumns] = useState(0);
+  const [topColumns, setTopColumns] = useState(0);
+  // The same for the top, read at once by a move, before React has drawn again.
+  const topColumnsNow = useRef(0);
+  const markBelow = useCallback(() => {
+    setBelowColumns((count) => count + 1);
+    return () => setBelowColumns((count) => count - 1);
+  }, []);
+  const markTop = useCallback(() => {
+    topColumnsNow.current += 1;
+    setTopColumns((count) => count + 1);
+    return () => {
+      topColumnsNow.current -= 1;
+      setTopColumns((count) => count - 1);
+    };
+  }, []);
+  const topIsColumn = topColumns > 0;
+  // From WIDE the screen below stands as the column beside the top one.
+  const belowStands = hasBelow && belowColumns > 0 && !topIsColumn;
   const [allowed, setAllowed] = useState(true);
   // Set from a back or a forward until the app has moved: the stack
   // starts no second move on a screen already going, as an app's
@@ -260,7 +337,7 @@ function Layers({
   const enter = useRef<Moving | undefined>(undefined);
   const fade = useMotionValue(1);
   const swipe = useBackSwipe({
-    enabled: hasBelow && allowed && !moving,
+    enabled: hasBelow && allowed && !moving && !wide,
     springOff: false,
     width: () => top.current?.offsetWidth ?? 0,
     onTake: () => {
@@ -276,7 +353,7 @@ function Layers({
   const held = useRef(swipe);
   held.current = swipe;
   const forward = useForwardSwipe({
-    enabled: hasAhead && allowed && !moving,
+    enabled: hasAhead && allowed && !moving && !wide,
     width: () => top.current?.offsetWidth ?? 0,
     onForward: (come) => {
       if (going.current) return;
@@ -323,6 +400,15 @@ function Layers({
     coming.current = null;
     const { x, reset } = held.current;
     heldForward.current.reset();
+    if (wideNow()) {
+      // Side by side nothing slides: a main screen fades in, a column is there.
+      ghost.current?.replaceChildren();
+      reset();
+      x.jump(0);
+      if (move !== 'none' && topColumnsNow.current === 0)
+        enter.current = fadeIn(fade, top);
+      return;
+    }
     if (move === 'push') {
       ghost.current?.replaceChildren();
       enter.current = came
@@ -338,7 +424,13 @@ function Layers({
   useEffect(() => () => enter.current?.stop(), []);
 
   const back = useCallback(() => {
-    if (hasBelow && !going.current) held.current.back();
+    if (!hasBelow || going.current) return;
+    // Side by side there is nothing to slide off: the app goes back at once.
+    if (wideNow()) {
+      going.current = true;
+      setMoving(true);
+      latest.current();
+    } else held.current.back();
   }, [hasBelow]);
   const bringAhead = useCallback(() => {
     if (hasAhead && !going.current) go(latestForward.current);
@@ -354,30 +446,59 @@ function Layers({
       isBelow: false,
       key: screen,
       scrolled,
+      belowIsColumn: wide && belowStands,
+      shown: shownAround,
+      live: true,
+      column: markTop,
     }),
-    [hasBelow, back, hasAhead, bringAhead, screen, scrolled],
+    [
+      hasBelow,
+      back,
+      hasAhead,
+      bringAhead,
+      screen,
+      scrolled,
+      wide,
+      belowStands,
+      shownAround,
+      markTop,
+    ],
   );
   const belowKey = trail.current.keys.at(-2);
   const aheadKey = trail.current.ahead.at(-1);
   const underneath = useMemo<Shared>(
-    () => still(belowKey, scrolled),
-    [belowKey, scrolled],
+    () => ({
+      ...still(belowKey, scrolled),
+      shown: shownAround && belowStands,
+      live: wide && belowStands,
+      column: markBelow,
+    }),
+    [belowKey, scrolled, shownAround, belowStands, wide, markBelow],
   );
   const beyond = useMemo<Shared>(
     () => still(aheadKey, scrolled),
     [aheadKey, scrolled],
   );
 
+  useColumnKeys(wide && (belowStands || topIsColumn), top);
+
+  // Side by side, the screen below is live: it takes clicks and the keyboard.
+  const live = wide && belowStands;
   return (
-    <>
+    <Refocus screen={screen} root={top}>
       {hasBelow && (
         <motion.div
           ref={under}
-          inert
-          aria-hidden
+          inert={!live}
+          aria-hidden={!live || undefined}
           data-stack-layer="below"
+          data-column={belowColumns > 0 || undefined}
           style={{ x: underX }}
-          className={LAYER_CLASS}
+          className={cn(
+            LAYER_CLASS,
+            STILL_LAYER_CLASS,
+            belowStands ? COLUMN_LAYER_CLASS : HIDDEN_LAYER_CLASS,
+          )}
         >
           <StackContext value={underneath}>{below}</StackContext>
           <motion.div style={{ opacity: dim }} className={DIM_CLASS} />
@@ -386,8 +507,12 @@ function Layers({
       <motion.div
         ref={top}
         data-stack-layer="top"
+        data-column={topIsColumn || undefined}
         style={{ x: topX, boxShadow: edge, opacity: fade }}
-        className={LAYER_CLASS}
+        className={cn(
+          LAYER_CLASS,
+          topIsColumn ? COLUMN_LAYER_CLASS : MAIN_LAYER_CLASS,
+        )}
       >
         <StackContext value={shared}>
           <Keep
@@ -414,14 +539,76 @@ function Layers({
             visibility: aheadShown,
             boxShadow: 'var(--elevation-edge)',
           }}
-          className={LAYER_CLASS}
+          className={cn(LAYER_CLASS, STILL_LAYER_CLASS, HIDDEN_LAYER_CLASS)}
         >
           <StackContext value={beyond}>{ahead}</StackContext>
         </motion.div>
       )}
-      <div ref={ghost} data-stack-layer="leaving" className="contents" />
-    </>
+      <div ref={ghost} data-stack-layer="leaving" className={LEAVING_CLASS} />
+      {drawn(empty) && (
+        <div
+          data-stack-empty
+          data-on={topIsColumn || undefined}
+          className={EMPTY_CLASS}
+        >
+          {empty}
+        </div>
+      )}
+    </Refocus>
   );
+}
+
+/** The row marked current in a column standing in the stack whose top layer is `top`. */
+const currentRow = (top: RefObject<HTMLElement | null>) =>
+  top.current?.parentElement?.querySelector<HTMLElement>(
+    '[data-place="column"] [aria-current="page"]',
+  ) ?? null;
+
+/** From WIDE, with a column on screen: Esc, with nothing open to close, takes the keyboard back to its current row. */
+function useColumnKeys(on: boolean, top: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!on) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || overlayOpen())
+        return;
+      currentRow(top)?.focus({ preventScroll: true });
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [on, top]);
+}
+
+/**
+ * From WIDE, a move that takes the keyboard's place away from under it, as
+ * a list going from the top layer to the column below remounts its rows,
+ * gives it back to the column's current row.
+ */
+class Refocus extends Component<{
+  readonly screen: string;
+  readonly root: RefObject<HTMLElement | null>;
+  readonly children: ReactNode;
+}> {
+  override getSnapshotBeforeUpdate(previous: { readonly screen: string }) {
+    if (previous.screen === this.props.screen || !wideNow()) return null;
+    const at = document.activeElement;
+    return at?.closest('[data-place="column"]') ? true : null;
+  }
+
+  override componentDidUpdate(
+    _previous: unknown,
+    _state: unknown,
+    was: true | null,
+  ) {
+    if (!was) return;
+    const at = document.activeElement;
+    if (at && at !== document.body && at.closest('[data-place="column"]'))
+      return;
+    currentRow(this.props.root)?.focus({ preventScroll: true });
+  }
+
+  override render() {
+    return this.props.children;
+  }
 }
 
 /** The context of a screen drawn below or ahead: it steers nothing, and only reads where it was scrolled. */
@@ -437,6 +624,10 @@ const still = (
   isBelow: true,
   key,
   scrolled,
+  belowIsColumn: false,
+  shown: false,
+  live: false,
+  column: () => () => {},
 });
 
 /** The screen that was on top, copied as it left: its elements, and where each was scrolled. */
@@ -487,6 +678,20 @@ class Keep extends Component<{
       </div>
     );
   }
+}
+
+/** From WIDE: a main screen fades in over 120ms, or is simply there under reduced motion. */
+function fadeIn(
+  fade: MotionValue<number>,
+  top: RefObject<HTMLDivElement | null>,
+): Moving {
+  if (reduced()) {
+    fade.jump(1);
+    return { stop: () => {} };
+  }
+  fade.jump(0);
+  if (top.current) top.current.style.opacity = '0';
+  return animate(fade, 1, WIDE_FADE);
 }
 
 function slideIn(

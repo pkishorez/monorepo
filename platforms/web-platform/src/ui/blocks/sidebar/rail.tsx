@@ -82,7 +82,7 @@ export function SidebarSection({
     <section aria-labelledby={heading} {...props}>
       <h2 id={heading} className={HEADING_CLASS}>
         <span className={TITLE_CLASS}>{title}</span>
-        {path !== undefined && <code className={PATH_CLASS}>{path}</code>}
+        {path !== undefined && <span className={PATH_CLASS}>{path}</span>}
       </h2>
       <ul ref={list} className={RAIL_CLASS}>
         <span ref={bar} aria-hidden className={BAR_CLASS} />
@@ -149,6 +149,7 @@ export function SidebarLink({
         'a',
         {
           ...props,
+          'data-sidebar-link': '',
           'aria-current': current ? 'page' : undefined,
           className: cn(LINK_CLASS, className),
         },

@@ -5,11 +5,16 @@ import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import {
   Dock,
+  StackAside,
   StackBack,
   StackScreen,
+  useWide,
 } from '@kestack/web-platform/ui/blocks/stack';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Button,
+  ButtonTitle,
+} from '@kestack/web-platform/ui/components/button';
 import {
   Empty,
   EmptyDescription,
@@ -31,6 +36,7 @@ import {
   toneOf,
   type TodoScreenShape,
 } from '../logic/shared/index.ts';
+import { InstanceList } from './instances.tsx';
 import { Notice } from './notice.tsx';
 import { Picker } from './picker.tsx';
 
@@ -104,7 +110,10 @@ function Banner({
 
 export function Body(self: BodyProps) {
   const { model, props, send } = self;
+  const wide = useWide();
   const shown = shownOf(self);
+  const shownKey = shown === null ? null : keyOf(shown);
+  const pick = (instance: string) => send({ _tag: 'Picked', instance });
   const block = shownBlock(self);
   const status = () => send({ _tag: 'StatusAsked' });
   const notice =
@@ -113,22 +122,21 @@ export function Body(self: BodyProps) {
   const title =
     shown === null ? (
       'Todos'
+    ) : wide ? (
+      shown.name
     ) : (
       <Button
         variant="ghost"
+        size="title"
         aria-label={`To-dos from ${shown.name} on ${shown.computerName}. Change`}
         onClick={() => send({ _tag: 'PickerOpened' })}
-        className="h-11 max-w-full px-2 py-0 font-normal active:scale-100"
       >
-        <span className="flex min-w-0 flex-col items-center">
-          <span className="flex max-w-full items-center gap-1 font-mono text-[16px] leading-[22px] font-semibold">
-            <span className="truncate">{shown.name}</span>
-            <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
-          </span>
-          <span className="max-w-full truncate text-[12px] leading-4 text-muted-foreground">
-            {shown.computerName}
-          </span>
-        </span>
+        <ButtonTitle
+          subtitle={shown.computerName}
+          icon={<ChevronDownIcon aria-hidden />}
+        >
+          {shown.name}
+        </ButtonTitle>
       </Button>
     );
 
@@ -150,6 +158,8 @@ export function Body(self: BodyProps) {
   const reason = model.problem ?? reasonOf(block);
   const dock = shown !== null && !notice && (
     <Dock
+      wide="top"
+      shortcut="n"
       reason={
         reason === null ? null : model.problem !== null ? (
           <span role="alert" className="text-failed-foreground">
@@ -165,7 +175,7 @@ export function Body(self: BodyProps) {
           event.preventDefault();
           send({ _tag: 'AddAsked' });
         }}
-        className="flex items-center gap-2"
+        className="flex min-w-0 flex-1 items-center gap-2"
       >
         <Input
           name="title"
@@ -179,13 +189,12 @@ export function Body(self: BodyProps) {
           enterKeyHint="done"
           maxLength={TITLE_MAX}
           disabled={block !== null}
-          className="h-11 flex-1"
+          className="flex-1"
         />
         <Button
           type="submit"
           disabled={block !== null || model.adding !== null}
           onMouseDown={(event) => event.preventDefault()}
-          className="h-11 px-5"
         >
           {model.adding !== null && <Spinner aria-hidden />}
           Add
@@ -201,8 +210,21 @@ export function Body(self: BodyProps) {
         <StackBack onUp={() => send({ _tag: 'UpAsked' })}>Connect</StackBack>
       }
       title={title}
+      subtitle={wide && shown !== null ? shown.computerName : undefined}
       end={end}
       dock={dock}
+      aside={
+        props.instances.length > 0 && (
+          <StackAside title="Todos" aria-label="Lists">
+            <InstanceList
+              online={props.online}
+              instances={props.instances}
+              shown={shownKey}
+              onPick={pick}
+            />
+          </StackAside>
+        )
+      }
     >
       {!props.heard && (
         <div aria-busy className="flex flex-col gap-4 pt-3">
@@ -212,7 +234,7 @@ export function Body(self: BodyProps) {
         </div>
       )}
       {props.heard && shown === null && (
-        <Empty className="py-14">
+        <Empty>
           <EmptyIcon>
             <ListChecksIcon aria-hidden />
           </EmptyIcon>
@@ -243,11 +265,11 @@ export function Body(self: BodyProps) {
           </>
         ))}
       <Picker
-        open={model.picking}
+        open={model.picking && !wide}
         online={props.online}
         instances={props.instances}
-        shown={shown === null ? null : keyOf(shown)}
-        onPick={(instance) => send({ _tag: 'Picked', instance })}
+        shown={shownKey}
+        onPick={pick}
         onClose={() => send({ _tag: 'PickerClosed' })}
       />
     </StackScreen>

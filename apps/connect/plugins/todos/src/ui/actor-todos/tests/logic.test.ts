@@ -3,7 +3,7 @@ import { droppedKeys } from '../logic/shared/index.ts';
 import { changesOf } from '../logic/shared/index.ts';
 import {
   blockOf,
-  instanceLineOf,
+  instanceStateOf,
   reasonOf,
   shownOf,
 } from '../children/actor-todo-screen/logic/shared/index.ts';
@@ -117,14 +117,28 @@ describe('which Instance shows', () => {
   });
 });
 
-describe('what the picker says of an Instance', () => {
+describe('what the list of Instances says of one', () => {
   const away = { ...work, reachable: false };
 
-  it('names its Computer offline while this device is online', () => {
-    expect(instanceLineOf(true, away)).toBe('Ada-MacBook is offline');
+  it('says nothing of a Ready Instance', () => {
+    expect(instanceStateOf(true, work)).toBeNull();
+  });
+
+  it('says its Computer is offline while this device is online', () => {
+    expect(instanceStateOf(true, away)).toBe('Offline');
   });
 
   it('keeps its last Status while this device is offline', () => {
-    expect(instanceLineOf(false, away)).toBe('Ready');
+    expect(instanceStateOf(false, away)).toBeNull();
+  });
+
+  it('names a state that isn’t Ready in a word', () => {
+    expect(
+      instanceStateOf(true, {
+        ...work,
+        status: { _tag: 'Failed', why: 'Docker is not available.' },
+      }),
+    ).toBe('Failed');
+    expect(instanceStateOf(true, { ...work, status: null })).toBe('No report');
   });
 });

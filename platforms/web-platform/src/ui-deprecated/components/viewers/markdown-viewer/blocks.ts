@@ -23,6 +23,12 @@ const ACROSS = /^ {0,3}(\[[^\]\n]+\]:|<(!--|(pre|script|style|textarea)\b))/im;
 /** A list's item, which may carry on a list above it. */
 const ITEM = /^([-*+]|\d{1,9}[.)])(\s|$)/;
 
+/**
+ * A list item a paragraph's line may run into: a bullet, or a number short
+ * enough not to be a year.
+ */
+const RUN_ON_ITEM = /^([-*+]|\d{1,3}[.)]) +\S/;
+
 /** Whether a line flush with the left edge starts a block of its own. */
 const startsBlock = (line: string) =>
   /^\S/.test(line) && !ITEM.test(line) && !line.startsWith('|');
@@ -61,4 +67,54 @@ export const blocksOf = (text: string): ReadonlyArray<string> => {
   }
   blocks.push(lines.slice(start).join('\n'));
   return blocks;
+};
+
+/*
+ * A list set apart from the paragraph line just above it. A model often
+ * writes a label, then on the next line `2. …`: in CommonMark an ordered
+ * list that starts at anything but 1 can't interrupt a paragraph, so its
+ * items would read as one run-on paragraph. A blank line goes before an
+ * item whose line follows a plain paragraph's, flush with the left edge;
+ * never inside a fenced code block, and never inside a list, where the
+ * line above is an item's or carries one on. Each line is decided by the
+ * lines above it only, so text growing at its end never changes how what
+ * came before it reads.
+ */
+export const listsApart = (text: string): string => {
+  if (!text.includes('\n')) return text;
+  const out: string[] = [];
+  let fence: string | null = null;
+  let starts = true;
+  let prose = false;
+  for (const line of text.split('\n')) {
+    out.push(line);
+    const opens = FENCE.exec(line)?.[1];
+    if (fence !== null) {
+      if (
+        opens !== undefined &&
+        opens[0] === fence[0] &&
+        opens.length >= fence.length &&
+        line.trim() === opens
+      ) {
+        fence = null;
+        starts = true;
+      }
+      continue;
+    }
+    if (opens !== undefined) {
+      fence = opens;
+      prose = false;
+    } else if (line.trim() === '') {
+      starts = true;
+      prose = false;
+      continue;
+    } else if (RUN_ON_ITEM.test(line)) {
+      if (prose) out.splice(-1, 0, '');
+      prose = false;
+    } else if (starts) {
+      prose = /^[^\s#>|<]/.test(line);
+    }
+    starts = false;
+  }
+  return out.join('\n');
 };

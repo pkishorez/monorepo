@@ -27,6 +27,11 @@ const TABLE = [
             summary: 'Two families and six roles: how every word is set.',
           },
           {
+            slug: 'density',
+            title: 'Density',
+            summary: 'Sizes and control text that follow the pointer.',
+          },
+          {
             slug: 'motion',
             title: 'Motion',
             summary: 'Three curves, four durations and one spring.',
@@ -213,6 +218,18 @@ const TABLE = [
             summary: 'Things on the page, opened over it to look at closely.',
           },
           {
+            slug: 'list',
+            title: 'List',
+            summary:
+              'Rows edge to edge, a hairline between them where the text starts.',
+          },
+          {
+            slug: 'shell',
+            title: 'Shell',
+            summary:
+              'An app’s sidebar beside its Stack on a desktop, a rail beside a column.',
+          },
+          {
             slug: 'sidebar',
             title: 'Sidebar',
             summary:
@@ -222,7 +239,7 @@ const TABLE = [
             slug: 'stack',
             title: 'Stack',
             summary:
-              'A phone app’s screens, one over another, that a swipe takes back.',
+              'A phone app’s screens, one over another; from 1024px, side by side.',
           },
         ],
       },

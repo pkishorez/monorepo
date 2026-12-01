@@ -129,9 +129,13 @@ replaced it and why.
   These sit in the base layer, so a utility on the same element still
   wins.
 - **Fixed-width digits on numbers that change,** with `tabular-nums`.
-- **Fields are 16px on touch screens,** so iOS does not zoom in. The
-  field component owns this, on the pointer, never on a width
+- **Fields are 16px on touch screens,** so iOS does not zoom in, and
+  14px under a mouse: `text-control`, on the pointer, never on a width
   breakpoint.
+- **Monospace is for code alone:** a command to copy, a log, code in
+  Markdown. A name, a path, a hash or a version is set in the sans,
+  told apart by weight, color and `tabular-nums`. A test fails if a
+  component or a block sets `font-mono`.
 - **Reading columns stop near 65 characters,** with `max-w-prose`.
 
 ## Motion
@@ -268,9 +272,36 @@ replaced it and why.
   stuck after a tap.
 - **Nothing is reachable only by hover,** and every press shows: on touch,
   the press is the only feedback there is.
-- **Touch targets are at least 44px.** Under a mouse a control may go to
-  36px. Button holds these heights; they are lifted here when a second
-  control needs the same ones.
+- **Touch targets are at least 44px.** Under a mouse a control takes
+  shadcn's sizes: 36px, 32px for a small one. A smaller control keeps a
+  44px target on touch with a band around it that a mouse drops, and no
+  target is ever under 24px.
+- **Sizes are a foundation: density.** Button, the field box, Tabs, the
+  popup's row, List and the nav all needed the same heights, so they were
+  lifted into `density/`: each a Tailwind spacing value (`h-control`,
+  `size-control-sm`, `min-h-item`, `min-h-row`, `min-h-row-2`) whose
+  variable changes under `(pointer: fine)` by itself, so a component
+  writes one class, never a `pointer-fine:` pair.
+
+  | Name         | Touch | Mouse | For                                 |
+  | ------------ | ----- | ----- | ----------------------------------- |
+  | `control`    | 44px  | 36px  | Buttons, fields, tabs, icon squares |
+  | `control-sm` | 40px  | 32px  | Small buttons, pill tabs            |
+  | `control-xs` | 28px  | 28px  | Extra small buttons                 |
+  | `item`       | 44px  | 32px  | Menu items, options, nav links      |
+  | `row`        | 44px  | 36px  | A list row of one line              |
+  | `row-2`      | 56px  | 48px  | A list row of two lines             |
+
+- **Control text follows the pointer too:** `text-control` is 16px on
+  touch, so iOS never zooms into a field, and 14px under a mouse, as
+  shadcn sets controls and rows. Reading text stays `text-body`.
+- **shadcn's sizes and spacing under a mouse, never its look.** No
+  borders or rings on buttons and no pressed nudge: only its heights,
+  `px-2.5` and `gap-1.5`.
+- **A row's wash is faint and the same in every theme:** 5% of the text
+  color on hover, press and highlight, 8% while current. `accent` was
+  3% in light and 12% in dark, a jump; a mix of the text color is as
+  faint in both. Text keeps its color.
 - **Layout still follows the width.** Whether things sit in a row or a
   stack depends on the room, with `sm:` and the like: the pointer decides
   density, not arrangement.
@@ -291,8 +322,6 @@ replaced it and why.
 
 Each waits until components show what they share:
 
-- **Sizing:** control heights and icon sizes. Button sets its own, 44px
-  under a thumb and 36px under a mouse, until a second control shares them.
 - **Layering:** which layer sits above which.
 - **Spacing** beyond Tailwind's 4px steps.
 - **Input:** gestures, keys, device and sound move in from `ui/input`

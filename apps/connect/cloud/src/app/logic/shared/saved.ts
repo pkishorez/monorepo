@@ -116,6 +116,27 @@ export const shownOf = (instance: Instance): Shown => {
   return status;
 };
 
+export type Tally = {
+  readonly total: number;
+  readonly ready: number;
+  readonly starting: number;
+  readonly stopped: number;
+  readonly failed: number;
+};
+
+export const tallyOf = (instances: ReadonlyArray<Instance>): Tally => {
+  const tags = instances.map((instance) => shownOf(instance)._tag);
+  const counted = (...of: ReadonlyArray<Shown['_tag']>) =>
+    tags.filter((tag) => of.includes(tag)).length;
+  return {
+    total: tags.length,
+    ready: counted('Ready'),
+    starting: counted('Preparing', 'Starting'),
+    stopped: counted('Stopped'),
+    failed: counted('Failed'),
+  };
+};
+
 export type Tone = 'ready' | 'busy' | 'failed' | 'idle';
 
 export const toneOf = (shown: Shown): Tone => {
@@ -151,4 +172,4 @@ export const reasonOf = (error: unknown) =>
   typeof error === 'object' && error !== null && '_tag' in error
     ? String(error._tag)
     : String(error);
-export const UI_PLUGINS = ['todos', 'bot'] as const;
+export const UI_PLUGINS = ['todos', 'bot', 'video'] as const;

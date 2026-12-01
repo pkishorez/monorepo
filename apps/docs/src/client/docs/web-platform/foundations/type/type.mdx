@@ -5,7 +5,7 @@ import { TypeScale } from './components/type-scale.tsx';
 
 <ThemeSwitch />
 
-Text in the new UI is set in two families and six roles. A component never picks
+Text in the new UI is set in two families and eight roles. A component never picks
 a font size: it names the role its text plays, and the role brings the size,
 line height, weight and letter spacing with it.
 
@@ -46,7 +46,11 @@ denser still, because they sit on controls rather than in paragraphs.
 <Digits />
 
 - **Fields stay at 16px on touch screens**, so iOS doesn't zoom in when one
-  is focused. The field component will own this.
+  is focused, and are 14px under a mouse: `text-control`, on the
+  [Density](/web-platform/density) page, follows the pointer by itself.
+- **Monospace is for code.** A command to copy, a log, code in Markdown.
+  Names, paths, hashes and versions are sans, told apart by weight, color
+  and `tabular-nums`.
 - **Long text stays readable.** A column of body text stops near 65
   characters, with `max-w-prose`.
 

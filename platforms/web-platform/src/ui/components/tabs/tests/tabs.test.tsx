@@ -113,7 +113,7 @@ describe('Tabs', () => {
     for (const name of ['bg-muted', 'after:h-0.5', 'after:bg-foreground'])
       expect(mark).toContain(name);
     const classes = tabsOf()[0]!.className.split(' ');
-    for (const name of ['h-11', 'pointer-fine:h-9'])
+    for (const name of ['h-control', 'pointer-fine:px-3'])
       expect(classes).toContain(name);
   });
 
@@ -128,8 +128,7 @@ describe('Tabs', () => {
     expect(indicator().className.split(' ')).toContain('bg-background');
     const classes = tabsOf()[0]!.className.split(' ');
     for (const name of [
-      'h-10',
-      'pointer-fine:h-8',
+      'h-control-sm',
       'after:-inset-y-0.5',
       'pointer-fine:after:hidden',
     ])

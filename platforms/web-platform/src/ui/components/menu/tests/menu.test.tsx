@@ -107,8 +107,10 @@ describe('Menu', () => {
   it('draws each action in the shared row, sized for a thumb first', () => {
     draw({ defaultOpen: true }, <MenuItem value="rename">Rename</MenuItem>);
     const item = slot('menu-item');
-    expect(classes(item)).toContain('min-h-11');
-    expect(classes(item)).toContain('pointer-fine:min-h-8');
+    // 44px under a thumb, shadcn's 32px under a mouse; 16px and 14px text.
+    expect(classes(item)).toContain('min-h-item');
+    expect(classes(item)).toContain('text-control');
+    expect(classes(item)).toContain('data-highlighted:bg-foreground/5');
   });
 
   it('marks a destructive action, which its classes draw in its color', () => {

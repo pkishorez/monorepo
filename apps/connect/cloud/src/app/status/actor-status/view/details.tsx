@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Trash2Icon } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -13,10 +13,14 @@ import {
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { runnerName } from '../../../logic/shared/index.ts';
 import {
-  CopyButton,
-  Section,
-  usePendingPress,
-} from '../../../view/shared/index.ts';
+  List,
+  ListCaption,
+  ListItem,
+  ListSection,
+  ListText,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
+import { CopyButton, usePendingPress } from '../../../view/shared/index.ts';
 import { SlashBreaks } from './slash-breaks.tsx';
 import {
   cloudWhy,
@@ -35,18 +39,24 @@ type Self = ViewPropsOf<typeof StatusShape>;
 
 function Fact({
   term,
+  lines = 1,
   children,
 }: {
   readonly term: string;
-  readonly children: React.ReactNode;
+  readonly lines?: 1 | 2;
+  readonly children: ReactNode;
 }) {
   return (
-    <div className="relative flex min-h-12 items-center gap-4 py-2.5 before:absolute before:top-0 before:right-0 before:left-0 before:border-t-(length:--hairline) before:border-border before:content-[''] first:before:hidden">
-      <dt className="w-20 shrink-0 text-body text-muted-foreground">{term}</dt>
-      <dd className="flex min-w-0 flex-1 items-center gap-2 text-body">
-        {children}
-      </dd>
-    </div>
+    <ListItem>
+      <div className={rowClass({ lines, press: false })}>
+        <span className="w-20 shrink-0 self-start text-control text-muted-foreground">
+          {term}
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-control">
+          {children}
+        </span>
+      </div>
+    </ListItem>
   );
 }
 
@@ -60,8 +70,8 @@ export function Details(self: Self) {
     shown?._tag === 'Failed' &&
     /docker/i.test(shown.why);
   return (
-    <Section title="Details">
-      <dl>
+    <ListSection title="Details">
+      <List>
         <Fact term="Runner">
           <span>
             {runnerName(instance.runner)}
@@ -78,25 +88,29 @@ export function Details(self: Self) {
             <span className="text-muted-foreground">Not downloaded yet</span>
           ) : (
             <span>
-              <span className="font-mono">{hash.short}</span>
+              <span className="tabular-nums">{hash.short}</span>
               {' · '}
               {hash.latest ? 'latest' : 'updating'}
             </span>
           )}
         </Fact>
-        <Fact term="Data">
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="font-mono text-caption">
+        <Fact term="Data" lines={2}>
+          <ListText>
+            <span>
               <SlashBreaks path={path} />
             </span>
-            <span className="text-caption text-muted-foreground">
+            <ListCaption>
               In ke-connect’s folder on {computerOf(self)!.name}
-            </span>
-          </span>
-          <CopyButton text={path} label="Copy the data folder’s path" />
+            </ListCaption>
+          </ListText>
+          <CopyButton
+            text={path}
+            label="Copy the data folder’s path"
+            flush="end"
+          />
         </Fact>
-      </dl>
-    </Section>
+      </List>
+    </ListSection>
   );
 }
 
@@ -109,12 +123,12 @@ export function Log(self: Self) {
     if (at) at.scrollTop = at.scrollHeight;
   }, [text]);
   return (
-    <Section
+    <ListSection
       title="Log"
       end={
         lines !== null &&
         lines.length > 0 && (
-          <CopyButton text={text} label="Copy the log">
+          <CopyButton text={text} label="Copy the log" flush="end">
             Copy
           </CopyButton>
         )
@@ -148,7 +162,7 @@ export function Log(self: Self) {
           ))}
         </pre>
       )}
-    </Section>
+    </ListSection>
   );
 }
 
@@ -160,12 +174,11 @@ export function DeleteDialog(self: Self) {
   const blocked = cloudWhy(self, 'Deleting it');
   return (
     <>
-      <div className="mt-8 flex flex-col items-start gap-1">
+      <div className="mt-8 flex flex-col items-start gap-2">
         <Button
-          variant="ghost"
+          variant="destructive"
           disabled={blocked !== null}
           onClick={() => send({ _tag: 'DeleteOpened' })}
-          className="-ml-3 text-failed-foreground"
         >
           <Trash2Icon aria-hidden />
           Delete instance
@@ -176,8 +189,8 @@ export function DeleteDialog(self: Self) {
           ) : (
             <>
               Deleting stops it and keeps its data. Add an Instance called{' '}
-              <code className="font-mono">{model.instance}</code> again to get
-              it back.
+              <span className="text-foreground">{model.instance}</span> again to
+              get it back.
             </>
           )}
         </p>
@@ -189,18 +202,16 @@ export function DeleteDialog(self: Self) {
         }}
       >
         <DialogContent>
-          <DialogTitle>
-            Delete <span className="font-mono">{model.instance}</span>?
-          </DialogTitle>
+          <DialogTitle>Delete {model.instance}?</DialogTitle>
           <DialogDescription>
             It stops on {computer.name}. Its data stays there, in ke-connect’s
             folder at{' '}
-            <code className="font-mono text-foreground">
+            <span className="text-foreground">
               <SlashBreaks path={path} />
-            </code>
+            </span>
             . Add an Instance called{' '}
-            <code className="font-mono">{model.instance}</code> again to get it
-            back.
+            <span className="text-foreground">{model.instance}</span> again to
+            get it back.
           </DialogDescription>
           {model.failed?.action === 'Delete' && (
             <p role="alert" className="text-caption text-failed-foreground">

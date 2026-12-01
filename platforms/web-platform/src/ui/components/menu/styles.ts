@@ -33,7 +33,7 @@ export const DOT_CLASS = 'size-2 rounded-full bg-current';
 /** An item that opens a submenu, marked while its submenu is open. */
 export const SUB_TRIGGER_CLASS = cn(
   ITEM,
-  'group/sub data-open:bg-accent data-open:text-accent-foreground',
+  'group/sub data-open:bg-foreground/5',
 );
 
 /** The arrow at a submenu trigger's end, pointing the way it opens. */

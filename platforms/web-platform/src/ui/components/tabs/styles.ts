@@ -98,7 +98,7 @@ export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
       'inset-y-0 bg-muted',
       'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-foreground',
     ),
-    tab: cn(TAB, 'h-11 rounded-md px-4 pointer-fine:h-9 pointer-fine:px-3'),
+    tab: cn(TAB, 'h-control rounded-md px-4 pointer-fine:px-3'),
     selected: cn(SELECTED, 'text-foreground'),
   },
   /*
@@ -114,7 +114,7 @@ export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
     indicator: cn(INDICATOR, 'inset-y-0.5 rounded-lg bg-background shadow-sm'),
     tab: cn(
       TAB,
-      'h-10 rounded-lg px-4 [--tab-clip-round:var(--radius)] pointer-fine:h-8 pointer-fine:px-3',
+      'h-control-sm rounded-lg px-4 [--tab-clip-round:var(--radius)] pointer-fine:px-3',
       'after:absolute after:inset-x-0 after:-inset-y-0.5 pointer-fine:after:hidden',
     ),
     selected: cn(SELECTED, 'text-foreground'),
@@ -130,7 +130,7 @@ export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
     indicator: cn(INDICATOR, 'inset-y-0.5 rounded-full bg-primary'),
     tab: cn(
       TAB,
-      'h-10 rounded-full px-4 [--tab-clip-round:9999px] pointer-fine:h-8 pointer-fine:px-3',
+      'h-control-sm rounded-full px-4 [--tab-clip-round:9999px] pointer-fine:px-3',
       'after:absolute after:inset-x-0 after:-inset-y-0.5 pointer-fine:after:hidden',
     ),
     selected: cn(SELECTED, 'text-primary-foreground'),

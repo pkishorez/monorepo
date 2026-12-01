@@ -127,14 +127,15 @@ describe('Command', () => {
     const row = slot('command-input-row')!;
     expect(row.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(row.contains(input())).toBe(true);
-    expect(input().className).toContain('text-body');
+    expect(input().className).toContain('text-control');
+    expect(input().className).toContain('h-control');
   });
 
   it('draws each command as the row every list shares', () => {
     draw();
     expect(items()).toHaveLength(3);
-    expect(items()[0]!.className).toContain('min-h-11');
-    expect(items()[0]!.className).toContain('data-highlighted:bg-accent');
+    expect(items()[0]!.className).toContain('min-h-item');
+    expect(items()[0]!.className).toContain('data-highlighted:bg-foreground/5');
   });
 
   it('draws a shortcut as a Kbd, only where a keyboard is likely', () => {

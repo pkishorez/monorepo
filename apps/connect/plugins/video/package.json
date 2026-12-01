@@ -1,0 +1,59 @@
+{
+  "name": "@kestack/connect-plugin-video",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The video Plugin: turns a YouTube link into a shorter video, its transcripts, a summary with chapters and the list of what was cut, on one Computer",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./api": {
+      "@kestack/source": "./src/plugin.ts",
+      "default": "./src/plugin.ts"
+    },
+    "./server": {
+      "@kestack/source": "./src/server.ts",
+      "default": "./src/server.ts"
+    },
+    "./fake": {
+      "@kestack/source": "./src/fake.ts",
+      "default": "./src/fake.ts"
+    },
+    "./ui": {
+      "@kestack/source": "./src/ui/index.ts",
+      "default": "./src/ui/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && vp pack",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "catalog:",
+    "@kestack/ai-toolkit": "workspace:*",
+    "@kestack/connect": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@tanstack/db": "catalog:",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "motion": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

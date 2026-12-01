@@ -29,6 +29,8 @@ page, a chat.
 - **Build from components.** A button is `Button`, never a styled
   `<button>`. Plain elements and classes are for layout only: rows,
   stacks, grids and the gaps between.
+- **Compose, never restyle.** An app passes a component no class that
+  changes how it looks. See [Compose, don't restyle](#compose-dont-restyle).
 - **The parent places, the component draws.** A component never sets its
   own margin, width or position. Whatever holds it does, through
   `className`, so a component fits anywhere.
@@ -40,9 +42,10 @@ page, a chat.
   24 to 32px (`gap-6`, `gap-8`) between regions. One gap for everything
   melts a screen into a block.
 - **Density follows the pointer; layout follows the width.** Components
-  grow for a thumb and tighten for a mouse on their own, with
-  `pointer-fine:`. Whether things sit in a row or a stack depends on the
-  room there is, with a width breakpoint such as `sm:`.
+  grow for a thumb and tighten for a mouse on their own; see
+  [Density follows the pointer](#density-follows-the-pointer). Whether
+  things sit in a row or a stack depends on the room there is, with a
+  width breakpoint such as `sm:`.
 - **Disabled says why nearby.** A disabled control shakes when pressed,
   but a shake doesn't explain. Say what's missing beside it, such as
   "Fill in your email to continue", or leave the control enabled and
@@ -51,7 +54,79 @@ page, a chat.
   a mouse: targets at least 44px, nothing reachable only by hover, and
   the main action within reach of a thumb.
 - **Name a role, not a style.** Text is `text-body`, a color is a token, a
-  button is a variant. A one-off value means the UI is missing something.
+  button is a variant, a height is `h-control`. A one-off value means the
+  UI is missing something.
+- **Monospace is for code.** A command to copy, a log, code in Markdown.
+  Names, paths, hashes, versions and tool calls are set in the sans, and
+  told apart by weight, color and `tabular-nums`, never by `font-mono`.
+- **A wash, not a fill.** A row, a nav link or a menu item under the
+  pointer takes a faint wash, 5% of the text color, and the current one
+  8%. Its text keeps its color, and nothing moves.
+- **One app, two frames.** Below 1024px an app is a stack of phone
+  screens; from 1024px depth becomes width, lists stand as columns and
+  detail fills the main area. The switch lives in `Stack`, `StackScreen`,
+  `Dock`, `Shell` and `Sidebar`, so a screen never writes `lg:` to change
+  its frame: one screen, written once, fits both.
+- **Edges meet the gutter.** The bar's back chevron and end icons, the
+  dock's button and every row's text start and stop on the content's
+  16px (or 32px) gutter, because the bar, the dock and a `List` share
+  the content's frame. Things that line up read as one surface; 8px off
+  reads as a mistake.
+- **A dot centers on the first line beside it.** Put it in a box as tall
+  as that line (`ListDot`), and the row `items-start`, so a second line
+  under it never drags the dot down between the two.
+
+## Density follows the pointer
+
+Every component is sized for a thumb first, and takes shadcn's sizes
+under a mouse or a trackpad. The pointer decides, never the width: an
+iPad is wide and still touch, a narrow desktop window still has a
+mouse, and a device whose pointer is unknown gets the touch size.
+
+| Size           | Under a thumb | Under a mouse | Utility                                 |
+| -------------- | ------------- | ------------- | --------------------------------------- |
+| Control        | 44px          | 36px          | `h-control`, `size-control` for an icon |
+| Small control  | 40px          | 32px          | `h-control-sm`, `size-control-sm`       |
+| Extra small    | 28px          | 28px          | `h-control-xs`                          |
+| Item           | 44px          | 32px          | `min-h-item`, in a popup or a nav       |
+| Row, one line  | 44px          | 36px          | `min-h-row`                             |
+| Row, two lines | 56px          | 48px          | `min-h-row-2`                           |
+
+- **Text in a control is 16px on touch and 14px under a mouse:**
+  `text-control`. Fields, menu items, select options, row titles and nav
+  links use it. 16px keeps iOS from zooming into a field. Text people
+  read (body, a description, an answer in Markdown) stays `text-body`,
+  16px, at every pointer.
+- **One class, never a pair.** `h-control` is 44px on touch and 36px
+  under a mouse by itself; never write `h-11 pointer-fine:h-9`. Padding
+  and gaps tighten with `pointer-fine:` inside a component: shadcn's
+  `px-2.5` and `gap-1.5` on a button and a field.
+- **Small things still reach 44px on touch.** A small or extra small
+  button, a checkbox, a radio, a switch and a pill tab draw a band around
+  themselves that makes the target 44px, which a mouse drops. A target is
+  never under 24px.
+- **A mouse keeps its hover and focus.** Hover shows only where something
+  can hover, and every focus shows a ring.
+
+## Compose, don't restyle
+
+Apps compose web-platform's components; they never restyle them.
+
+- **No `className` that changes how it looks.** Not its size, padding,
+  type, color or radius: no `h-11`, `px-2`, `text-[17px]`, `font-normal`,
+  `text-muted-foreground`, `rounded-full` or `active:scale-100` on a
+  component.
+- **Use what it offers:** a variant, a size, a prop such as `flush`, a
+  part such as `ListTitle`, a text role, a density utility.
+- **If something is missing, add it here.** A look an app needs is a new
+  variant, size, prop or part in web-platform, with its docs, so every
+  app gets it and the next one doesn't draw it again.
+- **`className` is for placing:** margin, flex or grid placement
+  (`flex-1`, `self-end`, `col-span-2`), and a width in a layout
+  (`w-full` in a row of fields, `max-w-sm`). The parent places, the
+  component draws.
+- **An app's own markup follows the same roles.** Its text is a text
+  role, its heights the density utilities, its colors tokens.
 
 ## Button
 
@@ -78,9 +153,43 @@ page, a chat.
 - **An icon alone needs a name.** A `size="icon"` button takes an
   `aria-label`, and is usually `ghost` where several sit together, as in
   a toolbar.
+- **Pick a size by how close buttons sit.** `default` for a form, a
+  dialog or a page; `sm` and `icon-sm` where several sit in a row, as in a
+  toolbar or a card; `xs` inline beside text. A dock's button fills the
+  dock by itself: never `w-full` on it.
+- **Actions under content are `quiet`.** Copy, Retry, Like under a
+  message: `variant="quiet" size="icon-sm"`, muted until the pointer is on
+  them.
+- **On a muted surface, `surface` replaces `secondary`,** whose fill
+  vanishes on grey.
+- **A text button in the flow sits on the content's edge** with
+  `flush="start"` (or `end`): "Details", "Previous" and "Next" line up
+  with the text around them. Never a negative margin of the app's own.
+- **A picker in a bar is a title.** `size="title"` holding a
+  `ButtonTitle`, its name over a subtitle, set as the bar sets its own:
+  `<Button variant="ghost" size="title"><ButtonTitle subtitle="Ada-MacBook" icon={<ChevronDownIcon />}>Home server</ButtonTitle></Button>`.
 - **Going somewhere is a link.** A button that opens another page renders
   an `<a>` through `render`, so it can open in a new tab:
   `<Button render={<a href="/settings" />}>Settings</Button>`.
+
+## List
+
+- **A row says what it holds with parts:** a lead (`ListDot`,
+  `ListCheck`), then `ListText` with a `ListTitle` and a `ListCaption`,
+  then its end. Never a class for the title's size or color.
+- **`rowClass({ lines })` sizes the row.** One line is `min-h-row`, two
+  `min-h-row-2`, and a row of a title over a caption fills them exactly.
+  A row with a thumbnail is a two-line row.
+- **A checkbox leads in a `ListCheck`,** 20px wide at every pointer, so
+  the text after it starts 32px past the gutter, 48px from a phone's
+  edge, whether the checkbox is drawn at 20px or 16px. Its `ListItem`
+  takes `divider="check"`.
+- **A dot centers on the first line.** In a one-line row it centers on
+  the row, whatever the text is set in.
+- **The keys run through a screen.** Every `navigable` list in one
+  screen, or one column, is one run: ↑/↓ carry on across its sections.
+- **On a phone a row's wash runs edge to edge; from 1024px it is inset**
+  8px from the sides, rounded, with the text still on the gutter.
 
 ## Menu
 

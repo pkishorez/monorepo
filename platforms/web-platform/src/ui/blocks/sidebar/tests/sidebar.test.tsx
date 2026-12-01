@@ -5,11 +5,13 @@ import { act, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Button } from '../../../components/button/index.ts';
 import {
   Sidebar,
   SidebarClose,
   SidebarDrawer,
   SidebarGroup,
+  SidebarHeader,
   SidebarLink,
   SidebarPanel,
   SidebarSection,
@@ -95,6 +97,60 @@ function Chats(props: Partial<SidebarProps>) {
 }
 
 describe('Sidebar on a phone', () => {
+  it('draws its trigger and close as a Button through `render`, still opening, shutting and giving the keyboard back', () => {
+    render(
+      <Sidebar>
+        <SidebarTrigger
+          aria-label="Chats"
+          render={<Button variant="ghost" size="icon" />}
+        >
+          =
+        </SidebarTrigger>
+        <SidebarPanel aria-label="Chats panel" data-testid="panel">
+          <SidebarHeader
+            end={
+              <SidebarClose
+                aria-label="Close"
+                data-autofocus
+                render={<Button variant="ghost" size="icon" />}
+              >
+                x
+              </SidebarClose>
+            }
+          >
+            Chats
+          </SidebarHeader>
+        </SidebarPanel>
+      </Sidebar>,
+    );
+    const trigger = byLabel('Chats');
+    expect(trigger.tagName).toBe('BUTTON');
+    expect(trigger.className).toContain('size-control');
+    expect(trigger.className).toContain('md:hidden');
+    expect(trigger.getAttribute('aria-controls')).toBe(panel().id);
+    trigger.focus();
+    click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(byLabel('Close').className).toContain('size-control');
+    click(byLabel('Close'));
+    expect(panel().hasAttribute('inert')).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('heads a panel as tall as a screen’s bar, its title on the gutter in text-bar', () => {
+    render(
+      <Sidebar>
+        <SidebarPanel aria-label="Chats panel" data-testid="panel">
+          <SidebarHeader>Chats</SidebarHeader>
+        </SidebarPanel>
+      </Sidebar>,
+    );
+    const title = panel().querySelector('h2')!;
+    expect(title.textContent).toBe('Chats');
+    expect(title.className).toContain('text-bar');
+    expect(title.parentElement?.className).toContain('h-13');
+  });
+
   it('is an inert drawer while shut, and the trigger opens it as a modal dialog', () => {
     render(<Chats />);
     expect(panel().getAttribute('role')).toBe('dialog');
@@ -200,6 +256,34 @@ describe('Sidebar on a wide screen', () => {
     expect(byLabel('Chats').className).toContain('lg:hidden');
     expect(panel().className).toContain('lg:static');
   });
+
+  it('moves the keyboard among its links with ↑ and ↓, Home and End', () => {
+    wide = true;
+    render(<Chats />);
+    const link = (name: string) =>
+      Array.from(panel().querySelectorAll('a')).find(
+        (each) => each.textContent === name,
+      )!;
+    const press = (key: string) =>
+      act(() => {
+        document.activeElement?.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+    act(() => link('One').focus());
+    press('ArrowDown');
+    expect(document.activeElement).toBe(link('Two'));
+    press('ArrowDown');
+    expect(document.activeElement).toBe(link('Two'));
+    press('Home');
+    expect(document.activeElement).toBe(link('One'));
+    press('End');
+    expect(document.activeElement).toBe(link('Two'));
+  });
 });
 
 describe('The rail', () => {
@@ -228,7 +312,7 @@ describe('The rail', () => {
     const drawn = document.querySelector('button')!;
     expect(drawn.textContent).toBe('A button');
     expect(drawn.className).toContain('mine');
-    expect(drawn.className).toContain('min-h-8');
+    expect(drawn.className).toContain('min-h-item');
   });
 
   it('places the bar in place the first time, and slides it after', () => {

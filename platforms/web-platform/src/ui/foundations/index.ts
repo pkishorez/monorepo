@@ -22,6 +22,7 @@ export {
   TEXT_ROLES,
   renderTypeCss,
 } from './type/index.ts';
+export { CONTROL_TEXT, SIZES, renderDensityCss } from './density/index.ts';
 export { createTheme, schemeOf } from './theme/index.ts';
 
 export type {
@@ -35,4 +36,10 @@ export type { Layer, LayerName } from './layers/index.ts';
 export type { Elevation } from './depth/index.ts';
 export type { Curve, Duration, Easing } from './motion/index.ts';
 export type { FontFamily, TextRole, TextRoleName } from './type/index.ts';
+export type {
+  PointerTextRole,
+  Size,
+  SizeName,
+  TextSetting,
+} from './density/index.ts';
 export type { AppTheme, ThemeOptions, ThemeState } from './theme/index.ts';

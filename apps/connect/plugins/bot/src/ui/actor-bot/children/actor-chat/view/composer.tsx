@@ -44,9 +44,9 @@ export function Composer(props: ComposerProps) {
         pending.current = sent;
         props.onSend(sent.id, sent.text);
       }}
-      className="shrink-0 bg-background px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+      className="relative shrink-0 bg-background pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-background before:to-transparent before:content-['']"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/screen:px-8">
         <div className="flex items-end gap-1 rounded-3xl border border-input bg-background p-1.5 transition-[border-color] duration-150 focus-within:border-ring has-disabled:bg-muted/40">
           <label htmlFor={id} className="sr-only">
             Message Claude
@@ -72,7 +72,7 @@ export function Composer(props: ComposerProps) {
               event.preventDefault();
               event.currentTarget.form?.requestSubmit();
             }}
-            className="max-h-48 min-h-11 flex-1 resize-none border-0 bg-transparent px-3 py-2.5 text-body shadow-none [field-sizing:content] focus-visible:outline-none disabled:bg-transparent"
+            className="max-h-48 min-h-control flex-1 resize-none border-0 bg-transparent text-body shadow-none [field-sizing:content] focus-visible:outline-none disabled:bg-transparent"
           />
           {props.running ? (
             <Button
@@ -82,9 +82,8 @@ export function Composer(props: ComposerProps) {
               aria-label="Stop Claude"
               disabled={props.stopping || closed}
               onClick={props.onStop}
-              className="rounded-lg"
             >
-              <SquareIcon aria-hidden className="size-3.5 fill-current" />
+              <SquareIcon aria-hidden className="fill-current" />
             </Button>
           ) : (
             <Button
@@ -93,7 +92,6 @@ export function Composer(props: ComposerProps) {
               aria-label="Send message"
               disabled={props.sending || closed}
               onMouseDown={(event) => event.preventDefault()}
-              className="rounded-lg"
             >
               <ArrowUpIcon aria-hidden />
             </Button>

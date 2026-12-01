@@ -3,6 +3,7 @@ import { View } from '@kestack/kabuki/react';
 import { PluginLinks } from '@kestack/connect/plugin';
 import { Bot, BotView } from '@kestack/connect-plugin-bot/ui';
 import { Todos, TodosView } from '@kestack/connect-plugin-todos/ui';
+import { Video, VideoView } from '@kestack/connect-plugin-video/ui';
 import { readSaved } from '../../logic/shared/index.ts';
 import { pluginLinksLayer } from './capabilities/plugin-links/real/index.ts';
 import {
@@ -42,6 +43,19 @@ export const Plugin = PluginShape.build({
         SettingsOpened: () => ({ _tag: 'SettingsOpened' }),
       },
     }),
+    video: Actor.child(Video, {
+      while: (data) => opens(data, 'video'),
+      key: accountKey,
+      props: ({ props }) => ({ pick: props.pick }),
+      emits: {
+        Upped: () => ({ _tag: 'Upped' }),
+        StatusOpened: ({ computer, instance }) => ({
+          _tag: 'StatusOpened',
+          computer,
+          instance,
+        }),
+      },
+    }),
   },
 });
 
@@ -53,6 +67,8 @@ export const PluginView = View.make(Plugin, (self) => (
         <TodosView instance={self.children.todos} />
       ) : self.children.bot ? (
         <BotView instance={self.children.bot} />
+      ) : self.children.video ? (
+        <VideoView instance={self.children.video} />
       ) : null
     }
   />

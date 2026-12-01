@@ -25,6 +25,7 @@ import {
   type Message,
   type MessageState,
   type Part,
+  type WebTools,
 } from '../plugin.ts';
 import { type Agent, AgentFailed } from './agent/index.ts';
 import type { Mcps } from './mcps.ts';
@@ -196,13 +197,15 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
         }).pipe(Effect.uninterruptible);
       return Effect.gen(function* () {
         const reach = yield* mcps.reach(chat.mcps);
-        const exit = yield* agent.run({ chat: chat.id, prompt, ...reach }).pipe(
-          Stream.runForEach((next) => {
-            parts = next;
-            return told(messageRecords.getAndUpdate(key, { parts }));
-          }),
-          Effect.exit,
-        );
+        const exit = yield* agent
+          .run({ chat: chat.id, prompt, web: chat.web, ...reach })
+          .pipe(
+            Stream.runForEach((next) => {
+              parts = next;
+              return told(messageRecords.getAndUpdate(key, { parts }));
+            }),
+            Effect.exit,
+          );
         if (Exit.isSuccess(exit)) return yield* finish('done', 'idle', null);
         if (Cause.hasInterruptsOnly(exit.cause))
           return yield* finish('cancelled', 'idle', null);
@@ -232,7 +235,7 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
       chats: synced(chatsAfter),
       messages: (chat: string, after: Entity<Message> | null) =>
         synced(messagesAfter(chat))(after),
-      create: (id: string, picks: ReadonlyArray<McpPick>) =>
+      create: (id: string, picks: ReadonlyArray<McpPick>, web: WebTools) =>
         told(
           Effect.gen(function* () {
             const existing = yield* chatRecords.get({ id });
@@ -241,6 +244,7 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
             const fresh = {
               title: NEW_TITLE,
               mcps: picks,
+              web,
               state: 'idle' as const,
               problem: null,
               createdAt: now,
@@ -327,6 +331,13 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
               { id: chat },
               { mcps: picks },
             );
+          }),
+        ),
+      setWeb: (chat: string, web: WebTools) =>
+        told(
+          Effect.gen(function* () {
+            yield* chatOf(chat);
+            return yield* chatRecords.getAndUpdate({ id: chat }, { web });
           }),
         ),
       cancel: (chat: string) =>

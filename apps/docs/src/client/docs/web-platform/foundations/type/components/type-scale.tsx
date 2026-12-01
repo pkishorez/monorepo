@@ -13,8 +13,10 @@ import { Uses } from '../../../shared/panel/index.ts';
 const CLASS = {
   caption: 'text-caption',
   label: 'text-label',
+  bar: 'text-bar',
   body: 'text-body',
   lede: 'text-lede',
+  screen: 'text-screen',
   title: 'text-title',
   display: 'text-display',
 } as const satisfies Record<TextRoleName, string>;

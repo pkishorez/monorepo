@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { CheckIcon, CopyIcon } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Button,
+  type ButtonFlush,
+} from '@kestack/web-platform/ui/components/button';
 
 export function SignedOut() {
   return (
@@ -17,17 +20,20 @@ export function SignedOut() {
 export function CopyButton({
   text,
   label,
+  flush,
   children,
 }: {
   readonly text: string;
   readonly label: string;
+  readonly flush?: ButtonFlush;
   readonly children?: string;
 }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
-      variant="ghost"
-      size={children === undefined ? 'icon' : 'default'}
+      variant="quiet"
+      size={children === undefined ? 'icon-sm' : 'xs'}
+      {...(flush && { flush })}
       aria-label={
         children === undefined ? (copied ? 'Copied' : label) : undefined
       }

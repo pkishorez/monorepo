@@ -15,20 +15,35 @@ import {
   Sidebar,
   SidebarClose,
   SidebarGroup,
+  SidebarHeader,
   SidebarLink,
   SidebarPanel,
   SidebarSection,
   SidebarTrigger,
 } from '@kestack/web-platform/ui/blocks/sidebar';
+import { Button } from '@kestack/web-platform/ui/components/button';
 
 <Sidebar>
-  <SidebarTrigger aria-label="Chats">
-    <PanelLeftIcon />
+  <SidebarTrigger
+    aria-label="Chats"
+    render={<Button variant="ghost" size="icon" />}
+  >
+    <PanelLeftIcon aria-hidden />
   </SidebarTrigger>
   <SidebarPanel aria-label="Chats" className="md:w-68 md:border-r">
-    <SidebarClose aria-label="Close chats" className="md:hidden">
-      <XIcon />
-    </SidebarClose>
+    <SidebarHeader
+      end={
+        <SidebarClose
+          aria-label="Close chats"
+          className="md:hidden"
+          render={<Button variant="ghost" size="icon" />}
+        >
+          <XIcon aria-hidden />
+        </SidebarClose>
+      }
+    >
+      Chats
+    </SidebarHeader>
     <div data-sidebar-scroll className="min-h-0 flex-1 overflow-y-auto">
       <SidebarSection title="ada-macbook" path="ada-macbook/bot/default">
         <SidebarGroup title="Today">
@@ -58,21 +73,38 @@ the demo's alone, so the docs' own menu stays where it is:
   screen. `swipe={false}` leaves the drawer to its buttons; `stretch` is
   how far a swipe pulls it past open, 16px unless said.
 - **`SidebarTrigger`** opens it, and is hidden from the breakpoint up.
+  `render={<Button variant="ghost" size="icon" />}` draws it as an icon
+  Button, at a control's size: 44px under a thumb, 36px under a mouse.
+- **`SidebarHeader`** is the panel's header: its title in `text-bar` on
+  the 16px gutter and an `end` for its buttons, 52px tall at every
+  pointer, as tall as a screen's bar beside it.
 - **`SidebarPanel`** is one element that is a column from the breakpoint
   and the drawer below it. Its width as a column is its `className`'s.
 - **`SidebarDrawer`** is a drawer only, for when the column is drawn
   somewhere else. `container` puts it into another element, read once
   the page runs: a drawer opened from a blurred header must be, as the
   blur makes the header the box fixed things are placed in.
-- **`SidebarClose`** shuts it; `useSidebarState()` gives `open` and
+- **`SidebarClose`** shuts it, and takes `render` as the trigger does; `useSidebarState()` gives `open` and
   `setOpen` to anything else inside.
-- **`SidebarSection`** is a heading, with a `path` in mono under it, and
-  the line its links hang off. **`SidebarGroup`** puts links under a
+- **`SidebarSection`** is a heading, with a `path` under it as a caption,
+  in the sans like any name, and the line its links hang off. **`SidebarGroup`** puts links under a
   `title` on that line. **`SidebarLink`** is one link, `current` when it
   is where you are; `render` draws it as a router's link, or a button.
+  It is 44px under a thumb and 32px under a mouse, in 16px and 14px
+  text; its wash is inset from the line and rounded, 5% of the text
+  color on hover and 8% while current, and its text never moves.
 
 None of the list's parts need a `Sidebar` around them, so a column the
 app draws itself lists the same way.
+
+## Beside a Shell
+
+A `SidebarPanel` standing as a column tells a [Shell](/web-platform/shell)
+around it so, and the App's sidebar becomes its rail while it stands, as
+it does beside a `StackScreen column`. Nothing to wire: the panel does it
+as it draws, and stops as it becomes a drawer again. Pick the breakpoint
+the rest of the app uses: in an app with a Shell that is `lg`, where the
+Stack's columns start too.
 
 ## On a phone
 
@@ -91,7 +123,9 @@ While open, the drawer is a modal dialog named by its `aria-label`. The
 page under it holds still, and the keyboard starts on what is marked
 `data-autofocus`, else on the current link, else on the drawer itself.
 As it shuts, the keyboard goes back to the trigger. Shut, it is inert, so
-nothing in it can be reached. As a column it is part of the page.
+nothing in it can be reached. As a column it is part of the page. Either
+way, ↑ and ↓ move the keyboard between its links, and Home and End to
+the first and the last.
 
 ## Scrolling to where you are
 

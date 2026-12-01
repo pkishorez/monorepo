@@ -39,7 +39,9 @@ export const shownFor = (data: Data): Shown | null => {
 export const titleOf = ({ model }: Data) => pluginTitle(model.plugin);
 
 export const hasUi = ({ model }: Data) =>
-  model.plugin === 'todos' || model.plugin === 'bot';
+  model.plugin === 'todos' ||
+  model.plugin === 'bot' ||
+  model.plugin === 'video';
 
 export const linesOf = (data: Data) => {
   if (data.model.lines !== null) return data.model.lines;

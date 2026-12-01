@@ -11,6 +11,9 @@ import type_, { headings as typeHeadings } from './foundations/type/type.mdx';
 import layers, {
   headings as layersHeadings,
 } from './foundations/layers/layers.mdx';
+import density, {
+  headings as densityHeadings,
+} from './foundations/density/density.mdx';
 import theme, {
   headings as themeHeadings,
 } from './foundations/theme/theme.mdx';
@@ -65,6 +68,8 @@ import sidebar, {
   headings as sidebarHeadings,
 } from './blocks/sidebar/sidebar.mdx';
 import stack, { headings as stackHeadings } from './blocks/stack/stack.mdx';
+import shell, { headings as shellHeadings } from './blocks/shell/shell.mdx';
+import list, { headings as listHeadings } from './blocks/list/list.mdx';
 import statusDot, {
   headings as statusDotHeadings,
 } from './blocks/status-dot/status-dot.mdx';
@@ -89,6 +94,7 @@ import composition, {
 export const WEB_PLATFORM: Record<Slug, Page> = {
   tokens: page(tokens, tokensHeadings),
   type: page(type_, typeHeadings),
+  density: page(density, densityHeadings),
   motion: page(motion, motionHeadings),
   layers: page(layers, layersHeadings),
   depth: page(depth, depthHeadings),
@@ -114,6 +120,8 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   badge: page(badge, badgeHeadings),
   kbd: page(kbd, kbdHeadings),
   gallery: page(gallery, galleryHeadings),
+  list: page(list, listHeadings),
+  shell: page(shell, shellHeadings),
   sidebar: page(sidebar, sidebarHeadings),
   stack: page(stack, stackHeadings),
   'status-dot': page(statusDot, statusDotHeadings),

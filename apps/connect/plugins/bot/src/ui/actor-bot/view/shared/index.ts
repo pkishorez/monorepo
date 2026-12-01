@@ -1,3 +1,3 @@
 export { ChatsTrigger } from './chats-trigger.tsx';
-export { COARSE, useMedia, WIDE } from './media.ts';
-export { McpPicker } from './mcp-picker.tsx';
+export { COARSE, useMedia } from './media.ts';
+export { ToolsPicker } from './tools-picker.tsx';

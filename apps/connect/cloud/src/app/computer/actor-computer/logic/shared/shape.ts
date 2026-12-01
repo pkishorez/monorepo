@@ -86,6 +86,10 @@ export const ComputerShape = Actor.define('Computer', {
     ),
     Settled: { removed: Schema.Boolean },
     ActionFailed: { reason: Schema.String },
+    InstancePicked: asked(
+      { plugin: Schema.String, instance: Schema.String },
+      'Show this Instance’s Status Page in place of the one open beside the Computer',
+    ),
     Upped: asked({}, 'Go up to Home when no screen is below this Computer'),
     Retried: asked({}, 'Ask Connect Cloud for the Computers again now'),
   },

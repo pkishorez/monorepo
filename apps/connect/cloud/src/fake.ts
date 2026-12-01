@@ -10,6 +10,8 @@ import { BotPlugin } from '@kestack/connect-plugin-bot/api';
 import { fakeServer as botServer } from '@kestack/connect-plugin-bot/fake';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import todosServer from '@kestack/connect-plugin-todos/server';
+import { VideoPlugin } from '@kestack/connect-plugin-video/api';
+import { fakeServer as videoServer } from '@kestack/connect-plugin-video/fake';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
@@ -83,9 +85,9 @@ const keepSession = Layer.effectDiscard(
   ),
 );
 
-const SERVERS = { todos: todosServer, bot: botServer };
+const SERVERS = { todos: todosServer, bot: botServer, video: videoServer };
 
-const CONTRACTS = { todos: TodosPlugin, bot: BotPlugin };
+const CONTRACTS = { todos: TodosPlugin, bot: BotPlugin, video: VideoPlugin };
 
 const SEEDS: ReadonlyArray<{
   readonly plugin: string;
@@ -96,6 +98,7 @@ const SEEDS: ReadonlyArray<{
   { plugin: 'todos', name: 'default', runner: 'process', running: true },
   { plugin: 'todos', name: 'work', runner: 'docker', running: true },
   { plugin: 'bot', name: 'default', runner: 'process', running: true },
+  { plugin: 'video', name: 'default', runner: 'process', running: true },
   { plugin: 'todos', name: 'old', runner: 'process', running: false },
 ];
 

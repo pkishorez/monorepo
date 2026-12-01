@@ -13,6 +13,7 @@ import { Memory } from '@kestack/std-toolkit/db/memory';
 import { Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { fakeServer } from '../../../fake.ts';
+import { WEB_ON, type WebTools } from '../../../plugin.ts';
 import { Bot } from '../index.ts';
 
 const ADA: PluginInstance = {
@@ -95,6 +96,7 @@ const startChat = (
   bot: Effect.Success<typeof open>['bot'],
   id: string,
   key: string,
+  web: WebTools = WEB_ON,
 ) =>
   Effect.gen(function* () {
     bot.send({ _tag: 'NewChatOpened', id });
@@ -104,7 +106,7 @@ const startChat = (
     const newChat = starting.children.newChat[0]!;
     newChat.send({ _tag: 'InstancePicked', key });
     yield* newChat.until(({ model }) => model.listed);
-    newChat.send({ _tag: 'StartAsked', mcps: [] });
+    newChat.send({ _tag: 'StartAsked', mcps: [], web });
     const chatting = yield* bot.until((each) => each._tag === 'Chatting');
     if (chatting._tag !== 'Chatting') throw new Error('not chatting');
     return chatting;
@@ -157,11 +159,22 @@ describe('Bot', () => {
           );
           expect(listed.children.chats).toBeDefined();
 
-          chat.send({ _tag: 'SheetOpened', sheet: 'mcps' });
-          chat.send({ _tag: 'McpsPicked', mcps: [] });
+          chat.send({ _tag: 'SheetOpened', sheet: 'tools' });
+          chat.send({
+            _tag: 'ToolsPicked',
+            mcps: [],
+            web: { search: false, fetch: true },
+          });
           yield* chat.until(({ model }) => model.saving);
           const kept = yield* chat.until(({ model }) => !model.saving);
           expect(kept.model).toMatchObject({ problem: null, sheet: 'none' });
+          const retooled = yield* chat.until(
+            ({ data }) => rowsOf(data.chat.value)[0]?.web.search === false,
+          );
+          expect(rowsOf(retooled.data.chat.value)[0]?.web).toEqual({
+            search: false,
+            fetch: true,
+          });
 
           chat.send({ _tag: 'SheetOpened', sheet: 'rename' });
           chat.send({ _tag: 'Renamed', title: '  Plans  ' });
@@ -215,6 +228,44 @@ describe('Bot', () => {
             stopping: false,
           });
           expect(rowsOf(chat.data.messages.value)).toHaveLength(kept);
+        }),
+      ),
+    20_000,
+  );
+
+  it(
+    'starts a chat with the web tools picked, and shows a web search line when it may search',
+    () =>
+      run(
+        Effect.gen(function* () {
+          const { bot } = yield* open;
+          const off = (yield* startChat(bot, 'chat-5', 'ada/default', {
+            search: false,
+            fetch: false,
+          })).children.chat;
+          const plain = yield* off.until(
+            ({ data }) => rowsOf(data.chat.value).length === 1,
+          );
+          expect(rowsOf(plain.data.chat.value)[0]?.web).toEqual({
+            search: false,
+            fetch: false,
+          });
+          bot.send({ _tag: 'ChatGone' });
+          const on = (yield* startChat(bot, 'chat-6', 'ada/default')).children
+            .chat;
+          on.send({ _tag: 'Sent', id: 'msg-1', text: 'Who won?' });
+          const answered = yield* on.until(({ data }) =>
+            rowsOf(data.messages.value).some(
+              (row) => row.role === 'assistant' && row.state === 'done',
+            ),
+          );
+          const reply = rowsOf(answered.data.messages.value).find(
+            (row) => row.role === 'assistant',
+          );
+          expect(reply?.parts[0]).toMatchObject({
+            _tag: 'Tool',
+            tool: 'WebSearch',
+          });
         }),
       ),
     20_000,

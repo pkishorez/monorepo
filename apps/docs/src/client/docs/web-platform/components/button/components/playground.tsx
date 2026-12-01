@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { PlusIcon } from 'lucide-react';
+import { ChevronDownIcon, PlusIcon } from 'lucide-react';
 import {
   BUTTON_SIZES,
   BUTTON_VARIANTS,
   Button,
+  ButtonTitle,
 } from '@kestack/web-platform/ui/components/button';
+import { Input } from '@kestack/web-platform/ui/components/input';
 import type {
   ButtonSize,
   ButtonVariant,
@@ -48,19 +50,27 @@ function Choice<T extends string>({
   );
 }
 
+const ICON_ONLY: ReadonlyArray<ButtonSize> = ['icon', 'icon-sm'];
+
 const codeOf = (
   variant: ButtonVariant,
   size: ButtonSize,
   disabled: boolean,
   label: string,
 ) => {
+  const icon = ICON_ONLY.includes(size);
   const props = [
     variant === 'primary' ? '' : ` variant="${variant}"`,
-    size === 'default' ? '' : ` size="${size}" aria-label="Add"`,
+    size === 'default' ? '' : ` size="${size}"`,
+    icon ? ' aria-label="Add"' : '',
     disabled ? ' disabled' : '',
     ' onClick={save}',
   ].join('');
-  const inside = size === 'icon' ? '<PlusIcon />' : label;
+  const inside = icon
+    ? '<PlusIcon />'
+    : size === 'title'
+      ? `<ButtonTitle subtitle="Ada-MacBook" icon={<ChevronDownIcon />}>${label}</ButtonTitle>`
+      : label;
   return `<Button${props}>${inside}</Button>`;
 };
 
@@ -69,7 +79,7 @@ export function Playground() {
   const [size, setSize] = useState<ButtonSize>('default');
   const [disabled, setDisabled] = useState(false);
   const [label, setLabel] = useState('Save changes');
-  const icon = size === 'icon';
+  const icon = ICON_ONLY.includes(size);
   return (
     <Panel>
       <div className="flex flex-col gap-4">
@@ -81,7 +91,18 @@ export function Playground() {
             aria-label={icon ? 'Add' : undefined}
             onClick={() => wait(1500)}
           >
-            {icon ? <PlusIcon /> : label || 'Label'}
+            {icon ? (
+              <PlusIcon />
+            ) : size === 'title' ? (
+              <ButtonTitle
+                subtitle="Ada-MacBook"
+                icon={<ChevronDownIcon aria-hidden />}
+              >
+                {label || 'Label'}
+              </ButtonTitle>
+            ) : (
+              label || 'Label'
+            )}
           </Button>
         </div>
         <div className="grid gap-3 sm:grid-cols-[auto_1fr] sm:items-center">
@@ -115,12 +136,11 @@ export function Playground() {
           >
             Label
           </label>
-          <input
+          <Input
             id="playground-label"
             value={label}
             disabled={icon}
             onChange={(event) => setLabel(event.target.value)}
-            className="h-11 rounded-lg border border-input bg-background px-3 text-body disabled:opacity-50 pointer-fine:h-9 pointer-fine:text-label"
           />
         </div>
         <pre className="overflow-x-auto rounded-lg bg-muted px-3 py-2 font-mono text-caption">

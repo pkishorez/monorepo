@@ -6,6 +6,8 @@ import {
   reachable,
   type Saved,
   shownOf,
+  type Tally,
+  tallyOf,
   UI_PLUGINS,
 } from '../../../../logic/shared/index.ts';
 import type { HomeShape } from './shape.ts';
@@ -20,22 +22,18 @@ const count = (n: number, one: string, many: string) =>
 export const pluginRowsOf = (data: Data) => {
   const saved = savedOf(data);
   return UI_PLUGINS.map((plugin) => {
-    const on = instancesOf(saved, plugin);
-    const computers = new Set(on.map(({ computer }) => computer.id)).size;
-    const tags = on.map(({ instance }) => shownOf(instance)._tag);
-    const failed = tags.filter((tag) => tag === 'Failed').length;
-    const starting = tags.filter(
-      (tag) => tag === 'Starting' || tag === 'Preparing',
-    ).length;
+    const tally = tallyOf(
+      instancesOf(saved, plugin).map(({ instance }) => instance),
+    );
     return {
       plugin,
       title: pluginTitle(plugin),
       summary:
-        on.length === 0
+        tally.total === 0
           ? 'Not running on any Computer'
-          : `${count(on.length, 'Instance', 'Instances')} on ${count(computers, 'Computer', 'Computers')}`,
-      starting: starting === 0 ? null : `${starting} starting`,
-      failed: failed === 0 ? null : `${failed} failed`,
+          : count(tally.total, 'Instance', 'Instances'),
+      starting: tally.starting === 0 ? null : `${tally.starting} starting`,
+      failed: tally.failed === 0 ? null : `${tally.failed} failed`,
     };
   });
 };
@@ -45,6 +43,7 @@ export const computerRowsOf = (data: Data) => {
   return (saved.computers ?? []).map((computer) => ({
     computer,
     online: reachable(saved, computer),
+    ...countsOf(tallyOf(computer.instances)),
     failure: failureOf(computer),
   }));
 };
@@ -61,6 +60,27 @@ const failureOf = (computer: Computer) => {
     : failed.length === 1
       ? failed[0]!
       : `${failed[0]} (and ${failed.length - 1} more)`;
+};
+
+const countsOf = (tally: Tally) => {
+  if (tally.ready === tally.total)
+    return {
+      counts:
+        tally.total === 0
+          ? 'No Instances'
+          : count(tally.total, 'Instance', 'Instances'),
+      failed: null,
+    };
+  const quiet = [
+    tally.ready > 0 ? `${tally.ready} ready` : null,
+    tally.starting > 0 ? `${tally.starting} starting` : null,
+    tally.stopped > 0 ? `${tally.stopped} stopped` : null,
+  ].filter((fact) => fact !== null);
+  const room = tally.failed > 0 ? 2 : 3;
+  return {
+    counts: quiet.slice(quiet.length > room ? 1 : 0).join(' · '),
+    failed: tally.failed > 0 ? `${tally.failed} failed` : null,
+  };
 };
 
 export type Screen =

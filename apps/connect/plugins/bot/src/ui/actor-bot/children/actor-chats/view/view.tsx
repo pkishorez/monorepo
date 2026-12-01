@@ -39,7 +39,7 @@ export function Body(self: BodyProps) {
             </li>
           )}
           {!listing && section.chats.length === 0 && (
-            <li className="py-2 pr-2 pl-4 text-[13.5px] leading-5 text-muted-foreground">
+            <li className="py-2 pr-2 pl-4 text-caption text-muted-foreground">
               {!self.props.online
                 ? 'No chats saved on this phone.'
                 : section.ready
@@ -58,7 +58,7 @@ export function Body(self: BodyProps) {
               className="w-full gap-3 text-left"
             >
               <span className="min-w-0 flex-1 truncate">{chat.title}</span>
-              <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
+              <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
                 {chat.running ? 'answering' : whenOf(chat.lastActivity)}
               </span>
             </SidebarLink>

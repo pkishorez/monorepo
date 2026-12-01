@@ -1,6 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect, Stream } from 'effect';
-import type { Part } from '../../plugin.ts';
+import type { Part, WebTools } from '../../plugin.ts';
 
 export class AgentFailed extends Data.TaggedError('AgentFailed')<{
   readonly problem: string;
@@ -48,4 +48,5 @@ export interface AgentReach {
 export interface AgentInput extends AgentReach {
   readonly chat: string;
   readonly prompt: string;
+  readonly web: WebTools;
 }

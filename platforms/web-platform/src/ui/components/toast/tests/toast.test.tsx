@@ -102,7 +102,7 @@ describe('Toaster', () => {
     show(() => toast('Changes saved'));
     const close = part('toast')?.querySelector('[aria-label="Schließen"]');
     expect(close?.tagName).toBe('BUTTON');
-    expect(classes(close ?? null)).toContain('size-11');
+    expect(classes(close ?? null)).toContain('size-control');
   });
 
   it('has no × when the toast can’t be dismissed', () => {

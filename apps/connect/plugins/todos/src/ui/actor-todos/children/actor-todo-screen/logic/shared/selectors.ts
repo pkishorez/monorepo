@@ -90,10 +90,15 @@ export const statusLineOf = (status: PluginStatus | null) => {
   }
 };
 
-export const instanceLineOf = (online: boolean, instance: Instance) =>
-  online && instance.status?._tag === 'Ready' && !instance.reachable
-    ? `${instance.computerName} is offline`
-    : statusLineOf(instance.status);
+export const instanceStateOf = (
+  online: boolean,
+  instance: Instance,
+): string | null => {
+  const { status } = instance;
+  if (status === null) return 'No report';
+  if (status._tag !== 'Ready') return status._tag;
+  return online && !instance.reachable ? 'Offline' : null;
+};
 
 export const toneOf = (instance: Instance): Tone => {
   switch (instance.status?._tag) {

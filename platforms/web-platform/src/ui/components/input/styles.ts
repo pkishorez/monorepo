@@ -3,8 +3,8 @@ import { CONTROL } from '../../shared/index.ts';
 
 /*
  * Every class Input draws with. The box is CONTROL, the field box a
- * Select's trigger shares: 44px under a thumb, 36px under a mouse, its
- * text always 16px so iOS doesn't zoom in. On its own an input is the
+ * Select's trigger shares: 44px and 16px text under a thumb, so iOS
+ * doesn't zoom in, and 36px and 14px text under a mouse. On its own an input is the
  * box; in a group the group is the box, and the input inside it goes
  * bare, so the ring, the border and the fade are drawn once.
  */
@@ -17,7 +17,7 @@ export const INPUT_CLASS = cn(CONTROL, NO_NATIVE_CLEAR);
 
 /** An input inside a group: just the text, filling the room it has. */
 export const BARE_INPUT_CLASS = cn(
-  'h-full w-full min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed',
+  'h-full w-full min-w-0 flex-1 bg-transparent text-control text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed',
   NO_NATIVE_CLEAR,
 );
 
@@ -27,7 +27,7 @@ export const BARE_INPUT_CLASS = cn(
  */
 export const TEXTAREA_CLASS = cn(
   CONTROL,
-  'h-auto min-h-24 items-start py-2.5 pointer-fine:h-auto pointer-fine:py-1.5',
+  'h-auto min-h-24 items-start py-2.5 pointer-fine:py-1.5',
 );
 
 /**
@@ -51,7 +51,7 @@ export const INPUT_GROUP_CLASS = cn(
 export const INPUT_CLEAR_CLASS = cn(
   '-me-3 flex h-full w-11 shrink-0 cursor-default items-center justify-center rounded-lg text-muted-foreground',
   'transition-[color,background-color] duration-150 ease-out',
-  'hover:bg-accent hover:text-accent-foreground active:text-foreground',
+  'hover:bg-foreground/5 hover:text-foreground active:text-foreground',
   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
   'touch-manipulation [-webkit-tap-highlight-color:transparent]',
   'pointer-fine:-me-1.5 pointer-fine:size-6 pointer-fine:rounded-sm',

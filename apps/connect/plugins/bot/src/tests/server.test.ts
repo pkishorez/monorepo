@@ -5,7 +5,7 @@ import { Effect, type Scope, Stream } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { forever } from '../chats/tests/world.ts';
 import { fakeServer } from '../fake.ts';
-import { BotApi } from '../plugin.ts';
+import { BotApi, WEB_ON } from '../plugin.ts';
 import { clientAt, serving } from './host.ts';
 
 const folders: Array<string> = [];
@@ -66,14 +66,17 @@ describe('the bot Plugin Server on its address, on the fake agent', () => {
         const made = yield* bot.Create({
           id: 'one',
           mcps: [{ computer: 'bob', plugin: 'todos', instance: 'work' }],
+          web: WEB_ON,
         });
         expect(made.value.title).toBe('New chat');
+        expect(made.value.web).toEqual(WEB_ON);
         const sent = yield* bot.Send({ chat: 'one', id: 'm1', text: 'Hi' });
         expect(sent.value.parts).toEqual([{ _tag: 'Text', text: 'Hi' }]);
         const reply = yield* replied(bot, 'one');
         expect(reply._tag === 'Some' && reply.value.value).toMatchObject({
           state: 'done',
           parts: [
+            { _tag: 'Tool', computer: '', tool: 'WebSearch' },
             {
               _tag: 'Tool',
               computer: 'bob',
@@ -90,12 +93,31 @@ describe('the bot Plugin Server on its address, on the fake agent', () => {
       }),
     ));
 
+  it('sets which web tools a Chat may use, and refuses a Chat it does not have', () =>
+    live(
+      Effect.gen(function* () {
+        const { bot } = yield* botAt(dataFolder());
+        yield* bot.Create({ id: 'one', mcps: [], web: WEB_ON });
+        const set = yield* bot.SetWeb({
+          chat: 'one',
+          web: { search: false, fetch: false },
+        });
+        expect(set.value.web).toEqual({ search: false, fetch: false });
+        const chats = yield* firstOf(bot.Chats({ '>': null }));
+        expect(chats![0]!.value.web).toEqual({ search: false, fetch: false });
+        const missing = yield* Effect.flip(
+          bot.SetWeb({ chat: 'nope', web: WEB_ON }),
+        );
+        expect(missing._tag).toBe('ChatNotFound');
+      }),
+    ));
+
   it('renames and deletes a Chat', () =>
     live(
       Effect.gen(function* () {
         const { bot } = yield* botAt(dataFolder());
-        yield* bot.Create({ id: 'one', mcps: [] });
-        yield* bot.Create({ id: 'two', mcps: [] });
+        yield* bot.Create({ id: 'one', mcps: [], web: WEB_ON });
+        yield* bot.Create({ id: 'two', mcps: [], web: WEB_ON });
         const renamed = yield* bot.Rename({ chat: 'two', title: 'Plans' });
         expect(renamed.value.title).toBe('Plans');
         yield* bot.Delete({ chat: 'one' });
@@ -118,7 +140,9 @@ describe('the bot Plugin Server on its address, on the fake agent', () => {
         yield* bot.Create({
           id: 'one',
           mcps: [{ computer: 'bob', plugin: 'todos', instance: 'work' }],
+          web: WEB_ON,
         });
+        yield* bot.SetWeb({ chat: 'one', web: { search: false, fetch: true } });
         yield* bot.Send({ chat: 'one', id: 'm1', text: 'Plan my week' });
         yield* replied(bot, 'one');
       }),
@@ -133,7 +157,12 @@ describe('the bot Plugin Server on its address, on the fake agent', () => {
       }),
     );
     expect(after.chats!.map(({ value }) => value)).toMatchObject([
-      { id: 'one', title: 'Plan my week', state: 'idle' },
+      {
+        id: 'one',
+        title: 'Plan my week',
+        state: 'idle',
+        web: { search: false, fetch: true },
+      },
     ]);
     expect(
       after
@@ -154,7 +183,7 @@ describe('the bot Plugin Server on its address, on the fake agent', () => {
     await live(
       Effect.gen(function* () {
         const { bot } = yield* botAt(data);
-        yield* bot.Create({ id: 'one', mcps: [] });
+        yield* bot.Create({ id: 'one', mcps: [], web: WEB_ON });
         yield* bot.Send({ chat: 'one', id: 'm1', text: 'Tell me a story' });
       }),
     );

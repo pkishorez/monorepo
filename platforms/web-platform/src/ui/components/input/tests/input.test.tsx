@@ -48,13 +48,11 @@ describe('Input', () => {
     draw(<Input aria-label="Name" />);
     const input = slot('input');
     expect(input.tagName).toBe('INPUT');
-    for (const name of [
-      'h-11',
-      'pointer-fine:h-9',
-      'text-body',
-      'border-input',
-    ])
+    // `h-control` and `text-control` are 44px and 16px under a thumb, so
+    // iOS doesn't zoom, and 36px and 14px under a mouse, on their own.
+    for (const name of ['h-control', 'text-control', 'border-input'])
       expect(classes(input)).toContain(name);
+    expect(classes(input).join(' ')).not.toMatch(/text-body|h-11|h-9/);
   });
 
   it('lets an app’s class win over its own', () => {
@@ -83,9 +81,9 @@ describe('InputGroup', () => {
       </InputGroup>,
     );
     expect(classes(slot('input-group'))).toContain('border-input');
-    expect(classes(slot('input-group'))).toContain('h-11');
+    expect(classes(slot('input-group'))).toContain('h-control');
     expect(classes(slot('input'))).not.toContain('border');
-    expect(classes(slot('input'))).toContain('text-body');
+    expect(classes(slot('input'))).toContain('text-control');
   });
 
   it('shows the clear button only while there is text, and it empties the input', async () => {
@@ -119,8 +117,8 @@ describe('Textarea', () => {
     draw(<Textarea aria-label="Message" />);
     const textarea = slot('textarea');
     expect(textarea.tagName).toBe('TEXTAREA');
-    for (const name of ['border-input', 'text-body', 'min-h-24', 'h-auto'])
+    for (const name of ['border-input', 'text-control', 'min-h-24', 'h-auto'])
       expect(classes(textarea)).toContain(name);
-    expect(classes(textarea)).not.toContain('h-11');
+    expect(classes(textarea)).not.toContain('h-control');
   });
 });

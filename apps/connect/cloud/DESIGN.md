@@ -17,7 +17,7 @@ A clickable prototype of every screen below, with working swipes, is in
 `/tmp/connect-design/` (open `index.html`; the `?` button lists every
 state). It is a sketch in plain HTML: copy its numbers, not its code.
 
-## 1. The ten rules
+## 1. The rules
 
 1. **Build from web-platform components and `@kestack/use-gesture`.** A
    button is `Button`, a sheet is `Drawer`, a swipe is `useSwipe` or
@@ -40,14 +40,30 @@ state). It is a sketch in plain HTML: copy its numbers, not its code.
    and no swipe left to navigate.
 7. **Decide on distance OR velocity, seeded springs, no bounce** (§5
    numbers). A release that rested 90ms is placed, not thrown.
-8. **Thumb first.** 44px targets, 16px input text, the screen's one primary
-   action in the bottom dock, `env(safe-area-inset-*)` on every edge bar,
-   `100dvh` never `100vh`, hover only through Tailwind's `hover:`.
-9. **Identifiers are mono, names are sans.** Instance names,
-   `plugin/instance`, paths, hashes, versions, logs and tool calls are
-   `font-mono`; Computer names and prose are Inter.
+8. **Thumb first, then the pointer.** 44px targets, 16px input text, the
+   screen's one primary action in the bottom dock, `env(safe-area-inset-*)`
+   on every edge bar, `100dvh` never `100vh`, hover only through
+   Tailwind's `hover:`. Under a mouse (`pointer-fine:`) rows tighten to the
+   numbers in §2.4; from 1024px the frame changes (§10), the screens don't.
+9. **Mono is for code, and only code.** `font-mono` is for text a person
+   copies into a terminal or reads as program output: commands to copy,
+   logs, and code in Markdown. Everything else is Inter: Instance names,
+   `plugin/instance`, paths, hashes, versions, tool calls, typed names.
+   Weight, color and `tabular-nums` set an identifier apart, never a
+   second face. An app never picks a font of its own.
 10. **Delete keeps data, and every delete says so.** Deleting an Instance
     names the folder its data stays in and how to get it back.
+11. **One app, two frames.** Below 1024px the App is a stack of phone
+    screens; from 1024px depth becomes width: lists stand as columns,
+    detail fills the main area, and an App sidebar replaces Home's role and
+    every "‹ Connect". The switch lives in web-platform's blocks (`Stack`,
+    `StackScreen`, `Dock`, `Shell`, `Sidebar`); a screen never writes `lg:`
+    to change its frame (§10).
+12. **Say a thing once.** A fact already on screen is not said again: no
+    "step 6 of 8" beside a list of the 8 steps, no heading that repeats
+    its tab, no "Online" over a list of what a Computer holds. Where a
+    state isn't the subject of the screen, the normal one is quiet and only
+    what differs gets words.
 
 ## 2. Tokens
 
@@ -122,41 +138,50 @@ Status dots of an offline Computer's Instances are the last known tone at
 
 Inter for words, JetBrains Mono for identifiers; both already in
 `@kestack/web-platform/ui/fonts.css`. Roles from
-`foundations/type/type.ts`, plus two Connect utilities in `styles.css`
-(`@utility text-screen { … }`), since the App needs a large title and a bar
-title and the scale has neither:
+`foundations/type/type.ts`. `text-screen` and `text-bar` are web-platform
+roles now (they were Connect utilities in `styles.css`), so `cn` knows them
+as sizes and every app built on the Stack has them:
 
-| Role                | Size / leading / weight / tracking | Use                                                                         |
-| ------------------- | ---------------------------------- | --------------------------------------------------------------------------- |
-| `text-caption`      | 13 / 18 / 400                      | Status lines, hints, timestamps, `plugin/instance` chips (with `font-mono`) |
-| `text-label`        | 14 / 20 / 500                      | Row titles, buttons, field labels, legends                                  |
-| `text-body`         | 16 / 24 / 400                      | Messages, to-dos, dialog prose, every input                                 |
-| `text-lede`         | 20 / 28 / 400                      | Sheet titles come from `DrawerTitle`; nothing else                          |
-| `text-screen` (new) | 28 / 34 / 600 / −0.015em           | The large title, one per screen, `text-wrap: balance`                       |
-| `text-bar` (new)    | 16 / 22 / 600                      | Nav bar title, Chats heading                                                |
-| `text-title`        | 36 / 42 / 600                      | Only the signed-out and first-Computer screens                              |
+| Role           | Size / leading / weight / tracking | Use                                                                  |
+| -------------- | ---------------------------------- | -------------------------------------------------------------------- |
+| `text-caption` | 13 / 18 / 400                      | Status lines, hints, timestamps, `plugin/instance` chips             |
+| `text-label`   | 14 / 20 / 500                      | Buttons, field labels, legends; row titles use `ListTitle`           |
+| `text-body`    | 16 / 24 / 400                      | Messages, to-dos, dialog prose, every input                          |
+| `text-lede`    | 20 / 28 / 400                      | Sheet titles come from `DrawerTitle`; nothing else                   |
+| `text-screen`  | 28 / 34 / 600 / −0.015em           | The large title, one per screen, `text-wrap: balance`                |
+| `text-bar`     | 16 / 22 / 600                      | Bar and header titles, column titles, Chats heading                  |
+| bar subtitle   | 12 / 16 / 400, muted               | The line under a bar title only (`BAR_SUBTITLE_CLASS`); nowhere else |
+| `text-title`   | 36 / 42 / 600                      | Only the signed-out and first-Computer screens                       |
 
 - `tabular-nums` on every time, count, version and "N left".
 - Logs: `font-mono text-caption` at 12px line-height 18 is the one exception
   to the scale, as code; `white-space: pre-wrap`, never horizontal scroll
   (a sideways scroller fights the back swipe).
 - Paths break at `/`: put `<wbr>` after each slash; never `break-all`.
-- Never `uppercase` section labels; they are `text-caption text-muted-foreground`.
+- Never `uppercase` section labels; they are `text-caption font-medium text-muted-foreground`,
+  one style for every section header in the App and its Plugins.
+- Nothing below 12px except the log. Instance names in rows are
+  `ListTitle`, like every row title.
+- A caption joins facts with `·` (the dot `aria-hidden`), at most three
+  facts. A fourth is cut or goes to the screen it belongs to.
+- A title that loads late keeps its height: its box is the final height
+  before the words come (§7 Video).
 
 ### 2.4 Space, size, radius, depth
 
-| What        | Value                                                                                                                                                                                                                                     |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Grid        | 4px                                                                                                                                                                                                                                       |
-| Page gutter | 16px (`px-4`); content `max-w-3xl` centered                                                                                                                                                                                               |
-| Nav bar     | 52px + `env(safe-area-inset-top)`; 3 columns `minmax(88px,1fr) auto minmax(88px,1fr)`                                                                                                                                                     |
-| Bottom dock | `py-2.5` + `env(safe-area-inset-bottom)`; hairline top border                                                                                                                                                                             |
-| Section gap | 28px (`mt-7`); section label → list 6px                                                                                                                                                                                                   |
-| Row         | min 56px two-line, 44px one-line; `px-4 py-2.5`; divider inset to where its text starts (16px, or 36px after a dot)                                                                                                                       |
-| Targets     | 44×44 minimum (`pointer-fine:` may tighten components; never Connect's rows)                                                                                                                                                              |
-| Radius      | Components own theirs (`--radius` 6px). Banners and choice cards `rounded-xl` (8px). The status card `rounded-3xl` (13px). Composer `rounded-3xl` with `p-1.5`, its send button `rounded-lg` (13 − 6 ≈ 7).                                |
-| Borders     | Hairline: `1px`, `0.5px` at `min-resolution: 2dppx` (`--hairline`). Lists are flat: no cards around rows.                                                                                                                                 |
-| Shadows     | Only on what floats: sheet `--elevation-sheet`, Chats drawer `16px 0 48px -12px oklch(0 0 0/.45)` (docs' own), a screen moving back `--elevation-edge`. Dark: each collapses to a 1px `oklch(1 0 0/.09)` ring. One depth cue per surface. |
+| What        | Value                                                                                                                                                                                                                                                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grid        | 4px. The steps in use: 4 (a title and its caption), 8 (a section header and its list; parts of one thing), 12 (inside a row: leading and text), 16 (the gutter; blocks inside a section), 28 (between sections, and from the title block to the first section), 24 + safe area (under the last thing)                  |
+| Page gutter | 16px (`px-4`) up to a 48rem-wide screen, 32px (`px-8`) from 48rem, read from the screen's container, not the viewport. Content `max-w-3xl` centered; the bar's row has the same `max-w-3xl` and gutter, so its edges are the content's edges                                                                           |
+| Nav bar     | 52px + `env(safe-area-inset-top)`; the row has the content's `max-w-3xl` and a padding of the gutter minus 12px (4px, then 20px), and each edge button brings the rest: the back chevron's point and the end icon's edge both land on the gutter (§3.2)                                                                |
+| Bottom dock | `py-2.5` + `env(safe-area-inset-bottom)`; hairline top border; its inner row is the content's own frame (`max-w-3xl` and the same gutter), so the button's edges are the text's edges. Its button never takes `w-full`: the dock stretches it                                                                          |
+| Section gap | 28px (`mt-7`); section header → list 8px (`pb-2`)                                                                                                                                                                                                                                                                      |
+| Row         | Touch: one-line min 44px, two-line min 56px, `px-4 py-2.5`. `pointer-fine:` one-line min 40px, two-line min 48px, `py-2`. Divider inset to where its text starts: 16 (none), 36 (after a dot), 48 (after a checkbox), 64 (after a 36px glyph), 124 (after a 96px thumb); none above the first row, none under the last |
+| Dot         | A dot sits in a box as tall as the first line beside it, so it centers on that line however many lines follow: `flex h-5 items-center` beside `text-label`, `h-[18px]` beside `text-caption`, `h-6` beside `text-body`; the row is `items-start`                                                                       |
+| Targets     | 44×44 under a thumb. Under a mouse a row may be 40px tall and an icon button 36×36 (`pointer-fine:`), never less. The relaxed rule replaces "never tighten Connect's rows": thumbs still get 44                                                                                                                        |
+| Radius      | Components own theirs (`--radius` 6px). Banners and choice cards `rounded-xl` (8px). The status card `rounded-3xl` (13px). Composer `rounded-3xl` with `p-1.5`, its send button `rounded-lg` (13 − 6 ≈ 7).                                                                                                             |
+| Borders     | Hairline: `1px`, `0.5px` at `min-resolution: 2dppx` (`--hairline`). Lists are flat: no cards around rows.                                                                                                                                                                                                              |
+| Shadows     | Only on what floats: sheet `--elevation-sheet`, Chats drawer `16px 0 48px -12px oklch(0 0 0/.45)` (docs' own), a screen moving back `--elevation-edge`. Dark: each collapses to a 1px `oklch(1 0 0/.09)` ring. One depth cue per surface.                                                                              |
 
 ## 3. Components
 
@@ -165,7 +190,7 @@ title and the scale has neither:
 | Need                          | Import                                                                                                             | Notes                                                                                                  |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
 | Buttons                       | `@kestack/web-platform/ui/components/button`                                                                       | Variants `primary`, `secondary`, `ghost`, `destructive`; sizes `default`, `icon`. Nothing else exists. |
-| Bottom sheet / desktop dialog | `…/components/drawer` (`Drawer*`)                                                                                  | Add Instance, MCPs, New chat, Instance picker                                                          |
+| Bottom sheet / desktop dialog | `…/components/drawer` (`Drawer*`)                                                                                  | Add Instance, Tools, New chat, Instance picker                                                         |
 | Short question                | `…/components/dialog` (no `phone`)                                                                                 | Delete instance, Clear saved data                                                                      |
 | Fields                        | `…/components/field` (`Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldSet`, `FieldLegend`, `Label`) |                                                                                                        |
 | Text inputs                   | `…/components/input` (`Input`, `Textarea`, `InputGroup`)                                                           | 16px on touch already                                                                                  |
@@ -181,10 +206,13 @@ title and the scale has neither:
 | Keyboard over composer (iOS)  | `useKeyboardOver`, `useVisibleViewport` from `@kestack/web-platform/recipes/touch-layers`                          | Lifts Bot's composer and Todos' dock                                                                   |
 | Online, storage               | `useOnline`, `useStoragePersistence` from `@kestack/web-platform/pwa`                                              | Ask for persistent storage after the first save                                                        |
 | Gestures                      | `GestureProvider`, `GestureZone`, `useSwipe`, `useSidebar` from `@kestack/use-gesture`                             | One provider at the Device root                                                                        |
+| Screens, columns, dock        | `Stack`, `StackScreen`, `StackBack`, `StackAside`, `Dock` from `@kestack/web-platform/ui/blocks/stack`             | Phone stack below 1024px, columns from it (§10)                                                        |
+| App sidebar and icon rail     | `Shell`, `ShellSection`, `ShellLink`, `ShellAccount` from `…/ui/blocks/shell`                                      | One, around the Device's `Stack`                                                                       |
+| Sections, lists, rows         | `ListSection`, `List`, `ListItem`, `rowClass`, `ListDot`, `ListChevron` from `…/ui/blocks/list`                    | Replaces `view/shared/rows.tsx`; Plugins use it too                                                    |
 | Local storage                 | `IDB` from `@kestack/std-toolkit/db/idb`                                                                           | Already opens the `connect` database in `start.tsx`                                                    |
 
 **Lift one thing.** The docs sidebar's rail (`apps/docs/src/client/components/sidebar.tsx`:
-section heading, mono path under it, items on a 1px line, a 2px bar that
+section heading, path under it, items on a 1px line, a 2px bar that
 slides to the current item at 250ms `cubic-bezier(0.23,1,0.32,1)`) and its
 phone drawer (`mobile-nav.tsx`: `useSidebar`, scrim 0→0.45, `inert` while
 shut, Esc, focus to close) are needed by Bot too. Two users means it joins
@@ -207,7 +235,7 @@ a `Badge` for a label that is not live (Outdated).
 <Badge variant="primary">Starting</Badge>
 ```
 
-**`InstanceChip`** a dot and `plugin/instance` in `font-mono text-caption`.
+**`InstanceChip`** a dot and `plugin/instance` in `text-caption`.
 Read, never pressed: inside a Computer row the row is the target.
 
 **`StaleBanner`** `savedAt`, `who` (`'device' | Computer name`). `role="status"`,
@@ -218,11 +246,20 @@ first under the large title. A refresh that failed while online is the
 **`StackScreen`** the screen frame: nav bar (back, title, end slot), the
 scroller, an optional dock. Owns the back swipe (§4) and the large title
 that hands over to the bar title once scrolled past (title fades in 150ms,
-hairline appears when anything is under the bar).
+hairline appears when anything is under the bar). From 1024px it draws
+itself as a column or the main area (§10). These blocks moved to
+web-platform; the names stay.
+
+**`StackBack`** a 20px chevron and the place's name in 16/22 regular,
+44px tall under every pointer. The chevron's point sits on the 16px
+gutter, the large title's edge (row 4px + button `pl-[5px]` + the glyph's
+own 6.7px). Its label truncates at 160px. From 1024px it shows only when
+nothing else on screen leads back.
 
 **`Dock`** the bottom bar holding the screen's one primary action and, when
 it is disabled, the reason under it (`text-caption text-muted-foreground`,
-centered).
+centered). From 1024px its action moves to the header's end and the
+reason sits left of it (§10).
 
 **`Freshness`** formats `savedAt` relative to now: `now` (< 60s), `4 min ago`,
 `3 h ago`, `yesterday`, `Mon`, `12 Nov`, with a no-break space between number and unit so they never wrap apart. Updates every 30s, `tabular-nums`.
@@ -236,7 +273,8 @@ centered).
 ├─ /computers/:id         Computer: its Plugins and Instances      [+ Add instance sheet]
 │  └─ /computers/:id/plugins/:plugin/:instance   Status Page          [Delete dialog]
 ├─ /plugins/todos[?i=:computer/:instance]        Todos               [Instance picker sheet]
-├─ /plugins/bot                                  Bot (Chats + chat)  [New chat, MCPs sheets]
+├─ /plugins/bot                                  Bot (Chats + chat)  [New chat, Tools sheets]
+├─ /plugins/video                                Video (list ▸ video) [New video, browser sign-in, cut sheets]
 └─ /settings              Account, Appearance, This phone
 ```
 
@@ -288,9 +326,9 @@ plus a hidden swipe-left-opens-last-chat).
 | Past open | Pulling right beyond fully open stretches with capped tension, at most 16px; the panel's background extends 40px off its left edge so no gap shows. `useSidebar` stops dead today: add a `stretch` option to it. |
 | A11y      | `role="dialog" aria-modal` while open, `inert` while shut, focus moves to the current chat on open and back to the `panel-left` button on close.                                                                 |
 
-From 768px Chats is a persistent 272px column with a hairline right
-border, and the swipe is off; there a right swipe on a touch screen is the
-back swipe.
+Below 1024px Chats is this drawer. From 1024px it is a persistent column,
+320px (360px from 1280px), with a hairline right border, and the swipe is
+off; there a right swipe on a touch screen is the back swipe.
 
 ### 4.4 Sheets
 
@@ -306,8 +344,10 @@ a centered dialog.
 - Press shows `bg-accent` after 100ms on touch (so a scroll doesn't light
   rows up) and acts on click; a scroll cancels it.
 - To-do rows swipe left to delete (`SwipeRow`, commits at 40% width or
-  650 px/s), with Undo in a toast. The `×` button stays visible: a gesture
-  is never the only way.
+  650 px/s), with Undo in a toast. The `×` button stays visible on touch:
+  a gesture is never the only way. Under a mouse there is no swipe; the
+  `×` shows on the row's hover and focus, and Delete or Backspace on a
+  focused row removes it, with the same Undo.
 - Nothing else swipes sideways. No carousels, no swipeable tabs, no
   horizontal scrollers inside a stacked screen.
 
@@ -333,6 +373,9 @@ screen alone does nothing for what is inside its scroll area. The
 | Busy dot                          | Opacity 1 → 0.35 → 1, 1.6s `ease-in-out`, infinite; the only loop in the App                                                                       |
 | Status changes (Starting → Ready) | No animation: the dot and words swap                                                                                                               |
 | Lists loading in, to-do added     | No animation                                                                                                                                       |
+| From 1024px: any move             | No slide, no swipe. The main area swaps at once, or fades in over 120ms `ease-out` (opacity only); a column never moves. Reduced motion: at once   |
+| From 1024px: sidebar ↔ icon rail  | At once; a width that animates moves every column beside it                                                                                        |
+| Video progress bar                | `transform: scaleX` over 200ms `ease-out`; it never goes backwards                                                                                 |
 
 Reduced motion: every slide becomes a 150ms opacity crossfade; drawers and
 sheets jump; the busy dot stops breathing (solid). Keyboard-driven moves
@@ -371,24 +414,28 @@ screenshots are 390×844 in `/tmp/connect-design/shots/`.
 
 ### Home `/`
 
-Bar: "Connect" (`text-bar`, 17px) left, avatar button → Settings right. No
+Bar: "Connect" (`text-bar`) on the gutter, avatar button → Settings right. No
 large title. **Plugins** section: a row per Plugin with a UI: 36px glyph
-tile (`bg-muted`, Lucide `list-checks` / `message-square`), name, "4
-Instances on 3 Computers · 1 failed" (failure words in
-`failed-foreground`). **Computers** section: a row per Computer: name
-(`text-label`), right-aligned dot + "Online" / "Seen 3 h ago", then its
-`InstanceChip`s wrapping, then one failure line if any Instance Failed.
-`Outdated` Badge after the name when `ke-connect` is too old. Signed out:
-today's `SignedOut`.
+tile (`bg-muted`, Lucide `list-checks` / `message-square` / `film`), name,
+"6 Instances · 1 failed" (failure words in `failed-foreground`; "on N
+Computers" is cut). **Computers** section: a row per Computer: name
+(`text-label`), right-aligned dot + "Online" / "Seen 3 h ago", then one
+caption: "5 Instances" or "4 ready · 1 failed", then one failure line if
+any Instance Failed. The `InstanceChip`s are cut from Home: ten chips
+said what the Computer screen says. `Outdated` Badge after the name when
+`ke-connect` is too old. Signed out: today's `SignedOut`. From 1024px Home
+is the Overview (§10).
 
 ### Computer `/computers/:id`
 
 Bar: back "Connect", `⋯` Menu (Rename, Remove Computer). Large title: the
-name; under it a status line: dot, "Online", `ke-connect 0.14.0` mono,
+name; under it a status line: dot, "Online", `ke-connect 0.14.0`,
 "Docker running" / "Docker not available". A section per Catalog Plugin:
-name (`text-label`, foreground), its `about` in caption, then its Instances:
-dot, name mono, Runner caption, right "Ready" or the Starting/Failed line
-under the name in caption. Dock: `primary` "Add instance".
+its name as a section header (the one header style, §2.3), then its
+Instances: dot, name `ListTitle`, right "Ready", or the
+Starting/Failed line under the name in caption. The Plugin's `about` and
+the Runner are cut here: `about` helps choose a Plugin, so it lives in Add
+instance; the Runner is on the Status Page. Dock: `primary` "Add instance".
 
 ### Add instance (Drawer over Computer)
 
@@ -398,7 +445,7 @@ Fields, 24px apart:
 
 1. **Plugin**: RadioGroup cards, name + about. Defaults to the Plugin whose
    section's Add was tapped, else the first.
-2. **Name**: `Input` mono, `autocapitalize="none" autocorrect="off"
+2. **Name**: `Input`, `autocapitalize="none" autocorrect="off"
    spellcheck={false} autocomplete="off" enterKeyHint="done"`, max 40.
    Prefilled `default` if that Plugin has none here. Hint: "Lowercase
    letters, digits and dashes. A name you deleted before brings its data
@@ -419,24 +466,24 @@ a busy dot. Desktop autofocuses Name; touch never does.
 ### Status Page `/computers/:id/plugins/:plugin/:instance`
 
 Bar: back to the Computer, title the instance name (after scroll). Large
-title: the name in mono, caption "Todos on Ada-MacBook". Then the **status
+title: the name, caption "Todos on Ada-MacBook". Then the **status
 card** (`rounded-3xl`, 16px padding, 1px border ring), one per state:
 
 | State            | Card                                                                                                                                                                                                                                                                                  | Actions                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Preparing        | busy dot, "Preparing", mono line "Downloading Release 6f2aa8a"                                                                                                                                                                                                                        | —                                                    |
-| Starting         | busy dot, "Starting", the Plugin's line in mono, "It has a minute to be ready, or it fails and waits for you."                                                                                                                                                                        | —                                                    |
+| Preparing        | busy dot, "Preparing", line "Downloading Release 6f2aa8a"                                                                                                                                                                                                                             | —                                                    |
+| Starting         | busy dot, "Starting", the Plugin's line, "It has a minute to be ready, or it fails and waits for you."                                                                                                                                                                                | —                                                    |
 | Ready            | ready dot, "Ready", "Running since 09:41 under Docker."                                                                                                                                                                                                                               | `primary` "Open Todos" (only if the Plugin has a UI) |
 | Failed           | failed surface, "Failed" + **why** in bold + what to do (Docker: "Start Docker on X, then restart. Or change it to the Process Runner."; minConnect: "Needs ke-connect 0.15.0. Run `npx ke-connect@latest` on X."), "It stays stopped until you restart it or a new Release arrives." | `primary` "Restart"                                  |
 | Stopped          | idle ring, "Stopped", "You stopped it. Its data is kept."                                                                                                                                                                                                                             | `primary` "Start"                                    |
 | Computer offline | idle ring, "Unknown right now", "Last known Ready, 3 h ago."                                                                                                                                                                                                                          | —                                                    |
 
 Under the card (Ready): `secondary` Restart and Stop side by side.
-**Details**: Runner, Release (short hash mono + "latest" / "updating"),
-Data (full path, mono, `<wbr>` at slashes, copy button). **Log**: newest
+**Details**: Runner, Release (short hash + "latest" / "updating"),
+Data (full path, `<wbr>` at slashes, copy button). **Log**: newest
 last, auto-scrolled to the end, `max-h-72`, `Copy` ghost button; error
 lines in `failed-foreground`; "Nothing logged yet." when empty. Last:
-`ghost` "Delete instance" in `failed-foreground` with the hint "Deleting
+`destructive` "Delete instance" with the hint "Deleting
 stops it and keeps its data. Add an Instance called `work` again to get it
 back." It opens a Dialog: title "Delete `work`?", body "It stops on
 Ada-MacBook. Its data stays there, in `<path>`. Add an Instance called
@@ -445,7 +492,7 @@ Ada-MacBook. Its data stays there, in `<path>`. Add an Instance called
 
 ### Todos `/plugins/todos`
 
-Bar: back "Connect"; center the **instance switch**: instance name mono +
+Bar: back "Connect"; center the **instance switch**: instance name +
 chevron, Computer name under it, one button → Drawer "Show to-dos from"
 (Instances grouped by Computer, dot + state, check on the current; the
 pick is remembered per Device in IndexedDB); end: the Instance's dot as a
@@ -458,17 +505,26 @@ Instance confirms. `?i=` from "Open Todos" preselects.
 ### Bot `/plugins/bot`
 
 Phone: the chat full screen. Bar: `panel-left` icon (aria "Chats") left,
-chat title (`text-bar`, truncated) with "Ada-MacBook · 2 MCPs" under it,
-`sliders-horizontal` (aria "Change MCPs") right. Thread: user messages in a
-`bg-muted` bubble right-aligned, max 85%, radius 18/18/6/18; Claude's
-answers full width, no bubble; tool calls as `font-mono text-caption`
-lines with a `status-ready` ✓ (or failed ✗), and for an MCP tool the
-Instance it ran on right-aligned ("Ada-MacBook / work"). Composer: §2.4
+chat title (`text-bar`, truncated) with "Ada-MacBook · Web · 2 MCPs" under it,
+`sliders-horizontal` (aria "Change tools") right. Thread: user messages in a
+`bg-foreground/7` pill right-aligned, max 80% (36rem), `rounded-[2rem]`,
+`text-body`; Claude's answers no bubble, up to 44rem wide, with a ghost
+copy Button under a finished one; a turn's answer sits 40px (56px from
+`sm`) under its message, the next message 56px (80px) under the answer.
+A run of tool calls folds into one muted `text-caption` line with a globe
+(web only) or wrench icon, “Searched the web 5 times” or “Read 2 pages and
+used 3 tools”, the running tool's own line with a spinner while one runs,
+and “· 1 failed” in `failed-foreground`; it opens to the calls as
+`text-caption` lines with a ✓ (or failed ✗), and for an MCP tool
+the Instance it ran on right-aligned ("Ada-MacBook / work"). A single call
+shows as its own line, “Searched the web for “q”” or “Read
+example.com/page”. Claude's answers are Markdown, drawn by
+`MarkdownViewer`. Composer: §2.4
 radii, `Textarea` 16px, Enter sends on a mouse, newline on touch, ⌘/Ctrl+
 Enter always sends; while answering, the send button becomes Stop.
 
 **Chats** (drawer / column): header "Chats" + `square-pen` "New chat". A
-`SidebarSection` per bot Instance: dot + Computer name, mono path
+`SidebarSection` per bot Instance: dot + Computer name, path
 `ada-macbook/bot/default` (`· starting` / `· offline, seen 3 h ago` when
 not Ready); its chats on the rail with relative time; the current marked by
 the bar. An Instance not Ready: "Its chats show once it’s ready." Offline:
@@ -476,11 +532,73 @@ its chats from the last copy, read-only. Footer: "‹ Connect" back link and
 the avatar.
 
 **New chat** (Drawer): "Run Claude Code on" RadioGroup of bot Instances
-(not Ready ones disabled with their status), then the MCP checkboxes,
-`primary` "Start chat". **MCPs** (Drawer): grouped by Plugin (legend +
+(not Ready ones disabled with their status), then the same groups as
+Tools for this chat (Web, then each Plugin's MCPs) as peers of it, with no
+heading over them, `primary` "Start chat". **Tools for this chat** (Drawer): a **Web** group
+first, "Search the web" and "Read web pages" checkboxes, both on by
+default, with "Claude asks you before an MCP changes anything once it has
+read the web."; then the MCPs grouped by Plugin (legend +
 about), a row per Instance with an MCP ("Ada-MacBook / work"); unavailable
 ones disabled with why ("Failed: Docker is not available", "old-thinkpad is
-offline, seen 3 h ago"). `primary` "Save MCPs".
+offline, seen 3 h ago"). `primary` "Save tools".
+
+### Video `/plugins/video`
+
+A stack of its own inside the App's: the list, then a video.
+
+**List.** Large title "Videos". A section per Computer with Video: the
+Computer's name as the section header; an idle ring and "offline · seen 3
+h ago" only when it isn't online (an online one says nothing). The
+Instance path (`ada-macbook/video/default`) shows only when the
+Computer runs more than one Video Instance. **Setup** while it runs is one
+row, not a card: busy dot, "Setting up · Downloading the speech model",
+the overall % right in a 4ch slot, a 2px bar under it, and a "Details"
+disclosure for the four stages. Setup that needs you stays a Failed card
+(what is wrong, the command to copy, "Check again"), its stages behind
+"Details". Browser sign-in not set up is one `stale-foreground` caption
+with a "Set up" link. **Rows**: 96px thumb (`aspect-video`, `rounded-md`),
+title `ListTitle` on one line, one status line:
+
+| State   | Line                          | Mark                                           |
+| ------- | ----------------------------- | ---------------------------------------------- |
+| Done    | `0:31 · 22% shorter`          | none                                           |
+| Working | `Rendering · 62%` (overall %) | busy dot; a 2px bar on the thumb's bottom edge |
+| Waiting | `Waiting for another video`   | idle ring                                      |
+| Stopped | `Stopped at 40%`              | idle ring                                      |
+| Failed  | `Failed while downloading`    | failed dot, line in `failed-foreground`        |
+
+Dock: `primary` "New video" (shortcut N from 1024px).
+
+**A video, working.** The large title is the video's title, clamped to 2
+lines (1 from a 40rem-wide screen) in a box of exactly that height, with
+two skeleton lines until the title is known: nothing under it moves when
+it arrives. Under it one progress block: the current step's plain label
+("Rendering"), the overall percent right-aligned in a fixed `w-[4ch]`
+`tabular-nums` slot, one 4px bar weighted across the 8 steps, and the
+step's latest line in caption, one line, its height kept when empty. No
+"step 6 of 8", no second bar, no dot: the bar is the state. The steps and
+the log sit behind one "Details" disclosure, closed by default, the log
+under the steps. Dock: `secondary` "Stop".
+
+**Stopped** is the same block, frozen: "Stopped while rendering", the bar
+in `muted-foreground`, "Finished steps are kept." Dock: `primary`
+"Resume". **Failed**: the Failed card (`rounded-3xl`, failed tokens),
+"Failed while downloading" in `failed-foreground`, the message in
+`text-body`, "Resume starts again from downloading." in
+caption; then "Details". Dock: `primary` "Try again".
+
+**Done.** The video edge to edge (phone) or `rounded-lg` in the gutter
+(from 1024px); under it the title (`text-bar`, 2 lines) and one caption,
+`0:22 · 45% shorter · 9 cuts`; then tabs Summary, Transcript, Cuts. The
+Summary tab has no "Summary" heading (the tab says it); Chapters and Key
+points share one row grid, a 3rem time column then the text, each row one
+button that plays from there. The bar holds only back and `⋯` on a phone.
+
+**A cut** (Drawer): title "Cut 2 · Ad", description the reason and
+`0:07–0:11 · 4.3 s`; the stage is always an `aspect-video rounded-lg`
+box, whatever it holds (player, "Preparing clip…", a problem and "Try
+again"), so the sheet never changes height; Previous and Next under it,
+and ← → from 1024px.
 
 ### Settings `/settings`
 
@@ -489,7 +607,7 @@ Large title "Settings". **Account**: avatar, name, email; "Switch account"
 System / Light / Dark, "Set for this phone only." **Saved on this phone**:
 size and freshness, `ghost` "Clear saved data" → Dialog, hint "Your
 Computers keep their own data. This only clears the copy this phone shows
-when it’s offline." Version in mono at the foot.
+when it’s offline." Version at the foot.
 
 ## 8. Copy
 
@@ -523,3 +641,83 @@ scroller, `touch-manipulation` and `select-none` on controls (never on
 content), `antialiased` once on `body`, `font-synthesis: none`. The shell
 is `h-dvh`. Test on a real iPhone, installed and in Safari, and a real
 Android before calling a gesture done: emulation shows none of §4.
+
+## 10. Desktop (from 1024px)
+
+The same routes, actors and screens; only the frame changes. Below 1024px
+(`lg`) the App is §4's phone stack at every width, tablets included. From
+1024px: no swipe, no slide, no dock, no "‹ Connect".
+
+### 10.1 The frame
+
+```
+┌ App sidebar 240 ┬ main ───────────────────────────────┐   nothing open in a column
+│ Connect         │ Overview                            │
+│ ⌂ Overview      │                                     │
+│ Plugins …       │                                     │
+│ Computers …     │                                     │
+│ (A) Ada         │                                     │
+└─────────────────┴─────────────────────────────────────┘
+┌56┬ column 320 (360 from 1280) ┬ main ──────────────────┐   a list is open
+│⌂ │ Videos         [New video] │ title        ⋯ [Stop]  │
+│▤ │ rows…                      │ content, max-w-3xl     │
+└──┴────────────────────────────┴────────────────────────┘
+```
+
+| Part        | Rule                                                                                                                                                                                                                                                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App sidebar | `Shell`: 240px, hairline right border, `bg-background`. "Connect" (`text-bar`) on top; ⌂ Overview; **Plugins**: a link per Plugin with its glyph, a dot only when one of its Instances is starting or failed; **Computers**: a link per Computer, its dot and name; at the foot the account (avatar, name) → Settings |
+| Icon rail   | 56px, icons only, each with an `aria-label` and a `title`. It replaces the sidebar whenever a column is on screen (Video, Todos, Bot, a Computer); nobody toggles it                                                                                                                                                  |
+| Column      | 320px, 360px from 1280px, not resizable, hairline right border. A list: the Video list, Todos' lists, Bot's Chats, a Computer's Instances. Its header is 52px: title (`text-bar`, left) and its actions; no large title, no back                                                                                      |
+| Main        | Everything else. Header 52px: title and subtitle left (or the large title in the content, as on a phone), the screen's buttons, then its primary action last. Content `max-w-3xl` centered, 32px gutter                                                                                                               |
+| Empty main  | While a column has nothing open, the main area says what goes there: `Empty`, centered, icon + `text-lede` title + one line, and the key that starts one. "Pick a video" / "Or press N to shorten a new one." "Pick an Instance" / "Its status, log and data show here."                                              |
+
+### 10.2 Where each screen goes
+
+| Route / screen | Column                                                                     | Main                                                                                                 |
+| -------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Home           | —                                                                          | Overview: Home's sections, large title "Overview"; no wordmark, no avatar (the sidebar has both)     |
+| Computer       | the Computer (its Instances)                                               | Empty: "Pick an Instance"                                                                            |
+| Status Page    | the Computer, row current                                                  | the Status Page, no back                                                                             |
+| Todos          | Todos' lists: Instances by Computer, as the picker lists them              | the to-dos; the title is the Instance name, no chevron; "Add a to-do" sits at the top of the content |
+| Bot            | Chats (`Sidebar` from `lg`, 320px); its "‹ Connect" and avatar footer gone | the chat                                                                                             |
+| Video          | the list, row current                                                      | the video, or Empty "Pick a video"                                                                   |
+| Settings       | —                                                                          | Settings                                                                                             |
+
+Picking another row in a column replaces what main shows; it never pushes
+a history entry per pick.
+
+### 10.3 Actions where the pointer is
+
+- The Dock's action is a normal-width button at the header's end, the
+  primary one last; its reason sits left of it in caption, 2 lines at most.
+  A dock that holds a field (Todos) is a row at the top of the content.
+- Drawers are centered dialogs (they are from 640px on anything but a
+  touch screen).
+- Swipe actions become hover: a row's own buttons show on hover and focus.
+- Rows are 40px (one line) and 48px (two lines) under a mouse; the current
+  row in a column is `bg-accent`.
+
+### 10.4 Keyboard
+
+| Key                | Does                                                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Tab                | Sidebar → column → main, in that order                                                                                  |
+| ↑ / ↓, Home / End  | Move through a column's rows (focus only; it opens nothing)                                                             |
+| Enter              | Open the focused row                                                                                                    |
+| Esc                | Close the dialog or menu; with none open, focus back to the column's current row                                        |
+| N                  | The screen's "New …": New video, New chat, Add instance, focus "Add a to-do". Not ⌘N: browsers keep it for a new window |
+| Delete / Backspace | On a focused to-do: remove it, with Undo                                                                                |
+| ← / →              | In a cut: previous, next                                                                                                |
+| k, Space, j, l, t  | On a video: play/pause, back 10 s, forward 10 s, theater                                                                |
+
+Every key is shown where its action is: in the button's `title` and
+`aria-keyshortcuts`. Focus rings are always visible
+(`focus-visible:outline-2 outline-ring`).
+
+### 10.5 Content follows its column
+
+Screen content sizes from its container (`@container` on the screen), not
+the viewport: prose stops at 65ch, lists and media take the column. A
+video's split layout (video + summary | transcript and cuts) starts when
+its main area is 960px wide, never at a viewport breakpoint.

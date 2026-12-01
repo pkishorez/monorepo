@@ -1,0 +1,13 @@
+{
+  "name": "video",
+  "enabledByDefault": false,
+  "releases": [
+    {
+      "hash": "00c8fd978a8597421dbdb6dd511ef87b29e617b878419b10398ca403b0a2dcd5",
+      "line": "The first video Plugin: a YouTube link becomes a shorter video, its transcripts, a summary and its cuts",
+      "minConnect": "0.0.6",
+      "about": "Turns a YouTube link into a shorter video, with silences, fillers, sponsor reads and small talk cut, plus its transcripts, a summary with chapters, and each cut with its reason.",
+      "mcp": true
+    }
+  ]
+}

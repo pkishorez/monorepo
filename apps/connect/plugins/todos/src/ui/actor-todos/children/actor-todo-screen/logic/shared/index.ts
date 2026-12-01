@@ -2,7 +2,7 @@ export {
   blockOf,
   canAdd,
   groupsOf,
-  instanceLineOf,
+  instanceStateOf,
   isStale,
   listPropsOf,
   reasonOf,

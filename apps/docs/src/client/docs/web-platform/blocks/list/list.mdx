@@ -1,0 +1,129 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Dividers, Rows } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A list is rows the way a settings screen has them: flat, edge to edge,
+with a hairline between them that starts where the text does. The
+spacing, the insets, where a dot sits and the denser rows under a mouse
+are built in, so a screen only says what each row holds.
+
+## Using it
+
+```tsx
+import {
+  List,
+  ListCaption,
+  ListChevron,
+  ListDot,
+  ListItem,
+  ListSection,
+  ListText,
+  ListTitle,
+  ROW_DATA,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
+
+<ListSection title="Instances">
+  <List navigable aria-label="Instances">
+    <ListItem divider="dot">
+      <Link
+        to="/instances/default"
+        {...ROW_DATA}
+        className={rowClass({ lines: 2 })}
+      >
+        <ListDot tone="ready" />
+        <ListText>
+          <ListTitle>default</ListTitle>
+          <ListCaption>Ready</ListCaption>
+        </ListText>
+        <ListChevron />
+      </Link>
+    </ListItem>
+  </List>
+</ListSection>;
+```
+
+Click a row, then use ↑ and ↓ to move between the instances, Home and
+End to jump to the ends:
+
+<Rows />
+
+## The parts
+
+- **`ListSection`** is a list's header and the list: 28px under what is
+  above, its `title` a muted caption, and `end` beside it for a count, a
+  state or a small button.
+- **`List`** is the `ul`. It runs past the content's gutter to the
+  screen's edges, so a row's press fills the width, and sets `--gutter`
+  so the row's text comes back to the content's edge: 16px, and 32px
+  once the screen is 48rem wide. It reads the `screen` container a
+  `StackScreen` sets. `navigable` lets ↑/↓ move focus between its rows
+  and Home/End to the ends; Enter still does the opening. In a Stack's
+  screen every navigable list is one run, so the keys carry on from one
+  `ListSection` into the next, and never into another column.
+- **`ListItem`** is one `li` and the hairline above it. There is none
+  above the first, so none hangs under the last.
+- **`rowClass({ lines, press })`** is a row's classes, for the app's own
+  `button` or link: its lead, text and end in a line, padded to the
+  gutter. `lines` is 1 or 2: at least `min-h-row`, 44px under a thumb and
+  36px under a mouse, or `min-h-row-2`, 56px and 48px. A `ListTitle`, and
+  a `ListCaption` under it, fill those exactly. A row with a thumbnail is
+  a two-line row. `press` (on unless `false`) gives it a faint wash, 5% of
+  the text color, on hover, a press and focus, 8% while
+  `aria-current="page"`, and a focus ring; the text never changes color.
+  On a phone the wash runs edge to edge; from 1024px it is inset 8px
+  from each side and rounded, with the text still on the gutter. Spread
+  **`ROW_DATA`** on the same element, so a navigable list finds it.
+- **`ListText`**, **`ListTitle`** and **`ListCaption`** are a row's text:
+  the title in `text-control`, 16px under a thumb and 14px under a mouse,
+  a little heavier; the caption a muted `caption` with fixed-width
+  digits. Names, paths and versions go in them as they are, in the sans.
+- **`ListDot`** is a status dot in a box as tall as the first line beside
+  it, a `ListTitle`'s unless `line` says `label`, `caption` or `body`, so
+  it centers on that line however many follow. In a one-line row it
+  centers on the row, whatever the text is set in.
+- **`ListCheck`** holds a row's checkbox in a box 20px wide at every
+  pointer, so the text after it starts 32px past the gutter, 48px from a
+  phone's edge, whether the checkbox is 20px (touch) or 16px (mouse).
+- **`ListChevron`** is the chevron at the end of a row that opens a
+  screen.
+
+## Dividers
+
+`divider` on a `ListItem` says what leads the row's text, and so where
+its hairline starts: the gutter plus the lead and the 12px after it.
+
+| `divider` | Lead               | Hairline from  |
+| --------- | ------------------ | -------------- |
+| `text`    | nothing (default)  | the gutter     |
+| `dot`     | a status dot       | gutter + 20px  |
+| `check`   | a checkbox         | gutter + 32px  |
+| `glyph`   | a 36px icon tile   | gutter + 48px  |
+| `media`   | a 96px thumbnail   | gutter + 108px |
+| `none`    | no hairline at all |                |
+
+<Dividers />
+
+## A dot on the first line
+
+A dot beside two lines belongs to the first, the name it is the state
+of. `ListDot` puts it in a box as tall as that line and starts the box
+at the top, so a second line under the name never pulls the dot down
+between the two.
+
+In a one-line row the dot centers on the row instead, so it sits on the
+text's middle whatever role the text is set in.
+
+## Touch and mouse
+
+| Row       | Under a thumb | Under a mouse | Padding   | Utility       |
+| --------- | ------------- | ------------- | --------- | ------------- |
+| One line  | 44px          | 36px          | 10px, 8px | `min-h-row`   |
+| Two lines | 56px          | 48px          | 7px, 5px  | `min-h-row-2` |
+
+The title is 16px under a thumb and 14px under a mouse, the caption 13px
+at both. The padding is what a `ListTitle`, and a `ListCaption` under
+it, leave of the height, so a row of them is exactly as tall. A row with
+a checkbox is a one-line row with `ListCheck`, its text 32px past the
+gutter at both pointers. A row with a thumbnail is a two-line row.

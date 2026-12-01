@@ -80,8 +80,8 @@ describe('Select', () => {
     draw();
     const trigger = slot('select-trigger');
     expect(trigger?.tagName).toBe('BUTTON');
-    expect(classes(trigger)).toContain('h-11');
-    expect(classes(trigger)).toContain('pointer-fine:h-9');
+    expect(classes(trigger)).toContain('h-control');
+    expect(classes(trigger)).toContain('text-control');
     expect(trigger?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   });
 
@@ -113,7 +113,7 @@ describe('Select', () => {
     expect(classes(content)).toContain('max-h-(--available-height)');
     const options = document.querySelectorAll('[data-slot="select-item"]');
     expect(options).toHaveLength(2);
-    expect(classes(options[0] ?? null)).toContain('min-h-11');
+    expect(classes(options[0] ?? null)).toContain('min-h-item');
     const chosen = document.querySelector('[data-selected]');
     expect(chosen?.textContent).toBe('Editor');
     expect(chosen?.querySelector('svg')).not.toBeNull();

@@ -20,12 +20,12 @@ export const updates: UpdatesOf<typeof NewChatShape> = {
       : { model: { picked: key, ...fresh } },
   McpsListed: ({ mcps }) => ({ model: { mcps, listed: true } }),
   McpsUnlisted: ({ reason }) => ({ model: { unlisted: reason } }),
-  StartAsked: ({ mcps }, data) => {
+  StartAsked: ({ mcps, web }, data) => {
     const key = chosenKey(data);
     if (key === null || data.model.creating) return {};
     return {
       model: { creating: true, problem: null },
-      command: create({ key, id: data.model.id, mcps }),
+      command: create({ key, id: data.model.id, mcps, web }),
     };
   },
   Created: ({ args, failed }) =>

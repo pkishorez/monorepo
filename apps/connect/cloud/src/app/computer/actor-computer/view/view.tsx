@@ -1,13 +1,25 @@
+import type { MouseEvent } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Router } from '@kestack/kabuki/routing';
+import { Router, useRouter } from '@kestack/kabuki/routing';
 import { EllipsisIcon, PlusIcon } from 'lucide-react';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
+import {
+  List,
+  ListCaption,
+  ListChevron,
+  ListDot,
+  ListItem,
+  ListSection,
+  ListText,
+  ListTitle,
+  ROW_DATA,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
 import {
   Dock,
   StackBack,
   StackScreen,
 } from '@kestack/web-platform/ui/blocks/stack';
-import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Menu,
@@ -15,23 +27,16 @@ import {
   MenuItem,
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
-import { cn } from '@kestack/web-platform/ui/foundations';
 import {
+  type Route,
   router,
-  runnerName,
   shownOf,
   toneOf,
 } from '../../../logic/shared/index.ts';
 import {
-  Chevron,
   Failure,
-  Item,
-  List,
-  PRESS_CLASS,
-  ROW_CLASS,
   RowsSkeleton,
   SavedBanner,
-  Section,
 } from '../../../view/shared/index.ts';
 import {
   addReason,
@@ -39,6 +44,7 @@ import {
   type ComputerShape,
   dockerFor,
   onlineOf,
+  openOf,
   savedOf,
   sectionsOf,
 } from '../logic/shared/index.ts';
@@ -54,6 +60,7 @@ export function Body(self: Self) {
   const blocked = addReason(self);
   return (
     <StackScreen
+      column
       start={
         <StackBack onUp={() => send({ _tag: 'Upped' })}>Connect</StackBack>
       }
@@ -74,7 +81,7 @@ export function Body(self: Self) {
                 />
               }
             >
-              <EllipsisIcon aria-hidden className="size-5!" />
+              <EllipsisIcon aria-hidden />
             </MenuTrigger>
             <MenuContent align="end">
               <MenuItem
@@ -98,11 +105,10 @@ export function Body(self: Self) {
       }
       dock={
         computer && (
-          <Dock reason={blocked ?? undefined}>
+          <Dock reason={blocked ?? undefined} shortcut="n">
             <Button
               disabled={blocked !== null}
               onClick={() => send({ _tag: 'AddOpened', plugin: null })}
-              className="w-full"
             >
               <PlusIcon aria-hidden />
               Add instance
@@ -112,9 +118,7 @@ export function Body(self: Self) {
       }
     >
       {saved.computers === null ? (
-        <div className="pt-4">
-          <RowsSkeleton />
-        </div>
+        <RowsSkeleton />
       ) : computer === null ? (
         <p className="pt-2 text-body text-muted-foreground">
           You have no Computer called {model.id}.{' '}
@@ -134,17 +138,29 @@ export function Body(self: Self) {
   );
 }
 
+const plainClick = (event: MouseEvent) =>
+  event.button === 0 &&
+  !event.metaKey &&
+  !event.ctrlKey &&
+  !event.shiftKey &&
+  !event.altKey;
+
 function Listed(self: Self) {
   const saved = savedOf(self);
   const computer = computerOf(self)!;
   const online = onlineOf(self);
   const docker = dockerFor(self);
   const stale = !online || !saved.live;
+  const open = openOf(useRouter<Route>().route, computer.id);
   return (
     <>
       <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-muted-foreground">
-        <span className="flex items-center gap-2">
-          <StatusDot tone={online ? 'ready' : 'idle'} stale={!saved.live} />
+        <span className="flex gap-1.5">
+          <ListDot
+            line="caption"
+            tone={online ? 'ready' : 'idle'}
+            stale={!saved.live}
+          />
           {online && saved.live ? (
             'Online'
           ) : online && saved.savedAt !== null ? (
@@ -158,7 +174,7 @@ function Listed(self: Self) {
           )}
         </span>
         <span aria-hidden>·</span>
-        <span className="font-mono">ke-connect {computer.version}</span>
+        <span className="tabular-nums">ke-connect {computer.version}</span>
         {docker !== 'unknown' && (
           <>
             <span aria-hidden>·</span>
@@ -178,15 +194,9 @@ function Listed(self: Self) {
         onRetry={() => self.send({ _tag: 'Retried' })}
       />
       {sectionsOf(self).map((section) => (
-        <Section key={section.plugin} className="mt-8">
-          <h2 className="text-label">{section.title}</h2>
-          {section.about !== null && (
-            <p className="mt-0.5 text-caption text-pretty text-muted-foreground">
-              {section.about}
-            </p>
-          )}
+        <ListSection key={section.plugin} title={section.title}>
           {section.instances.length === 0 ? (
-            <div className="mt-2 flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3">
               <p className="text-caption text-muted-foreground">
                 Not running on {computer.name}.
               </p>
@@ -196,64 +206,67 @@ function Listed(self: Self) {
                 onClick={() =>
                   self.send({ _tag: 'AddOpened', plugin: section.plugin })
                 }
+                flush="end"
               >
                 <PlusIcon aria-hidden />
                 Add
               </Button>
             </div>
           ) : (
-            <div className="mt-1.5">
-              <List label={`${section.title} Instances`}>
-                {section.instances.map((instance) => {
-                  const shown = shownOf(instance);
-                  return (
-                    <Item key={instance.name} divider="dot">
-                      <Router.Link
-                        to={router.Status({
-                          id: computer.id,
+            <List navigable aria-label={`${section.title} Instances`}>
+              {section.instances.map((instance) => {
+                const shown = shownOf(instance);
+                const current =
+                  open?.plugin === instance.plugin &&
+                  open.instance === instance.name;
+                const line =
+                  shown._tag === 'Failed' ? (
+                    <Failure className="line-clamp-2">
+                      Failed: {shown.why}
+                    </Failure>
+                  ) : shown._tag === 'Starting' && shown.line !== null ? (
+                    <ListCaption>{shown.line}</ListCaption>
+                  ) : null;
+                return (
+                  <ListItem key={instance.name} divider="dot">
+                    <Router.Link
+                      to={router.Status({
+                        id: computer.id,
+                        plugin: instance.plugin,
+                        instance: instance.name,
+                      })}
+                      aria-current={current ? 'page' : undefined}
+                      onClick={(event) => {
+                        if (open === null || !plainClick(event)) return;
+                        event.preventDefault();
+                        if (current) return;
+                        self.send({
+                          _tag: 'InstancePicked',
                           plugin: instance.plugin,
                           instance: instance.name,
-                        })}
-                        className={cn(ROW_CLASS, PRESS_CLASS, 'min-h-14')}
-                      >
-                        <StatusDot tone={toneOf(shown)} stale={stale} />
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <span className="flex items-baseline gap-2">
-                            <span className="truncate font-mono text-body">
-                              {instance.name}
-                            </span>
-                            <span className="text-caption text-muted-foreground">
-                              {runnerName(instance.runner)}
-                            </span>
-                          </span>
-                          {shown._tag === 'Failed' ? (
-                            <Failure className="line-clamp-2">
-                              Failed: {shown.why}
-                            </Failure>
-                          ) : shown._tag === 'Starting' &&
-                            shown.line !== null ? (
-                            <span className="truncate font-mono text-caption text-muted-foreground">
-                              {shown.line}
-                            </span>
-                          ) : null}
+                        });
+                      }}
+                      {...ROW_DATA}
+                      className={rowClass({ lines: line === null ? 1 : 2 })}
+                    >
+                      <ListDot tone={toneOf(shown)} stale={stale} />
+                      <ListText>
+                        <ListTitle>{instance.name}</ListTitle>
+                        {line}
+                      </ListText>
+                      {line === null && (
+                        <span className="text-caption text-muted-foreground">
+                          {stale && !online ? 'Unknown' : shown._tag}
                         </span>
-                        {shown._tag !== 'Failed' &&
-                          !(
-                            shown._tag === 'Starting' && shown.line !== null
-                          ) && (
-                            <span className="text-caption text-muted-foreground">
-                              {stale && !online ? 'Unknown' : shown._tag}
-                            </span>
-                          )}
-                        <Chevron />
-                      </Router.Link>
-                    </Item>
-                  );
-                })}
-              </List>
-            </div>
+                      )}
+                      <ListChevron />
+                    </Router.Link>
+                  </ListItem>
+                );
+              })}
+            </List>
           )}
-        </Section>
+        </ListSection>
       ))}
     </>
   );

@@ -5,8 +5,9 @@ import { TEXT_ROLES, renderTypeCss } from '../index.ts';
 /*
  * The TypeScript is the source and `type.css` is made from it. The scale
  * keeps the rules the roles were chosen by: nothing under 12px, body at
- * 16px, sizes rising in order, line heights tightening from body up (the
- * smaller roles are dense on purpose), and a title well above the lede.
+ * 16px, sizes rising in order (the bar holds body’s size, heavier), line
+ * heights tightening from body up (the smaller roles are dense on
+ * purpose), and a title well above the lede.
  */
 
 const onDisk = () =>
@@ -30,9 +31,12 @@ describe('type', () => {
     expect(sizeOf('body')).toBe(16);
   });
 
-  it('rises in size', () => {
+  it('rises in size, or holds it for a heavier role', () => {
     TEXT_ROLES.slice(1).forEach((role, index) => {
-      expect(role.size).toBeGreaterThan(TEXT_ROLES[index]!.size);
+      const before = TEXT_ROLES[index]!;
+      if (role.size === before.size)
+        expect(role.weight).not.toBe(before.weight);
+      else expect(role.size).toBeGreaterThan(before.size);
     });
   });
 

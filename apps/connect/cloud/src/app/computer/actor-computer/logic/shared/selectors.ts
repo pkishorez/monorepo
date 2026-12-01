@@ -1,6 +1,7 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   cloudReason,
+  type Route,
   type Computer,
   findComputer,
   pluginTitle,
@@ -32,10 +33,14 @@ export const sectionsOf = (data: Data) => {
   return [...named].map((plugin) => ({
     plugin,
     title: pluginTitle(plugin),
-    about: saved.plugins.find(({ name }) => name === plugin)?.about ?? null,
     instances: computer.instances.filter((each) => each.plugin === plugin),
   }));
 };
+
+export const openOf = (route: Route, id: string) =>
+  route._tag === 'Status' && route.id === id
+    ? { plugin: route.plugin, instance: route.instance }
+    : null;
 
 export const takenOf = (data: Data, plugin: string) =>
   computerOf(data)

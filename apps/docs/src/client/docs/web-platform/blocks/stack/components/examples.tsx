@@ -1,5 +1,16 @@
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import {
+  List,
+  ListCaption,
+  ListChevron,
+  ListDot,
+  ListItem,
+  ListText,
+  ListTitle,
+  ROW_DATA,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
+import {
   Dock,
   Stack,
   StackBack,
@@ -9,18 +20,28 @@ import type { StackMove } from '@kestack/web-platform/ui/blocks/stack';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import type { StatusTone } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { ChevronRightIcon, PlusIcon } from 'lucide-react';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyIcon,
+  EmptyTitle,
+} from '@kestack/web-platform/ui/components/empty';
+import { MonitorIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppColors, Panel, useClock } from '../../../shared/panel/index.ts';
 
 /*
- * A small Connect in a phone-sized frame: Computers, then one Computer,
- * then one of its instances. The demo holds its own history, as a router
- * would: a list of screens and where it is in it. Back steps down and
- * keeps the screens ahead, so a swipe left can bring them back; a push
- * drops them. The stack is told the top screen's key, how it got there,
- * and the screens below and ahead.
+ * A small Connect: Computers, then one Computer, then one of its
+ * instances. Below 1024px it is a phone-sized frame of stacked screens;
+ * from 1024px a Computer is a `column` screen, so it stands on the left
+ * with "Pick an instance" beside it, and an instance opens in the main
+ * area next to it. The demo holds its own history, as a router would: a
+ * list of screens and where it is in it. Back steps down and keeps the
+ * screens ahead, so a swipe left can bring them back; a push drops them;
+ * picking another instance beside the column replaces the top one. The
+ * stack is told the top screen's key, how it got there, and the screens
+ * below and ahead.
  */
 
 type Instance = {
@@ -144,57 +165,60 @@ type Entry = { readonly key: string; readonly screen: Screen };
 let made = 0;
 const entry = (screen: Screen): Entry => ({ key: `screen-${made++}`, screen });
 
-/** A row that pushes a screen. */
+/** A row that pushes a screen, or marks where the screen beside it is. */
 function Row({
   onPress,
+  current = false,
+  lines = 1,
   children,
 }: {
   readonly onPress: () => void;
+  readonly current?: boolean;
+  readonly lines?: 1 | 2;
   readonly children: ReactNode;
 }) {
   return (
-    <li>
+    <ListItem divider={lines === 2 ? 'dot' : 'text'}>
       <button
         type="button"
+        {...ROW_DATA}
+        aria-current={current ? 'page' : undefined}
         onClick={onPress}
-        className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left active:bg-accent pointer-fine:hover:bg-accent"
+        className={rowClass({ lines })}
       >
         {children}
-        <ChevronRightIcon
-          aria-hidden
-          className="size-4 shrink-0 text-muted-foreground"
-        />
+        <ListChevron />
       </button>
-    </li>
+    </ListItem>
   );
 }
-
-const LIST =
-  'divide-y divide-border overflow-hidden rounded-xl border border-border';
 
 function Draw({
   screen,
   push,
+  open,
 }: {
   readonly screen: Screen;
   readonly push: (screen: Screen) => void;
+  /** The instance open beside this screen, when it stands as the column. */
+  readonly open?: string | undefined;
 }) {
   if (screen.kind === 'home')
     return (
       <StackScreen
-        start={<span className="pl-3 text-label">Connect</span>}
+        start={<span className="pl-3 text-bar">Connect</span>}
         title="Computers"
         largeTitle="Computers"
       >
-        <ul className={`${LIST} mt-3`}>
+        <List navigable aria-label="Computers" className="mt-3">
           {COMPUTERS.map((computer) => (
             <Row
               key={computer.name}
               onPress={() => push({ kind: 'computer', computer })}
             >
-              <span className="min-w-0 flex-1 truncate text-label">
-                {computer.name}
-              </span>
+              <ListText>
+                <ListTitle>{computer.name}</ListTitle>
+              </ListText>
               <span className="flex shrink-0 items-center gap-2 text-caption text-muted-foreground">
                 <StatusDot tone={computer.tone} />
                 {computer.tone === 'idle' ? (
@@ -205,7 +229,7 @@ function Draw({
               </span>
             </Row>
           ))}
-        </ul>
+        </List>
         <p className="mt-6 text-caption text-muted-foreground">
           Scroll down, open a Computer, then come back: the list is where you
           left it, and so is the copy of it drawn under the next screen.
@@ -218,14 +242,16 @@ function Draw({
     const offline = computer.tone === 'idle';
     return (
       <StackScreen
+        column
         start={<StackBack>Computers</StackBack>}
         title={computer.name}
         subtitle={offline ? 'Offline' : 'Online'}
         dock={
           <Dock
+            shortcut="n"
             reason={offline ? 'It can’t start one while offline.' : undefined}
           >
-            <Button disabled={offline} className="w-full">
+            <Button disabled={offline}>
               <PlusIcon aria-hidden />
               Add instance
             </Button>
@@ -237,25 +263,24 @@ function Draw({
             No instances on this Computer.
           </p>
         ) : (
-          <ul className={`${LIST} mt-3`}>
+          <List navigable aria-label="Instances" className="mt-3">
             {computer.instances.map((instance) => (
               <Row
                 key={instance.name}
+                lines={2}
+                current={open === instance.name}
                 onPress={() => push({ kind: 'instance', computer, instance })}
               >
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-label">{instance.name}</span>
-                  <span className="text-caption text-muted-foreground">
-                    {instance.plugin}
-                  </span>
-                </span>
-                <span className="flex shrink-0 items-center gap-2 text-caption text-muted-foreground">
-                  <StatusDot tone={instance.tone} />
-                  {instance.state}
-                </span>
+                <ListDot tone={instance.tone} />
+                <ListText>
+                  <ListTitle>{instance.name}</ListTitle>
+                  <ListCaption>
+                    {instance.plugin} · {instance.state}
+                  </ListCaption>
+                </ListText>
               </Row>
             ))}
-          </ul>
+          </List>
         )}
       </StackScreen>
     );
@@ -273,14 +298,27 @@ function Draw({
         <span className="text-label">{instance.state}</span>
       </div>
       <p className="mt-4 text-body text-muted-foreground">
-        The last screen. Go back with the button, or swipe right from anywhere
-        on it.
+        The last screen. On a phone, go back with the button, or swipe right
+        from anywhere on it; from 1024px, pick another instance beside it.
       </p>
     </StackScreen>
   );
 }
 
-/** Three screens deep, in a phone-sized frame. */
+/** What fills the main area beside a Computer, from 1024px, while no instance is open. */
+function PickInstance() {
+  return (
+    <Empty className="flex-1">
+      <EmptyIcon>
+        <MonitorIcon aria-hidden />
+      </EmptyIcon>
+      <EmptyTitle>Pick an instance</EmptyTitle>
+      <EmptyDescription>Its status, log and data show here.</EmptyDescription>
+    </Empty>
+  );
+}
+
+/** Three screens deep: a phone-sized frame, or from 1024px a column and the main area. */
 export function Screens() {
   const [history, setHistory] = useState<{
     readonly entries: ReadonlyArray<Entry>;
@@ -292,6 +330,15 @@ export function Screens() {
   const under = entries[at - 1];
   const next = entries[at + 1];
   const push = (screen: Screen) => {
+    // Another instance picked beside the column replaces the one open.
+    if (screen.kind === 'instance' && top.screen.kind === 'instance') {
+      setMove('none');
+      setHistory((now) => ({
+        entries: [...now.entries.slice(0, now.at), entry(screen)],
+        at: now.at,
+      }));
+      return;
+    }
     setMove('push');
     setHistory((now) => ({
       entries: [...now.entries.slice(0, now.at + 1), entry(screen)],
@@ -312,14 +359,27 @@ export function Screens() {
   return (
     <Panel>
       <AppColors>
-        <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border border-border">
+        <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border border-border lg:max-w-none lg:rounded-xl">
           <Stack
             screen={top.key}
             move={move}
-            below={under && <Draw screen={under.screen} push={() => {}} />}
+            below={
+              under && (
+                <Draw
+                  screen={under.screen}
+                  push={push}
+                  open={
+                    top.screen.kind === 'instance'
+                      ? top.screen.instance.name
+                      : undefined
+                  }
+                />
+              )
+            }
             onBack={back}
             ahead={next && <Draw screen={next.screen} push={() => {}} />}
             onForward={forward}
+            empty={<PickInstance />}
             className="h-[600px]"
           >
             <Draw screen={top.screen} push={push} />

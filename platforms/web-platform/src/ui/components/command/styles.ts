@@ -18,14 +18,14 @@ export const COMMAND_CLASS =
 
 /** The row the search field sits in, with its icon, over a line. */
 export const INPUT_ROW_CLASS =
-  'flex shrink-0 items-center gap-2 border-b border-border px-3 text-muted-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0';
+  'flex shrink-0 items-center gap-2 border-b border-border px-3 text-muted-foreground pointer-fine:px-2.5 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0';
 
 /**
- * The search field: 44px under a thumb and 40px under a mouse, in `body`
- * at 16px everywhere, so iOS never zooms in on it.
+ * The search field: a control's height and text, 44px and 16px under a
+ * thumb, so iOS never zooms in on it, and 36px and 14px under a mouse.
  */
 export const INPUT_CLASS =
-  'h-11 min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-muted-foreground pointer-fine:h-10';
+  'h-control min-w-0 flex-1 bg-transparent text-control text-foreground outline-none placeholder:text-muted-foreground';
 
 /**
  * Where the list scrolls: no taller than 320px, or half the screen. Its
@@ -54,7 +54,7 @@ export const LIST_CLASS = 'touch-pan-y scroll-py-2 px-1.5 py-2';
  * then rather than leaving a gap over the list.
  */
 export const EMPTY_CLASS =
-  'hidden px-3 py-6 text-center text-body text-muted-foreground data-empty:block data-loading:block';
+  'hidden px-3 py-6 text-center text-control text-muted-foreground data-empty:block data-loading:block';
 
 /** A group of commands. */
 export const GROUP_CLASS = 'flex flex-col';

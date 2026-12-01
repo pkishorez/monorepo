@@ -1,0 +1,103 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Frame } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A shell is an app's frame on a desktop: a sidebar of where the app goes,
+and the app's [Stack](/web-platform/stack) beside it. From 1024px the
+sidebar is 240px with its words. Whenever a list stands as a column, it
+becomes a 56px rail of icons, so the column gets the room. Below 1024px
+the shell draws only the Stack, and the app's first screen leads
+everywhere instead.
+
+## Using it
+
+```tsx
+import {
+  Shell,
+  ShellAccount,
+  ShellHeader,
+  ShellLink,
+  ShellSection,
+} from '@kestack/web-platform/ui/blocks/shell';
+
+<Shell
+  aria-label="Connect"
+  nav={
+    <>
+      <ShellHeader>Connect</ShellHeader>
+      <ShellSection title="Computers">
+        <ShellLink
+          icon={<MonitorIcon />}
+          current={at === 'ada-macbook'}
+          render={<Link to="/computers/ada-macbook" />}
+        >
+          ada-macbook
+        </ShellLink>
+      </ShellSection>
+      <ShellAccount initial="A" name="Ada" render={<Link to="/settings" />} />
+    </>
+  }
+>
+  <Stack screen={key} move={move} below={below} onBack={back}>
+    {top}
+  </Stack>
+</Shell>;
+```
+
+In a window 1024px wide or more, open a Computer: its screen is a
+column, so the sidebar turns into the rail. Go to Overview and it has its
+words again:
+
+<Frame />
+
+## The parts
+
+- **`Shell`** is the frame: its `nav`, named by `aria-label`, then its
+  children, the app's Stack, which fills what is left. Outside a shell a
+  Stack is as tall as the screen; inside, as tall as the shell.
+  `className` sets the shell's own height when it doesn't fill the
+  screen, as in this demo.
+- **`ShellHeader`** is the wordmark at the top, 52px, as tall as a
+  screen's bar beside it. The rail leaves it out.
+- **`ShellSection`** is links under a muted `title`, 20px under what is
+  above it, a top link such as Overview included, and 4px when it comes
+  first under the header: the shell spaces it, so an app adds no margin.
+  In the rail the title is for screen readers only, and a hairline parts
+  it from the section or the link above.
+- **`ShellLink`** is one place: a 16px Lucide `icon`, its label as
+  children, and a `badge`, a status dot only for a state worth saying.
+  It is 44px under a thumb and 32px under a mouse, in 16px and 14px
+  text. Its wash sits inside the nav's 8px, rounded, with the label on
+  the header's 16px: 5% of the text color on hover, with no change of
+  text color. `current` marks it with `aria-current="page"`, in
+  full-strength text on an 8% wash, never in a heavier weight. `render`
+  draws it as a router's link. In the rail it is a 40px square, its label its accessible name
+  and its `title`, the badge on its corner.
+- **`ShellAccount`** is who is signed in, at the foot: an avatar with
+  their `initial`, and their `name`. In the rail, the avatar alone.
+- **`useShell()`** gives `nav`: true while a shell's sidebar or rail is
+  drawn, which is inside a shell from 1024px. A screen reads it only to
+  drop what the sidebar already shows, such as a list of places on its
+  first screen. A main screen's back button reads it already: inside a
+  shell it is not drawn, since the sidebar leads back.
+
+## The rail
+
+No screen switches the rail on. A column says it is on screen as it
+draws, and the shell is the rail while at least one does:
+
+- a `StackScreen column`, from 1024px, while its layer is drawn;
+- a `StackAside`;
+- a [Sidebar](/web-platform/sidebar)'s `SidebarPanel` while it is a
+  column, from its breakpoint.
+
+A column in a layer the stack doesn't draw doesn't count. The switch is
+one attribute, `data-rail` on the `nav`, and it is instant: nothing
+slides.
+
+## Keyboard and screen readers
+
+The sidebar is a `nav` landmark named by `aria-label`, and each section a
+region named by its title. The links are in the tab order, top to
+bottom, then the account.

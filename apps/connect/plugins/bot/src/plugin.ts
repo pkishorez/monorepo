@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Plugin } from '@kestack/connect/plugin';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
@@ -35,6 +35,18 @@ export const Mcp = Schema.Struct({
 });
 export type Mcp = typeof Mcp.Type;
 
+export const WebTools = Schema.Struct({
+  search: Schema.Boolean,
+  fetch: Schema.Boolean,
+});
+export type WebTools = typeof WebTools.Type;
+
+export const WEB_ON: WebTools = { search: true, fetch: true };
+
+const WebToolsOnWhenMissing = WebTools.pipe(
+  Schema.withDecodingDefaultKey(Effect.succeed(WEB_ON)),
+);
+
 export const ChatState = Schema.Literals(['idle', 'running', 'failed']);
 export type ChatState = typeof ChatState.Type;
 
@@ -45,7 +57,9 @@ export const Chat = EntityESchema.make('Chat', 'id', {
   problem: Schema.NullOr(Schema.String),
   createdAt: Schema.Finite,
   lastActivity: Schema.Finite,
-}).build();
+})
+  .evolve('v2', { web: WebTools }, (v1) => ({ ...v1, web: WEB_ON }))
+  .build();
 export type Chat = typeof Chat.Type;
 
 export const TextPart = Schema.Struct({
@@ -109,7 +123,11 @@ export const BotApi = RpcGroup.make(
     stream: true,
   }),
   Rpc.make('Create', {
-    payload: { id: Id, mcps: Schema.Array(McpPick) },
+    payload: {
+      id: Id,
+      mcps: Schema.Array(McpPick),
+      web: WebToolsOnWhenMissing,
+    },
     success: Chat.entity,
   }),
   Rpc.make('Rename', {
@@ -129,6 +147,11 @@ export const BotApi = RpcGroup.make(
   }),
   Rpc.make('SetMcps', {
     payload: { chat: Id, mcps: Schema.Array(McpPick) },
+    success: Chat.entity,
+    error: ChatNotFound,
+  }),
+  Rpc.make('SetWeb', {
+    payload: { chat: Id, web: WebTools },
     success: Chat.entity,
     error: ChatNotFound,
   }),

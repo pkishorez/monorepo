@@ -59,3 +59,62 @@ describe('inline code', () => {
     expect(host.querySelector('button')).toBeNull();
   });
 });
+
+describe('a link', () => {
+  it('opens a page away in a new tab, telling it nothing', () => {
+    act(() =>
+      root.render(
+        <MarkdownViewer>{'[Docs](https://example.com/d)'}</MarkdownViewer>,
+      ),
+    );
+    const link = host.querySelector('a')!;
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noreferrer');
+  });
+
+  it('stays in the tab for a link within the app', () => {
+    act(() => root.render(<MarkdownViewer>{'[Up](#top)'}</MarkdownViewer>));
+    expect(host.querySelector('a')!.hasAttribute('target')).toBe(false);
+  });
+
+  it('leaves the click to the app when it takes it over', () => {
+    const onLinkClick = vi.fn(() => true);
+    act(() =>
+      root.render(
+        <MarkdownViewer onLinkClick={onLinkClick}>
+          {'[Docs](https://example.com/d)'}
+        </MarkdownViewer>,
+      ),
+    );
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    act(() => host.querySelector('a')!.dispatchEvent(click));
+    expect(onLinkClick).toHaveBeenCalledWith('https://example.com/d');
+    expect(click.defaultPrevented).toBe(true);
+  });
+});
+
+describe('a paragraph of bold words alone', () => {
+  it('is drawn as a section label, and one with words after it is not', () => {
+    act(() =>
+      root.render(
+        <MarkdownViewer>
+          {'**Start here**\n\n**Order:** 1 then 2\n\n**Next**:'}
+        </MarkdownViewer>,
+      ),
+    );
+    const labels = [...host.querySelectorAll('p[data-label]')].map(
+      (label) => label.textContent,
+    );
+    expect(labels).toEqual(['Start here', 'Next:']);
+  });
+
+  it('leads a list a model wrote straight under it', () => {
+    act(() =>
+      root.render(
+        <MarkdownViewer>{'**Verifiability**\n2. one\n3. two'}</MarkdownViewer>,
+      ),
+    );
+    expect(host.querySelector('ol')?.getAttribute('start')).toBe('2');
+    expect(host.querySelectorAll('li')).toHaveLength(2);
+  });
+});

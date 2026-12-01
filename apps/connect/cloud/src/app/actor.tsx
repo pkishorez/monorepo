@@ -7,7 +7,7 @@ import { accountLayer } from './capabilities/account/real/index.ts';
 import { ComputerPageLive, ComputerPageView } from './computer/page.tsx';
 import { HomePageLive, HomePageView } from './home/page.tsx';
 import { data, init, updates, workers } from './logic/index.ts';
-import { Device } from './logic/shared/index.ts';
+import { Device, navOf } from './logic/shared/index.ts';
 import { PluginPageLive, PluginPageView } from './plugin/page.tsx';
 import { SettingsPageLive, SettingsPageView } from './settings/page.tsx';
 import { StatusPageLive, StatusPageView } from './status/page.tsx';
@@ -34,7 +34,8 @@ export const DeviceLive = Device.build({
   },
 });
 
-export const DeviceView = View.make(DeviceLive, ({ root, props, children }) => {
+export const DeviceView = View.make(DeviceLive, (self) => {
+  const { root, props, children } = self;
   const screen = (pages: Partial<typeof children>) =>
     (pages.Home && <HomePageView instance={pages.Home} />) ??
     (pages.Computer && <ComputerPageView instance={pages.Computer} />) ??
@@ -48,6 +49,7 @@ export const DeviceView = View.make(DeviceLive, ({ root, props, children }) => {
         top={screen(children)}
         below={props.route.below ? screen(Page.below(children)) : null}
         notFound={props.route.notFound}
+        nav={navOf(self)}
       />
     </div>
   );

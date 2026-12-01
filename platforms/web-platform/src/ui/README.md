@@ -16,7 +16,8 @@ Four parts, the first three each built only from the ones before it:
 
 1. **Foundations.** What everything stands on: the colors and the themes
    that give them values, the theme an app shows and how it switches, the
-   type, the motion, the layers and the depth, and `cn`, which joins class names. Every decision behind them, and why, is in
+   type, the density that follows the pointer, the motion, the layers and
+   the depth, and `cn`, which joins class names. Every decision behind them, and why, is in
    [foundations/decisions.md](foundations/decisions.md).
 2. **Components.** Behavior from [UI SDK](https://ui-sdk.dev)
    (`@ui-sdk/core`, `@ui-sdk/react`), drawn in the foundations. Each is
@@ -97,14 +98,23 @@ The lists behind the CSS, for code that draws or checks them, are
 - **When in doubt, don't animate.** When something moves, it uses
   `ease-out`, one of the four durations, and only position, scale and
   opacity.
-- **Touch first, then a mouse.** A component is sized for a thumb, and
-  `pointer-fine:` tightens it under a mouse. Never a width breakpoint for
-  that, and nothing reachable only by hover.
+- **Touch first, then a mouse.** A component is sized for a thumb and
+  takes shadcn's sizes under a mouse, through the density utilities
+  (`h-control`, `min-h-row`, `text-control`), which follow the pointer on
+  their own. Never a width breakpoint for that, and nothing reachable
+  only by hover.
+- **Apps compose, never restyle.** An app's `className` on a component
+  is for placing it only: margin, flex or grid placement, a width in a
+  layout. Size, padding, type, color and radius come from variants,
+  sizes, props and parts; a missing one is added here. The rule in full
+  is in [composition.md](composition.md#compose-dont-restyle).
+- **Monospace is for code alone.** Names, paths and versions are sans.
 - **Name a layer, never a z-index.** `z-sticky`, `z-overlay` and
   `z-lifted` are the only layers, and `z-stack` orders a pile inside an
   isolated component; a test fails on any other z-index.
 - **Join classes with `cn`.** A component's own classes first, then the
-  app's `className`, which wins.
+  app's `className`, which wins: it is there to place the component,
+  never to restyle it.
 - **Nothing leaks.** A theme, the families, the text rules and the curves
   apply to the element marked `data-ui-theme` and what is inside it, and
   never to the rest of the page.
@@ -134,9 +144,10 @@ ui/
     tokens/              every color, the themes that give them values, and `dark:`
     theme/               the theme an app shows: kept in a cookie, set before the first paint, switched
     type/                the families and the text roles
+    density/             the sizes and the control text that follow the pointer
     motion/              the curves, the durations and the spring
     layers/              which thing sits over which: the only z-index values
-    cn/                  joins class names, told the text roles
+    cn/                  joins class names, told the text roles and the sizes
   components/
     button/
       index.ts           the component's one way in
@@ -164,7 +175,9 @@ generator is `scripts/generate-css.ts`, outside `src`.
 1. Make `components/<name>/` with an `index.ts`, the component, and a
    `styles.ts` holding every class it draws with. Wrap UI SDK's part when
    it has one.
-2. Size it for touch first and add `pointer-fine:` for a mouse. Write every
+2. Size it with the density utilities (`h-control`, `min-h-item`,
+   `text-control`), which are a thumb's size on touch and shadcn's under
+   a mouse; tighten padding and gaps with `pointer-fine:`. Write every
    class out whole, so Tailwind finds it. A surface another component
    already draws, like the field box or the popup, comes from `shared/`.
 3. Add its rules for combining it to [composition.md](composition.md), and
