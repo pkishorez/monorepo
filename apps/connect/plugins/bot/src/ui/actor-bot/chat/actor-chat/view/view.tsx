@@ -46,6 +46,7 @@ import {
   placeOf,
   problemOf,
   reasonOf,
+  sentOf,
   subtitleOf,
   titleOf,
   toolLineOf,
@@ -243,6 +244,7 @@ export function Body(self: BodyProps) {
           messages={messagesOf(self)}
           loading={isLoading(self)}
           computerName={place.computerName}
+          sent={sentOf(self)}
           lineOf={toolLineOf}
           placeOf={(tool) => toolPlaceOf(self, tool)}
         />

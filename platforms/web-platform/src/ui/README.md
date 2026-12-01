@@ -32,9 +32,9 @@ Four parts, the first three each built only from the ones before it:
 Twenty-four components so far: Button, Menu and Command; Copy button;
 Tabs; Field, Input and Select; Checkbox, Radio group and Switch; Segmented
 control; Popover, Dialog and Drawer; Tooltip and Collapsible; Toast and
-Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Ten blocks: the
-App Shell, the Gallery, the List and the Sidebar; Code and Markdown;
-Status dot, Freshness and Stale banner; the Thumb Picker.
+Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Eleven blocks:
+the App Shell, the Gallery, the List and the Sidebar; Code and Markdown;
+Chat; Status dot, Freshness and Stale banner; the Thumb Picker.
 
 ## Using it
 
@@ -173,6 +173,10 @@ ui/
     markdown/
       markdown.tsx       Markdown: calm prose, a block at a time, its code through Code
       blocks.ts          Markdown cut into top-level blocks, and lists set apart from their labels
+    chat/
+      message.tsx        Message, MessageActions and Writing: one message's frame, and the dots while a reply is written
+      transcript/        Transcript: the messages near the view drawn, older ones paged in above, the view never moved by itself
+      composer.tsx       Composer and ComposerTextarea: the box at a chat's foot, an editor, attachments, chips, Send or Stop
 ```
 
 Each of `tokens/`, `type/` and `motion/` holds its list in TypeScript, a

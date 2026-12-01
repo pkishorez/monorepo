@@ -174,6 +174,7 @@ describe('a reply in the thread', () => {
           messages={[message]}
           loading={false}
           computerName="Ada-MacBook"
+          sent={null}
           lineOf={toolLineOf}
           placeOf={() => null}
         />,
@@ -214,6 +215,7 @@ describe('a reply in the thread', () => {
           ]}
           loading={false}
           computerName="Ada-MacBook"
+          sent={null}
           lineOf={toolLineOf}
           placeOf={(tool) =>
             tool.computer === '' ? null : 'Ada-MacBook / work'

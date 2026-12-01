@@ -261,3 +261,14 @@ names/types the next steps use, known gaps), committing, and reporting.
 - Docs pages: copy-button, segmented-control, tooltip, collapsible, markdown, code (apps/docs/src/client/docs/web-platform/...).
 - Decisions: code colors are GitHub's via `light-dark()` CSS vars on the code box (no new tokens, no `dark:`); Markdown's prose palette now reads `var(--foreground)` etc. so a `data-ui-theme` region draws right; `ui/styles.css` adds `@plugin '@tailwindcss/typography'`; the mono test exempts `blocks/code/`.
 - Gaps: Diff is unified only, no expanding of left-out lines; one Gallery per Markdown (a transcript-wide gallery is step 2/10's call); CopyButton has no Tooltip.
+
+### 2. Chat block — done
+
+- Block `@kestack/web-platform/ui/blocks/chat`: `Transcript`, `Message`, `MessageActions`, `Writing`, `Composer`, `ComposerTextarea`. Docs page `apps/docs/.../web-platform/blocks/chat` (2,000 generated messages paged 50 at a time, a streaming reply, the composer with attachments and chips).
+- `<Transcript items keyOf hasOlder onOlder pinned label>{draw}</Transcript>`: generic, caller draws each item (keep `draw` a stable function; rows are memoized on item + draw). Fills a bounded flex column; give it a `key` per Session. `onOlder` returns its Promise (asked once per first key; again only if it rejects). `pinned` = key of the message the person just sent; only a change after first draw moves the view.
+- How it works (`blocks/chat/transcript/`): own code, no dependency. One anchor (top-visible item + offset) set by every reader scroll; after any draw/resize/prepend the view is put back to it; `overflow-anchor` off. Unmeasured items are padding at a guess (mean of measured, refreshed only when items come or go). Draws the view ±1 screen, redraws only when that band leaves ±0.5/2 screens (`window.ts`, tested). Pin: room under the pinned message so it sits 16px from the top; the reply fills it.
+- Why not @tanstack/react-virtual (in the catalog, used by devtools): it positions absolutely and leaves prepend-without-jump, the pin room and open-at-end-with-dynamic-sizes to the caller; one anchor rule covers all three here, in flow layout, tested in jsdom with a hand-made layout (`tests/transcript.test.tsx`).
+- `Composer` is a form: `onSend(form)`, `running`/`onStop`, `sendDisabled`, `stopDisabled`, `reason` (off + why), `attachments`, `chips`, labels; form props pass through. Another editor (step 3) submits with `form.requestSubmit()`.
+- Message spacing: a user message starts a turn (more room above), set by the transcript via `data-from`.
+- Bot: thread and composer now use the block; `sentOf` selector pins its last send; its `useMedia` went (unused). Verified in the Connect App in fake mode.
+- Gaps: iOS momentum may stop when an item above the view is measured mid-fling (scrollTop is set); not tried on a device — step 11 should. No keyboard shortcuts for jump. Transcript-wide Gallery still not done.

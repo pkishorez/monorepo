@@ -12,6 +12,7 @@ export {
   problemOf,
   reasonOf,
   runsOf,
+  sentOf,
   subtitleOf,
   textOf,
   titleOf,
