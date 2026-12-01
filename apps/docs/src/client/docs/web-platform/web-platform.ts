@@ -64,6 +64,16 @@ import gallery, {
 import sidebar, {
   headings as sidebarHeadings,
 } from './blocks/sidebar/sidebar.mdx';
+import stack, { headings as stackHeadings } from './blocks/stack/stack.mdx';
+import statusDot, {
+  headings as statusDotHeadings,
+} from './blocks/status-dot/status-dot.mdx';
+import freshness, {
+  headings as freshnessHeadings,
+} from './blocks/freshness/freshness.mdx';
+import staleBanner, {
+  headings as staleBannerHeadings,
+} from './blocks/stale-banner/stale-banner.mdx';
 import depth, {
   headings as depthHeadings,
 } from './foundations/depth/depth.mdx';
@@ -105,5 +115,9 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   kbd: page(kbd, kbdHeadings),
   gallery: page(gallery, galleryHeadings),
   sidebar: page(sidebar, sidebarHeadings),
+  stack: page(stack, stackHeadings),
+  'status-dot': page(statusDot, statusDotHeadings),
+  freshness: page(freshness, freshnessHeadings),
+  'stale-banner': page(staleBanner, staleBannerHeadings),
   composition: page(composition, compositionHeadings),
 };

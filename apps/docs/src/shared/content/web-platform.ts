@@ -218,6 +218,32 @@ const TABLE = [
             summary:
               'A column on a wide screen, a drawer a swipe pulls out on a phone.',
           },
+          {
+            slug: 'stack',
+            title: 'Stack',
+            summary:
+              'A phone app’s screens, one over another, that a swipe takes back.',
+          },
+        ],
+      },
+      {
+        title: 'Status',
+        docs: [
+          {
+            slug: 'status-dot',
+            title: 'Status dot',
+            summary: 'A live state as a dot, beside the words that say it.',
+          },
+          {
+            slug: 'freshness',
+            title: 'Freshness',
+            summary: 'How long ago, said the way a phone says it.',
+          },
+          {
+            slug: 'stale-banner',
+            title: 'Stale banner',
+            summary: 'One sentence over a screen that shows a saved copy.',
+          },
         ],
       },
     ],
