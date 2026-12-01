@@ -13,6 +13,12 @@ import {
 } from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import {
+  Message as Frame,
+  MessageActions,
+  Transcript,
+  Writing,
+} from '@kestack/web-platform/ui/blocks/chat';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import type { Message } from '../../../logic/shared/index.ts';
 import {
@@ -27,6 +33,7 @@ type ThreadProps = {
   readonly messages: ReadonlyArray<Message>;
   readonly loading: boolean;
   readonly computerName: string;
+  readonly sent: string | null;
   readonly lineOf: (tool: Tool) => string;
   readonly placeOf: (tool: Tool) => string | null;
 };
@@ -36,8 +43,6 @@ type ToolsProps = {
   readonly lineOf: (tool: Tool) => string;
   readonly placeOf: (tool: Tool) => string | null;
 };
-
-const MEASURE = 'max-w-[44rem]';
 
 const FRAME =
   'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8';
@@ -52,22 +57,6 @@ function Loading() {
         <Skeleton className="h-4 w-2/3" />
       </div>
     </div>
-  );
-}
-
-function Writing() {
-  return (
-    <span role="status" className="flex h-6 items-center gap-1">
-      <span className="sr-only">Claude is writing</span>
-      {[0, 1, 2].map((each) => (
-        <span
-          key={each}
-          aria-hidden
-          style={{ animationDelay: `${each * 160}ms` }}
-          className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-pulse"
-        />
-      ))}
-    </span>
   );
 }
 
@@ -190,7 +179,7 @@ function FromClaude({
 }) {
   const runs = runsOf(message);
   return (
-    <div className={`flex min-w-0 flex-col gap-3 ${MEASURE}`}>
+    <Frame from="reply">
       {runs.map((run) =>
         run._tag === 'Text' ? (
           <Markdown
@@ -209,7 +198,7 @@ function FromClaude({
           />
         ),
       )}
-      {message.state === 'streaming' && <Writing />}
+      {message.state === 'streaming' && <Writing label="Claude is writing" />}
       {message.state === 'failed' && (
         <p className="text-caption text-failed-foreground">
           This answer stopped on an error.
@@ -219,22 +208,25 @@ function FromClaude({
         <p className="text-caption text-muted-foreground">Stopped.</p>
       )}
       {message.state === 'done' && answerOf(message) !== '' && (
-        <div className="flex">
+        <MessageActions>
           <CopyButton
             text={answerOf(message)}
             label="Copy the answer"
             flush="start"
           />
-        </div>
+        </MessageActions>
       )}
-    </div>
+    </Frame>
   );
 }
+
+const keyOf = (message: Message) => message.id;
 
 export function Thread({
   messages,
   loading,
   computerName,
+  sent,
   lineOf,
   placeOf,
 }: ThreadProps) {
@@ -256,27 +248,14 @@ export function Thread({
       </Empty>
     );
   return (
-    <div
-      role="log"
-      aria-label="Messages"
-      className="flex min-h-0 min-w-0 flex-1 flex-col-reverse overflow-x-hidden overflow-y-auto overscroll-contain"
-    >
-      <ol className={`${FRAME} flex flex-col pt-4 pb-8`}>
-        {messages.map((message) => (
-          <li
-            key={message.id}
-            className={`flex min-w-0 flex-col first:mt-0 ${message.role === 'user' ? 'mt-14 sm:mt-20' : 'mt-10 sm:mt-14'}`}
-          >
-            {message.role === 'user' ? (
-              <div className="ml-auto max-w-[min(80%,36rem)] rounded-[2rem] bg-foreground/7 px-5 py-3 text-body text-pretty wrap-anywhere whitespace-pre-wrap sm:px-7 sm:py-5">
-                {textOf(message)}
-              </div>
-            ) : (
-              <FromClaude message={message} lineOf={lineOf} placeOf={placeOf} />
-            )}
-          </li>
-        ))}
-      </ol>
-    </div>
+    <Transcript items={messages} keyOf={keyOf} pinned={sent}>
+      {(message) =>
+        message.role === 'user' ? (
+          <Frame from="user">{textOf(message)}</Frame>
+        ) : (
+          <FromClaude message={message} lineOf={lineOf} placeOf={placeOf} />
+        )
+      }
+    </Transcript>
   );
 }

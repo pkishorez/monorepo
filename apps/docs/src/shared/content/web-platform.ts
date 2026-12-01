@@ -285,6 +285,12 @@ const TABLE = [
             title: 'Code',
             summary: 'Source highlighted, and a change to a file as a diff.',
           },
+          {
+            slug: 'chat',
+            title: 'Chat',
+            summary:
+              'A conversation: thousands of messages drawn a few at a time, and the composer.',
+          },
         ],
       },
       {

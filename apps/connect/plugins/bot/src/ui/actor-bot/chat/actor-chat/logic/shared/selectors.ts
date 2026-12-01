@@ -78,6 +78,9 @@ export const checkedAtOf = ({ data }: Data) => {
   return result._tag === 'Success' ? (result.at ?? null) : null;
 };
 
+export const sentOf = ({ model }: Data) =>
+  model.sending.at(-1) ?? model.delivered;
+
 export const problemOf = (data: Data) =>
   data.model.problem ?? chatOf(data)?.problem ?? null;
 

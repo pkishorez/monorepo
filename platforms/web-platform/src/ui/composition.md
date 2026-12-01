@@ -74,6 +74,12 @@ page, a chat.
   16px (or 32px) gutter, because the bar, the dock and a `List` share
   the content's frame. Things that line up read as one surface; 8px off
   reads as a mistake.
+- **A conversation never scrolls by itself.** What someone reads stays
+  where it is as a reply streams or older messages arrive; only sending
+  moves the view, putting the sent message near the top with room for
+  the reply under it, and a button goes back to the end. The Chat
+  block's `Transcript` does this; never a list of messages of a screen's
+  own.
 - **A dot centers on the first line beside it.** Put it in a box as tall
   as that line (`ListDot`), and the row `items-start`, so a second line
   under it never drags the dot down between the two.

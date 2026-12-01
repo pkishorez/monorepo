@@ -99,6 +99,7 @@ import markdown, {
   headings as markdownHeadings,
 } from './blocks/markdown/markdown.mdx';
 import code, { headings as codeHeadings } from './blocks/code/code.mdx';
+import chat, { headings as chatHeadings } from './blocks/chat/chat.mdx';
 import depth, {
   headings as depthHeadings,
 } from './foundations/depth/depth.mdx';
@@ -149,6 +150,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   sidebar: page(sidebar, sidebarHeadings),
   markdown: page(markdown, markdownHeadings),
   code: page(code, codeHeadings),
+  chat: page(chat, chatHeadings),
   'thumb-picker': page(thumbPicker, thumbPickerHeadings),
   'status-dot': page(statusDot, statusDotHeadings),
   freshness: page(freshness, freshnessHeadings),

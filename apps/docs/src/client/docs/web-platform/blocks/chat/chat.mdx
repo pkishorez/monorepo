@@ -1,0 +1,94 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Attachments, Conversation, Messages } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+Chat is a conversation on a screen: its messages in a transcript that
+holds thousands as lightly as a few, and the composer at its foot. It
+knows nothing of who answers or what a message holds: the caller draws
+each message, and says what happens on Send.
+
+## Using it
+
+```tsx
+import {
+  Composer,
+  ComposerTextarea,
+  Message,
+  Transcript,
+  Writing,
+} from '@kestack/web-platform/ui/blocks/chat';
+
+<div className="flex min-h-0 flex-1 flex-col">
+  <Transcript
+    items={messages}
+    keyOf={keyOf}
+    hasOlder={hasOlder}
+    onOlder={loadOlder}
+    pinned={lastSent}
+  >
+    {draw}
+  </Transcript>
+  <Composer onSend={send} running={running} onStop={stop}>
+    <ComposerTextarea name="text" aria-label="Message" />
+  </Composer>
+</div>;
+```
+
+The transcript fills what holds it, a flex column with a bounded height.
+Give it a `key` per conversation, so each opens at its own end.
+
+## The transcript
+
+Two thousand messages, fifty at a time. Scroll up: near the top it asks
+for the page before (`onOlder`, which returns its Promise), and as the
+page arrives above, what you are reading stays where it is. Send
+something: your message goes near the top with room under it, and the
+reply grows down into that room.
+
+<Conversation />
+
+- **It opens at the end**, on the last page the caller has.
+- **It draws only what is near the view**: a screen or so on either
+  side. The rest is room as tall as each message was when measured, or
+  a guess, the mean of those that were, so memory stays flat however
+  long the conversation is.
+- **It never scrolls by itself.** As a reply streams, as a message is
+  measured, as older ones arrive, the message at the top of the view
+  stays exactly where it is. Whenever the view is not at the end, a
+  button goes back there.
+- **Sending is the one move.** When `pinned` changes to a message's key,
+  that message goes near the top of the view with room under it, and
+  the reply fills the room downward without moving anything. What
+  `pinned` is on first draw is not moved to, so a conversation opened
+  again opens at its end.
+
+`children` draws one message; keep it the same function between draws, so
+the messages on screen are not drawn again each time one changes.
+
+## A message
+
+`Message` is a message's frame: what the person said is a bubble at the
+end of the line, their words as typed; a reply is open text at a reading
+measure, holding whatever the caller draws, such as Markdown. `Writing`
+shows while a reply is being written, and `MessageActions` holds the
+quiet buttons under it.
+
+<Messages />
+
+## The composer
+
+The composer is a form: Send submits it, and so does Enter in
+`ComposerTextarea` under a mouse (Shift+Enter starts a line; on a touch
+screen Enter starts a line and Send sends). `onSend` gets the form, to
+read what the editor holds. Another editor brings its own Enter and calls
+`form.requestSubmit()`.
+
+- `running` puts Stop in place of Send, and `onStop` runs on it.
+- `sendDisabled` and `stopDisabled` hold either back, as while a message
+  is on its way.
+- `reason` turns the composer off and says why under it.
+- `attachments` sit over the editor and `chips` in a row under it, with
+  the button at the row's end.
+
+<Attachments />
