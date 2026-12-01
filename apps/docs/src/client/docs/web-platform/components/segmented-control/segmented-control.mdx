@@ -1,0 +1,52 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A segmented control picks one of a few short options, all in view, and
+the choice applies at once: a view, a level, a mode. The checked option
+sits on a pill that slides to it.
+
+## Using it
+
+```tsx
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@kestack/web-platform/ui/components/segmented-control';
+
+<SegmentedControl aria-label="Effort" value={effort} onValueChange={setEffort}>
+  <SegmentedControlItem value="low">Low</SegmentedControlItem>
+  <SegmentedControlItem value="medium">Medium</SegmentedControlItem>
+  <SegmentedControlItem value="high">High</SegmentedControlItem>
+</SegmentedControl>;
+```
+
+Name it with `aria-label`, or put it in a [Field](/web-platform/field)
+whose label names it. It draws the pill itself: an app gives only the
+options. `size="sm"` is for a small setting under something larger, as
+in a popover.
+
+It is a radio group drawn as a row: one tab stop, and the arrow keys
+move between the options. For many options, or long ones, use a
+[Select](/web-platform/select); for options that wait for a form, a
+[Radio group](/web-platform/radio-group).
+
+<Examples />
+
+## Touch and mouse
+
+`default` options are 40px under a thumb and 32px under a mouse, so the
+whole control is a field's height, 44px and 36px. `sm` options are 28px
+everywhere, each with a band that makes its target 44px tall on touch.
+
+## Motion
+
+The pill slides to the checked option in 200ms on the ease-out curve,
+moving and changing width only. It is placed at once the first time,
+and under reduced motion.
+
+## Composing it
+
+When to pick it over a radio group or a Select is on the
+[Composition](/web-platform/composition) page, under Choices.

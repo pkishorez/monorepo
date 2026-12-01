@@ -278,6 +278,10 @@ Apps compose web-platform's components; they never restyle them.
   `aria-labelledby`.
 - **"Select all" is a `CheckboxGroup` with a `parent` checkbox;** never
   work out the mixed state yourself.
+- **A segmented control is a radio group drawn as a row,** for two to
+  five short options that apply at once: a view, a level. Name it like
+  a radio group. More options, or longer words, are a Select. Under a
+  larger control, as in a popover, it takes `size="sm"`.
 
 ## Over the page
 
@@ -306,6 +310,10 @@ Apps compose web-platform's components; they never restyle them.
   on, takes `modal={false}`.
 - **A toast tells; these ask.** Nothing that needs an answer goes in a
   toast, and nothing that only reports goes in a dialog.
+- **A tooltip is a few words, never the only way.** It names an icon
+  button for a mouse, or adds a hint. A finger never sees it, so the
+  button keeps its `aria-label`, and nothing to read or press goes in a
+  tooltip: that is a Popover.
 
 ## Display
 
@@ -323,6 +331,26 @@ Apps compose web-platform's components; they never restyle them.
 - **The scrollbar floats over the edge.** Leave about 12px clear at the
   edge it sits on (`pb-3` for a row that scrolls sideways), and name a
   region worth finding with `role="region"` and an `aria-label`.
+
+- **Fold what is long and seldom read.** A tool's output, the steps
+  behind an answer: a Collapsible whose trigger says what is folded in a
+  few words, "Ran 3 commands". What most people read stays open.
+- **Copy is a CopyButton,** never a Button of an app's own: it shows
+  whether the copy worked. Its `label` says what it copies, "Copy the
+  command". Under content it is an icon alone; in a section's header,
+  give it words.
+
+## Reading
+
+- **Markdown is for words a person or a model wrote;** an app's own
+  words are its own markup, in the text roles. Pass `streaming` while
+  more is arriving, so the code in its last block is highlighted once.
+- **Code is Code, never a `pre` of an app's own.** Give it a
+  `language`, a name or the file's name, and it highlights itself once
+  it is on screen. A change to a file is a Diff, from the text before
+  and after, or a patch.
+- **Code sits flush with the text around it,** on the content's edge,
+  as Markdown places it.
 
 ## Feedback
 

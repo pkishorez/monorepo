@@ -29,11 +29,12 @@ Four parts, the first three each built only from the ones before it:
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
-Twenty components so far: Button, Menu and Command; Tabs; Field, Input and
-Select; Checkbox, Radio group and Switch; Popover, Dialog and Drawer; Toast
-and Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Eight blocks:
-the App Shell, the Gallery, the List and the Sidebar; Status dot, Freshness
-and Stale banner; the Thumb Picker.
+Twenty-four components so far: Button, Menu and Command; Copy button;
+Tabs; Field, Input and Select; Checkbox, Radio group and Switch; Segmented
+control; Popover, Dialog and Drawer; Tooltip and Collapsible; Toast and
+Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Ten blocks: the
+App Shell, the Gallery, the List and the Sidebar; Code and Markdown;
+Status dot, Freshness and Stale banner; the Thumb Picker.
 
 ## Using it
 
@@ -132,7 +133,7 @@ The lists behind the CSS, for code that draws or checks them, are
 
 ```
 ui/
-  styles.css             what an app on the new UI imports: the fonts, Tailwind, then the foundations
+  styles.css             what an app on the new UI imports: the fonts, Tailwind and its typography plugin, then the foundations
   fonts.css              the two families alone, for a page whose Tailwind comes from the deprecated UI
   composition.md         how components combine into a screen
   shared/                the surfaces several components draw: the field box, the popup, a popup's row, the sheet
@@ -154,9 +155,10 @@ ui/
       button.tsx         UI SDK's Button, drawn in the tokens
       styles.ts          every class it draws with, and its variants and sizes as lists the docs read
       tests/
-    menu/ command/ tabs/ field/ input/ select/ checkbox/ radio-group/ switch/
-    popover/ dialog/ drawer/
-    toast/ spinner/ skeleton/ empty/ badge/ kbd/ scroll-area/    the same shape, one folder each
+    menu/ command/ copy-button/ tabs/ field/ input/ select/ checkbox/
+    radio-group/ switch/ segmented-control/ popover/ dialog/ drawer/
+    tooltip/ collapsible/ toast/ spinner/ skeleton/ empty/ badge/ kbd/
+    scroll-area/         the same shape, one folder each
   blocks/
     gallery/
       index.ts           the block's one way in
@@ -164,6 +166,13 @@ ui/
       styles.ts          every class they draw with
       viewer/            the gallery over the page: the item's flights, zoom, pan, turn and swipes
       tests/
+    code/
+      code.tsx           Code: source in a quiet box, highlighted, with a copy button
+      highlight/         how code looks: its box, GitHub's colors, and Lezer cutting it into words
+      diff/              Diff: the lines that changed, as data and drawn a row per line
+    markdown/
+      markdown.tsx       Markdown: calm prose, a block at a time, its code through Code
+      blocks.ts          Markdown cut into top-level blocks, and lists set apart from their labels
 ```
 
 Each of `tokens/`, `type/` and `motion/` holds its list in TypeScript, a

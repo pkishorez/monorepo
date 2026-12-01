@@ -1,0 +1,61 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Diffs, Languages, Streaming } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+Code shows source the way it reads best: in a quiet box, in the mono,
+each word in the color of what it is, with a way to copy it. Diff shows
+a change to a file the way a tool call does: a row per line, what it
+adds and what it takes away.
+
+## Using it
+
+```tsx
+import { Code, Diff } from '@kestack/web-platform/ui/blocks/code';
+
+<Code language="ts">{source}</Code>
+
+<Diff before={oldText} after={newText} language="src/theme.ts" />
+<Diff patch={unifiedPatch} language="rs" />
+```
+
+`language` is a name, an alias, an extension or a file's name: `"TypeScript"`,
+`"ts"`, `"bash"`, `"src/main.rs"`. A language it doesn't know stays plain.
+`copy={false}` leaves the copy button off.
+
+## Highlighting
+
+Code is highlighted with Lezer, the parser CodeMirror reads code with.
+Each language's parser is fetched the first time code in it is drawn,
+once, so a page loads none it doesn't show. Code is drawn plain first,
+and highlighted once it comes near the screen, so code scrolled far past
+is never parsed. Past 100,000 characters it stays plain.
+
+Its colors are GitHub's, as code on the web most often reads: one pair
+for each kind of word, picked by whether the theme is light or dark.
+
+<Languages />
+
+## Streaming
+
+`streaming` says more is arriving. Code shows plain until it stops, so
+it is parsed once, at its end, not on every word. Press Stream.
+
+<Streaming />
+
+## Diffs
+
+A diff is made from the text before and the text after, as an edit
+gives them, or read from a unified patch, as `git diff` writes it. Each
+row has its number in the file and a mark; unchanged lines more than
+three from a change are left out, and a gap says where.
+`diffLines`, `hunksOf`, `parsePatch` and `countOf` give the same as
+data, such as how many lines an edit added and removed.
+
+<Diffs />
+
+## Touch and mouse
+
+A long line scrolls sideways inside the box, never wraps. The copy
+button sits at the box's top end, outside what scrolls: on a touch
+screen it always shows; under a mouse, on pointing at the box or focus.

@@ -85,6 +85,16 @@ const TABLE = [
         ],
       },
       {
+        title: 'Copying',
+        docs: [
+          {
+            slug: 'copy-button',
+            title: 'Copy button',
+            summary: 'Copies text, and says for a moment whether it worked.',
+          },
+        ],
+      },
+      {
         title: 'Navigation',
         docs: [
           {
@@ -135,6 +145,16 @@ const TABLE = [
         ],
       },
       {
+        title: 'In a row',
+        docs: [
+          {
+            slug: 'segmented-control',
+            title: 'Segmented control',
+            summary: 'One of a few options in a row, applied at once.',
+          },
+        ],
+      },
+      {
         title: 'Over the page',
         docs: [
           {
@@ -151,6 +171,21 @@ const TABLE = [
             slug: 'drawer',
             title: 'Drawer',
             summary: 'On a phone, a sheet from the bottom that a swipe closes.',
+          },
+        ],
+      },
+      {
+        title: 'Hints and folds',
+        docs: [
+          {
+            slug: 'tooltip',
+            title: 'Tooltip',
+            summary: 'A few words that name a control, on pointing at it.',
+          },
+          {
+            slug: 'collapsible',
+            title: 'Collapsible',
+            summary: 'A line that shows and hides what is under it.',
           },
         ],
       },
@@ -234,6 +269,21 @@ const TABLE = [
             title: 'Sidebar',
             summary:
               'A column on a wide screen, a drawer a swipe pulls out on a phone.',
+          },
+        ],
+      },
+      {
+        title: 'Reading',
+        docs: [
+          {
+            slug: 'markdown',
+            title: 'Markdown',
+            summary: 'Calm prose from Markdown, a block at a time.',
+          },
+          {
+            slug: 'code',
+            title: 'Code',
+            summary: 'Source highlighted, and a change to a file as a diff.',
           },
         ],
       },

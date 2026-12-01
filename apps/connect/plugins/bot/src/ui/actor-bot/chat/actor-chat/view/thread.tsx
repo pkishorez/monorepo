@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
 import {
   CheckIcon,
   ChevronRightIcon,
-  CopyIcon,
   GlobeIcon,
   WrenchIcon,
   XIcon,
 } from 'lucide-react';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import {
   Empty,
   EmptyDescription,
@@ -15,7 +13,7 @@ import {
 } from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { MarkdownViewer } from '@kestack/web-platform/ui-deprecated/viewers/markdown-viewer';
+import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import type { Message } from '../../../logic/shared/index.ts';
 import {
   answerOf,
@@ -181,35 +179,6 @@ function Tools({ tools, lineOf, placeOf }: ToolsProps) {
   );
 }
 
-function CopyAnswer({ text }: { readonly text: string }) {
-  const [told, setTold] = useState<'copied' | 'refused' | null>(null);
-  useEffect(() => {
-    if (told === null) return;
-    const timer = setTimeout(() => setTold(null), 1500);
-    return () => clearTimeout(timer);
-  }, [told]);
-  const label = told === 'refused' ? 'Couldn’t copy' : 'Copy the answer';
-  return (
-    <Button
-      variant="quiet"
-      size="icon-sm"
-      flush="start"
-      aria-label={told === 'copied' ? 'Copied' : label}
-      title={label}
-      onClick={() => {
-        void (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(
-          () => setTold('copied'),
-          () => setTold('refused'),
-        );
-      }}
-    >
-      {told === 'copied' && <CheckIcon aria-hidden />}
-      {told === 'refused' && <XIcon aria-hidden />}
-      {told === null && <CopyIcon aria-hidden />}
-    </Button>
-  );
-}
-
 function FromClaude({
   message,
   lineOf,
@@ -219,13 +188,18 @@ function FromClaude({
   readonly lineOf: (tool: Tool) => string;
   readonly placeOf: (tool: Tool) => string | null;
 }) {
+  const runs = runsOf(message);
   return (
     <div className={`flex min-w-0 flex-col gap-3 ${MEASURE}`}>
-      {runsOf(message).map((run) =>
+      {runs.map((run) =>
         run._tag === 'Text' ? (
-          <MarkdownViewer key={run.at} className="wrap-anywhere">
+          <Markdown
+            key={run.at}
+            className="wrap-anywhere"
+            streaming={message.state === 'streaming' && run === runs.at(-1)}
+          >
             {run.text}
-          </MarkdownViewer>
+          </Markdown>
         ) : (
           <Tools
             key={run.at}
@@ -246,7 +220,11 @@ function FromClaude({
       )}
       {message.state === 'done' && answerOf(message) !== '' && (
         <div className="flex">
-          <CopyAnswer text={answerOf(message)} />
+          <CopyButton
+            text={answerOf(message)}
+            label="Copy the answer"
+            flush="start"
+          />
         </div>
       )}
     </div>

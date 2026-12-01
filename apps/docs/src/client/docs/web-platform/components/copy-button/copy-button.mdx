@@ -1,0 +1,43 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A copy button copies some text, and says for a moment whether it
+worked: a check once the text is on the clipboard, a cross where the
+browser refused. After a second and a half it is a copy button again.
+
+## Using it
+
+```tsx
+import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
+
+<CopyButton text="npx ke-connect" label="Copy the command" />
+
+<CopyButton text={log} label="Copy the log" flush="end">
+  Copy
+</CopyButton>
+```
+
+`text` is what it copies, or a function that makes it at the press, for
+text that is costly to make. `label` says what a press does, and names
+the button for a screen reader, which hears "Copied" or "Couldn't copy"
+after. With no children it is an icon alone; with children, they are its
+words, and they turn to "Copied" too.
+
+It is a [Button](/web-platform/button), `quiet` by default, as an
+action under content is, and takes a Button's `variant`, `size` and
+`flush`.
+
+<Examples />
+
+## Touch and mouse
+
+An icon alone is a small icon button: 40px under a thumb with a band
+that makes the target 44px, 32px under a mouse. With words it is an
+extra small button, 28px everywhere, with the same band.
+
+## Composing it
+
+When an action sits under content, and how quiet it is, is on the
+[Composition](/web-platform/composition) page, under Display.
