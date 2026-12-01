@@ -46,11 +46,22 @@ const STARTING: Refusal = {
   text: 'This Instance is starting; try again shortly',
 };
 
+const READS = new Set(['GET', 'HEAD']);
+
+const climbs = (file: string) =>
+  file
+    .split('/')
+    .some((part) => /^(\.|%2e){2}$/i.test(part) || /%2f|%5c|\\/i.test(part));
+
 const assetTargetOf = (
   asset: AssetsAt,
   query: string,
+  method: string | undefined,
   options: ServerOptions,
 ): Passed | Refusal => {
+  if (!READS.has(method ?? ''))
+    return { status: 405, text: 'Plugin Assets are only read' };
+  if (climbs(asset.file)) return { status: 404, text: 'Not found' };
   if (asset.computer !== options.self())
     return { status: 404, text: 'These assets are on another Computer' };
   const route = options.route(asset.plugin, asset.instance, null);
@@ -70,6 +81,7 @@ const assetTargetOf = (
 const targetOf = (
   url: string | undefined,
   options: ServerOptions,
+  method?: string,
 ): Passed | Refusal => {
   const path = pathOf(url) ?? '';
   const query = (url ?? '').slice(path.length);
@@ -80,7 +92,7 @@ const targetOf = (
       token: null,
     };
   const asset = assetsOfPath(path);
-  if (asset !== null) return assetTargetOf(asset, query, options);
+  if (asset !== null) return assetTargetOf(asset, query, method, options);
   const asked = pluginOfPath(path);
   if (asked === null) return { status: 404, text: 'Not found' };
   const route = options.route(asked.plugin, asked.instance, asked.hash);
@@ -284,7 +296,7 @@ export const listen = (options: ServerOptions) =>
           response.writeHead(200, { 'content-type': 'application/json' });
           return response.end('{"ok":true}');
         }
-        const target = targetOf(request.url, options);
+        const target = targetOf(request.url, options, request.method);
         if ('status' in target) return answer(response, target, cors);
         pass(request, response, target, cors);
       });

@@ -389,6 +389,7 @@ describe('Plugin Assets through the Computer', () => {
             `${prefix}/%2e%2e/secret.txt`,
             `${prefix}/..%2Fsecret.txt`,
             `${prefix}/videos/../../secret.txt`,
+            `${prefix}/videos%2F..%2F..%2Fsecret.txt`,
             `${prefix}/missing.png`,
             `${assetsPath('computer-2', 'echo', 'default')}/cat.png`,
             `${assetsPath(COMPUTER_ID, 'echo', 'other')}/cat.png`,
@@ -409,6 +410,7 @@ describe('Plugin Assets through the Computer', () => {
         Effect.gen(function* () {
           const at = yield* withAssets;
           expect((yield* post(at.http)).status).toBe(401);
+          expect((yield* post(`${at.base}/cat.png`)).status).toBe(405);
           const closed = yield* Effect.promise(() =>
             closeOf(`${at.base.replace(/^http/, 'ws')}/cat.png`, []),
           );
