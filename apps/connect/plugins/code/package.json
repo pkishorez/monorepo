@@ -1,0 +1,44 @@
+{
+  "name": "@kestack/connect-plugin-code",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The code Plugin: real coding work with Claude Code, Codex or Antigravity in a folder on a Computer, as Sessions kept as the harness's Raw Records",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./api": {
+      "@kestack/source": "./src/plugin.ts",
+      "default": "./src/plugin.ts"
+    },
+    "./server": {
+      "@kestack/source": "./src/server.ts",
+      "default": "./src/server.ts"
+    },
+    "./fake": {
+      "@kestack/source": "./src/fake.ts",
+      "default": "./src/fake.ts"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && vp pack",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "catalog:",
+    "@kestack/ai-toolkit": "workspace:*",
+    "@kestack/connect": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/monoverse": "workspace:*",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

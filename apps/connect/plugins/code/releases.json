@@ -1,0 +1,13 @@
+{
+  "name": "code",
+  "enabledByDefault": false,
+  "releases": [
+    {
+      "hash": "0363a2ea22e9d683255468cf69cc4be867626c3ccd5232fd776a753c49b9e1fe",
+      "line": "The code Plugin begins: harness setup per Computer, and Sessions kept as Raw Records, paged from the end",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    }
+  ]
+}
