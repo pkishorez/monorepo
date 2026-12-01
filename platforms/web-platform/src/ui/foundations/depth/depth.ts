@@ -4,7 +4,8 @@
  * sliding back over the one below it, a drawer from the side. Each is one
  * depth cue, never a shadow and a border and a tint at once. In a dark
  * theme a shadow is lost on the dark under it, so each one there is a
- * faint 1px ring of light instead. This list is the source: `depth.css`
+ * 1px ring of light instead; the edge adds a short black shadow, as the
+ * page it marks moves aside. This list is the source: `depth.css`
  * is generated from it.
  */
 
@@ -14,7 +15,7 @@ export type Elevation = {
   readonly title: string;
   /** The `box-shadow` in a light theme. */
   readonly light: string;
-  /** The `box-shadow` in a dark theme: a ring, not a shadow. */
+  /** The `box-shadow` in a dark theme: a ring, with a short shadow only where a ring alone is lost. */
   readonly dark: string;
   readonly what: string;
   readonly uses: ReadonlyArray<string>;
@@ -35,9 +36,9 @@ export const ELEVATIONS = [
     title: 'Edge',
     light:
       '-1px 0 0 oklch(0 0 0 / 0.06), -12px 0 32px -8px oklch(0 0 0 / 0.14)',
-    dark: '-1px 0 0 oklch(1 0 0 / 0.08)',
-    what: 'The left edge of a screen sliding over the one below it, only while it is moving.',
-    uses: ['A stacked screen during Back'],
+    dark: '0 0 0 1px oklch(1 0 0 / 0.14), -12px 0 28px -4px oklch(0 0 0 / 0.8)',
+    what: 'The left edge of a page pushed aside, over what it uncovers. In a dark theme a brighter ring and a short black shadow: the page has moved far enough that a faint ring alone reads as nothing happening.',
+    uses: ['The page beside an open drawer on a phone'],
   },
   {
     name: 'drawer',

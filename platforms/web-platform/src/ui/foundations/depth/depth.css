@@ -37,7 +37,8 @@
   [data-ui-theme='midnight'],
   [data-ui-theme='forest'] {
     --elevation-sheet: 0 0 0 1px oklch(1 0 0 / 0.09);
-    --elevation-edge: -1px 0 0 oklch(1 0 0 / 0.08);
+    --elevation-edge:
+      0 0 0 1px oklch(1 0 0 / 0.14), -12px 0 28px -4px oklch(0 0 0 / 0.8);
     --elevation-drawer: 1px 0 0 oklch(1 0 0 / 0.09);
   }
   @media (min-resolution: 2dppx) {
