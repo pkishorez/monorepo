@@ -1,0 +1,252 @@
+# The Code Plugin
+
+The brief for building `code`, a Connect Plugin for real coding work, the
+successor of the old Code app. Every decision here is settled with the
+user; do not reopen one. If a step needs a decision this file does not
+settle, stop and report it instead of guessing.
+
+- Worktree: `/Users/kishorepolamarasetty/CAREER/MINE/monorepo-code`, branch
+  `feat/code-plugin`. Work only there. Commit locally; never push, never
+  open a PR.
+- Words: `apps/connect/CONTEXT.md` (sections "Plugins", "bot", "code").
+  Use those words in code, docs and commits. Root words: `CONTEXT.md`.
+- Decisions: `apps/connect/docs/adr/` (0029: Raw Records, projected on
+  read; projectors in ai-toolkit). Root ADRs: `docs/adr/`.
+- The old app, for reference only (read, never copy wholesale): a snapshot
+  of `main` at `/tmp/main-snapshot` — `apps/code` (UI; start with its
+  `docs/kabuki-tree.md` and `CONTEXT.md`), `apps/connect/src/plugins/code`
+  (its server), `toolkits/ai-toolkit` (old projection). If the snapshot is
+  missing, recreate it: `mkdir -p /tmp/main-snapshot && git archive main
+  apps/code apps/connect toolkits/ai-toolkit platforms/web-platform | tar -x
+  -C /tmp/main-snapshot`.
+- The model for a Plugin: `apps/connect/plugins/bot` (Contract, Server,
+  Fake, UI, Release Log) and the kit in `apps/connect/cli/src/plugin/`.
+
+## Repo rules
+
+- Every changeset bumps `patch`. Never name `code` (`apps/code`) in one.
+  `@kestack/connect-plugin-code` is a different package and is fine.
+- READMEs follow `docs/readme-conventions.md`.
+- The Web Platform's new UI rules: `platforms/web-platform/src/ui/README.md`
+  and `composition.md`. Every piece has one purpose, is documented and
+  shown on the docs site like its neighbours, and nothing Code-specific
+  goes into the web-platform.
+- Kabuki UI code follows the `kabuki-guidelines` skill; load it before
+  writing UI Actors. Before committing, run the `simple-review` skill on
+  what you built and fix what it finds.
+- Commit style: `feat(<packages>): <one plain sentence>`, as in `git log`.
+  End every commit message with
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Tests, typecheck and lint for every package you touched pass before you
+  commit (`pnpm -F <pkg> test`, the package's typecheck/lint scripts,
+  `pnpm lint:vp`).
+
+## What Code is
+
+The user's flow, which everything optimises for: **open a folder → start a
+Session → pick a harness → work.** While working: steer, stop, ask an
+Aside, Fork. Everything else has a sensible default shown on one line and
+changed in one tap.
+
+### Storage and projection
+
+- Every record a Coding Harness gives is a **Raw Record**, kept as it came
+  in the Instance's SQLite (a `Plugin.table` StdTable), never changed.
+- The UI draws **Messages**, a **Projection** of Raw Records made on read,
+  one page at a time, by the projector of the harness that wrote them.
+  Never stored.
+- Projectors live in `toolkits/ai-toolkit` behind one abstraction every
+  harness fills in (Claude, Codex, Antigravity). Storing and paging Raw
+  Records is the Plugin's.
+- Code writes its own records too (turn started/ended, errors, Asides) in
+  the same store.
+- Bot moves to this later, not now.
+
+### Harnesses
+
+- Claude Code, Codex and Antigravity, all through `toolkits/ai-toolkit`
+  (`src/harness/{claude,codex,antigravity}`), which already does create,
+  send (queue/steer), fork, respond, cancel, watch and models.
+- Setup is per Computer, kept in that Instance's data. **None is enabled
+  at first.** The settings screen shows one card per harness: found and
+  signed in → Enable; found, not signed in → how to sign in on that
+  Computer; not found → install hint. Enabled → a Test button runs a
+  one-line prompt and shows the reply or error. A Computer with nothing
+  enabled shows these cards first.
+- One login per harness (whatever is on the Computer). No Harness Accounts.
+- **Models**: a fixed, minimal list per harness plus "Default", no live
+  fetching beyond what ai-toolkit gives cheaply.
+- **Permission levels**: one central file in the Plugin Contract defines
+  three levels — **Ask** (read-only/plan), **Auto** (the default), **Full
+  access** — and maps each to every harness's native settings: Claude
+  `plan` / `auto` (falling back to `acceptEdits` when the model has no auto
+  mode; see `about().models[].autoMode`) / `bypassPermissions`; Codex
+  `read-only` / `workspace-write` with auto-review / `danger-full-access`
+  with approval `never`; Antigravity its ACP modes. A level a harness
+  cannot do is hidden for it. UI and server read the same file.
+- **Skills**: only the selected harness's, read from the folder the
+  Session runs in. Changing harness drops chips the new one lacks.
+- **System prompt**: v1 adds none; each harness keeps its own.
+
+### Projects and Where
+
+- A **Project** is a folder on one Computer. The Project picker lists
+  Projects from every Computer, each row showing its Computer. The folder
+  browser has a plain "Open this folder" button (the old one could not
+  open a folder with a mouse).
+- **Where** a Session runs, one line on the new-Session screen, default
+  "main folder · <current branch>":
+  1. **Here**: the main folder on its current branch.
+  2. **Existing branch**: if it has a worktree → "Runs in its worktree
+     `~/…` · safe", listing Sessions already using it. If not, choose
+     **Open in a new worktree** (recommended) or **Switch the main
+     folder** — blocked while a Session runs there or there are
+     uncommitted changes; asks to confirm when idle Sessions there will
+     see another branch.
+  3. **New branch from [base]**: new worktree on by default; off = switch
+     the main folder, with the same checks. A typed name, or empty =
+     named from the title (`code/<slug>`).
+     Git errors in plain words. A branch switch is undone if the start fails.
+- No worktree cleanup, branch tree or project review in v1.
+
+### Sessions
+
+- Send starts a turn; send while running steers; an untaken steer becomes
+  the next turn. Stop cancels.
+- **Aside**: an "Ask aside" button, not a mode. Its own small input; the
+  answer is kept in the transcript as a folded aside card (a Raw Record),
+  marked as unseen by the harness. Never changes what the next send does.
+  Built on a throwaway fork (as the old Ask was).
+- **Fork** from a turn: shares everything before without copying.
+  (Antigravity has no fork: hide Fork and Aside for it.)
+- **Questions and approvals**: when a harness asks (a question or an
+  approval), a Question panel replaces the input until answered (choices
+  - free text), and the Session shows a "needs you" mark in the list.
+- **Titles**: first line of the first message, then a short title written
+  by the Session's own harness. No regenerate in v1.
+- **Settled**: put away, kept whole; sending again un-settles.
+- Image and file attachments. A context-fullness ring.
+- **Startup sweep**: turns left running are marked interrupted and
+  resumed once.
+
+### The UI
+
+- Look and feel: the Web Platform's new UI and the Connect App's own
+  style. Same screens and flows as the old app, rebuilt cleanly — not its
+  look, not its components.
+- **The tree**, each level using only the one below:
+  1. Device — per-browser view settings (Group by).
+  2. Every Code Instance's replica of Sessions, on every Computer, joined
+     into one list. Lists sync old → new (the std-toolkit replica way).
+     **Only active Sessions are subscribed live**; Settled ones load when
+     opened or when the Settled tab is shown.
+  3. The session list.
+  4. One Session, windowed.
+     Settings follow the same path: Computer → its harness cards.
+- **Session list**: flat, newest activity first, each row title ·
+  Computer · Project, "needs you" mark. Group by None / Computer / Project
+  (per browser). A Settled tab swaps the list. Settle by swipe (touch) or
+  menu, with Undo.
+- **New Session screen**: Project name, the Where line, the prompt editor
+  with a harness · model · permission chip and Send; the cursor is in the
+  editor on arrival.
+- **Model picker**: one popover, nothing to step through. Models grouped
+  by enabled harness (one click picks model and harness); effort and
+  permission as small segmented controls below, visible at once, applied
+  immediately. Closing keeps what was picked. Remembered per Project,
+  falling back to the last choice anywhere. Mid-session the model, effort
+  and permission may change; the harness may not. On touch, the same
+  content in one Drawer, no Sheet on top.
+- **No auto-scroll, ever.** On send, the user's message moves near the top
+  of the screen with space below, and the reply fills downward. The view
+  never moves by itself; a jump-to-bottom button shows whenever not at the
+  end.
+- Dropped: Vim Mode, `use-keys` and every keyboard layer, the old Btw
+  mode, Smart Input and device preferences beyond Group by.
+
+### Speed
+
+- A Session opens at its end with one page; older pages load on scroll up;
+  turns far out of view are unmounted (memory stays flat on a 2,000-turn
+  Session).
+- Switching Sessions must feel instant: keep the latest page of the last
+  ~10 opened Sessions in memory, fetch a Session's tail as soon as its row
+  is visible, stop the previous Session's work at once on switch.
+- Markdown parses per block; streaming re-parses only the last block.
+- Code highlighting with **Lezer** (CodeMirror's parser; no Shiki),
+  languages loaded lazily, highlighted only on screen and only once its
+  block has finished streaming.
+- Long tool output stays folded and loads its full text when opened.
+- No on-disk browser copy of Sessions in v1.
+
+### Later (not v1)
+
+Worktrees list, branch tree and project review; Handover between harnesses
+and Computers; the built-in MCP and system prompt; voice; keyboard
+shortcuts; Background Jobs; several logins per harness; regenerating a
+title; Bot on Raw Records and the chat block.
+
+## Steps
+
+One agent per step, in order. Each reads this file and the handoff notes
+of the steps before it, does only its step, and ends by: appending its
+handoff note under "Handoff log" (≤ 20 lines: what it built, where, the
+names/types the next steps use, known gaps), committing, and reporting.
+
+1. **Reading UI** (web-platform `src/ui`). Components: tooltip,
+   collapsible, segmented-control, copy-button (wrapping `@ui-sdk/react`
+   where it has one). A Lezer highlighter. Blocks: `code` (highlighted
+   source and a diff view — what a tool call shows) and `markdown`, moved
+   out of `ui-deprecated/components/viewers/markdown-viewer` keeping the
+   user's styling and visual hierarchy exactly (the "calm Markdown" work),
+   code via the `code` block, images opening in the Gallery, inline video,
+   per-block parsing kept. Bot switches to the new Markdown. Docs-site
+   pages for each, like the neighbours.
+2. **Chat block** (web-platform `src/ui/blocks/chat`). Message, the
+   "writing" indicator, the windowed transcript (opens at the end, pages
+   upward through a callback, unmounts far-off items, no auto-scroll, a new
+   user message placed near the top with space below, jump-to-bottom
+   button), the composer shell (an editor slot, attachments slot, a chip
+   slot, send/stop). Generic: knows nothing of harnesses.
+3. **Prompt editor** (web-platform `src/ui/blocks/prompt-editor`).
+   CodeMirror: plain text, caret triggers (such as `/`) that open a picker
+   at the caret and insert atomic chips, paste and drop of text and files,
+   an attachments callback. Knows nothing of skills or harnesses.
+   — After step 3 the orchestrator checks tests, typecheck and lint.
+4. **Projectors** (`toolkits/ai-toolkit`). One projector abstraction and
+   the Message types (text, reasoning, tool calls with a kind and their
+   results, sub-agents, questions/approvals, usage and turn ends);
+   projectors for Claude, Codex and Antigravity, tested on the toolkit's
+   fake recordings. A door of its own, documented in the toolkit's docs.
+   — Check.
+5. **Server: base** (`apps/connect/plugins/code`, package
+   `@kestack/connect-plugin-code`, shaped like bot). The package, the
+   Contract (the whole Plugin API, sketched for steps 6–7 too), the
+   central permissions file, the Raw Record store with paging, session
+   list replicas (only active Sessions live), harness detection, enabling
+   and Test, Fakes for harness processes (ai-toolkit's fakes) and the
+   disk, Release Log scaffold, registration in fake mode.
+6. **Server: Projects and Where**. Opening and creating folders (never
+   outside home), Projects, git branches and worktrees with every check
+   above, plain-word errors, undoing a failed switch, a git Fake.
+7. **Server: Sessions**. Turn order, steer, stop, Aside, Fork, Questions
+   and approvals, titles, attachments, the startup sweep; a fake-mode test
+   of a whole Session. — Check.
+8. **UI: frame and list**. Register the Plugin UI in the App
+   (`apps/connect/cloud/src/app/logic/shared/plugins.ts`), the tree above,
+   the session list, opening a folder, Computer settings with harness
+   cards.
+9. **UI: new Session**. The Project page: Where picker, model picker,
+   prompt editor with the harness's skills, attachments.
+10. **UI: Session page**. Transcript with tool-call kinds and the
+    sub-agent view, Aside, Fork, Question panel, context ring, steer and
+    stop; the speed work on switching.
+11. **Verify**. Drive the App in fake mode in a browser; measure switching
+    and scrolling on a generated 2,000-turn Session and fix what is slow;
+    `simple-review` and `kabuki-guidelines` review of the whole Plugin;
+    add the Release Log entry (`pnpm release:plugin code "<line>"`).
+    — Check.
+
+## Handoff log
+
+<!-- Each step appends its note here. -->
