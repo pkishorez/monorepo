@@ -23,11 +23,14 @@ levels, each using only those below it: `store/` keeps everything in the
 Instance's SQLite through `Plugin.table`; `harnesses/` finds, enables and
 tests each harness on this Computer; `projects/` and `sessions/` answer for
 Projects and Sessions. How folders open as Projects and how a new Session is
-put in its Where, checks and undo included, is [docs/where.md](docs/where.md).
+put in its Where, checks and undo included, is [docs/where.md](docs/where.md);
+how a Session runs (turns, steers, stop, questions, Forks, Asides, titles,
+attachments and the startup sweep) is [docs/sessions.md](docs/sessions.md).
 
 The store keeps every record a harness gives as it came, JSON text in one
 row per record, ordered by a ULID id, beside the records Code writes itself
-(a turn's prompt, errors, notices). `Messages` pages a Session from its end
+(a turn's prompt, errors, Asides, a turn cut off). `Messages` pages a
+Session, and a Fork through the Sessions it was forked from, from its end
 upward: it reads records newest first, projects each run of one writer's
 records with that writer's projector, and stops once it has a page of
 Messages; `older` is where the next page starts. `LiveMessages` follows the
@@ -43,8 +46,7 @@ found but not signed in (Claude's `about`, Codex's `account`) is SignedOut,
 with the command to sign in; Antigravity has no cheap sign-in check, so
 found is Ready and its Test tells. Only a Ready harness may be enabled, kept
 in the Instance's data. `TestHarness` sends one line in a throwaway folder
-in plan mode and answers the reply, or fails with why. Calls of the API that
-are not built yet die saying so.
+in plan mode and answers the reply, or fails with why.
 
 ## Exports
 
@@ -99,7 +101,7 @@ are not built yet die saying so.
 | `HarnessNotEnabled`   | Using a harness that is not enabled on this Computer.                                                                   |
 | `HarnessFailed`       | A harness that could not start or answered with an error.                                                               |
 | `SessionNotFound`     | A Session the Instance does not have.                                                                                   |
-| `NotForkable`         | A Session whose harness cannot fork.                                                                                    |
+| `NotForkable`         | A Fork or Aside that cannot be made: the harness cannot fork, or the point is not the end of a turn.                    |
 | `QuestionNotAsked`    | Answering a question the harness no longer asks.                                                                        |
 | `ProjectNotFound`     | A Project the Instance does not have.                                                                                   |
 | `FolderNotFound`      | A folder that is not there.                                                                                             |
@@ -158,6 +160,49 @@ const reply = yield * code.TestHarness({ harness: 'claude' });
   Ready; `TestHarness` fails `HarnessNotEnabled` until it is enabled, and
   `HarnessFailed` with the harness's own error.
 
+### Run a Session: start, steer, answer, stop
+
+From `src/tests/session.test.ts`, on the fake Claude Code, whose `question`
+recording asks and waits for an answer.
+
+```ts
+yield *
+  code
+    .StartSession({
+      id: 'session-one',
+      project: project.id,
+      where: { _tag: 'NewBranch', name: null, base: 'main', worktree: true },
+      harness: 'claude',
+      settings: { model: 'default', effort: null, permission: 'auto' },
+      text: 'question',
+      attachments: [],
+    })
+    .pipe(Stream.runCollect);
+const [request] = yield * asked(code, 'session-one');
+yield *
+  code.Send({
+    session: 'session-one',
+    text: 'Also say hello',
+    attachments: [],
+  });
+const question = ofType(yield * messagesOf(code, 'session-one'), 'question')[0];
+yield *
+  code.Answer({
+    session: 'session-one',
+    request,
+    reply: { [question.items[0].id]: { choices: ['Blue'] } },
+  });
+```
+
+- `StartSession` streams each step (here a new worktree, then the harness),
+  then the Session; the Session's title and branch follow once its harness
+  has written a title.
+- The `Send` during the turn steers it and answers `null`; the steer shows
+  where Claude took it. `Questions` streams the open request ids, and the
+  Session shows `needsYou` until they are answered.
+- `Stop` cancels; `Fork` at an `end` Message's id starts a new Session from
+  there, and `Aside` keeps a side answer in the transcript.
+
 ### Page a Session from its end
 
 From `src/serve/store/tests/records.test.ts`: records stored as they came,
@@ -167,7 +212,8 @@ read back a page at a time, newest first.
 const pages: Array<ReadonlyArray<Message>> = [];
 let before: string | null = null;
 do {
-  const page: MessagePage = yield * store.records.page(target, before);
+  const page: MessagePage =
+    yield * store.records.page([{ target, upTo: null }], before);
   pages.push(page.messages);
   before = page.older;
 } while (before !== null);

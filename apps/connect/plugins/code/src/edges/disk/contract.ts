@@ -22,10 +22,15 @@ export class Disk extends Context.Service<
     readonly scratch: Effect.Effect<string>;
     readonly home: Effect.Effect<string>;
     readonly worktrees: Effect.Effect<string>;
+    readonly attachments: Effect.Effect<string>;
     readonly look: (path: string) => Effect.Effect<Look>;
     readonly folders: (
       path: string,
     ) => Effect.Effect<ReadonlyArray<Inside>, DiskFailed>;
     readonly make: (path: string) => Effect.Effect<void, DiskFailed>;
+    readonly save: (
+      path: string,
+      bytes: Uint8Array,
+    ) => Effect.Effect<void, DiskFailed>;
   }
 >()('Code/server/Disk') {}

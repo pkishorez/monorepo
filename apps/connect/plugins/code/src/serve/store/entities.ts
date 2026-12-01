@@ -50,6 +50,9 @@ export const openSessions = (run: Run) =>
         Effect.map(run(sessionRecords.get({ id })), (found) =>
           found !== null && isLive(found) ? found : null,
         ),
+      all: Effect.map(everyAfter(forward, null), (all) =>
+        all.filter(isLive).map(({ value }) => value),
+      ),
       active: Effect.map(everyAfter(forward, null), (all) =>
         all
           .filter(isLive)
@@ -77,6 +80,8 @@ export const openSessions = (run: Run) =>
       insert: (session: Session) => told(sessionRecords.insert(session)),
       update: (id: string, patch: SessionPatch) =>
         told(sessionRecords.getAndUpdate({ id }, patch)),
+      remove: (id: string) =>
+        told(sessionRecords.delete({ id })).pipe(Effect.asVoid),
     };
   });
 

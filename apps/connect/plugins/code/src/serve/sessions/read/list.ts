@@ -1,6 +1,6 @@
 import { Stream } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
-import type { Session } from '../../plugin.ts';
+import type { Session } from '../../../plugin.ts';
 
 export const isActive = (session: Session) => session.settledAt === null;
 

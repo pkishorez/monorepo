@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Entity } from '@kestack/std-toolkit/core';
 import type { Session } from '../../../plugin.ts';
 import { sessionOf, withStore } from '../../tests/world.ts';
-import { openSessions } from '../index.ts';
+import { openReading } from '../read/index.ts';
 
 type Batch = ReadonlyArray<Entity<Session>>;
 
@@ -22,7 +22,7 @@ describe('the list of Sessions', () => {
   it('starts a fresh replica with the active Sessions only', () =>
     withStore((store) =>
       Effect.gen(function* () {
-        const sessions = openSessions(store);
+        const sessions = openReading(store);
         yield* store.sessions.insert(sessionOf('one'));
         yield* store.sessions.insert(sessionOf('old', { settledAt: 5 }));
         yield* store.sessions.insert(sessionOf('two'));
@@ -34,7 +34,7 @@ describe('the list of Sessions', () => {
   it('tells a replica when a Session is settled, and again when it is not', () =>
     withStore((store) =>
       Effect.gen(function* () {
-        const sessions = openSessions(store);
+        const sessions = openReading(store);
         yield* store.sessions.insert(sessionOf('one'));
         const next = yield* listening(sessions.list(null));
         expect(ids(yield* next)).toEqual(['one']);
@@ -53,7 +53,7 @@ describe('the list of Sessions', () => {
   it('gives a replica that has synced before every change after its cursor', () =>
     withStore((store) =>
       Effect.gen(function* () {
-        const sessions = openSessions(store);
+        const sessions = openReading(store);
         const one = yield* store.sessions.insert(sessionOf('one'));
         yield* store.sessions.insert(sessionOf('two'));
         yield* sessions.settle('two');
@@ -65,7 +65,7 @@ describe('the list of Sessions', () => {
   it('reads Settled Sessions on request, the latest first, a page at a time', () =>
     withStore((store) =>
       Effect.gen(function* () {
-        const sessions = openSessions(store);
+        const sessions = openReading(store);
         for (const id of ['a', 'b', 'c', 'd'])
           yield* store.sessions.insert(sessionOf(id));
         yield* sessions.settle('a');
@@ -79,7 +79,7 @@ describe('the list of Sessions', () => {
   it('finds one Session, and refuses one it does not have', () =>
     withStore((store) =>
       Effect.gen(function* () {
-        const sessions = openSessions(store);
+        const sessions = openReading(store);
         yield* store.sessions.insert(sessionOf('one', { settledAt: 9 }));
         expect((yield* sessions.one('one')).value.settledAt).toBe(9);
         const missing = yield* Effect.flip(sessions.settle('nope'));
@@ -90,7 +90,7 @@ describe('the list of Sessions', () => {
   it("pages a Session's Messages through its harness's projector", () =>
     withStore((store) =>
       Effect.gen(function* () {
-        const sessions = openSessions(store);
+        const sessions = openReading(store);
         yield* store.sessions.insert(sessionOf('one'));
         yield* store.records.append('one', 'code', {
           type: 'prompt',

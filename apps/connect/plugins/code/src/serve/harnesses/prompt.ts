@@ -38,77 +38,93 @@ const replyOf = (
   return Effect.succeed(text === '' ? NO_WORDS : text);
 };
 
-const askClaude = (cwd: string): Asked =>
+type Project<O> = (
+  entries: ReadonlyArray<Entry<O>>,
+  context: { readonly session: string },
+) => ReadonlyArray<Message>;
+
+const idOf = (out: { readonly _tag: string }) =>
+  out._tag === 'Started' && 'id' in out && typeof out.id === 'string'
+    ? out.id
+    : null;
+
+export const answerOf = <O extends { readonly _tag: string }, E, R>(
+  project: Project<O>,
+  outs: Stream.Stream<O, E, R>,
+  message: (error: E) => string,
+): Effect.Effect<string, string, R> =>
   Effect.gen(function* () {
-    let session = '';
-    const outs = yield* (yield* Claude)
-      .create({
-        cwd,
-        prompt: TEST_PROMPT,
-        options: { persistSession: false, permissionMode: 'plan' },
-      })
-      .pipe(
-        Stream.tap((out) =>
-          Effect.sync(() => {
-            if (out._tag === 'Started') session = out.id;
-          }),
-        ),
-        Stream.runCollect,
-        Effect.mapError(({ message }) => message),
-      );
-    return yield* replyOf(claude.project(entriesOf([...outs]), { session }));
+    const all = [
+      ...(yield* Stream.runCollect(outs).pipe(Effect.mapError(message))),
+    ];
+    const session = all.map(idOf).find((id) => id !== null) ?? '';
+    return yield* replyOf(project(entriesOf(all), { session }));
   });
 
-const askCodex = (cwd: string): Asked =>
+export const byMessage = ({ message }: { readonly message: string }) => message;
+
+const askClaude = (cwd: string, prompt: string): Asked =>
   Effect.gen(function* () {
-    let session = '';
-    const outs = yield* (yield* Codex)
-      .create({
+    const service = yield* Claude;
+    return yield* answerOf(
+      claude.project,
+      service.create({
+        cwd,
+        prompt,
+        options: { persistSession: false, permissionMode: 'plan' },
+      }),
+      byMessage,
+    );
+  });
+
+const askCodex = (cwd: string, prompt: string): Asked =>
+  Effect.gen(function* () {
+    const service = yield* Codex;
+    return yield* answerOf(
+      codex.project,
+      service.create({
         thread: {
           cwd,
           ephemeral: true,
           sandbox: PERMISSIONS.codex.ask.sandbox,
           approvalPolicy: 'never',
         },
-        turn: {
-          input: [{ type: 'text', text: TEST_PROMPT, text_elements: [] }],
-        },
-      })
-      .pipe(
-        Stream.tap((out) =>
-          Effect.sync(() => {
-            if (out._tag === 'Started') session = out.id;
-          }),
-        ),
-        Stream.runCollect,
-        Effect.mapError(({ message }) => message),
-      );
-    return yield* replyOf(codex.project(entriesOf([...outs]), { session }));
+        turn: { input: [{ type: 'text', text: prompt, text_elements: [] }] },
+      }),
+      byMessage,
+    );
   });
 
-const askAntigravity = (cwd: string): Asked =>
+const askAntigravity = (cwd: string, prompt: string): Asked =>
   Effect.gen(function* () {
     const result = yield* (yield* Antigravity)
-      .prompt({ cwd, prompt: TEST_PROMPT, mode: 'plan' })
+      .prompt({ cwd, prompt, mode: 'plan' })
       .pipe(Effect.mapError(({ message }) => message));
     if (result.error !== undefined) return yield* Effect.fail(result.error);
     const text = result.response.trim();
     return text === '' ? NO_WORDS : text;
   });
 
-const ASK: Readonly<Record<Harness, (cwd: string) => Asked>> = {
+const ASK: Readonly<Record<Harness, (cwd: string, prompt: string) => Asked>> = {
   claude: askClaude,
   codex: askCodex,
   antigravity: askAntigravity,
 };
 
+export const askHarness = (
+  harness: Harness,
+  cwd: string,
+  prompt: string,
+): Asked =>
+  ASK[harness](cwd, prompt).pipe(
+    Effect.timeoutOrElse({
+      duration: ANSWER_WITHIN,
+      orElse: () => Effect.fail(`It did not answer within ${ANSWER_WITHIN}`),
+    }),
+  );
+
 export const testPrompt = (harness: Harness): Asked =>
   Effect.gen(function* () {
     const cwd = yield* (yield* Disk).scratch;
-    return yield* ASK[harness](cwd).pipe(
-      Effect.timeoutOrElse({
-        duration: ANSWER_WITHIN,
-        orElse: () => Effect.fail(`It did not answer within ${ANSWER_WITHIN}`),
-      }),
-    );
+    return yield* askHarness(harness, cwd, TEST_PROMPT);
   });

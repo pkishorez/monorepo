@@ -117,6 +117,14 @@ export const openHarnesses = (settings: Store['settings']) =>
       disable: (harness: Harness) => setEnabled(harness, false),
       isEnabled: (harness: Harness) =>
         Effect.map(SubscriptionRef.get(enabled), (on) => on.has(harness)),
+      autoMode: (harness: Harness, model: string) =>
+        Effect.map(
+          SubscriptionRef.get(found),
+          (now) =>
+            (now.get(harness)?.models ?? MODELS[harness]).find(
+              ({ id }) => id === model,
+            )?.autoMode ?? true,
+        ),
       test: (harness: Harness) =>
         Effect.gen(function* () {
           if (!(yield* SubscriptionRef.get(enabled)).has(harness))

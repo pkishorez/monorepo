@@ -189,6 +189,12 @@ export const PartSchema = Schema.Union([
     type: Schema.Literal('notice'),
     text: Schema.String,
   }),
+  Schema.Struct({
+    type: Schema.Literal('aside'),
+    question: Schema.String,
+    answer: Schema.String,
+    error: Schema.optionalKey(Schema.String),
+  }),
 ]);
 
 export const MessageSchema = Schema.Struct({

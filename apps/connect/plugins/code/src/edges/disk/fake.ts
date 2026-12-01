@@ -3,6 +3,7 @@ import { Disk, DiskFailed, type Inside, type Look } from './contract.ts';
 
 export const FAKE_SCRATCH = '/fake/code/scratch';
 export const FAKE_WORKTREES = '/fake/code/worktrees';
+export const FAKE_ATTACHMENTS = '/fake/code/attachments';
 export const FAKE_HOME = '/fake/home';
 
 export interface FakeFolders {
@@ -35,6 +36,7 @@ export const fakeDisk = (
   const folders = new Set([home, ...(given.folders ?? [])]);
   const links = new Map(Object.entries(given.links ?? {}));
   const denied = new Set(given.denied ?? []);
+  const files = new Map<string, Uint8Array>();
 
   const follow = (path: string): string => {
     if (path === '/') return path;
@@ -72,6 +74,7 @@ export const fakeDisk = (
       scratch: Effect.succeed(FAKE_SCRATCH),
       home: Effect.succeed(home),
       worktrees: Effect.succeed(FAKE_WORKTREES),
+      attachments: Effect.succeed(FAKE_ATTACHMENTS),
       look: (path) => Effect.sync(() => look(path)),
       folders: (path) =>
         Effect.suspend(() =>
@@ -96,6 +99,7 @@ export const fakeDisk = (
           folders.add(path);
           return Effect.void;
         }),
+      save: (path, bytes) => Effect.sync(() => void files.set(path, bytes)),
     }),
   );
 };

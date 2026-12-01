@@ -1,12 +1,13 @@
 import { existsSync, mkdirSync } from 'node:fs';
-import { mkdir, readdir, realpath, stat } from 'node:fs/promises';
+import { mkdir, readdir, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { Effect, Layer } from 'effect';
 import { Disk, DiskFailed, type Inside, type Look } from './contract.ts';
 
 const SCRATCH = 'scratch';
 const WORKTREES = 'worktrees';
+const ATTACHMENTS = 'attachments';
 const LIST_WITHIN = '5 seconds';
 
 const fileOf = (command: string) =>
@@ -77,6 +78,7 @@ export const realDisk = Layer.succeed(
     scratch: Effect.sync(dataFolder(SCRATCH)),
     home: Effect.promise(() => realpath(homedir()).catch(() => homedir())),
     worktrees: Effect.sync(dataFolder(WORKTREES)),
+    attachments: Effect.sync(dataFolder(ATTACHMENTS)),
     look: (path) => Effect.promise(() => look(path)),
     folders: (path) =>
       Effect.tryPromise({ try: () => folders(path), catch: failed }).pipe(
@@ -90,5 +92,13 @@ export const realDisk = Layer.succeed(
       ),
     make: (path) =>
       Effect.tryPromise({ try: () => mkdir(path), catch: failed }),
+    save: (path, bytes) =>
+      Effect.tryPromise({
+        try: async () => {
+          await mkdir(dirname(path), { recursive: true });
+          await writeFile(path, bytes);
+        },
+        catch: failed,
+      }),
   }),
 );
