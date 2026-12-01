@@ -1,0 +1,50 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Answer, Media, Streaming } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+Markdown draws words a person or a model wrote as calm prose, set for
+reading: 16px on a 27px line, paragraphs further apart than lines,
+headings a step up in size rather than weight, and a list's markers
+hung muted in a gutter of their own.
+
+## Using it
+
+```tsx
+import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
+
+<Markdown streaming={answer.state === 'streaming'}>{answer.text}</Markdown>;
+```
+
+It reads GitHub's Markdown: tables, task lists and strikethrough too.
+`className` places it, and may set how its words break, such as
+`wrap-anywhere` for text with long links. `onLinkClick` takes over a
+link's click when it returns true.
+
+<Answer />
+
+## A block at a time
+
+Markdown is cut into its top-level blocks, and each is parsed and drawn
+on its own. Text growing at its end, as an answer streams in, parses
+again only its last block, however long the answer is. `blocksOf` gives
+the blocks; `block` wraps each one drawn, and `from` leaves the first
+ones out, as a list that draws only what is near the view does.
+
+`streaming` says more is arriving: code in the last block stays plain
+until it stops, then is highlighted once. Press Stream.
+
+<Streaming />
+
+## Its parts
+
+- **Code** is the [Code](/web-platform/code) block, flush with the
+  text's edge, with a way to copy it. Code in a line is a quiet chip.
+- **A paragraph of bold words alone** is how a model writes a section's
+  label: it is drawn as a small heading.
+- **Links** that leave the app open in a new tab.
+- **Pictures** open in the [Gallery](/web-platform/gallery); a picture
+  whose address is a video's, `.mp4`, `.webm` or `.mov`, plays where it
+  is.
+
+<Media />

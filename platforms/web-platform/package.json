@@ -147,8 +147,11 @@
   "dependencies": {
     "@base-ui/react": "catalog:",
     "@codemirror/lang-json": "catalog:",
+    "@codemirror/language": "catalog:",
+    "@codemirror/language-data": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@fontsource-variable/jetbrains-mono": "catalog:",
+    "@lezer/highlight": "catalog:",
     "@shadcn/react": "catalog:",
     "@shikijs/langs": "catalog:",
     "@shikijs/themes": "catalog:",

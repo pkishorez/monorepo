@@ -1,5 +1,5 @@
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { CopyButton } from '../../../view/shared/index.ts';
+import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 
 const COMMAND = 'npx ke-connect';
 

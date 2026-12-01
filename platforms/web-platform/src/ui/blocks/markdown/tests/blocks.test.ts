@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blocksOf, listsApart } from './blocks';
+import { blocksOf, listsApart } from '../blocks.ts';
 
 /*
  * Markdown cut into top-level blocks only where one surely starts, so the

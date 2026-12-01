@@ -490,7 +490,7 @@ and “· 1 failed” in `failed-foreground`; it opens to the calls as
 the Instance it ran on right-aligned ("Ada-MacBook / work"). A single call
 shows as its own line, “Searched the web for “q”” or “Read
 example.com/page”. Claude's answers are Markdown, drawn by
-`MarkdownViewer`. Composer: §2.4
+the Web Platform's `Markdown` block. Composer: §2.4
 radii, `Textarea` 16px, Enter sends on a mouse, newline on touch, ⌘/Ctrl+
 Enter always sends; while answering, the send button becomes Stop.
 

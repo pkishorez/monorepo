@@ -83,6 +83,22 @@ import freshness, {
 import staleBanner, {
   headings as staleBannerHeadings,
 } from './blocks/stale-banner/stale-banner.mdx';
+import copyButton, {
+  headings as copyButtonHeadings,
+} from './components/copy-button/copy-button.mdx';
+import segmentedControl, {
+  headings as segmentedControlHeadings,
+} from './components/segmented-control/segmented-control.mdx';
+import tooltip, {
+  headings as tooltipHeadings,
+} from './components/tooltip/tooltip.mdx';
+import collapsible, {
+  headings as collapsibleHeadings,
+} from './components/collapsible/collapsible.mdx';
+import markdown, {
+  headings as markdownHeadings,
+} from './blocks/markdown/markdown.mdx';
+import code, { headings as codeHeadings } from './blocks/code/code.mdx';
 import depth, {
   headings as depthHeadings,
 } from './foundations/depth/depth.mdx';
@@ -106,6 +122,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   button: page(button, buttonHeadings),
   menu: page(menu, menuHeadings),
   command: page(command, commandHeadings),
+  'copy-button': page(copyButton, copyButtonHeadings),
   tabs: page(tabs, tabsHeadings),
   'scroll-area': page(scrollArea, scrollAreaHeadings),
   field: page(field, fieldHeadings),
@@ -114,9 +131,12 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   checkbox: page(checkbox, checkboxHeadings),
   'radio-group': page(radioGroup, radioGroupHeadings),
   switch: page(switch_, switchHeadings),
+  'segmented-control': page(segmentedControl, segmentedControlHeadings),
   popover: page(popover, popoverHeadings),
   dialog: page(dialog, dialogHeadings),
   drawer: page(drawer, drawerHeadings),
+  tooltip: page(tooltip, tooltipHeadings),
+  collapsible: page(collapsible, collapsibleHeadings),
   toast: page(toast, toastHeadings),
   spinner: page(spinner, spinnerHeadings),
   skeleton: page(skeleton, skeletonHeadings),
@@ -127,6 +147,8 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   list: page(list, listHeadings),
   'app-shell': page(appShell, appShellHeadings),
   sidebar: page(sidebar, sidebarHeadings),
+  markdown: page(markdown, markdownHeadings),
+  code: page(code, codeHeadings),
   'thumb-picker': page(thumbPicker, thumbPickerHeadings),
   'status-dot': page(statusDot, statusDotHeadings),
   freshness: page(freshness, freshnessHeadings),

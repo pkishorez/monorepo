@@ -1,0 +1,52 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A collapsible is a quiet line that shows and hides what is under it:
+a tool's long output, the steps behind an answer, details most people
+skip. The line says what is folded, in a few words, and a chevron after
+it turns down once it is open.
+
+## Using it
+
+```tsx
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from '@kestack/web-platform/ui/components/collapsible';
+
+<Collapsible>
+  <CollapsibleTrigger>Ran 3 commands</CollapsibleTrigger>
+  <CollapsiblePanel>…</CollapsiblePanel>
+</Collapsible>;
+```
+
+The panel leaves the page while closed, so what is in it costs nothing
+until it is opened. `keepMounted` on the panel keeps it, hidden, as a
+field that must keep what was typed in it needs. `chevron={false}`
+leaves the chevron off. `open` and `onOpenChange` on `Collapsible` let
+the app hold whether it is open.
+
+Collapsible is UI SDK's, drawn in the tokens. UI SDK does the rest: the
+trigger is a button that says whether it is open, and Enter and Space
+press it.
+
+<Examples />
+
+## Touch and mouse
+
+The line is as tall as its words, with an invisible band that makes the
+target 44px tall on touch, which a mouse drops. Under the pointer, and
+while open, its words take the ink's color.
+
+## Motion
+
+None. A height never animates, so the panel opens at once, and the
+chevron turns at once.
+
+## Composing it
+
+What to fold, and what to leave open, is on the
+[Composition](/web-platform/composition) page, under Display.

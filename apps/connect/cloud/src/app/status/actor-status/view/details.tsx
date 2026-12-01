@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Trash2Icon } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import {
   Dialog,
   DialogActions,
@@ -20,7 +21,7 @@ import {
   ListText,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
-import { CopyButton, usePendingPress } from '../../../view/shared/index.ts';
+import { usePendingPress } from '../../../view/shared/index.ts';
 import { SlashBreaks } from './slash-breaks.tsx';
 import {
   cloudWhy,

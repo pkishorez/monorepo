@@ -1,0 +1,57 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A tooltip is a few words that name a control or add a hint, shown when
+the pointer rests on it or keyboard focus reaches it. A finger has no
+hover, so a tooltip is never the only way to learn something.
+
+## Using it
+
+```tsx
+import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@kestack/web-platform/ui/components/tooltip';
+
+<Tooltip>
+  <TooltipTrigger
+    render={<Button variant="ghost" size="icon" aria-label="Archive" />}
+  >
+    <ArchiveIcon aria-hidden />
+  </TooltipTrigger>
+  <TooltipContent>Archive</TooltipContent>
+</Tooltip>;
+```
+
+Render the trigger as a [Button](/web-platform/button). The tip names a
+button that has no words of its own, and describes any other. Keep the
+`aria-label` on an icon button anyway: it is the name a touch screen's
+reader hears.
+
+Tooltip is UI SDK's, drawn in the tokens. UI SDK does the rest: it
+waits 600ms before the first tip opens and opens the next at once, so
+moving along a toolbar reads as one tip following the pointer; Escape
+closes it; it flips away from the screen's edges.
+
+<Examples />
+
+## Shortcuts
+
+`shortcut="mod+s"` on the tooltip and a `TooltipShortcut` in its
+content show the keys as this platform writes them, `⌘S` or `Ctrl+S`.
+The tooltip doesn't bind the keys: the app does.
+
+## Motion
+
+The tip grows a little out of its trigger and fades in, in 200ms on the
+ease-out curve, and leaves in 150ms. One that opens at once, after
+another, doesn't move. Under reduced motion it only fades.
+
+## Composing it
+
+When a tip is worth adding, and what goes in a Popover instead, is on
+the [Composition](/web-platform/composition) page, under Over the page.
