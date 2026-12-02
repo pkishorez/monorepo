@@ -4,12 +4,11 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useState,
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { Choice } from './choice.ts';
-import { ROW, rowsFor, TOP, windowFrom } from './geometry.ts';
+import { rowsFor, TOP, windowFrom } from './geometry.ts';
 import { List } from './list.tsx';
 import {
   CARD_CLASS,
@@ -17,52 +16,51 @@ import {
   LAYER_CLASS,
   LEGEND_CLASS,
   LEGEND_PILL_CLASS,
-  PAGE_CLASS,
-  PAGER_CLASS,
   PLACE_CLASS,
+  VEIL_CLASS,
 } from './styles.ts';
-import { Trail, type Crumb } from './trail.tsx';
 import type { Column } from './tree-walk/index.ts';
 
-// The old Thumb Picker's motion, kept as it was on purpose, apart from the
-// foundations' curves and durations: a quick ease-out fade, a springy mark
-// and a soft slide. The card's height follows its list on the same slide.
+// Motion: a quick ease-out fade for the card, a springy mark, and one
+// spring, which never bounces, for the lists moving between places.
 const EASE = [0.23, 1, 0.32, 1] as const;
 const MARK = { type: 'spring', duration: 0.18, bounce: 0.15 } as const;
-const SLIDE = { type: 'spring', duration: 0.28, bounce: 0.1 } as const;
+const SLIDE = { type: 'spring', visualDuration: 0.3, bounce: 0 } as const;
 const FADE = { duration: 0.16, ease: EASE } as const;
 const AT_ONCE = { duration: 0 } as const;
 // A Wrong Way: the card shakes side to side, once.
 const SHAKE = [0, -6, 5, -3, 2, 0].map((x) => `translateX(${x}px)`);
 // Drawn only in the browser, after the page has hydrated.
 const subscribe = () => () => {};
-
-/** Which way the pager last moved: 1 into a list, -1 back out of one. */
-type Way = 1 | -1;
-
-// A list slides a short way and fades: in from the side the walk goes to,
-// out to the side it came from.
-const PAGE = {
-  enter: (way: Way) => ({ x: way * 56, scale: 0.96, opacity: 0 }),
-  centre: { x: 0, scale: 1, opacity: 1 },
-  exit: (way: Way) => ({ x: way * -56, scale: 0.96, opacity: 0 }),
-};
+// Where a list sits by how far it is behind the open one: the open one
+// in front; the one it came from moved left and a little smaller, still in
+// sight behind it and dimmed; any before that gone. A list comes in from
+// the right and leaves to the right. Every card in sight stays solid, so
+// the one in front always covers the one behind: the one behind is dimmed
+// by a veil, not made see-through.
+const PLACES = [
+  { x: '0%', scale: 1, opacity: 1 },
+  { x: '-36%', scale: 0.88, opacity: 1 },
+  { x: '-56%', scale: 0.78, opacity: 0 },
+] as const;
+const AHEAD = { x: '32%', scale: 0.96, opacity: 0 } as const;
+// How dark the veil over a list behind is.
+const VEIL = 0.6;
 
 /**
  * Where letting go will take you: one card near the top of the screen,
- * clear of the thumbs, over the page dimmed and blurred. Across its top
- * is the trail of lists opened, `title` first; under it the open list.
- * Opening a row, the list slides out to the left as the row's own list
- * slides in from the right, and the row's name joins the end of the
- * trail; going back, the list slides out to the right as the one it was
- * opened from comes back from the left, each a short slide and a fade.
- * The card grows or shrinks to the list it shows. It fades in with a
- * slight zoom from the top. Each time `shakes` counts up, the card shakes
- * once. Under reduced motion nothing moves: the lists only change.
+ * clear of the thumbs, over the page dimmed and blurred, holding the open
+ * list. The list it was opened from sits behind it to the left, smaller
+ * and dimmed, with only the row that opened it bright: the way the walk
+ * came. Opening a row moves the list you were in back to that place as the
+ * row's own list slides in from the right; going back sends the open list
+ * out to the right as the one behind comes forward. Each card is as tall
+ * as its list. It fades in with a slight zoom from the top. Each time
+ * `shakes` counts up, the cards shake once. Under reduced motion nothing
+ * moves: the lists only change.
  */
 export function Menu(props: {
   readonly columns: ReadonlyArray<Column<Choice>> | undefined;
-  readonly title: string;
   readonly shakes: number;
 }) {
   const still = useReducedMotion() === true;
@@ -78,15 +76,6 @@ export function Menu(props: {
   opened.current = open;
   const columns = props.columns ?? [];
   const depth = columns.length;
-
-  // Which way the walk last went, worked out as the depth changes.
-  const [seen, setSeen] = useState<{ depth: number; way: Way }>({
-    depth,
-    way: 1,
-  });
-  if (depth !== seen.depth && depth > 0) {
-    setSeen({ depth, way: depth > seen.depth ? 1 : -1 });
-  }
 
   // In the browser's top layer while it shows, so nothing covers it.
   useLayoutEffect(() => {
@@ -107,27 +96,19 @@ export function Menu(props: {
   if (!open) windows.current.clear();
 
   if (!hydrated) return null;
-  const column = columns[depth - 1];
-  const shown = column
-    ? Math.min(column.choices.length, rowsFor(window.innerHeight))
-    : 0;
-  const crumbs: ReadonlyArray<Crumb> = [
-    { id: '', label: props.title },
-    ...columns.slice(0, -1).map((list, index) => ({
-      id: columns[index + 1]!.id,
-      label: list.choices[list.marked]?.label ?? '',
-    })),
-  ];
+  const most = rowsFor(window.innerHeight);
+  const lists = columns.map((column) => {
+    const shown = Math.min(column.choices.length, most);
+    const from = windowFrom(
+      column.choices.length,
+      shown,
+      column.marked,
+      windows.current.get(column.id),
+    );
+    windows.current.set(column.id, from);
+    return { column, shown, from };
+  });
   const slide = still ? AT_ONCE : SLIDE;
-  const from = column
-    ? windowFrom(
-        column.choices.length,
-        shown,
-        column.marked,
-        windows.current.get(column.id),
-      )
-    : 0;
-  if (column) windows.current.set(column.id, from);
 
   return createPortal(
     <div
@@ -151,7 +132,7 @@ export function Menu(props: {
             transition={still ? AT_ONCE : FADE}
           />
         )}
-        {open && column && (
+        {open && depth > 0 && (
           <motion.div
             key="menu"
             aria-live="polite"
@@ -165,36 +146,46 @@ export function Menu(props: {
               className={PLACE_CLASS}
               style={{ top: `calc(env(safe-area-inset-top) + ${TOP}px)` }}
             >
-              <div ref={shaking} className={CARD_CLASS}>
-                <Trail crumbs={crumbs} move={slide} />
-                <motion.div
-                  className={PAGER_CLASS}
-                  initial={false}
-                  animate={{ height: shown * ROW }}
-                  transition={slide}
-                >
-                  <AnimatePresence initial={false} custom={seen.way}>
-                    <motion.div
-                      key={`list:${column.id}`}
-                      className={PAGE_CLASS}
-                      custom={seen.way}
-                      variants={PAGE}
-                      initial="enter"
-                      animate="centre"
-                      exit="exit"
-                      transition={slide}
-                    >
-                      <List
-                        choices={column.choices}
-                        marked={column.marked}
-                        here={column.here}
-                        shown={shown}
-                        from={from}
-                        move={still ? AT_ONCE : MARK}
-                      />
-                    </motion.div>
-                  </AnimatePresence>
-                </motion.div>
+              <div ref={shaking} className="relative">
+                <AnimatePresence initial={false}>
+                  {lists.map(({ column, shown, from }, index) => {
+                    const behind = depth - 1 - index;
+                    return (
+                      <motion.div
+                        key={`list:${column.id}`}
+                        aria-hidden={behind > 0 || undefined}
+                        className={CARD_CLASS}
+                        style={{ zIndex: index }}
+                        initial={AHEAD}
+                        animate={PLACES[Math.min(behind, 2)]!}
+                        exit={AHEAD}
+                        // A card coming or going fades fast, so it is
+                        // never long see-through over another.
+                        transition={{
+                          ...slide,
+                          opacity: still ? AT_ONCE : FADE,
+                        }}
+                      >
+                        <List
+                          choices={column.choices}
+                          marked={column.marked}
+                          here={column.here}
+                          shown={shown}
+                          from={from}
+                          move={still ? AT_ONCE : MARK}
+                          active={behind === 0}
+                        />
+                        <motion.div
+                          aria-hidden="true"
+                          className={VEIL_CLASS}
+                          initial={false}
+                          animate={{ opacity: behind > 0 ? VEIL : 0 }}
+                          transition={still ? AT_ONCE : FADE}
+                        />
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
               </div>
             </div>
             <div className={LEGEND_CLASS}>

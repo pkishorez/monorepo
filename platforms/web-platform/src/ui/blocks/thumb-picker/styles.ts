@@ -19,23 +19,12 @@ export const DIM_CLASS = cn('absolute inset-0', DIM);
 export const PLACE_CLASS =
   'absolute left-1/2 w-[min(15rem,calc(100vw-3rem))] -translate-x-1/2';
 
-/** The picker's card, which shakes inside its place. */
+/** One list's card: the open one in front, those it came from behind it, each as tall as its list. */
 export const CARD_CLASS =
-  'overflow-hidden rounded-xl border border-border bg-popover shadow-lg';
+  'absolute inset-x-0 top-0 origin-top overflow-hidden rounded-xl border border-border bg-popover p-1 shadow-lg';
 
-/** The trail of lists opened, across the card's top. */
-export const TRAIL_CLASS =
-  'flex h-8 items-center overflow-hidden border-b border-border px-3 text-caption whitespace-nowrap';
-
-/** One list in the trail: the open one in the text color, those before muted. */
-export const CRUMB_CLASS =
-  'flex shrink-0 items-center gap-1 text-muted-foreground data-open:font-medium data-open:text-foreground [&_svg]:size-3 [&_svg]:shrink-0';
-
-/** Where the lists slide in and out, as tall as the open one. */
-export const PAGER_CLASS = 'relative m-1 overflow-hidden';
-
-/** One list in the pager. */
-export const PAGE_CLASS = 'absolute inset-x-0 top-0';
+/** What dims a list behind the open one, as the page is dimmed behind the picker. */
+export const VEIL_CLASS = 'pointer-events-none absolute inset-0 bg-background';
 
 /** The window a list's rows move in, faded at an end that hides more. */
 export const WINDOW_CLASS = 'relative overflow-hidden';
@@ -44,9 +33,9 @@ export const WINDOW_CLASS = 'relative overflow-hidden';
 export const ROW_CLASS =
   'relative flex h-8 items-center gap-2 px-2.5 text-label [&_svg]:relative [&_svg]:size-3.5 [&_svg]:shrink-0';
 
-/** The wash on the marked row, which springs from row to row. */
+/** The wash on the marked row, which springs from row to row; fainter on a list behind. */
 export const MARK_CLASS =
-  'absolute inset-x-0 top-0 h-8 rounded-lg bg-foreground/8';
+  'absolute inset-x-0 top-0 h-8 rounded-lg bg-foreground/8 transition-colors duration-150 data-behind:bg-foreground/5';
 
 /** The dot beside where the swipe began. */
 export const HERE_CLASS =

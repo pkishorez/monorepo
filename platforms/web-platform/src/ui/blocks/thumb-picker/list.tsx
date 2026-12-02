@@ -21,7 +21,8 @@ const maskOf = (above: boolean, below: boolean) => {
  * the marked row in sight, faded at an end that hides more. The marked
  * row is under one wash that springs from row to row; a dot is beside
  * where the swipe began, and a chevron on each choice with choices
- * inside it, nudged toward them while marked.
+ * inside it, nudged toward them while marked. A list behind the open one
+ * mutes all but its marked row: the way the walk went.
  */
 export function List(props: {
   readonly choices: ReadonlyArray<Choice>;
@@ -30,6 +31,8 @@ export function List(props: {
   readonly shown: number;
   readonly from: number;
   readonly move: Transition;
+  /** `false` on a list behind the open one: only its marked row stays bright. */
+  readonly active: boolean;
 }) {
   const mask = maskOf(
     props.from > 0,
@@ -55,6 +58,7 @@ export function List(props: {
           initial={false}
           animate={{ y: props.marked * ROW }}
           transition={props.move}
+          data-behind={props.active ? undefined : ''}
           className={MARK_CLASS}
         />
         {props.choices.map((choice, index) => {
@@ -62,8 +66,12 @@ export function List(props: {
           return (
             <li
               key={choice.id}
-              aria-current={marked || undefined}
-              className={ROW_CLASS}
+              aria-current={(marked && props.active) || undefined}
+              className={cn(
+                ROW_CLASS,
+                'transition-colors duration-150',
+                !props.active && !marked && 'text-muted-foreground',
+              )}
             >
               {choice.icon && (
                 <choice.icon

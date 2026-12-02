@@ -10,8 +10,8 @@ This site has one. On a phone or a tablet, anywhere on any page:
 
 1. Rest your left thumb on the left half of the screen and keep it still.
 2. Put another finger down and drag it down. After 14px the picker
-   opens on the page you are reading: the trail at its top names its
-   package and section, and the page itself is marked with a dot.
+   opens on the page you are reading, its section behind it to the left,
+   and the page itself is marked with a dot.
 3. Every 25px down or up moves one row. Right opens the marked row's
    own rows; left goes back to the list it came from.
 4. Lift the finger to go there. Lift your thumb first to call it off.
@@ -51,7 +51,7 @@ const tree: ReadonlyArray<Choice> = [
 <GestureProvider>
   <GestureZone className="min-h-dvh">
     <App />
-    <ThumbPicker title="My app" tree={tree} start={['settings', 'account']} />
+    <ThumbPicker tree={tree} start={['settings', 'account']} />
   </GestureZone>
 </GestureProvider>;
 ```
@@ -64,8 +64,6 @@ const tree: ReadonlyArray<Choice> = [
 - `onFeedback` hears each `lock`, `step`, `open`, `back` and `wrong`, so
   the app can play a sound or a short vibration. This site vibrates on
   phones that can.
-- `title` names the first list, at the start of the trail: "Menu"
-  unless told. This site's is "ke stack".
 - `reveal` and `step` change the distances: 14px before it shows, and
   25px for each move.
 
@@ -79,12 +77,12 @@ page still scrolls, and swipes such as the menu's still work.
   gone further. A long list shows a window of its rows,
   faded at an end with more past it, that scrolls only as the marked
   row nears an end, as a native list does.
-- **Right** opens the marked row. Its list slides in from the right as
-  the list you were in slides out to the left, a short slide and a fade, and the row's name joins the end of the trail. A row with more
-  inside has a chevron.
+- **Right** opens the marked row. The list you were in moves back and
+  to the left, smaller and dimmed but for that row, and the row's own
+  list slides in from the right in front of it. A row with more inside
+  has a chevron.
 - **Left** goes back: the open list slides out to the right as the one
-  before comes back from the left, and the trail loses its last name.
-  It opens again on the row you left it at.
+  behind it comes forward. It opens again on the row you left it at.
 - **A push the wrong way**, right on a row with nothing inside or left
   at the top, shakes the card once.
 
@@ -102,10 +100,9 @@ over a row costs nothing.
 
 It is one compact card about 100px below the top of the screen, since
 your thumbs work the middle and the bottom. Its rows are short, as they
-are moved to and never tapped. Across its top is the trail: every list
-you opened, the open one last. Once it is longer than the card, its
-start slides out past the left edge, faded, and its end stays in sight.
-The card grows or shrinks to the list it shows.
+are moved to and never tapped. It shows one list at a time, with the
+list it was opened from behind it to the left, smaller and dimmed, so
+you can see the way you came. Each card is as tall as its list.
 
 The page behind is dimmed and blurred, as under any popup, and the
 picker sits in the browser's top layer, so nothing covers it. A line at

@@ -11,8 +11,8 @@
 export const ROW = 32;
 /** How far, in px, the picker hangs below the top of the screen and its safe area. */
 export const TOP = 96;
-/** What the card takes besides its rows, in px: the trail, its hairline and the room around the list. */
-const CHROME = 32 + 1 + 8 + 2;
+/** What the card takes besides its rows, in px: the room around the list and its border. */
+const CHROME = 8 + 2;
 /** The fewest and the most rows a list shows at once. */
 const ROWS = { least: 5, most: 11 } as const;
 

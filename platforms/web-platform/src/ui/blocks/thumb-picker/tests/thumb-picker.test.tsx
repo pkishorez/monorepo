@@ -33,7 +33,7 @@ const draw = (cols: Parameters<typeof Menu>[0]['columns']) => {
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
-  act(() => root.render(<Menu columns={cols} title="Menu" shakes={0} />));
+  act(() => root.render(<Menu columns={cols} shakes={0} />));
   return root;
 };
 
@@ -46,21 +46,23 @@ describe('Menu', () => {
     act(() => root.unmount());
   });
 
-  it('draws the open list under the trail of lists opened', () => {
+  it('draws the open list in front of the one it came from', () => {
     const opened = move(begin(TREE, ['home']), TREE, ['home'], { x: 0, y: 30 });
     const into = move(opened.walk, TREE, ['home'], { x: 30, y: 30 });
     const root = draw(columns(into.walk, TREE, ['home']));
-    expect(document.querySelectorAll('ul')).toHaveLength(1);
+    // Both lists are drawn: Docs' own in front, the top one behind it.
+    expect(document.querySelectorAll('ul')).toHaveLength(2);
+    // Only the open list marks its row as current.
     const current = [...document.querySelectorAll('[aria-current]')].map(
       (row) => row.textContent,
     );
     expect(current).toEqual(['Introduction']);
-    const trail = [...document.querySelectorAll('[popover] span')]
-      .filter((crumb) =>
-        crumb.parentElement?.parentElement?.className.includes('border-b'),
-      )
-      .map((crumb) => crumb.textContent);
-    expect(trail).toEqual(['Menu', 'Docs']);
+    // The list behind keeps the row that opened it bright.
+    const behind = [...document.querySelectorAll('ul')][0]!;
+    const bright = [...behind.querySelectorAll('li:not([aria-hidden])')]
+      .filter((row) => !row.className.includes('text-muted-foreground'))
+      .map((row) => row.textContent);
+    expect(bright).toEqual(['Docs']);
     act(() => root.unmount());
   });
 });

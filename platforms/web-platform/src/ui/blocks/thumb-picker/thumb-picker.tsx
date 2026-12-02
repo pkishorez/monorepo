@@ -18,8 +18,6 @@ export type ThumbPickerFeedback = 'lock' | WalkEvent;
 export type ThumbPickerProps = {
   /** Every choice, each with the choices inside it. */
   readonly tree: ReadonlyArray<Choice>;
-  /** The name of the first list, at the start of the trail: "Menu" unless told. */
-  readonly title?: string;
   /** The ids of the choices the swipe begins at, top to bottom: where the app is. */
   readonly start: ReadonlyArray<string>;
   readonly onFeedback?: (feedback: ThumbPickerFeedback) => void;
@@ -37,8 +35,8 @@ export type ThumbPickerProps = {
  * Zone it is drawn in, so put it in one that covers the screen. The walk
  * starts on the place `start` names, with each list on the way open;
  * nothing shows until the finger has gone `reveal` px, then the open list
- * shows near the top of the screen, clear of the thumbs, under the trail
- * of lists opened, over the page dimmed and blurred. Each `step` px the finger goes makes
+ * shows near the top of the screen, clear of the thumbs, in front of the
+ * list it was opened from, over the page dimmed and blurred. Each `step` px the finger goes makes
  * one move: up and down Step through a list, right opens the marked
  * choice's own choices, starting on the one last marked there in this
  * swipe, and left goes back. Lifting the finger chooses the marked
@@ -91,7 +89,6 @@ export function ThumbPicker(props: ThumbPickerProps) {
 
   return (
     <Menu
-      title={props.title ?? 'Menu'}
       shakes={shakes}
       columns={
         walk === undefined || !walk.shown

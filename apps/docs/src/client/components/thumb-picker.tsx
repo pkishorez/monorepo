@@ -75,12 +75,7 @@ export function DocsThumbPicker() {
   }, [to]);
   return (
     <>
-      <ThumbPicker
-        title="ke stack"
-        tree={tree}
-        start={startOf(route)}
-        onFeedback={buzz}
-      />
+      <ThumbPicker tree={tree} start={startOf(route)} onFeedback={buzz} />
       {to && (
         <Router.Link id={LINK_ID} to={to} hidden aria-hidden="true">
           {''}

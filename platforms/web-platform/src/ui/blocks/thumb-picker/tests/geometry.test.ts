@@ -4,7 +4,7 @@ import { rowsFor, windowFrom } from '../geometry.ts';
 describe('rowsFor', () => {
   it('shows what fits above the thumbs, between five and eleven rows', () => {
     expect(rowsFor(400)).toBe(5);
-    expect(rowsFor(600)).toBe(7);
+    expect(rowsFor(600)).toBe(8);
     expect(rowsFor(844)).toBe(11);
     expect(rowsFor(3000)).toBe(11);
   });

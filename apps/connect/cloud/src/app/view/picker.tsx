@@ -57,10 +57,6 @@ export function Picker({
   readonly onPicked: (place: Place) => void;
 }) {
   return (
-    <ThumbPicker
-      title="Connect"
-      tree={choicesOf(picker.tree, onPicked)}
-      start={picker.start}
-    />
+    <ThumbPicker tree={choicesOf(picker.tree, onPicked)} start={picker.start} />
   );
 }
