@@ -155,7 +155,6 @@ export function Menu(props: {
                         key={`list:${column.id}`}
                         aria-hidden={behind > 0 || undefined}
                         className={CARD_CLASS}
-                        style={{ zIndex: index }}
                         initial={AHEAD}
                         animate={PLACES[Math.min(behind, 2)]!}
                         exit={AHEAD}
