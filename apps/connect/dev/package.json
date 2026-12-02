@@ -23,8 +23,11 @@
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "effect": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:"
   }
 }
