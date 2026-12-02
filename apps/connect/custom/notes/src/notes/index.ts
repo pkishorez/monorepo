@@ -1,0 +1,135 @@
+import { Clock, Effect, PubSub, Stream } from 'effect';
+import type { Entity } from '@kestack/std-toolkit/core';
+import { DatabaseError, type StdTableService } from '@kestack/std-toolkit/db';
+import { type Note, NoteChanged, NoteNotFound } from '../plugin.ts';
+import { noteRecords, SHELF } from './table.ts';
+
+export { notesTable } from './table.ts';
+
+type Table = StdTableService<'notes'>;
+type Stored = Entity<Note & { readonly shelf: string }>;
+
+const noteOf = ({ value }: Stored): Note => ({
+  id: value.id,
+  title: value.title,
+  body: value.body,
+  pinned: value.pinned,
+  version: value.version,
+  createdAt: value.createdAt,
+  updatedAt: value.updatedAt,
+});
+
+export const inOrder = (notes: ReadonlyArray<Note>): ReadonlyArray<Note> =>
+  [...notes].sort(
+    (a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt,
+  );
+
+const everyNote = Effect.gen(function* () {
+  const found: Array<Stored> = [];
+  let after: Stored | undefined;
+  while (true) {
+    const { items, hasMore } = yield* noteRecords.query(
+      'primary',
+      { pk: { shelf: SHELF }, '>=': null },
+      after === undefined ? {} : { after },
+    );
+    found.push(...items);
+    after = items.at(-1);
+    if (!hasMore || after === undefined) break;
+  }
+  return inOrder(found.filter(({ meta }) => meta._d !== true).map(noteOf));
+});
+
+const live = (id: string) =>
+  Effect.flatMap(noteRecords.get({ shelf: SHELF, id }), (found) =>
+    found === null || found.meta._d === true
+      ? Effect.fail(new NoteNotFound({ id }))
+      : Effect.succeed(found),
+  );
+
+export const openNotes = Effect.gen(function* () {
+  const table = yield* Effect.context<Table>();
+  const changed = yield* PubSub.unbounded<void>();
+  const over = <A, E>(
+    effect: Effect.Effect<A, E | DatabaseError, Table>,
+  ): Effect.Effect<A, Exclude<E, DatabaseError>> =>
+    effect.pipe(
+      Effect.provideContext(table),
+      Effect.catchIf(
+        (error): error is DatabaseError => error instanceof DatabaseError,
+        Effect.die,
+      ),
+    ) as Effect.Effect<A, Exclude<E, DatabaseError>>;
+  const told = <A, E>(effect: Effect.Effect<A, E | DatabaseError, Table>) =>
+    Effect.tap(over(effect), () => PubSub.publish(changed, undefined));
+  const change = (
+    id: string,
+    patch: (note: Note, at: number) => Partial<Note>,
+  ) =>
+    told(
+      Effect.gen(function* () {
+        const found = yield* live(id);
+        const at = yield* Clock.currentTimeMillis;
+        return noteOf(
+          yield* noteRecords.getAndUpdate(
+            { shelf: SHELF, id },
+            {
+              ...patch(noteOf(found), at),
+              version: found.value.version + 1,
+              updatedAt: at,
+            },
+          ),
+        );
+      }),
+    );
+  const list = over(everyNote);
+  return {
+    list,
+    read: (id: string) => Effect.map(over(live(id)), noteOf),
+    create: (title: string, body = '') =>
+      told(
+        Effect.gen(function* () {
+          const at = yield* Clock.currentTimeMillis;
+          return noteOf(
+            yield* noteRecords.insert({
+              id: crypto.randomUUID(),
+              shelf: SHELF,
+              title: title.trim(),
+              body,
+              pinned: false,
+              version: 1,
+              createdAt: at,
+              updatedAt: at,
+            }),
+          );
+        }),
+      ),
+    save: (id: string, title: string, body: string, version: number) =>
+      Effect.gen(function* () {
+        const now = noteOf(yield* over(live(id)));
+        if (now.version !== version)
+          return yield* new NoteChanged({ note: now });
+        return yield* change(id, () => ({ title, body }));
+      }),
+    append: (id: string, text: string) =>
+      change(id, (note) => ({
+        body: note.body === '' ? text : `${note.body}\n${text}`,
+      })),
+    pin: (id: string, pinned: boolean) => change(id, () => ({ pinned })),
+    remove: (id: string) =>
+      told(
+        Effect.gen(function* () {
+          yield* live(id);
+          yield* noteRecords.delete({ shelf: SHELF, id });
+        }),
+      ),
+    watch: Stream.unwrap(
+      Effect.map(PubSub.subscribe(changed), (subscription) =>
+        Stream.concat(
+          Stream.succeed(undefined),
+          Stream.fromSubscription(subscription),
+        ).pipe(Stream.mapEffect(() => list)),
+      ),
+    ),
+  };
+});
