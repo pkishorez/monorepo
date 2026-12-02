@@ -1,6 +1,8 @@
-import { Duration, Effect, Equal, Schedule, Stream } from 'effect';
+import { join } from 'node:path';
+import { Cause, Duration, Effect, Equal, Schedule, Stream } from 'effect';
 import type { InstanceOf, SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import {
+  NoSuchCustom,
   NoSuchInstance,
   type OfInstance,
 } from '../../server/rpc/computer/contract/index.js';
@@ -19,20 +21,24 @@ import { Store } from '../../services/store/contract/index.js';
 import {
   backoffAfter,
   type ConnectShape,
+  customPageOf,
+  customsOf,
   directoryOf,
   homeOf,
   idOf,
   instanceKeys,
   listedOf,
+  reportedOf,
+  withCustoms,
 } from './shared/index.js';
 
 type Model = InstanceOf<typeof ConnectShape>['model'];
 
 const instancesChanged = (
-  model: Pick<Model, 'instances' | 'refused'>,
+  model: Pick<Model, 'instances' | 'refused' | 'customs'>,
   answered: ReadonlyArray<Instance>,
 ) => {
-  const next = listedOf(answered);
+  const next = listedOf(withCustoms(answered, model.customs));
   return (
     !Equal.equals(model.instances, next.instances) ||
     !Equal.equals(model.refused, next.refused)
@@ -112,7 +118,7 @@ const report = (self: SignedInSelf) =>
       version: model.connection.version,
       url: model.address.url,
       key: model.address.key,
-      statuses: model.statuses,
+      statuses: reportedOf(model.statuses),
     });
     switch (answer._tag) {
       case 'Answered': {
@@ -226,6 +232,7 @@ const host = (self: SignedInSelf) =>
 const computer = (self: SignedInSelf) =>
   Effect.gen(function* () {
     const api = yield* Computer;
+    const plugins = yield* Plugins;
     const { model } = yield* self.get;
     const socket = model.settings.computerSocket;
     const known = ({ plugin, name }: OfInstance) =>
@@ -251,6 +258,19 @@ const computer = (self: SignedInSelf) =>
             known(instance),
             Effect.asVoid(self.send({ _tag: 'RestartRequested', ...instance })),
           ),
+        customs: Stream.concat(Stream.fromEffect(self.get), self.changes).pipe(
+          Stream.map(({ model: now }) => customsOf(now)),
+          Stream.changesWith((a, b) => Equal.equals(a, b)),
+        ),
+        customPage: (plugin) =>
+          Effect.gen(function* () {
+            const { model: now } = yield* self.get;
+            const file = customPageOf(now, plugin);
+            const html = file === null ? null : yield* plugins.page(file);
+            return html === null
+              ? yield* new NoSuchCustom({ plugin })
+              : { html };
+          }),
       }),
     );
     if (answering._tag === 'Failure')
@@ -258,6 +278,29 @@ const computer = (self: SignedInSelf) =>
     yield* Effect.log(`The Computer API answers on ${socket}`);
     return yield* Effect.never;
   }).pipe(Effect.scoped);
+
+const CUSTOMS_EVERY = Duration.seconds(3);
+
+const customs = (self: SignedInSelf) =>
+  Effect.gen(function* () {
+    const plugins = yield* Plugins;
+    const { model } = yield* self.get;
+    const folder = join(model.settings.home, 'custom');
+    yield* Effect.log(`Custom Plugins are read from ${folder}`);
+    const look = Effect.gen(function* () {
+      const found = yield* plugins.customs(folder);
+      const { model: now } = yield* self.get;
+      if (!Equal.equals(now.customs, found))
+        yield* self.send({ _tag: 'CustomsFound', customs: [...found] });
+    }).pipe(
+      Effect.catchCause((cause) =>
+        Effect.logWarning(
+          `Could not read the Custom Plugins: ${Cause.pretty(cause)}`,
+        ),
+      ),
+    );
+    return yield* Effect.repeat(look, Schedule.spaced(CUSTOMS_EVERY));
+  });
 
 const control = (self: ConnectSelf) =>
   Effect.gen(function* () {
@@ -294,4 +337,5 @@ export const signedInWorkers: WorkersOf<typeof ConnectShape, 'SignedIn'> = {
   },
   host: { run: host },
   computer: { run: computer },
+  customs: { run: customs },
 };

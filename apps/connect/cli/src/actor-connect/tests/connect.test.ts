@@ -967,3 +967,70 @@ describe('stopping', () => {
       }),
     ));
 });
+
+describe('Custom Plugins', () => {
+  const notes = {
+    manifest: { name: 'notes', title: 'Notes', about: 'Notes kept here' },
+    hash: hash('c'),
+    page: hash('d'),
+    file: '/home/custom/notes/plugin.mjs',
+    pageFile: '/home/custom/notes/ui.html',
+  };
+  const found = () => [notes];
+  const pages = { [notes.pageFile]: '<h1>Notes</h1>' };
+
+  it('runs each one in its folder beside the Instances Connect Cloud lists, and never reports it', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: answering(instance('code', 'a')),
+          customs: found,
+          pages,
+        });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.running()).toEqual([
+            'code/default@a',
+            'custom-notes/default@c',
+          ]),
+        );
+        const before = host.reports.length;
+        yield* host.computer().answers!.reportNow;
+        yield* eventually(() =>
+          expect(host.reports.length).toBeGreaterThan(before),
+        );
+        expect(host.reports.at(-1)?.statuses['code']).toBeDefined();
+        for (const report of host.reports)
+          expect(report.statuses['custom-notes']).toBeUndefined();
+      }),
+    ));
+
+  it('lists each one on the Computer API with its Status, and gives its page', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA, customs: found, pages });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['custom-notes/default@c']),
+        );
+        const answers = host.computer().answers!;
+        const listed = yield* answers.customs.pipe(Stream.runHead);
+        expect(Option.getOrThrow(listed)).toEqual([
+          {
+            plugin: 'custom-notes',
+            title: 'Notes',
+            about: 'Notes kept here',
+            hash: hash('c'),
+            page: hash('d'),
+            status: expect.objectContaining({ _tag: expect.any(String) }),
+          },
+        ]);
+        expect(yield* answers.customPage('custom-notes')).toEqual({
+          html: '<h1>Notes</h1>',
+        });
+        const missing = yield* Effect.flip(answers.customPage('custom-nope'));
+        expect(missing._tag).toBe('NoSuchCustom');
+      }),
+    ));
+});

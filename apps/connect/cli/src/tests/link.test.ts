@@ -19,7 +19,10 @@ import {
   pluginPath,
 } from '../http/link/contract/index.js';
 import { TOKEN_HEADER } from '../http/plugin/contract/index.js';
-import { ComputerApi } from '../server/rpc/computer/contract/index.js';
+import {
+  ComputerApi,
+  NoSuchCustom,
+} from '../server/rpc/computer/contract/index.js';
 import type { Runner } from '../server/rpc/heartbeat/contract/index.js';
 import {
   type Directory,
@@ -213,6 +216,8 @@ const linked = Effect.gen(function* () {
     statuses: Stream.succeed({ echo: { default: { _tag: 'Ready' } } }),
     logFile: () => Effect.succeed(echo.log),
     restart: () => Effect.void,
+    customs: Stream.succeed([]),
+    customPage: (plugin) => Effect.fail(new NoSuchCustom({ plugin })),
   });
   const router = yield* routed(
     () => ({

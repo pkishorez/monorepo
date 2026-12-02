@@ -5,6 +5,17 @@ import {
   InstanceStatuses,
   PluginName,
 } from '../../heartbeat/contract/index.js';
+import { CustomPlugin, NoSuchCustom } from './custom.js';
+
+export {
+  CUSTOM_PREFIX,
+  CustomManifest,
+  CustomName,
+  CustomPlugin,
+  customPlugin,
+  isCustom,
+  NoSuchCustom,
+} from './custom.js';
 
 export class NoSuchInstance extends Schema.TaggedError<NoSuchInstance>()(
   'NoSuchInstance',
@@ -28,6 +39,12 @@ export const ComputerApi = RpcGroup.make(
     payload: OfInstance,
     success: Schema.Void,
     error: NoSuchInstance,
+  }),
+  Rpc.make('Customs', { success: Schema.Array(CustomPlugin), stream: true }),
+  Rpc.make('CustomPage', {
+    payload: { plugin: PluginName },
+    success: Schema.Struct({ html: Schema.String }),
+    error: NoSuchCustom,
   }),
 );
 

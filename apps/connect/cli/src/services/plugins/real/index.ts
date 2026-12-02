@@ -2,6 +2,7 @@ import { Effect, Layer } from 'effect';
 import { Downloads } from '../../downloads/contract/index.js';
 import { Locks } from '../../locks/contract/index.js';
 import { Plugins } from '../contract/index.js';
+import { customs, page } from './customs.js';
 import { host } from './host.js';
 import { release, SOURCES_ENV } from './release.js';
 import { freePort, runnerOf } from './runners.js';
@@ -20,6 +21,8 @@ export const layer = (cache: string) =>
         runner: runnerOf,
         port: freePort,
         host,
+        customs,
+        page,
       });
     }),
   );

@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Schema } from 'effect';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
@@ -7,13 +8,19 @@ import {
   InstanceName,
   PluginName,
   type PluginStatus,
+  statusOf,
 } from '../../../server/rpc/heartbeat/contract/index.js';
 import {
   type Directory,
   directoryFrom,
 } from '../../../server/rpc/host/contract/index.js';
 import { assetsPath } from '../../../http/link/contract/index.js';
-import type { ConnectShape } from './shape.js';
+import {
+  type CustomPlugin,
+  customPlugin,
+  isCustom,
+} from '../../../server/rpc/computer/contract/index.js';
+import type { ConnectShape, FoundCustom } from './shape.js';
 
 type Data = InstanceOf<typeof ConnectShape>;
 type Model = Data['model'];
@@ -170,3 +177,48 @@ export const refusalsAfterSignOut = (model: Model, at: number) =>
   model.signIn.at !== null && at - model.signIn.at < AGAIN_WITHIN
     ? model.signIn.refusals + 1
     : 1;
+
+const CUSTOM_INSTANCE = 'default';
+
+const customInstanceOf = ({ manifest, hash, file }: FoundCustom): Instance => ({
+  plugin: customPlugin(manifest.name),
+  name: CUSTOM_INSTANCE,
+  runner: 'process',
+  running: true,
+  release: { hash, url: pathToFileURL(file).href, minConnect: '0.0.0' },
+});
+
+export const withCustoms = (
+  instances: ReadonlyArray<Instance>,
+  customs: ReadonlyArray<FoundCustom>,
+): ReadonlyArray<Instance> => [
+  ...instances.filter((instance) => !isCustom(instance.plugin)),
+  ...customs.map(customInstanceOf),
+];
+
+export const customsOf = (
+  model: Pick<Model, 'customs' | 'statuses'>,
+): ReadonlyArray<CustomPlugin> =>
+  model.customs.map(({ manifest, hash, page }) => {
+    const plugin = customPlugin(manifest.name);
+    return {
+      plugin,
+      title: manifest.title,
+      about: manifest.about,
+      hash,
+      page,
+      status: statusOf(model.statuses, plugin, CUSTOM_INSTANCE),
+    };
+  });
+
+export const customPageOf = (
+  model: Pick<Model, 'customs'>,
+  plugin: string,
+): string | null =>
+  model.customs.find(({ manifest }) => customPlugin(manifest.name) === plugin)
+    ?.pageFile ?? null;
+
+export const reportedOf = (statuses: InstanceStatuses): InstanceStatuses =>
+  Object.fromEntries(
+    Object.entries(statuses).filter(([plugin]) => !isCustom(plugin)),
+  );

@@ -34,6 +34,8 @@ const handlers = (answers: ComputerAnswers) =>
     Statuses: () => answers.statuses,
     Log: (instance) => Effect.flatMap(answers.logFile(instance), lastLines),
     Restart: (instance) => answers.restart(instance),
+    Customs: () => answers.customs,
+    CustomPage: ({ plugin }) => answers.customPage(plugin),
   });
 
 const routes = (answers: ComputerAnswers) =>

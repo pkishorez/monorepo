@@ -2,6 +2,7 @@ export {
   Address,
   Connection,
   ConnectShape,
+  FoundCustom,
   Input,
   Settings,
   TunnelSettings,
@@ -10,6 +11,8 @@ export {
 } from './shape.js';
 export {
   backoffAfter,
+  customPageOf,
+  customsOf,
   directoryOf,
   homeOf,
   idOf,
@@ -19,8 +22,10 @@ export {
   keyOf,
   listedOf,
   refusalsAfterSignOut,
+  reportedOf,
   routesOf,
   saidOf,
   statusesAfter,
+  withCustoms,
   withStatus,
 } from './selectors.js';

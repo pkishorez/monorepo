@@ -1,5 +1,8 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import { sameComputers } from '../../server/rpc/heartbeat/contract/index.js';
+import {
+  type Instance,
+  sameComputers,
+} from '../../server/rpc/heartbeat/contract/index.js';
 import {
   type ConnectShape,
   idOf,
@@ -8,6 +11,7 @@ import {
   listedOf,
   refusalsAfterSignOut,
   statusesAfter,
+  withCustoms,
   withStatus,
 } from './shared/index.js';
 
@@ -20,6 +24,17 @@ const keptFor = <A>(
   Object.fromEntries(
     Object.entries(record).filter(([key]) => keys.includes(key)),
   );
+
+const running = (model: Model, instances: ReadonlyArray<Instance>) => {
+  const next = listedOf(instances);
+  const keys = instanceKeys({ ...model, ...next });
+  return {
+    ...next,
+    statuses: statusesAfter(model, next),
+    places: keptFor(model.places, keys),
+    said: keptFor(model.said, keys),
+  };
+};
 
 const isCurrent = (model: Model, key: string) =>
   instanceKeys(model).includes(key);
@@ -40,6 +55,7 @@ export const init: InitOf<typeof ConnectShape> = (input) => ({
     hostPort: null,
     places: {},
     said: {},
+    customs: [],
   },
   state: { _tag: 'SigningIn', who: null },
 });
@@ -86,18 +102,15 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
   CliOutdated: ({ line }) => ({
     state: { _tag: 'Stopped', why: { _tag: 'Outdated', line } },
   }),
-  InstancesChanged: ({ instances }, { model }) => {
-    const next = listedOf(instances);
-    const keys = instanceKeys({ ...model, ...next });
-    return {
-      model: {
-        ...next,
-        statuses: statusesAfter(model, next),
-        places: keptFor(model.places, keys),
-        said: keptFor(model.said, keys),
-      },
-    };
-  },
+  InstancesChanged: ({ instances }, { model }) => ({
+    model: running(model, withCustoms(instances, model.customs)),
+  }),
+  CustomsFound: ({ customs }, { model }) => ({
+    model: {
+      ...running(model, withCustoms(Object.values(model.instances), customs)),
+      customs,
+    },
+  }),
   CloudAnswered: ({ computers }, { model, at }) => ({
     model: sameComputers(model.computers, computers)
       ? { answeredAt: at, checkedAt: at }
