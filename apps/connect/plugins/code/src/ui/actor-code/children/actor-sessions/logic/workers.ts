@@ -1,15 +1,33 @@
 import { Effect } from 'effect';
-import type { WorkersOf } from '@kestack/kabuki/types';
+import type { InstanceOf, WorkersOf } from '@kestack/kabuki/types';
 import { codeAt, plainly } from '../../../logic/shared/index.ts';
 import {
+  groupByOf,
+  groupsOf,
   listingSettledOf,
+  rowsOf,
   undoingOf,
   type SessionsShape,
 } from './shared/index.ts';
 
 const UNDO_FOR = '6 seconds';
 
+const firstOf = (data: InstanceOf<typeof SessionsShape>) => {
+  const row = groupsOf(rowsOf(data), groupByOf(data))[0]?.rows[0];
+  return row === undefined ? null : { key: row.key, session: row.id };
+};
+
 export const workers: WorkersOf<typeof SessionsShape> = {
+  openFirst: {
+    while: (self) => self.props.atRoot && firstOf(self) !== null,
+    run: (self) =>
+      Effect.flatMap(self.get, (now) => {
+        const first = firstOf(now);
+        return first === null
+          ? Effect.void
+          : self.send({ _tag: 'FirstFound', ...first });
+      }),
+  },
   settled: {
     each: listingSettledOf,
     run: (self, key) =>

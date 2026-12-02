@@ -64,9 +64,12 @@ describe('VideoScreen', () => {
           const { mounted, screen } = yield* opened('seedDone001');
           screen.send({ _tag: 'DeleteAsked' });
           screen.send({ _tag: 'DeleteConfirmed' });
-          yield* found(() =>
-            mounted.page()?.children.Video === undefined ? true : null,
-          );
+          yield* found(() => {
+            const open = mounted.page()?.children.Video?.children.screen;
+            return open !== undefined && open.model.id !== 'seedDone001'
+              ? true
+              : null;
+          });
 
           mounted.go({
             _tag: 'Video',

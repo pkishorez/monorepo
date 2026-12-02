@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest';
 import type { AnyPluginServer } from '@kestack/connect/plugin';
 import type { UiComputer } from '@kestack/connect/plugin/ui';
 import { inTab } from '@kestack/connect/plugin/tab';
-import { found, handle, mount, run } from '@kestack/connect/plugin/testing';
+import {
+  found,
+  type Handle,
+  handle,
+  mount,
+  run,
+} from '@kestack/connect/plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { fakeServerWith } from '../../../fake.ts';
@@ -80,6 +86,14 @@ type Opened = Effect.Success<typeof open>;
 const listOf = (mounted: Opened) =>
   handle(() => mounted.page()?.children.sessions);
 
+const sessionAt = (mounted: Opened, id: string) =>
+  found(() => {
+    const session = mounted.page()?.children.Session?.children.session as
+      | Handle
+      | undefined;
+    return session?.model.session === id ? session : null;
+  });
+
 const activeIds = (list: { readonly data: any }) =>
   rowsOf<{ id: string; settledAt: number | null }>(list.data.sessions.value)
     .filter((row) => row.settledAt === null)
@@ -87,6 +101,22 @@ const activeIds = (list: { readonly data: any }) =>
     .toSorted();
 
 describe('code', () => {
+  it('opens the newest Session in place of its root, and leaves its other pages be', () =>
+    run(
+      Effect.gen(function* () {
+        const mounted = yield* open;
+        const newest = yield* sessionAt(mounted, 'S1');
+        expect(newest.model.key).toBe('ada/default');
+        mounted.go({ _tag: 'Settings' } as never);
+        yield* found(() =>
+          mounted.page()?.children.Settings === undefined ? null : true,
+        );
+        const list = yield* listOf(mounted);
+        expect(list.props.atRoot).toBe(false);
+        expect(mounted.page()?.children.Session).toBeUndefined();
+      }),
+    ));
+
   it(
     'lists every active Session, keeps Group by, settles one with Undo and reads the Settled ones on request',
     () =>
@@ -285,9 +315,7 @@ describe('code', () => {
             name: 'default',
             session: 'S0',
           } as never);
-          const session = yield* handle(
-            () => mounted.page()?.children.Session?.children.session,
-          );
+          const session = yield* sessionAt(mounted, 'S0');
           const opened = yield* session.until(
             ({ model, data }) =>
               model.window !== null &&

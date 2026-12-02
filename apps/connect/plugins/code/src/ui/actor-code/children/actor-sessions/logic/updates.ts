@@ -1,4 +1,6 @@
+import { Router } from '@kestack/kabuki/routing';
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import { sessionRouteOf } from '../../../logic/shared/index.ts';
 import { fetchAhead, saveGroupBy, settle, unsettle } from './commands.ts';
 import { settleTitleOf, type SessionsShape } from './shared/index.ts';
 
@@ -7,6 +9,7 @@ export const init: InitOf<typeof SessionsShape> = () => ({
 });
 
 export const updates: UpdatesOf<typeof SessionsShape> = {
+  FirstFound: (at) => ({ command: Router.replace(sessionRouteOf(at)) }),
   TabPicked: ({ tab }, { props }) => ({
     model: {
       tab,

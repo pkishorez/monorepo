@@ -55,6 +55,14 @@ type Opened = Effect.Success<typeof open>;
 const chatOf = (mounted: Opened) =>
   handle(() => mounted.page()?.children.Chat?.children.chat);
 
+const chatAt = (mounted: Opened, id: string) =>
+  found(() => {
+    const chat = mounted.page()?.children.Chat?.children.chat as
+      | Handle
+      | undefined;
+    return chat?.model.chat === id ? chat : null;
+  });
+
 const startChat = (
   mounted: Opened,
   id: string,
@@ -68,9 +76,7 @@ const startChat = (
     newChat.send({ _tag: 'InstancePicked', key });
     yield* newChat.until(({ model }) => model.listed);
     newChat.send({ _tag: 'StartAsked', mcps: [], web });
-    const chat: Handle = yield* chatOf(mounted);
-    yield* chat.until(({ model }) => model.chat === id);
-    return chat;
+    return yield* chatAt(mounted, id);
   });
 
 describe('bot', () => {
@@ -112,22 +118,8 @@ describe('bot', () => {
           });
 
           mounted.go();
-          yield* found(() =>
-            mounted.page()?.children.Chat === undefined ? true : null,
-          );
-          const chats = yield* handle(() => mounted.page()?.children.chats);
-          yield* chats.until(({ data }) =>
-            rowsOf<{ id: string; key: string }>(data.chats.value).some(
-              (row) => row.id === 'chat-1' && row.key === 'mini/default',
-            ),
-          );
-          mounted.go({
-            _tag: 'Chat',
-            computer: 'mini',
-            name: 'default',
-            chat: 'chat-1',
-          });
-          const again = yield* chatOf(mounted);
+          yield* Effect.ignore(chat.until(() => false));
+          const again = yield* chatAt(mounted, 'chat-1');
           yield* again.until(
             ({ data }) => rowsOf(data.chat.value).length === 1,
           );
@@ -224,10 +216,6 @@ describe('bot', () => {
           expect(
             rowsOf<{ web: WebTools }>(plain.data.chat.value)[0]?.web,
           ).toEqual({ search: false, fetch: false });
-          mounted.go();
-          yield* found(() =>
-            mounted.page()?.children.Chat === undefined ? true : null,
-          );
           const on = yield* startChat(mounted, 'chat-6', 'ada/default');
           on.send({ _tag: 'Sent', id: 'msg-1', text: 'Who won?' });
           const answered = yield* on.until(({ data }) =>
@@ -281,10 +269,6 @@ describe('bot', () => {
             );
           expect(yield* saved()).toContain('ada/default');
 
-          mounted.go();
-          yield* found(() =>
-            mounted.page()?.children.Chat === undefined ? true : null,
-          );
           yield* mounted.setComputers([MINI], { live: false });
           expect(yield* saved()).toContain('ada/default');
 

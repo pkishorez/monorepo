@@ -124,6 +124,7 @@ export const sessionsPropsOf = (data: Data) => ({
     )
     .map(keyOf),
   current: openSessionOf(data.props.route),
+  atRoot: data.props.route.page === undefined,
 });
 
 export const pickerPropsOf = (data: Data) => ({
