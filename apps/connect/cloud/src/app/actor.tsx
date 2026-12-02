@@ -1,21 +1,27 @@
 import { Layer } from 'effect';
 import { PluginLinks } from '@kestack/connect/plugin/ui';
+import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Replicas } from '@kestack/std-toolkit/replica';
-import { CurrentAccount } from '@kestack/web-platform/recipes/account-switcher';
+import {
+  AccountSwitcherLive,
+  AccountSwitcherRail,
+  CurrentAccount,
+} from '@kestack/web-platform/recipes/account-switcher';
 import { Account } from './capabilities/account/contract/index.ts';
 import { accountLayer } from './capabilities/account/real/index.ts';
 import { pluginLinksLayer } from './capabilities/plugin-links/real/index.ts';
 import { ComputerPageLive, ComputerPageView } from './computer/page.tsx';
 import { HomePageLive, HomePageView } from './home/page.tsx';
-import { data, init, updates, workers } from './logic/index.ts';
 import {
-  Device,
-  pluginLives,
-  pickerOf,
-  pluginReplicas,
-  railOf,
-} from './logic/shared/index.ts';
+  data,
+  init,
+  openingWorkers,
+  signedOutUpdates,
+  updates,
+  workers,
+} from './logic/index.ts';
+import { Device, pluginLives, pluginReplicas } from './logic/shared/index.ts';
 import {
   SettingsNestedView,
   SettingsPageLive,
@@ -33,6 +39,15 @@ export const DeviceLive = Device.build({
   on: updates,
   workers,
   data,
+  states: {
+    Opening: { workers: openingWorkers },
+    SignedOut: { on: signedOutUpdates },
+  },
+  children: {
+    switcher: Actor.child(AccountSwitcherLive, {
+      input: () => ({ maxAccounts: 5 }),
+    }),
+  },
   pages: {
     Home: HomePageLive,
     Computer: ComputerPageLive,
@@ -59,13 +74,11 @@ export const DeviceLive = Device.build({
 });
 
 export const DeviceView = View.make(DeviceLive, (self) => {
-  const { root, props, children, send } = self;
+  const { root, children } = self;
   return (
     <div {...root}>
       <Body
-        rail={railOf(self)}
-        picker={pickerOf(self)}
-        onPicked={(place) => send({ _tag: 'Picked', place })}
+        {...self}
         page={
           (children.Home && <HomePageView instance={children.Home} />) ??
           (children.Computer && (
@@ -77,13 +90,13 @@ export const DeviceView = View.make(DeviceLive, (self) => {
           )) ??
           pluginScreenOf(children)
         }
-        notFound={props.route.notFound}
         pluginNested={pluginNestedOf(children)}
         settingsNested={
           children.Settings && (
             <SettingsNestedView instance={children.Settings} />
           )
         }
+        switcher={<AccountSwitcherRail instance={children.switcher} />}
       />
     </div>
   );

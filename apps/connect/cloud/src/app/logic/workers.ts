@@ -1,5 +1,5 @@
 import { Effect, Stream } from 'effect';
-import { Accounts } from '@kestack/auth-toolkit/client';
+import { Accounts, type AccountsState } from '@kestack/auth-toolkit/client';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Network } from '../../services/network/contract/index.ts';
 import {
@@ -10,6 +10,22 @@ import {
   signedInAs,
   signedInIds,
 } from './shared/index.ts';
+
+const othersOf = (state: AccountsState) =>
+  state._tag === 'SignedOut'
+    ? state.accounts.map(({ id, name, email }) => ({ id, name, email }))
+    : [];
+
+const RECHECK_EVERY = '5 seconds';
+
+export const openingWorkers: WorkersOf<typeof Device, 'Opening'> = {
+  recheck: {
+    run: () =>
+      Effect.flatMap(Accounts, ({ check }) =>
+        Effect.ignore(check).pipe(Effect.delay(RECHECK_EVERY), Effect.forever),
+      ),
+  },
+};
 
 export const workers: WorkersOf<typeof Device> = {
   account: {
@@ -24,6 +40,7 @@ export const workers: WorkersOf<typeof Device> = {
                 ? null
                 : { id: account.id, name: account.name, email: account.email },
             signedIn: signedInIds(now),
+            others: othersOf(now),
           });
         }),
       ),

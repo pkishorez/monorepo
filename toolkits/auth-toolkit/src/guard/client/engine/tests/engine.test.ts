@@ -122,7 +122,27 @@ describe('makeAccounts', () => {
       AccountsState.SignedIn({ active: bob, accounts: [ada, bob] }),
       AccountsState.SignedIn({ active: ada, accounts: [ada, bob] }),
       AccountsState.SignedIn({ active: bob, accounts: [bob] }),
-      AccountsState.SignedOut(),
+      AccountsState.SignedOut({ accounts: [] }),
+    ]);
+  });
+
+  it('answers signed out with the Accounts still signed in when the active one is gone, and switches to one', async () => {
+    const { source } = fakeSource({ active: null, accounts: [ada, bob] });
+    const states = await run(
+      Effect.gen(function* () {
+        const { accounts } = yield* makeAccounts({
+          source,
+          last: null,
+          checkOnStart: false,
+        });
+        const out = yield* accounts.check;
+        yield* accounts.switchTo(bob.id);
+        return [out, yield* accounts.current] as const;
+      }),
+    );
+    expect(states).toEqual([
+      AccountsState.SignedOut({ accounts: [ada, bob] }),
+      AccountsState.SignedIn({ active: bob, accounts: [ada, bob] }),
     ]);
   });
 
@@ -153,7 +173,7 @@ describe('makeAccounts', () => {
       }),
     );
     expect(states).toEqual([
-      AccountsState.SignedOut(),
+      AccountsState.SignedOut({ accounts: [] }),
       AccountsState.SignedIn({ active: ada, accounts: [ada] }),
     ]);
     expect(kept).toEqual([signedIn]);
@@ -244,7 +264,7 @@ describe('makeAccounts', () => {
       }),
     );
     expect(announced).toEqual([{ active: bob.id, accounts: [ada, bob] }]);
-    expect(state).toEqual(AccountsState.SignedOut());
+    expect(state).toEqual(AccountsState.SignedOut({ accounts: [] }));
   });
 
   /** A Source whose next read sees who is signed in now but answers only
@@ -338,7 +358,7 @@ describe('makeAccounts', () => {
         return yield* accounts.current;
       }),
     );
-    expect(state).toEqual(AccountsState.SignedOut());
+    expect(state).toEqual(AccountsState.SignedOut({ accounts: [] }));
   });
 
   /** A Source whose switches wait until `answer` is opened, and fail when

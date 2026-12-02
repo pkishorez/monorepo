@@ -325,6 +325,6 @@ describe('who the saved copy belongs to', () => {
   });
 
   it('is nobody once signed out', () => {
-    expect(signedInAs(AccountsState.SignedOut())).toBeNull();
+    expect(signedInAs(AccountsState.SignedOut({ accounts: [] }))).toBeNull();
   });
 });

@@ -24,9 +24,9 @@ import { Forecasts, Pages, router } from '../index.ts';
 const signedOut = Layer.succeed(
   Accounts,
   Accounts.of({
-    state: Stream.make(AccountsState.SignedOut()),
-    current: Effect.succeed(AccountsState.SignedOut()),
-    check: Effect.succeed(AccountsState.SignedOut()),
+    state: Stream.make(AccountsState.SignedOut({ accounts: [] })),
+    current: Effect.succeed(AccountsState.SignedOut({ accounts: [] })),
+    check: Effect.succeed(AccountsState.SignedOut({ accounts: [] })),
     signIn: () => Effect.void,
     signOut: () => Effect.void,
     signOutAll: Effect.void,

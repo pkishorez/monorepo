@@ -26,7 +26,9 @@ export interface Account {
  *   `switchingTo` is the Account an Account Switch under way makes active:
  *   `active` stays the Active Account, and every call acts as it, until the
  *   switch is confirmed.
- * - `SignedOut`: no Account. */
+ * - `SignedOut`: no Active Account. `accounts` are those still signed in
+ *   here, in sign-in order, none of them active: an Active Account whose
+ *   Sign-in ended leaves the others as they were, for the User to pick. */
 export type AccountsState = Data.TaggedEnum<{
   Checking: { readonly last?: Account };
   SignedIn: {
@@ -34,7 +36,7 @@ export type AccountsState = Data.TaggedEnum<{
     readonly accounts: ReadonlyArray<Account>;
     readonly switchingTo?: Account;
   };
-  SignedOut: {};
+  SignedOut: { readonly accounts: ReadonlyArray<Account> };
 }>;
 
 export const AccountsState = /*#__PURE__*/ Data.taggedEnum<AccountsState>();

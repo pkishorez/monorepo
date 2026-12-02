@@ -15,7 +15,7 @@ import type { ButtonHTMLAttributes } from 'react';
  * labels are plain Latin, so the Latin file is the only one.
  */
 
-/** `auto` follows the page: dark under `.dark` or `data-theme="dark"`, else light. */
+/** `auto` follows the page: dark under `.dark`, `data-theme="dark"` or web-platform's `data-ui-theme="dark"`, else light. */
 export type GoogleButtonTheme = 'light' | 'dark' | 'auto';
 
 /** The only words Google's branding guidelines allow on the button. */
@@ -78,7 +78,8 @@ const css = `
 
   .gsi-material-button--dark,
   .dark .gsi-material-button--auto,
-  [data-theme='dark'] .gsi-material-button--auto {
+  [data-theme='dark'] .gsi-material-button--auto,
+  [data-ui-theme='dark'] .gsi-material-button--auto {
     background-color: #131314;
     color: #e3e3e3;
     border-color: #8e918f;
@@ -136,7 +137,8 @@ const css = `
 
   .gsi-material-button--dark:disabled,
   .dark .gsi-material-button--auto:disabled,
-  [data-theme='dark'] .gsi-material-button--auto:disabled {
+  [data-theme='dark'] .gsi-material-button--auto:disabled,
+  [data-ui-theme='dark'] .gsi-material-button--auto:disabled {
     cursor: default;
     background-color: #13131461;
     border-color: #8e918f1f;
@@ -144,7 +146,8 @@ const css = `
 
   .gsi-material-button--dark:disabled .gsi-material-button-state,
   .dark .gsi-material-button--auto:disabled .gsi-material-button-state,
-  [data-theme='dark'] .gsi-material-button--auto:disabled .gsi-material-button-state {
+  [data-theme='dark'] .gsi-material-button--auto:disabled .gsi-material-button-state,
+  [data-ui-theme='dark'] .gsi-material-button--auto:disabled .gsi-material-button-state {
     background-color: #e3e3e31f;
   }
 
@@ -169,7 +172,9 @@ const css = `
   .dark .gsi-material-button--auto:not(:disabled):active .gsi-material-button-state,
   .dark .gsi-material-button--auto:not(:disabled):focus .gsi-material-button-state,
   [data-theme='dark'] .gsi-material-button--auto:not(:disabled):active .gsi-material-button-state,
-  [data-theme='dark'] .gsi-material-button--auto:not(:disabled):focus .gsi-material-button-state {
+  [data-ui-theme='dark'] .gsi-material-button--auto:not(:disabled):active .gsi-material-button-state,
+  [data-theme='dark'] .gsi-material-button--auto:not(:disabled):focus .gsi-material-button-state,
+  [data-ui-theme='dark'] .gsi-material-button--auto:not(:disabled):focus .gsi-material-button-state {
     background-color: white;
     opacity: 12%;
   }
@@ -187,7 +192,8 @@ const css = `
 
   .gsi-material-button--dark:not(:disabled):hover .gsi-material-button-state,
   .dark .gsi-material-button--auto:not(:disabled):hover .gsi-material-button-state,
-  [data-theme='dark'] .gsi-material-button--auto:not(:disabled):hover .gsi-material-button-state {
+  [data-theme='dark'] .gsi-material-button--auto:not(:disabled):hover .gsi-material-button-state,
+  [data-ui-theme='dark'] .gsi-material-button--auto:not(:disabled):hover .gsi-material-button-state {
     background-color: white;
     opacity: 8%;
   }

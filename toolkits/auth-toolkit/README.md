@@ -134,14 +134,14 @@ door from source under `alchemy dev`, as `apps/auth` does.
 
 ### `@kestack/auth-toolkit/client`
 
-| Export                  | What it does                                                                                         |
-| ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| `Accounts`              | The Service for who is signed in on this client: state, sign in, switch, sign out.                   |
-| `AccountsState`         | The `Checking`, `SignedIn` (and its `switchingTo`) and `SignedOut` states, and `$match`.             |
-| `AuthWorkerUnavailable` | Error when the Auth Worker could not be asked: unreachable, a server error, or an unreadable answer. |
-| `AuthWorkerRejected`    | Error when the Auth Worker refused the request, with its reason.                                     |
-| `DeviceLoginFailed`     | Error when a Device Login was denied, its code expired, or its Auth Worker moved.                    |
-| `AccountLimitReached`   | Error when one more Account would pass the limit.                                                    |
+| Export                  | What it does                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `Accounts`              | The Service for who is signed in on this client: state, sign in, switch, sign out.                                          |
+| `AccountsState`         | The `Checking`, `SignedIn` (and its `switchingTo`) and `SignedOut` (and the Accounts still signed in) states, and `$match`. |
+| `AuthWorkerUnavailable` | Error when the Auth Worker could not be asked: unreachable, a server error, or an unreadable answer.                        |
+| `AuthWorkerRejected`    | Error when the Auth Worker refused the request, with its reason.                                                            |
+| `DeviceLoginFailed`     | Error when a Device Login was denied, its code expired, or its Auth Worker moved.                                           |
+| `AccountLimitReached`   | Error when one more Account would pass the limit.                                                                           |
 
 ### `@kestack/auth-toolkit/client/browser`
 
@@ -161,14 +161,14 @@ door from source under `alchemy dev`, as `apps/auth` does.
 
 ### `@kestack/auth-toolkit/fake`
 
-| Export           | What it does                                                                                                                                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `signIn`         | The Sign-in fake, a Fake for a FakeWorld, given an optional `cache` as `browser`'s: who is signed in on this browser and the sign-in asking who, its controls `SignInAs` and `Cancel` answering it in place, and its Layer the browser's `Accounts` and signing over it. |
-| `fakeAccounts`   | `Accounts` over a Sign-in fake of its own whose every sign-in `choose` answers, for tests.                                                                                                                                                                               |
-| `fakeGuard.rpc`  | The Guard's server half for Effect RPC that reads each call's Fake Token, or puts `as` behind every call, and asks no one.                                                                                                                                               |
-| `fakeGuard.http` | The same for Effect HttpApi.                                                                                                                                                                                                                                             |
-| `fakeSignIn`     | A fake User on a Sign-in of its own, as a device signed in as them holds one, to put behind every call with `fakeGuard.rpc({ as })`; null outside kestack.test.                                                                                                          |
-| `fakeSigning`    | The Guard's client half for such a device: every call signed as its own Sign-in (nobody's, never sent), whatever other Signing is around, such as a browser tab's Accounts.                                                                                              |
+| Export           | What it does                                                                                                                                                                                                                                                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `signIn`         | The Sign-in fake, a Fake for a FakeWorld, given an optional `cache` as `browser`'s: who is signed in on this browser and the sign-in asking who, its controls `SignInAs` and `Cancel` answering it in place and `EndSignIn` ending the Active Account's Sign-in, and its Layer the browser's `Accounts` and signing over it. |
+| `fakeAccounts`   | `Accounts` over a Sign-in fake of its own whose every sign-in `choose` answers, for tests.                                                                                                                                                                                                                                   |
+| `fakeGuard.rpc`  | The Guard's server half for Effect RPC that reads each call's Fake Token, or puts `as` behind every call, and asks no one.                                                                                                                                                                                                   |
+| `fakeGuard.http` | The same for Effect HttpApi.                                                                                                                                                                                                                                                                                                 |
+| `fakeSignIn`     | A fake User on a Sign-in of its own, as a device signed in as them holds one, to put behind every call with `fakeGuard.rpc({ as })`; null outside kestack.test.                                                                                                                                                              |
+| `fakeSigning`    | The Guard's client half for such a device: every call signed as its own Sign-in (nobody's, never sent), whatever other Signing is around, such as a browser tab's Accounts.                                                                                                                                                  |
 
 ### `@kestack/auth-toolkit/google-button`
 

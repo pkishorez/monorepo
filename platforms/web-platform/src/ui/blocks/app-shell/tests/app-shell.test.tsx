@@ -125,6 +125,25 @@ describe('AppShell', () => {
     expect(rail.querySelector('[data-badge]')).not.toBeNull();
   });
 
+  it('puts its foot below the end entries', () => {
+    draw(
+      <AppShell
+        aria-label="Connect"
+        entries={entries({})}
+        foot={<button type="button" aria-label="Accounts" />}
+        current="home"
+      >
+        <Page title="Home" />
+      </AppShell>,
+    );
+    const rail = host.querySelector('nav[aria-label="Connect"]')!;
+    const last = Array.from(rail.children).slice(-2);
+    expect(last.map((each) => each.getAttribute('aria-label'))).toEqual([
+      'Settings',
+      'Accounts',
+    ]);
+  });
+
   it('draws only the current entry’s nested panel, and calls no other', async () => {
     const chats = vi.fn(() => <Nested title="Chats" />);
     draw(shell('home', <Page title="Home" />, chats));

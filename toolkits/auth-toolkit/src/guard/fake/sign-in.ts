@@ -16,6 +16,9 @@ import { FAKE_DOMAIN, fakeUser } from './token.js';
  *            nobody.
  * - Here     what this tab asks (switch, sign out) changes the state
  *            itself, as the Auth Worker would.
+ * - Ended    the Active Account's Sign-in ends on its own, as one that
+ *            expires or is revoked from another device: the others stay
+ *            signed in, none active. The app sees it at its next check.
  *
  * A fake User's id and token come from the email alone (token.ts): the
  * same email is always the same User. Only an email at `kestack.test`
@@ -90,6 +93,20 @@ export const cancel = (state: State) =>
       : Effect.succeed({ ...now, asking: null }),
   );
 
+const NONE_ACTIVE = 'No Account is active.';
+
+/** Ends the Active Account's Sign-in, leaving the others signed in and none active. */
+export const endSignIn = (state: State) =>
+  SubscriptionRef.updateEffect(state, (now) =>
+    now.active === null
+      ? Effect.fail(NONE_ACTIVE)
+      : Effect.succeed({
+          ...now,
+          accounts: now.accounts.filter(({ id }) => id !== now.active),
+          active: null,
+        }),
+  );
+
 export interface SignInOptions {
   /** Remembers the Accounts last signed in, as `browser`'s `cache`. */
   readonly cache?: CacheStorage | undefined;
@@ -116,6 +133,14 @@ export const signIn = ({ cache }: SignInOptions = {}) =>
           description: 'Answers the sign-in the app is asking with nobody.',
         }),
         (_, state) => cancel(state),
+      ),
+      EndSignIn: Fake.control(
+        SignInState,
+        Schema.Struct({}).annotate({
+          description:
+            "Ends the Active Account's Sign-in, as one that expires or is revoked from another device: the other Accounts stay signed in, none active. The app sees it at its next check, such as when the tab is shown again.",
+        }),
+        (_, state) => endSignIn(state),
       ),
     },
     layer: (state) => accountsOver(state, { cache }),

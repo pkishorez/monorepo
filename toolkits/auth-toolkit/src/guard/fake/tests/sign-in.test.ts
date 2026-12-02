@@ -253,6 +253,34 @@ describe('the Sign-in fake', () => {
     ]);
   });
 
+  it('an ended Sign-in leaves the others signed in, none active, seen at the next check', async () => {
+    const [before, after, switched] = await run((world) =>
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        yield* signedInAs(world, 'ada', 'bob');
+        yield* world.control('signIn', 'EndSignIn', {});
+        const before = yield* current;
+        const after = yield* accounts.check;
+        const ada = (yield* stateOf(world))!.accounts[0]!.id;
+        yield* accounts.switchTo(ada);
+        return [before, after, yield* current] as const;
+      }),
+    );
+    expect(before).toEqual(['ada@kestack.test', 'bob@kestack.test *']);
+    expect(after).toMatchObject({
+      _tag: 'SignedOut',
+      accounts: [{ email: 'ada@kestack.test' }],
+    });
+    expect(switched).toEqual(['ada@kestack.test *']);
+  });
+
+  it('ends no Sign-in with none active', async () => {
+    const ended = await run((world) =>
+      Effect.exit(world.control('signIn', 'EndSignIn', {})),
+    );
+    expect(Exit.isFailure(ended)).toBe(true);
+  });
+
   it('with a cache, starts Checking the Account last kept, then answers', async () => {
     const cache = Memory.make(browserAccountsTable).layer;
     await run((world) => signedInAs(world, 'ada'), { cache });

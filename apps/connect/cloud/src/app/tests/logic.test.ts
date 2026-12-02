@@ -1,29 +1,40 @@
+import type { InstanceOf } from '@kestack/kabuki/types';
 import { describe, expect, it } from 'vitest';
-import { init, updates } from '../logic/index.ts';
+import { init, signedOutUpdates, updates } from '../logic/index.ts';
+import type { Device } from '../logic/shared/index.ts';
 
 const who = (id: string) => ({ id, name: id, email: `${id}@example.com` });
 
-type Model = ReturnType<typeof init>['model'];
+type Model = InstanceOf<typeof Device>['model'];
+type State = InstanceOf<typeof Device>['state'];
+
+type Answer = {
+  readonly model?: Partial<Model>;
+  readonly state?: State;
+  readonly command?: { readonly name: string; readonly args: unknown };
+};
+
+const call = (update: unknown, message: object, self: object) =>
+  (update as (...given: ReadonlyArray<unknown>) => Answer)(message, self);
 
 const heard = (
   model: Model,
   next: {
     readonly active: string | null;
     readonly signedIn: ReadonlyArray<string> | null;
+    readonly others?: ReadonlyArray<string>;
   },
+  state: State = { _tag: 'Opening' },
 ) =>
-  (
-    updates.AccountChanged as (...given: ReadonlyArray<unknown>) => {
-      readonly model: Partial<Model>;
-      readonly command?: { readonly name: string; readonly args: unknown };
-    }
-  )(
+  call(
+    updates.AccountChanged,
     {
       _tag: 'AccountChanged',
       who: next.active === null ? null : who(next.active),
       signedIn: next.signedIn,
+      others: (next.others ?? []).map(who),
     },
-    { model },
+    { model, state },
   );
 
 const signedIn = (...ids: ReadonlyArray<string>): Model => ({
@@ -31,13 +42,19 @@ const signedIn = (...ids: ReadonlyArray<string>): Model => ({
   signedIn: ids,
 });
 
+const signedOut = (
+  ids: ReadonlyArray<string>,
+  busy: string | null = null,
+  failed: string | null = null,
+): State => ({ _tag: 'SignedOut', accounts: ids.map(who), busy, failed });
+
 describe('the Device, as Accounts sign in and out', () => {
   it('forgets what it keeps for an Account that signs out', () => {
     const after = heard(signedIn('ada', 'bob'), {
       active: 'bob',
       signedIn: ['bob'],
     });
-    expect(after.model.signedIn).toEqual(['bob']);
+    expect(after.model?.signedIn).toEqual(['bob']);
     expect(after.command).toMatchObject({
       name: 'forget',
       args: { accounts: ['ada'] },
@@ -48,6 +65,18 @@ describe('the Device, as Accounts sign in and out', () => {
     expect(
       heard(signedIn('ada', 'bob'), { active: null, signedIn: [] }).command,
     ).toMatchObject({ name: 'forget', args: { accounts: ['ada', 'bob'] } });
+  });
+
+  it('keeps what it has for an Account still signed in when the active one’s Sign-in ends', () => {
+    const after = heard(signedIn('ada', 'bob'), {
+      active: null,
+      signedIn: ['bob'],
+      others: ['bob'],
+    });
+    expect(after.command).toMatchObject({
+      name: 'forget',
+      args: { accounts: ['ada'] },
+    });
   });
 
   it('forgets nothing on a switch to another Account', () => {
@@ -61,12 +90,97 @@ describe('the Device, as Accounts sign in and out', () => {
   it('forgets nothing while the sign-in is checked, as when it opens offline', () => {
     const after = heard(signedIn('ada'), { active: 'ada', signedIn: null });
     expect(after.command).toBeUndefined();
-    expect(after.model.signedIn).toBeUndefined();
+    expect(after.model?.signedIn).toBeUndefined();
   });
 
   it('forgets nothing when an Account signs in', () => {
     expect(
       heard(signedIn(), { active: 'ada', signedIn: ['ada'] }).command,
     ).toBeUndefined();
+  });
+});
+
+describe('what the Device shows, as who is signed in is heard', () => {
+  it('opens, until it knows who is signed in', () => {
+    expect(init({} as never).state).toEqual({ _tag: 'Opening' });
+    expect(heard(signedIn(), { active: null, signedIn: null }).state).toEqual({
+      _tag: 'Opening',
+    });
+  });
+
+  it('shows the App at once for the Account remembered, before the check answers', () => {
+    expect(heard(signedIn(), { active: 'ada', signedIn: null }).state).toEqual({
+      _tag: 'SignedIn',
+    });
+  });
+
+  it('asks to sign in when nobody is active, offering the Accounts still signed in', () => {
+    const after = heard(
+      signedIn('ada', 'bob'),
+      { active: null, signedIn: ['bob'], others: ['bob'] },
+      { _tag: 'SignedIn' },
+    );
+    expect(after.state).toEqual(signedOut(['bob']));
+  });
+
+  it('keeps a sign-in under way, and why the last one failed, through another answer', () => {
+    const after = heard(
+      signedIn('bob'),
+      { active: null, signedIn: ['bob'], others: ['bob'] },
+      signedOut(['bob'], 'google', 'Offline.'),
+    );
+    expect(after.state).toEqual(signedOut(['bob'], 'google', 'Offline.'));
+  });
+
+  it('shows the App once an Account is active', () => {
+    expect(
+      heard(
+        signedIn('bob'),
+        { active: 'bob', signedIn: ['bob'] },
+        signedOut(['bob'], 'bob'),
+      ).state,
+    ).toEqual({ _tag: 'SignedIn' });
+  });
+});
+
+describe('the sign-in screen', () => {
+  it('signs in with Google, once at a time', () => {
+    const after = call(
+      signedOutUpdates.GoogleChosen,
+      { _tag: 'GoogleChosen' },
+      { state: signedOut([], null, 'Offline.') },
+    );
+    expect(after.state).toEqual(signedOut([], 'google'));
+    expect(after.command).toMatchObject({ name: 'signInWithGoogle' });
+    expect(
+      call(
+        signedOutUpdates.GoogleChosen,
+        { _tag: 'GoogleChosen' },
+        { state: signedOut([], 'google') },
+      ),
+    ).toEqual({});
+  });
+
+  it('makes an Account still signed in the active one', () => {
+    const after = call(
+      signedOutUpdates.AccountChosen,
+      { _tag: 'AccountChosen', id: 'bob' },
+      { state: signedOut(['bob']) },
+    );
+    expect(after.state).toEqual(signedOut(['bob'], 'bob'));
+    expect(after.command).toMatchObject({
+      name: 'switchTo',
+      args: { id: 'bob' },
+    });
+  });
+
+  it('says why a sign-in failed, and lets the User try again', () => {
+    expect(
+      call(
+        signedOutUpdates.SignInEnded,
+        { _tag: 'SignInEnded', failed: "Couldn't sign in. Offline." },
+        { state: signedOut([], 'google') },
+      ).state,
+    ).toEqual(signedOut([], null, "Couldn't sign in. Offline."));
   });
 });

@@ -269,7 +269,7 @@ describe('browser', () => {
     expect(signedOut).toEqual(
       AccountsState.SignedIn({ active: bob, accounts: [bob] }),
     );
-    expect(none).toEqual(AccountsState.SignedOut());
+    expect(none).toEqual(AccountsState.SignedOut({ accounts: [] }));
     expect(
       worker.calls
         .filter(({ method }) => method === 'POST')

@@ -1,2 +1,2 @@
-export { init, updates } from './updates.ts';
-export { data, workers } from './workers.ts';
+export { init, signedOutUpdates, updates } from './updates.ts';
+export { data, openingWorkers, workers } from './workers.ts';

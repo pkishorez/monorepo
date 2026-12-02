@@ -62,7 +62,7 @@ export {
   signedInIds,
 } from './selectors.ts';
 export { readSaved, retrySaved } from './data.ts';
-export type { Shown, Tally } from './saved.ts';
+export type { Shown, Tally, Who } from './saved.ts';
 export type {
   ComputerRow,
   ComputersPanel,

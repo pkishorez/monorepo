@@ -80,6 +80,8 @@ export type AppShellProps = {
   /** What a screen reader calls the rail: "Connect". */
   readonly 'aria-label': string;
   readonly entries: ReadonlyArray<AppShellEntry>;
+  /** At the rail's very foot, below the `end` entries: one control that is no page, such as the Account Switcher's avatar. */
+  readonly foot?: ReactNode;
   /** The id of the entry the route is in. */
   readonly current: string;
   /** Added to the frame, as a height for a shell that doesn't fill the screen. */
@@ -158,6 +160,7 @@ export function AppShell({ className, ...props }: AppShellProps) {
 
 function Frame({
   entries,
+  foot,
   current,
   children,
   ...props
@@ -211,7 +214,7 @@ function Frame({
         boxShadow: 'var(--elevation-edge)',
       };
   const drawerStyle: MotionStyle = sideBySide
-    ? {}
+    ? { visibility: 'visible' }
     : { width: travel, x: drawerX, visibility: drawerShown };
 
   return (
@@ -225,7 +228,12 @@ function Frame({
         style={drawerStyle}
         className={DRAWER_CLASS}
       >
-        <Rail label={props['aria-label']} entries={entries} current={current} />
+        <Rail
+          label={props['aria-label']}
+          entries={entries}
+          foot={foot}
+          current={current}
+        />
         <Panel
           current={current}
           onFollow={() => {
@@ -256,10 +264,12 @@ function Frame({
 function Rail({
   label,
   entries,
+  foot,
   current,
 }: {
   readonly label: string;
   readonly entries: ReadonlyArray<AppShellEntry>;
+  readonly foot: ReactNode;
   readonly current: string;
 }) {
   const mark = useId();
@@ -278,6 +288,7 @@ function Rail({
       {entries.filter((entry) => !entry.end).map(draw)}
       <div aria-hidden className={RAIL_SPACER_CLASS} />
       {entries.filter((entry) => entry.end).map(draw)}
+      {foot}
     </nav>
   );
 }
