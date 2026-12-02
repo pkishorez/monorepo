@@ -48,7 +48,7 @@ import {
  * From `md` the three stand in a row. Below it the page fills the screen,
  * and the rail with the panel is a drawer under it: a swipe right from
  * anywhere, or the page's sidebar button, moves the page aside to show
- * them; a swipe left, a tap on the page, Esc, or following a link in the
+ * them, as wide as the screen; a swipe left, Esc, or following a link in the
  * panel moves it back. Tapping another entry in the rail keeps the drawer
  * open, as its panel swaps in. Pressing a link or a button in the panel
  * shuts it.
@@ -141,7 +141,7 @@ const subscribeWidth = (onChange: () => void) => {
 const sideBySideNow = () =>
   typeof matchMedia === 'function' && matchMedia(SIDE_BY_SIDE).matches;
 
-/** How wide the drawer is: 85% of the screen. */
+/** How wide the drawer is: the whole screen. */
 const useTravel = (): number =>
   useSyncExternalStore(
     subscribeWidth,

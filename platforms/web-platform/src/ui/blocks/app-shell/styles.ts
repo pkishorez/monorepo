@@ -8,8 +8,8 @@
 /** From this width the rail, the nested panel and the page stand side by side: Tailwind's `md`. */
 export const SIDE_BY_SIDE = '(min-width: 48rem)';
 
-/** How much of a phone's width the drawer takes. */
-export const DRAWER_SHARE = 0.85;
+/** How much of a phone's width the drawer takes: all of it, the page moved wholly aside. */
+export const DRAWER_SHARE = 1;
 
 /** The frame: as tall as the screen the browser shows, the drawer and the page in it. */
 export const FRAME_CLASS =
