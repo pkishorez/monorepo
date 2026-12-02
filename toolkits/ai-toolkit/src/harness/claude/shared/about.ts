@@ -66,6 +66,7 @@ const AboutSchema: Schema.Codec<About> = Schema.Struct({
     organization: Schema.NullOr(Schema.String),
     plan: Schema.NullOr(Schema.String),
     provider: Schema.NullOr(ProviderSchema),
+    apiKey: Schema.NullOr(Schema.String),
   }),
   version: Schema.NullOr(Schema.String),
   models: Schema.Array(
@@ -158,6 +159,11 @@ const aboutOf = (
     organization: started.account.organization ?? null,
     plan: usage.subscription_type,
     provider: started.account.apiProvider ?? null,
+    apiKey:
+      started.account.apiKeySource === undefined ||
+      started.account.apiKeySource === 'none'
+        ? null
+        : started.account.apiKeySource,
   },
   version: started.claude_code_version ?? null,
   models: started.models.map((model) => ({

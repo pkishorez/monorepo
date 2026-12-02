@@ -99,8 +99,11 @@ function Card({
           <ListCaption>{lineOf(card)}</ListCaption>
           {command !== null && (
             <span className="flex items-center gap-1 text-caption text-muted-foreground">
-              Run <code className="font-mono">{command}</code> on {props.place},
-              then look again.
+              <span className="text-pretty">
+                Run{' '}
+                <code className="font-mono whitespace-nowrap">{command}</code>{' '}
+                on {props.place}, then look again.
+              </span>
               <CopyButton
                 text={command}
                 label={`Copy ${command}`}

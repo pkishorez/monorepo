@@ -56,16 +56,9 @@ export function AskAside({
           Answered from a copy of this Session. The agent never sees it, and the
           next send goes on as before.
         </PopoverDescription>
-        <form
-          className="flex flex-col gap-2 pt-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            ask();
-          }}
-        >
+        <div className="flex flex-col gap-2 pt-3">
           <Textarea
             ref={field}
-            name="aside"
             aria-label="Your question aside"
             placeholder="What do you want to know?"
             rows={3}
@@ -79,12 +72,12 @@ export function AskAside({
             }}
           />
           <div className="flex justify-end">
-            <Button type="submit" size="sm" disabled={asking}>
+            <Button type="button" size="sm" disabled={asking} onClick={ask}>
               {asking && <Spinner label="Asking" />}
               {asking ? 'Asking' : 'Ask'}
             </Button>
           </div>
-        </form>
+        </div>
       </PopoverContent>
     </Popover>
   );

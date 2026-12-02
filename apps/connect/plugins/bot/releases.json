@@ -43,6 +43,13 @@
       "minConnect": "0.0.6",
       "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
       "mcp": false
+    },
+    {
+      "hash": "9c54b86ad380aeb92c5d889f2f0fa6aede6be36e2b91876491bb2680c6862fe5",
+      "line": "Built on the newer ai-toolkit, which also tells when Claude Code signs in with an API key",
+      "minConnect": "0.0.6",
+      "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
+      "mcp": false
     }
   ]
 }

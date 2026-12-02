@@ -15,6 +15,7 @@ export interface Account {
   readonly organization: string | null;
   readonly plan: string | null;
   readonly provider: Provider | null;
+  readonly apiKey: string | null;
 }
 
 export interface Model {

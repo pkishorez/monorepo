@@ -1,4 +1,4 @@
-import { isolateHistory } from '@codemirror/commands';
+import { invertedEffects, isolateHistory } from '@codemirror/commands';
 import { StateEffect, StateField } from '@codemirror/state';
 import type { EditorState } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
@@ -46,16 +46,27 @@ class Chip extends WidgetType {
   }
 }
 
-const added = StateEffect.define<{
-  readonly from: number;
-  readonly chip: PromptChip;
-}>();
+type Placed = { readonly from: number; readonly chip: PromptChip };
+
+const map = (placed: Placed, changes: { mapPos: (at: number) => number }) => ({
+  ...placed,
+  from: changes.mapPos(placed.from),
+});
+
+// A chip put in, and the same taken out by an undo, so a redo of a pick
+// brings the chip back with its text.
+const added = StateEffect.define<Placed>({ map });
+const removed = StateEffect.define<Placed>({ map });
 
 const field = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update: (chips, transaction) => {
     let next = chips.map(transaction.changes);
-    for (const effect of transaction.effects)
+    for (const effect of transaction.effects) {
+      if (effect.is(removed)) {
+        const at = effect.value.from;
+        next = next.update({ filter: (from) => from !== at });
+      }
       if (effect.is(added)) {
         const { from, chip } = effect.value;
         next = next.update({
@@ -68,6 +79,7 @@ const field = StateField.define<DecorationSet>({
           sort: true,
         });
       }
+    }
     if (!transaction.docChanged) return next;
     // A chip whose text was changed or cut goes; the text stays.
     const doc = transaction.state.doc;
@@ -79,6 +91,15 @@ const field = StateField.define<DecorationSet>({
   provide: (chips) => [
     EditorView.decorations.from(chips),
     EditorView.atomicRanges.of((view) => view.state.field(chips)),
+    invertedEffects.of((transaction) =>
+      transaction.effects.flatMap((effect) =>
+        effect.is(added)
+          ? [removed.of(effect.value)]
+          : effect.is(removed)
+            ? [added.of(effect.value)]
+            : [],
+      ),
+    ),
   ],
 });
 

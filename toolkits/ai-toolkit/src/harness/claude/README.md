@@ -27,33 +27,33 @@ See the [contract](../../../docs/contract.md); this subpath needs `@anthropic-ai
 
 ### `@kestack/ai-toolkit/harness/claude`
 
-| Export                     | What it does                                                                                     |
-| -------------------------- | ------------------------------------------------------------------------------------------------ |
-| `Claude`                   | The Service tag, keyed `@kestack/ai-toolkit/Claude`.                                             |
-| `Claude.create`            | Starts a session and its first Run; `Started` first, `Ended` last.                               |
-| `Claude.fork`              | Starts a new session from another one, at an `Ended`'s `at` or its end, and runs its first Run.  |
-| `Claude.send`              | Runs a prompt on a session: live, resumed, queued, or with `mode: 'steer'` joining the Run.      |
-| `Claude.respond`           | Answers a pending request with a `PermissionResult`.                                             |
-| `Claude.cancel`            | Interrupts the Run in progress.                                                                  |
-| `Claude.watch`             | Streams a live session's `Live` state until its process stops.                                   |
-| `Claude.live`              | Every live session's `Live` state now.                                                           |
-| `Claude.about`             | Claude Code's account, version, models, commands and skills, agents and limits, with no session. |
-| `Claude.limits`            | Only the plan limits: each window's percent used and reset time, and extra usage.                |
-| `Claude.contextUsage`      | A live session's context window usage by category.                                               |
-| `Claude.mcpServerStatus`   | A live session's MCP servers and their status.                                                   |
-| `Claude.setModel`          | Changes a live session's model.                                                                  |
-| `Claude.setPermissionMode` | Changes a live session's permission mode.                                                        |
-| `Claude.applyFlagSettings` | Merges settings into a live session's flag settings.                                             |
-| `Claude.listSessions`      | Lists saved sessions, of one folder or all.                                                      |
-| `Claude.sessionInfo`       | Reads one saved session's summary.                                                               |
-| `Claude.sessionMessages`   | Reads a saved session's messages.                                                                |
-| `Claude.listSubagents`     | Lists the subagents a saved session ran.                                                         |
-| `Claude.subagentMessages`  | Reads one subagent's messages.                                                                   |
-| `Claude.renameSession`     | Sets a saved session's title.                                                                    |
-| `Claude.tagSession`        | Sets or clears a saved session's tag.                                                            |
-| `Claude.deleteSession`     | Deletes a saved session.                                                                         |
-| `ClaudeError`              | Claude Code could not start, or refused a call.                                                  |
-| `NotLive`                  | No process is live for the session.                                                              |
+| Export                     | What it does                                                                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Claude`                   | The Service tag, keyed `@kestack/ai-toolkit/Claude`.                                                                                                 |
+| `Claude.create`            | Starts a session and its first Run; `Started` first, `Ended` last.                                                                                   |
+| `Claude.fork`              | Starts a new session from another one, at an `Ended`'s `at` or its end, and runs its first Run.                                                      |
+| `Claude.send`              | Runs a prompt on a session: live, resumed, queued, or with `mode: 'steer'` joining the Run.                                                          |
+| `Claude.respond`           | Answers a pending request with a `PermissionResult`.                                                                                                 |
+| `Claude.cancel`            | Interrupts the Run in progress.                                                                                                                      |
+| `Claude.watch`             | Streams a live session's `Live` state until its process stops.                                                                                       |
+| `Claude.live`              | Every live session's `Live` state now.                                                                                                               |
+| `Claude.about`             | Claude Code's account (with `apiKey`, where an API key in use comes from), version, models, commands and skills, agents and limits, with no session. |
+| `Claude.limits`            | Only the plan limits: each window's percent used and reset time, and extra usage.                                                                    |
+| `Claude.contextUsage`      | A live session's context window usage by category.                                                                                                   |
+| `Claude.mcpServerStatus`   | A live session's MCP servers and their status.                                                                                                       |
+| `Claude.setModel`          | Changes a live session's model.                                                                                                                      |
+| `Claude.setPermissionMode` | Changes a live session's permission mode.                                                                                                            |
+| `Claude.applyFlagSettings` | Merges settings into a live session's flag settings.                                                                                                 |
+| `Claude.listSessions`      | Lists saved sessions, of one folder or all.                                                                                                          |
+| `Claude.sessionInfo`       | Reads one saved session's summary.                                                                                                                   |
+| `Claude.sessionMessages`   | Reads a saved session's messages.                                                                                                                    |
+| `Claude.listSubagents`     | Lists the subagents a saved session ran.                                                                                                             |
+| `Claude.subagentMessages`  | Reads one subagent's messages.                                                                                                                       |
+| `Claude.renameSession`     | Sets a saved session's title.                                                                                                                        |
+| `Claude.tagSession`        | Sets or clears a saved session's tag.                                                                                                                |
+| `Claude.deleteSession`     | Deletes a saved session.                                                                                                                             |
+| `ClaudeError`              | Claude Code could not start, or refused a call.                                                                                                      |
+| `NotLive`                  | No process is live for the session.                                                                                                                  |
 
 ### `@kestack/ai-toolkit/harness/claude/real`
 

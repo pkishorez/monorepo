@@ -22,7 +22,7 @@ export const HINTS: Readonly<
     signIn: 'codex login',
   },
   antigravity: {
-    install: 'Install the Antigravity CLI so that `agy` is on the PATH',
+    install: 'Install the Antigravity CLI so that agy is on the PATH',
     signIn: 'agy',
   },
 };
@@ -40,6 +40,7 @@ const signedOut = (harness: Harness): Found => ({
 
 const isSignedIn = ({ account }: About) =>
   account.email !== null ||
+  account.apiKey !== null ||
   account.plan !== null ||
   (account.provider !== null && account.provider !== 'firstParty');
 

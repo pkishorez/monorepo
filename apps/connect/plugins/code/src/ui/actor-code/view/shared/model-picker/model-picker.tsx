@@ -53,6 +53,7 @@ export function ModelPicker({
       size="xs"
       disabled={disabled}
       aria-label={`Harness, model and permission: ${line}`}
+      className="min-w-0 shrink"
     />
   );
   const label = (
@@ -80,7 +81,7 @@ export function ModelPicker({
   ) : (
     <Popover>
       <PopoverTrigger render={trigger}>{label}</PopoverTrigger>
-      <PopoverContent>
+      <PopoverContent className="w-80">
         <PopoverTitle>Model</PopoverTitle>
         {choices}
       </PopoverContent>

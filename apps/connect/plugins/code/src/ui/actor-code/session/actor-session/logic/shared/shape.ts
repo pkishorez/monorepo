@@ -16,7 +16,11 @@ import {
   Skill,
 } from '@kestack/connect-plugin-code/api';
 import { Tails } from '../../../../capabilities/tails/contract/index.ts';
-import { Choice, CodeReplica } from '../../../../logic/shared/index.ts';
+import {
+  Choice,
+  CodeReplica,
+  ListedProjects,
+} from '../../../../logic/shared/index.ts';
 
 const OneSession = Schema.Struct({
   key: Schema.String,
@@ -99,7 +103,11 @@ export const SessionShape = Actor.define('Session', {
     forking: Schema.Boolean,
     problem: Schema.NullOr(Schema.String),
   },
-  data: { session: SessionRow.result, instances: PluginUi.instances },
+  data: {
+    session: SessionRow.result,
+    projects: ListedProjects.result,
+    instances: PluginUi.instances,
+  },
   message: {
     SendAsked: asked(
       { text: Schema.String },
