@@ -10,6 +10,7 @@
     ],
     "src/rpc/http": ["src/rpc/on-exit"],
     "src/rpc/in-process": ["src/rpc/on-exit"],
-    "src/rpc/websocket/client": ["src/rpc/on-exit"]
+    "src/rpc/websocket/client": ["src/rpc/on-exit"],
+    "src/rpc/message-port": ["src/rpc/on-exit"]
   }
 }
