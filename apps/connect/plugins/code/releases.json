@@ -15,6 +15,13 @@
       "minConnect": "0.0.6",
       "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
       "mcp": false
+    },
+    {
+      "hash": "c6983d895debc7427375df789034cb2022a33116b2a40a0befea655e22432c68",
+      "line": "A start never removes another Session's worktree, and a failed steer leaves its turn be",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
     }
   ]
 }

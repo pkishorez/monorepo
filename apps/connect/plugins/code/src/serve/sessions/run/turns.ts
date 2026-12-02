@@ -148,8 +148,10 @@ export const openTurns = (store: Store, drivers: Drivers) =>
       ).pipe(
         Effect.catch((why) =>
           Effect.gen(function* () {
+            if (steer !== null)
+              return yield* Effect.logWarning('a steer failed', why);
             run.status = 'failed';
-            if (steer === null && !Deferred.isDoneUnsafe(run.native))
+            if (!Deferred.isDoneUnsafe(run.native))
               Deferred.doneUnsafe(run.native, Exit.fail(why));
             yield* store.records.append(session.id, 'code', {
               type: 'error',
