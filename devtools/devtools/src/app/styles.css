@@ -1,5 +1,7 @@
 @source './**/*.ts';
 @source './**/*.tsx';
+@source '../../node_modules/@kestack/web-platform/src/ui/blocks/markdown';
+@source '../../node_modules/@kestack/web-platform/src/ui/blocks/code';
 
 @import '@kestack/web-platform/ui-deprecated/theme/global.css';
 @import '@kestack/web-platform/ui-deprecated/theme/typography.css';
