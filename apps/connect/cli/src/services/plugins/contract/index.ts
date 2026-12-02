@@ -3,6 +3,7 @@ import type {
   Release,
   Runner,
 } from '../../../server/rpc/heartbeat/contract/index.js';
+import type { CustomManifest } from '../../../server/rpc/computer/contract/index.js';
 import type {
   Directory,
   HostStatus,
@@ -32,8 +33,20 @@ export class Plugins extends Context.Service<
     readonly host: (
       answers: HostAnswers,
     ) => Effect.Effect<number, HostFailed, Scope.Scope>;
+    readonly customs: (
+      folder: string,
+    ) => Effect.Effect<ReadonlyArray<FoundCustom>>;
+    readonly page: (file: string) => Effect.Effect<string | null>;
   }
 >()('Connect/service/Plugins') {}
+
+export interface FoundCustom {
+  readonly manifest: CustomManifest;
+  readonly hash: string;
+  readonly page: string;
+  readonly file: string;
+  readonly pageFile: string;
+}
 
 export interface ReleaseAsked {
   readonly plugin: string;

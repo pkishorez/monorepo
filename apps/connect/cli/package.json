@@ -39,6 +39,21 @@
       "types": "./dist/plugin/tab.d.ts",
       "default": "./dist/plugin/tab.js"
     },
+    "./plugin/custom": {
+      "@kestack/source": "./src/plugin/custom.ts",
+      "types": "./dist/plugin/custom.d.ts",
+      "default": "./dist/plugin/custom.js"
+    },
+    "./plugin/sandbox": {
+      "@kestack/source": "./src/plugin/sandbox.ts",
+      "types": "./dist/plugin/sandbox.d.ts",
+      "default": "./dist/plugin/sandbox.js"
+    },
+    "./plugin/sandbox/react": {
+      "@kestack/source": "./src/plugin/sandbox-react.tsx",
+      "types": "./dist/plugin/sandbox-react.d.ts",
+      "default": "./dist/plugin/sandbox-react.js"
+    },
     "./link": {
       "@kestack/source": "./src/http/link/contract/index.ts",
       "types": "./dist/http/link/contract/index.d.ts",

@@ -183,6 +183,8 @@ export const plugins = Fake.make({
                 })),
               ),
           ).pipe(Effect.as(FAKE_HOST_PORT)),
+        customs: () => Effect.succeed([]),
+        page: () => Effect.succeed(null),
       }),
     );
   },

@@ -27,6 +27,7 @@ import {
   HostFailed,
   Plugins,
   ReleaseUnavailable,
+  type FoundCustom,
 } from '../../../services/plugins/contract/index.js';
 import {
   PortFailed,
@@ -80,6 +81,8 @@ export interface WorldOptions {
   readonly hostFails?: number;
   readonly dockerDown?: boolean;
   readonly noRelease?: (plugin: string) => boolean;
+  readonly customs?: () => ReadonlyArray<FoundCustom>;
+  readonly pages?: Readonly<Record<string, string>>;
 }
 
 export const world = (options: WorldOptions = {}) => {
@@ -252,6 +255,8 @@ export const world = (options: WorldOptions = {}) => {
         : Effect.succeed(`/cache/releases/${asked.hash}.mjs`),
     runner: runnerOf,
     port: Effect.sync(() => ports++),
+    customs: () => Effect.sync(() => options.customs?.() ?? []),
+    page: (file) => Effect.succeed(options.pages?.[file] ?? null),
     host: (given) =>
       Effect.suspend(() =>
         ++hostTries <= (options.hostFails ?? 0)

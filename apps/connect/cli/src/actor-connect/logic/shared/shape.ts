@@ -6,6 +6,7 @@ import {
   ListedComputer,
   PluginStatus,
 } from '../../../server/rpc/heartbeat/contract/index.js';
+import { CustomManifest } from '../../../server/rpc/computer/contract/index.js';
 import { HostStatus } from '../../../server/rpc/host/contract/index.js';
 import { Cloud } from '../../../services/cloud/contract/index.js';
 import { Computer } from '../../../services/computer/contract/index.js';
@@ -65,9 +66,18 @@ export type Why = typeof Why.Type;
 
 const Place = Schema.Struct({ port: Schema.Finite, token: Schema.String });
 
+export const FoundCustom = Schema.Struct({
+  manifest: CustomManifest,
+  hash: Schema.String,
+  page: Schema.String,
+  file: Schema.String,
+  pageFile: Schema.String,
+});
+export type FoundCustom = typeof FoundCustom.Type;
+
 export const ConnectShape = Actor.define('Connect', {
   description:
-    'One Computer on this machine: signed in, reachable through its Tunnel, running the Instances Connect Cloud lists for it',
+    'One Computer on this machine: signed in, reachable through its Tunnel, running the Instances Connect Cloud lists for it and the Custom Plugins in its own folder',
   requires: [SignIn, Store, Cloud, Control, Computer, Plugins],
   input: Input,
   model: {
@@ -88,6 +98,7 @@ export const ConnectShape = Actor.define('Connect', {
     hostPort: Schema.NullOr(Schema.Finite),
     places: Schema.Record(Schema.String, Place),
     said: Schema.Record(Schema.String, HostStatus),
+    customs: Schema.Array(FoundCustom),
   },
   state: {
     SigningIn: { who: Schema.NullOr(Who) },
@@ -101,6 +112,7 @@ export const ConnectShape = Actor.define('Connect', {
     ConnectionRemoved: {},
     CliOutdated: { line: Schema.String },
     InstancesChanged: { instances: Schema.Array(Instance) },
+    CustomsFound: { customs: Schema.Array(FoundCustom) },
     CloudAnswered: { computers: Schema.Array(ListedComputer) },
     AnswerAged: {},
     TunnelAddressChanged: Address,
