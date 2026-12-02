@@ -12,7 +12,6 @@ import {
 import type {
   TextEditorAdapter,
   TriggerDefinition,
-  TriggerMatch,
   TriggerMenuData,
   TriggerMenuDataGroup,
   TriggerMenuDataItem,
@@ -20,7 +19,7 @@ import type {
 } from '@ui-sdk/react/trigger-menu';
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent, ReactNode } from 'react';
+import type { MouseEvent, PointerEvent as PressEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BAR_CLASS,
@@ -139,6 +138,7 @@ const definitionOf = (trigger: PromptTrigger): TriggerDefinition => {
   return {
     char: trigger.char,
     boundary: 'word',
+    pattern: QUERY,
     type: trigger.kind,
     items:
       typeof items === 'function'
@@ -185,18 +185,79 @@ const matching = (trigger: PromptTrigger, query: string): number | null => {
   ).length;
 };
 
-/** Closes that leave the word: the picker stays shut until the caret leaves it. */
-const LEFT: ReadonlySet<TriggerMenuOpenChangeReason> = new Set([
+/** Closes that dismiss the word: it stays shut until the caret comes back into it. */
+const DISMISSED: ReadonlySet<TriggerMenuOpenChangeReason> = new Set([
   'escape-key',
   'outside-press',
   'close-press',
 ]);
 
-/** A press that leaves the editor's caret where it is. */
-const keepCaret = (event: MouseEvent) => event.preventDefault();
+/** What a query may hold: UI SDK's letters, digits, `_`, `-` and `.`, and `:` and `/` for names such as `codex:rescue`. */
+const QUERY = /[\p{L}\p{N}\p{M}_\-.:/]/u;
 
-/** The word the caret is in, while the picker may show for it. */
-type Shown = { readonly match: TriggerMatch; readonly query: string };
+/** How far back from the caret a word is looked for: UI SDK's 50 characters, and the trigger's. */
+const LOOK_BACK = 52;
+
+/** What may stand right before a trigger's character, besides a space. */
+const OPENERS = new Set(['(', '[', '{', '"', "'", '￼']);
+
+/** The word the caret is in, from a trigger's character at the start of a word. */
+type Word = {
+  readonly trigger: string;
+  readonly start: number;
+  readonly query: string;
+};
+
+/**
+ * The word the caret is in, read from the text as UI SDK's menu matches
+ * it, so the picker never depends on whether the menu saw it typed: a
+ * keyboard composing a word, as phones' do, types past the menu, and a
+ * dismissed menu only comes back for a key.
+ */
+const wordAt = (
+  adapter: TextEditorAdapter,
+  chars: ReadonlySet<string>,
+): Word | null => {
+  const selection = adapter.selection();
+  if (selection === null || selection.start !== selection.end) return null;
+  const before = adapter.textBefore(LOOK_BACK);
+  if (before === null) return null;
+  const { text, offset } = before;
+  for (let at = text.length - 1; at >= 0; at--) {
+    const char = text[at] ?? '';
+    const bounded =
+      offset + at === 0 ||
+      (at > 0 &&
+        (/\s/.test(text[at - 1] ?? '') || OPENERS.has(text[at - 1] ?? '')));
+    if (chars.has(char) && bounded)
+      return { trigger: char, start: offset + at, query: text.slice(at + 1) };
+    if (!chars.has(char) && !QUERY.test(char)) return null;
+  }
+  return null;
+};
+
+const sameWord = (one: Word | null, two: Word | null) =>
+  one === two ||
+  (one !== null &&
+    two !== null &&
+    one.trigger === two.trigger &&
+    one.start === two.start &&
+    one.query === two.query);
+
+/** Inside the picker, its bar or the editor: a press there is not outside. */
+const PICKER = '[data-prompt-picker]';
+
+/**
+ * A control on the picker. A press keeps the caret in the editor, as UI
+ * SDK's menu keeps it there by refusing the press; on a touch screen that
+ * refusal also takes the click away, so it acts as the press lifts.
+ */
+const pressed = (act: () => void) => ({
+  onPointerDown: (event: PressEvent) => event.preventDefault(),
+  onMouseDown: (event: MouseEvent) => event.preventDefault(),
+  onPointerUp: act,
+  onClick: act,
+});
 
 /** The picker over `adapter`'s editor, for `triggers`, shown above `box`. */
 export function Picker({
@@ -214,57 +275,88 @@ export function Picker({
     () => new Map(triggers.map((trigger) => [trigger.char, trigger])),
     [triggers],
   );
-  const [shown, setShown] = useState<Shown | null>(null);
+  const chars = useMemo(() => new Set(byChar.keys()), [byChar]);
+  const [shown, setShown] = useState<Word | null>(null);
   const [minimized, setMinimized] = useState(false);
-  const left = useRef<number | null>(null);
+  const dismissed = useRef<number | null>(null);
+  const checking = useRef(false);
 
-  const read = useCallback(() => {
-    const match = controller.getMatch();
-    if (match === null || match.start !== left.current) left.current = null;
-    if (match === null || adapter.selection() === null || left.current !== null)
-      return setShown(null);
-    const typed = match.end - match.start - match.trigger.length;
-    const query = adapter.textBefore(Math.max(0, typed))?.text ?? '';
-    setShown((now) =>
-      now !== null &&
-      now.match.start === match.start &&
-      now.match.trigger === match.trigger &&
-      now.query === query
-        ? now
-        : { match, query },
-    );
-  }, [adapter, controller]);
+  const check = useCallback(() => {
+    if (checking.current) return;
+    checking.current = true;
+    try {
+      const word = wordAt(adapter, chars);
+      if (word === null || word.start !== dismissed.current)
+        dismissed.current = null;
+      if (word === null || dismissed.current !== null) {
+        setShown(null);
+        return;
+      }
+      const tracked = controller.getMatch();
+      if (
+        tracked === null ||
+        tracked.start !== word.start ||
+        tracked.query !== word.query
+      ) {
+        if (tracked !== null) controller.close({ reason: 'imperative' });
+        controller.setOpen(true, { reason: 'imperative' });
+      }
+      setShown((now) => (sameWord(now, word) ? now : word));
+    } finally {
+      checking.current = false;
+    }
+  }, [adapter, chars, controller]);
+
+  const dismiss = useCallback(() => {
+    dismissed.current = wordAt(adapter, chars)?.start ?? null;
+    check();
+  }, [adapter, chars, check]);
 
   useEffect(() => {
-    const later = () => queueMicrotask(read);
-    const back = () => {
-      if (controller.getMatch() === null)
-        controller.setOpen(true, { reason: 'caret-move' });
+    let queued = false;
+    const later = () => {
+      if (queued) return;
+      queued = true;
+      queueMicrotask(() => {
+        queued = false;
+        check();
+      });
+    };
+    const moved = () => {
+      dismissed.current = null;
       later();
     };
     const stop = adapter.subscribe((change) =>
-      change.type === 'selection' ? back() : later(),
+      change.type === 'selection' ? moved() : later(),
     );
     const field = adapter.element;
     const form = field?.closest('form');
     const sent = () => setMinimized(false);
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') later();
+      if (event.key === 'Escape') dismiss();
     };
-    field?.addEventListener('focusin', back);
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (target === null || field?.contains(target) || target.closest(PICKER))
+        return;
+      dismiss();
+    };
+    field?.addEventListener('focusin', moved);
     field?.addEventListener('focusout', later);
-    field?.addEventListener('keydown', key);
+    field?.addEventListener('keydown', key, true);
+    document.addEventListener('pointerdown', outside, true);
     form?.addEventListener('submit', sent);
     return () => {
       stop();
-      field?.removeEventListener('focusin', back);
+      field?.removeEventListener('focusin', moved);
       field?.removeEventListener('focusout', later);
-      field?.removeEventListener('keydown', key);
+      field?.removeEventListener('keydown', key, true);
+      document.removeEventListener('pointerdown', outside, true);
       form?.removeEventListener('submit', sent);
     };
-  }, [adapter, controller, read]);
+  }, [adapter, check, dismiss]);
 
-  const trigger = shown === null ? undefined : byChar.get(shown.match.trigger);
+  const trigger = shown === null ? undefined : byChar.get(shown.trigger);
   const label = trigger?.label ?? '';
   const open = shown !== null && !minimized;
 
@@ -276,15 +368,15 @@ export function Picker({
         controller={controller}
         open={open}
         onOpenChange={(next, details) => {
-          if (!next && LEFT.has(details.reason))
-            left.current = controller.getMatch()?.start ?? null;
-          read();
+          if (!next && DISMISSED.has(details.reason)) dismiss();
+          else check();
         }}
         loop
       >
         <TriggerMenuStatus className={HIDDEN_CLASS} />
         <TriggerMenuContent
           className={PICKER_CLASS}
+          data-prompt-picker=""
           anchor={box}
           side="top"
           align="start"
@@ -301,8 +393,7 @@ export function Picker({
                   className={MINIMIZE_CLASS}
                   aria-label={`Minimize ${label.toLowerCase()}`}
                   aria-expanded
-                  onMouseDown={keepCaret}
-                  onClick={() => setMinimized(true)}
+                  {...pressed(() => setMinimized(true))}
                 >
                   <ChevronDownIcon aria-hidden />
                 </button>
@@ -355,10 +446,10 @@ export function Picker({
           <button
             type="button"
             className={BAR_CLASS}
+            data-prompt-picker=""
             aria-label={`Show ${label.toLowerCase()}`}
             aria-expanded={false}
-            onMouseDown={keepCaret}
-            onClick={() => setMinimized(false)}
+            {...pressed(() => setMinimized(false))}
           >
             <Head
               label={label}

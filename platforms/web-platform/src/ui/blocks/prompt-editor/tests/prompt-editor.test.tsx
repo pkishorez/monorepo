@@ -384,6 +384,58 @@ describe('the picker over the composer', () => {
     expect(options()).toEqual([]);
   });
 
+  it('opens for a word the menu did not see typed, as a composing keyboard types it', async () => {
+    await drawn();
+    act(() =>
+      view().dispatch({
+        changes: { from: 0, insert: '/re' },
+        selection: { anchor: 3 },
+      }),
+    );
+    await flush();
+    expect(options()).toEqual(['/review', '/codex:rescue']);
+  });
+
+  it('keeps a name with a colon matched as it is typed', async () => {
+    await drawn();
+    type('/codex:res');
+    await flush();
+    expect(options()).toEqual(['/codex:rescue']);
+  });
+
+  it('closes on a press outside, and opens again when the caret comes back', async () => {
+    await drawn();
+    const outside = document.createElement('p');
+    document.body.append(outside);
+    type('/re');
+    await flush();
+    act(() => {
+      outside.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    });
+    await flush();
+    expect(options()).toEqual([]);
+    type('v');
+    await flush();
+    expect(options()).toEqual([]);
+    caretAt(2);
+    await flush();
+    expect(options()).toEqual(['/review', '/codex:rescue']);
+    outside.remove();
+  });
+
+  it('closes, bar and all, once the editor loses focus', async () => {
+    await drawn();
+    type('/');
+    await flush();
+    tap('Minimize skills');
+    await flush();
+    expect(button('Show skills')).not.toBeNull();
+    act(() => view().contentDOM.blur());
+    await flush();
+    expect(button('Show skills')).toBeNull();
+    expect(options()).toEqual([]);
+  });
+
   it('says so when nothing matches, instead of closing', async () => {
     await drawn();
     type('/zzz');

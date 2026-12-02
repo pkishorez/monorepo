@@ -47,4 +47,6 @@ The new UI arrives under `ui`, with its foundations, components and blocks, and 
 - The old UI's stylesheet declares UI SDK's `ui-sdk` layer first and sets the always-on scrollbar on `<html>`, so sticky headers stick in iOS Safari.
 - The Account Switcher describes the Messages it sends: `SignIn`, `SwitchTo`, `SignOut` and `SignOutAll`.
 - The `prompt-editor` takes `autoFocus` under a mouse only, so on a phone opening a page with one no longer opens the keyboard.
+- The `prompt-editor`'s picker reads the word at the caret from the text itself, so it opens for a `/` a phone's keyboard types while composing, and again when the caret comes back to a word it was dismissed in. A press outside closes it, its minimize and show controls work on a touch screen and keep the caret in the editor, and a name with `:` or `/`, such as `codex:rescue`, stays matched as it is typed.
+- The `app-shell`'s drawer takes a phone's whole width, the page moved wholly aside, rather than 85% of it.
 - Optional props that accept `undefined` say so (`?: T | undefined`).
