@@ -19,42 +19,41 @@ import { Panel } from '../../../shared/panel/index.ts';
 
 /*
  * The prompt editor in the Composer, with a `/` trigger that offers a few
- * made-up skills, the paperclip, and what was sent shown above it. Then a
+ * made-up skills in their groups, the paperclip, and what was sent shown above it. Then a
  * long draft, three triggers of each shape with what the editor holds,
  * its handle pressed from buttons, its states, and how files come in.
  */
+
+const skill = (
+  group: string,
+  label: string,
+  description: string,
+  keywords?: ReadonlyArray<string>,
+): PromptItem => ({
+  value: label,
+  label,
+  description,
+  group,
+  ...(keywords && { keywords }),
+});
 
 const SKILLS: PromptTrigger = {
   char: '/',
   kind: 'skill',
   label: 'Skills',
   items: [
-    {
-      value: 'review',
-      label: 'review',
-      description: 'Review the change on this branch',
-    },
-    {
-      value: 'test',
-      label: 'test',
-      description: 'Write tests for what changed',
-    },
-    {
-      value: 'commit',
-      label: 'commit',
-      description: 'Commit with a message in the repo’s style',
-    },
-    {
-      value: 'explain',
-      label: 'explain',
-      description: 'Explain how a part of the code works',
-    },
-    {
-      value: 'simplify',
-      label: 'simplify',
-      description: 'Find what can be simpler, and make it so',
-      keywords: ['refactor', 'clean'],
-    },
+    skill('Project', 'deploy', 'Ship this branch to the preview stage'),
+    skill('Project', 'release', 'Cut a release with the changesets waiting'),
+    skill('Personal', 'review', 'Review the change on this branch'),
+    skill('Personal', 'commit', 'Commit with a message in the repo’s style'),
+    skill('Personal', 'explain', 'Explain how a part of the code works'),
+    skill('codex', 'codex:rescue', 'Hand a stuck task to Codex'),
+    skill('codex', 'codex:review', 'Ask Codex for a second review'),
+    skill('System', 'test', 'Write tests for what changed'),
+    skill('System', 'simplify', 'Find what can be simpler, and make it so', [
+      'refactor',
+      'clean',
+    ]),
   ],
 };
 

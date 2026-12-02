@@ -34,6 +34,8 @@ export {
   Model,
   MODELS,
   Skill,
+  SKILL_SOURCES,
+  SkillSource,
 } from './contract/harnesses.ts';
 export {
   CLAUDE_WITHOUT_AUTO,

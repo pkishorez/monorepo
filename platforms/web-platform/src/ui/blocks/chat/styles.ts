@@ -40,10 +40,11 @@ export const COMPOSER_COLUMN_CLASS =
  * The box: a pill holding the editor and the button, its border the
  * ring's color while the editor has focus, muted while the composer is
  * off. With chips or attachments it stacks: what is attached, the editor,
- * then the chips and the button in a row.
+ * then the chips and the button in a row. What the editor picks from
+ * shows above it.
  */
 export const BOX_CLASS =
-  'flex rounded-3xl border border-input bg-background p-1.5 transition-[border-color] duration-150 ease-out focus-within:border-ring has-disabled:bg-muted/40';
+  'relative flex rounded-3xl border border-input bg-background p-1.5 transition-[border-color] duration-150 ease-out focus-within:border-ring has-disabled:bg-muted/40';
 export const BOX_ROW_CLASS = 'items-end gap-1';
 export const BOX_STACK_CLASS = 'flex-col gap-1.5';
 

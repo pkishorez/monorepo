@@ -13,6 +13,7 @@ import type {
   Attachment,
   Harness,
   Skill,
+  SkillSource,
 } from '@kestack/connect-plugin-code/api';
 
 const MOST_BYTES = 10 * 1024 * 1024;
@@ -51,6 +52,38 @@ const MARKS: Readonly<Record<Harness, string>> = {
 
 const NO_TRIGGERS: ReadonlyArray<PromptTrigger> = [];
 
+const GROUPS: Readonly<Record<SkillSource, string>> = {
+  project: 'Project',
+  personal: 'Personal',
+  plugin: 'Plugins',
+  system: 'System',
+  other: 'Other',
+};
+
+const ORDER: ReadonlyArray<SkillSource> = [
+  'project',
+  'personal',
+  'plugin',
+  'system',
+  'other',
+];
+
+const groupOf = ({ source = 'other', plugin }: Skill) =>
+  source === 'plugin' && plugin !== undefined ? plugin : GROUPS[source];
+
+const rankOf = (skill: Skill) => ORDER.indexOf(skill.source ?? 'other');
+
+const sorted = (skills: ReadonlyArray<Skill>) =>
+  skills.toSorted(
+    (one, two) =>
+      rankOf(one) - rankOf(two) ||
+      groupOf(one).localeCompare(groupOf(two)) ||
+      one.name.localeCompare(two.name),
+  );
+
+const grouped = (skills: ReadonlyArray<Skill>) =>
+  new Set(skills.map(groupOf)).size > 1;
+
 export type PromptComposerProps = {
   readonly harness: Harness | null;
   readonly skills: ReadonlyArray<Skill> | null;
@@ -81,15 +114,17 @@ export function PromptComposer(props: PromptComposerProps) {
     if (harness === null || skills === null || skills.length === 0)
       return NO_TRIGGERS;
     const mark = MARKS[harness];
+    const headed = grouped(skills);
     return [
       {
         char: '/',
         kind: 'skill',
         label: 'Skills',
-        items: skills.map((skill) => ({
+        items: sorted(skills).map((skill) => ({
           value: skill.name,
           label: skill.name,
           description: skill.description,
+          ...(headed && { group: groupOf(skill) }),
         })),
         chip: (item) => ({
           label: `${mark}${item.label}`,

@@ -17,8 +17,8 @@ import { HOST_CLASS } from './styles.ts';
 /*
  * Where a prompt is written, for the Composer's editor slot: CodeMirror
  * holding plain text, so a long draft types as quickly as a short one.
- * A trigger's character typed at the start of a word opens a picker at
- * the caret, and what is picked goes in as a chip; files pasted, dropped
+ * A trigger's character typed at the start of a word opens a picker
+ * above the Composer's box, and what is picked goes in as a chip; files pasted, dropped
  * or attached are handed to `onFiles`. It knows nothing of what the
  * triggers offer or what is done with the files.
  *
@@ -90,6 +90,9 @@ type Carried = {
 };
 
 const NO_TRIGGERS: ReadonlyArray<PromptTrigger> = [];
+
+/** The box the editor sits in, in a Composer: its picker shows above it. */
+const BOX = '[data-composer-box]';
 
 /** A prompt editor: plain text, triggers that put chips in, and files handed on. */
 export function PromptEditor({
@@ -272,7 +275,11 @@ export function PromptEditor({
         </>
       )}
       {editor !== null && triggers.length > 0 && (
-        <Picker adapter={editor.adapter} triggers={triggers} />
+        <Picker
+          adapter={editor.adapter}
+          triggers={triggers}
+          box={host.current?.closest<HTMLElement>(BOX) ?? host.current}
+        />
       )}
     </div>
   );

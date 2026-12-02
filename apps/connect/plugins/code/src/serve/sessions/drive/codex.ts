@@ -6,11 +6,39 @@ import {
   DEFAULT_MODEL,
   PERMISSIONS,
   type Settings,
+  type Skill,
+  type SkillSource,
 } from '../../../plugin.ts';
 import { answerOf, byMessage } from '../../harnesses/index.ts';
 import { asideText, CANNOT, type Driver, type Turn, why } from './driver.ts';
 
 type Service = Codex['Service'];
+
+type CodexSkill = Effect.Success<
+  ReturnType<Service['skills']>
+>['data'][number]['skills'][number];
+
+const SOURCES: Readonly<Record<CodexSkill['scope'], SkillSource>> = {
+  repo: 'project',
+  user: 'personal',
+  system: 'system',
+  admin: 'system',
+};
+
+export const codexSkill = ({
+  name,
+  description,
+  scope,
+  pluginId,
+}: Pick<CodexSkill, 'name' | 'description' | 'scope' | 'pluginId'>): Skill =>
+  pluginId == null
+    ? { name, description, source: SOURCES[scope] ?? 'other' }
+    : {
+        name,
+        description,
+        source: 'plugin',
+        plugin: pluginId.split('@')[0] || pluginId,
+      };
 
 const SIDE_QUESTION = [
   'This is a side question, asked in a throwaway copy of the conversation above.',
@@ -153,9 +181,7 @@ export const codexDriver = (service: Service): Driver => {
       service.skills({ cwds: [folder] }).pipe(
         Effect.map(({ data }) =>
           data.flatMap(({ skills }) =>
-            skills
-              .filter(({ enabled }) => enabled)
-              .map(({ name, description }) => ({ name, description })),
+            skills.filter(({ enabled }) => enabled).map(codexSkill),
           ),
         ),
         Effect.mapError(why),

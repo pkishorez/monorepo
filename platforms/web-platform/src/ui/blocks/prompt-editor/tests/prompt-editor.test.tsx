@@ -190,9 +190,12 @@ describe('triggers', () => {
     await loaded();
     act(() => view().focus());
     type('Please /');
-    expect(options()).toEqual(['reviewReview the change', 'testWrite a test']);
+    expect(options()).toEqual([
+      '/reviewReview the change',
+      '/testWrite a test',
+    ]);
     type('te');
-    expect(options()).toEqual(['testWrite a test']);
+    expect(options()).toEqual(['/testWrite a test']);
     press('Enter');
     expect(text()).toBe('Please /test ');
     expect(editor.current!.chips()).toEqual([
@@ -254,6 +257,126 @@ describe('triggers', () => {
     press('Escape');
     type(' ');
     expect(editor.current!.chips()).toEqual([]);
+  });
+});
+
+describe('the picker over the composer', () => {
+  const skills: PromptTrigger = {
+    char: '/',
+    kind: 'skill',
+    label: 'Skills',
+    items: [
+      { value: 'deploy', label: 'deploy', group: 'Project' },
+      { value: 'review', label: 'review', group: 'Personal' },
+      { value: 'rescue', label: 'codex:rescue', group: 'codex' },
+      { value: 'init', label: 'init', group: 'System' },
+    ],
+  };
+  const TRIGGERS = [skills];
+
+  const flush = () => act(async () => {});
+  const options = () =>
+    [...document.querySelectorAll('[role="option"]')].map(
+      (option) => option.textContent,
+    );
+  const groups = () =>
+    [...document.querySelectorAll('[role="group"]')].map(
+      (group) => group.firstElementChild?.textContent,
+    );
+  const button = (label: string) =>
+    document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+  const tap = (label: string) =>
+    act(() => {
+      const target = button(label)!;
+      const down = new MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(down);
+      expect(down.defaultPrevented).toBe(true);
+      target.click();
+    });
+  const caretAt = (at: number) =>
+    act(() => view().dispatch({ selection: { anchor: at } }));
+
+  const drawn = async (sent: Array<string> = []) => {
+    draw(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          sent.push(String(new FormData(event.currentTarget).get('prompt')));
+        }}
+      >
+        <div data-composer-box="">
+          <PromptEditor label="Prompt" triggers={TRIGGERS} />
+        </div>
+      </form>,
+    );
+    await loaded();
+    act(() => view().focus());
+  };
+
+  it('lists the items under their groups, in the order they come', async () => {
+    await drawn();
+    type('/');
+    await flush();
+    expect(groups()).toEqual(['Project', 'Personal', 'codex', 'System']);
+    expect(options()).toEqual(['/deploy', '/review', '/codex:rescue', '/init']);
+    type('re');
+    await flush();
+    expect(groups()).toEqual(['Personal', 'codex']);
+  });
+
+  it('minimizes to a bar that counts what matches, and opens again from it', async () => {
+    await drawn();
+    type('/');
+    await flush();
+    tap('Minimize skills');
+    await flush();
+    expect(options()).toEqual([]);
+    expect(button('Show skills')!.textContent).toBe('Skills4 available');
+    type('re');
+    await flush();
+    expect(button('Show skills')!.textContent).toBe('Skills2 available');
+    tap('Show skills');
+    await flush();
+    expect(button('Show skills')).toBeNull();
+    expect(options()).toEqual(['/review', '/codex:rescue']);
+  });
+
+  it('lets Enter send while minimized, and opens in full after the send', async () => {
+    const sent: Array<string> = [];
+    await drawn(sent);
+    type('/re');
+    await flush();
+    tap('Minimize skills');
+    await flush();
+    press('Enter');
+    expect(sent).toEqual(['/re']);
+    type(' /');
+    await flush();
+    expect(options()).toHaveLength(4);
+  });
+
+  it('stays while the caret is in the word, and shows again when it comes back', async () => {
+    await drawn();
+    type('/re then');
+    await flush();
+    expect(options()).toEqual([]);
+    caretAt(2);
+    await flush();
+    expect(options()).toEqual(['/review', '/codex:rescue']);
+    caretAt(8);
+    await flush();
+    expect(options()).toEqual([]);
+  });
+
+  it('says so when nothing matches, instead of closing', async () => {
+    await drawn();
+    type('/zzz');
+    await flush();
+    expect(document.body.textContent).toContain('No matching skills');
+    expect(button('Minimize skills')).not.toBeNull();
   });
 });
 

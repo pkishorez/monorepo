@@ -91,9 +91,22 @@ export const HarnessCard = Schema.Struct({
 });
 export type HarnessCard = typeof HarnessCard.Type;
 
+export const SKILL_SOURCES = [
+  'project',
+  'personal',
+  'plugin',
+  'system',
+  'other',
+] as const;
+
+export const SkillSource = Schema.Literals(SKILL_SOURCES);
+export type SkillSource = typeof SkillSource.Type;
+
 export const Skill = Schema.Struct({
   name: Schema.String,
   description: Schema.String,
+  source: Schema.optionalKey(SkillSource),
+  plugin: Schema.optionalKey(Schema.String),
 });
 export type Skill = typeof Skill.Type;
 

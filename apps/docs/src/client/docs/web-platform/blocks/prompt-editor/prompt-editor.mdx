@@ -13,7 +13,8 @@ import {
 The prompt editor is where a prompt is written, in the Composer's editor
 slot. It holds plain text in CodeMirror, so a long draft types as
 quickly as a short one. A character such as `/` typed at the start of a
-word opens a picker at the caret, and what is picked goes in as a chip.
+word opens a picker above the Composer's box, and what is picked goes in
+as a chip.
 Files pasted, dropped or attached are handed to the caller. It knows
 nothing of what a trigger offers or what is done with the files.
 
@@ -68,8 +69,18 @@ or tap one. Paste or drop a file on it, or press the paperclip.
   touch screen Enter starts a line and Send sends. Cmd or Ctrl+Enter
   always sends. As the Composer's own textarea does.
 - **A trigger opens only at the start of a word**, so `a/b` and
-  `http://` stay text. ↑ and ↓ move through the list, Enter or Tab
-  picks, Escape closes it.
+  `http://` stay text. The picker shows while the caret is in that word,
+  and again when it is tapped or arrowed back into. ↑ and ↓, or Ctrl+N
+  and Ctrl+P on a Mac, move through the list, Enter or Tab picks, Escape
+  closes it.
+- **It sits above the box, as wide as it**, so on a phone it never
+  covers what is being typed. Its head names the list and counts what
+  matches. The chevron minimizes it to a bar that stays above the box
+  until it is tapped open again or the prompt is sent; while minimized,
+  Enter and the arrows work as if it were not there. When nothing
+  matches it says so, instead of closing.
+- **Items with a `group` are listed under it**, groups in the order
+  their first item comes.
 - **A chip is one unit.** The caret steps over it and Backspace takes it
   whole. Its text stays in the prompt, so what is sent is what was
   written: `/review`. Only a pick makes a chip; the same words typed

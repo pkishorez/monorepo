@@ -5,13 +5,37 @@ import type {
 } from '@kestack/ai-toolkit/harness/claude';
 import { claude } from '@kestack/ai-toolkit/projection';
 import { Effect, Stream } from 'effect';
+import { Disk } from '../../../edges/disk/contract.ts';
 import {
   claudePermission,
   DEFAULT_MODEL,
   type Settings,
+  type Skill,
 } from '../../../plugin.ts';
 import { answerOf, byMessage } from '../../harnesses/index.ts';
 import { asideText, CANNOT, type Driver, type Turn, why } from './driver.ts';
+
+export const claudeSkill = (
+  {
+    name,
+    description,
+  }: { readonly name: string; readonly description: string },
+  project: ReadonlySet<string>,
+  personal: ReadonlySet<string>,
+): Skill => {
+  if (personal.has(name)) return { name, description, source: 'personal' };
+  if (project.has(name)) return { name, description, source: 'project' };
+  const at = name.indexOf(':');
+  if (at > 0)
+    return { name, description, source: 'plugin', plugin: name.slice(0, at) };
+  return { name, description, source: 'other' };
+};
+
+const skillsIn = (disk: Disk['Service'], root: string) =>
+  disk.folders(`${root}/.claude/skills`).pipe(
+    Effect.map((inside) => new Set(inside.map(({ name }) => name))),
+    Effect.catch(() => Effect.succeed(new Set<string>())),
+  );
 
 type ImageType = 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp';
 
@@ -36,6 +60,7 @@ const modelOf = ({ model }: Settings) =>
 export const claudeDriver = (
   service: ClaudeService,
   autoMode: (model: string) => Effect.Effect<boolean>,
+  disk: Disk['Service'],
 ): Driver => {
   const optionsOf = (settings: Settings) =>
     Effect.map(autoMode(settings.model), (auto): ClaudeOptions => ({
@@ -140,13 +165,15 @@ export const claudeDriver = (
         });
       }).pipe(Effect.ignore),
     skills: (folder) =>
-      service.about({ cwd: folder }).pipe(
-        Effect.map(({ commands }) =>
-          commands
-            .filter(({ builtin }) => !builtin)
-            .map(({ name, description }) => ({ name, description })),
-        ),
-        Effect.mapError(why),
-      ),
+      Effect.gen(function* () {
+        const { commands } = yield* service
+          .about({ cwd: folder })
+          .pipe(Effect.mapError(why));
+        const project = yield* skillsIn(disk, folder);
+        const personal = yield* skillsIn(disk, yield* disk.home);
+        return commands
+          .filter(({ builtin }) => !builtin)
+          .map((command) => claudeSkill(command, project, personal));
+      }),
   };
 };

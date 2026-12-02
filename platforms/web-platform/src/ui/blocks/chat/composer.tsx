@@ -124,6 +124,7 @@ export function Composer({
     >
       <div className={COMPOSER_COLUMN_CLASS}>
         <div
+          data-composer-box=""
           className={cn(BOX_CLASS, stacked ? BOX_STACK_CLASS : BOX_ROW_CLASS)}
         >
           {attachments && (
