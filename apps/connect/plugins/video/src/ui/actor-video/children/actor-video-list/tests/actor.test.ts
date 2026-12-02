@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { handle, run } from '@kestack/connect/plugin/testing';
 import { fakeServer, fakeServerWith } from '../../../../../fake.ts';
-import { listed, mountVideo, rowsOf, screenOf } from '../../../tests/world.ts';
+import { listed, mountVideo, rowsOf, screenAt } from '../../../tests/world.ts';
 
 const openOn = (server: unknown) =>
   Effect.gen(function* () {
@@ -42,7 +42,7 @@ describe('VideoList', () => {
           });
           sheet.send({ _tag: 'StrengthPicked', strength: 'heavy' });
           sheet.send({ _tag: 'CreateAsked' });
-          const screen = yield* screenOf(mounted);
+          const screen = yield* screenAt(mounted, 'dQw4w9WgXcQ');
           expect(screen.model).toMatchObject({
             key: 'ada/default',
             id: 'dQw4w9WgXcQ',
@@ -82,7 +82,7 @@ describe('VideoList', () => {
             'This video is already on Ada-MacBook.',
           );
           sheet.send({ _tag: 'ExistingOpened' });
-          const screen = yield* screenOf(mounted);
+          const screen = yield* screenAt(mounted, 'seedDone001');
           expect(screen.model).toMatchObject({ id: 'seedDone001' });
         }),
       ),

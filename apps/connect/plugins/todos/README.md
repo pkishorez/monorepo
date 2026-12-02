@@ -27,7 +27,9 @@ Its screens are pages of the App's router under `/plugins/todos`
 `/plugins/todos/<computer>/<name>` is one Instance's to-dos. The App draws
 two Views of the root page: its nested panel lists every Computer and its
 todos Instances, each a link to its page, and its page area shows the open
-Instance's to-dos, or a page asking to pick one. The App places the two; the
+Instance's to-dos. At its root it opens the first Instance its list shows, in
+place of the root, as every Plugin opens its first entry
+([ADR 0031](../../docs/adr/0031-plugins-to-work-computers-to-set-up.md)). The App places the two; the
 Plugin never lays out its own screen. The UI keeps each Instance's to-dos in a std-toolkit Replica on the
 device, filled from `Watch`, and shows the images and videos in the
 Instance's assets folder below the list, from the refs `Assets` gives
@@ -153,8 +155,10 @@ const todos = yield * rpc.at(atOf(key)); // null while it cannot be reached
 
 - Its Instances arrive as data, `PluginUi.readInstances(TodosPlugin)`:
   every Computer of the Account and its todos Instances, with no Key.
-- `View` draws the page area: the open Instance's to-dos as a `Page`, or a
-  `Page` asking to pick one. `Nested` draws the nested panel: a `Nested` of
+- `View` draws the page area: the open Instance's to-dos as a `Page`. At the
+  root, a Worker replaces the route with the first Instance listed
+  (`Router.replace`, so Back never returns to an empty root); the `Page`
+  asking to pick one shows only until it does. `Nested` draws the nested panel: a `Nested` of
   links, `Router.Link` to `PluginUi.route(...)`, one per Instance. Both are
   Views of the same root page, mounted at once.
 - It sends one move to the App, `PluginUi.status(...)`, to open an

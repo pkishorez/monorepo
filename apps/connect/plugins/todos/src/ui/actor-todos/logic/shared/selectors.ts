@@ -50,7 +50,9 @@ export const groupsOf = (instances: ReadonlyArray<FlatInstance>) => {
   return groups;
 };
 
-export const instanceRouteOf = (instance: FlatInstance) =>
+export const instanceRouteOf = (
+  instance: Pick<FlatInstance, 'computer' | 'name'>,
+) =>
   PluginUi.route(TodosPlugin, {
     _tag: 'Instance',
     computer: instance.computer,

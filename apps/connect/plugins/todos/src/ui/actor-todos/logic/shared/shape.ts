@@ -109,5 +109,6 @@ export const TodosShape = Page.define({
   model: { dropped: Schema.Array(Schema.String) },
   message: {
     Dropped: { keys: Schema.Array(Schema.String) },
+    FirstFound: { computer: Schema.String, name: Schema.String },
   },
 });

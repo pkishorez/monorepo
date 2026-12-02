@@ -123,17 +123,16 @@ const link = (href: string) =>
 const DONE = '/plugins/video/ada/default/seedDone001';
 
 describe('the video page area and nested panel', () => {
-  it('lists every video under its Computer, beside a page that asks for one', async () => {
+  it('lists every video under its Computer, and opens the first in place of its root', async () => {
     await draw(heard([ADA]));
     expect(nested().querySelector('h2')?.textContent).toBe('Videos');
     await until(() => link(DONE) !== undefined);
     expect(nested().textContent).toContain('Ada-MacBook');
-    expect(link(DONE)?.getAttribute('aria-current')).toBeNull();
     expect(
       nested().querySelector('button[aria-label="New video"]'),
     ).not.toBeNull();
-    expect(page().querySelector('h1')?.textContent).toBe('Video');
-    await until(() => page().textContent?.includes('Pick a video') === true);
+    await until(() => links()[0]?.getAttribute('aria-current') === 'page');
+    expect(page().textContent).not.toContain('Pick a video');
   });
 
   it('opens a video from its link, as a page of its own, and marks that link current', async () => {

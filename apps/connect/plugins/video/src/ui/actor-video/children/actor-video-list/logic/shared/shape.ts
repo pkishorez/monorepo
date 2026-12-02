@@ -83,6 +83,7 @@ export const VideoListShape = Actor.define('VideoList', {
   data: { videos: ListedVideos.result, setups: ListedSetups.result },
   message: {
     Picked: OneVideo,
+    FirstFound: OneVideo,
     NewVideoOpened: asked(
       {},
       'Open the New video sheet, to shorten a video from a YouTube link. Refused while no Instance can take one',

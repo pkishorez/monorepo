@@ -131,15 +131,15 @@ const link = (name: string) =>
   )!;
 
 describe('the Todos page area and nested panel', () => {
-  it('lists each Instance under its Computer, beside a page that asks for one', async () => {
+  it('lists each Instance under its Computer, and opens the first in place of its root', async () => {
     await draw(heard([ada]));
+    await settle();
     expect(nested().querySelector('h2')?.textContent).toBe('Todos');
     expect(nested().textContent).toContain('Ada-MacBook');
     expect(link('work').getAttribute('href')).toBe('/plugins/todos/ada/work');
     expect(link('home').textContent).toContain('Failed');
-    expect(link('work').getAttribute('aria-current')).toBeNull();
-    expect(page().querySelector('h1')?.textContent).toBe('Todos');
-    expect(page().textContent).toContain('Pick an Instance');
+    expect(link('work').getAttribute('aria-current')).toBe('page');
+    expect(page().querySelector('h1')?.textContent).toBe('work');
   });
 
   it('opens an Instance’s to-dos from its link, and marks that link current', async () => {

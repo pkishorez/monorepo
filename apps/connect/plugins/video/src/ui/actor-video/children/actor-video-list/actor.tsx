@@ -16,12 +16,14 @@ import {
   setupPropsOf,
   updates,
   VideoListShape,
+  workers,
 } from './logic/index.ts';
 import { Body, NestedBody } from './view/index.ts';
 
 export const VideoList = VideoListShape.build({
   init,
   on: updates,
+  workers,
   data: {
     videos: ListedVideos.follow(keysOf),
     setups: ListedSetups.follow(keysOf),

@@ -13,6 +13,7 @@ export const updates: UpdatesOf<typeof VideoListShape> = {
     model: { adding: false },
     command: Router.push(videoRouteOf(video)),
   }),
+  FirstFound: (video) => ({ command: Router.replace(videoRouteOf(video)) }),
   NewVideoOpened: (_, data) =>
     canAdd(data) ? { model: { adding: true } } : {},
   NewVideoClosed: () => ({ model: { adding: false } }),
