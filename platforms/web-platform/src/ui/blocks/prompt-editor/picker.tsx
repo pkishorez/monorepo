@@ -37,8 +37,9 @@ import {
  * Mac, move; Enter or Tab picks; Escape closes; a tap or a click picks.
  * What is picked goes in as a chip. Its head names the list and counts
  * what matches, and minimizes it to a bar that stays above the box until
- * it is tapped open again or the prompt is sent. A press outside, or the
- * editor losing focus, closes it.
+ * it is tapped open again or the prompt is sent. It stays while the
+ * editor has focus, whatever is pressed or scrolled elsewhere; the
+ * editor losing focus, or Escape, closes it.
  *
  * It is drawn inside the box, placed by CSS alone, and moves with it: no
  * popup measured against the screen. On a phone with the keyboard up the
@@ -283,9 +284,6 @@ const stepOf = (event: KeyboardEvent): number | null => {
   return null;
 };
 
-/** Inside the picker or its bar: a press there is not outside. */
-const PICKER = '[data-prompt-picker]';
-
 /**
  * A control on the picker: it acts on a click, which a browser sends for
  * a tap and never for a finger that scrolled the list. Its mousedown is
@@ -421,23 +419,15 @@ export function Picker({
         now.pick(item);
       }
     };
-    const outside = (event: Event) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (field?.contains(target) || target.closest(PICKER)) return;
-      if (wordAt(adapter, chars) !== null) latest.current.dismiss();
-    };
     field?.addEventListener('focusin', moved);
     field?.addEventListener('focusout', later);
     document.addEventListener('keydown', key, true);
-    document.addEventListener('pointerdown', outside, true);
     form?.addEventListener('submit', sent);
     return () => {
       stop();
       field?.removeEventListener('focusin', moved);
       field?.removeEventListener('focusout', later);
       document.removeEventListener('keydown', key, true);
-      document.removeEventListener('pointerdown', outside, true);
       form?.removeEventListener('submit', sent);
     };
   }, [adapter, chars, check]);

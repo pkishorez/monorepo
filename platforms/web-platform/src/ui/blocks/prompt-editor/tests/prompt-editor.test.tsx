@@ -403,7 +403,7 @@ describe('the picker over the composer', () => {
     expect(options()).toEqual(['/codex:rescue']);
   });
 
-  it('closes on a press outside, and opens again when the caret comes back', async () => {
+  it('stays open on a press or scroll outside while the editor keeps focus', async () => {
     await drawn();
     const outside = document.createElement('p');
     document.body.append(outside);
@@ -411,7 +411,18 @@ describe('the picker over the composer', () => {
     await flush();
     act(() => {
       outside.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      outside.dispatchEvent(new Event('scroll', { bubbles: true }));
     });
+    await flush();
+    expect(options()).toEqual(['/review', '/codex:rescue']);
+    outside.remove();
+  });
+
+  it('closes on Escape, and opens again when the caret comes back', async () => {
+    await drawn();
+    type('/re');
+    await flush();
+    press('Escape');
     await flush();
     expect(options()).toEqual([]);
     type('v');
@@ -420,7 +431,6 @@ describe('the picker over the composer', () => {
     caretAt(2);
     await flush();
     expect(options()).toEqual(['/review', '/codex:rescue']);
-    outside.remove();
   });
 
   it('closes, bar and all, once the editor loses focus', async () => {
