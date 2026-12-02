@@ -33,9 +33,14 @@ export const openReading = (store: Store) => {
       }),
     live: (session: string, after: string | null) =>
       Stream.unwrap(
-        Effect.map(found(session), ({ value }) =>
-          store.records.follow(targetOf(value), after),
-        ),
+        Effect.map(found(session), ({ value }) => {
+          let target = targetOf(value);
+          const targetNow = Effect.map(store.sessions.get(session), (now) => {
+            if (now !== null) target = targetOf(now.value);
+            return target;
+          });
+          return store.records.follow(session, targetNow, after);
+        }),
       ),
     settle: (session: string) =>
       Effect.gen(function* () {

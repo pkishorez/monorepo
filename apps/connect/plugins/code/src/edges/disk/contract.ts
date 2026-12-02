@@ -32,5 +32,6 @@ export class Disk extends Context.Service<
       path: string,
       bytes: Uint8Array,
     ) => Effect.Effect<void, DiskFailed>;
+    readonly remove: (path: string) => Effect.Effect<void, DiskFailed>;
   }
 >()('Code/server/Disk') {}

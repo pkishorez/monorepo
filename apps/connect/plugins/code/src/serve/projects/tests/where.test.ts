@@ -290,6 +290,24 @@ describe('switching the main folder', () => {
       }),
     ));
 
+  it('is refused while a Settled Session still runs there, and ignores a Settled one at rest', () =>
+    inWorld([REPO], (world) =>
+      Effect.gen(function* () {
+        yield* world.session('busy', APP, 'running');
+        yield* world.session('away', APP);
+        for (const id of ['busy', 'away'])
+          yield* world.store.sessions.update(id, { settledAt: 5 });
+        expect(yield* failure(startAt(world, toFix))).toMatchObject({
+          _tag: 'WhereBlocked',
+          sessions: ['busy'],
+        });
+        expect(world.git.calls).toEqual([]);
+        yield* world.store.sessions.update('busy', { state: 'idle' });
+        const { prepared } = yield* startAt(world, toFix);
+        expect(prepared.branch).toBe('fix');
+      }),
+    ));
+
   it('is refused with uncommitted changes there, a new branch too', () =>
     inWorld([{ ...REPO, changed: true }], (world) =>
       Effect.gen(function* () {

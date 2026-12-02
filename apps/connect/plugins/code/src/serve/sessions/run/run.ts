@@ -26,9 +26,9 @@ import type { Store } from '../../store/index.ts';
 import type { Drivers, Point } from '../drive/index.ts';
 import { forkPoint } from '../read/index.ts';
 import {
+  attachmentsOf,
   cleanTitle,
   firstLine,
-  type Prompt,
   promptOf,
   titlePrompt,
 } from './prompts.ts';
@@ -119,13 +119,31 @@ export const openRun = ({ store, projects, harnesses, drivers }: Given) =>
         });
       }).pipe(Effect.provideContext(edges));
 
+    const forget = (id: string) =>
+      Effect.gen(function* () {
+        yield* store.records.removeAll(id);
+        yield* store.sessions.remove(id);
+        yield* disk
+          .remove(yield* attachmentsOf(disk, id))
+          .pipe(
+            Effect.catch((error) =>
+              Effect.logWarning('could not remove attachments', error.detail),
+            ),
+          );
+      });
+
     const starting = (
       input: StartInput,
-      prompt: Prompt,
       prepared: Prepared,
       report: (step: StartStep) => Effect.Effect<void>,
     ) =>
       Effect.gen(function* () {
+        const prompt = yield* promptOf(
+          disk,
+          input.id,
+          input.text,
+          input.attachments,
+        );
         const now = yield* Clock.currentTimeMillis;
         const session: Session = {
           id: input.id,
@@ -146,11 +164,13 @@ export const openRun = ({ store, projects, harnesses, drivers }: Given) =>
         yield* store.sessions.insert(session);
         const step = 'startingHarness' as const;
         yield* report({ _tag: 'Step', step, state: 'running' });
-        const sent = yield* turns.send(session, prompt);
-        const started = yield* Effect.result(turns.started(session.id));
+        const begun = yield* turns.send(session, prompt);
+        if (begun === null)
+          return yield* Effect.die(new Error(`${session.id} was running`));
+        const started = yield* Effect.result(begun.started);
         if (started._tag === 'Failure') {
-          yield* turns.ended(session.id);
-          yield* store.sessions.remove(session.id);
+          yield* begun.ended;
+          yield* forget(session.id);
           return yield* new HarnessFailed({
             harness: input.harness,
             why: started.failure,
@@ -159,9 +179,9 @@ export const openRun = ({ store, projects, harnesses, drivers }: Given) =>
         yield* report({ _tag: 'Step', step, state: 'done' });
         yield* Effect.forkIn(title(session, prepared, input.text), scope);
         const entity = yield* store.sessions.get(session.id);
-        if (entity === null || sent === null)
+        if (entity === null)
           return yield* Effect.die(new Error(`${session.id} went at start`));
-        return { session: entity, prompt: sent };
+        return { session: entity, prompt: begun.prompt };
       });
 
     const point = (session: Session) =>
@@ -190,10 +210,11 @@ export const openRun = ({ store, projects, harnesses, drivers }: Given) =>
             : (yield* store.sessions.update(id, patch)).value;
         if (settings !== undefined && session.native !== null)
           yield* drivers[session.harness].apply(session.native, session);
-        return yield* turns.send(
+        const begun = yield* turns.send(
           session,
           yield* promptOf(disk, id, text, attachments),
         );
+        return begun === null ? null : begun.prompt;
       });
 
     yield* sweep({
@@ -207,12 +228,6 @@ export const openRun = ({ store, projects, harnesses, drivers }: Given) =>
         Stream.unwrap(
           Effect.gen(function* () {
             yield* enabled(input.harness);
-            const prompt = yield* promptOf(
-              disk,
-              input.id,
-              input.text,
-              input.attachments,
-            );
             const steps = yield* Queue.unbounded<
               StartStep,
               StartFailed | Cause.Done
@@ -228,7 +243,7 @@ export const openRun = ({ store, projects, harnesses, drivers }: Given) =>
                   confirmed: input.confirmed ?? false,
                 },
                 report,
-                (prepared) => starting(input, prompt, prepared, report),
+                (prepared) => starting(input, prepared, report),
               )
               .pipe(
                 Effect.matchCauseEffect({

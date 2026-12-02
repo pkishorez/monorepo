@@ -1,7 +1,7 @@
 import { Effect, Queue, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { Entity } from '@kestack/std-toolkit/core';
-import type { Session } from '../../../plugin.ts';
+import type { LiveBatch, Session } from '../../../plugin.ts';
 import { sessionOf, withStore } from '../../tests/world.ts';
 import { openReading } from '../read/index.ts';
 
@@ -84,6 +84,49 @@ describe('the list of Sessions', () => {
         expect((yield* sessions.one('one')).value.settledAt).toBe(9);
         const missing = yield* Effect.flip(sessions.settle('nope'));
         expect(missing._tag).toBe('SessionNotFound');
+      }),
+    ));
+
+  it('follows a new Codex Fork live as its own thread once it has one', () =>
+    withStore((store) =>
+      Effect.gen(function* () {
+        const sessions = openReading(store);
+        yield* store.sessions.insert(
+          sessionOf('parent', { harness: 'codex', native: 'thread-0' }),
+        );
+        yield* store.sessions.insert(
+          sessionOf('fork', {
+            harness: 'codex',
+            native: null,
+            forkedFrom: { session: 'parent', record: 'r0' },
+          }),
+        );
+        const batches = yield* Queue.unbounded<LiveBatch>();
+        yield* Effect.forkScoped(
+          Stream.runForEach(sessions.live('fork', null), (batch) =>
+            Queue.offer(batches, batch),
+          ),
+        );
+        yield* Effect.sleep('10 millis');
+        yield* store.sessions.update('fork', { native: 'thread-1' });
+        yield* store.records.append('fork', 'codex', {
+          _tag: 'Record',
+          record: {
+            method: 'item/completed',
+            params: {
+              threadId: 'thread-1',
+              turnId: 'turn-1',
+              item: { type: 'agentMessage', id: 'm1', text: 'hello' },
+            },
+          },
+        });
+        const { messages } = yield* Queue.take(batches);
+        expect(messages.map(({ agent, parts }) => ({ agent, parts }))).toEqual([
+          {
+            agent: null,
+            parts: [{ type: 'text', text: 'hello', stream: 'm1' }],
+          },
+        ]);
       }),
     ));
 

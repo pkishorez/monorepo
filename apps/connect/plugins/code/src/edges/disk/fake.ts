@@ -100,6 +100,14 @@ export const fakeDisk = (
           return Effect.void;
         }),
       save: (path, bytes) => Effect.sync(() => void files.set(path, bytes)),
+      remove: (path) =>
+        Effect.sync(() => {
+          for (const each of [...files.keys(), ...folders])
+            if (each === path || each.startsWith(`${path}/`)) {
+              files.delete(each);
+              folders.delete(each);
+            }
+        }),
     }),
   );
 };

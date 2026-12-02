@@ -1,5 +1,12 @@
 import { existsSync, mkdirSync } from 'node:fs';
-import { mkdir, readdir, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readdir,
+  realpath,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { Effect, Layer } from 'effect';
@@ -98,6 +105,11 @@ export const realDisk = Layer.succeed(
           await mkdir(dirname(path), { recursive: true });
           await writeFile(path, bytes);
         },
+        catch: failed,
+      }),
+    remove: (path) =>
+      Effect.tryPromise({
+        try: () => rm(path, { recursive: true, force: true }),
         catch: failed,
       }),
   }),

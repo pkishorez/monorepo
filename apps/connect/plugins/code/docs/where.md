@@ -22,7 +22,8 @@ the decisions in `.claude/specs/code-plugin.md`, "Projects and Where".
 `Branches` reads the repository the Project's folder is in. The **main
 folder** is the worktree holding the Project's folder. A Session belongs to
 the worktree its folder is in (the innermost one); only active Sessions
-count. A remote branch is listed only while no local branch has its name.
+count, and a Settled one while it still runs. A remote branch is listed
+only while no local branch has its name.
 
 ## Putting a Session in place
 
