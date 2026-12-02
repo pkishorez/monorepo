@@ -458,6 +458,25 @@ describe('the picker over the composer', () => {
     expect(text()).toBe('/review ');
   });
 
+  it('picks on a tap, never on a finger lifted after scrolling the list', async () => {
+    await drawn();
+    type('/');
+    await flush();
+    const row = document.querySelectorAll('[role="option"]')[1]!;
+    act(() => {
+      row.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      row.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    });
+    await flush();
+    expect(text()).toBe('/');
+    act(() => {
+      row.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true }),
+      );
+    });
+    expect(text()).toBe('/review ');
+  });
+
   it('says so when nothing matches, instead of closing', async () => {
     await drawn();
     type('/zzz');

@@ -9,12 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type {
-  CSSProperties,
-  MouseEvent,
-  PointerEvent as PressEvent,
-  ReactNode,
-} from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BAR_CHEVRON_CLASS,
@@ -292,14 +287,13 @@ const stepOf = (event: KeyboardEvent): number | null => {
 const PICKER = '[data-prompt-picker]';
 
 /**
- * A control on the picker. A press keeps the caret in the editor; on a
- * touch screen, where keeping it also takes the click away, it acts as
- * the press lifts. Its acts are idempotent, so both firing is harmless.
+ * A control on the picker: it acts on a click, which a browser sends for
+ * a tap and never for a finger that scrolled the list. Its mousedown is
+ * refused so the caret stays in the editor; its pointerdown is not, as
+ * WebKit sends no click for a touch whose pointerdown was refused.
  */
 const pressed = (act: () => void) => ({
-  onPointerDown: (event: PressEvent) => event.preventDefault(),
   onMouseDown: (event: MouseEvent) => event.preventDefault(),
-  onPointerUp: act,
   onClick: act,
 });
 
