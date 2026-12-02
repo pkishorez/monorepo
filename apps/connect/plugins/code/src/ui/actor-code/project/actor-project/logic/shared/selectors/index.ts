@@ -4,6 +4,7 @@ export {
   enabledOf,
   harnessesPropsOf,
   isCardsLive,
+  isReadingBranches,
   isListingCards,
   noneEnabled,
   placeOfProject,

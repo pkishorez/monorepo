@@ -9,6 +9,7 @@ export {
   gitOf,
   harnessesPropsOf,
   isCardsLive,
+  isReadingBranches,
   isListingCards,
   isNotGit,
   isSending,

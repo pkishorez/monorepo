@@ -20,7 +20,11 @@ import {
 } from '@kestack/connect-plugin-code/api';
 import { type Choice, fitChoice } from '../../../logic/shared/index.ts';
 
-const EFFORT_NAMES: Readonly<Record<Effort, string>> = {
+const DEFAULT_EFFORT = 'default' as const;
+type EffortPick = Effort | typeof DEFAULT_EFFORT;
+
+const EFFORT_NAMES: Readonly<Record<EffortPick, string>> = {
+  default: 'Default',
   low: 'Low',
   medium: 'Med',
   high: 'High',
@@ -96,25 +100,24 @@ export function Choices({
         <span id={effortId} className="text-label">
           Effort
         </span>
-        <SegmentedControl<Effort>
+        <SegmentedControl<EffortPick>
           aria-labelledby={effortId}
           size="sm"
-          value={choice.effort}
+          value={choice.effort ?? DEFAULT_EFFORT}
           onValueChange={(effort) => {
-            if (effort !== null) onChoice({ ...choice, effort });
+            if (effort === null) return;
+            onChoice({
+              ...choice,
+              effort: effort === DEFAULT_EFFORT ? null : effort,
+            });
           }}
         >
-          {EFFORTS[choice.harness].map((effort) => (
+          {[DEFAULT_EFFORT, ...EFFORTS[choice.harness]].map((effort) => (
             <SegmentedControlItem key={effort} value={effort}>
               {EFFORT_NAMES[effort]}
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
-        {choice.effort === null && (
-          <span className="text-caption text-muted-foreground">
-            The harness’s own default until you pick one.
-          </span>
-        )}
       </div>
       <div className="flex flex-col gap-2">
         <span id={permissionId} className="text-label">

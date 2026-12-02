@@ -15,6 +15,13 @@
       "minConnect": "0.0.6",
       "about": "Turns a YouTube link into a shorter video, with silences, fillers, sponsor reads and small talk cut, plus its transcripts, a summary with chapters, and each cut with its reason.",
       "mcp": true
+    },
+    {
+      "hash": "bf30641f8d7e68f78abb83c2f0fe7c761406cde7e85d824228d1e2c54b55c31e",
+      "line": "Built on the newer ai-toolkit, which also tells when Claude Code signs in with an API key",
+      "minConnect": "0.0.6",
+      "about": "Turns a YouTube link into a shorter video, with silences, fillers, sponsor reads and small talk cut, plus its transcripts, a summary with chapters, and each cut with its reason.",
+      "mcp": true
     }
   ]
 }

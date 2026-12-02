@@ -4,6 +4,7 @@ import type { Harness } from '@kestack/connect-plugin-code/api';
 import { codeAt, plainly } from '../../../logic/shared/index.ts';
 import {
   isCardsLive,
+  isReadingBranches,
   type ProjectShape,
   skillsToListOf,
   startingOf,
@@ -40,7 +41,7 @@ export const workers: WorkersOf<typeof ProjectShape> = {
       ),
   },
   branches: {
-    while: ({ model }) => model.reading,
+    while: isReadingBranches,
     run: (self) =>
       Effect.gen(function* () {
         const { model } = yield* self.get;

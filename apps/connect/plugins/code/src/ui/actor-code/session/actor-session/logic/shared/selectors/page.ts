@@ -43,14 +43,17 @@ export const placeOfSession = (data: Data) => {
   return instance === null ? data.model.key : placeOf(instance);
 };
 
-const folderName = (folder: string) =>
-  folder.slice(folder.lastIndexOf('/') + 1) || folder;
+const projectNameOf = ({ data }: Data, session: Session) => {
+  const result = data.projects.value;
+  const rows = result._tag === 'Pending' ? [] : (result.value ?? []);
+  return rows.find((project) => project.id === session.project)?.name ?? null;
+};
 
 export const subtitleOf = (data: Data) => {
   const session = sessionOf(data);
   const place = placeOfSession(data);
   if (session === null) return place;
-  return [place, folderName(session.folder), session.branch]
+  return [place, projectNameOf(data, session), session.branch]
     .filter((part): part is string => part !== null && part !== '')
     .join(' · ');
 };

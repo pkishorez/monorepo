@@ -3,8 +3,8 @@
   "enabledByDefault": false,
   "releases": [
     {
-      "hash": "0363a2ea22e9d683255468cf69cc4be867626c3ccd5232fd776a753c49b9e1fe",
-      "line": "The code Plugin begins: harness setup per Computer, and Sessions kept as Raw Records, paged from the end",
+      "hash": "e6960b91d3bfc02241553fb7eef2c8cfdc0e342934e0f16b276faa5ff0159ccf",
+      "line": "The code Plugin: open a folder, start a Session with Claude Code, Codex or Antigravity, and steer, stop, fork, ask aside and settle it",
       "minConnect": "0.0.6",
       "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
       "mcp": false

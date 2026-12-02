@@ -15,7 +15,7 @@ import { ITEM, POPUP } from '../../shared/index.ts';
  * pointer is washed.
  */
 export const HOST_CLASS =
-  'relative flex min-w-0 flex-col rounded-2xl text-body text-foreground [--prompt-x:0.75rem] [--prompt-y:0.625rem] pointer-fine:[--prompt-x:0.625rem] pointer-fine:[--prompt-y:0.375rem] data-dropping:bg-foreground/5';
+  'relative flex min-h-control min-w-0 flex-col rounded-2xl text-body text-foreground [--prompt-x:0.75rem] [--prompt-y:0.625rem] pointer-fine:[--prompt-x:0.625rem] pointer-fine:[--prompt-y:0.375rem] data-dropping:bg-foreground/5';
 
 /** The picker at the caret: a popup no taller than 18rem. */
 export const PICKER_CLASS = cn(

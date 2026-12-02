@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { redo, undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
 import { act, createRef } from 'react';
 import type { ReactNode } from 'react';
@@ -203,6 +204,21 @@ describe('triggers', () => {
     press('Backspace');
     expect(text()).toBe('Please ');
     expect(editor.current!.chips()).toEqual([]);
+  });
+
+  it('brings a pick back as a chip when an undo of it is redone', async () => {
+    const editor = createRef<PromptEditorHandle>();
+    draw(<PromptEditor ref={editor} label="Prompt" triggers={TRIGGERS} />);
+    await loaded();
+    act(() => view().focus());
+    type('/te');
+    press('Enter');
+    act(() => undo(view()));
+    expect(text()).toBe('/te');
+    expect(editor.current!.chips()).toEqual([]);
+    act(() => redo(view()));
+    expect(text()).toBe('/test ');
+    expect(editor.current!.chips().map((chip) => chip.value)).toEqual(['test']);
   });
 
   it('opens nowhere but at the start of a word', async () => {

@@ -13,7 +13,7 @@ export const DRAWER_SHARE = 0.85;
 
 /** The frame: as tall as the screen the browser shows, the drawer and the page in it. */
 export const FRAME_CLASS =
-  'relative isolate flex h-dvh w-full overflow-hidden bg-background text-foreground';
+  'relative flex h-dvh w-full overflow-hidden bg-background text-foreground';
 
 /**
  * The rail and the nested panel. Below `md`, a drawer pinned to the left

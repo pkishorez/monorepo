@@ -54,7 +54,11 @@ export const isListingCards = ({ model }: Data) =>
 export const noneEnabled = (data: Data) =>
   data.model.cards !== null && enabledOf(data).length === 0;
 
-export const isCardsLive = ({ model }: Data) => model.unlisted === null;
+export const isCardsLive = (data: Data) =>
+  data.model.unlisted === null && blockOfProject(data) === null;
+
+export const isReadingBranches = (data: Data) =>
+  data.model.reading && blockOfProject(data) === null;
 
 export const choiceOf = (data: Data) => {
   const chosen = rowsIn<Chosen>(data.data.chosen.value);

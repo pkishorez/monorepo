@@ -399,6 +399,7 @@ describe('Claude on the fake driver', () => {
         organization: null,
         plan: 'max',
         provider: null,
+        apiKey: null,
       });
       expect(about.version).toMatch(/^\d+\.\d+\.\d+$/);
       expect(about.models.find((model) => model.id === 'haiku')).toEqual({
