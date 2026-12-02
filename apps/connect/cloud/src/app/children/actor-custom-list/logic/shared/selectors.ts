@@ -59,6 +59,7 @@ export type CustomPanel =
   | { readonly _tag: 'Loading' }
   | { readonly _tag: 'NoComputer' }
   | { readonly _tag: 'NoneYet' }
+  | { readonly _tag: 'Offline' }
   | { readonly _tag: 'Listed'; readonly rows: ReadonlyArray<CustomRow> };
 
 const labelled = (rows: ReadonlyArray<CustomRow>) =>
@@ -68,7 +69,8 @@ const labelled = (rows: ReadonlyArray<CustomRow>) =>
       : row,
   );
 
-export const panelOf = ({ data, model, props }: Data): CustomPanel => {
+export const panelOf = (self: Data): CustomPanel => {
+  const { data, model, props } = self;
   const saved = data.saved.value;
   if (saved.computers === null) return { _tag: 'Loading' };
   if (saved.computers.length === 0) return { _tag: 'NoComputer' };
@@ -92,15 +94,11 @@ export const panelOf = ({ data, model, props }: Data): CustomPanel => {
   const heard = saved.computers.some((computer) =>
     Object.hasOwn(model.listed, computer.id),
   );
-  return heard || targetsOfSaved(saved).length === 0
-    ? { _tag: 'NoneYet' }
+  if (heard) return { _tag: 'NoneYet' };
+  return targetsOf(self).length === 0
+    ? { _tag: 'Offline' }
     : { _tag: 'Loading' };
 };
-
-const targetsOfSaved = (saved: Data['data']['saved']['value']) =>
-  (saved.computers ?? []).filter(
-    (computer) => computer.url !== null && reachable(saved, computer),
-  );
 
 export const byComputer = (
   rows: ReadonlyArray<CustomRow>,

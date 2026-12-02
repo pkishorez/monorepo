@@ -33,6 +33,11 @@ export function Body(self: ViewPropsOf<typeof CustomListShape>) {
         <p className="pt-6 text-body text-muted-foreground">
           Custom plugins run on your Computers. Set one up first.
         </p>
+      ) : panel._tag === 'Offline' ? (
+        <p className="pt-6 text-body text-muted-foreground">
+          Your Computers can’t be reached now. Their custom plugins show here
+          once one is back.
+        </p>
       ) : panel._tag === 'NoneYet' ? (
         <NoneYet />
       ) : (

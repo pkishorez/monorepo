@@ -285,6 +285,9 @@ export const routeOf = (place: Place): Route => {
   }
 };
 
+export const listsCustoms = (self: Pick<Data, 'props'>) =>
+  self.props.route.page?._tag === 'Customs';
+
 export const customOpenOf = (self: Pick<Data, 'props'>) => {
   const here = self.props.route.page as
     | {

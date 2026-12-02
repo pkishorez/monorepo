@@ -1,4 +1,4 @@
-export { CustomListShape, Open } from './shape.ts';
+export { CustomListShape } from './shape.ts';
 export {
   byComputer,
   panelOf,
@@ -6,4 +6,3 @@ export {
   targetOfKey,
   targetsOf,
 } from './selectors.ts';
-export type { CustomPanel, CustomRow, Target, Tone } from './selectors.ts';

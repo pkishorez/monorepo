@@ -25,8 +25,13 @@ const keptFor = <A>(
     Object.entries(record).filter(([key]) => keys.includes(key)),
   );
 
-const running = (model: Model, instances: ReadonlyArray<Instance>) => {
-  const next = listedOf(instances);
+const running = (
+  model: Model,
+  instances: ReadonlyArray<Instance>,
+  refused: Model['refused'] = {},
+) => {
+  const listed = listedOf(instances);
+  const next = { ...listed, refused: { ...refused, ...listed.refused } };
   const keys = instanceKeys({ ...model, ...next });
   return {
     ...next,
@@ -107,7 +112,11 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
   }),
   CustomsFound: ({ customs }, { model }) => ({
     model: {
-      ...running(model, withCustoms(Object.values(model.instances), customs)),
+      ...running(
+        model,
+        withCustoms(Object.values(model.instances), customs),
+        model.refused,
+      ),
       customs,
     },
   }),

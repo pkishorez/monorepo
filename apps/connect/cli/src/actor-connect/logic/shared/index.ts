@@ -2,7 +2,6 @@ export {
   Address,
   Connection,
   ConnectShape,
-  FoundCustom,
   Input,
   Settings,
   TunnelSettings,
