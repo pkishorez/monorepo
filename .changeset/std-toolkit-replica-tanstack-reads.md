@@ -1,5 +1,0 @@
----
-'@kestack/std-toolkit': patch
----
-
-`@kestack/std-toolkit/replica` is rebuilt on TanStack DB live queries. Breaking: `Replica.build`, `Query`, `Action` and the `Replicas` actor are gone. `Replica.make` now takes the Gate, the GC Time and each Collection's `sync` (a Strategy, or with `by` one per Window), and the Replica it gives is a Capability of its own with `at(key)`. `Replica.read` is a named live query read through a Kabuki Actor's `data` as a `QueryResult`; `Replica.mutation` is an optimistic action run as an Effect, keeping the Backend's answer with `put`. `Replicas.layer([…], store?)` binds Replicas to a Store. Windows load from IndexedDB on demand, each Instance is its own database, every tab hears writes through the StdTable's Broadcaster, and one Web Lock per scope decides which tab fetches. The Stores are `IdbStore.make({ name })` (in place of `Store.idb({ prefix })`) from `/replica/idb` and `MemoryStore.make()` from `/replica/memory`; `Store` is the Capability that lists, removes and prunes Instances.

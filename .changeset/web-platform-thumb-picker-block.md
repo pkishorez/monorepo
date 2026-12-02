@@ -1,5 +1,0 @@
----
-'@kestack/web-platform': patch
----
-
-The Thumb Picker is a block, `@kestack/web-platform/ui/blocks/thumb-picker`, and `recipes/thumb-picker` is gone. It is one compact card, its rows 32px, about 100px below the top of the screen, clear of the thumbs, over the page dimmed and blurred, in the browser's top layer, opening on the place the app is. Across its top is a trail of the lists opened, `title` first, which keeps its end in sight. Opening a row slides its list in from the right as the open one slides out to the left; going back slides the other way. The card grows or shrinks to the list it shows. A long list shows a window of rows that scrolls only as the marked row nears an end. Its motion is the recipe's: the same fade, spring and slide timings, and the same shake. A line at the foot says what each way does. It shows after 14px, as before, and moves every 25px, down from 30px. `ThumbPicker` takes the same `tree`, `start`, `onFeedback`, `enabled`, `reveal` and `step`, and a new `title`.
