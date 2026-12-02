@@ -18,6 +18,7 @@
         "@kestack/connect",
         "@kestack/connect-cloud",
         "@kestack/connect-plugin-*",
+        "@kestack/connect-custom-*",
         "@kestack/devtools",
         "@kestack/effect-tracer",
         "@kestack/devtools-kabuki",

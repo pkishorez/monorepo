@@ -14,7 +14,14 @@ import {
 import type { RpcClient } from 'effect/rpc';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeSignIn } from '@kestack/auth-toolkit/fake';
-import { ComputerApi, NoSuchInstance } from '@kestack/connect/computer';
+import {
+  ComputerApi,
+  type CustomManifest,
+  type CustomPlugin,
+  customPlugin,
+  NoSuchCustom,
+  NoSuchInstance,
+} from '@kestack/connect/computer';
 import {
   type Answer,
   belowMinimum,
@@ -41,11 +48,18 @@ export interface FakeCloud {
   readonly seed: (computer: string) => Effect.Effect<void>;
 }
 
+export interface FakeCustom {
+  readonly manifest: CustomManifest;
+  readonly server: AnyPluginServer;
+  readonly html: string;
+}
+
 export interface RunnerOptions {
   readonly cloud: (
     signIn: Principal,
   ) => Effect.Effect<FakeCloud, never, Scope.Scope>;
   readonly servers: Readonly<Record<string, AnyPluginServer>>;
+  readonly customs: ReadonlyArray<FakeCustom>;
 }
 
 interface Running {
@@ -69,6 +83,15 @@ const BEAT = Duration.seconds(5);
 const LOG_LINES = 200;
 const VERSION = '0.0.6';
 const KEY = 'fake-key';
+
+const CUSTOM_INSTANCE = 'default';
+
+export const hashOf = (text: string) => {
+  const hex = Array.from(new TextEncoder().encode(text), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+  return `${hex}${'0'.repeat(64)}`.slice(0, 64);
+};
 
 const keyOf = (at: { readonly plugin: string; readonly name: string }) =>
   `${at.plugin}/${at.name}`;
@@ -281,6 +304,54 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
       );
     }
 
+    const customStatuses = yield* SubscriptionRef.make<
+      Readonly<Record<string, PluginStatus>>
+    >({});
+    const customsListed = (
+      statuses: Readonly<Record<string, PluginStatus>>,
+    ): ReadonlyArray<CustomPlugin> =>
+      options.customs.map(({ manifest, html }) => {
+        const plugin = customPlugin(manifest.name);
+        return {
+          plugin,
+          title: manifest.title,
+          about: manifest.about,
+          hash: hashOf(plugin),
+          page: hashOf(html),
+          status: statuses[plugin] ?? null,
+        };
+      });
+    for (const custom of options.customs) {
+      const plugin = customPlugin(custom.manifest.name);
+      const at = { plugin, name: CUSTOM_INSTANCE };
+      const setCustom = (status: PluginStatus) =>
+        SubscriptionRef.update(customStatuses, (now) => ({
+          ...now,
+          [plugin]: status,
+        }));
+      yield* Effect.forkScoped(
+        Effect.gen(function* () {
+          yield* setCustom({ _tag: 'Starting', line: null });
+          const protocol = yield* inTab(custom.server, {
+            database: databaseOf(computer, at),
+            wire: 'json',
+            directory: SubscriptionRef.changes(directory).pipe(Stream.changes),
+            assets: assetsPath(computer.id, plugin, CUSTOM_INSTANCE),
+          }).pipe(Effect.mapError(whyOf));
+          yield* setRunning(keyOf(at), { hash: hashOf(plugin), protocol });
+          yield* setCustom({ _tag: 'Ready' });
+          return yield* Effect.never;
+        }).pipe(
+          Effect.scoped,
+          Effect.catchCause((cause) =>
+            Cause.hasInterruptsOnly(cause)
+              ? Effect.void
+              : setCustom({ _tag: 'Failed', why: String(Cause.squash(cause)) }),
+          ),
+        ),
+      );
+    }
+
     const restart = (at: { readonly plugin: string; readonly name: string }) =>
       Effect.gen(function* () {
         const key = keyOf(at);
@@ -301,6 +372,16 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
           : Effect.succeed(lines);
       },
       Restart: (at) => restart(at),
+      Customs: () =>
+        SubscriptionRef.changes(customStatuses).pipe(Stream.map(customsListed)),
+      CustomPage: ({ plugin }) => {
+        const found = options.customs.find(
+          ({ manifest }) => customPlugin(manifest.name) === plugin,
+        );
+        return found === undefined
+          ? Effect.fail(new NoSuchCustom({ plugin }))
+          : Effect.succeed({ html: found.html });
+      },
     });
 
     return {

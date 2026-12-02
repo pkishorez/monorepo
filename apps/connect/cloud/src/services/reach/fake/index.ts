@@ -84,4 +84,4 @@ export const reachInTab = (options: RunnerOptions) =>
     }),
   );
 
-export type { FakeCloud, RunnerOptions } from './runner.ts';
+export type { FakeCloud, FakeCustom, RunnerOptions } from './runner.ts';

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/routing';
-import { MonitorIcon, SettingsIcon } from 'lucide-react';
+import { BlocksIcon, MonitorIcon, SettingsIcon } from 'lucide-react';
 import {
   AppShell,
   Page,
@@ -24,6 +24,7 @@ export function Shell({
   notFound,
   pluginNested,
   settingsNested,
+  customNested,
   switcher,
   picker,
   onPicked,
@@ -35,6 +36,7 @@ export function Shell({
   readonly notFound: string | null;
   readonly pluginNested: ReactNode;
   readonly settingsNested: ReactNode;
+  readonly customNested: ReactNode;
   readonly switcher: ReactNode;
 }) {
   const entries: ReadonlyArray<AppShellEntry> = [
@@ -47,6 +49,13 @@ export function Shell({
       dimmed: !plugin.used,
       nested: () => pluginNested,
     })),
+    {
+      id: 'custom',
+      label: 'Custom',
+      icon: <BlocksIcon aria-hidden />,
+      link: <Router.Link to={router.Customs()} />,
+      nested: () => customNested,
+    },
     {
       id: 'computers',
       label: 'Computers',

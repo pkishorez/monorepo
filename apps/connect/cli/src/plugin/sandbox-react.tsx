@@ -62,7 +62,7 @@ export function makeSandbox<Rpcs extends Rpc.Any>(
           };
           yield* Stream.runForEach(sandbox.host.Watch(), (state) =>
             Effect.andThen(
-              applyTheme(state.theme),
+              applyTheme(state.theme, state.palette),
               Effect.sync(() =>
                 setOpening({
                   _tag: 'Ready',

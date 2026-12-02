@@ -10,7 +10,9 @@ Each Instance is a Plugin Server started by a Runner, the User's pick of Process
 
 The Host API, `SetStatus` and `Directory`, is answered once, over HTTP on one port, knowing each Instance by the token it was started with; a token no running Instance holds gets `UnknownToken`. It listens on `127.0.0.1`, which a container reaches as `host.docker.internal` under Docker Desktop and OrbStack. On Linux, where `host.docker.internal` is the bridge's gateway (`--add-host=host.docker.internal:host-gateway`), it listens on `0.0.0.0`, still behind the token. The tunnel's router passes `/rpc` to the Computer API (`@kestack/connect/computer`) and `/plugins/<plugin>/<instance>/<sha256>/rpc` and `/mcp` to that Instance's port, adding its `connect-token` header, for HTTP and WebSockets alike; another sha256 or an Instance it does not run gets 404, and one still starting 503. Both are behind the Key ([ADR 0011](../docs/adr/0011-the-tunnel-serves-the-computer-api-and-each-plugin.md)). `/plugin-assets/<computer>/<plugin>/<instance>/<file>` is not: a plain GET from any origin goes to that Instance's `/assets/<file>`, whatever its Release; another Computer's id or an Instance it does not run gets 404, and a WebSocket is refused ([ADR 0025](../docs/adr/0025-a-plugin-serves-its-assets-folder-without-the-key.md)).
 
-Everything of one Computer is in one folder, `~/.local/share/kestack/connect/<computer>/`: `ke-connect.db`, its backups, `connect.log`, and `plugins/<plugin>/<instance>/` with each Instance's `data/` and `plugin.log`. Releases are downloaded once into `~/.cache/kestack/connect/releases/<sha256>.mjs`, shared by every Computer on the machine; the control and Computer API sockets stay in a short runtime folder ([ADR 0023](../docs/adr/0023-one-folder-per-computer.md)).
+Everything of one Computer is in one folder, `~/.local/share/kestack/connect/<computer>/`: `ke-connect.db`, its backups, `connect.log`, `plugins/<plugin>/<instance>/` with each Instance's `data/` and `plugin.log`, and `custom/<name>/`, the User's own Custom Plugins. Releases are downloaded once into `~/.cache/kestack/connect/releases/<sha256>.mjs`, shared by every Computer on the machine; the control and Computer API sockets stay in a short runtime folder ([ADR 0023](../docs/adr/0023-one-folder-per-computer.md)).
+
+Custom Plugins are the User's own, never in the Catalog: `ke-connect` reads `custom/` every three seconds and runs each folder there with a `manifest.json`, a `plugin.mjs` and a `ui.html` as the Instance `custom-<name>/default` on the Process Runner, keeping its Status out of every Report. The Computer API lists them with `Customs` and gives each page with `CustomPage`; the App draws that page in a Sandbox and relays its calls to the Instance ([ADR 0032](../docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md)).
 
 ## Usage
 
@@ -82,6 +84,41 @@ export default Plugin.server(
 - `Plugin.starting` shows the line it is on as its Status says Starting; `Plugin.cannotRun` makes it Failed with that reason; `Plugin.table` opens one of its Std Tables in `PLUGIN_DATA/plugin.db`; `Plugin.directory` streams the Directory; `Plugin.assets` gives the ref of a file in its assets folder, `ref('videos/a.mp4')`, and lists them all. A Plugin hands out refs, never URLs; a Plugin UI turns one into a URL with `resolveAsset(origins, ref)`, `origins` coming with its Instances.
 - A Plugin's screens use `@kestack/connect/plugin/ui`: `PluginUi.make` is what its `ui` door exports, `PluginUi.instances` and `readInstances` read every Computer of the Account and its Instances, `PluginUi.rpc(contract).at(instance)` is a typed client for one of them or `null`, `PluginUi.gate` keeps a Replica in step with it, `PluginUi.route` builds a Route to its own pages, and `PluginUi.home` and `PluginUi.status` are the two moves the App lends it. `@kestack/connect/plugin/testing` mounts it as the App does, for a test ([ADR 0027](../docs/adr/0027-a-plugin-ui-is-pages-under-its-name.md)).
 - `@kestack/connect/host` holds the Host API contract, for a test that plays `ke-connect`.
+
+### Write a Custom Plugin's page
+
+A Custom Plugin's server is written as above. Its page is any web page built into one `ui.html`; it reaches its server and the App through `@kestack/connect/plugin/sandbox`, or, from React, `@kestack/connect/plugin/sandbox/react`. Lifted from `apps/connect/custom/notes/src/ui/`.
+
+```tsx
+import { makeSandbox } from '@kestack/connect/plugin/sandbox/react';
+import { NotesApi } from '../plugin.ts';
+
+export const { SandboxRoot, useSandbox, useLive } = makeSandbox(NotesApi);
+
+export function App() {
+  const { api, host, state, navigate, run } = useSandbox();
+  const notes = useLive((api) => api.Watch(), []);
+  const remove = async (id: string) => {
+    const sure = await run(
+      host.Confirm({
+        title: 'Delete it?',
+        body: 'For every device.',
+        confirm: 'Delete',
+        destructive: true,
+      }),
+    );
+    if (sure) await run(api.Remove({ id }));
+  };
+  return state.path === '/' ? (
+    <List notes={notes.value} onOpen={(id) => navigate(`/n/${id}`)} />
+  ) : null;
+}
+```
+
+- `connect(group)` finds the token the App put in the page, says hello to its parent and gets two ports: `host`, a client of the Sandbox API (`Watch`, `Navigate`, `Toast`, `Confirm`, `Copy`, `Open`), and `api`, a client of its own Plugin API, relayed by the App to its server.
+- `makeSandbox` wraps that for React: `SandboxRoot` connects and follows the App's theme, `useSandbox` gives the clients, the page's `state` (its path, the theme, its Computer) and `navigate`, and `useLive` follows one of its streams.
+- `@kestack/connect/plugin/custom` holds the Sandbox API and what the App needs to draw a page: `sandboxDocument`, which puts the token and the Content Security Policy before it, and `SANDBOX`, the iframe's `sandbox` flags.
+- `customPack(root)` from `apps/connect/dev/scripts/custom-pack.ts` builds `dist/` into the three files, and `pnpm -F connect-dev install:custom <name>` puts them in a Computer's `custom/` folder.
 
 ### Test it
 

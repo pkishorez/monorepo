@@ -198,6 +198,29 @@ Back is the router's, and going home or to a Status Page are the two moves
 the App lends it.
 _Avoid_: frontend, plugin page, micro-frontend
 
+**Custom Plugin**:
+A Plugin a User makes for themselves, kept in one Computer's `custom` folder
+rather than the Catalog: a folder of `manifest.json`, `plugin.mjs`, its
+Plugin Server, and `ui.html`, its whole page in one file. `ke-connect` runs
+it as `custom-<name>/default` and never reports it to Connect Cloud; the App
+lists it from the Computer API and draws its page in a Sandbox
+([ADR 0032](docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md)).
+_Avoid_: third-party plugin, user plugin, extension
+
+**Sandbox**:
+The iframe the App draws a Custom Plugin's page in: an opaque origin with no
+storage, no network but the App, and no way to reach the App's page. It
+reaches the App only through the Sandbox API and its own Plugin API, each an
+Effect RPC over a `MessagePort`.
+_Avoid_: frame (the App Shell's word), webview, embed
+
+**Sandbox API**:
+What the App serves a Sandbox: where its page is and the theme, as a stream,
+and navigating, a toast, a question in the App's own dialog, copying and
+opening a web address. Its other port is relayed, unread, to the Custom
+Plugin's own server.
+_Avoid_: host API (that is `ke-connect`'s to a Plugin Server), bridge, postMessage API
+
 **Status Page**:
 The page the App draws the same way for every Instance, at
 `/computers/<id>/plugins/<plugin>/<instance>`: whether it runs, crashed or is

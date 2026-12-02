@@ -25,6 +25,8 @@ Connect Cloud is the part of Connect that lives on one Cloudflare Worker: the Cl
 - Signing an Account out deletes what the App keeps for it on that device, its Plugins' data with it; switching Account, or another Account's Sign-in ending, keeps it.
 - `pnpm dev` is fake mode: the App, the Cloud API and every Computer in one tab, each fake Computer running real Plugin Servers, with DevTools fakes to add a Computer, switch one off, take the phone offline, take Connect Cloud down and end a Sign-in. `pnpm dev:real` runs the Worker under `alchemy dev`.
 - Each pull request gets its own Connect, and production Connect deploys only once the `ke-connect` it expects is on npm as latest, installs and runs.
+- Custom, beside the Plugins in the rail: every Custom Plugin the Account's Computers report, and one at `/custom/<computer>/<plugin>`, its page drawn in a sandboxed iframe with no network of its own, served the Sandbox API and its own calls relayed to its Instance. A question it asks opens the App's own dialog and a toast shows in the App.
+- Fake mode runs the Custom Plugins in `apps/connect/custom/` on every fake Computer, and `pnpm dev` builds them first.
 
 **Patch**
 

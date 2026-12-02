@@ -78,11 +78,12 @@ type Here = {
 
 const hereOf = (self: Data) => self.props.route.page as Here | undefined;
 
-export type EntryId = 'computers' | 'settings' | PluginName;
+export type EntryId = 'computers' | 'settings' | 'custom' | PluginName;
 
 export const currentOf = (place: Here | undefined): EntryId => {
   const tag = place?._tag;
   if (tag === 'Settings') return 'settings';
+  if (tag === 'Customs' || tag === 'Custom') return 'custom';
   if (tag !== undefined && hasUi(tag)) return tag;
   return 'computers';
 };
@@ -223,6 +224,7 @@ const startOf = (here: Here | undefined): ReadonlyArray<string> => {
   if (here._tag === 'Computer' || here._tag === 'Status')
     return ['computers', here.id ?? ''];
   if (here._tag === 'Settings') return ['settings', here.section ?? ''];
+  if (here._tag === 'Customs' || here._tag === 'Custom') return ['custom'];
   return hasUi(here._tag) ? [here._tag] : ['computers'];
 };
 
@@ -253,8 +255,15 @@ export const pickerOf = (self: Data): Picker => {
       leaf(section, SETTINGS_TITLES[section], { _tag: 'Settings', section }),
     ),
   };
+  const custom: PickerNode = {
+    id: 'custom',
+    label: 'Custom',
+    entry: 'custom',
+    place: { _tag: 'Customs' },
+    children: [],
+  };
   return {
-    tree: [...plugins, computers, settings],
+    tree: [...plugins, custom, computers, settings],
     start: startOf(hereOf(self)),
   };
 };
@@ -271,7 +280,24 @@ export const routeOf = (place: Place): Route => {
       return hasUi(place.plugin)
         ? (pluginRoute(place.plugin) as Route)
         : router.Computers();
+    case 'Customs':
+      return router.Customs();
   }
+};
+
+export const customOpenOf = (self: Pick<Data, 'props'>) => {
+  const here = self.props.route.page as
+    | {
+        readonly _tag: string;
+        readonly computer?: string;
+        readonly plugin?: string;
+      }
+    | undefined;
+  return here?._tag === 'Custom' &&
+    here.computer !== undefined &&
+    here.plugin !== undefined
+    ? { computer: here.computer, plugin: here.plugin }
+    : null;
 };
 
 export const openedOf = ({

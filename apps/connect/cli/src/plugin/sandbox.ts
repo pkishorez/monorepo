@@ -96,10 +96,11 @@ export const connect = <Rpcs extends Rpc.Any>(
     return { host, api };
   });
 
-export const applyTheme = (theme: Theme) =>
+export const applyTheme = (theme: Theme, palette: string) =>
   Effect.sync(() => {
     const root = document.documentElement;
     root.dataset['theme'] = theme;
+    root.dataset['uiTheme'] = palette;
     root.classList.toggle('dark', theme === 'dark');
     root.style.colorScheme = theme;
   });

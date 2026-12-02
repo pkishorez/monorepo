@@ -23,6 +23,7 @@ export function Body(
     readonly page: ReactNode;
     readonly pluginNested: ReactNode;
     readonly settingsNested: ReactNode;
+    readonly customNested: ReactNode;
     readonly switcher: ReactNode;
   },
 ) {
@@ -75,6 +76,7 @@ export function Body(
             )
           }
           settingsNested={self.settingsNested}
+          customNested={self.customNested}
           switcher={self.switcher}
         />
       );

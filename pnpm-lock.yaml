@@ -490,6 +490,15 @@ importers:
       '@kestack/connect':
         specifier: workspace:*
         version: link:../cli
+      '@kestack/connect-custom-board':
+        specifier: workspace:*
+        version: link:../custom/board
+      '@kestack/connect-custom-habits':
+        specifier: workspace:*
+        version: link:../custom/habits
+      '@kestack/connect-custom-notes':
+        specifier: workspace:*
+        version: link:../custom/notes
       '@kestack/connect-plugin-bot':
         specifier: workspace:*
         version: link:../plugins/bot

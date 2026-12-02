@@ -20,6 +20,7 @@ export const SandboxPath = Schema.String.check(
 export const SandboxState = Schema.Struct({
   path: SandboxPath,
   theme: Theme,
+  palette: Schema.String,
   title: Schema.String,
   computer: Schema.Struct({ id: Schema.String, name: Schema.String }),
 });

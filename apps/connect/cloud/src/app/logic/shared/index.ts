@@ -42,6 +42,8 @@ export {
 } from './replica.ts';
 export {
   ComputerPage,
+  CustomPage,
+  CustomsPage,
   Device,
   ComputersPage,
   Place,
@@ -55,6 +57,7 @@ export {
 export {
   addPageOf,
   currentOf,
+  customOpenOf,
   landingOf,
   openedOf,
   pickerOf,
