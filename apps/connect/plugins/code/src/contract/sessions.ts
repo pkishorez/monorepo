@@ -107,6 +107,8 @@ export type StartStep = typeof StartStep.Type;
 
 const Id = Schema.NonEmptyString;
 
+const NewId = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]+$/));
+
 const OnSession = { session: Id };
 
 export const SessionsApi = RpcGroup.make(
@@ -152,7 +154,7 @@ export const SessionsApi = RpcGroup.make(
   }),
   Rpc.make('StartSession', {
     payload: {
-      id: Id,
+      id: NewId,
       project: Id,
       where: Where,
       confirmed: Schema.optionalKey(Schema.Boolean),
@@ -205,7 +207,7 @@ export const SessionsApi = RpcGroup.make(
     error: Schema.Union([SessionNotFound, NotForkable, HarnessFailed]),
   }),
   Rpc.make('Fork', {
-    payload: { session: Id, id: Id, at: Id },
+    payload: { session: Id, id: NewId, at: Id },
     success: Session.entity,
     error: Schema.Union([SessionNotFound, NotForkable]),
   }),

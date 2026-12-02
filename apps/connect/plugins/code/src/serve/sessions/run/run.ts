@@ -227,6 +227,8 @@ export const openRun = ({ store, projects, harnesses, drivers }: Given) =>
       start: (input: StartInput) =>
         Stream.unwrap(
           Effect.gen(function* () {
+            if ((yield* store.sessions.get(input.id)) !== null)
+              return yield* Effect.die(new Error(`${input.id} already exists`));
             yield* enabled(input.harness);
             const steps = yield* Queue.unbounded<
               StartStep,
