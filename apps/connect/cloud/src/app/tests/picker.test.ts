@@ -49,43 +49,33 @@ const ids = (nodes: ReadonlyArray<{ readonly id: string }>) =>
   nodes.map((node) => node.id);
 
 describe('the Thumb Picker’s places', () => {
-  const { tree } = pickerOf(deviceAt(router.Home()));
+  const { tree } = pickerOf(deviceAt(router.Computers()));
 
   it('are the rail’s entries, in its order', () => {
     expect(ids(tree)).toEqual([
-      'home',
       'todos',
       'bot',
       'video',
       'code',
+      'computers',
       'settings',
     ]);
   });
 
-  it('hold each Computer under Home, and its Instances under it', () => {
-    const [home] = tree;
-    expect(ids(home!.children)).toEqual(['ada', 'bob']);
-    const ada = home!.children[0]!;
-    expect(ada.place).toEqual({ _tag: 'Computer', id: 'ada' });
-    expect(ada.children.map((one) => [one.id, one.label])).toEqual([
-      ['bot/default', 'Bot'],
-      ['todos/work', 'Todos · work'],
-    ]);
-    expect(ada.children[1]!.place).toEqual({
-      _tag: 'Status',
-      id: 'ada',
-      plugin: 'todos',
-      instance: 'work',
-    });
-  });
-
-  it('hold a Plugin’s Instances on every Computer under it', () => {
+  it('open each Plugin itself, never one of its Instances', () => {
     const todos = tree.find((node) => node.id === 'todos')!;
     expect(todos.place).toEqual({ _tag: 'Plugin', plugin: 'todos' });
-    expect(todos.children.map((one) => one.label)).toEqual([
-      'Ada’s laptop · work',
-      'Bob’s desktop',
-    ]);
+    expect(todos.children).toEqual([]);
+  });
+
+  it('hold each Computer under Computers', () => {
+    const computers = tree.find((node) => node.id === 'computers')!;
+    expect(ids(computers.children)).toEqual(['ada', 'bob']);
+    expect(computers.children[0]!.place).toEqual({
+      _tag: 'Computer',
+      id: 'ada',
+    });
+    expect(computers.children[0]!.children).toEqual([]);
   });
 
   it('hold every Settings section', () => {
@@ -102,11 +92,14 @@ describe('where the Thumb Picker starts', () => {
   const startAt = (route: object) => pickerOf(deviceAt(route)).start;
 
   it('is the place the route shows, with each list on the way', () => {
-    expect(startAt(router.Home())).toEqual(['home']);
-    expect(startAt(router.Computer({ id: 'ada' }))).toEqual(['home', 'ada']);
+    expect(startAt(router.Computers())).toEqual(['computers']);
+    expect(startAt(router.Computer({ id: 'ada' }))).toEqual([
+      'computers',
+      'ada',
+    ]);
     expect(
       startAt(router.Status({ id: 'ada', plugin: 'todos', instance: 'work' })),
-    ).toEqual(['home', 'ada', 'todos/work']);
+    ).toEqual(['computers', 'ada']);
     expect(startAt(router.Settings({ section: 'appearance' }))).toEqual([
       'settings',
       'appearance',
@@ -118,12 +111,8 @@ describe('where the Thumb Picker starts', () => {
 describe('a place picked', () => {
   it('goes to its route', () => {
     const places: ReadonlyArray<[Place, unknown]> = [
-      [{ _tag: 'Home' }, router.Home()],
+      [{ _tag: 'Computers' }, router.Computers()],
       [{ _tag: 'Computer', id: 'ada' }, router.Computer({ id: 'ada' })],
-      [
-        { _tag: 'Status', id: 'ada', plugin: 'todos', instance: 'work' },
-        router.Status({ id: 'ada', plugin: 'todos', instance: 'work' }),
-      ],
       [
         { _tag: 'Settings', section: 'data' },
         router.Settings({ section: 'data' }),
@@ -132,14 +121,14 @@ describe('a place picked', () => {
     for (const [place, route] of places) expect(routeOf(place)).toEqual(route);
     expect(routeOf({ _tag: 'Plugin', plugin: 'bot' })).toEqual({ _tag: 'bot' });
     expect(routeOf({ _tag: 'Plugin', plugin: 'nothing-like-this' })).toEqual(
-      router.Home(),
+      router.Computers(),
     );
   });
 
   it('is pushed by the Device', () => {
     const picked = (
       updates.Picked as (...given: ReadonlyArray<unknown>) => unknown
-    )({ _tag: 'Picked', place: { _tag: 'Home' } }, {});
-    expect(picked).toEqual({ command: Router.push(router.Home()) });
+    )({ _tag: 'Picked', place: { _tag: 'Computers' } }, {});
+    expect(picked).toEqual({ command: Router.push(router.Computers()) });
   });
 });

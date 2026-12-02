@@ -260,24 +260,43 @@ centered).
 
 ### 4.1 Map
 
+Plugins are where the User works; Computers are where they set things up.
+
 ```
-rail       Nested Panel                          Page
-⌂ Home     Computers, each with its Instances    /                        Home: welcome
-                                                 /computers/:id           a Computer      [Add instance sheet]
-                                                 /computers/:id/plugins/:plugin/:instance   Status Page [Delete dialog]
-Todos      Instances by Computer                 /plugins/todos           placeholder
-                                                 /plugins/todos/:computer/:name   the to-dos
-Bot        chats by Instance        [New chat]   /plugins/bot             placeholder   [New chat, Tools sheets]
-                                                 /plugins/bot/:computer/:name/:chat   the chat
-Video      videos by Instance       [New video]  /plugins/video           placeholder   [setup, New video]
-                                                 /plugins/video/…         a video       [browser sign-in, cut sheets]
-⚙ Settings Account, Appearance, Saved data       /settings/:section       that section
-(A) you    the Account menu, opening beside the avatar: switch, add, sign out
+rail         Nested Panel                          Page
+Todos        Instances by Computer                 /plugins/todos           its first Instance
+                                                   /plugins/todos/:computer/:name   the to-dos
+Bot          chats by Instance        [New chat]   /plugins/bot             its newest chat   [New chat, Tools sheets]
+                                                   /plugins/bot/:computer/:name/:chat   the chat
+Video        videos by Instance       [New video]  /plugins/video           its first video   [setup, New video]
+                                                   /plugins/video/…         a video       [browser sign-in, cut sheets]
+Code         sessions                 [New]        /plugins/code            its first Session
+                                                   /plugins/code/…          a Session, a Project, its settings
+───
+🖥 Computers  the Computers, one row each           /computers               Computers, or how to connect the first
+                                                   /computers/:id           a Computer      [Add instance sheet]
+                                                   /computers/:id/plugins/:plugin/:instance   Status Page [Delete dialog]
+⚙ Settings   Account, Appearance, Saved data       /settings/:section       that section
+(A) you      the Account menu, opening beside the avatar: switch, add, sign out
 ```
 
-Settings and the Account sit at the rail's foot, the Account last. The App
-draws the rail only once an Account is active; until then it is the Sign-in
-screen (§7), whatever the route.
+- A Plugin is lit in the rail while any Computer runs it, and dimmed while
+  none does. A dimmed Plugin is still a link: its page is **Add to a
+  Computer** (§7), and its Nested Panel says "Not on any Computer yet."
+- Picking a Plugin opens its first entry, as its own list shows it first,
+  in place of the Plugin's root, so Back never returns to an empty page.
+  A Plugin with no entries yet shows its own "start the first one" page.
+- `/` is where the App opens: it moves on at once, in place, to the first
+  Plugin in use in the rail's order, or to Computers when none is.
+- An Instance's Status Page is reached only from its Computer. No list in
+  a Plugin, the Thumb Picker or the Computers panel links to one.
+- The Thumb Picker holds the rail's entries in its order: each Plugin,
+  opening it; Computers, with each Computer under it; Settings, with its
+  sections.
+
+Computers, Settings and the Account sit at the rail's foot, the Account
+last. The App draws the rail only once an Account is active; until then it
+is the Sign-in screen (§7), whatever the route.
 
 Sheets are not routes: each is one step. Every link is a push, and the
 browser's back walks the history as it was made.
@@ -375,11 +394,11 @@ could land on a different state than the one shown.
 
 | Screen      | Empty                                                     | Loading (nothing saved) | Error                                                                                              |
 | ----------- | --------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
-| Home        | No Computer: setup steps + "Waiting for your Computer…"   | Skeleton rows           | Last copy + FailedBanner "Couldn’t refresh your Computers." Retry                                  |
-| Computer    | Plugin with no Instance: "Not running on X" + `ghost` Add | Skeleton                | Unknown id: "You have no Computer X." + link Home                                                  |
+| Computers   | No Computer: setup steps + "Waiting for your Computer…"   | Skeleton rows           | Last copy + FailedBanner "Couldn’t refresh your Computers." Retry                                  |
+| Computer    | Plugin with no Instance: "Not running on X" + `ghost` Add | Skeleton                | Unknown id: "You have no Computer X." + link Computers                                             |
 | Status Page | —                                                         | Skeleton card           | Gone: "X has no Instance called y any more."                                                       |
 | Todos       | "Nothing to do" + where they’re kept                      | 3 skeleton rows         | Instance not Ready: notice + "See what’s wrong" → Status Page; write failed: inline under the dock |
-| Bot         | No bot Instance: Empty + "Add bot on a Computer" → Home   | Skeleton rail rows      | Chat gone: "This chat isn’t on X any more. Chats live in its memory, so they go when it restarts." |
+| Bot         | No bot Instance: Add to a Computer                        | Skeleton rail rows      | Chat gone: "This chat isn’t on X any more. Chats live in its memory, so they go when it restarts." |
 
 ## 7. Screens
 
@@ -407,18 +426,24 @@ of the screen. Offline, "You’re offline. Connect opens once you’re back onli
 (`text-caption`, muted); the App asks again every few seconds. A returning visit shows the App at once for the Account last
 signed in here, and moves to this screen if the auth server says otherwise.
 
-### Home `/`
+### Computers `/computers`
 
-Title "Home". A welcome: "Welcome to Connect" (`text-screen`) and one line
-on what Connect is. **Plugins** section: a row per Plugin with a UI: 36px glyph
-tile (`bg-muted`, Lucide `list-checks` / `message-square` / `film`), name,
-"6 Instances · 1 failed" (failure words in `failed-foreground`; "on N
-Computers" is cut). **Computers** section: a row per Computer: name
-(`text-label`), right-aligned dot + "Online" / "Seen 3 h ago", then one
-caption: "5 Instances" or "4 ready · 1 failed", then one failure line if
-any Instance Failed. The `InstanceChip`s are cut from Home: ten chips
-said what the Computer screen says. `Outdated` Badge after the name when
-`ke-connect` is too old.
+Title "Computers". A row per Computer: name (`text-label`), right-aligned
+dot + "Online" / "Seen 3 h ago", then one caption: "5 Instances" or "4
+ready · 1 failed", then one failure line if any Instance Failed.
+`Outdated` Badge after the name when `ke-connect` is too old. No Computer
+yet: the setup steps and "Waiting for your Computer…".
+
+### Add to a Computer (a Plugin's page, while no Computer runs it)
+
+The Plugin's title in the bar. An Empty: the Plugin's glyph, "Add Video to
+a Computer", and what the Plugin is about, from its Release Log. Then
+**Your Computers**: a row per Computer, its name and "Online" or
+"Offline: starts once it's back", and a `secondary` `sm` "Add" that adds
+the Plugin's `default` Instance as a process; a Spinner on the row while
+it is added, and why it failed under the list. Added, the Plugin lights
+up in the rail and its own page takes this one's place. With no Computer,
+a "Connect a Computer" button to Computers.
 
 ### Computer `/computers/:id`
 

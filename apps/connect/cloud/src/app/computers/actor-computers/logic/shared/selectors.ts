@@ -1,42 +1,20 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type Computer,
-  instancesOf,
-  PLUGIN_NAMES,
-  pluginTitle,
   reachable,
   type Saved,
   shownOf,
   type Tally,
   tallyOf,
 } from '../../../../logic/shared/index.ts';
-import type { HomeShape } from './shape.ts';
+import type { ComputersShape } from './shape.ts';
 
-type Data = InstanceOf<typeof HomeShape>;
+type Data = InstanceOf<typeof ComputersShape>;
 
 export const savedOf = ({ data }: Data) => data.saved.value;
 
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
-
-export const pluginRowsOf = (data: Data) => {
-  const saved = savedOf(data);
-  return PLUGIN_NAMES.map((plugin) => {
-    const tally = tallyOf(
-      instancesOf(saved, plugin).map(({ instance }) => instance),
-    );
-    return {
-      plugin,
-      title: pluginTitle(plugin),
-      summary:
-        tally.total === 0
-          ? 'Not running on any Computer'
-          : count(tally.total, 'Instance', 'Instances'),
-      starting: tally.starting === 0 ? null : `${tally.starting} starting`,
-      failed: tally.failed === 0 ? null : `${tally.failed} failed`,
-    };
-  });
-};
 
 export const computerRowsOf = (data: Data) => {
   const saved = savedOf(data);

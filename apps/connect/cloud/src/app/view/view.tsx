@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { type Device, pickerOf, railOf } from '../logic/shared/index.ts';
+import { Nested, NestedNote } from '@kestack/web-platform/ui/blocks/app-shell';
+import {
+  addPageOf,
+  type Device,
+  pickerOf,
+  railOf,
+  unusedPluginOf,
+} from '../logic/shared/index.ts';
+import { AddPlugin } from './add-plugin.tsx';
 import { Shell } from './shell.tsx';
 import { Opening } from './opening.tsx';
 import { SignIn } from './sign-in.tsx';
@@ -27,18 +35,40 @@ export function Body(
           onAccount={(id) => send({ _tag: 'AccountChosen', id })}
         />
       );
-    case 'SignedIn':
+    case 'SignedIn': {
+      const unused = unusedPluginOf(self);
+      const page = unused && addPageOf(self, unused);
       return (
         <Shell
           rail={railOf(self)}
           picker={pickerOf(self)}
           onPicked={(place) => send({ _tag: 'Picked', place })}
-          page={self.page}
+          page={
+            page ? (
+              <AddPlugin
+                page={page}
+                onAdd={(computer) =>
+                  send({ _tag: 'AddChosen', plugin: page.plugin, computer })
+                }
+              />
+            ) : (
+              self.page
+            )
+          }
           notFound={self.props.route.notFound}
-          pluginNested={self.pluginNested}
+          pluginNested={
+            page ? (
+              <Nested title={page.title}>
+                <NestedNote>Not on any Computer yet.</NestedNote>
+              </Nested>
+            ) : (
+              self.pluginNested
+            )
+          }
           settingsNested={self.settingsNested}
           switcher={self.switcher}
         />
       );
+    }
   }
 }

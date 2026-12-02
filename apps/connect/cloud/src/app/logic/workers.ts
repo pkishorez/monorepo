@@ -4,6 +4,7 @@ import type { WorkersOf } from '@kestack/kabuki/types';
 import { Network } from '../../services/network/contract/index.ts';
 import {
   type Device,
+  landingOf,
   openedOf,
   SavedComputers,
   SavedPlugins,
@@ -24,6 +25,20 @@ export const openingWorkers: WorkersOf<typeof Device, 'Opening'> = {
       Effect.flatMap(Accounts, ({ check }) =>
         Effect.ignore(check).pipe(Effect.delay(RECHECK_EVERY), Effect.forever),
       ),
+  },
+};
+
+export const signedInWorkers: WorkersOf<typeof Device, 'SignedIn'> = {
+  land: {
+    while: (self) =>
+      self.props.route.page?._tag === 'Start' && landingOf(self) !== null,
+    run: (self) =>
+      Effect.flatMap(self.get, (now) => {
+        const place = landingOf(now);
+        return place === null
+          ? Effect.void
+          : self.send({ _tag: 'Landed', place });
+      }),
   },
 };
 

@@ -118,7 +118,7 @@ export function Body(self: Self) {
         <p className="pt-2 text-body text-muted-foreground">
           You have no Computer called {model.id}.{' '}
           <Router.Link
-            to={router.Home()}
+            to={router.Computers()}
             className="text-foreground underline underline-offset-4"
           >
             See your Computers

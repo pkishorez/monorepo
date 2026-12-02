@@ -36,7 +36,7 @@ export const RAIL_SPACER_CLASS = 'flex-1';
  * readers and its `title`.
  */
 export const ENTRY_CLASS =
-  'relative flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 ease-out outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground [&_svg]:size-5 [&_svg]:shrink-0';
+  'relative flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 ease-out outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground [&[data-dimmed]:not([aria-current=page])]:opacity-40 [&_svg]:size-5 [&_svg]:shrink-0';
 
 /** The bar on the rail's left edge beside the current entry. */
 export const ENTRY_MARK_CLASS =

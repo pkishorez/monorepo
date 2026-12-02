@@ -1,7 +1,13 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { describe, expect, it } from 'vitest';
-import { init, signedOutUpdates, updates } from '../logic/index.ts';
-import type { Device } from '../logic/shared/index.ts';
+import { Router } from '@kestack/kabuki/routing';
+import {
+  init,
+  signedInUpdates,
+  signedOutUpdates,
+  updates,
+} from '../logic/index.ts';
+import { type Device, router } from '../logic/shared/index.ts';
 
 const who = (id: string) => ({ id, name: id, email: `${id}@example.com` });
 
@@ -41,6 +47,10 @@ const signedIn = (...ids: ReadonlyArray<string>): Model => ({
   ...init({} as never).model,
   signedIn: ids,
 });
+
+const asAda: Model = { ...signedIn('ada'), who: who('ada') };
+
+const SIGNED_IN: State = { _tag: 'SignedIn', adding: null, addFailed: null };
 
 const signedOut = (
   ids: ReadonlyArray<string>,
@@ -109,16 +119,16 @@ describe('what the Device shows, as who is signed in is heard', () => {
   });
 
   it('shows the App at once for the Account remembered, before the check answers', () => {
-    expect(heard(signedIn(), { active: 'ada', signedIn: null }).state).toEqual({
-      _tag: 'SignedIn',
-    });
+    expect(heard(signedIn(), { active: 'ada', signedIn: null }).state).toEqual(
+      SIGNED_IN,
+    );
   });
 
   it('asks to sign in when nobody is active, offering the Accounts still signed in', () => {
     const after = heard(
       signedIn('ada', 'bob'),
       { active: null, signedIn: ['bob'], others: ['bob'] },
-      { _tag: 'SignedIn' },
+      SIGNED_IN,
     );
     expect(after.state).toEqual(signedOut(['bob']));
   });
@@ -139,7 +149,85 @@ describe('what the Device shows, as who is signed in is heard', () => {
         { active: 'bob', signedIn: ['bob'] },
         signedOut(['bob'], 'bob'),
       ).state,
-    ).toEqual({ _tag: 'SignedIn' });
+    ).toEqual(SIGNED_IN);
+  });
+
+  it('keeps an add under way while the same Account stays signed in', () => {
+    const adding: State = {
+      _tag: 'SignedIn',
+      adding: { plugin: 'video', computer: 'ada' },
+      addFailed: null,
+    };
+    expect(
+      heard(asAda, { active: 'ada', signedIn: ['ada'] }, adding).state,
+    ).toEqual(adding);
+  });
+
+  it('drops an add and its failure when another Account becomes active', () => {
+    const failed: State = {
+      _tag: 'SignedIn',
+      adding: null,
+      addFailed: { plugin: 'video', reason: 'Offline.' },
+    };
+    expect(
+      heard(asAda, { active: 'bob', signedIn: ['ada', 'bob'] }, failed).state,
+    ).toEqual(SIGNED_IN);
+  });
+});
+
+describe('the App, signed in', () => {
+  it('lands where it is told, in place of the entry it opened on', () => {
+    expect(
+      call(
+        signedInUpdates.Landed,
+        { _tag: 'Landed', place: { _tag: 'Computers' } },
+        { state: SIGNED_IN },
+      ),
+    ).toEqual({ command: Router.replace(router.Computers()) });
+  });
+
+  it('adds a Plugin to a Computer as its default Instance, once at a time', () => {
+    const after = call(
+      signedInUpdates.AddChosen,
+      { _tag: 'AddChosen', plugin: 'video', computer: 'ada' },
+      { model: asAda, state: SIGNED_IN },
+    );
+    expect(after.state).toEqual({
+      _tag: 'SignedIn',
+      adding: { plugin: 'video', computer: 'ada' },
+      addFailed: null,
+    });
+    expect(after.command).toMatchObject({
+      name: 'addPlugin',
+      args: { computer: 'ada', plugin: 'video' },
+    });
+    expect(
+      call(
+        signedInUpdates.AddChosen,
+        { _tag: 'AddChosen', plugin: 'video', computer: 'mini' },
+        { model: asAda, state: after.state },
+      ),
+    ).toEqual({});
+  });
+
+  it('says why an add failed, for the Plugin it was', () => {
+    expect(
+      call(
+        signedInUpdates.AddEnded,
+        { _tag: 'AddEnded', plugin: 'video', failed: 'Offline.' },
+        {
+          state: {
+            _tag: 'SignedIn',
+            adding: { plugin: 'video', computer: 'ada' },
+            addFailed: null,
+          },
+        },
+      ).state,
+    ).toEqual({
+      _tag: 'SignedIn',
+      adding: null,
+      addFailed: { plugin: 'video', reason: 'Offline.' },
+    });
   });
 });
 

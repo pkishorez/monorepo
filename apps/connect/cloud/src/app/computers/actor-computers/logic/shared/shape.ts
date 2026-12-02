@@ -3,9 +3,9 @@ import { Actor } from '@kestack/kabuki';
 import { Account } from '../../../../capabilities/account/contract/index.ts';
 import { NOTHING_SAVED, Saved } from '../../../../logic/shared/index.ts';
 
-export const HomeShape = Actor.define('Home', {
+export const ComputersShape = Actor.define('Computers', {
   description:
-    'Home: what Connect is, then every Plugin with screens and every Computer with its Instances at a glance, from what this phone saved and then from Connect Cloud.',
+    'Computers: every Computer with how its Instances are doing at a glance, or how to connect the first one, from what this phone saved and then from Connect Cloud.',
   requires: [Account],
   data: { saved: { schema: Saved, initial: NOTHING_SAVED } },
   message: {

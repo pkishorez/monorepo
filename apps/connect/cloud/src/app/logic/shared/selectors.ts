@@ -22,10 +22,7 @@ import {
   type Offered,
   reachable,
   type Saved,
-  shownOf,
   tallyOf,
-  stateWord,
-  toneOf,
 } from './saved.ts';
 
 type Data = InstanceOf<typeof Device>;
@@ -76,19 +73,22 @@ const savedAtOf = (rows: ReadonlyArray<Computer> | null) => {
 type Here = {
   readonly _tag: string;
   readonly id?: string;
-  readonly plugin?: string;
-  readonly instance?: string;
   readonly section?: string;
 };
 
-export type EntryId = 'home' | 'settings' | PluginName;
+const hereOf = (self: Data) => self.props.route.page as Here | undefined;
+
+export type EntryId = 'computers' | 'settings' | PluginName;
 
 export const currentOf = (place: Here | undefined): EntryId => {
   const tag = place?._tag;
   if (tag === 'Settings') return 'settings';
   if (tag !== undefined && hasUi(tag)) return tag;
-  return 'home';
+  return 'computers';
 };
+
+const usedOf = (saved: Saved, plugin: string) =>
+  instancesOf(saved, plugin).length > 0;
 
 const pluginToneOf = (saved: Saved, plugin: string) => {
   const tally = tallyOf(
@@ -113,26 +113,9 @@ export type ComputerRow = {
   readonly id: string;
   readonly name: string;
   readonly tone: 'ready' | 'idle';
+  readonly failed: boolean;
   readonly current: boolean;
-  readonly instances: ReadonlyArray<{
-    readonly plugin: string;
-    readonly name: string;
-    readonly title: string;
-    readonly detail: string | null;
-    readonly tone: ReturnType<typeof toneOf>;
-    readonly state: string;
-    readonly docker: boolean;
-    readonly current: boolean;
-  }>;
 };
-
-const byPluginThenName = (
-  one: { readonly title: string; readonly name: string },
-  other: { readonly title: string; readonly name: string },
-) =>
-  one.title.localeCompare(other.title) ||
-  Number(other.name === 'default') - Number(one.name === 'default') ||
-  one.name.localeCompare(other.name);
 
 const computersPanelOf = (
   saved: Saved,
@@ -149,43 +132,70 @@ const computersPanelOf = (
       id: computer.id,
       name: computer.name,
       tone: reachable(saved, computer) ? 'ready' : 'idle',
-      current: place?._tag === 'Computer' && place.id === computer.id,
-      instances: computer.instances
-        .map((instance) => ({
-          plugin: instance.plugin,
-          name: instance.name,
-          title: pluginTitle(instance.plugin),
-          detail: instance.name === 'default' ? null : instance.name,
-          tone: toneOf(shownOf(instance)),
-          state: stateWord(shownOf(instance)),
-          docker: instance.runner === 'docker',
-          current:
-            place?._tag === 'Status' &&
-            place.id === computer.id &&
-            place.plugin === instance.plugin &&
-            place.instance === instance.name,
-        }))
-        .toSorted(byPluginThenName),
+      failed: tallyOf(computer.instances).failed > 0,
+      current:
+        (place?._tag === 'Computer' || place?._tag === 'Status') &&
+        place.id === computer.id,
     })),
   };
 };
 
 export const railOf = (self: Data) => {
   const saved = savedOf(self);
-  const place = self.props.route.page as Here | undefined;
   return {
-    current: currentOf(place),
+    current: currentOf(hereOf(self)),
     stale: !saved.live,
     plugins: PLUGIN_NAMES.map((plugin) => ({
       plugin,
       title: pluginTitle(plugin),
       tone: pluginToneOf(saved, plugin),
+      used: saved.computers === null || usedOf(saved, plugin),
     })),
-    computers: computersPanelOf(saved, place),
+    computers: computersPanelOf(saved, hereOf(self)),
   };
 };
 
 export type Rail = ReturnType<typeof railOf>;
+
+export const landingOf = (self: Data): Place | null => {
+  const saved = savedOf(self);
+  if (saved.computers === null)
+    return saved.online ? null : { _tag: 'Computers' };
+  const used = PLUGIN_NAMES.find((plugin) => usedOf(saved, plugin));
+  return used === undefined
+    ? { _tag: 'Computers' }
+    : { _tag: 'Plugin', plugin: used };
+};
+
+export const unusedPluginOf = (self: Data): PluginName | null => {
+  const tag = hereOf(self)?._tag;
+  if (tag === undefined || !hasUi(tag)) return null;
+  const saved = savedOf(self);
+  return saved.computers !== null && !usedOf(saved, tag) ? tag : null;
+};
+
+export const addPageOf = (self: Data, plugin: PluginName) => {
+  const saved = savedOf(self);
+  const adding = self.state._tag === 'SignedIn' ? self.state.adding : null;
+  return {
+    plugin,
+    title: pluginTitle(plugin),
+    about: saved.plugins.find(({ name }) => name === plugin)?.about ?? null,
+    computers: (saved.computers ?? []).map((computer) => ({
+      id: computer.id,
+      name: computer.name,
+      online: reachable(saved, computer),
+      adding: adding?.plugin === plugin && adding.computer === computer.id,
+    })),
+    busy: adding !== null,
+    failed:
+      self.state._tag === 'SignedIn' && self.state.addFailed?.plugin === plugin
+        ? self.state.addFailed.reason
+        : null,
+  };
+};
+
+export type AddPage = ReturnType<typeof addPageOf>;
 
 export type PickerNode = {
   readonly id: string;
@@ -200,8 +210,6 @@ export type Picker = {
   readonly start: ReadonlyArray<string>;
 };
 
-const instanceId = (plugin: string, name: string) => `${plugin}/${name}`;
-
 const leaf = (id: string, label: string, place: Place): PickerNode => ({
   id,
   label,
@@ -211,73 +219,31 @@ const leaf = (id: string, label: string, place: Place): PickerNode => ({
 });
 
 const startOf = (here: Here | undefined): ReadonlyArray<string> => {
-  if (here === undefined || here._tag === 'Home') return ['home'];
-  if (here._tag === 'Computer') return ['home', here.id ?? ''];
-  if (here._tag === 'Status')
-    return [
-      'home',
-      here.id ?? '',
-      instanceId(here.plugin ?? '', here.instance ?? ''),
-    ];
+  if (here === undefined || here._tag === 'Computers') return ['computers'];
+  if (here._tag === 'Computer' || here._tag === 'Status')
+    return ['computers', here.id ?? ''];
   if (here._tag === 'Settings') return ['settings', here.section ?? ''];
-  return hasUi(here._tag) ? [here._tag] : ['home'];
+  return hasUi(here._tag) ? [here._tag] : ['computers'];
 };
 
 export const pickerOf = (self: Data): Picker => {
   const saved = savedOf(self);
-  const computers = saved.computers ?? [];
-  const home: PickerNode = {
-    id: 'home',
-    label: 'Home',
-    entry: 'home',
-    place: { _tag: 'Home' },
-    children: computers.map((computer) => ({
-      id: computer.id,
-      label: computer.name,
-      entry: null,
-      place: { _tag: 'Computer', id: computer.id },
-      children: computer.instances
-        .map((instance) => ({
-          title: pluginTitle(instance.plugin),
-          ...instance,
-        }))
-        .toSorted(byPluginThenName)
-        .map((instance) =>
-          leaf(
-            instanceId(instance.plugin, instance.name),
-            instance.name === 'default'
-              ? instance.title
-              : `${instance.title} · ${instance.name}`,
-            {
-              _tag: 'Status',
-              id: computer.id,
-              plugin: instance.plugin,
-              instance: instance.name,
-            },
-          ),
-        ),
-    })),
-  };
-  const pluginNodes = PLUGIN_NAMES.map((plugin): PickerNode => ({
+  const plugins = PLUGIN_NAMES.map((plugin): PickerNode => ({
     id: plugin,
     label: pluginTitle(plugin),
     entry: plugin,
     place: { _tag: 'Plugin', plugin },
-    children: instancesOf(saved, plugin).map(({ computer, instance }) =>
-      leaf(
-        instanceId(computer.id, instance.name),
-        instance.name === 'default'
-          ? computer.name
-          : `${computer.name} · ${instance.name}`,
-        {
-          _tag: 'Status',
-          id: computer.id,
-          plugin,
-          instance: instance.name,
-        },
-      ),
-    ),
+    children: [],
   }));
+  const computers: PickerNode = {
+    id: 'computers',
+    label: 'Computers',
+    entry: 'computers',
+    place: { _tag: 'Computers' },
+    children: (saved.computers ?? []).map((computer) =>
+      leaf(computer.id, computer.name, { _tag: 'Computer', id: computer.id }),
+    ),
+  };
   const settings: PickerNode = {
     id: 'settings',
     label: 'Settings',
@@ -288,29 +254,23 @@ export const pickerOf = (self: Data): Picker => {
     ),
   };
   return {
-    tree: [home, ...pluginNodes, settings],
-    start: startOf(self.props.route.page as Here | undefined),
+    tree: [...plugins, computers, settings],
+    start: startOf(hereOf(self)),
   };
 };
 
 export const routeOf = (place: Place): Route => {
   switch (place._tag) {
-    case 'Home':
-      return router.Home();
+    case 'Computers':
+      return router.Computers();
     case 'Computer':
       return router.Computer({ id: place.id });
-    case 'Status':
-      return router.Status({
-        id: place.id,
-        plugin: place.plugin,
-        instance: place.instance,
-      });
     case 'Settings':
       return router.Settings({ section: place.section });
     case 'Plugin':
       return hasUi(place.plugin)
         ? (pluginRoute(place.plugin) as Route)
-        : router.Home();
+        : router.Computers();
   }
 };
 

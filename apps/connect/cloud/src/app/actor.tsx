@@ -12,16 +12,23 @@ import { Account } from './capabilities/account/contract/index.ts';
 import { accountLayer } from './capabilities/account/real/index.ts';
 import { pluginLinksLayer } from './capabilities/plugin-links/real/index.ts';
 import { ComputerPageLive, ComputerPageView } from './computer/page.tsx';
-import { HomePageLive, HomePageView } from './home/page.tsx';
+import { ComputersPageLive, ComputersPageView } from './computers/page.tsx';
 import {
   data,
   init,
   openingWorkers,
+  signedInUpdates,
+  signedInWorkers,
   signedOutUpdates,
   updates,
   workers,
 } from './logic/index.ts';
-import { Device, pluginLives, pluginReplicas } from './logic/shared/index.ts';
+import {
+  Device,
+  pluginLives,
+  pluginReplicas,
+  StartPage,
+} from './logic/shared/index.ts';
 import {
   SettingsNestedView,
   SettingsPageLive,
@@ -42,6 +49,7 @@ export const DeviceLive = Device.build({
   states: {
     Opening: { workers: openingWorkers },
     SignedOut: { on: signedOutUpdates },
+    SignedIn: { on: signedInUpdates, workers: signedInWorkers },
   },
   children: {
     switcher: Actor.child(AccountSwitcherLive, {
@@ -49,7 +57,8 @@ export const DeviceLive = Device.build({
     }),
   },
   pages: {
-    Home: HomePageLive,
+    Start: StartPage.build({}),
+    Computers: ComputersPageLive,
     Computer: ComputerPageLive,
     Status: StatusPageLive,
     Settings: SettingsPageLive,
@@ -80,7 +89,9 @@ export const DeviceView = View.make(DeviceLive, (self) => {
       <Body
         {...self}
         page={
-          (children.Home && <HomePageView instance={children.Home} />) ??
+          (children.Computers && (
+            <ComputersPageView instance={children.Computers} />
+          )) ??
           (children.Computer && (
             <ComputerPageView instance={children.Computer} />
           )) ??

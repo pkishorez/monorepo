@@ -125,6 +125,28 @@ describe('AppShell', () => {
     expect(rail.querySelector('[data-badge]')).not.toBeNull();
   });
 
+  it('marks a dimmed entry, still a link', () => {
+    draw(
+      <AppShell
+        aria-label="Connect"
+        entries={entries({}).map((entry) =>
+          entry.id === 'bot' ? { ...entry, dimmed: true } : entry,
+        )}
+        current="home"
+      >
+        <Page title="Home" />
+      </AppShell>,
+    );
+    const bot = host.querySelector('[data-app-shell-entry="bot"]')!;
+    expect(bot.hasAttribute('data-dimmed')).toBe(true);
+    expect(bot.getAttribute('href')).toBe('/bot');
+    expect(
+      host
+        .querySelector('[data-app-shell-entry="home"]')!
+        .hasAttribute('data-dimmed'),
+    ).toBe(false);
+  });
+
   it('puts its foot below the end entries', () => {
     draw(
       <AppShell
