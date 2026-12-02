@@ -8,6 +8,7 @@
     "check:plugins": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
     "dev:pr": "node scripts/dev-pr.ts",
     "dev:real": "node scripts/dev-real.ts",
+    "install:custom": "node scripts/install-custom.ts",
     "lint": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
     "release:plugin": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/release-plugin.ts",
     "test": "vitest run"

@@ -38,6 +38,24 @@ pnpm -F connect-dev dev:real second  # another Computer, dev-second, beside the 
   the folders a Computer of the User's own uses.
 - Ctrl-C stops both; either one stopping stops the other.
 
+### Put a Custom Plugin on a Computer
+
+```sh
+pnpm -F connect-dev install:custom notes            # dev:real's Computer dev
+pnpm -F connect-dev install:custom all --computer dev-second
+pnpm -F connect-dev install:custom habits --real --computer my-mac
+```
+
+- It builds `apps/connect/custom/<name>` and copies its `manifest.json`,
+  `plugin.mjs` and `ui.html` into the Computer's `custom/<name>/`, where
+  `ke-connect` finds it within three seconds and the App lists it under
+  Custom ([ADR 0032](../docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md)).
+- Without `--real` the Computer is one of `dev:real`'s, in
+  `apps/connect/dev/.dev/`; with it, one of yours, in
+  `~/.local/share/kestack/connect/`.
+- Fake mode needs none of this: `pnpm -F @kestack/connect-cloud dev` builds
+  every Custom Plugin and runs each on every fake Computer.
+
 ### Run Connect against a pull request's preview
 
 ```sh

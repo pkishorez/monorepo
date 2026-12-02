@@ -17,7 +17,7 @@ draws each Plugin's own screens, which talk to each Instance directly over
 its Computer's tunnel. Those screens are each Plugin's own pages under
 `/plugins/<name>`, mounted from one list, `src/app/logic/shared/plugins.ts`,
 and lent `PluginLinks` from the Device: the App names no Plugin anywhere
-else ([ADR 0027](../docs/adr/0027-a-plugin-ui-is-pages-under-its-name.md)). It keeps what it shows on the device, in a
+else ([ADR 0027](../docs/adr/0027-a-plugin-ui-is-pages-under-its-name.md)). Custom, beside the Plugins in the rail, lists every Custom Plugin each Computer reports over its Computer API, and draws one at `/custom/<computer>/<plugin>` in a Sandbox: its page from its Computer in a sandboxed iframe, served the Sandbox API and its calls relayed to its own Instance ([ADR 0032](../docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md)). It keeps what it shows on the device, in a
 std-toolkit Replica per Account in IndexedDB: it paints that copy first,
 then refreshes it from the Cloud API, and drops a Computer or an Instance
 only when an answer no longer lists it. Signing an Account out deletes its
@@ -52,7 +52,8 @@ one off until the App sees it offline (**Switch off…**), takes the phone
 offline (Network's **Set online…**), and makes Connect Cloud unreachable
 while the phone stays online (Cloud's **Set down…**). Sign-in's **EndSignIn** ends the active Account's Sign-in, as one that expires does: the App shows Sign in at its next check, when the tab is shown again, offering the Accounts still signed in. Each new fake Computer gets a few
 Instances: `todos/default`, `todos/work` on Docker, `bot/default`, and
-`todos/old`, stopped; **withoutDocker** leaves Docker off it. Each fake
+`todos/old`, stopped, and runs the Custom Plugins in `../custom/`, which
+`pnpm dev` builds first; **withoutDocker** leaves Docker off it. Each fake
 Computer runs one real Plugin Server per Instance in the tab, through
 `inTab` from `@kestack/connect/plugin/tab`, each over its own IndexedDB
 database named by Computer, Plugin and Instance, and each given a Directory

@@ -5,6 +5,7 @@ import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { Copies } from '../../../services/copies/contract/index.ts';
 import { Network } from '../../../services/network/contract/index.ts';
 import { Reach } from '../../../services/reach/contract/index.ts';
+import { Sandboxes } from '../../../services/sandboxes/contract/index.ts';
 import { Store } from '@kestack/std-toolkit/replica';
 import { pluginPages } from './plugins.ts';
 import { Saved, SavedComputers, SavedPlugins } from './replica.ts';
@@ -40,6 +41,23 @@ export const StatusPage = Page.define({
   }),
 });
 
+export const CustomsPage = Page.define({
+  description: 'Every Custom Plugin on the Account’s Computers.',
+  path: '/custom',
+  metadata: { title: 'Custom plugins · Connect' },
+});
+
+export const CustomPage = Page.define({
+  description:
+    'One Custom Plugin on one Computer, drawn in a sandbox. at is the path of the page inside it.',
+  path: '/custom/:computer/:plugin',
+  params: { computer: Schema.String, plugin: Schema.String },
+  query: { at: Schema.optionalKey(Schema.String) },
+  metadata: ({ plugin }) => ({
+    title: `${plugin.replace(/^custom-/, '')} · Connect`,
+  }),
+});
+
 export const SETTINGS_SECTIONS = ['account', 'appearance', 'data'] as const;
 
 export const SETTINGS_TITLES = {
@@ -59,6 +77,7 @@ export const Place = Schema.TaggedUnion({
   Computer: { id: Schema.String },
   Settings: { section: Schema.Literals(SETTINGS_SECTIONS) },
   Plugin: { plugin: Schema.String },
+  Customs: {},
 });
 
 export type Place = typeof Place.Type;
@@ -72,9 +91,11 @@ export const Device = Page.define({
     Computer: ComputerPage,
     Status: StatusPage,
     Settings: SettingsPage,
+    Customs: CustomsPage,
+    Custom: CustomPage,
     ...pluginPages,
   },
-  requires: [Accounts, Cloud, Reach, Network, Store, Saved, Copies],
+  requires: [Accounts, Cloud, Reach, Network, Store, Saved, Copies, Sandboxes],
   model: {
     who: Schema.NullOr(Who),
     signedIn: Schema.Array(Schema.String),

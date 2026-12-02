@@ -57,9 +57,16 @@ describe('the Thumb Picker’s places', () => {
       'bot',
       'video',
       'code',
+      'custom',
       'computers',
       'settings',
     ]);
+  });
+
+  it('open Custom at its list, the Custom Plugins drawn by it', () => {
+    const custom = tree.find((node) => node.id === 'custom')!;
+    expect(custom.place).toEqual({ _tag: 'Customs' });
+    expect(custom.children).toEqual([]);
   });
 
   it('open each Plugin itself, never one of its Instances', () => {

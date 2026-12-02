@@ -1,6 +1,10 @@
 import { Effect, Layer, type Scope, Stream } from 'effect';
 import type { RpcClient } from 'effect/rpc';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
+import {
+  client as overPort,
+  server as serveOver,
+} from '@kestack/rpc-toolkit/rpc/message-port';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import { IDB } from '@kestack/std-toolkit/db/idb';
 import { assetsPath } from '../http/link/contract/index.js';
@@ -20,6 +24,7 @@ export interface InTabOptions {
   readonly onStarting?: (line: string) => void;
   readonly directory?: Stream.Stream<Directory>;
   readonly assets?: string;
+  readonly wire?: 'in-process' | 'json';
 }
 
 const NO_DIRECTORY: Directory = { computers: [] };
@@ -60,6 +65,25 @@ export const inTab = (
         }),
       ),
     );
-    const handlers = yield* Layer.build(contract.api.toLayer(made.api));
-    return inProcess(contract.api, Layer.succeedContext(handlers));
+    const handlers = Layer.succeedContext(
+      yield* Layer.build(contract.api.toLayer(made.api)),
+    );
+    if (options.wire !== 'json') return inProcess(contract.api, handlers);
+    return Layer.effectContext(
+      Effect.gen(function* () {
+        const { port1, port2 } = yield* Effect.acquireRelease(
+          Effect.sync(() => new MessageChannel()),
+          ({ port1: one, port2: two }) =>
+            Effect.sync(() => {
+              one.close();
+              two.close();
+            }),
+        );
+        const served = serveOver(contract.api, port2).pipe(
+          Layer.provide(handlers),
+        ) as Layer.Layer<never>;
+        yield* Layer.build(served);
+        return yield* Layer.build(overPort(contract.api, port1));
+      }),
+    );
   });

@@ -9,6 +9,12 @@ import {
 import { fakeServer as botServer } from '@kestack/connect-plugin-bot/fake';
 import { fakeServerWith as codeServerWith } from '@kestack/connect-plugin-code/fake';
 import todosServer from '@kestack/connect-plugin-todos/server';
+import boardServer from '@kestack/connect-custom-board/server';
+import habitsServer from '@kestack/connect-custom-habits/server';
+import notesServer from '@kestack/connect-custom-notes/server';
+import boardManifest from '@kestack/connect-custom-board/manifest.json';
+import habitsManifest from '@kestack/connect-custom-habits/manifest.json';
+import notesManifest from '@kestack/connect-custom-notes/manifest.json';
 import { fakeServer as videoServer } from '@kestack/connect-plugin-video/fake';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
@@ -89,6 +95,35 @@ const SERVERS = {
   video: videoServer,
   code: codeServerWith({ long: 2000 }),
 };
+
+const unbuilt = (name: string) =>
+  `<!doctype html><body style="font:16px system-ui;padding:24px"><p>The ${name} page is not built yet. Run <code>pnpm --filter '@kestack/connect-custom-*' build</code>, then reload.</p></body>`;
+
+const pageOf = (name: string, load: () => Promise<{ default: string }>) =>
+  Effect.promise(() =>
+    load().then(
+      (loaded) => loaded.default,
+      () => unbuilt(name),
+    ),
+  );
+
+const CUSTOMS = Effect.all([
+  Effect.map(
+    pageOf('Notes', () => import('@kestack/connect-custom-notes/ui.html?raw')),
+    (html) => ({ manifest: notesManifest, server: notesServer, html }),
+  ),
+  Effect.map(
+    pageOf('Board', () => import('@kestack/connect-custom-board/ui.html?raw')),
+    (html) => ({ manifest: boardManifest, server: boardServer, html }),
+  ),
+  Effect.map(
+    pageOf(
+      'Habits',
+      () => import('@kestack/connect-custom-habits/ui.html?raw'),
+    ),
+    (html) => ({ manifest: habitsManifest, server: habitsServer, html }),
+  ),
+]);
 
 const CONTRACTS = Object.fromEntries(
   Object.entries(SERVERS).map(([name, server]) => [name, server.contract]),
@@ -212,9 +247,10 @@ const middle = Layer.unwrap(
           seed,
         };
       });
+    const customs = yield* CUSTOMS;
     return Layer.mergeAll(
       Layer.succeed(Cloud, reached),
-      reachInTab({ cloud: cloudAs, servers: SERVERS }),
+      reachInTab({ cloud: cloudAs, servers: SERVERS, customs }),
     );
   }),
 );

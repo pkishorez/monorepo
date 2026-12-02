@@ -25,6 +25,11 @@
 - `@kestack/connect/plugin/ui` is the kit for a Plugin's screens, pages under `/plugins/<name>`: `PluginUi.make(contract, { title, icon, page, live, View, Nested, replicas })`, `PluginUi.instances` and `readInstances`, `PluginUi.rpc(contract).at(instance)`, a typed client or `null` while it cannot be reached, `PluginUi.gate`, `PluginUi.route`, `PluginUi.status` and `PluginLinks`. `@kestack/connect/plugin/testing` mounts a Plugin UI as the App does.
 - `@kestack/connect/release-log` holds the `ReleaseLog` Schema, with each Release's `minConnect`, `about` and `mcp`. A Release whose `minConnect` is newer than this `ke-connect` is not run, and `ke-connect` exits 75 when Connect Cloud finds it older than its Minimum Connect.
 - The commands are `serve [name]`, `list`, the new `stop`, and `remove <name>`, which keeps the Instances' data in `plugins/` unless given `--delete-data`.
+- Custom Plugins: `ke-connect` reads `<computer>/custom/` every three seconds and runs each folder with a `manifest.json`, a `plugin.mjs` and a `ui.html` as the Instance `custom-<name>/default` on the Process Runner. Their Statuses stay out of every Report.
+- The Computer API lists Custom Plugins with `Customs`, a stream of each one's title, what it is about, its sha256s and its Status, and gives a page with `CustomPage`, or `NoSuchCustom`.
+- `@kestack/connect/plugin/custom`: the Sandbox API a Custom Plugin's page is served (`Watch`, `Navigate`, `Toast`, `Confirm`, `Copy`, `Open`), the manifest's Schema, and `sandboxDocument` and `SANDBOX` for drawing a page in a sandboxed iframe.
+- `@kestack/connect/plugin/sandbox`: `connect(group)` gives a page in a Sandbox a client of the Sandbox API and one of its own Plugin API, over two `MessagePort`s; `/react` wraps it as `makeSandbox`.
+- `inTab` takes `wire: 'json'`, serving a Plugin over a `MessageChannel` with JSON encoding, so a relay can reach it as it reaches a real one.
 
 **Patch**
 

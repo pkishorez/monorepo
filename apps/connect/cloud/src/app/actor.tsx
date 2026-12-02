@@ -11,7 +11,17 @@ import {
 import { Account } from './capabilities/account/contract/index.ts';
 import { accountLayer } from './capabilities/account/real/index.ts';
 import { pluginLinksLayer } from './capabilities/plugin-links/real/index.ts';
+import {
+  CustomList,
+  CustomListNestedView,
+  CustomListView,
+} from './children/actor-custom-list/index.ts';
 import { ComputerPageLive, ComputerPageView } from './computer/page.tsx';
+import {
+  CustomPageLive,
+  CustomPageView,
+  CustomsPageLive,
+} from './custom/page.tsx';
 import { ComputersPageLive, ComputersPageView } from './computers/page.tsx';
 import {
   data,
@@ -24,6 +34,7 @@ import {
   workers,
 } from './logic/index.ts';
 import {
+  customOpenOf,
   Device,
   pluginLives,
   pluginReplicas,
@@ -55,6 +66,9 @@ export const DeviceLive = Device.build({
     switcher: Actor.child(AccountSwitcherLive, {
       input: () => ({ maxAccounts: 5 }),
     }),
+    customList: Actor.child(CustomList, {
+      props: (self) => ({ open: customOpenOf(self) }),
+    }),
   },
   pages: {
     Start: StartPage.build({}),
@@ -62,6 +76,8 @@ export const DeviceLive = Device.build({
     Computer: ComputerPageLive,
     Status: StatusPageLive,
     Settings: SettingsPageLive,
+    Customs: CustomsPageLive,
+    Custom: CustomPageLive,
     ...pluginLives,
   },
   provides: {
@@ -99,6 +115,10 @@ export const DeviceView = View.make(DeviceLive, (self) => {
           (children.Settings && (
             <SettingsPageView instance={children.Settings} />
           )) ??
+          (children.Customs && (
+            <CustomListView instance={children.customList} />
+          )) ??
+          (children.Custom && <CustomPageView instance={children.Custom} />) ??
           pluginScreenOf(children)
         }
         pluginNested={pluginNestedOf(children)}
@@ -107,6 +127,7 @@ export const DeviceView = View.make(DeviceLive, (self) => {
             <SettingsNestedView instance={children.Settings} />
           )
         }
+        customNested={<CustomListNestedView instance={children.customList} />}
         switcher={<AccountSwitcherRail instance={children.switcher} />}
       />
     </div>

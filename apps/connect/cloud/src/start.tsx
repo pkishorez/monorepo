@@ -17,6 +17,7 @@ import { cloudLayer } from './services/cloud/real/index.ts';
 import { copiesLayer } from './services/copies/real/index.ts';
 import { networkLayer } from './services/network/real/index.ts';
 import { reachLayer } from './services/reach/real/index.ts';
+import { sandboxesLayer } from './services/sandboxes/real/index.ts';
 
 import './styles.css';
 
@@ -52,6 +53,7 @@ const base = fakeMode
   : real;
 
 const layer = Replicas.layer([SavedReplica]).pipe(
+  Layer.provideMerge(sandboxesLayer),
   Layer.provideMerge(
     copiesLayer({
       prefix: fakeMode ? 'connect-fake' : 'connect',
