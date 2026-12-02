@@ -64,7 +64,10 @@ export type PromptEditorProps = {
   /** Its text changed. */
   readonly onChange?: (text: string) => void;
   readonly disabled?: boolean;
-  /** Takes focus when it is drawn. */
+  /**
+   * Takes focus when it is drawn, under a mouse only: on a touch screen
+   * focus would open the keyboard over a page not yet read.
+   */
   readonly autoFocus?: boolean;
   readonly ref?: Ref<PromptEditorHandle>;
 };
@@ -91,6 +94,10 @@ type Carried = {
 
 const NO_TRIGGERS: ReadonlyArray<PromptTrigger> = [];
 
+/** Whether the main pointer is a finger, where focus opens the keyboard. */
+const touch = () =>
+  typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+
 /** The box the editor sits in, in a Composer: its picker shows above it. */
 const BOX = '[data-composer-box]';
 
@@ -105,9 +112,10 @@ export function PromptEditor({
   wholePage = false,
   onChange,
   disabled = false,
-  autoFocus = false,
+  autoFocus: askedFocus = false,
   ref,
 }: PromptEditorProps) {
+  const [autoFocus] = useState(() => askedFocus && !touch());
   const [module, setModule] = useState(loaded);
   const [editor, setEditor] = useState<Editor | null>(null);
   const host = useRef<HTMLDivElement | null>(null);

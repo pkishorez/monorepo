@@ -46,4 +46,5 @@ The new UI arrives under `ui`, with its foundations, components and blocks, and 
 - The Devtools Dock keeps the page in its own box and layer, so a page's own `z-index` no longer paints over the devtools, and `VimWindow` fits a box with a height.
 - The old UI's stylesheet declares UI SDK's `ui-sdk` layer first and sets the always-on scrollbar on `<html>`, so sticky headers stick in iOS Safari.
 - The Account Switcher describes the Messages it sends: `SignIn`, `SwitchTo`, `SignOut` and `SignOutAll`.
+- The `prompt-editor` takes `autoFocus` under a mouse only, so on a phone opening a page with one no longer opens the keyboard.
 - Optional props that accept `undefined` say so (`?: T | undefined`).

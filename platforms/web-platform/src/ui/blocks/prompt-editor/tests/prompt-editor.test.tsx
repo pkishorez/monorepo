@@ -150,6 +150,19 @@ describe('PromptEditor', () => {
     expect(send).toHaveBeenCalledOnce();
   });
 
+  it('takes focus when drawn under a mouse, and never on touch', async () => {
+    draw(<PromptEditor label="Prompt" autoFocus />);
+    await loaded();
+    expect(view().hasFocus).toBe(true);
+    act(() => root.unmount());
+    root = createRoot(host);
+    coarse = true;
+    draw(<PromptEditor label="Prompt" autoFocus />);
+    expect(host.querySelector('textarea')).toBeNull();
+    await loaded();
+    expect(view().hasFocus).toBe(false);
+  });
+
   it('empties on clear and on the form’s reset', async () => {
     const editor = createRef<PromptEditorHandle>();
     draw(
