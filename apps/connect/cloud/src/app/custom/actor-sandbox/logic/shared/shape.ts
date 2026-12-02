@@ -24,7 +24,6 @@ export const Note = Schema.Struct({
 });
 
 const Page = Schema.Struct({
-  hash: Schema.String,
   token: Schema.String,
   document: Schema.String,
 });

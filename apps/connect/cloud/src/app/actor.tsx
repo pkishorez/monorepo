@@ -115,9 +115,6 @@ export const DeviceView = View.make(DeviceLive, (self) => {
           (children.Settings && (
             <SettingsPageView instance={children.Settings} />
           )) ??
-          (children.Customs && (
-            <CustomListView instance={children.customList} />
-          )) ??
           (children.Custom && <CustomPageView instance={children.Custom} />) ??
           pluginScreenOf(children)
         }
@@ -127,6 +124,7 @@ export const DeviceView = View.make(DeviceLive, (self) => {
             <SettingsNestedView instance={children.Settings} />
           )
         }
+        customList={<CustomListView instance={children.customList} />}
         customNested={<CustomListNestedView instance={children.customList} />}
         switcher={<AccountSwitcherRail instance={children.switcher} />}
       />

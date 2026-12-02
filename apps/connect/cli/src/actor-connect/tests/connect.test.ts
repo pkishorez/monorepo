@@ -1006,6 +1006,31 @@ describe('Custom Plugins', () => {
       }),
     ));
 
+  it('keeps saying why an Instance is not run when one appears', () =>
+    run(
+      Effect.gen(function* () {
+        let shown: ReadonlyArray<typeof notes> = [];
+        const host = world({
+          saved: ADA,
+          answer: answering(instance('code', 'b', { name: '../escape' })),
+          customs: () => shown,
+          pages,
+        });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(now().model.refused).toHaveProperty(['code/../escape']),
+        );
+        shown = [notes];
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['custom-notes/default@c']),
+        );
+        expect(now().model.refused).toHaveProperty(['code/../escape']);
+        expect(now().model.statuses['code']?.['../escape']?._tag).toBe(
+          'Failed',
+        );
+      }),
+    ));
+
   it('lists each one on the Computer API with its Status, and gives its page', () =>
     run(
       Effect.gen(function* () {

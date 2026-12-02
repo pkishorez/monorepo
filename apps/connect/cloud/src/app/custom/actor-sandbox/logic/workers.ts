@@ -51,6 +51,7 @@ const ask = (self: Self, question: Omit<Question, 'id'>) =>
       Stream.map(({ model }) => model.answered),
       Stream.filter((answered) => answered?.id === id),
       Stream.runHead,
+      Effect.onInterrupt(() => self.send({ _tag: 'Answered', id, yes: false })),
     );
     return Option.isSome(answer) && answer.value?.yes === true;
   });
@@ -122,8 +123,9 @@ export const workers: WorkersOf<typeof SandboxShape> = {
         );
       }).pipe(
         Effect.scoped,
-        Effect.catch(() => Effect.sleep(LIST_EVERY)),
-        Effect.catchDefect(() => Effect.sleep(LIST_EVERY)),
+        Effect.ignore,
+        Effect.catchDefect(() => Effect.void),
+        Effect.andThen(Effect.sleep(LIST_EVERY)),
         Effect.forever,
       ),
   },
@@ -138,7 +140,6 @@ export const workers: WorkersOf<typeof SandboxShape> = {
         const token = yield* sandboxes.token;
         yield* self.send({
           _tag: 'PageRead',
-          hash: model.custom?.page ?? '',
           token,
           document: sandboxDocument(read.html, token),
         });

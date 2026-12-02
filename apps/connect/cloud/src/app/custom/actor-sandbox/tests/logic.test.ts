@@ -75,7 +75,7 @@ describe('a Sandbox', () => {
   it('reads its page again, from nothing, when reloaded', () => {
     const shown = {
       ...fresh(),
-      page: { hash: 'h', token: 't', document: '<p>' },
+      page: { token: 't', document: '<p>' },
       failed: 'no',
     };
     expect(call('Reloaded', {}, shown).model).toEqual({

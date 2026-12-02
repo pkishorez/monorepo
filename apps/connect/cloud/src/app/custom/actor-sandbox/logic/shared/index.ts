@@ -1,4 +1,4 @@
-export { Note, Question, SandboxShape } from './shape.ts';
+export { Question, SandboxShape } from './shape.ts';
 export {
   computerNameOf,
   listKey,

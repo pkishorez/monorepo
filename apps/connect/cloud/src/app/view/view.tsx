@@ -8,6 +8,7 @@ import {
 import {
   addPageOf,
   type Device,
+  listsCustoms,
   pickerOf,
   railOf,
   unusedPluginOf,
@@ -23,6 +24,7 @@ export function Body(
     readonly page: ReactNode;
     readonly pluginNested: ReactNode;
     readonly settingsNested: ReactNode;
+    readonly customList: ReactNode;
     readonly customNested: ReactNode;
     readonly switcher: ReactNode;
   },
@@ -54,6 +56,8 @@ export function Body(
               <Page title="Connect">
                 <RowsSkeleton rows={4} />
               </Page>
+            ) : listsCustoms(self) ? (
+              self.customList
             ) : page ? (
               <AddPlugin
                 page={page}

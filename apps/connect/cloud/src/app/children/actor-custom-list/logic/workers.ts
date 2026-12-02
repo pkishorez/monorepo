@@ -28,8 +28,9 @@ export const workers: WorkersOf<typeof CustomListShape> = {
         );
       }).pipe(
         Effect.scoped,
-        Effect.catch(() => Effect.sleep(LIST_EVERY)),
-        Effect.catchDefect(() => Effect.sleep(LIST_EVERY)),
+        Effect.ignore,
+        Effect.catchDefect(() => Effect.void),
+        Effect.andThen(Effect.sleep(LIST_EVERY)),
         Effect.forever,
       ),
   },

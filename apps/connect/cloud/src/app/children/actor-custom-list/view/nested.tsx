@@ -12,6 +12,7 @@ import { type CustomListShape, panelOf } from '../logic/shared/index.ts';
 const NOTES = {
   NoComputer: 'No Computers yet.',
   NoneYet: 'No custom plugins yet.',
+  Offline: 'Your Computers can’t be reached now.',
 } as const;
 
 export function CustomNested(self: ViewPropsOf<typeof CustomListShape>) {
