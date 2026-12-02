@@ -13,66 +13,17 @@ It runs each harness through `@kestack/ai-toolkit/harness/*` and draws its
 records with `@kestack/ai-toolkit/projection`.
 
 It is laid out as [bot](../bot/README.md) is. `src/plugin.ts` is the
-Contract, put together from `src/contract/`: the harnesses with their fixed
-model and effort lists, the central permissions file
-(`contract/permissions.ts`: Ask, Auto and Full access, mapped to each
-harness's own settings; a level a harness cannot do is left out for it), the
-Projects and the Sessions. `src/edges/` are the Edges, the harness processes,
-the disk and git, each real and fake. `src/serve/` is the Plugin Server, in
-levels, each using only those below it: `store/` keeps everything in the
-Instance's SQLite through `Plugin.table`; `harnesses/` finds, enables and
-tests each harness on this Computer; `projects/` and `sessions/` answer for
-Projects and Sessions. How folders open as Projects and how a new Session is
-put in its Where, checks and undo included, is [docs/where.md](docs/where.md);
-how a Session runs (turns, steers, stop, questions, Forks, Asides, titles,
-attachments and the startup sweep) is [docs/sessions.md](docs/sessions.md).
+Contract, put together from `src/contract/` (the permission levels are in
+`contract/permissions.ts`). `src/edges/` are the Edges: the harness
+processes, the disk and git, each real and fake. `src/serve/` is the Plugin
+Server in levels, each using only those below it: `store/`, `harnesses/`,
+then `projects/` and `sessions/`. `src/ui/` is the Plugin UI, which the App
+mounts at `/plugins/code`.
 
-The store keeps every record a harness gives as it came, JSON text in one
-row per record, ordered by a ULID id, beside the records Code writes itself
-(a turn's prompt, errors, Asides, a turn cut off). `Messages` pages a
-Session, and a Fork through the Sessions it was forked from, from its end
-upward: it reads records newest first, projects each run of one writer's
-records with that writer's projector, and stops once it has a page of
-Messages; `older` is where the next page starts. `LiveMessages` follows the
-records written after a point. `Sessions` answers in the std-toolkit replica
-format, as bot's `Chats` does, but a replica with no cursor yet gets only the
-active Sessions; after that it gets every change, so it learns when one is
-settled or brought back. Settled Sessions come only on request,
-`SettledSessions`, latest first.
-
-`src/ui/` is the Plugin UI, which the App mounts at `/plugins/code`, in the
-levels of its tree: this browser's view settings (Group by, a local
-Collection of the `code-device` replica); every code Instance's replica of
-Sessions and Projects (`code`), joined; the session list in the App's nested
-panel, with its Settled tab read on request; and the pages under it: a
-Session, a Project and the settings, each Computer with its harness cards.
-The Project page starts a Session: the Where line, the prompt with the
-harness's skills and attached files, and the model picker (harness, model,
-effort and permission, kept per Project in `code-device`, else the last
-choice); a Computer with no harness enabled shows its harness cards first.
-Send shows the start's steps, then opens the Session.
-The Session page opens at the end of its transcript from the page `Tails`
-keeps, pages upward through `Messages`, and follows `LiveMessages` from the
-newest record it has. Messages are drawn as items: a prompt, a reply in
-Markdown, a run of reasoning and tool calls folded into one line (each call
-drawn by its kind, a sub-agent opening its own work in a dialog, images in
-the Gallery), an Aside card, a turn's end with Fork. A cut output is read
-whole with `WholeMessage` when its step opens. Under it, the prompt steers
-a turn that runs; Stop, the model for the next turn (the harness stays),
-Ask aside and the context ring sit beside it, and an open question or
-approval takes its place until answered.
-The Project picker opens a folder with the folder browser. A row coming into
-view fetches its Session's last page ahead into `Tails`, a capability of the
-root that keeps the latest page of the last ten Sessions opened and of ten
-more fetched ahead.
-
-No harness is enabled at first. Each is checked when the server starts and
-on `CheckHarnesses`: not on the `PATH` is Missing, with an install hint;
-found but not signed in (Claude's `about`, Codex's `account`) is SignedOut,
-with the command to sign in; Antigravity has no cheap sign-in check, so
-found is Ready and its Test tells. Only a Ready harness may be enabled, kept
-in the Instance's data. `TestHarness` sends one line in a throwaway folder
-in plan mode and answers the reply, or fails with why.
+How folders open as Projects and how a new Session is put in its Where,
+checks and undo included, is [docs/where.md](docs/where.md). How harnesses
+are checked and enabled, how a Session runs, how its records are kept and
+read, and how the UI shows it is [docs/sessions.md](docs/sessions.md).
 
 ## Exports
 

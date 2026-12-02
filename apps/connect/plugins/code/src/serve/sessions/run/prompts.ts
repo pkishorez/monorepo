@@ -31,6 +31,9 @@ export const RESUMED = [
 const safeName = (name: string) =>
   name.replace(/[^\w.-]+/g, '_').slice(-NAME_MAX) || 'file';
 
+export const attachmentsOf = (disk: Disk['Service'], session: string) =>
+  Effect.map(disk.attachments, (all) => `${all}/${session.toLowerCase()}`);
+
 export const promptOf = (
   disk: Disk['Service'],
   session: string,
@@ -38,7 +41,7 @@ export const promptOf = (
   attachments: ReadonlyArray<Attachment>,
 ): Effect.Effect<Prompt> =>
   Effect.gen(function* () {
-    const folder = `${yield* disk.attachments}/${session.toLowerCase()}`;
+    const folder = yield* attachmentsOf(disk, session);
     const images: Array<Picture> = [];
     const files: Array<AttachedFile> = [];
     for (const { name, type, data } of attachments) {

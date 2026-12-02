@@ -1,6 +1,8 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -55,6 +57,22 @@ describe('the disk', () => {
         expect(
           (yield* Effect.flip(disk.folders(join(root, 'gone')))).kind,
         ).toBe('missing');
+      }),
+    );
+  });
+
+  it('saves a file in folders it makes, and removes a folder whole', () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'code-disk-')));
+    folders.push(root);
+    const file = join(root, 'one', 'two', 'file.txt');
+    return run(
+      Effect.gen(function* () {
+        const disk = yield* Effect.service(Disk);
+        yield* disk.save(file, new Uint8Array([104, 105]));
+        expect(readFileSync(file, 'utf8')).toBe('hi');
+        yield* disk.remove(join(root, 'one'));
+        expect(existsSync(join(root, 'one'))).toBe(false);
+        yield* disk.remove(join(root, 'one'));
       }),
     );
   });

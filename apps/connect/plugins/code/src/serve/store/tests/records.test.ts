@@ -110,7 +110,7 @@ describe('the Raw Record store', () => {
           images: [],
         });
         const seen = yield* store.records
-          .follow(target, first.id)
+          .follow('s1', Effect.succeed(target), first.id)
           .pipe(Stream.take(1), Stream.runCollect, Effect.forkChild);
         yield* Effect.sleep('10 millis');
         const two = yield* store.records.append('s1', 'code', {

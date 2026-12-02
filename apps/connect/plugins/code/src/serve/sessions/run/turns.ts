@@ -36,6 +36,12 @@ const STATE: Readonly<Record<Status, SessionState>> = {
 
 const NEVER_STARTED = 'It stopped before it started.';
 
+export interface Begun {
+  readonly prompt: string;
+  readonly started: Effect.Effect<string, string>;
+  readonly ended: Effect.Effect<void>;
+}
+
 type Asked = ReadonlyMap<string, ReadonlyArray<string>>;
 
 const sameIds = (one: ReadonlyArray<string>, other: ReadonlyArray<string>) =>
@@ -98,14 +104,14 @@ export const openTurns = (store: Store, drivers: Drivers) =>
           run.taken += 1;
           yield* store.records.append(session.id, 'code', recordOf(steer));
         }
-        yield* store.records.append(session.id, session.harness, out);
-        if (
+        const first =
           steer === null &&
           out._tag === 'Started' &&
-          !Deferred.isDoneUnsafe(run.native)
-        ) {
-          if (session.native !== out.id)
-            yield* store.sessions.update(session.id, { native: out.id });
+          !Deferred.isDoneUnsafe(run.native);
+        if (first && session.native !== out.id)
+          yield* store.sessions.update(session.id, { native: out.id });
+        yield* store.records.append(session.id, session.harness, out);
+        if (first) {
           run.watcher = yield* watch(session, out.id);
           Deferred.doneUnsafe(run.native, Exit.succeed(out.id));
         }
@@ -118,7 +124,6 @@ export const openTurns = (store: Store, drivers: Drivers) =>
         if (run.watcher !== undefined) yield* Fiber.interrupt(run.watcher);
         runs.delete(session.id);
         yield* setAsked(session.id, []);
-        Deferred.doneUnsafe(run.ended, Exit.void);
         const now = yield* store.sessions.get(session.id);
         if (now === null) return;
         const left = [...run.steers.slice(run.taken), ...run.waiting];
@@ -130,7 +135,7 @@ export const openTurns = (store: Store, drivers: Drivers) =>
           state: STATE[run.status],
           activeAt: yield* Clock.currentTimeMillis,
         });
-      });
+      }).pipe(Effect.ensuring(Deferred.done(run.ended, Exit.void)));
 
     const read = (
       session: Session,
@@ -185,7 +190,7 @@ export const openTurns = (store: Store, drivers: Drivers) =>
       );
     };
 
-    const begin = (session: Session, prompt: Prompt): Effect.Effect<string> =>
+    const begin = (session: Session, prompt: Prompt): Effect.Effect<Begun> =>
       Effect.gen(function* () {
         const record = yield* store.records.append(
           session.id,
@@ -212,7 +217,11 @@ export const openTurns = (store: Store, drivers: Drivers) =>
         yield* inBackground(
           read(session, run, firstOf(session, turnOf(session, prompt)), null),
         );
-        return record.id;
+        return {
+          prompt: record.id,
+          started: Deferred.await(run.native),
+          ended: Deferred.await(run.ended),
+        };
       });
 
     const steer = (session: Session, run: Running, prompt: Prompt) =>
@@ -258,16 +267,6 @@ export const openTurns = (store: Store, drivers: Drivers) =>
             );
           }),
         ),
-      started: (id: string) => {
-        const run = runs.get(id);
-        return run === undefined
-          ? Effect.fail(NEVER_STARTED)
-          : Deferred.await(run.native);
-      },
-      ended: (id: string) => {
-        const run = runs.get(id);
-        return run === undefined ? Effect.void : Deferred.await(run.ended);
-      },
       questions: (id: string) =>
         SubscriptionRef.changes(asked).pipe(
           Stream.map((now) => now.get(id) ?? []),

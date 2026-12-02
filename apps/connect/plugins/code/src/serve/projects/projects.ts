@@ -26,7 +26,11 @@ export const openProjects = (store: Store) =>
     const where = openWhere(
       git,
       yield* disk.worktrees,
-      store.sessions.active,
+      Effect.map(store.sessions.all, (sessions) =>
+        sessions.filter(
+          ({ settledAt, state }) => settledAt === null || state === 'running',
+        ),
+      ),
       yield* disk.home,
     );
     const opening = yield* Semaphore.make(1);

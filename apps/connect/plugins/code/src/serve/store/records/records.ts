@@ -139,24 +139,26 @@ export const openRecords = (run: Run) =>
       });
 
     const follow = (
-      target: Target,
+      session: string,
+      targetNow: Effect.Effect<Target>,
       after: string | null,
     ): Stream.Stream<LiveBatch> =>
       Stream.unwrap(
         Effect.map(PubSub.subscribe(appended), (subscription) => {
           let cursor = after;
           const next = Effect.suspend(() =>
-            Effect.map(newer(target.session, cursor), (found) => {
+            Effect.gen(function* () {
+              const found = yield* newer(session, cursor);
               cursor = found.at(-1)?.id ?? cursor;
-              return cursor === null
-                ? null
-                : { messages: projected(target, found), newest: cursor };
+              if (cursor === null) return null;
+              const target = yield* targetNow;
+              return { messages: projected(target, found), newest: cursor };
             }),
           );
           return Stream.concat(
             Stream.fromEffect(next),
             Stream.fromSubscription(subscription).pipe(
-              Stream.filter((session) => session === target.session),
+              Stream.filter((written) => written === session),
               Stream.mapEffect(() => next),
             ),
           ).pipe(
@@ -223,7 +225,28 @@ export const openRecords = (run: Run) =>
         { discard: true },
       ).pipe(Effect.tap(() => PubSub.publish(appended, session)));
 
-    return { append, appendAll, page, follow, whole, get, findLast };
+    const removeAll = (session: string) =>
+      Effect.flatMap(newer(session, null), (found) =>
+        Effect.forEach(
+          found,
+          ({ id }) =>
+            run(
+              rawRecords.hardDelete({ session, id }, 'I KNOW WHAT I AM DOING'),
+            ),
+          { discard: true },
+        ),
+      );
+
+    return {
+      append,
+      appendAll,
+      page,
+      follow,
+      whole,
+      get,
+      findLast,
+      removeAll,
+    };
   });
 
 export type Records = Effect.Success<ReturnType<typeof openRecords>>;
