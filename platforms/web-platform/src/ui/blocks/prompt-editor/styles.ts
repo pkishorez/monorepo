@@ -18,13 +18,14 @@ export const HOST_CLASS =
   'relative flex min-h-control min-w-0 flex-col rounded-2xl text-body text-foreground [--prompt-x:0.75rem] [--prompt-y:0.625rem] pointer-fine:[--prompt-x:0.625rem] pointer-fine:[--prompt-y:0.375rem] data-dropping:bg-foreground/5';
 
 /**
- * The picker over the composer: a popup as wide as the box, opening
- * above it, no taller than 20rem or the room there. Its head stays put
- * while its list scrolls under it.
+ * The picker over the composer: a popup as wide as the box, its bottom
+ * edge just over it, no taller than 20rem or the room there, growing
+ * from the box. The picker measures the place, and it wins over UI SDK's
+ * own. Its head stays put while its list scrolls under it.
  */
 export const PICKER_CLASS = cn(
   POPUP,
-  'w-(--anchor-width) max-h-[min(20rem,var(--available-height))] overflow-hidden p-0',
+  'top-(--picker-top)! right-auto! bottom-auto! left-(--picker-left)! m-0! w-(--picker-width)! max-h-[min(20rem,var(--picker-room))]! origin-bottom! -translate-y-full! overflow-hidden p-0',
 );
 
 /** The list in it, scrolling on its own, clear of the head. */

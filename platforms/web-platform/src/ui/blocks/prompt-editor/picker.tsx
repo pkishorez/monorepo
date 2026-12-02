@@ -18,8 +18,20 @@ import type {
   TriggerMenuOpenChangeReason,
 } from '@ui-sdk/react/trigger-menu';
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent, PointerEvent as PressEvent, ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import type {
+  CSSProperties,
+  MouseEvent,
+  PointerEvent as PressEvent,
+  ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import {
   BAR_CLASS,
@@ -259,6 +271,58 @@ const pressed = (act: () => void) => ({
   onClick: act,
 });
 
+/** The gap between the box and the picker over it, in pixels. */
+const GAP = 8;
+
+/** The least room the picker takes over the box, however little the screen shows. */
+const LEAST_ROOM = 160;
+
+/**
+ * Where the picker goes: its bottom edge just over `box`, as wide as it,
+ * no taller than the room the screen shows above it. Measured here, not
+ * by UI SDK's placing, which reads the room from the visual viewport: on
+ * a phone with the keyboard up it can find none above and flip the
+ * picker under the box, behind the keyboard.
+ */
+const placeOver = (box: HTMLElement): CSSProperties => {
+  const rect = box.getBoundingClientRect();
+  const shownFrom = Math.max(0, window.visualViewport?.offsetTop ?? 0);
+  return {
+    '--picker-top': `${rect.top - GAP}px`,
+    '--picker-left': `${rect.left}px`,
+    '--picker-width': `${rect.width}px`,
+    '--picker-room': `${Math.max(LEAST_ROOM, rect.top - GAP * 2 - shownFrom)}px`,
+  } as CSSProperties;
+};
+
+/** Keeps the picker's place over `box` while it is open, as the box and the screen move. */
+const usePlace = (box: HTMLElement | null, open: boolean) => {
+  const [place, setPlace] = useState<CSSProperties>({});
+  useLayoutEffect(() => {
+    if (!open || box === null) return;
+    const measure = () => setPlace(placeOver(box));
+    measure();
+    const resized =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(measure);
+    resized?.observe(box);
+    const visual = window.visualViewport;
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    visual?.addEventListener('resize', measure);
+    visual?.addEventListener('scroll', measure);
+    return () => {
+      resized?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+      visual?.removeEventListener('resize', measure);
+      visual?.removeEventListener('scroll', measure);
+    };
+  }, [box, open]);
+  return place;
+};
+
 /** The picker over `adapter`'s editor, for `triggers`, shown above `box`. */
 export function Picker({
   adapter,
@@ -359,6 +423,7 @@ export function Picker({
   const trigger = shown === null ? undefined : byChar.get(shown.trigger);
   const label = trigger?.label ?? '';
   const open = shown !== null && !minimized;
+  const place = usePlace(box, open);
 
   return (
     <>
@@ -376,6 +441,7 @@ export function Picker({
         <TriggerMenuStatus className={HIDDEN_CLASS} />
         <TriggerMenuContent
           className={PICKER_CLASS}
+          style={place}
           data-prompt-picker=""
           anchor={box}
           side="top"
