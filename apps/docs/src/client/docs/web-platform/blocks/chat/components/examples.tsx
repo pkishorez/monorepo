@@ -7,18 +7,31 @@ import {
   Writing,
 } from '@kestack/web-platform/ui/blocks/chat';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
-import { Badge } from '@kestack/web-platform/ui/components/badge';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
-import { FileTextIcon, PaperclipIcon } from 'lucide-react';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyIcon,
+  EmptyTitle,
+} from '@kestack/web-platform/ui/components/empty';
+import {
+  FileTextIcon,
+  MessageSquareIcon,
+  PaperclipIcon,
+  RotateCcwIcon,
+  XIcon,
+} from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Panel } from '../../../shared/panel/index.ts';
 
 /*
  * A conversation of two thousand messages, made up on the spot, that the
  * transcript pages through fifty at a time, older pages arriving after a
- * short wait as from a server; sending streams a reply in. Then a message
- * on its own, and the composer with attachments and chips.
+ * short wait as from a server; sending streams a reply in. Then a new
+ * conversation that starts empty, each kind of message, each state of the
+ * composer, and the composer with attachments and chips.
  */
 
 type Said = {
@@ -212,45 +225,283 @@ export function Conversation() {
   );
 }
 
-export function Messages() {
+/** A new conversation: nothing yet, so the caller's own empty state stands where the transcript will be. */
+export function NewChat() {
+  const [items, setItems] = useState<ReadonlyArray<Said>>([]);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+
+  const send = (form: HTMLFormElement) => {
+    const field = form.elements.namedItem('text') as HTMLTextAreaElement;
+    const text = field.value.trim();
+    if (text === '') return;
+    field.value = '';
+    const id = crypto.randomUUID();
+    const reply = `${id}-reply`;
+    setItems((now) => [
+      ...now,
+      { id, from: 'user', text },
+      { id: reply, from: 'reply', text: '', streaming: true },
+    ]);
+    setPinned(id);
+    setRunning(true);
+    setTimeout(() => {
+      setItems((now) =>
+        now.map((said) =>
+          said.id === reply
+            ? { ...said, text: PARAGRAPHS[now.length % 4]!, streaming: false }
+            : said,
+        ),
+      );
+      setRunning(false);
+    }, 1200);
+  };
+
   return (
     <Panel>
-      <div className="flex flex-col gap-10 p-2">
-        <Message from="user">
-          Can the list keep its place as pages load?
-        </Message>
-        <Message from="reply">
-          <Markdown>{PARAGRAPHS[0]!}</Markdown>
-          <MessageActions>
-            <CopyButton
-              text={PARAGRAPHS[0]!}
-              label="Copy the reply"
-              flush="start"
-            />
-          </MessageActions>
-        </Message>
-        <Message from="reply">
-          <Writing label="The reply is being written" />
-        </Message>
+      <div className="flex h-[24rem] flex-col">
+        {items.length === 0 ? (
+          <Empty className="flex-1">
+            <EmptyIcon>
+              <MessageSquareIcon aria-hidden />
+            </EmptyIcon>
+            <EmptyTitle>A new conversation</EmptyTitle>
+            <EmptyDescription>Send the first message below.</EmptyDescription>
+          </Empty>
+        ) : (
+          <Transcript
+            items={items}
+            keyOf={keyOf}
+            pinned={pinned}
+            label="A new conversation"
+          >
+            {draw}
+          </Transcript>
+        )}
+        <Composer onSend={send} running={running} stopDisabled>
+          <ComposerTextarea
+            name="text"
+            aria-label="Message"
+            placeholder="Say hello"
+          />
+        </Composer>
       </div>
     </Panel>
   );
 }
 
+/** One case of a part: a title, a line on what it shows, and the part drawn. */
+function Case({
+  title,
+  about,
+  children,
+}: {
+  readonly title: string;
+  readonly about: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border p-4">
+      <div className="flex min-h-20 flex-col justify-center rounded-lg bg-muted/30 py-3">
+        {children}
+      </div>
+      <div className="space-y-1">
+        <h4 className="text-label">{title}</h4>
+        <p className="text-caption text-muted-foreground">{about}</p>
+      </div>
+    </article>
+  );
+}
+
+const MULTILINE = `Two things:
+1. the list jumps on load
+2. the theme flashes
+
+Logs at https://example.com/a/very/long/link/that/has/no/spaces/to/break/at/anywhere`;
+
+const TOOL_CLASS = 'text-caption text-muted-foreground';
+
+export function Messages() {
+  return (
+    <Panel>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Case
+          title="From the person"
+          about="A bubble at the end of the line, never wider than 80%."
+        >
+          <Message from="user">Can the list keep its place?</Message>
+        </Case>
+        <Case
+          title="Kept as typed"
+          about="Its lines stay, and a long link breaks anywhere rather than overflow."
+        >
+          <Message from="user">{MULTILINE}</Message>
+        </Case>
+        <Case
+          title="A reply"
+          about="Open text at a reading measure, holding whatever the caller draws."
+        >
+          <Message from="reply">
+            <Markdown>{PARAGRAPHS[3]!}</Markdown>
+          </Message>
+        </Case>
+        <Case
+          title="With actions"
+          about="Quiet buttons under it, the first on the text's edge."
+        >
+          <Message from="reply">
+            <Markdown>{PARAGRAPHS[0]!}</Markdown>
+            <MessageActions>
+              <CopyButton
+                text={PARAGRAPHS[0]!}
+                label="Copy the reply"
+                flush="start"
+              />
+              <Button variant="quiet" size="icon-sm" aria-label="Try again">
+                <RotateCcwIcon aria-hidden />
+              </Button>
+            </MessageActions>
+          </Message>
+        </Case>
+        <Case
+          title="Being written"
+          about="Writing alone, before the first word arrives."
+        >
+          <Message from="reply">
+            <Writing label="The reply is being written" />
+          </Message>
+        </Case>
+        <Case
+          title="Words arriving"
+          about="A tool's line, the text so far, and Writing under it."
+        >
+          <Message from="reply">
+            <p className={TOOL_CLASS}>Read src/ui/theme.ts</p>
+            <Markdown streaming>{PARAGRAPHS[1]!}</Markdown>
+            <Writing label="The reply is being written" />
+          </Message>
+        </Case>
+      </div>
+    </Panel>
+  );
+}
+
+const noop = () => {};
+
+function Field({ placeholder }: { readonly placeholder: string }) {
+  return (
+    <ComposerTextarea
+      name="text"
+      aria-label="Message"
+      placeholder={placeholder}
+    />
+  );
+}
+
+export function ComposerStates() {
+  return (
+    <Panel>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Case
+          title="Ready"
+          about="The editor and Send on one line. Type and press Enter."
+        >
+          <Composer onSend={noop}>
+            <Field placeholder="Ask anything" />
+          </Composer>
+        </Case>
+        <Case
+          title="Running"
+          about="A reply is being written: Stop in place of Send."
+        >
+          <Composer
+            onSend={noop}
+            running
+            onStop={noop}
+            stopLabel="Stop the reply"
+          >
+            <Field placeholder="Ask a follow-up" />
+          </Composer>
+        </Case>
+        <Case
+          title="Send held back"
+          about="sendDisabled, as while the last message is on its way."
+        >
+          <Composer onSend={noop} sendDisabled>
+            <Field placeholder="Sending…" />
+          </Composer>
+        </Case>
+        <Case
+          title="Stop held back"
+          about="running with stopDisabled, as once Stop was pressed."
+        >
+          <Composer onSend={noop} running stopDisabled>
+            <Field placeholder="Stopping…" />
+          </Composer>
+        </Case>
+        <Case
+          title="Off, with a reason"
+          about="reason turns it off and says why under the box."
+        >
+          <Composer
+            onSend={noop}
+            reason="This computer is offline. You can send once it is back."
+          >
+            <ComposerTextarea name="text" aria-label="Message" disabled />
+          </Composer>
+        </Case>
+        <Case
+          title="Its own labels"
+          about="sendLabel and stopLabel name the button for screen readers."
+        >
+          <Composer onSend={noop} sendLabel="Ask the bot">
+            <Field placeholder="Ask the bot" />
+          </Composer>
+        </Case>
+      </div>
+    </Panel>
+  );
+}
+
+const FILES = ['notes.md', 'screenshot.png', 'trace.json', 'spec.pdf'];
+
 export function Attachments() {
+  const [files, setFiles] = useState<ReadonlyArray<string>>(FILES.slice(0, 2));
+  const attach = () =>
+    setFiles((now) => [
+      ...now,
+      FILES[now.length % FILES.length]!.replace('.', `-${now.length + 1}.`),
+    ]);
+  const remove = (at: number) =>
+    setFiles((now) => now.filter((_, each) => each !== at));
   return (
     <Panel>
       <Composer
-        onSend={() => {}}
-        attachments={['notes.md', 'screenshot.png'].map((file) => (
-          <Badge key={file} variant="secondary">
-            <FileTextIcon aria-hidden />
-            {file}
-          </Badge>
-        ))}
+        onSend={noop}
+        attachments={
+          files.length > 0 &&
+          files.map((file, at) => (
+            <Button
+              key={`${file}-${at}`}
+              variant="secondary"
+              size="xs"
+              aria-label={`Remove ${file}`}
+              onClick={() => remove(at)}
+            >
+              <FileTextIcon aria-hidden />
+              {file}
+              <XIcon aria-hidden />
+            </Button>
+          ))
+        }
         chips={
           <>
-            <Button variant="ghost" size="icon-sm" aria-label="Attach a file">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Attach a file"
+              onClick={attach}
+            >
               <PaperclipIcon aria-hidden />
             </Button>
             <Button variant="ghost" size="xs">
@@ -259,11 +510,7 @@ export function Attachments() {
           </>
         }
       >
-        <ComposerTextarea
-          name="text"
-          aria-label="Message"
-          placeholder="Ask anything"
-        />
+        <Field placeholder="Ask anything" />
       </Composer>
     </Panel>
   );
