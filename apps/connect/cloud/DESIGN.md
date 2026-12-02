@@ -272,7 +272,12 @@ Bot        chats by Instance        [New chat]   /plugins/bot             placeh
 Video      videos by Instance       [New video]  /plugins/video           placeholder   [setup, New video]
                                                  /plugins/video/…         a video       [browser sign-in, cut sheets]
 ⚙ Settings Account, Appearance, Saved data       /settings/:section       that section
+(A) you    the Account menu, opening beside the avatar: switch, add, sign out
 ```
+
+Settings and the Account sit at the rail's foot, the Account last. The App
+draws the rail only once an Account is active; until then it is the Sign-in
+screen (§7), whatever the route.
 
 Sheets are not routes: each is one step. Every link is a push, and the
 browser's back walks the history as it was made.
@@ -384,6 +389,24 @@ drawer is how you go elsewhere (§4.2). Where a screen below says "back",
 "large title" or "column", read the Page's bar and the Nested Panel. Phone
 screenshots are 390×844 in `/tmp/connect-design/shots/`.
 
+### Sign in (any route, no Account active)
+
+No rail, no bar: "Connect" (`text-label`) at the top left, then a
+`max-w-sm` column centred in the screen. "Sign in to continue"
+(`text-title`) and one line on what Connect is. **Signed in on this
+browser**, only when the auth server still holds Accounts but none is
+active (one whose Sign-in ended): a row per Account, name and email, a
+chevron, or a Spinner while it is made active. Then Google's own
+"Continue with Google" button, `theme="auto"`, full width; while the page
+leaves for Google it stays as it is, and a second press does nothing. Why a
+sign-in failed shows under that in `failed-foreground`. Nothing switches to
+another Account on its own: the User picks one.
+
+While a first visit waits to hear who is signed in, a Spinner in the middle
+of the screen. Offline, "You’re offline. Connect opens once you’re back online." under it
+(`text-caption`, muted); the App asks again every few seconds. A returning visit shows the App at once for the Account last
+signed in here, and moves to this screen if the auth server says otherwise.
+
 ### Home `/`
 
 Title "Home". A welcome: "Welcome to Connect" (`text-screen`) and one line
@@ -395,7 +418,7 @@ Computers" is cut). **Computers** section: a row per Computer: name
 caption: "5 Instances" or "4 ready · 1 failed", then one failure line if
 any Instance Failed. The `InstanceChip`s are cut from Home: ten chips
 said what the Computer screen says. `Outdated` Badge after the name when
-`ke-connect` is too old. Signed out: today's `SignedOut`.
+`ke-connect` is too old.
 
 ### Computer `/computers/:id`
 
@@ -573,8 +596,8 @@ and ← → with a keyboard.
 
 ### Settings `/settings`
 
-Large title "Settings". **Account**: avatar, name, email; "Switch account"
-(the account-switcher recipe); "Sign out". **Appearance**: Tabs pill
+Large title "Settings". **Account**: name and email. Switching, adding and
+signing out are the Account menu at the rail's foot (§4.1). **Appearance**: Tabs pill
 System / Light / Dark, "Set for this phone only." **Saved on this phone**:
 size and freshness, `ghost` "Clear saved data" → Dialog, hint "Your
 Computers keep their own data. This only clears the copy this phone shows

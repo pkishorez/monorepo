@@ -1,4 +1,5 @@
 import { Effect, Schema } from 'effect';
+import { Accounts } from '@kestack/auth-toolkit/client';
 import { Command } from '@kestack/kabuki';
 import { Copies } from '../../services/copies/contract/index.ts';
 import { Network } from '../../services/network/contract/index.ts';
@@ -13,5 +14,49 @@ export const forget = Command.make('forget', {
   run: ({ accounts }) =>
     Effect.flatMap(Copies, ({ forget: one }) =>
       Effect.forEach(accounts, one, { discard: true }),
+    ),
+});
+
+const ended =
+  (what: string) =>
+  <E extends { readonly message: string }, R>(
+    action: Effect.Effect<void, E, R>,
+  ) =>
+    action.pipe(
+      Effect.as({ _tag: 'SignInEnded' as const, failed: null }),
+      Effect.catch((error) =>
+        Effect.succeed({
+          _tag: 'SignInEnded' as const,
+          failed: `${what} ${error.message}`,
+        }),
+      ),
+    );
+
+const shownAgain = Effect.callback<void>((resume) => {
+  const restored = (event: PageTransitionEvent) => {
+    if (event.persisted) resume(Effect.void);
+  };
+  addEventListener('pageshow', restored);
+  return Effect.sync(() => removeEventListener('pageshow', restored));
+});
+
+export const signInWithGoogle = Command.make('signInWithGoogle', {
+  args: Schema.Struct({}),
+  run: () =>
+    ended("Couldn't sign in.")(
+      Effect.raceFirst(
+        Effect.flatMap(Accounts, (accounts) =>
+          accounts.signIn({ provider: 'google' }),
+        ),
+        shownAgain,
+      ),
+    ),
+});
+
+export const switchTo = Command.make('switchTo', {
+  args: Schema.Struct({ id: Schema.String }),
+  run: ({ id }) =>
+    ended("Couldn't switch to that account.")(
+      Effect.flatMap(Accounts, (accounts) => accounts.switchTo(id)),
     ),
 });

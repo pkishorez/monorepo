@@ -50,7 +50,7 @@ has no Docker, so its `todos/work` is Failed. Who is signed in is kept in
 The DevTools button's World adds a Computer (**Add computer…**), switches
 one off until the App sees it offline (**Switch off…**), takes the phone
 offline (Network's **Set online…**), and makes Connect Cloud unreachable
-while the phone stays online (Cloud's **Set down…**). Each new fake Computer gets a few
+while the phone stays online (Cloud's **Set down…**). Sign-in's **EndSignIn** ends the active Account's Sign-in, as one that expires does: the App shows Sign in at its next check, when the tab is shown again, offering the Accounts still signed in. Each new fake Computer gets a few
 Instances: `todos/default`, `todos/work` on Docker, `bot/default`, and
 `todos/old`, stopped; **withoutDocker** leaves Docker off it. Each fake
 Computer runs one real Plugin Server per Instance in the tab, through

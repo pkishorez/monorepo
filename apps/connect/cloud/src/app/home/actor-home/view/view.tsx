@@ -20,7 +20,6 @@ import {
   Failure,
   RowsSkeleton,
   SavedBanner,
-  SignedOut,
 } from '../../../view/shared/index.ts';
 import { PluginGlyph } from './glyph.tsx';
 import { NoComputer } from './no-computer.tsx';
@@ -44,7 +43,7 @@ export function Body(self: ViewPropsOf<typeof HomeShape>) {
           here, online or off. Open the sidebar to pick a Computer or a Plugin.
         </p>
       </div>
-      {screen !== 'SignedOut' && screen !== 'Unknown' && (
+      {screen !== 'Unknown' && (
         <SavedBanner
           saved={saved}
           onRetry={() => self.send({ _tag: 'Retried' })}
@@ -52,8 +51,6 @@ export function Body(self: ViewPropsOf<typeof HomeShape>) {
       )}
       {screen === 'Unknown' || screen === 'Loading' ? (
         <RowsSkeleton rows={4} />
-      ) : screen === 'SignedOut' ? (
-        <SignedOut />
       ) : screen === 'NothingSaved' ? (
         <p className="pt-6 text-body text-muted-foreground">
           Nothing is saved on this phone yet. Your Computers show here once

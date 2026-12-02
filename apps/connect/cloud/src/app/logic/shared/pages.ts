@@ -83,13 +83,32 @@ export const Device = Page.define({
     plugins: SavedPlugins.result,
     online: { schema: Schema.Boolean, initial: true },
   },
+  state: {
+    Opening: {},
+    SignedOut: {
+      accounts: Schema.Array(Who),
+      busy: Schema.NullOr(Schema.String),
+      failed: Schema.NullOr(Schema.String),
+    },
+    SignedIn: {},
+  },
   message: {
     AccountChanged: {
       who: Schema.NullOr(Who),
       signedIn: Schema.NullOr(Schema.Array(Schema.String)),
+      others: Schema.Array(Who),
     },
     Cleared: {},
     Retried: {},
+    GoogleChosen: Schema.Struct({}).annotate({
+      description:
+        "Sign in with Google, leaving for Google's own page and coming back to the same URL",
+    }),
+    AccountChosen: Schema.Struct({ id: Schema.String }).annotate({
+      description:
+        'Make an Account still signed in on this browser the active one, by its id from state.accounts',
+    }),
+    SignInEnded: { failed: Schema.NullOr(Schema.String) },
     Picked: Schema.Struct({ place: Place }).annotate({
       description:
         'Go to a place picked with the Thumb Picker: Home, a Computer, an Instance, a Plugin or a Settings section',

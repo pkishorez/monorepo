@@ -11,7 +11,6 @@ import { type ComputersPanel, router } from '../logic/shared/index.ts';
 import { PluginIcon } from './shared/index.ts';
 
 const NOTES = {
-  SignedOut: 'Sign in to see your Computers.',
   NothingSaved:
     'Nothing is saved on this phone yet. Your Computers show here once you’re online.',
   NoComputer: 'No Computers yet. Home shows how to add one.',

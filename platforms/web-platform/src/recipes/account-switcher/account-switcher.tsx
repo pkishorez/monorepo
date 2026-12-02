@@ -360,6 +360,43 @@ export const AccountSwitcherView: ViewOf<typeof AccountSwitcherLive> =
   });
 
 /**
+ * The Account at the foot of an App Shell's rail: the Account menu's avatar,
+ * its menu opening beside it, and while checking, the avatar of the Account
+ * last seen here. Nothing signed out: an app that has a rail draws its own
+ * sign-in in its place.
+ */
+export const AccountSwitcherRail: ViewOf<typeof AccountSwitcherLive> =
+  View.make(AccountSwitcherLive, ({ root, model, send }) => {
+    const { account, switching } = model;
+    return (
+      <div {...root} className="grid size-11 shrink-0 place-items-center">
+        {account._tag === 'SignedIn' ? (
+          <AccountMenu
+            opens="beside"
+            active={account.active}
+            accounts={account.accounts}
+            maxAccounts={model.maxAccounts}
+            busy={model.busy}
+            switching={
+              switching && {
+                id: switching.id,
+                shown: switching.shownAt !== null,
+              }
+            }
+            failed={model.failed}
+            onSwitch={(id) => send({ _tag: 'SwitchTo', id })}
+            onAdd={() => send({ _tag: 'SignIn' })}
+            onSignOut={() => send({ _tag: 'SignOut' })}
+            onSignOutAll={() => send({ _tag: 'SignOutAll' })}
+          />
+        ) : account._tag === 'Checking' && account.last ? (
+          <Remembered account={account.last} />
+        ) : null}
+      </div>
+    );
+  });
+
+/**
  * The Account menu as a list, for a sheet such as a Drawer: the same
  * Accounts and actions as the header's menu, from the same Instance.
  * Nothing unless signed in.

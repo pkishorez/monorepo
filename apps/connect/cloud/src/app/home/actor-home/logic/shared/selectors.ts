@@ -85,15 +85,13 @@ const countsOf = (tally: Tally) => {
 
 export type Screen =
   | 'Unknown'
-  | 'SignedOut'
   | 'Loading'
   | 'NothingSaved'
   | 'NoComputer'
   | 'Listed';
 
 export const screenOf = (saved: Saved): Screen => {
-  if (!saved.heard) return 'Unknown';
-  if (saved.account === null) return 'SignedOut';
+  if (!saved.heard || saved.account === null) return 'Unknown';
   if (saved.computers === null)
     return saved.online ? 'Loading' : 'NothingSaved';
   return saved.computers.length === 0 ? 'NoComputer' : 'Listed';

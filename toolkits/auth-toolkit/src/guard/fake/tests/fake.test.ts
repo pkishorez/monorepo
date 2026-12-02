@@ -68,7 +68,7 @@ describe('fakeAccounts', () => {
       }),
       fakeAccounts({ choose: queue(null) }),
     );
-    expect(state).toEqual(AccountsState.SignedOut());
+    expect(state).toEqual(AccountsState.SignedOut({ accounts: [] }));
   });
 
   it('signing in an account again only makes it active', async () => {
@@ -184,7 +184,7 @@ describe('fakeAccounts', () => {
       fakeAccounts({ choose: queue({ email: 'ada@example.com' }) }),
     );
     expect(Exit.isSuccess(exit)).toBe(true);
-    expect(state).toEqual(AccountsState.SignedOut());
+    expect(state).toEqual(AccountsState.SignedOut({ accounts: [] }));
   });
 });
 

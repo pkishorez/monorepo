@@ -53,11 +53,11 @@ A User signed in on this client, as the client sees them: id, email, name and pi
 _Avoid_: Signed-in Account, device session (better-auth's term; collides with Device Login), profile, multi-session (implementation name)
 
 **Accounts** (the service):
-What a client asks about who is signed in on it: its state (Checking, Signed In with the Active Account and every Account, or Signed Out) and the actions sign in, switch and sign out. Browser and Device each provide it their own way; an app's code is the same for both.
+What a client asks about who is signed in on it: its state (Checking, Signed In with the Active Account and every Account, or Signed Out with the Accounts still signed in, none active) and the actions sign in, switch and sign out. Browser and Device each provide it their own way; an app's code is the same for both.
 _Avoid_: SignIn (the former name), auth service, Gate (the Web Platform's, now built on this)
 
 **Active Account**:
-The one Account the browser currently acts as. Every Browser app on the Shared Cookie Domain and every tab acts as the Active Account; there is no acting as another Account in one tab. The one exception is the Approving Account on the Auth Worker's own Device Screen and Consent Screen.
+The one Account the browser currently acts as. Every Browser app on the Shared Cookie Domain and every tab acts as the Active Account; there is no acting as another Account in one tab. The one exception is the Approving Account on the Auth Worker's own Device Screen and Consent Screen. When its Sign-in ends on its own, expired or revoked from another device, no other Account becomes active: the others stay signed in, for the User to pick, so nothing is ever done as an Account they did not choose.
 _Avoid_: current user, current session (a Sign-in, not an account)
 
 **Approving Account**:

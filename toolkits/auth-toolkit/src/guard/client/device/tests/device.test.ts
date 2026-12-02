@@ -264,7 +264,9 @@ describe('device', () => {
         return yield* accounts.current;
       }),
     );
-    expect(result).toMatchObject(Exit.succeed(AccountsState.SignedOut()));
+    expect(result).toMatchObject(
+      Exit.succeed(AccountsState.SignedOut({ accounts: [] })),
+    );
     expect([...worker.live.keys()]).toEqual([]);
   });
 
@@ -433,7 +435,9 @@ describe('device', () => {
         return yield* accounts.current;
       }),
     );
-    expect(state).toEqual(Exit.succeed(AccountsState.SignedOut()));
+    expect(state).toEqual(
+      Exit.succeed(AccountsState.SignedOut({ accounts: [] })),
+    );
     expect(worker.live.size).toBe(0);
   });
 
@@ -452,7 +456,9 @@ describe('device', () => {
         return yield* accounts.current;
       }),
     );
-    expect(state).toEqual(Exit.succeed(AccountsState.SignedOut()));
+    expect(state).toEqual(
+      Exit.succeed(AccountsState.SignedOut({ accounts: [] })),
+    );
   }, 15_000);
 });
 
@@ -600,7 +606,9 @@ describe('device signing', () => {
         url: Effect.suspend(() => (lost ? Effect.never : Effect.succeed(url))),
       },
     );
-    expect(state).toEqual(Exit.succeed(AccountsState.SignedOut()));
+    expect(state).toEqual(
+      Exit.succeed(AccountsState.SignedOut({ accounts: [] })),
+    );
   }, 15_000);
 
   it('follows an Auth Worker that moves: a refused call is checked at the new one', async () => {

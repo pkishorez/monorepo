@@ -82,7 +82,7 @@ const stateOf = (snapshot: Snapshot): AccountsState => {
   const account = accounts.find(({ id }) => id === snapshot.active);
   return account
     ? AccountsState.SignedIn({ active: account, accounts })
-    : AccountsState.SignedOut();
+    : AccountsState.SignedOut({ accounts });
 };
 
 const activeOf = (snapshot: Snapshot | null) => {

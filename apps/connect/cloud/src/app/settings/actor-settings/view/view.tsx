@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/routing';
 import {
@@ -63,7 +62,7 @@ export function Sections({ props }: Self) {
   );
 }
 
-export function Body(self: Self & { readonly switcher: ReactNode }) {
+export function Body(self: Self) {
   const { section } = self.props;
   return (
     <Page title={SETTINGS_TITLES[section]}>
@@ -78,18 +77,15 @@ export function Body(self: Self & { readonly switcher: ReactNode }) {
   );
 }
 
-function Account(self: Self & { readonly switcher: ReactNode }) {
+function Account(self: Self) {
   const saved = savedOf(self);
   return (
     <>
       <ListSection title="Account">
-        <div className="flex items-center justify-between gap-3">
-          <ListText>
-            <ListTitle>{saved.who?.name ?? 'Signed out'}</ListTitle>
-            {saved.who && <ListCaption>{saved.who.email}</ListCaption>}
-          </ListText>
-          {self.switcher}
-        </div>
+        <ListText>
+          <ListTitle>{saved.who?.name}</ListTitle>
+          <ListCaption>{saved.who?.email}</ListCaption>
+        </ListText>
       </ListSection>
       <p className="mt-10 text-caption text-muted-foreground tabular-nums">
         Connect {VERSION}

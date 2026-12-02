@@ -101,7 +101,6 @@ const pluginToneOf = (saved: Saved, plugin: string) => {
 
 export type ComputersPanel =
   | { readonly _tag: 'Loading' }
-  | { readonly _tag: 'SignedOut' }
   | { readonly _tag: 'NothingSaved' }
   | { readonly _tag: 'NoComputer' }
   | {
@@ -139,8 +138,7 @@ const computersPanelOf = (
   saved: Saved,
   place: Here | undefined,
 ): ComputersPanel => {
-  if (!saved.heard) return { _tag: 'Loading' };
-  if (saved.account === null) return { _tag: 'SignedOut' };
+  if (!saved.heard || saved.account === null) return { _tag: 'Loading' };
   if (saved.computers === null)
     return saved.online ? { _tag: 'Loading' } : { _tag: 'NothingSaved' };
   if (saved.computers.length === 0) return { _tag: 'NoComputer' };
@@ -336,5 +334,5 @@ export const signedInIds = (state: AccountsState) =>
   state._tag === 'SignedIn'
     ? [...new Set([state.active.id, ...state.accounts.map(({ id }) => id)])]
     : state._tag === 'SignedOut'
-      ? []
+      ? state.accounts.map(({ id }) => id)
       : null;

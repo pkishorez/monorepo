@@ -132,6 +132,7 @@ const item =
 const caption = 'px-2.5 pt-2 pb-1';
 
 export function AccountMenu({
+  opens = 'below',
   active,
   accounts,
   maxAccounts,
@@ -143,6 +144,8 @@ export function AccountMenu({
   onSignOut,
   onSignOutAll,
 }: {
+  /** Where the menu opens: `below` the avatar, end-aligned, as in a header; or `beside` it, bottom-aligned, as at the foot of a rail. */
+  readonly opens?: 'below' | 'beside';
   readonly active: Account;
   readonly accounts: ReadonlyArray<Account>;
   readonly maxAccounts: number;
@@ -183,6 +186,7 @@ export function AccountMenu({
       {/* Switching Accounts is all there is to do while it is open: the rest dims. */}
       <DropdownMenuContent
         backdrop
+        side={opens === 'below' ? 'bottom' : 'right'}
         align="end"
         sideOffset={6}
         className="w-[min(340px,calc(100vw-24px))] rounded-xl p-0"
