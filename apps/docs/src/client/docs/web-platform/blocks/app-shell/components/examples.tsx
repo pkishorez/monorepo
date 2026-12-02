@@ -4,6 +4,7 @@ import {
   Nested,
   NestedGroup,
   NestedItem,
+  NestedNote,
   Page,
 } from '@kestack/web-platform/ui/blocks/app-shell';
 import type { AppShellEntry } from '@kestack/web-platform/ui/blocks/app-shell';
@@ -16,12 +17,25 @@ import {
   EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from '@kestack/web-platform/ui/components/menu';
 import { GestureZone } from '@kestack/use-gesture';
 import {
   HouseIcon,
+  ListTodoIcon,
+  LogOutIcon,
   MessageSquareIcon,
   SettingsIcon,
   SquarePenIcon,
+  UserPlusIcon,
+  VideoIcon,
 } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 import { useState } from 'react';
@@ -246,5 +260,115 @@ function Shown({ place }: { readonly place: Place }) {
         Its Instances and how they run.
       </p>
     </Page>
+  );
+}
+
+/*
+ * The rail on its own: Todos and Bot in use, Video in use nowhere yet and
+ * so dimmed, Settings at the end, and an avatar at the foot that opens an
+ * Account menu beside it. A plain menu stands in for the Account
+ * Switcher's, which needs a signed-in app.
+ */
+
+type Spot = 'todos' | 'bot' | 'video' | 'settings';
+
+const SPOTS: Record<
+  Spot,
+  { readonly label: string; readonly icon: ReactNode; readonly note: string }
+> = {
+  todos: {
+    label: 'Todos',
+    icon: <ListTodoIcon aria-hidden />,
+    note: 'Your lists show here.',
+  },
+  bot: {
+    label: 'Bot',
+    icon: <MessageSquareIcon aria-hidden />,
+    note: 'Your chats show here.',
+  },
+  video: {
+    label: 'Video',
+    icon: <VideoIcon aria-hidden />,
+    note: 'No Computer runs Video yet. Add it to one to start.',
+  },
+  settings: {
+    label: 'Settings',
+    icon: <SettingsIcon aria-hidden />,
+    note: 'Light or dark, for this device.',
+  },
+};
+
+function AccountFoot() {
+  return (
+    <Menu>
+      <MenuTrigger
+        aria-label="Accounts. Signed in as ada@example.com"
+        className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <span
+          aria-hidden
+          className="grid size-8 place-items-center rounded-full bg-muted text-sm font-medium"
+        >
+          A
+        </span>
+      </MenuTrigger>
+      <MenuContent side="right" align="end" sideOffset={6} className="w-60">
+        <MenuGroup>
+          <MenuGroupLabel>ada@example.com</MenuGroupLabel>
+          <MenuItem value="add">
+            <UserPlusIcon aria-hidden />
+            Add another account
+          </MenuItem>
+        </MenuGroup>
+        <MenuSeparator />
+        <MenuItem value="sign-out">
+          <LogOutIcon aria-hidden />
+          Sign out
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+}
+
+export function RailFoot() {
+  const [spot, setSpot] = useState<Spot>('todos');
+  const entries: ReadonlyArray<AppShellEntry> = (
+    Object.keys(SPOTS) as ReadonlyArray<Spot>
+  ).map((id) => ({
+    id,
+    label: SPOTS[id].label,
+    icon: SPOTS[id].icon,
+    link: go(() => setSpot(id)),
+    dimmed: id === 'video',
+    end: id === 'settings',
+    nested: () => (
+      <Nested title={SPOTS[id].label}>
+        <NestedNote>{SPOTS[id].note}</NestedNote>
+      </Nested>
+    ),
+  }));
+
+  return (
+    <Panel>
+      <AppColors>
+        <GestureZone trapped>
+          <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border border-border [transform:translateZ(0)] md:max-w-none md:rounded-xl">
+            <AppShell
+              aria-label="Connect"
+              entries={entries}
+              current={spot}
+              foot={<AccountFoot />}
+              className="h-[420px]"
+            >
+              <Page key={spot} title={SPOTS[spot].label}>
+                <Placeholder icon={SPOTS[spot].icon} title={SPOTS[spot].label}>
+                  {SPOTS[spot].note}
+                </Placeholder>
+              </Page>
+            </AppShell>
+          </div>
+        </GestureZone>
+      </AppColors>
+    </Panel>
   );
 }

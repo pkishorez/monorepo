@@ -1,5 +1,12 @@
 import { ThemeSwitch } from '../../shared/panel/index.ts';
-import { InTheComposer, LongDraft } from './components/examples.tsx';
+import {
+  Files,
+  Handle,
+  InTheComposer,
+  LongDraft,
+  States,
+  Triggers,
+} from './components/examples.tsx';
 
 <ThemeSwitch />
 
@@ -68,9 +75,8 @@ or tap one. Paste or drop a file on it, or press the paperclip.
   written: `/review`. Only a pick makes a chip; the same words typed
   stay text.
 - **Files go to `onFiles`**, pasted or dropped on the editor, or picked
-  with `PromptAttach`. The caller decides what it takes and keeps.
-  `wholePage` takes a paste or a drop anywhere on the page, but into
-  another field.
+  with `PromptAttach`. The caller decides what it takes and keeps. More
+  under [Files](#files).
 
 ## A trigger
 
@@ -79,9 +85,20 @@ screen reader calls its list. `items` is a list, narrowed as the person
 types by the label and any `keywords`, or a loader given what was typed
 after the character and an `AbortSignal`, aborted when they type on.
 
+An item is a `value`, what its chip reports, and a `label`, its name.
+A `description` adds a line under the name. `keywords` are more words
+that find it.
+
 A picked item becomes a chip showing the character and its label, and
 put in the text as the same. `chip` changes that: a file could show
 `theme.ts` and put in `@src/ui/theme.ts`.
+
+Three triggers, one of each shape. `/` is a list of skills. `@` loads
+files after a short wait, and its chips show the name but send the
+path. `#` lists branches with no descriptions. Pick a few and watch
+what would be sent:
+
+<Triggers />
 
 ## Its handle
 
@@ -90,6 +107,38 @@ put in the text as the same. `chip` changes that: a file could show
 `value`, `label` and `text`), and `dropChips(keep)`, which takes out,
 with their text, the chips `keep` says no to: the ones a new choice no
 longer offers.
+
+Put a file in with `@`, then press the buttons. Insert goes in at the
+caret, and dropping the files takes their chips and their text:
+
+<Handle />
+
+## Its states
+
+- **`placeholder`** shows while it is empty.
+- **`defaultValue`** is what it holds at first, the caret at its end.
+  It is plain text: only a pick makes a chip.
+- **`disabled`** stops typing, pasting and dropping. Turn the Composer
+  off with a `reason` beside it, and the paperclip with its own
+  `disabled`.
+- **`autoFocus`** takes focus as it is drawn, carried over when
+  CodeMirror arrives. None here does, so the page does not jump.
+- **`onChange`** hears its text as it changes, as the readouts above do.
+
+<States />
+
+## Files
+
+`onFiles` gets every file pasted or dropped on the editor. Drag one
+over it and it washes, so you know where it will land. `PromptAttach`
+is the paperclip for the Composer's chips: `accept` limits the kinds of
+file, as an input's does, and `label` names the button.
+
+`wholePage` takes a paste or a drop anywhere on the page, but into
+another field, such as a search box. Text pasted that way goes in at
+the caret. Turn it on and drop an image beside this box:
+
+<Files />
 
 ## Light
 

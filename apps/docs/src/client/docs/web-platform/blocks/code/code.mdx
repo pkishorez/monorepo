@@ -1,5 +1,15 @@
 import { ThemeSwitch } from '../../shared/panel/index.ts';
-import { Diffs, Languages, Streaming } from './components/examples.tsx';
+import {
+  AsData,
+  Copying,
+  FromPatch,
+  FromTexts,
+  Languages,
+  LongLine,
+  Names,
+  NoChanges,
+  Streaming,
+} from './components/examples.tsx';
 
 <ThemeSwitch />
 
@@ -19,9 +29,19 @@ import { Code, Diff } from '@kestack/web-platform/ui/blocks/code';
 <Diff patch={unifiedPatch} language="rs" />
 ```
 
-`language` is a name, an alias, an extension or a file's name: `"TypeScript"`,
-`"ts"`, `"bash"`, `"src/main.rs"`. A language it doesn't know stays plain.
-`copy={false}` leaves the copy button off.
+| Prop        | Code | Diff | What it does                                       |
+| ----------- | ---- | ---- | -------------------------------------------------- |
+| `children`  | yes  |      | The source. One newline at its end is dropped.     |
+| `before`    |      | yes  | The text before the change, beside `after`.        |
+| `after`     |      | yes  | The text after it.                                 |
+| `patch`     |      | yes  | A unified patch, in place of `before` and `after`. |
+| `language`  | yes  | yes  | A name, an alias, an extension or a file's name.   |
+| `streaming` | yes  | yes  | More is arriving: it stays plain until it stops.   |
+| `copy`      | yes  |      | Whether a button copies it. On by default.         |
+| `className` | yes  | yes  | For placing it only, such as a width.              |
+
+There are no line numbers in Code and no wrapping: a long line scrolls
+sideways. Diff numbers its rows, as the file does.
 
 ## Highlighting
 
@@ -33,13 +53,38 @@ is never parsed. Past 100,000 characters it stays plain.
 
 Its colors are GitHub's, as code on the web most often reads: one pair
 for each kind of word, picked by whether the theme is light or dark.
+Switch the theme above to see both.
+
+### Its languages
+
+It knows every language CodeMirror does, over a hundred and forty. Here
+are the ones you're likely to meet. Pick one: the first press loads its
+parser.
 
 <Languages />
+
+### Naming the language
+
+`language` is matched by name first, then by file name, then as an
+extension. So `"TypeScript"`, `"ts"`, `"mts"` and `"src/answer.ts"` all
+find TypeScript. A language it doesn't know, or none, stays plain.
+`languageOf(name)` tells you what a name finds, or null.
+
+<Names />
+
+## Copying
+
+The copy button copies the source as it is, without the newline at its
+end. It says "Copied" for a moment, or that the browser refused.
+`copy={false}` leaves it off.
+
+<Copying />
 
 ## Streaming
 
 `streaming` says more is arriving. Code shows plain until it stops, so
-it is parsed once, at its end, not on every word. Press Stream.
+it is parsed once, at its end, not on every word. Diff does the same.
+Press Stream.
 
 <Streaming />
 
@@ -47,15 +92,56 @@ it is parsed once, at its end, not on every word. Press Stream.
 
 A diff is made from the text before and the text after, as an edit
 gives them, or read from a unified patch, as `git diff` writes it. Each
-row has its number in the file and a mark; unchanged lines more than
-three from a change are left out, and a gap says where.
-`diffLines`, `hunksOf`, `parsePatch` and `countOf` give the same as
-data, such as how many lines an edit added and removed.
+row has its number in the file and a mark: `+` on green for a line
+added, `−` on red for one removed, nothing for one unchanged. The text
+before and the text after are each highlighted whole, so every line
+reads in its context.
 
-<Diffs />
+### From two texts
+
+The two texts are compared line by line. Unchanged lines more than
+three from a change are left out, and a gap says where.
+
+<FromTexts />
+
+### From a patch
+
+A patch keeps its own hunks and numbers, from each `@@` header. Its
+`---` and `+++` lines are skipped, and a gap goes between hunks.
+
+<FromPatch />
+
+### No changes
+
+Two texts that are the same draw one quiet line.
+
+<NoChanges />
+
+### As data
+
+`diffLines`, `hunksOf`, `parsePatch` and `countOf` give the same as
+data, such as how many lines an edit added and removed. Each line is a
+`DiffLine`: its `kind`, `text`, and its number `before` and `after`.
+
+```ts
+import {
+  countOf,
+  diffLines,
+  hunksOf,
+  parsePatch,
+} from '@kestack/web-platform/ui/blocks/code';
+
+const hunks = hunksOf(diffLines(before, after)); // or parsePatch(patch)
+const { added, removed } = countOf(hunks);
+```
+
+<AsData />
 
 ## Touch and mouse
 
-A long line scrolls sideways inside the box, never wraps. The copy
-button sits at the box's top end, outside what scrolls: on a touch
+A long line scrolls sideways inside the box, never wraps. Under a mouse
+the scrollbar is thin. The copy button sits at the box's top end,
+outside what scrolls, so it stays put as the line moves: on a touch
 screen it always shows; under a mouse, on pointing at the box or focus.
+
+<LongLine />

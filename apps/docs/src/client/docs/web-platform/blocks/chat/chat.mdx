@@ -1,5 +1,11 @@
 import { ThemeSwitch } from '../../shared/panel/index.ts';
-import { Attachments, Conversation, Messages } from './components/examples.tsx';
+import {
+  Attachments,
+  ComposerStates,
+  Conversation,
+  Messages,
+  NewChat,
+} from './components/examples.tsx';
 
 <ThemeSwitch />
 
@@ -66,13 +72,34 @@ reply grows down into that room.
 `children` draws one message; keep it the same function between draws, so
 the messages on screen are not drawn again each time one changes.
 
+- **`items`** are every message the caller has, oldest first, and
+  **`keyOf`** gives each a key that stays the same while it is in the
+  list.
+- **`hasOlder`** says there is more above. While `onOlder`'s Promise
+  runs, a spinner shows at the top. If it fails, it is asked again.
+- **`label`** is what a screen reader calls it: "Messages" by default.
+
+### A new conversation
+
+With no messages, the transcript draws nothing. Put your own empty state
+in its place, and the transcript once the first message is sent. Send
+one: it is pinned near the top even with nothing above it.
+
+<NewChat />
+
 ## A message
 
-`Message` is a message's frame: what the person said is a bubble at the
-end of the line, their words as typed; a reply is open text at a reading
-measure, holding whatever the caller draws, such as Markdown. `Writing`
-shows while a reply is being written, and `MessageActions` holds the
-quiet buttons under it.
+`Message` is a message's frame, and `from` says whose it is. What the
+person said (`user`) is a bubble at the end of the line, their words as
+typed. A reply (`reply`) is open text at a reading measure, holding
+whatever the caller draws, such as Markdown or a tool's line.
+
+- **`Writing`** is three dots that pulse while a reply is being written.
+  Its `label` is what a screen reader hears.
+- **`MessageActions`** is the row of quiet buttons under a reply. Give
+  the first `flush="start"`, so it lines up with the text.
+- A message from the person starts a turn, so the transcript leaves more
+  room above it than above a reply.
 
 <Messages />
 
@@ -84,11 +111,27 @@ screen Enter starts a line and Send sends). `onSend` gets the form, to
 read what the editor holds. Another editor brings its own Enter and calls
 `form.requestSubmit()`.
 
+`ComposerTextarea` is the plain editor. It grows with what is typed up
+to 12rem, then scrolls, and takes any textarea prop, such as
+`placeholder` or `disabled`.
+
+### Its states
+
 - `running` puts Stop in place of Send, and `onStop` runs on it.
 - `sendDisabled` and `stopDisabled` hold either back, as while a message
   is on its way.
-- `reason` turns the composer off and says why under it.
-- `attachments` sit over the editor and `chips` in a row under it, with
-  the button at the row's end.
+- `reason` turns the composer off and says why under it. Disable the
+  editor too, so nothing can be typed.
+- `sendLabel` and `stopLabel` name the button: "Send message" and "Stop"
+  by default.
+
+<ComposerStates />
+
+### Attachments and chips
+
+With neither, the editor and the button share one line. `attachments`
+sit over the editor and `chips` in a row under it, with the button at
+the row's end. Press the paperclip to attach another file, and press a
+file to take it off.
 
 <Attachments />

@@ -1,5 +1,7 @@
 import { ThemeSwitch } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
+import { Looks } from './components/looks.tsx';
+import { Told } from './components/told.tsx';
 
 <ThemeSwitch />
 
@@ -29,7 +31,30 @@ It is a [Button](/web-platform/button), `quiet` by default, as an
 action under content is, and takes a Button's `variant`, `size` and
 `flush`.
 
+## In place
+
+An icon alone beside what it copies, or words where an icon alone would
+be unclear. `flush` puts its icon or its words on the content's edge.
+
 <Examples />
+
+## A press
+
+A press copies at once: the button never shows pending. Then, for a
+second and a half, it says how it went. The check and "Copied" are the
+usual. The cross and "Couldn't copy" show where the browser refuses, or
+has no clipboard, as on a page that isn't served over HTTPS.
+
+The last one copies the moment you pressed: its `text` is a function.
+
+<Told />
+
+## Like a Button
+
+`variant`, `size` and `disabled` work as they do on a Button. With no
+`size`, an icon alone is `icon-sm` and words are `xs`.
+
+<Looks />
 
 ## Touch and mouse
 

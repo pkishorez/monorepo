@@ -1,5 +1,10 @@
 import { ThemeSwitch } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
+import { Held } from './components/held.tsx';
+import { Sides } from './components/sides.tsx';
+import { Disabled, Pressing } from './components/states.tsx';
+import { Timing } from './components/timing.tsx';
+import { Words } from './components/words.tsx';
 
 <ThemeSwitch />
 
@@ -38,6 +43,76 @@ moving along a toolbar reads as one tip following the pointer; Escape
 closes it; it flips away from the screen's edges.
 
 <Examples />
+
+## Parts
+
+- **`Tooltip`** holds whether the tip is open, and how long it waits.
+- **`TooltipTrigger`** is what the pointer rests on. It draws nothing:
+  render it as a Button.
+- **`TooltipContent`** is the tip: where it lands, and its words.
+- **`TooltipShortcut`** shows the tooltip's `shortcut` after the words.
+
+## Sides
+
+The tip opens above its trigger by default. `side` on the content picks
+another side, and `align` lines it up with the trigger's start, middle
+or end. Near the screen's edge it flips and shifts to stay in view.
+
+<Sides />
+
+`sideOffset` sets the gap to the trigger, 4px by default. `anchor` places
+the tip against something other than its trigger, such as a whole field.
+
+## Timing
+
+`delay` is how long the pointer rests before the first tip opens:
+600ms by default. `closeDelay` is how long it stays once the pointer
+leaves: none by default. Keyboard focus opens a tip at once.
+
+<Timing />
+
+## Disabled controls
+
+A natively disabled button takes no focus, and some browsers send it no
+pointer, so its tip never shows. When the tip says why the button can't
+be pressed, add `focusableWhenDisabled`: it stays dimmed and refuses
+presses, but keeps its focus and its tip. `disabled` on the `Tooltip`
+turns the tip off, once the button works.
+
+<Disabled />
+
+## Pressing the trigger
+
+A press closes the tip, so it doesn't cover what the press changed.
+Two props change that:
+
+- **`toggleable`** opens and closes the tip on a press. Use it for an
+  info button whose only job is the tip: it is the one tip a finger can
+  open.
+- **`closeOnPress={false}`** leaves it open, for a tip whose words change
+  with the press.
+
+<Pressing />
+
+## The tip's words
+
+A tip is plain words, never anything to press: links in it can't be
+reached. It holds a few words, up to two lines.
+
+<Words />
+
+The tip names a trigger with no words of its own, as an icon button, and
+describes any other. `type="label"` or `type="description"` on the
+`Tooltip` says which, for screen readers. It changes nothing you see.
+
+## Held by the app
+
+`open` and `onOpenChange` let the app hold whether the tip is open.
+`createTooltipController()` gives a controller that opens it from
+anywhere, and lets triggers anywhere share one tip: each passes a
+`payload`, and the content is a function that shows it.
+
+<Held />
 
 ## Shortcuts
 

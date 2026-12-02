@@ -1,5 +1,8 @@
 import { ThemeSwitch } from '../../shared/panel/index.ts';
 import { Examples } from './components/examples.tsx';
+import { Held } from './components/held.tsx';
+import { Kept } from './components/kept.tsx';
+import { Trigger } from './components/trigger.tsx';
 
 <ThemeSwitch />
 
@@ -24,16 +27,49 @@ import {
 ```
 
 The panel leaves the page while closed, so what is in it costs nothing
-until it is opened. `keepMounted` on the panel keeps it, hidden, as a
-field that must keep what was typed in it needs. `chevron={false}`
-leaves the chevron off. `open` and `onOpenChange` on `Collapsible` let
-the app hold whether it is open.
+until it is opened.
 
 Collapsible is UI SDK's, drawn in the tokens. UI SDK does the rest: the
 trigger is a button that says whether it is open, and Enter and Space
 press it.
 
+## Parts
+
+- **`Collapsible`** holds whether it is open. It draws nothing.
+- **`CollapsibleTrigger`** is the line: its words, an icon before them
+  if you like, and the chevron after.
+- **`CollapsiblePanel`** is what the line shows and hides.
+
+## Closed and open
+
+It starts closed. `defaultOpen` starts it open, for what most people
+will want to read, such as why something failed.
+
 <Examples />
+
+## The trigger
+
+`chevron={false}` leaves the chevron off, where the words say enough.
+`disabled` on `Collapsible` fades the line and stops it opening; it
+stays in the tab order.
+
+<Trigger />
+
+## Kept in the page
+
+A closed panel leaves the page by default. `keepMounted` keeps it,
+hidden, so a field in it keeps what was typed. `hiddenUntilFound` keeps
+it too, and lets the browser's find in page match its words and open it.
+
+<Kept />
+
+## Held by the app
+
+`open` and `onOpenChange` let the app hold whether it is open, to open
+several at once. `createCollapsibleController()` gives a controller that
+opens, closes and focuses it from anywhere.
+
+<Held />
 
 ## Touch and mouse
 
