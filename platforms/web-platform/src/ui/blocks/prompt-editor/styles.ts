@@ -1,5 +1,5 @@
 import { cn } from '../../foundations/index.ts';
-import { ITEM, POPUP } from '../../shared/index.ts';
+import { ITEM } from '../../shared/index.ts';
 
 /*
  * How the prompt editor draws. It has no box of its own: it sits in the
@@ -18,15 +18,13 @@ export const HOST_CLASS =
   'relative flex min-h-control min-w-0 flex-col rounded-2xl text-body text-foreground [--prompt-x:0.75rem] [--prompt-y:0.625rem] pointer-fine:[--prompt-x:0.625rem] pointer-fine:[--prompt-y:0.375rem] data-dropping:bg-foreground/5';
 
 /**
- * The picker over the composer: a popup as wide as the box, its bottom
- * edge just over it, no taller than 20rem or the room there, growing
- * from the box. The picker measures the place, and it wins over UI SDK's
- * own. Its head stays put while its list scrolls under it.
+ * The picker over the composer: drawn in the box, just above it and as
+ * wide as it, on a popup's surface, no taller than 20rem or the room the
+ * screen shows there. Placed by CSS alone, it moves with the box. Its
+ * head stays put while its list scrolls under it.
  */
-export const PICKER_CLASS = cn(
-  POPUP,
-  'top-(--picker-top)! right-auto! bottom-auto! left-(--picker-left)! m-0! w-(--picker-width)! max-h-[min(20rem,var(--picker-room))]! origin-bottom! -translate-y-full! overflow-hidden p-0',
-);
+export const PICKER_CLASS =
+  'absolute -inset-x-px bottom-[calc(100%+0.5rem+1px)] z-20 flex max-h-[min(20rem,var(--picker-room,20rem))] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg outline-none';
 
 /** The list in it, scrolling on its own, clear of the head. */
 export const LIST_CLASS =
@@ -59,7 +57,7 @@ export const BAR_CHEVRON_CLASS =
  * opens the list again.
  */
 export const BAR_CLASS = cn(
-  'absolute inset-x-0 bottom-[calc(100%+0.5rem)] z-20 block rounded-xl border border-border bg-popover text-left text-popover-foreground shadow-md outline-none select-none',
+  'absolute -inset-x-px bottom-[calc(100%+0.5rem+1px)] z-20 block rounded-xl border border-border bg-popover text-left text-popover-foreground shadow-md outline-none select-none',
   'touch-manipulation [-webkit-tap-highlight-color:transparent]',
   'focus-visible:ring-2 focus-visible:ring-ring active:bg-muted',
 );

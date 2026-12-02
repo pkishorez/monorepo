@@ -48,6 +48,6 @@ The new UI arrives under `ui`, with its foundations, components and blocks, and 
 - The Account Switcher describes the Messages it sends: `SignIn`, `SwitchTo`, `SignOut` and `SignOutAll`.
 - The `prompt-editor` takes `autoFocus` under a mouse only, so on a phone opening a page with one no longer opens the keyboard.
 - The `prompt-editor`'s picker reads the word at the caret from the text itself, so it opens for a `/` a phone's keyboard types while composing, and again when the caret comes back to a word it was dismissed in. A press outside closes it, its minimize and show controls work on a touch screen and keep the caret in the editor, and a name with `:` or `/`, such as `codex:rescue`, stays matched as it is typed.
-- The `prompt-editor`'s picker places itself just over the Composer's box, no taller than the room the screen shows there, so on a phone with the keyboard up it no longer flips under the box, behind the keyboard.
+- The `prompt-editor`'s picker is drawn inside the Composer's box, just above it, placed by CSS alone, and moves its own highlight and puts in its own chips. A popup placed from measurements of the screen landed behind the keyboard, or above the screen, on a phone with the keyboard up.
 - The `app-shell`'s drawer takes a phone's whole width, the page moved wholly aside, rather than 85% of it.
 - Optional props that accept `undefined` say so (`?: T | undefined`).

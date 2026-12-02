@@ -1,26 +1,9 @@
-import {
-  createTriggerMenuController,
-  TriggerMenu,
-  TriggerMenuContent,
-  TriggerMenuEmpty,
-  TriggerMenuGroup,
-  TriggerMenuGroupLabel,
-  TriggerMenuItem,
-  TriggerMenuList,
-  TriggerMenuStatus,
-} from '@ui-sdk/react/trigger-menu';
-import type {
-  TextEditorAdapter,
-  TriggerDefinition,
-  TriggerMenuData,
-  TriggerMenuDataGroup,
-  TriggerMenuDataItem,
-  TriggerMenuOpenChangeReason,
-} from '@ui-sdk/react/trigger-menu';
+import type { TextEditorAdapter } from '@ui-sdk/react/trigger-menu';
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -34,8 +17,8 @@ import type {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  BAR_CLASS,
   BAR_CHEVRON_CLASS,
+  BAR_CLASS,
   CHOICE_CLASS,
   CHOICE_DESCRIPTION_CLASS,
   CHOICE_MARK_CLASS,
@@ -53,15 +36,20 @@ import {
 
 /*
  * The picker over the composer. While the caret is in a word that starts
- * with a trigger's character, it shows above the box the editor sits in,
- * as wide as it: typed, or tapped or arrowed back into. Typing narrows the
- * items, set out in their groups; ↑ and ↓, or Ctrl+N and Ctrl+P on a Mac,
- * move; Enter or Tab picks; Escape closes; a tap or a click picks. What is
- * picked goes in as a chip. Its head names the list and counts what
- * matches, and minimizes it to a bar that stays above the box, out of the
- * way, until it is tapped open again or the prompt is sent. UI SDK's
- * Trigger Menu does the matching, the keys and the placing, through the
- * editor's adapter; this says what each trigger lists and draws it.
+ * with a trigger's character, it shows just above the box the editor sits
+ * in, as wide as it: typed, or tapped or arrowed back into. Typing narrows
+ * the items, set out in their groups; ↑ and ↓, or Ctrl+N and Ctrl+P on a
+ * Mac, move; Enter or Tab picks; Escape closes; a tap or a click picks.
+ * What is picked goes in as a chip. Its head names the list and counts
+ * what matches, and minimizes it to a bar that stays above the box until
+ * it is tapped open again or the prompt is sent. A press outside, or the
+ * editor losing focus, closes it.
+ *
+ * It is drawn inside the box, placed by CSS alone, and moves with it: no
+ * popup measured against the screen. On a phone with the keyboard up the
+ * screen is panned, and a popup placed from measurements landed under the
+ * keyboard or above the screen. The editor's adapter tells it what changed
+ * and takes the chip.
  */
 
 /** One thing a trigger offers. */
@@ -110,122 +98,24 @@ export type PromptTrigger = {
   };
 };
 
-/** An item as the menu lists it, the caller's own kept beside it. */
-type Choice = TriggerMenuDataItem & { readonly item: PromptItem };
-
-type Entry = Choice | TriggerMenuDataGroup;
-
-const choiceOf = (item: PromptItem): Choice => ({
-  value: item.value,
-  label: item.label,
-  keywords: [...(item.keywords ?? [])],
-  item,
-});
-
-const choicesOf = (items: ReadonlyArray<PromptItem>): TriggerMenuData => {
-  const loose: Array<Choice> = [];
-  const groups = new Map<string, Array<Choice>>();
-  for (const item of items) {
-    if (item.group === undefined) {
-      loose.push(choiceOf(item));
-      continue;
-    }
-    const group = groups.get(item.group) ?? [];
-    group.push(choiceOf(item));
-    groups.set(item.group, group);
-  }
-  return [
-    ...loose,
-    ...[...groups].map(([label, choices]): TriggerMenuDataGroup => ({
-      type: 'group',
-      label,
-      items: choices,
-    })),
-  ];
-};
-
-/** A trigger as UI SDK's menu reads it: a picked item goes in as a chip. */
-const definitionOf = (trigger: PromptTrigger): TriggerDefinition => {
-  const { items } = trigger;
-  return {
-    char: trigger.char,
-    boundary: 'word',
-    pattern: QUERY,
-    type: trigger.kind,
-    items:
-      typeof items === 'function'
-        ? async (query, { signal }) => choicesOf(await items(query, signal))
-        : choicesOf(items),
-    insert: (picked) => {
-      const { item } = picked as Choice;
-      const words = `${trigger.char}${item.label}`;
-      const chip = trigger.chip?.(item) ?? { label: words, text: words };
-      return {
-        type: trigger.kind,
-        value: item.value,
-        label: chip.label,
-        data: { text: chip.text },
-      };
-    },
-  };
-};
-
-const isGroup = (entry: Entry): entry is TriggerMenuDataGroup =>
-  'type' in entry && entry.type === 'group';
-
-const countOf = (entries: ReadonlyArray<Entry>): number =>
-  entries.reduce(
-    (sum, entry) =>
-      sum +
-      (isGroup(entry)
-        ? countOf(entry.items as unknown as ReadonlyArray<Entry>)
-        : 1),
-    0,
-  );
-
-/** How many of a list's items `query` finds, as the menu narrows them; null for a loader's. */
-const folded = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
-const matching = (trigger: PromptTrigger, query: string): number | null => {
-  if (typeof trigger.items === 'function') return null;
-  const wanted = folded(query.trim());
-  return trigger.items.filter((item) =>
-    [item.label, ...(item.keywords ?? [])].some((word) =>
-      folded(word).includes(wanted),
-    ),
-  ).length;
-};
-
-/** Closes that dismiss the word: it stays shut until the caret comes back into it. */
-const DISMISSED: ReadonlySet<TriggerMenuOpenChangeReason> = new Set([
-  'escape-key',
-  'outside-press',
-  'close-press',
-]);
-
-/** What a query may hold: UI SDK's letters, digits, `_`, `-` and `.`, and `:` and `/` for names such as `codex:rescue`. */
+/** What a query may hold: letters, digits, `_`, `-`, `.`, and `:` and `/` for names such as `codex:rescue`. */
 const QUERY = /[\p{L}\p{N}\p{M}_\-.:/]/u;
 
-/** How far back from the caret a word is looked for: UI SDK's 50 characters, and the trigger's. */
+/** The longest query looked back for, and its trigger. */
 const LOOK_BACK = 52;
 
-/** What may stand right before a trigger's character, besides a space. */
+/** What may stand right before a trigger's character, besides a space; U+FFFC is a chip. */
 const OPENERS = new Set(['(', '[', '{', '"', "'", '￼']);
 
 /** The word the caret is in, from a trigger's character at the start of a word. */
 type Word = {
   readonly trigger: string;
   readonly start: number;
+  readonly end: number;
   readonly query: string;
 };
 
-/**
- * The word the caret is in, read from the text as UI SDK's menu matches
- * it, so the picker never depends on whether the menu saw it typed: a
- * keyboard composing a word, as phones' do, types past the menu, and a
- * dismissed menu only comes back for a key.
- */
+/** The word the caret is in, read from the text before it. */
 const wordAt = (
   adapter: TextEditorAdapter,
   chars: ReadonlySet<string>,
@@ -237,12 +127,17 @@ const wordAt = (
   const { text, offset } = before;
   for (let at = text.length - 1; at >= 0; at--) {
     const char = text[at] ?? '';
+    const previous = text[at - 1] ?? '';
     const bounded =
       offset + at === 0 ||
-      (at > 0 &&
-        (/\s/.test(text[at - 1] ?? '') || OPENERS.has(text[at - 1] ?? '')));
+      (at > 0 && (/\s/.test(previous) || OPENERS.has(previous)));
     if (chars.has(char) && bounded)
-      return { trigger: char, start: offset + at, query: text.slice(at + 1) };
+      return {
+        trigger: char,
+        start: offset + at,
+        end: selection.end,
+        query: text.slice(at + 1),
+      };
     if (!chars.has(char) && !QUERY.test(char)) return null;
   }
   return null;
@@ -254,22 +149,74 @@ const sameWord = (one: Word | null, two: Word | null) =>
     two !== null &&
     one.trigger === two.trigger &&
     one.start === two.start &&
+    one.end === two.end &&
     one.query === two.query);
 
-/** Inside the picker, its bar or the editor: a press there is not outside. */
-const PICKER = '[data-prompt-picker]';
+const folded = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-/**
- * A control on the picker. A press keeps the caret in the editor, as UI
- * SDK's menu keeps it there by refusing the press; on a touch screen that
- * refusal also takes the click away, so it acts as the press lifts.
- */
-const pressed = (act: () => void) => ({
-  onPointerDown: (event: PressEvent) => event.preventDefault(),
-  onMouseDown: (event: MouseEvent) => event.preventDefault(),
-  onPointerUp: act,
-  onClick: act,
-});
+/** The items `query` finds: those whose name or keywords hold it. */
+const narrowed = (items: ReadonlyArray<PromptItem>, query: string) => {
+  const wanted = folded(query.trim());
+  return items.filter((item) =>
+    [item.label, ...(item.keywords ?? [])].some((word) =>
+      folded(word).includes(wanted),
+    ),
+  );
+};
+
+/** A run of items under one heading, or none. */
+type Section = {
+  readonly group: string | undefined;
+  readonly items: ReadonlyArray<PromptItem>;
+};
+
+/** Items in their groups, in the order each group's first item comes, ungrouped first. */
+const sectionsOf = (
+  items: ReadonlyArray<PromptItem>,
+): ReadonlyArray<Section> => {
+  const groups = new Map<string | undefined, Array<PromptItem>>([
+    [undefined, []],
+  ]);
+  for (const item of items) {
+    const group = groups.get(item.group) ?? [];
+    group.push(item);
+    groups.set(item.group, group);
+  }
+  return [...groups]
+    .filter(([, members]) => members.length > 0)
+    .map(([group, members]) => ({ group, items: members }));
+};
+
+/** How long a loader waits for typing to pause, in ms. */
+const LOAD_PAUSE = 150;
+
+/** What a trigger offers for `query`: narrowed at once, or loaded after a pause. */
+const useItems = (trigger: PromptTrigger | undefined, query: string) => {
+  const [loaded, setLoaded] = useState<ReadonlyArray<PromptItem>>([]);
+  const items = trigger?.items;
+  const listed = useMemo(
+    () => (typeof items === 'object' ? narrowed(items, query) : null),
+    [items, query],
+  );
+  useEffect(() => {
+    if (typeof items !== 'function') return;
+    const stop = new AbortController();
+    const timer = setTimeout(() => {
+      items(query, stop.signal).then(
+        (found) => {
+          if (!stop.signal.aborted) setLoaded(found);
+        },
+        () => {},
+      );
+    }, LOAD_PAUSE);
+    return () => {
+      clearTimeout(timer);
+      stop.abort();
+    };
+  }, [items, query]);
+  return listed ?? loaded;
+};
 
 /** The gap between the box and the picker over it, in pixels. */
 const GAP = 8;
@@ -278,29 +225,32 @@ const GAP = 8;
 const LEAST_ROOM = 160;
 
 /**
- * Where the picker goes: its bottom edge just over `box`, as wide as it,
- * no taller than the room the screen shows above it. Measured here, not
- * by UI SDK's placing, which reads the room from the visual viewport: on
- * a phone with the keyboard up it can find none above and flip the
- * picker under the box, behind the keyboard.
+ * Where a fixed element at the top of the screen reads, as
+ * `getBoundingClientRect()` gives it: 0 unless the screen is panned, as
+ * iOS Safari pans it for the keyboard, and the browser reads from the
+ * page's corner. Whichever way it reads, the top of what shows is here.
  */
-const placeOver = (box: HTMLElement): CSSProperties => {
-  const rect = box.getBoundingClientRect();
-  const shownFrom = Math.max(0, window.visualViewport?.offsetTop ?? 0);
-  return {
-    '--picker-top': `${rect.top - GAP}px`,
-    '--picker-left': `${rect.left}px`,
-    '--picker-width': `${rect.width}px`,
-    '--picker-room': `${Math.max(LEAST_ROOM, rect.top - GAP * 2 - shownFrom)}px`,
-  } as CSSProperties;
+const shownTop = () => {
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none';
+  document.body.appendChild(probe);
+  const { top } = probe.getBoundingClientRect();
+  probe.remove();
+  return top + Math.max(0, window.visualViewport?.offsetTop ?? 0);
 };
 
-/** Keeps the picker's place over `box` while it is open, as the box and the screen move. */
-const usePlace = (box: HTMLElement | null, open: boolean) => {
-  const [place, setPlace] = useState<CSSProperties>({});
+/** How tall the picker may grow over `box`: up to the top of what the screen shows. */
+const useRoom = (box: HTMLElement | null, open: boolean) => {
+  const [room, setRoom] = useState<CSSProperties>({});
   useLayoutEffect(() => {
     if (!open || box === null) return;
-    const measure = () => setPlace(placeOver(box));
+    const measure = () => {
+      const top = box.getBoundingClientRect().top - shownTop() - GAP * 2;
+      setRoom({
+        '--picker-room': `${Math.max(LEAST_ROOM, Math.round(top))}px`,
+      } as CSSProperties);
+    };
     measure();
     const resized =
       typeof ResizeObserver === 'undefined'
@@ -309,19 +259,49 @@ const usePlace = (box: HTMLElement | null, open: boolean) => {
     resized?.observe(box);
     const visual = window.visualViewport;
     window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
     visual?.addEventListener('resize', measure);
     visual?.addEventListener('scroll', measure);
     return () => {
       resized?.disconnect();
       window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure, true);
       visual?.removeEventListener('resize', measure);
       visual?.removeEventListener('scroll', measure);
     };
   }, [box, open]);
-  return place;
+  return room;
 };
+
+/** Ctrl+N and Ctrl+P move as ↓ and ↑ on a Mac, as they do in its text fields. */
+const isMac = () =>
+  typeof navigator !== 'undefined' &&
+  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
+/** How far a key moves the highlight, if it moves it. */
+const stepOf = (event: KeyboardEvent): number | null => {
+  const plain = !event.altKey && !event.metaKey && !event.shiftKey;
+  if (event.key === 'ArrowDown' && plain && !event.ctrlKey) return 1;
+  if (event.key === 'ArrowUp' && plain && !event.ctrlKey) return -1;
+  if (plain && event.ctrlKey && isMac()) {
+    if (event.key === 'n') return 1;
+    if (event.key === 'p') return -1;
+  }
+  return null;
+};
+
+/** Inside the picker or its bar: a press there is not outside. */
+const PICKER = '[data-prompt-picker]';
+
+/**
+ * A control on the picker. A press keeps the caret in the editor; on a
+ * touch screen, where keeping it also takes the click away, it acts as
+ * the press lifts. Its acts are idempotent, so both firing is harmless.
+ */
+const pressed = (act: () => void) => ({
+  onPointerDown: (event: PressEvent) => event.preventDefault(),
+  onMouseDown: (event: MouseEvent) => event.preventDefault(),
+  onPointerUp: act,
+  onClick: act,
+});
 
 /** The picker over `adapter`'s editor, for `triggers`, shown above `box`. */
 export function Picker({
@@ -333,48 +313,70 @@ export function Picker({
   readonly triggers: ReadonlyArray<PromptTrigger>;
   readonly box: HTMLElement | null;
 }) {
-  const controller = useMemo(() => createTriggerMenuController(), []);
-  const definitions = useMemo(() => triggers.map(definitionOf), [triggers]);
+  const id = useId();
   const byChar = useMemo(
     () => new Map(triggers.map((trigger) => [trigger.char, trigger])),
     [triggers],
   );
   const chars = useMemo(() => new Set(byChar.keys()), [byChar]);
-  const [shown, setShown] = useState<Word | null>(null);
+  const [word, setWord] = useState<Word | null>(null);
   const [minimized, setMinimized] = useState(false);
+  const [highlight, setHighlight] = useState(0);
   const dismissed = useRef<number | null>(null);
-  const checking = useRef(false);
+  const current = useRef<Word | null>(null);
+
+  const trigger = word === null ? undefined : byChar.get(word.trigger);
+  const items = useItems(trigger, word?.query ?? '');
+  const sections = useMemo(() => sectionsOf(items), [items]);
+  const ordered = useMemo(
+    () => sections.flatMap((section) => section.items),
+    [sections],
+  );
+  const open = word !== null && !minimized;
+  const room = useRoom(box, open);
+  const label = trigger?.label ?? '';
+  const at = Math.min(highlight, Math.max(0, ordered.length - 1));
 
   const check = useCallback(() => {
-    if (checking.current) return;
-    checking.current = true;
-    try {
-      const word = wordAt(adapter, chars);
-      if (word === null || word.start !== dismissed.current)
-        dismissed.current = null;
-      if (word === null || dismissed.current !== null) {
-        setShown(null);
-        return;
-      }
-      const tracked = controller.getMatch();
-      if (
-        tracked === null ||
-        tracked.start !== word.start ||
-        tracked.query !== word.query
-      ) {
-        if (tracked !== null) controller.close({ reason: 'imperative' });
-        controller.setOpen(true, { reason: 'imperative' });
-      }
-      setShown((now) => (sameWord(now, word) ? now : word));
-    } finally {
-      checking.current = false;
-    }
-  }, [adapter, chars, controller]);
+    const found = wordAt(adapter, chars);
+    if (found === null || found.start !== dismissed.current)
+      dismissed.current = null;
+    const next = dismissed.current === null ? found : null;
+    const now = current.current;
+    if (sameWord(now, next)) return;
+    if (now?.start !== next?.start || now?.query !== next?.query)
+      setHighlight(0);
+    current.current = next;
+    setWord(next);
+  }, [adapter, chars]);
 
   const dismiss = useCallback(() => {
     dismissed.current = wordAt(adapter, chars)?.start ?? null;
     check();
   }, [adapter, chars, check]);
+
+  const pick = useCallback(
+    (item: PromptItem) => {
+      const now = wordAt(adapter, chars);
+      const picking = now === null ? undefined : byChar.get(now.trigger);
+      if (now === null || picking === undefined) return;
+      const words = `${picking.char}${item.label}`;
+      const chip = picking.chip?.(item) ?? { label: words, text: words };
+      adapter.replace(
+        { start: now.start, end: now.end },
+        {
+          type: picking.kind,
+          value: item.value,
+          label: chip.label,
+          data: { text: chip.text },
+        },
+      );
+    },
+    [adapter, byChar, chars],
+  );
+
+  const latest = useRef({ open, ordered, at, pick, dismiss });
+  latest.current = { open, ordered, at, pick, dismiss };
 
   useEffect(() => {
     let queued = false;
@@ -388,148 +390,159 @@ export function Picker({
     };
     const moved = () => {
       dismissed.current = null;
-      later();
+      check();
     };
     const stop = adapter.subscribe((change) =>
-      change.type === 'selection' ? moved() : later(),
+      change.type === 'selection' ? moved() : check(),
     );
     const field = adapter.element;
     const form = field?.closest('form');
     const sent = () => setMinimized(false);
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dismiss();
-    };
-    const outside = (event: PointerEvent) => {
-      const target = event.target as Element | null;
-      if (target === null || field?.contains(target) || target.closest(PICKER))
+      if (field == null || !(event.target instanceof Node)) return;
+      if (!field.contains(event.target) || event.isComposing) return;
+      const now = latest.current;
+      if (event.key === 'Escape' && wordAt(adapter, chars) !== null) {
+        if (!now.open) return now.dismiss();
+        event.preventDefault();
+        event.stopPropagation();
+        return now.dismiss();
+      }
+      if (!now.open || now.ordered.length === 0) return;
+      const step = stepOf(event);
+      if (step !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        const count = now.ordered.length;
+        setHighlight((now.at + step + count) % count);
         return;
-      dismiss();
+      }
+      const plain =
+        !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+      if ((event.key === 'Enter' || event.key === 'Tab') && plain) {
+        const item = now.ordered[now.at];
+        if (item === undefined) return;
+        event.preventDefault();
+        event.stopPropagation();
+        now.pick(item);
+      }
+    };
+    const outside = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (field?.contains(target) || target.closest(PICKER)) return;
+      if (wordAt(adapter, chars) !== null) latest.current.dismiss();
     };
     field?.addEventListener('focusin', moved);
     field?.addEventListener('focusout', later);
-    field?.addEventListener('keydown', key, true);
+    document.addEventListener('keydown', key, true);
     document.addEventListener('pointerdown', outside, true);
     form?.addEventListener('submit', sent);
     return () => {
       stop();
       field?.removeEventListener('focusin', moved);
       field?.removeEventListener('focusout', later);
-      field?.removeEventListener('keydown', key, true);
+      document.removeEventListener('keydown', key, true);
       document.removeEventListener('pointerdown', outside, true);
       form?.removeEventListener('submit', sent);
     };
-  }, [adapter, check, dismiss]);
+  }, [adapter, chars, check]);
 
-  const trigger = shown === null ? undefined : byChar.get(shown.trigger);
-  const label = trigger?.label ?? '';
-  const open = shown !== null && !minimized;
-  const place = usePlace(box, open);
+  const listId = `${id}-list`;
+  const optionId = (index: number) => `${id}-option-${index}`;
 
-  return (
-    <>
-      <TriggerMenu
-        editor={adapter}
-        triggers={definitions}
-        controller={controller}
-        open={open}
-        onOpenChange={(next, details) => {
-          if (!next && DISMISSED.has(details.reason)) dismiss();
-          else check();
-        }}
-        loop
+  useEffect(() => {
+    const field = adapter.element;
+    if (field == null) return;
+    field.setAttribute('aria-expanded', String(open));
+    if (open) field.setAttribute('aria-controls', listId);
+    else field.removeAttribute('aria-controls');
+    if (open && ordered.length > 0)
+      field.setAttribute('aria-activedescendant', optionId(at));
+    else field.removeAttribute('aria-activedescendant');
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    document
+      .getElementById(optionId(at))
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, at]);
+
+  if (word === null || trigger === undefined || box === null) return null;
+
+  if (minimized)
+    return createPortal(
+      <button
+        type="button"
+        className={BAR_CLASS}
+        data-prompt-picker=""
+        aria-label={`Show ${label.toLowerCase()}`}
+        aria-expanded={false}
+        {...pressed(() => setMinimized(false))}
       >
-        <TriggerMenuStatus className={HIDDEN_CLASS} />
-        <TriggerMenuContent
-          className={PICKER_CLASS}
-          style={place}
-          data-prompt-picker=""
-          anchor={box}
-          side="top"
-          align="start"
-          sideOffset={8}
+        <Head label={label} count={items.length} available>
+          <span className={BAR_CHEVRON_CLASS}>
+            <ChevronUpIcon aria-hidden />
+          </span>
+        </Head>
+      </button>,
+      box,
+    );
+
+  let index = 0;
+  return createPortal(
+    <div className={PICKER_CLASS} style={room} data-prompt-picker="">
+      <Head label={label} count={items.length}>
+        <button
+          type="button"
+          className={MINIMIZE_CLASS}
+          aria-label={`Minimize ${label.toLowerCase()}`}
+          aria-expanded
+          {...pressed(() => setMinimized(true))}
         >
-          {(state) => (
-            <>
-              <Head
-                label={label}
-                count={countOf(state.items as ReadonlyArray<Entry>)}
-              >
-                <button
-                  type="button"
-                  className={MINIMIZE_CLASS}
-                  aria-label={`Minimize ${label.toLowerCase()}`}
-                  aria-expanded
-                  {...pressed(() => setMinimized(true))}
-                >
-                  <ChevronDownIcon aria-hidden />
-                </button>
-              </Head>
-              <TriggerMenuList
-                className={LIST_CLASS}
-                render={(props) => <div {...props} aria-label={label} />}
-              >
-                {(listed) =>
-                  (listed.items as ReadonlyArray<Entry>).map((entry) =>
-                    isGroup(entry) ? (
-                      <TriggerMenuGroup key={`group-${entry.label ?? ''}`}>
-                        {entry.label !== undefined && (
-                          <TriggerMenuGroupLabel className={GROUP_LABEL_CLASS}>
-                            {entry.label}
-                          </TriggerMenuGroupLabel>
-                        )}
-                        {(entry.items as unknown as ReadonlyArray<Choice>).map(
-                          (choice) => (
-                            <Row
-                              key={choice.item.value}
-                              item={choice.item}
-                              mark={listed.trigger ?? ''}
-                            />
-                          ),
-                        )}
-                      </TriggerMenuGroup>
-                    ) : (
-                      <Row
-                        key={entry.item.value}
-                        item={entry.item}
-                        mark={listed.trigger ?? ''}
-                      />
-                    ),
-                  )
-                }
-              </TriggerMenuList>
-              <TriggerMenuEmpty className={EMPTY_CLASS}>
-                No matching {label.toLowerCase()}
-              </TriggerMenuEmpty>
-            </>
-          )}
-        </TriggerMenuContent>
-      </TriggerMenu>
-      {shown !== null &&
-        minimized &&
-        trigger !== undefined &&
-        box !== null &&
-        createPortal(
-          <button
-            type="button"
-            className={BAR_CLASS}
-            data-prompt-picker=""
-            aria-label={`Show ${label.toLowerCase()}`}
-            aria-expanded={false}
-            {...pressed(() => setMinimized(false))}
+          <ChevronDownIcon aria-hidden />
+        </button>
+      </Head>
+      <div id={listId} role="listbox" aria-label={label} className={LIST_CLASS}>
+        {sections.map((section) => (
+          <div
+            key={section.group ?? ''}
+            role="group"
+            aria-label={section.group}
           >
-            <Head
-              label={label}
-              count={matching(trigger, shown.query)}
-              available
-            >
-              <span className={BAR_CHEVRON_CLASS}>
-                <ChevronUpIcon aria-hidden />
-              </span>
-            </Head>
-          </button>,
-          box,
-        )}
-    </>
+            {section.group !== undefined && (
+              <div className={GROUP_LABEL_CLASS} aria-hidden>
+                {section.group}
+              </div>
+            )}
+            {section.items.map((item) => {
+              const mine = index++;
+              return (
+                <Row
+                  key={item.value}
+                  id={optionId(mine)}
+                  item={item}
+                  mark={trigger.char}
+                  highlighted={mine === at}
+                  onHover={() => setHighlight(mine)}
+                  onPick={() => pick(item)}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      {items.length === 0 && (
+        <p className={EMPTY_CLASS}>No matching {label.toLowerCase()}</p>
+      )}
+      <p className={HIDDEN_CLASS} aria-live="polite">
+        {items.length === 0
+          ? `No matching ${label.toLowerCase()}`
+          : `${items.length} ${label.toLowerCase()}`}
+      </p>
+    </div>,
+    box,
   );
 }
 
@@ -541,7 +554,7 @@ function Head({
   children,
 }: {
   readonly label: string;
-  readonly count: number | null;
+  readonly count: number;
   /** Says the count is what is there to show: "5 available". */
   readonly available?: boolean;
   readonly children: ReactNode;
@@ -549,11 +562,9 @@ function Head({
   return (
     <div className={HEAD_CLASS}>
       <span className={TITLE_CLASS}>{label}</span>
-      {count !== null && (
-        <span className={COUNT_CLASS}>
-          {available ? `${count} available` : count}
-        </span>
-      )}
+      <span className={COUNT_CLASS}>
+        {available ? `${count} available` : count}
+      </span>
       {children}
     </div>
   );
@@ -561,17 +572,31 @@ function Head({
 
 /** One item: the trigger's character and its name, and what it does under it. */
 function Row({
+  id,
   item,
   mark,
+  highlighted,
+  onHover,
+  onPick,
 }: {
+  readonly id: string;
   readonly item: PromptItem;
   readonly mark: string;
+  readonly highlighted: boolean;
+  readonly onHover: () => void;
+  readonly onPick: () => void;
 }) {
   return (
-    <TriggerMenuItem
-      value={item.value}
-      label={item.label}
+    <div
+      id={id}
+      role="option"
+      aria-selected={highlighted}
+      data-highlighted={highlighted ? '' : undefined}
       className={CHOICE_CLASS}
+      onPointerMove={(event) => {
+        if (event.pointerType === 'mouse') onHover();
+      }}
+      {...pressed(onPick)}
     >
       <span className={CHOICE_NAME_CLASS}>
         <span className={CHOICE_MARK_CLASS}>{mark}</span>
@@ -580,6 +605,6 @@ function Row({
       {item.description !== undefined && (
         <span className={CHOICE_DESCRIPTION_CLASS}>{item.description}</span>
       )}
-    </TriggerMenuItem>
+    </div>
   );
 }

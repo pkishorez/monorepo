@@ -436,6 +436,28 @@ describe('the picker over the composer', () => {
     expect(options()).toEqual([]);
   });
 
+  it('draws in the box, over it, and picks what the arrows highlight', async () => {
+    await drawn();
+    type('/');
+    await flush();
+    const list = document.querySelector('[role="listbox"]')!;
+    expect(list.closest('[data-composer-box]')).not.toBeNull();
+    const highlighted = () =>
+      document.querySelector('[role="option"][aria-selected="true"]')
+        ?.textContent;
+    expect(highlighted()).toBe('/deploy');
+    press('ArrowDown');
+    press('ArrowDown');
+    expect(highlighted()).toBe('/codex:rescue');
+    press('ArrowUp');
+    expect(highlighted()).toBe('/review');
+    expect(view().contentDOM.getAttribute('aria-activedescendant')).toBe(
+      document.querySelector('[role="option"][aria-selected="true"]')!.id,
+    );
+    press('Enter');
+    expect(text()).toBe('/review ');
+  });
+
   it('says so when nothing matches, instead of closing', async () => {
     await drawn();
     type('/zzz');

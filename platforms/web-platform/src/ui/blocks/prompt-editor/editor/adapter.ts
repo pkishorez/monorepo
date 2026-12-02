@@ -8,13 +8,12 @@ import type {
 import { maskedText, putChip } from './chips.ts';
 
 /*
- * How the picker reads and writes the editor: UI SDK's Trigger Menu,
- * which matches a trigger before the caret, filters, moves the
- * highlight and places its list, does it through an adapter, written
- * here for CodeMirror. Offsets are the document's own; a chip reads as
- * U+FFFC, so a trigger never matches inside one. What a person types,
- * pastes or deletes is theirs (`user`), and only that opens the picker;
- * what the editor is given, such as a chip, never does.
+ * How the picker reads and writes the editor: the text before the caret,
+ * where the caret is, what changed, and a chip put in over a word, in UI
+ * SDK's adapter shape, written here for CodeMirror. Offsets are the
+ * document's own; a chip reads as U+FFFC, so a trigger never matches
+ * inside one. What a person types, pastes or deletes is marked theirs
+ * (`user`).
  */
 
 /** The form the editor sits in, if any. */
