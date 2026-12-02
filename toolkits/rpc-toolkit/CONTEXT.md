@@ -33,12 +33,16 @@ The two flavours of the toolkit, `Rpc` and `HttpApi`. Each is self-contained wit
 _Avoid_: adapter, transport layer
 
 **Transport**:
-How an Api is called and served: `http` (POST, NDJSON, batched), `websocket` (a hibernating Durable Object, JSON) or `inProcess` (no wire). Each is a client and server pair with the protocol fixed, so the two always agree.
+How an Api is called and served: `http` (POST, NDJSON, batched), `websocket` (a hibernating Durable Object, JSON), `messagePort` (a `MessageChannel` port, JSON values by structured clone) or `inProcess` (no wire). Each is a client and server pair with the protocol fixed, so the two always agree.
 _Avoid_: protocol (never chosen by a consumer), connection
 
 **In-Process Transport**:
 A Transport whose server is the group's handlers in the same process. Requests, headers, and middleware run as over a wire; nothing is sent or serialized.
 _Avoid_: mock, local server, test client, In-Process Connection (the former name)
+
+**Relay**:
+Passing every call that arrives on a port to another Transport's client, and every answer back, without reading either, so the side in the middle needs no schema of the calls. Both ends must write values as JSON does: the message-port, websocket and http Transports do, the In-Process Transport does not.
+_Avoid_: proxy, bridge, forwarder
 
 **Hibernation Replay**:
 Restarting an active streaming call after its server wakes, using the saved request and checkpoint while the client's connection remains open.
