@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import { Command } from '@kestack/kabuki';
 import { Copies } from '../../services/copies/contract/index.ts';
+import { ChangeInstance, reasonOf } from './shared/index.ts';
 import { Network } from '../../services/network/contract/index.ts';
 
 export const retry = Command.make('retry', {
@@ -58,5 +59,28 @@ export const switchTo = Command.make('switchTo', {
   run: ({ id }) =>
     ended("Couldn't switch to that account.")(
       Effect.flatMap(Accounts, (accounts) => accounts.switchTo(id)),
+    ),
+});
+
+export const addPlugin = Command.make('addPlugin', {
+  args: Schema.Struct({
+    account: Schema.String,
+    computer: Schema.String,
+    plugin: Schema.String,
+  }),
+  run: ({ account, computer, plugin }) =>
+    ChangeInstance({
+      account,
+      computer,
+      change: { _tag: 'Add', plugin, name: 'default', runner: 'process' },
+    }).pipe(
+      Effect.as({ _tag: 'AddEnded' as const, plugin, failed: null }),
+      Effect.catch((error) =>
+        Effect.succeed({
+          _tag: 'AddEnded' as const,
+          plugin,
+          failed: reasonOf(error),
+        }),
+      ),
     ),
 });

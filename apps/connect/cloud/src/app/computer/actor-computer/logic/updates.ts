@@ -120,7 +120,7 @@ export const updates: UpdatesOf<typeof ComputerShape> = {
         },
   Settled: ({ removed }) => ({
     model: { pending: false, dialog: null },
-    ...(removed ? { command: Router.replace(router.Home()) } : {}),
+    ...(removed ? { command: Router.replace(router.Computers()) } : {}),
   }),
   ActionFailed: ({ reason }) => ({ model: { pending: false, failed: reason } }),
   Retried: () => ({ command: retry({}) }),

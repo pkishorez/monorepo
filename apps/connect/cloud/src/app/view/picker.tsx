@@ -1,4 +1,4 @@
-import { HouseIcon, SettingsIcon } from 'lucide-react';
+import { MonitorIcon, SettingsIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import {
   type Choice,
@@ -14,8 +14,8 @@ import { PluginIcon } from './shared/index.ts';
 
 type Icon = ComponentType<{ readonly className?: string }>;
 
-const HomeIcon: Icon = ({ className }) => (
-  <HouseIcon aria-hidden className={className} />
+const ComputersIcon: Icon = ({ className }) => (
+  <MonitorIcon aria-hidden className={className} />
 );
 
 const GearIcon: Icon = ({ className }) => (
@@ -23,7 +23,7 @@ const GearIcon: Icon = ({ className }) => (
 );
 
 const ICONS = new Map<EntryId, Icon>([
-  ['home', HomeIcon],
+  ['computers', ComputersIcon],
   ['settings', GearIcon],
 ]);
 

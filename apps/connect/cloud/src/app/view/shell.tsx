@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/routing';
-import { HouseIcon, SettingsIcon } from 'lucide-react';
+import { MonitorIcon, SettingsIcon } from 'lucide-react';
 import {
   AppShell,
   Page,
@@ -38,21 +38,23 @@ export function Shell({
   readonly switcher: ReactNode;
 }) {
   const entries: ReadonlyArray<AppShellEntry> = [
-    {
-      id: 'home',
-      label: 'Home',
-      icon: <HouseIcon aria-hidden />,
-      link: <Router.Link to={router.Home()} />,
-      nested: () => <ComputersNested panel={rail.computers} />,
-    },
     ...rail.plugins.map((plugin): AppShellEntry => ({
       id: plugin.plugin,
       label: plugin.title,
       icon: <PluginIcon plugin={plugin.plugin} />,
       link: <Router.Link to={pluginRoute(plugin.plugin)} />,
       badge: plugin.tone && <StatusDot tone={plugin.tone} stale={rail.stale} />,
+      dimmed: !plugin.used,
       nested: () => pluginNested,
     })),
+    {
+      id: 'computers',
+      label: 'Computers',
+      icon: <MonitorIcon aria-hidden />,
+      link: <Router.Link to={router.Computers()} />,
+      end: true,
+      nested: () => <ComputersNested panel={rail.computers} />,
+    },
     {
       id: 'settings',
       label: 'Settings',
@@ -81,10 +83,10 @@ function NotFound({ path }: { readonly path: string }) {
       <p className="pt-2 text-body text-muted-foreground">
         Nothing at <span className="text-foreground">{path}</span>.{' '}
         <Router.Link
-          to={router.Home()}
+          to={router.Computers()}
           className="text-foreground underline underline-offset-4"
         >
-          Go home
+          Go to Computers
         </Router.Link>
       </p>
     </Page>

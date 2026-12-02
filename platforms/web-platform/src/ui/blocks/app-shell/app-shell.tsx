@@ -72,6 +72,8 @@ export type AppShellEntry = {
   readonly badge?: ReactNode;
   /** Whether it sits at the rail's foot, as Settings does. */
   readonly end?: boolean;
+  /** Drawn faint, as a Plugin nothing uses yet: still a link, and whole while current. */
+  readonly dimmed?: boolean;
   /** Its nested panel, a `Nested`: called only while it is the current entry. */
   readonly nested: () => ReactNode;
 };
@@ -312,6 +314,7 @@ function Entry({
       'aria-current': current ? 'page' : undefined,
       title: entry.label,
       'data-app-shell-entry': entry.id,
+      'data-dimmed': entry.dimmed ? '' : undefined,
       className: ENTRY_CLASS,
       children: (
         <>

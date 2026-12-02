@@ -5,7 +5,7 @@ import {
   NOTHING_SAVED,
   type Saved,
 } from '../../../logic/shared/index.ts';
-import { computerRowsOf, pluginRowsOf } from '../logic/shared/index.ts';
+import { computerRowsOf } from '../logic/shared/index.ts';
 
 const instance = (
   plugin: string,
@@ -38,7 +38,7 @@ const computer = (
   instances,
 });
 
-const homeOf = (computers: ReadonlyArray<Computer>) => {
+const computersOf = (computers: ReadonlyArray<Computer>) => {
   const saved: Saved = {
     ...NOTHING_SAVED,
     account: 'acct-1',
@@ -49,34 +49,10 @@ const homeOf = (computers: ReadonlyArray<Computer>) => {
   return { data: { saved: { status: 'ready', value: saved } } } as never;
 };
 
-describe('Home’s Plugin rows', () => {
-  it('count Instances without naming the Computers', () => {
-    const home = homeOf([
-      computer('ada', [
-        instance('todos', 'default', ready),
-        instance('todos', 'work', failed),
-      ]),
-      computer('mini', [instance('todos', 'default', ready)]),
-    ]);
-    expect(pluginRowsOf(home)[0]).toMatchObject({
-      plugin: 'todos',
-      summary: '3 Instances',
-      failed: '1 failed',
-      starting: null,
-    });
-  });
-
-  it('say when a Plugin runs nowhere', () => {
-    expect(pluginRowsOf(homeOf([]))[1]?.summary).toBe(
-      'Not running on any Computer',
-    );
-  });
-});
-
-describe('Home’s Computer rows', () => {
+describe('the Computer rows', () => {
   it('only count Instances while every one is Ready', () => {
     const [row] = computerRowsOf(
-      homeOf([
+      computersOf([
         computer('ada', [
           instance('todos', 'default', ready),
           instance('bot', 'default', ready),
@@ -92,7 +68,7 @@ describe('Home’s Computer rows', () => {
 
   it('say what differs, and the failure, once one is not Ready', () => {
     const [row] = computerRowsOf(
-      homeOf([
+      computersOf([
         computer('mini', [
           instance('todos', 'default', ready),
           instance('todos', 'old', ready, false),
@@ -109,7 +85,7 @@ describe('Home’s Computer rows', () => {
 
   it('keep at most three facts, dropping the ready count first', () => {
     const [row] = computerRowsOf(
-      homeOf([
+      computersOf([
         computer('mini', [
           instance('todos', 'default', ready),
           instance('todos', 'old', ready, false),

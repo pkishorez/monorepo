@@ -45,7 +45,7 @@ export function Body(self: Self) {
           <Router.Link
             to={
               computer === null
-                ? router.Home()
+                ? router.Computers()
                 : router.Computer({ id: computer.id })
             }
             className="text-foreground underline underline-offset-4"

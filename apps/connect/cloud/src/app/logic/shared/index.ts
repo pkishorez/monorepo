@@ -43,16 +43,19 @@ export {
 export {
   ComputerPage,
   Device,
-  HomePage,
+  ComputersPage,
   Place,
   router,
   SETTINGS_SECTIONS,
   SETTINGS_TITLES,
   SettingsPage,
+  StartPage,
   StatusPage,
 } from './pages.ts';
 export {
+  addPageOf,
   currentOf,
+  landingOf,
   openedOf,
   pickerOf,
   railOf,
@@ -60,10 +63,12 @@ export {
   savedOf,
   signedInAs,
   signedInIds,
+  unusedPluginOf,
 } from './selectors.ts';
 export { readSaved, retrySaved } from './data.ts';
 export type { Shown, Tally, Who } from './saved.ts';
 export type {
+  AddPage,
   ComputerRow,
   ComputersPanel,
   EntryId,

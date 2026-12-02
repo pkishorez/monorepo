@@ -10,9 +10,16 @@ import { pluginPages } from './plugins.ts';
 import { Saved, SavedComputers, SavedPlugins } from './replica.ts';
 import { Who } from './saved.ts';
 
-export const HomePage = Page.define({
+export const StartPage = Page.define({
+  description:
+    'Where Connect opens: it moves on at once to the first Plugin in use, or to Computers when none is.',
   path: '/',
   metadata: { title: 'Connect' },
+});
+
+export const ComputersPage = Page.define({
+  path: '/computers',
+  metadata: { title: 'Computers · Connect' },
 });
 
 export const ComputerPage = Page.define({
@@ -48,13 +55,8 @@ export const SettingsPage = Page.define({
 });
 
 export const Place = Schema.TaggedUnion({
-  Home: {},
+  Computers: {},
   Computer: { id: Schema.String },
-  Status: {
-    id: Schema.String,
-    plugin: Schema.String,
-    instance: Schema.String,
-  },
   Settings: { section: Schema.Literals(SETTINGS_SECTIONS) },
   Plugin: { plugin: Schema.String },
 });
@@ -65,7 +67,8 @@ export const Device = Page.define({
   render: 'client',
   metadata: { title: 'Connect' },
   pages: {
-    Home: HomePage,
+    Start: StartPage,
+    Computers: ComputersPage,
     Computer: ComputerPage,
     Status: StatusPage,
     Settings: SettingsPage,
@@ -90,7 +93,14 @@ export const Device = Page.define({
       busy: Schema.NullOr(Schema.String),
       failed: Schema.NullOr(Schema.String),
     },
-    SignedIn: {},
+    SignedIn: {
+      adding: Schema.NullOr(
+        Schema.Struct({ plugin: Schema.String, computer: Schema.String }),
+      ),
+      addFailed: Schema.NullOr(
+        Schema.Struct({ plugin: Schema.String, reason: Schema.String }),
+      ),
+    },
   },
   message: {
     AccountChanged: {
@@ -111,8 +121,20 @@ export const Device = Page.define({
     SignInEnded: { failed: Schema.NullOr(Schema.String) },
     Picked: Schema.Struct({ place: Place }).annotate({
       description:
-        'Go to a place picked with the Thumb Picker: Home, a Computer, an Instance, a Plugin or a Settings section',
+        'Go to a place picked with the Thumb Picker: a Plugin, Computers, one Computer or a Settings section',
     }),
+    Landed: { place: Place },
+    AddChosen: Schema.Struct({
+      plugin: Schema.String,
+      computer: Schema.String,
+    }).annotate({
+      description:
+        'Add a Plugin that runs nowhere yet to a Computer, as its default Instance, from the Plugin’s own page',
+    }),
+    AddEnded: {
+      plugin: Schema.String,
+      failed: Schema.NullOr(Schema.String),
+    },
   },
 });
 
