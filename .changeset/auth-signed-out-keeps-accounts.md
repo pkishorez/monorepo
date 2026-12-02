@@ -7,6 +7,7 @@ When no Account is active, `Accounts` says which are still signed in on this bro
 **Changed**
 
 - `AccountsState.SignedOut` carries `accounts`: those still signed in here, in sign-in order, none active. It is empty when nobody is signed in; it holds the others when the Active Account's Sign-in ended on its own, expired or revoked from another device. No other Account becomes active then: the User picks one, and `switchTo` makes it active. Code that builds the state writes `AccountsState.SignedOut({ accounts: [] })`.
+- Signing in with none active counts the Accounts still signed in toward `maxAccounts`, and asks as adding one beside them, so a sign-in past the most fails at once with `AccountLimitReached`.
 - `GoogleButton`'s `auto` theme is dark under web-platform's `data-ui-theme="dark"` too, beside `.dark` and `data-theme="dark"`.
 
 **Added**

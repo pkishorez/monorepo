@@ -55,8 +55,11 @@ export const makeCookieSource = (
         Effect.andThen(Effect.never),
       );
 
+    const signedInHere = (state: AccountsState) =>
+      state._tag === 'Checking' ? [] : state.accounts;
+
     const leaveForLogin = (options: SignInOptions, state: AccountsState) =>
-      leave(loginUrl(url, backTo(options), state._tag === 'SignedIn'));
+      leave(loginUrl(url, backTo(options), signedInHere(state).length > 0));
 
     // As the Login Screen's own button does, from the app's page: the
     // cookie goes with it, and an Account added is added beside the rest.
@@ -65,8 +68,9 @@ export const makeCookieSource = (
       options: SignInOptions,
       state: AccountsState,
     ) => {
-      const adding = state._tag === 'SignedIn';
-      if (adding && state.accounts.length >= maxAccounts)
+      const here = signedInHere(state);
+      const adding = here.length > 0;
+      if (here.length >= maxAccounts)
         return Effect.fail(new AccountLimitReached({ limit: maxAccounts }));
       const back = backTo(options);
       return worker

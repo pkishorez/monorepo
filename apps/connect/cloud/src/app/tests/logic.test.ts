@@ -210,12 +210,35 @@ describe('the App, signed in', () => {
     ).toEqual({});
   });
 
+  it('ignores an add that ends after another Account became active', () => {
+    expect(
+      call(
+        signedInUpdates.AddEnded,
+        { _tag: 'AddEnded', account: 'bob', plugin: 'video', failed: null },
+        {
+          model: asAda,
+          state: {
+            _tag: 'SignedIn',
+            adding: { plugin: 'code', computer: 'ada' },
+            addFailed: null,
+          },
+        },
+      ),
+    ).toEqual({});
+  });
+
   it('says why an add failed, for the Plugin it was', () => {
     expect(
       call(
         signedInUpdates.AddEnded,
-        { _tag: 'AddEnded', plugin: 'video', failed: 'Offline.' },
         {
+          _tag: 'AddEnded',
+          account: 'ada',
+          plugin: 'video',
+          failed: 'Offline.',
+        },
+        {
+          model: asAda,
           state: {
             _tag: 'SignedIn',
             adding: { plugin: 'video', computer: 'ada' },
@@ -232,6 +255,16 @@ describe('the App, signed in', () => {
 });
 
 describe('the sign-in screen', () => {
+  it('lets the User pick an Account still signed in while Google opens', () => {
+    const after = call(
+      signedOutUpdates.AccountChosen,
+      { _tag: 'AccountChosen', id: 'bob' },
+      { state: signedOut(['bob'], 'google') },
+    );
+    expect(after.state).toEqual(signedOut(['bob'], 'bob'));
+    expect(after.command).toMatchObject({ name: 'switchTo' });
+  });
+
   it('signs in with Google, once at a time', () => {
     const after = call(
       signedOutUpdates.GoogleChosen,

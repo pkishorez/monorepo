@@ -160,7 +160,7 @@ export type Rail = ReturnType<typeof railOf>;
 export const landingOf = (self: Data): Place | null => {
   const saved = savedOf(self);
   if (saved.computers === null)
-    return saved.online ? null : { _tag: 'Computers' };
+    return saved.online && saved.failed === null ? null : { _tag: 'Computers' };
   const used = PLUGIN_NAMES.find((plugin) => usedOf(saved, plugin));
   return used === undefined
     ? { _tag: 'Computers' }

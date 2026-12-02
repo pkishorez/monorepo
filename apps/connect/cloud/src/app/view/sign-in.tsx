@@ -66,6 +66,7 @@ export function SignIn({
             theme="auto"
             label="Continue with Google"
             className="w-full"
+            disabled={busy !== null && busy !== 'google'}
             aria-busy={busy === 'google' || undefined}
             onClick={onGoogle}
           />

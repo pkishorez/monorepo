@@ -141,6 +141,23 @@ describe('where the App lands', () => {
     expect(landingOf(deviceWith([]))).toEqual({ _tag: 'Computers' });
   });
 
+  it('is Computers when Connect Cloud can’t be reached and nothing is saved', () => {
+    const device = deviceWith(null) as unknown as {
+      readonly data: { readonly computers: object };
+    };
+    const failed = {
+      ...device,
+      data: {
+        ...device.data,
+        computers: {
+          status: 'ready',
+          value: { _tag: 'Failure', error: { message: 'Unreachable.' } },
+        },
+      },
+    } as unknown as Parameters<typeof landingOf>[0];
+    expect(landingOf(failed)).toEqual({ _tag: 'Computers' });
+  });
+
   it('waits while the Computers load, but not offline with nothing saved', () => {
     expect(landingOf(deviceWith(null))).toBeNull();
     expect(landingOf(deviceWith(null, { online: false }))).toEqual({

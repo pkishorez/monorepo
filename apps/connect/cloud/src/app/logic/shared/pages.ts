@@ -132,6 +132,7 @@ export const Device = Page.define({
         'Add a Plugin that runs nowhere yet to a Computer, as its default Instance, from the Plugin’s own page',
     }),
     AddEnded: {
+      account: Schema.String,
       plugin: Schema.String,
       failed: Schema.NullOr(Schema.String),
     },

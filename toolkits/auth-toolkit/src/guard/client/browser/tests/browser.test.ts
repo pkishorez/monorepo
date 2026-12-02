@@ -492,6 +492,33 @@ describe('browser', () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
+  it('counts the Accounts still signed in with none active toward the most', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('window', {
+      location: { href: 'https://app.example.com/', assign },
+    });
+    const worker = fakeAuthWorker([ada, bob], null);
+    const exit = await Effect.runPromiseExit(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const accounts = yield* Accounts;
+          yield* settled;
+          yield* accounts.signIn({ provider: 'google' });
+        }),
+      ).pipe(
+        Effect.provide(
+          browser({ url, maxAccounts: 2 }).pipe(
+            Layer.provide(Layer.succeed(FetchHttpClient.Fetch, worker.fetch)),
+          ),
+        ),
+      ),
+    );
+    expect(exit).toMatchObject(
+      Exit.fail({ _tag: 'AccountLimitReached', limit: 2 }),
+    );
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it('reads the Accounts the cache remembers, and none from a cache that has none', async () => {
     const cache = Memory.make(browserAccountsTable).layer;
     const read = Effect.runPromise(

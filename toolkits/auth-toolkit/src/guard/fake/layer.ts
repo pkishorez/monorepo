@@ -66,8 +66,9 @@ export const accountsOver = (
         );
       const signIn = (_: unknown, now: AccountsState) =>
         Effect.suspend(() => {
-          const adding = now._tag === 'SignedIn';
-          if (adding && now.accounts.length >= MAX_ACCOUNTS)
+          const here = now._tag === 'Checking' ? [] : now.accounts;
+          const adding = here.length > 0;
+          if (here.length >= MAX_ACCOUNTS)
             return Effect.fail(
               new AccountLimitReached({ limit: MAX_ACCOUNTS }),
             );
