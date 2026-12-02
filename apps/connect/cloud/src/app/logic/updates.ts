@@ -59,7 +59,7 @@ export const signedOutUpdates: UpdatesOf<typeof Device, 'SignedOut'> = {
           command: signInWithGoogle({}),
         },
   AccountChosen: ({ id }, { state }) =>
-    state.busy !== null
+    state.busy !== null && state.busy !== 'google'
       ? {}
       : {
           state: { ...state, busy: id, failed: null },
@@ -79,11 +79,14 @@ export const signedInUpdates: UpdatesOf<typeof Device, 'SignedIn'> = {
           state: { ...state, adding: { plugin, computer }, addFailed: null },
           command: addPlugin({ account: model.who.id, computer, plugin }),
         },
-  AddEnded: ({ plugin, failed }, { state }) => ({
-    state: {
-      ...state,
-      adding: null,
-      addFailed: failed === null ? null : { plugin, reason: failed },
-    },
-  }),
+  AddEnded: ({ account, plugin, failed }, { model, state }) =>
+    account !== model.who?.id
+      ? {}
+      : {
+          state: {
+            ...state,
+            adding: null,
+            addFailed: failed === null ? null : { plugin, reason: failed },
+          },
+        },
 };

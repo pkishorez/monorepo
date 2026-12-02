@@ -74,10 +74,11 @@ export const addPlugin = Command.make('addPlugin', {
       computer,
       change: { _tag: 'Add', plugin, name: 'default', runner: 'process' },
     }).pipe(
-      Effect.as({ _tag: 'AddEnded' as const, plugin, failed: null }),
+      Effect.as({ _tag: 'AddEnded' as const, account, plugin, failed: null }),
       Effect.catch((error) =>
         Effect.succeed({
           _tag: 'AddEnded' as const,
+          account,
           plugin,
           failed: reasonOf(error),
         }),

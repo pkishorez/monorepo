@@ -223,6 +223,27 @@ describe('the Sign-in fake', () => {
     });
   });
 
+  it('refuses one more Account past the most the browser holds, with none of them active', async () => {
+    const users = ['a', 'b', 'c', 'd', 'e'].map((name) =>
+      fakeUser({ email: `${name}@kestack.test` })!,
+    );
+    const exit = await run(
+      () =>
+        Effect.gen(function* () {
+          const accounts = yield* Accounts;
+          yield* accounts.check;
+          return yield* Effect.exit(accounts.signIn());
+        }),
+      { start: { accounts: users, active: null, asking: null } },
+    );
+    expect(exit).toMatchObject({
+      _tag: 'Failure',
+      cause: {
+        reasons: [{ error: { _tag: 'AccountLimitReached', limit: 5 } }],
+      },
+    });
+  });
+
   it('withdraws a sign-in the app gives up on', async () => {
     const asked = await run((world) =>
       Effect.gen(function* () {
