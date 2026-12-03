@@ -178,6 +178,10 @@ function Editor({ note }: { readonly note: Note | null }) {
   const [edits, setEdits] = useState(0);
   const base = useRef(note?.version ?? 0);
   const dirty = useRef(false);
+  const latest = useRef({ id: note?.id, title, body, edits });
+  latest.current = { id: note?.id, title, body, edits };
+  const flying = useRef(false);
+  const again = useRef(false);
 
   useEffect(() => {
     if (note === null || dirty.current || note.version === base.current) return;
@@ -186,26 +190,56 @@ function Editor({ note }: { readonly note: Note | null }) {
     setBody(note.body);
   }, [note]);
 
-  useEffect(() => {
-    if (note === null || !dirty.current) return;
-    const timer = setTimeout(async () => {
-      setSaving({ _tag: 'Saving' });
-      const saved = await run(
-        Effect.result(
-          api.Save({ id: note.id, title, body, version: base.current }),
-        ),
-      );
-      if (saved._tag === 'Success') {
-        base.current = saved.success.version;
+  const save = async (): Promise<void> => {
+    const sent = latest.current;
+    if (sent.id === undefined || !dirty.current) return;
+    if (flying.current) {
+      again.current = true;
+      return;
+    }
+    flying.current = true;
+    setSaving({ _tag: 'Saving' });
+    const saved = await run(
+      Effect.result(
+        api.Save({
+          id: sent.id,
+          title: sent.title,
+          body: sent.body,
+          version: base.current,
+        }),
+      ),
+    );
+    flying.current = false;
+    if (saved._tag === 'Success') {
+      base.current = saved.success.version;
+      if (latest.current.edits === sent.edits) {
         dirty.current = false;
         setSaving({ _tag: 'Saved' });
-      } else if (saved.failure._tag === 'NoteChanged')
-        setSaving({ _tag: 'Changed', theirs: saved.failure.note });
-      else
-        setSaving({ _tag: 'Failed', why: 'Not saved: the Computer is away' });
-    }, SAVE_AFTER);
+      }
+    } else if (saved.failure._tag === 'NoteChanged') {
+      again.current = false;
+      setSaving({ _tag: 'Changed', theirs: saved.failure.note });
+      return;
+    } else
+      setSaving({ _tag: 'Failed', why: 'Not saved: the Computer is away' });
+    if (again.current) {
+      again.current = false;
+      await save();
+    }
+  };
+
+  useEffect(() => {
+    if (note === null || !dirty.current) return;
+    const timer = setTimeout(save, SAVE_AFTER);
     return () => clearTimeout(timer);
   }, [edits]);
+
+  useEffect(
+    () => () => {
+      void save();
+    },
+    [],
+  );
 
   if (note === null)
     return (

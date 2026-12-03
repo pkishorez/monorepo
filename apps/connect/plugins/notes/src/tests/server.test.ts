@@ -62,6 +62,26 @@ describe('the notes Plugin Server', () => {
       }),
     ));
 
+  it('takes only one of two saves made at once from the same version', () =>
+    live(
+      Effect.gen(function* () {
+        const api = yield* notes;
+        const made = yield* api.Create({ title: 'Race' });
+        const both = yield* Effect.all(
+          ['phone', 'laptop'].map((body) =>
+            Effect.result(
+              api.Save({ id: made.id, title: 'Race', body, version: 1 }),
+            ),
+          ),
+          { concurrency: 'unbounded' },
+        );
+        expect(both.map((saved) => saved._tag).sort()).toEqual([
+          'Failure',
+          'Success',
+        ]);
+      }),
+    ));
+
   it('tells every watcher of each change, pinned notes first', () =>
     live(
       Effect.gen(function* () {

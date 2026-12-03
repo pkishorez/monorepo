@@ -24,6 +24,7 @@ import {
   keepMounted,
   loadKeys,
   noteKeys,
+  pageOf,
   type PluginHostShape,
   type Question,
   type Release,
@@ -109,7 +110,7 @@ const drawn = (self: Self, release: Release) =>
     };
     const key = keepMounted({ ...component, wires });
     yield* Effect.addFinalizer(() => Effect.sync(() => forgetMounted(key)));
-    yield* self.send({ _tag: 'Mounted', key });
+    yield* self.send({ _tag: 'Mounted', release: release.key, key });
     return yield* Effect.never;
   });
 
@@ -121,6 +122,7 @@ const sandboxed = (self: Self, release: Release) =>
     const token = yield* sandboxes.token;
     yield* self.send({
       _tag: 'PageRead',
+      release: release.key,
       token,
       document: sandboxDocument(html, token),
     });
@@ -157,24 +159,26 @@ export const workers: WorkersOf<typeof PluginHostShape> = {
       Effect.gen(function* () {
         const release = releaseOf(yield* self.get);
         if (release === null) return;
-        yield* release.mode === 'component'
-          ? drawn(self, release)
-          : sandboxed(self, release);
-      }).pipe(
-        Effect.scoped,
-        Effect.catchTag('PluginUnavailable', ({ why }) =>
-          self.send({ _tag: 'LoadFailed', why }),
-        ),
-      ),
+        yield* (
+          release.mode === 'component'
+            ? drawn(self, release)
+            : sandboxed(self, release)
+        ).pipe(
+          Effect.scoped,
+          Effect.catchTag('PluginUnavailable', ({ why }) =>
+            self.send({ _tag: 'LoadFailed', release: release.key, why }),
+          ),
+        );
+      }),
   },
   serve: {
     each: serveKeys,
     run: (self) =>
       Effect.gen(function* () {
-        const { model } = yield* self.get;
-        if (model.page === null) return;
+        const page = pageOf(yield* self.get);
+        if (page === null) return;
         const sandboxes = yield* Sandboxes;
-        yield* sandboxes.opened(model.page.token).pipe(
+        yield* sandboxes.opened(page.token).pipe(
           Stream.switchMap((opened) =>
             Stream.fromEffect(serveOne(self, opened)),
           ),

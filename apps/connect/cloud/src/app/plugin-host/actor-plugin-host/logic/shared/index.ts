@@ -6,6 +6,7 @@ export {
   keepMounted,
   loadKeys,
   noteKeys,
+  pageOf,
   releaseOf,
   sameState,
   screenOf,

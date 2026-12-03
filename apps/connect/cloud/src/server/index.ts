@@ -97,8 +97,17 @@ const registryOver = (packages: Bucket | undefined) => {
     const at = fileOfPath(pathname);
     if (at === null || request.method !== 'GET')
       return withHeaders(fileResponse(null), cors);
-    const file = await Effect.runPromise(registry.file(at.hash, at.file));
-    return withHeaders(fileResponse(file), cors);
+    const file = await Effect.runPromise(
+      registry.file(at.hash, at.file).pipe(
+        Effect.map(fileResponse),
+        Effect.catchTag('BucketFailed', () =>
+          Effect.succeed(
+            new Response('The registry could not be read', { status: 503 }),
+          ),
+        ),
+      ),
+    );
+    return withHeaders(file, cors);
   };
 };
 
