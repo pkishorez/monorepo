@@ -1,20 +1,26 @@
-import { Effect } from 'effect';
+import { Effect, Layer, Stream, SubscriptionRef } from 'effect';
 import { MotionGlobalConfig } from 'motion/react';
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Kabuki, View } from '@kestack/kabuki/react';
-import { Page, Router } from '@kestack/kabuki/routing';
-import type { AnyPluginServer } from '@kestack/connect/plugin';
-import { inTab } from '@kestack/connect/plugin/tab';
-import { handle, mount, run } from '@kestack/connect/plugin/testing';
-import type { UiComputer } from '@kestack/connect/plugin/ui';
+import type { AnyPluginServer } from '@kestack/connect-plugin';
+import { inTab } from '@kestack/connect-plugin/tab';
+import { run } from '@kestack/connect-plugin/testing';
+import {
+  HostProvider,
+  type HostWires,
+  type PluginInstances,
+  PluginLinks,
+  SandboxApi,
+  type SandboxState,
+  type UiComputer,
+} from '@kestack/connect-plugin/ui';
+import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import { WEB_ON, type Message } from '@kestack/connect-plugin-bot/api';
+import type { Message } from '@kestack/connect-plugin-bot/api';
 import { fakeServer } from '../../../fake.ts';
-import bot from '../../index.ts';
-import { BotNestedView, BotView } from '../index.ts';
+import botPage from '../../page.tsx';
 import { toolLineOf } from '../chat/actor-chat/logic/shared/index.ts';
 import { Thread } from '../chat/actor-chat/view/thread.tsx';
 import { ToolsPicker } from '../view/shared/index.ts';
@@ -290,20 +296,21 @@ const computer = (id: string, name: string): UiComputer => ({
   instances: [{ name: 'default', status: { _tag: 'Ready' }, reachable: true }],
 });
 
-const Home = Page.define({ path: '/' });
-const App = Page.define({ pages: { Home, bot: bot.page } });
-const AppLive = App.build({ pages: { Home: Home.build(), bot: bot.live } });
-const Drawn = Router.view(
-  Router.define(App),
-  View.make(AppLive, ({ children }) =>
-    children.bot ? (
-      <>
-        <BotNestedView instance={children.bot} />
-        <BotView instance={children.bot} />
-      </>
-    ) : null,
-  ),
-);
+const listed = (computers: ReadonlyArray<UiComputer>): PluginInstances => ({
+  online: true,
+  live: true,
+  savedAt: 1_000,
+  origins: Object.fromEntries(computers.map(({ id }) => [id, null])),
+  computers,
+});
+
+const STATE: SandboxState = {
+  path: '/',
+  theme: 'light',
+  palette: 'light',
+  title: 'Bot',
+  computer: { id: '', name: '' },
+};
 
 const seen = <A,>(read: () => A | null | undefined | false) =>
   Effect.gen(function* () {
@@ -318,22 +325,65 @@ const seen = <A,>(read: () => A | null | undefined | false) =>
     return yield* Effect.die(new Error('never drawn'));
   });
 
+let moved: Array<{ readonly path: string; readonly replace: boolean }>;
+let shownAt: SubscriptionRef.SubscriptionRef<string>;
+
 const drawBot = Effect.gen(function* () {
   const protocol = yield* inTab(fakeServer as unknown as AnyPluginServer, {
     database: 'bot-view-test',
     table: (source) => Memory.make(source).layer,
   }).pipe(Effect.orDie);
-  const mounted = yield* mount(bot, {
-    computers: [
-      computer('ada', 'Ada-MacBook'),
-      computer('mini', 'studio-mini'),
-    ],
-    protocol: () => protocol,
-    layer: MemoryStore.make(),
-  });
-  mounted.go();
-  root.render(<Kabuki of={mounted.runtime as never} view={Drawn} />);
-  return mounted;
+  const path = yield* SubscriptionRef.make('/');
+  const instances = listed([
+    computer('ada', 'Ada-MacBook'),
+    computer('mini', 'studio-mini'),
+  ]);
+  const links = Layer.succeed(
+    PluginLinks,
+    PluginLinks.of({
+      instances: () => Stream.concat(Stream.make(instances), Stream.never),
+      protocol: () => protocol,
+      status: () => Effect.void,
+    }),
+  );
+  const wires: HostWires = {
+    host: inProcess(
+      SandboxApi,
+      SandboxApi.toLayer({
+        Watch: () =>
+          SubscriptionRef.changes(path).pipe(
+            Stream.map((at) => ({ ...STATE, path: at })),
+          ),
+        Navigate: (move) =>
+          Effect.andThen(
+            Effect.sync(() => void moved.push(move)),
+            SubscriptionRef.set(path, move.path),
+          ),
+        Toast: () => Effect.void,
+        Confirm: () => Effect.succeed(true),
+        Copy: () => Effect.void,
+        Open: () => Effect.void,
+      }),
+    ),
+    api: null,
+    account: Layer.merge(links, MemoryStore.make()),
+  };
+  const Nested = botPage.Nested!;
+  shownAt = path;
+  root.render(
+    <>
+      <aside>
+        <HostProvider page={botPage} wires={wires}>
+          <Nested />
+        </HostProvider>
+      </aside>
+      <main>
+        <HostProvider page={botPage} wires={wires}>
+          <botPage.Page />
+        </HostProvider>
+      </main>
+    </>,
+  );
 });
 
 const pressN = () =>
@@ -341,13 +391,19 @@ const pressN = () =>
     new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
   );
 
-const panel = () => host.querySelector<HTMLElement>('[data-nested]');
-const page = () => host.querySelector<HTMLElement>('[data-place="page"]');
+const panel = () => host.querySelector<HTMLElement>('aside [data-nested]');
+const page = () => host.querySelector<HTMLElement>('main [data-place="page"]');
 
-describe('the bot Plugin, drawn', () => {
+const radioFor = (name: string) =>
+  [...document.body.querySelectorAll('label')]
+    .find((label) => label.textContent?.includes(name))
+    ?.querySelector<HTMLElement>('[role="radio"]') ?? null;
+
+describe('the bot Plugin, drawn as its page', () => {
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
     MotionGlobalConfig.instantAnimations = true;
+    moved = [];
   });
 
   afterEach(() => {
@@ -356,11 +412,11 @@ describe('the bot Plugin, drawn', () => {
   });
 
   it(
-    'lists the chats of each Instance beside its placeholder page, and starts one from N',
+    'lists the chats of each Instance beside its placeholder page, starts one from N, and follows the App back and forth',
     () =>
       run(
         Effect.gen(function* () {
-          const mounted = yield* drawBot;
+          yield* drawBot;
           const groups = yield* seen(() => {
             const found = panel()?.querySelectorAll('section');
             return found?.length === 2 ? found : null;
@@ -380,14 +436,19 @@ describe('the bot Plugin, drawn', () => {
           expect(newChat.getAttribute('aria-keyshortcuts')).toBe('n');
           yield* Effect.sleep('100 millis');
           pressN();
-          yield* seen(() =>
-            document.body.textContent?.includes('Run Claude Code on'),
+          const mini = yield* seen(() => radioFor('studio-mini'));
+          mini.click();
+          yield* seen(
+            () =>
+              radioFor('studio-mini')?.getAttribute('aria-checked') === 'true',
           );
-          const root = yield* handle(() => mounted.page());
-          const sheet = yield* handle(() => root.children.newChat[0]);
-          sheet.send({ _tag: 'InstancePicked', key: 'mini/default' });
-          yield* sheet.until(({ model }) => model.listed);
-          sheet.send({ _tag: 'StartAsked', mcps: [], web: WEB_ON });
+          const start = yield* seen(() =>
+            [...document.body.querySelectorAll('button')].find(
+              (button) =>
+                button.textContent === 'Start chat' && !button.disabled,
+            ),
+          );
+          start.closest('form')!.requestSubmit();
 
           yield* seen(
             () => page()?.querySelector('h1')?.textContent === 'New chat',
@@ -396,8 +457,22 @@ describe('the bot Plugin, drawn', () => {
             panel()?.querySelector<HTMLAnchorElement>('a[aria-current="page"]'),
           );
           expect(row.textContent).toContain('New chat');
-          expect(row.getAttribute('href')).toContain('/mini/default/');
+          expect(row.getAttribute('href')).toMatch(/^\/mini\/default\//);
+          expect(moved.at(-1)?.path).toBe(row.getAttribute('href'));
           expect(page()?.querySelector('textarea[name="text"]')).not.toBeNull();
+
+          const mine = row.getAttribute('href')!;
+          const theirs = mine.replace('/mini/', '/ada/');
+          const current = () =>
+            panel()
+              ?.querySelector('a[aria-current="page"]')
+              ?.getAttribute('href');
+          yield* SubscriptionRef.set(shownAt, theirs);
+          yield* seen(() => current() === theirs);
+          expect(page()?.textContent).toContain('Ada-MacBook ·');
+          yield* SubscriptionRef.set(shownAt, mine);
+          yield* seen(() => current() === mine);
+          expect(page()?.textContent).toContain('studio-mini ·');
         }),
       ),
     20_000,

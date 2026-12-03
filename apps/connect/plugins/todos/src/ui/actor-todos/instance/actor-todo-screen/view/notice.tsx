@@ -7,7 +7,7 @@ import {
   EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
-import type { PluginStatus } from '@kestack/connect/plugin/ui';
+import type { PluginStatus } from '@kestack/connect-plugin/ui';
 import { statusLineOf } from '../../../logic/shared/index.ts';
 
 type NoticeProps = {

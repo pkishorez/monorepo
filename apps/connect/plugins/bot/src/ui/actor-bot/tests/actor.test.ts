@@ -1,21 +1,28 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { AnyPluginServer } from '@kestack/connect/plugin';
-import type { UiComputer } from '@kestack/connect/plugin/ui';
-import { inTab } from '@kestack/connect/plugin/tab';
+import type { AnyPluginServer } from '@kestack/connect-plugin';
+import type { UiComputer } from '@kestack/connect-plugin/ui';
+import { inTab } from '@kestack/connect-plugin/tab';
 import {
   found,
   type Handle,
   handle,
   mount,
   run,
-} from '@kestack/connect/plugin/testing';
+} from '@kestack/connect-plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { fakeServer } from '../../../fake.ts';
 import { WEB_ON, type WebTools } from '../../../plugin.ts';
-import bot from '../../index.ts';
+import { Bot, BotReplica, BotShape } from '../index.ts';
+
+const bot = {
+  name: 'bot',
+  page: BotShape,
+  live: Bot,
+  replicas: [BotReplica],
+};
 
 const computer = (id: string, name: string, reachable = true): UiComputer => ({
   id,

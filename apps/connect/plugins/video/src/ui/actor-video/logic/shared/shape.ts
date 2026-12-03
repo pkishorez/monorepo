@@ -5,7 +5,7 @@ import {
   FlatInstance,
   PluginLinks,
   PluginUi,
-} from '@kestack/connect/plugin/ui';
+} from '@kestack/connect-plugin/ui';
 import { nextUlid } from '@kestack/std-toolkit/core';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import {
@@ -360,7 +360,7 @@ export const VideoPage = Page.define({
 export const VideoShape = Page.define({
   description:
     'The video Plugin: every video on every Computer that runs it, saved on this device and listed beside the page, each video a page under it while it is made or watched.',
-  path: PluginUi.path(VideoPlugin),
+  path: '/',
   requires: [PluginLinks, Store],
   pages: { Video: VideoPage },
   data: { instances: PluginUi.instances },

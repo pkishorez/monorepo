@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { PluginUi } from '@kestack/connect/plugin/ui';
+import { PluginUi } from '@kestack/connect-plugin/ui';
 import { CodePlugin } from '@kestack/connect-plugin-code/api';
 import { ListedProjects } from '../../logic/shared/index.ts';
 import {

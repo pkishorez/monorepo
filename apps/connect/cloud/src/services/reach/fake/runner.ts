@@ -16,29 +16,27 @@ import type { Principal } from '@kestack/auth-toolkit';
 import { fakeSignIn } from '@kestack/auth-toolkit/fake';
 import {
   ComputerApi,
-  type CustomManifest,
-  type CustomPlugin,
-  customPlugin,
-  NoSuchCustom,
   NoSuchInstance,
+  PluginNotAdded,
+  PluginNotRemoved,
 } from '@kestack/connect/computer';
 import {
   type Answer,
-  belowMinimum,
+  directoryFrom,
   type Instance,
-  type InstanceStatuses,
   type ListedComputer,
-  type PluginStatus,
   type Report,
   sameComputers,
 } from '@kestack/connect/heartbeat';
+import { belowMinimum } from '@kestack/connect-plugin/release-log';
 import {
   type AnyPluginServer,
   assetsPath,
   type Directory,
-  directoryFrom,
-} from '@kestack/connect/plugin';
-import { inTab } from '@kestack/connect/plugin/tab';
+  type InstanceStatuses,
+  type PluginStatus,
+} from '@kestack/connect-plugin';
+import { inTab } from '@kestack/connect-plugin/tab';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import type { InstanceRelease } from '../contract/index.ts';
 import type { FakeComputer } from './computers.ts';
@@ -48,10 +46,9 @@ export interface FakeCloud {
   readonly seed: (computer: string) => Effect.Effect<void>;
 }
 
-export interface FakeCustom {
-  readonly manifest: CustomManifest;
+export interface FakeLocal {
   readonly server: AnyPluginServer;
-  readonly html: string;
+  readonly hash: string;
 }
 
 export interface RunnerOptions {
@@ -59,7 +56,7 @@ export interface RunnerOptions {
     signIn: Principal,
   ) => Effect.Effect<FakeCloud, never, Scope.Scope>;
   readonly servers: Readonly<Record<string, AnyPluginServer>>;
-  readonly customs: ReadonlyArray<FakeCustom>;
+  readonly locals: Readonly<Record<string, FakeLocal>>;
 }
 
 interface Running {
@@ -84,14 +81,7 @@ const LOG_LINES = 200;
 const VERSION = '0.0.6';
 const KEY = 'fake-key';
 
-const CUSTOM_INSTANCE = 'default';
-
-export const hashOf = (text: string) => {
-  const hex = Array.from(new TextEncoder().encode(text), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
-  return `${hex}${'0'.repeat(64)}`.slice(0, 64);
-};
+const LOCAL_INSTANCE = 'default';
 
 const keyOf = (at: { readonly plugin: string; readonly name: string }) =>
   `${at.plugin}/${at.name}`;
@@ -250,12 +240,19 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
           if (!lives.has(keyOf(instance))) yield* start(instance);
       });
 
+    const withoutLocals = (all: InstanceStatuses): InstanceStatuses =>
+      Object.fromEntries(
+        Object.entries(all).filter(
+          ([plugin]) => !Object.hasOwn(options.locals, plugin),
+        ),
+      );
+
     const signIn = fakeSignIn(computer.email, `fake-sign-in-${computer.id}`);
     if (signIn !== null) {
       const cloud = yield* options.cloud(signIn);
       let seeded = false;
       const beat = Effect.gen(function* () {
-        const reported = yield* SubscriptionRef.get(statuses);
+        const reported = withoutLocals(yield* SubscriptionRef.get(statuses));
         const answer = yield* cloud.report({
           id: computer.id,
           name: computer.name,
@@ -304,49 +301,29 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
       );
     }
 
-    const customStatuses = yield* SubscriptionRef.make<
-      Readonly<Record<string, PluginStatus>>
-    >({});
-    const customsListed = (
-      statuses: Readonly<Record<string, PluginStatus>>,
-    ): ReadonlyArray<CustomPlugin> =>
-      options.customs.map(({ manifest, html }) => {
-        const plugin = customPlugin(manifest.name);
-        return {
-          plugin,
-          title: manifest.title,
-          about: manifest.about,
-          hash: hashOf(plugin),
-          page: hashOf(html),
-          status: statuses[plugin] ?? null,
-        };
-      });
-    for (const custom of options.customs) {
-      const plugin = customPlugin(custom.manifest.name);
-      const at = { plugin, name: CUSTOM_INSTANCE };
-      const setCustom = (status: PluginStatus) =>
-        SubscriptionRef.update(customStatuses, (now) => ({
-          ...now,
-          [plugin]: status,
-        }));
+    for (const [plugin, local] of Object.entries(options.locals)) {
+      const at = { plugin, name: LOCAL_INSTANCE };
       yield* Effect.forkScoped(
         Effect.gen(function* () {
-          yield* setCustom({ _tag: 'Starting', line: null });
-          const protocol = yield* inTab(custom.server, {
+          yield* setStatus(at, { _tag: 'Starting', line: null });
+          const protocol = yield* inTab(local.server, {
             database: databaseOf(computer, at),
             wire: 'json',
             directory: SubscriptionRef.changes(directory).pipe(Stream.changes),
-            assets: assetsPath(computer.id, plugin, CUSTOM_INSTANCE),
+            assets: assetsPath(computer.id, plugin, LOCAL_INSTANCE),
           }).pipe(Effect.mapError(whyOf));
-          yield* setRunning(keyOf(at), { hash: hashOf(plugin), protocol });
-          yield* setCustom({ _tag: 'Ready' });
+          yield* setRunning(keyOf(at), { hash: local.hash, protocol });
+          yield* setStatus(at, { _tag: 'Ready' });
           return yield* Effect.never;
         }).pipe(
           Effect.scoped,
           Effect.catchCause((cause) =>
             Cause.hasInterruptsOnly(cause)
               ? Effect.void
-              : setCustom({ _tag: 'Failed', why: String(Cause.squash(cause)) }),
+              : setStatus(at, {
+                  _tag: 'Failed',
+                  why: String(Cause.squash(cause)),
+                }),
           ),
         ),
       );
@@ -372,16 +349,17 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
           : Effect.succeed(lines);
       },
       Restart: (at) => restart(at),
-      Customs: () =>
-        SubscriptionRef.changes(customStatuses).pipe(Stream.map(customsListed)),
-      CustomPage: ({ plugin }) => {
-        const found = options.customs.find(
-          ({ manifest }) => customPlugin(manifest.name) === plugin,
-        );
-        return found === undefined
-          ? Effect.fail(new NoSuchCustom({ plugin }))
-          : Effect.succeed({ html: found.html });
-      },
+      AddPlugin: () =>
+        Effect.fail(
+          new PluginNotAdded({ why: 'A fake Computer takes no local Plugins' }),
+        ),
+      RemovePlugin: ({ name }) =>
+        Effect.fail(
+          new PluginNotRemoved({
+            name,
+            why: 'A fake Computer keeps its local Plugins',
+          }),
+        ),
     });
 
     return {

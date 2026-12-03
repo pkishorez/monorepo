@@ -44,7 +44,12 @@ export const SavedComputer = EntityESchema.make('Computer', 'id', {
   lastSeen: Schema.Finite,
   outdated: Schema.Boolean,
   instances: Schema.Array(Instance),
-}).build();
+})
+  .evolve('v2', { trusted: Schema.Array(Schema.String) }, (v1) => ({
+    ...v1,
+    trusted: [],
+  }))
+  .build();
 
 export const SavedPlugin = EntityESchema.make('Plugin', 'name', {
   about: Schema.String,
@@ -69,6 +74,7 @@ export const computerOf = (connection: Connection): Computer => ({
   lastSeen: connection.lastSeen,
   outdated: connection.outdated,
   instances: connection.instances,
+  trusted: connection.trusted,
 });
 
 export const offeredOf = (plugin: CatalogPlugin): Offered => ({
@@ -371,4 +377,35 @@ export const SaveLog = Replica.mutation('SaveLog', {
       }),
       (wire) => [wire],
     ),
+});
+
+type Trusting = {
+  readonly account: string;
+  readonly computer: string;
+  readonly plugin: string;
+  readonly trusted: boolean;
+};
+
+export const TrustPlugin = Replica.mutation('TrustPlugin', {
+  uses: [Saved],
+  optimistic: ({ account, computer, plugin, trusted }: Trusting) => {
+    const computers = Saved.at(account).computers;
+    if (computers.get(computer) === undefined) return;
+    computers.update(computer, (draft) => {
+      const others = draft.trusted.filter((name) => name !== plugin);
+      (draft as { trusted: ReadonlyArray<string> }).trusted = trusted
+        ? [...others, plugin]
+        : others;
+    });
+  },
+  into: ({ account }: Trusting) => [Saved.at(account)],
+  run: ({ computer, plugin, trusted }: Trusting) =>
+    Effect.gen(function* () {
+      const cloud = yield* Cloud;
+      yield* cloud.Trust({ id: computer, plugin, trusted });
+      const found = (yield* cloud.List()).find((each) => each.id === computer);
+      return found === undefined
+        ? []
+        : [yield* wireOf(SavedComputer, computerOf(found))];
+    }),
 });

@@ -1,5 +1,5 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import type { PluginStatus } from '../../../../server/rpc/heartbeat/contract/index.js';
+import type { PluginStatus } from '@kestack/connect-plugin';
 import { type InstanceShape, READY_WITHIN } from './shared/index.js';
 
 type State = InstanceOf<typeof InstanceShape>['state'];

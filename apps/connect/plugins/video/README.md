@@ -21,7 +21,7 @@ set of services), 0020 and 0025 (the assets folder).
 their Detail and their log in `Plugin.table`; `setup.ts` checks the Computer
 and fetches speech; `jobs.ts` runs each Video's steps; `steps/` holds the
 eight steps and the clip; `edit/` and `text/` are the pure arithmetic and
-words, the cut and summary rules included, so they ship in the one file.
+words, the cut and summary rules included, so they ship in `server.mjs`.
 `src/edges/` holds the six Edges, each a contract, a real Layer and a fake:
 `Disk` (`PLUGIN_DATA`), `YouTube` (yt-dlp), `Media` (ffmpeg and ffprobe),
 `Claude` (one prompt, no tools, over `@kestack/ai-toolkit/harness/claude`),
@@ -59,7 +59,9 @@ a std-toolkit Replica on the device, filled from `Videos`, `Detail`, `Log` and
 video was left) in a second one. It hands the App two Views of one Instance:
 its nested panel, every video on every Computer as a link to its page, and its
 page area, the open video or, while none is, a page with each Instance's Setup.
-The App lays them out. It needs `PluginLinks` and a `Store` from the App.
+`PluginUi.tree` runs them as the Plugin's own page, which the App's PluginHost
+loads by its Release and draws at `/plugins/video`, lending it `PluginLinks`
+and a `Store`.
 
 ## Exports
 
@@ -124,7 +126,9 @@ The App lays them out. It needs `PluginLinks` and a `Store` from the App.
 
 ### `./ui`
 
-The Plugin UI, which the App mounts at `/plugins/video`; its exports are listed in [src/ui/](src/ui/).
+| Export    | What it does                                                                                                                                              |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | The Plugin page, made with `PluginUi.define` and `PluginUi.tree`: every video beside the page, a video's page while it is made or watched, and the Setup. |
 
 ## Usage
 

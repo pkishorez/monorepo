@@ -73,8 +73,9 @@ answer it.
 _Avoid_: connection, session, socket
 
 **Account Settings**:
-What the User sets once, kept in Connect Cloud: their Computers and the
-Instances each runs. Instances are added and deleted only in the App.
+What the User sets once, kept in Connect Cloud: their Computers, the
+Instances each runs, and which of each one's own Plugins are Trusted.
+Instances are added and deleted, and Plugins trusted, only in the App.
 _Avoid_: global settings, preferences
 
 **Computer Settings**:
@@ -89,10 +90,13 @@ _Avoid_: owner, member, customer
 ### Plugins
 
 **Plugin**:
-One piece of functionality a Computer offers, always ours: a Plugin Server
-and, optionally, a Plugin UI in the App. One package,
+One piece of functionality a Computer offers: a Plugin Server and,
+optionally, a Plugin UI. An official one is ours, in the Catalog, and runs
+on any Computer of the Account; a Local Plugin is one Computer's own. Each
+ships as a Package. Ours are one package each,
 `apps/connect/plugins/<name>/`, with the doors `api` and `server`, `ui`
-when it has screens, and `fake` when it has Edges, and its Release Log.
+when it has a page, and `fake` when it has Edges, and, when official, its
+Release Log.
 _Avoid_: app, module, extension, integration
 
 **Plugin Contract**:
@@ -107,8 +111,8 @@ exposing the Plugin's API, its MCP, or both, as much of each as the Plugin
 chooses, and its Plugin Assets, and keeping its data in the folder it is
 given. It knows five things, `PLUGIN_LISTEN`, `PLUGIN_DATA`,
 `PLUGIN_ASSETS`, `CONNECT_URL` and `CONNECT_TOKEN`, and nothing of whether
-it runs as a process or in Docker. Released as one
-file; one Plugin Server runs per Instance.
+it runs as a process or in Docker. Shipped as `server.mjs` in its
+Package; one Plugin Server runs per Instance.
 _Avoid_: engine, backend, daemon, Computer side, Plugin (alone, for the process)
 
 **Plugin Assets**:
@@ -170,7 +174,7 @@ reached now, and each one's Instances at their Release, with their Status and
 the URL of each one's API and MCP. A Plugin Server asks for it through the
 Host API and gets it again whenever it changes; this Computer is in it too,
 marked as itself.
-_Avoid_: registry, context, catalog, world
+_Avoid_: context, catalog, world
 
 **Host API**:
 What `ke-connect` serves its Plugin Servers, over HTTP at `CONNECT_URL`,
@@ -188,37 +192,91 @@ API or MCP is never faked whole.
 _Avoid_: mock plugin, fake Computer, fake Plugin Server, stub
 
 **Plugin UI**:
-A Plugin's own screens: pages of the App's router under `/plugins/<name>`,
-each a URL, built into the App with it and listed once in the App's
-`plugins.ts`. A Plugin may have none. It reads every Computer of the Account
-and its Instances on each as data, reaches its own Plugin API on any of them
-through `PluginUi.rpc`, and decides itself what to do with more than one:
-show them side by side, or let the User pick one. It sends the App nothing;
-Back is the router's, and going home or to a Status Page are the two moves
-the App lends it.
+A Plugin's own screens: its page, `ui.mjs` and `ui.css` for component mode
+and `ui.html` for iframe mode, in its Package, which PluginHost loads by the
+Package's hash and draws at `/plugins/<name>`, each screen a URL inside it,
+`?at=<path>`. A Plugin may have none. An official one reads every Computer
+of the Account and its Instances on each as data, reaches its own Plugin API
+on any of them, and decides itself what to do with more than one: show them
+side by side, or let the User pick one. A Local Plugin's reaches only its
+own Instance. All it knows of the App comes through `useHost`; Back is the
+router's, and opening a Status Page is the move the App lends it.
 _Avoid_: frontend, plugin page, micro-frontend
 
-**Custom Plugin**:
-A Plugin a User makes for themselves, kept in one Computer's `custom` folder
-rather than the Catalog: a folder of `manifest.json`, `plugin.mjs`, its
-Plugin Server, and `ui.html`, its whole page in one file. `ke-connect` runs
-it as `custom-<name>/default` and never reports it to Connect Cloud; the App
-lists it from the Computer API and draws its page in a Sandbox
-([ADR 0032](docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md)).
-_Avoid_: third-party plugin, user plugin, extension
+**Package**:
+A Plugin as it ships: `plugin.json` and the files it names by sha256,
+`server.mjs`, and `ui.mjs`, `ui.css` and `ui.html` when it has a page,
+built by `connect-plugin build`. Named by the sha256 of its `plugin.json`,
+its hash, so one hash names every file, and each file is checked against
+its sha256 wherever it is read
+([ADR 0033](docs/adr/0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md)).
+_Avoid_: bundle, release file, build, artifact
+
+**Cloud registry**:
+Every official Plugin's Package, kept by Connect Cloud in R2 and served to
+anyone: the Registry API at `/registry/rpc`, a stream of Listings, and each
+file at `/registry/packages/<hash>/<file>`. Each deploy publishes every
+official Plugin's latest Release and keeps only its latest and previous.
+_Avoid_: CDN, store, bucket (that is where it is kept)
+
+**Computer registry**:
+One Computer's own Packages, `registry/<name>/` in its folder, answering
+the same Registry API as the Cloud registry on that Computer's tunnel,
+behind the Key. The App reaches it directly; it is never reported to
+Connect Cloud. `ke-connect plugin add`, which takes a folder or the URL of
+a `plugin.json`, is how a Plugin gets there, from anywhere.
+_Avoid_: custom folder, local registry
+
+**Local Plugin**:
+A Plugin in one Computer's registry rather than the Catalog, such as one a
+User makes for themselves. `ke-connect` runs it as `<name>/default` and
+reports nothing of it; a name an official Plugin has is refused. The App
+lists it in the rail from that Computer's registry, at
+`/plugins/<name>?on=<computer>`, and draws it in iframe mode until the User
+trusts it.
+_Avoid_: Custom Plugin, third-party plugin, user plugin, extension
+
+**PluginHost**:
+Where the App draws every Plugin's page, and where the App's Kabuki tree
+ends: an official Plugin's from the Cloud registry, over every Computer; a
+Local Plugin's from its Computer registry. It mounts a page in component
+mode or iframe mode as its trust allows. The page draws everything below it,
+its own Kabuki tree included, which is not in the App's DevTools.
+_Avoid_: plugin frame, loader, micro-frontend host
+
+**Component mode**:
+A page drawn in the App's own page: `ui.mjs` imported from a `blob:` URL,
+with React, Kabuki, Effect and the rest of the shared modules lent by the
+App, so there is one of each, and `ui.css` added beside it. Every official
+Plugin's and every Trusted one's. Its page can reach all the App can.
+_Avoid_: native mode, inline, built-in
+
+**Iframe mode**:
+A page drawn as its `ui.html` in a Sandbox: every Local Plugin's until the
+User trusts it.
+_Avoid_: embed, frame mode
 
 **Sandbox**:
-The iframe the App draws a Custom Plugin's page in: an opaque origin with no
+The iframe the App draws a page in, in iframe mode: an opaque origin with no
 storage, no network but the App, and no way to reach the App's page. It
 reaches the App only through the Sandbox API and its own Plugin API, each an
-Effect RPC over a `MessagePort`.
+Effect RPC over a `MessagePort`
+([ADR 0032](docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md)).
 _Avoid_: frame (the App Shell's word), webview, embed
 
+**Trusted**:
+A Local Plugin the User lets the App draw in component mode, as it draws an
+official one, instead of a Sandbox: its page can then reach all the App
+can. Kept in Account Settings by Computer and Plugin name, and set only in
+the App with the Cloud API's `Trust`; a Computer can never say its own
+Plugin is Trusted.
+_Avoid_: allowed, verified, safe
+
 **Sandbox API**:
-What the App serves a Sandbox: where its page is and the theme, as a stream,
-and navigating, a toast, a question in the App's own dialog, copying and
-opening a web address. Its other port is relayed, unread, to the Custom
-Plugin's own server.
+What the App serves a Plugin's page, in a Sandbox or in its own page: where
+the page is and the theme, as a stream, and navigating, a toast, a question
+in the App's own dialog, copying and opening a web address. In a Sandbox its
+other port is relayed, unread, to the Plugin's own server.
 _Avoid_: host API (that is `ke-connect`'s to a Plugin Server), bridge, postMessage API
 
 **Status Page**:
@@ -237,9 +295,9 @@ several Instances asks each one and joins the answers itself.
 _Avoid_: replicated, synced, shared plugin
 
 **Catalog**:
-Every Plugin Connect Cloud offers, each at its latest Release, read from its
-Release Log.
-_Avoid_: registry, store, marketplace
+Every official Plugin Connect Cloud offers, each at its latest Release, read
+from its Release Log; their Packages are in the Cloud registry.
+_Avoid_: store, marketplace
 
 **Release Log**:
 A Plugin's `releases.json`, kept in git, in the shape the `ReleaseLog`
@@ -247,17 +305,17 @@ Schema defines: the Plugin's name and whether it is enabled by default, then
 each of its Releases in order, the latest last, each with its sha256, one
 line on what changed, its `minConnect`, what the Plugin is about and whether
 it has an MCP. Only `pnpm release:plugin <name> "<line>"` adds to it, and CI
-refuses a Plugin Server whose build is not its latest.
+refuses a Package whose build is not its latest.
 _Avoid_: releases list, changelog, manifest
 
 **Release**:
-One build of a Plugin Server, one self-contained `.mjs` named by its
-sha256, which each Computer with an Instance of the Plugin downloads from
-Connect Cloud and runs at once, unless its `ke-connect` is older than the
-Release's `minConnect`. The App opens a Plugin only on an Instance running
+One build of an official Plugin, its Package, named by the sha256 of its
+`plugin.json`, which each Computer with an Instance of the Plugin fetches
+from the Cloud registry and runs at once, unless its `ke-connect` is
+older than the Release's `minConnect`. The App opens a Plugin only on an Instance running
 its latest Release, so an Instance behind shows as updating until its next
 Heartbeat.
-_Avoid_: version, bundle
+_Avoid_: version, bundle, release file
 
 ### bot
 

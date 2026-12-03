@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { PluginUi } from '@kestack/connect/plugin/ui';
+import { PluginUi } from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import { InstancePageLive, InstancePageView } from './instance/page.tsx';
 import { init, TodosShape, updates, workers } from './logic/index.ts';

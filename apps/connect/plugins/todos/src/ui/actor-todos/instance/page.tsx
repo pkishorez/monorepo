@@ -1,6 +1,6 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { keyOf } from '@kestack/connect/plugin/ui';
+import { keyOf } from '@kestack/connect-plugin/ui';
 import { InstancePage } from '../logic/shared/index.ts';
 import { TodoScreen, TodoScreenView } from './actor-todo-screen/index.ts';
 

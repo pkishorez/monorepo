@@ -1,6 +1,6 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/routing';
-import { keyOf } from '@kestack/connect/plugin/ui';
+import { keyOf } from '@kestack/connect-plugin/ui';
 import {
   Nested,
   NestedGroup,

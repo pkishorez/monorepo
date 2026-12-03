@@ -6,7 +6,7 @@ import {
   type ClaudeService,
   type Out,
 } from '@kestack/ai-toolkit/harness/claude';
-import { PluginHost } from '@kestack/connect/plugin';
+import { PluginHost } from '@kestack/connect-plugin';
 import { WEB_ON, type WebTools } from '../../plugin.ts';
 import { Agent, type AgentInput } from '../agent/index.ts';
 import { agentOver } from '../agent/claude.ts';

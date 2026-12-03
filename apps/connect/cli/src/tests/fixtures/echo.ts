@@ -3,7 +3,7 @@ import { Tool, Toolkit } from 'effect/ai';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
-import { Directory, Plugin } from '../../plugin/index.js';
+import { Directory, Plugin } from '@kestack/connect-plugin';
 
 export const Echo = RpcGroup.make(
   Rpc.make('echo', {

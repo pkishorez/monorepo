@@ -1,4 +1,4 @@
-import { BlocksIcon, MonitorIcon, SettingsIcon } from 'lucide-react';
+import { MonitorIcon, SettingsIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import {
   type Choice,
@@ -22,12 +22,7 @@ const GearIcon: Icon = ({ className }) => (
   <SettingsIcon aria-hidden className={className} />
 );
 
-const CustomIcon: Icon = ({ className }) => (
-  <BlocksIcon aria-hidden className={className} />
-);
-
 const ICONS = new Map<EntryId, Icon>([
-  ['custom', CustomIcon],
   ['computers', ComputersIcon],
   ['settings', GearIcon],
 ]);

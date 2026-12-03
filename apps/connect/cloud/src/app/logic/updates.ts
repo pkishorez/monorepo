@@ -10,7 +10,7 @@ import {
 import { type Device, routeOf, type Who } from './shared/index.ts';
 
 export const init: InitOf<typeof Device> = () => ({
-  model: { who: null, signedIn: [], heard: false, opened: 0 },
+  model: { who: null, signedIn: [], heard: false, opened: 0, locals: {} },
   state: { _tag: 'Opening' },
 });
 
@@ -48,6 +48,9 @@ export const updates: UpdatesOf<typeof Device> = {
   Cleared: (_, { model }) => ({ model: { opened: model.opened + 1 } }),
   Retried: () => ({ command: retry({}) }),
   Picked: ({ place }) => ({ command: Router.push(routeOf(place)) }),
+  LocalsListed: ({ computer, plugins }, { model }) => ({
+    model: { locals: { ...model.locals, [computer]: plugins } },
+  }),
 };
 
 export const signedOutUpdates: UpdatesOf<typeof Device, 'SignedOut'> = {

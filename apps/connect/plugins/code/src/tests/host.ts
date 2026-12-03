@@ -20,8 +20,8 @@ import {
   type AnyPluginServer,
   Directory,
   type PluginServer,
-} from '@kestack/connect/plugin';
-import { listen } from '@kestack/connect/plugin/node';
+} from '@kestack/connect-plugin';
+import { listen } from '@kestack/connect-plugin/node';
 
 export const TOKEN = 'the-token';
 

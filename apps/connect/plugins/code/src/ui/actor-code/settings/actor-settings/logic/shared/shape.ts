@@ -1,5 +1,5 @@
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks, PluginUi } from '@kestack/connect/plugin/ui';
+import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
 
 export const SettingsShape = Actor.define('Settings', {
   description:

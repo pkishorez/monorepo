@@ -10,15 +10,16 @@ import {
   SETTINGS_TITLES,
 } from './pages.ts';
 import {
-  hasUi,
+  isOfficial,
   PLUGIN_NAMES,
   type PluginName,
-  pluginRoute,
   pluginTitle,
 } from './plugins.ts';
 import {
   type Computer,
   instancesOf,
+  type LocalPlugin,
+  localsOf,
   type Offered,
   reachable,
   type Saved,
@@ -50,6 +51,7 @@ export const savedOf = ({ model, data }: Data): Saved => {
       plugins._tag === 'Pending'
         ? []
         : ((plugins.value ?? []) as ReadonlyArray<Offered>),
+    locals: model.locals,
     savedAt: computers._tag === 'Success' ? computers.at : savedAtOf(rows),
     live:
       online &&
@@ -74,19 +76,38 @@ type Here = {
   readonly _tag: string;
   readonly id?: string;
   readonly section?: string;
+  readonly plugin?: string;
+  readonly on?: string;
 };
 
 const hereOf = (self: Data) => self.props.route.page as Here | undefined;
 
-export type EntryId = 'computers' | 'settings' | 'custom' | PluginName;
+export type EntryId = string;
+
+const localEntry = (computer: string, plugin: string) =>
+  `${computer}/${plugin}`;
+
+const entryOfPlugin = (plugin: string, on: string | undefined) =>
+  on === undefined ? plugin : localEntry(on, plugin);
 
 export const currentOf = (place: Here | undefined): EntryId => {
   const tag = place?._tag;
   if (tag === 'Settings') return 'settings';
-  if (tag === 'Customs' || tag === 'Custom') return 'custom';
-  if (tag !== undefined && hasUi(tag)) return tag;
+  if (tag === 'Plugin' && place?.plugin !== undefined)
+    return entryOfPlugin(place.plugin, place.on);
   return 'computers';
 };
+
+export const pluginRouteOf = (place: {
+  readonly plugin: string;
+  readonly on?: string | null | undefined;
+}): Route =>
+  place.on === undefined || place.on === null
+    ? router.Plugin({ plugin: place.plugin })
+    : router.Plugin({ plugin: place.plugin, on: place.on });
+
+export const localTitle = (name: string) =>
+  `${name.charAt(0).toUpperCase()}${name.slice(1).replace(/-/g, ' ')}`;
 
 const usedOf = (saved: Saved, plugin: string) =>
   instancesOf(saved, plugin).length > 0;
@@ -141,17 +162,63 @@ const computersPanelOf = (
   };
 };
 
+export type RailPlugin = {
+  readonly id: EntryId;
+  readonly plugin: string;
+  readonly on: string | null;
+  readonly title: string;
+  readonly tone: 'failed' | 'busy' | null;
+  readonly used: boolean;
+};
+
+const localToneOf = (local: LocalPlugin) => {
+  switch (local.status?._tag) {
+    case 'Failed':
+      return 'failed' as const;
+    case 'Preparing':
+    case 'Starting':
+      return 'busy' as const;
+    default:
+      return null;
+  }
+};
+
+const localsListed = (saved: Saved) => {
+  const found = (saved.computers ?? []).flatMap((computer) =>
+    localsOf(saved, computer).map((local) => ({ computer, local })),
+  );
+  return found.map(({ computer, local }): RailPlugin => {
+    const title = localTitle(local.name);
+    const repeated = found.some(
+      (other) => other.local.name === local.name && other.computer !== computer,
+    );
+    return {
+      id: localEntry(computer.id, local.name),
+      plugin: local.name,
+      on: computer.id,
+      title: repeated ? `${title} · ${computer.name}` : title,
+      tone: localToneOf(local),
+      used: true,
+    };
+  });
+};
+
 export const railOf = (self: Data) => {
   const saved = savedOf(self);
   return {
     current: currentOf(hereOf(self)),
     stale: !saved.live,
-    plugins: PLUGIN_NAMES.map((plugin) => ({
-      plugin,
-      title: pluginTitle(plugin),
-      tone: pluginToneOf(saved, plugin),
-      used: saved.computers === null || usedOf(saved, plugin),
-    })),
+    plugins: [
+      ...PLUGIN_NAMES.map((plugin): RailPlugin => ({
+        id: plugin,
+        plugin,
+        on: null,
+        title: pluginTitle(plugin),
+        tone: pluginToneOf(saved, plugin),
+        used: saved.computers === null || usedOf(saved, plugin),
+      })),
+      ...localsListed(saved),
+    ],
     computers: computersPanelOf(saved, hereOf(self)),
   };
 };
@@ -168,11 +235,19 @@ export const landingOf = (self: Data): Place | null => {
     : { _tag: 'Plugin', plugin: used };
 };
 
+const officialHere = (here: Here | undefined): PluginName | null =>
+  here?._tag === 'Plugin' &&
+  here.on === undefined &&
+  here.plugin !== undefined &&
+  isOfficial(here.plugin)
+    ? here.plugin
+    : null;
+
 export const unusedPluginOf = (self: Data): PluginName | null => {
-  const tag = hereOf(self)?._tag;
-  if (tag === undefined || !hasUi(tag)) return null;
+  const plugin = officialHere(hereOf(self));
+  if (plugin === null) return null;
   const saved = savedOf(self);
-  return saved.computers !== null && !usedOf(saved, tag) ? tag : null;
+  return saved.computers !== null && !usedOf(saved, plugin) ? plugin : null;
 };
 
 export const addPageOf = (self: Data, plugin: PluginName) => {
@@ -224,19 +299,29 @@ const startOf = (here: Here | undefined): ReadonlyArray<string> => {
   if (here._tag === 'Computer' || here._tag === 'Status')
     return ['computers', here.id ?? ''];
   if (here._tag === 'Settings') return ['settings', here.section ?? ''];
-  if (here._tag === 'Customs' || here._tag === 'Custom') return ['custom'];
-  return hasUi(here._tag) ? [here._tag] : ['computers'];
+  if (here._tag === 'Plugin' && here.plugin !== undefined)
+    return [entryOfPlugin(here.plugin, here.on)];
+  return ['computers'];
 };
 
 export const pickerOf = (self: Data): Picker => {
   const saved = savedOf(self);
-  const plugins = PLUGIN_NAMES.map((plugin): PickerNode => ({
-    id: plugin,
-    label: pluginTitle(plugin),
-    entry: plugin,
-    place: { _tag: 'Plugin', plugin },
-    children: [],
-  }));
+  const plugins = [
+    ...PLUGIN_NAMES.map((plugin): PickerNode => ({
+      id: plugin,
+      label: pluginTitle(plugin),
+      entry: plugin,
+      place: { _tag: 'Plugin', plugin },
+      children: [],
+    })),
+    ...localsListed(saved).map((local): PickerNode => ({
+      id: local.id,
+      label: local.title,
+      entry: local.id,
+      place: { _tag: 'Plugin', plugin: local.plugin, on: local.on ?? '' },
+      children: [],
+    })),
+  ];
   const computers: PickerNode = {
     id: 'computers',
     label: 'Computers',
@@ -255,15 +340,8 @@ export const pickerOf = (self: Data): Picker => {
       leaf(section, SETTINGS_TITLES[section], { _tag: 'Settings', section }),
     ),
   };
-  const custom: PickerNode = {
-    id: 'custom',
-    label: 'Custom',
-    entry: 'custom',
-    place: { _tag: 'Customs' },
-    children: [],
-  };
   return {
-    tree: [...plugins, custom, computers, settings],
+    tree: [...plugins, computers, settings],
     start: startOf(hereOf(self)),
   };
 };
@@ -277,30 +355,10 @@ export const routeOf = (place: Place): Route => {
     case 'Settings':
       return router.Settings({ section: place.section });
     case 'Plugin':
-      return hasUi(place.plugin)
-        ? (pluginRoute(place.plugin) as Route)
+      return place.on !== undefined || isOfficial(place.plugin)
+        ? pluginRouteOf(place)
         : router.Computers();
-    case 'Customs':
-      return router.Customs();
   }
-};
-
-export const listsCustoms = (self: Pick<Data, 'props'>) =>
-  self.props.route.page?._tag === 'Customs';
-
-export const customOpenOf = (self: Pick<Data, 'props'>) => {
-  const here = self.props.route.page as
-    | {
-        readonly _tag: string;
-        readonly computer?: string;
-        readonly plugin?: string;
-      }
-    | undefined;
-  return here?._tag === 'Custom' &&
-    here.computer !== undefined &&
-    here.plugin !== undefined
-    ? { computer: here.computer, plugin: here.plugin }
-    : null;
 };
 
 export const openedOf = ({

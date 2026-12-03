@@ -32,29 +32,32 @@ pnpm -F connect-dev dev:real second  # another Computer, dev-second, beside the 
 - Given a name, it runs the Computer `dev-<name>` instead. When Connect
   Cloud already answers, it runs only the Computer against it, so a second
   run sits beside the first. Each Computer signs in on its own.
-- `ke-connect` runs each Plugin from its source in `apps/connect/plugins/`, not from its
+- It first builds `notes`, `habits` and `board` and adds them to the
+  Computer as Local Plugins.
+- `ke-connect` runs each official Plugin from its source in `apps/connect/plugins/`, not from its
   Release, so a change shows on its Status Page's Restart.
 - The Computer `dev` keeps its data in `apps/connect/dev/.dev/`, git-ignored, never in
   the folders a Computer of the User's own uses.
 - Ctrl-C stops both; either one stopping stops the other.
 
-### Put a Custom Plugin on a Computer
+### Add a Local Plugin to a Computer
 
 ```sh
-pnpm -F connect-dev install:custom notes            # dev:real's Computer dev
-pnpm -F connect-dev install:custom all --computer dev-second
-pnpm -F connect-dev install:custom habits --real --computer my-mac
+pnpm -F connect-dev plugin:add notes             # dev:real's Computer dev
+pnpm -F connect-dev plugin:add all dev-second
 ```
 
-- It builds `apps/connect/custom/<name>` and copies its `manifest.json`,
-  `plugin.mjs` and `ui.html` into the Computer's `custom/<name>/`, where
-  `ke-connect` finds it within three seconds and the App lists it under
-  Custom ([ADR 0032](../docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md)).
-- Without `--real` the Computer is one of `dev:real`'s, in
-  `apps/connect/dev/.dev/`; with it, one of yours, in
-  `~/.local/share/kestack/connect/`.
+- It builds `apps/connect/plugins/<name>` with `connect-plugin build`, then
+  runs `ke-connect plugin add` on its `dist/package/`, which copies the
+  Package into the Computer's `registry/<name>/`, where `ke-connect` runs it
+  as `<name>/default` within three seconds.
+- The Computer is one of `dev:real`'s, in `apps/connect/dev/.dev/`. For one
+  of yours, run `ke-connect plugin add apps/connect/plugins/<name> <computer>`
+  after the build.
+- `all` is every Plugin with no `releases.json`: `notes`, `habits` and
+  `board`. `dev:real` adds them all before it starts the Computer.
 - Fake mode needs none of this: `pnpm -F @kestack/connect-cloud dev` builds
-  every Custom Plugin and runs each on every fake Computer.
+  `notes`, `board` and `habits` and runs each on every fake Computer.
 
 ### Run Connect against a pull request's preview
 
@@ -65,8 +68,8 @@ pnpm dev:pr second  # another Computer, pr<N>-second, beside the first
 ```
 
 - Every pull request that touches Connect gets its own Connect at
-  `pr<N>-connect.kishore.app`, with its own database and its Plugins'
-  Releases, signed in through the production Auth Worker, and removed when
+  `pr<N>-connect.kishore.app`, with its own database and its own Cloud
+  registry, signed in through the production Auth Worker, and removed when
   the pull request closes (`deploy-connect.yml`, `cleanup-connect.yml`).
 - `dev:pr` finds this branch's pull request and stops, saying why, unless
   the branch, the pull request and its preview are all on one commit; the
@@ -84,10 +87,12 @@ pnpm -F connect-dev release:plugin todos "What changed, in one line"
 pnpm -F connect-dev release:plugin todos "Asks for the Directory" --min-connect 0.13.0
 ```
 
-- It builds the Plugin's one file and appends a Release to the Plugin's
-  Release Log, `releases.json`: its sha256, the line, its `minConnect`, and
-  what the build says the Plugin is about and whether it has an MCP. Commit
-  both with the change.
+- It builds the Plugin into its Package, `dist/package/`, with
+  `connect-plugin build`, and appends a Release to the Plugin's Release
+  Log, `releases.json`: the sha256 of its `plugin.json`, the line, its
+  `minConnect`, and what the Package says the Plugin is about and whether
+  it has an MCP. Commit both with the change.
+- A `minConnect` newer than `ke-connect`'s own version is refused.
 - `minConnect`, the oldest `ke-connect` that can run the Release, stays the
   one before unless `--min-connect` raises it. Raise it when the Plugin
   needs something only a newer `ke-connect` gives; an older one then shows
@@ -95,11 +100,14 @@ pnpm -F connect-dev release:plugin todos "Asks for the Directory" --min-connect 
 - The Release Log's shape is the `ReleaseLog` Schema: the Plugin's `name`
   and `enabledByDefault`, then its `releases`, the latest last
   ([ADR 0024](../docs/adr/0024-the-release-log-describes-the-plugin-and-each-release.md)).
-- `pnpm lint` runs `check:plugins`, which builds every Plugin and fails when
-  a build is not the latest in its Release Log, or the Log does not match
-  the Plugin, so a deploy never carries a Plugin UI newer than the Release
-  Computers run
-  ([ADR 0014](../docs/adr/0014-a-plugin-server-ships-as-one-file-checked-by-ci.md)).
+- `pnpm lint` runs `check:plugins`, which builds every official Plugin and
+  fails when its Package is not the latest in its Release Log, or the Log
+  does not match the Plugin, so a deploy publishes to the Cloud registry
+  exactly the Releases Computers are told to run
+  ([ADR 0014](../docs/adr/0014-a-plugin-server-ships-as-one-file-checked-by-ci.md),
+  [ADR 0033](../docs/adr/0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md)).
+  It fails too when a Plugin with a page is missing from fake mode's list
+  in `cloud/src/fake.ts`.
 
 ### Test ke-connect against Connect Cloud
 

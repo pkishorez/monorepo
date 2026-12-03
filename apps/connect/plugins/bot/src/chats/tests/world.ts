@@ -4,7 +4,7 @@ import {
   type DirectoryComputer,
   type DirectoryInstance,
   PluginHost,
-} from '@kestack/connect/plugin';
+} from '@kestack/connect-plugin';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 
 export const instanceOf = (

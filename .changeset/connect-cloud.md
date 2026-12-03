@@ -8,6 +8,7 @@ Connect Cloud is the part of Connect that lives on one Cloudflare Worker: the Cl
 
 - The Cloud API answers under `/rpc`: the Heartbeat at `/rpc/heartbeat` and the App's calls at `/rpc/app`, so the App's pages share the Worker's origin. A `ke-connect` older than this one reaches nothing at the old `/heartbeat`.
 - The Heartbeat is v3: a Report carries every Instance's Status, and the answer lists the Computer's Instances, each with its Release's `minConnect`.
+- A Release is a Package in the Cloud registry, served at `/registry/rpc` and `/registry/packages/<hash>/<file>` from the R2 bucket `connect-packages-<stage>` (`PLUGIN_PACKAGES`), in place of single files under `/releases/`. Its Minimum Connect is 0.0.7, the first `ke-connect` that reads Packages.
 
 **Minor**
 
@@ -18,18 +19,19 @@ Connect Cloud is the part of Connect that lives on one Cloudflare Worker: the Cl
 - The App is a rail, a nested panel and a page. The rail lists the Plugins first, each lit while a Computer runs it, then Computers, Settings and the Account; `/` opens the first Plugin in use, or Computers when none is or Connect Cloud is down.
 - Computers, at `/computers`, lists each Computer with its Instances, each with its Plugin's icon, a dot only while starting, stopped or failed, and a container icon on Docker. A Computer's page adds an Instance from Plugin tiles, on the Process or the Docker Runner, and an Instance's Status Page says why it failed, shows its log, and stops, starts, restarts and deletes it, saying where its data stays.
 - A Plugin no Computer runs has a page of its own: what it is about, and each Computer to add it to in one press as its `default` Instance.
-- Each Plugin's screens are its own pages under `/plugins/<name>`, mounted from one list, and the App names no Plugin anywhere else. It mounts todos, bot, video and code.
+- One PluginHost draws every Plugin's page at `/plugins/<name>`, the path inside it in `?at=`, and the App's own Kabuki tree ends there. An official Plugin's `ui.mjs` and `ui.css` come from the Cloud registry by its Release's hash and run in the App's own page with the App's React, Kabuki and Effect; the App imports no Plugin's code and knows todos, bot, video and code only by name, title and icon.
+- The deploy publishes every official Plugin's latest Package to the Cloud registry, writes its `index.json`, and deletes every Package that is not a Plugin's latest or previous Release.
 - On a phone the rail and the panel are a drawer under the page that a swipe right opens, and the Thumb Picker walks the rail's entries, each Computer and the Settings sections from the page shown. From 1024px the App has a desktop frame: a sidebar, a list column beside the open item, and `N` for the new thing. Settings is a page per section, `/settings/:section`.
 - Everything the App shows is kept on the device in a std-toolkit Replica per Account, read first and refreshed from Connect Cloud. Offline it shows that copy with its age and turns off what needs Connect Cloud, with the reason; while the Auth Worker cannot be reached it opens the Account last signed in on this device.
-- The App is a PWA: its service worker keeps the App Shell and the build's assets, so it opens with no network, and never keeps an answer from `/rpc`, `/auth` or `/releases/`.
+- The App is a PWA: its service worker keeps the App Shell and the build's assets, so it opens with no network, and never keeps an answer from `/rpc`, `/auth` or `/registry/`.
 - Signing an Account out deletes what the App keeps for it on that device, its Plugins' data with it; switching Account, or another Account's Sign-in ending, keeps it.
 - `pnpm dev` is fake mode: the App, the Cloud API and every Computer in one tab, each fake Computer running real Plugin Servers, with DevTools fakes to add a Computer, switch one off, take the phone offline, take Connect Cloud down and end a Sign-in. `pnpm dev:real` runs the Worker under `alchemy dev`.
 - Each pull request gets its own Connect, and production Connect deploys only once the `ke-connect` it expects is on npm as latest, installs and runs.
-- Custom, beside the Plugins in the rail: every Custom Plugin the Account's Computers report, and one at `/custom/<computer>/<plugin>`, its page drawn in a sandboxed iframe with no network of its own, served the Sandbox API and its own calls relayed to its Instance. A question it asks opens the App's own dialog and a toast shows in the App.
-- Fake mode runs the Custom Plugins in `apps/connect/custom/` on every fake Computer, and `pnpm dev` builds them first.
+- Local Plugins join the rail: the App asks each Computer's own registry through its tunnel, never Connect Cloud, and draws one at `/plugins/<name>?on=<computer>` in a sandboxed iframe with no network of its own, served the Sandbox API and its own calls relayed to its Instance. A question it asks opens the App's own dialog and a toast shows in the App.
+- Trust: the User may trust a Local Plugin on one Computer, from the App alone, with the App API's `Trust`; a Trusted one is drawn in the App's own page as an official one is.
+- Fake mode runs notes, habits and board from `apps/connect/plugins/` as Local Plugins on every fake Computer, and `pnpm dev` builds them first.
 
 **Patch**
 
 - Sign in left for Google and come back to with Back is ready to use again, an Account can be picked while Google opens, and each add is tied to its Account.
-- The App draws every class its Plugins' UIs use; its stylesheet scanned none of them before.
 - An error from adding an Instance stays until the sheet changes, an Instance's status keeps its size through a restart and its log a fixed height, and a deleted Instance's Status Page goes back to its Computer.

@@ -14,28 +14,42 @@ what their Release Logs say they are about, and their Statuses, from which
 Platform served by the same Worker, lists a User's Computers, adds, stops,
 starts and deletes Instances on each, shows each Instance's Status Page, and
 draws each Plugin's own screens, which talk to each Instance directly over
-its Computer's tunnel. Those screens are each Plugin's own pages under
-`/plugins/<name>`, mounted from one list, `src/app/logic/shared/plugins.ts`,
-and lent `PluginLinks` from the Device: the App names no Plugin anywhere
-else ([ADR 0027](../docs/adr/0027-a-plugin-ui-is-pages-under-its-name.md)). Custom, beside the Plugins in the rail, lists every Custom Plugin each Computer reports over its Computer API, and draws one at `/custom/<computer>/<plugin>` in a Sandbox: its page from its Computer in a sandboxed iframe, served the Sandbox API and its calls relayed to its own Instance ([ADR 0032](../docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md)). It keeps what it shows on the device, in a
+its Computer's tunnel. One leaf, PluginHost at `/plugins/<name>`, draws every
+Plugin's page: an official Plugin's `ui.mjs`, fetched from this Worker's
+Cloud registry by its Release's sha256, in the App's own page over every
+Computer; a Computer's own Plugin, listed in the rail from that Computer's
+registry at `/plugins/<name>?on=<computer>`, in a sandboxed iframe, or in the
+App's own page once the User trusts it. The page's path inside the Plugin is
+`?at=`. A page in the App's own page imports React, Kabuki, Effect and the
+rest of the shared modules from the App itself, so there is one of each
+([docs/shared-modules.md](docs/shared-modules.md)), and brings its own
+`ui.css`. An official page is handed `PluginLinks`, every Computer with the
+Plugin's Instances, and the Account's `Store`; a Local Plugin's only its own
+Instance. The App imports no Plugin's code: it knows the official Plugins by
+name, title and icon alone, in `src/app/logic/shared/plugins.ts`, and its
+Kabuki tree ends at PluginHost
+([ADR 0033](../docs/adr/0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md),
+[ADR 0032](../docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md)). It keeps what it shows on the device, in a
 std-toolkit Replica per Account in IndexedDB: it paints that copy first,
 then refreshes it from the Cloud API, and drops a Computer or an Instance
 only when an answer no longer lists it. Signing an Account out deletes its
 copy, its Plugins' data with it; switching to another Account keeps both. It is a PWA: its service worker keeps the App Shell and the build's
 assets, so the App opens with no network and shows that copy, and it never
-keeps an answer from `/rpc`, `/auth` or `/releases/`. Its design is in
+keeps an answer from `/rpc`, `/auth` or `/registry/`. Its design is in
 [DESIGN.md](DESIGN.md). The words are in [CONTEXT.md](CONTEXT.md) and the
 decisions in [../docs/adr/](../docs/adr/).
 
 It keeps every Computer in one std-toolkit table on D1, checks each caller
-with auth-toolkit, and serves Release Files from R2. The Heartbeat's
+with auth-toolkit, and serves the Cloud registry, every official Plugin's
+Package, from R2 with
+[`@kestack/connect-registry`](../registry/README.md). The Heartbeat's
 contract is `ke-connect`'s (`@kestack/connect/heartbeat`), since it is the
 protocol a Computer speaks; Connect Cloud implements it.
 
 The package has three subpaths: `./app` is the App API's contract,
 `./server` is `serveOver` and `serve` for a host, and `./client` is
 `CloudClient`, the App API as an App calls it. The Worker's own `main`,
-`src/worker.ts`, sends `/rpc/*`, `/auth` and `/releases/*` to the server and
+`src/worker.ts`, sends `/rpc/*`, `/auth` and `/registry/*` to the server and
 every other path to the App.
 
 ## Usage
@@ -52,10 +66,15 @@ one off until the App sees it offline (**Switch off…**), takes the phone
 offline (Network's **Set online…**), and makes Connect Cloud unreachable
 while the phone stays online (Cloud's **Set down…**). Sign-in's **EndSignIn** ends the active Account's Sign-in, as one that expires does: the App shows Sign in at its next check, when the tab is shown again, offering the Accounts still signed in. Each new fake Computer gets a few
 Instances: `todos/default`, `todos/work` on Docker, `bot/default`, and
-`todos/old`, stopped, and runs the Custom Plugins in `../custom/`, which
-`pnpm dev` builds first; **withoutDocker** leaves Docker off it. Each fake
+`todos/old`, stopped, and runs `notes`, `board` and `habits` from
+`../plugins/` as its own Plugins, whose Sandbox pages `pnpm dev` builds
+first. One list in `src/fake.ts` names every Plugin fake mode draws, and the
+fake loader imports each page from its workspace package instead of
+fetching it, so `src/fake.css` compiles the Tailwind classes their sources
+use, which a built page carries in its own `ui.css`; **withoutDocker**
+leaves Docker off it. Each fake
 Computer runs one real Plugin Server per Instance in the tab, through
-`inTab` from `@kestack/connect/plugin/tab`, each over its own IndexedDB
+`inTab` from `@kestack/connect-plugin/tab`, each over its own IndexedDB
 database named by Computer, Plugin and Instance, and each given a Directory
 built from that Computer's latest Heartbeat answer by the same
 `directoryFrom` `ke-connect` uses.
@@ -98,8 +117,12 @@ const answer = serveOver({
 const response = await answer(new Request('https://connect.test/auth'));
 ```
 
-- `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/app` and `/releases/…` as one
+- `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/app`, and the Cloud
+  registry at `/registry/rpc` and `/registry/packages/<hash>/<file>`, as one
   `(request) => Promise<Response>`.
+- `packages` is the registry's bucket; the Worker passes
+  `fromR2(env.PLUGIN_PACKAGES)`. Its files are served to any origin and
+  cached for good, and without a bucket the registry answers 404.
 - `catalog` is the Catalog, each Plugin at its latest Release with what its
   Release Log says it is about and whether it has an MCP; the Worker reads
   it from `CATALOG`, which the deploy builds.
@@ -108,9 +131,20 @@ const response = await answer(new Request('https://connect.test/auth'));
 ### Deploy it
 
 `pnpm deploy` runs `alchemy.run.ts`: the Worker at `connect.kishore.app`,
-its D1 database `connect-cloud-<stage>`, and an R2 bucket of Release
-Files. The Catalog comes from every `../plugins/*/releases.json`, read
-through the `ReleaseLog` Schema from `@kestack/connect/release-log`, each
-Plugin at its latest Release; no Plugin's code is imported. The Minimum
-Connect comes from `minConnect` in the connect package's `package.json`,
-when it names one.
+its D1 database `connect-cloud-<stage>`, and the R2 bucket
+`connect-packages-<stage>` of the Cloud registry. The Catalog comes from
+every `../plugins/*/releases.json`, read through the `ReleaseLog` Schema
+from `@kestack/connect-plugin/release-log`, each Plugin at its latest
+Release; no Plugin's code is imported. Each Release's `url` is Connect
+Cloud's own origin, where `ke-connect` reads
+`/registry/packages/<hash>/<file>`.
+
+- The deploy publishes each Plugin's built Package, `dist/package/`, and
+  refuses one whose `plugin.json` is not its latest Release; under
+  `alchemy dev` it only warns.
+- It then writes the registry's `index.json` and deletes every Package
+  that is not a Plugin's latest or previous Release.
+- The Minimum Connect comes from `minConnect` in the connect package's
+  `package.json`, when it names one. One newer than that package's version
+  fails a `prod` deploy; any other stage warns and answers every
+  `ke-connect` until it is released.

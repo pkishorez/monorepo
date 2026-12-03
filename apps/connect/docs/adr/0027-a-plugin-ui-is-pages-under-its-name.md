@@ -4,6 +4,12 @@
 > and the columns beside them, is [ADR 0028](./0028-the-app-is-a-rail-a-nested-panel-and-a-page.md)'s now:
 > a Plugin hands the App a `View` and a `Nested`, and `PluginUi.home` and
 > `empty` are gone. That its screens are pages under its name stands.
+>
+> Since [ADR 0033](./0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md), the list in `plugins.ts`, `PluginUi.make` and the
+> Device's Replicas for Plugins are gone too: each page ships in its
+> Package, runs its own Kabuki tree under PluginHost at
+> `/plugins/<name>?at=<path>`, and binds its own Replicas. Its Instances,
+> its API and the Status Page reach it as before, through `PluginLinks`.
 
 A Plugin's screens are pages of the App's one router, under
 `/plugins/<name>`, as the App's own are. Its `ui` door exports one object,

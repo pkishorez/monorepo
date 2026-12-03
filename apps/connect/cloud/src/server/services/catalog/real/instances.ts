@@ -1,5 +1,5 @@
 import { Result, Schema } from 'effect';
-import { InstanceName } from '@kestack/connect/heartbeat';
+import { InstanceName } from '@kestack/connect-plugin';
 import {
   InstanceExists,
   InstanceNotFound,

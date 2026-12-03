@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks } from '@kestack/connect/plugin/ui';
+import { PluginLinks } from '@kestack/connect-plugin/ui';
 import { FolderListing } from '@kestack/connect-plugin-code/api';
 
 const Busy = Schema.Literals(['none', 'opening', 'creating']);

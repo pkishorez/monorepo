@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks, PluginUi } from '@kestack/connect/plugin/ui';
+import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
 import { TodosReplica } from '../../../../logic/shared/index.ts';
 
 export const AddArgs = Schema.Struct({

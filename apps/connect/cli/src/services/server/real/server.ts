@@ -18,9 +18,14 @@ import {
   KEY_HEADER,
   pluginOfPath,
   PROTOCOL,
-} from '../../../http/link/contract/index.js';
-import type { AssetsAt } from '../../../http/link/contract/index.js';
-import { TOKEN_HEADER } from '../../../http/plugin/contract/index.js';
+} from '@kestack/connect-plugin/link';
+import type { AssetsAt } from '@kestack/connect-plugin/link';
+import { TOKEN_HEADER } from '@kestack/connect-plugin/host';
+import {
+  fileOfPath,
+  isRpcPath,
+  REGISTRY_RPC_PATH,
+} from '@kestack/connect-registry';
 import {
   ANY_ORIGIN,
   corsOf,
@@ -89,6 +94,18 @@ const targetOf = (
     return {
       to: { path: options.computer() },
       path: `${COMPUTER_PATH}${query}`,
+      token: null,
+    };
+  if (isRpcPath(path))
+    return {
+      to: { path: options.computer() },
+      path: `${REGISTRY_RPC_PATH}${query}`,
+      token: null,
+    };
+  if (fileOfPath(path) !== null)
+    return {
+      to: { path: options.computer() },
+      path: `${path}${query}`,
       token: null,
     };
   const asset = assetsOfPath(path);

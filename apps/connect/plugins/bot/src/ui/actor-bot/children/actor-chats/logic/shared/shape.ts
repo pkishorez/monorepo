@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import type { InitialQueryBuilder } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { PluginLinks, PluginUi } from '@kestack/connect/plugin/ui';
+import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { BotReplica } from '../../../../logic/shared/index.ts';
 

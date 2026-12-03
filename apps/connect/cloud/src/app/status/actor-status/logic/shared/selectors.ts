@@ -4,7 +4,7 @@ import {
   logIdOf,
   findComputer,
   findInstance,
-  hasUi,
+  isOfficial,
   pluginTitle,
   reachable,
   shownOf,
@@ -39,7 +39,7 @@ export const shownFor = (data: Data): Shown | null => {
 
 export const titleOf = ({ model }: Data) => pluginTitle(model.plugin);
 
-export const opensUi = ({ model }: Data) => hasUi(model.plugin);
+export const opensUi = ({ model }: Data) => isOfficial(model.plugin);
 
 export const linesOf = (data: Data) => {
   if (data.model.lines !== null) return data.model.lines;

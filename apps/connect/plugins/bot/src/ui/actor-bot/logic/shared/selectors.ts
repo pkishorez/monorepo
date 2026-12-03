@@ -7,7 +7,7 @@ import {
   type PluginInstances,
   type PluginStatus,
   PluginUi,
-} from '@kestack/connect/plugin/ui';
+} from '@kestack/connect-plugin/ui';
 import { BotPlugin, type WebTools } from '@kestack/connect-plugin-bot/api';
 import { type BotShape } from './shape.ts';
 

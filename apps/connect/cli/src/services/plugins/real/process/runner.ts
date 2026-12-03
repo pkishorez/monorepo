@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { Effect } from 'effect';
-import { PluginEnv } from '../../../../http/plugin/contract/index.js';
+import { PluginEnv } from '@kestack/connect-plugin/host';
 import type { PluginRunner, RunnerStart } from '../../contract/index.js';
 import { stopChild, watched } from '../child.js';
 

@@ -1,5 +1,5 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { PluginUi } from '@kestack/connect/plugin/ui';
+import { PluginUi } from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import { add } from './commands.ts';
 import { canAdd, shownOf, type TodoScreenShape } from './shared/index.ts';

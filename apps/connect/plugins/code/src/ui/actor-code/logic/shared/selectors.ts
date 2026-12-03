@@ -6,7 +6,7 @@ import {
   keyOf,
   type PluginInstances,
   PluginUi,
-} from '@kestack/connect/plugin/ui';
+} from '@kestack/connect-plugin/ui';
 import {
   CodePlugin,
   DEFAULT_LEVEL,

@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Origins, PluginLinks } from '@kestack/connect/plugin/ui';
+import { Origins, PluginLinks } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { TodosReplica } from '../../../../../../logic/shared/index.ts';
 

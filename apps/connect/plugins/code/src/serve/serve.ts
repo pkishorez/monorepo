@@ -1,5 +1,5 @@
 import { Effect, Layer } from 'effect';
-import { Plugin, type PluginHost } from '@kestack/connect/plugin';
+import { Plugin, type PluginHost } from '@kestack/connect-plugin';
 import type { Edges } from '../edges/index.ts';
 import { CodeApi } from '../plugin.ts';
 import { openHarnesses } from './harnesses/index.ts';

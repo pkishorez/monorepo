@@ -5,7 +5,7 @@ The Cloud API and its data: where every Computer reports itself, and what decide
 ## Language
 
 **Computer**:
-One running `ke-connect`, signed in as one User; two on one machine are two Computers. Its id belongs to the first User who reports it; another User reporting the same id is refused `ConnectionTaken`.
+One running `ke-connect`, signed in as one User; two on one machine are two Computers. Its id belongs to the first User who reports it; another User reporting the same id is refused `ConnectionTaken`. It keeps the names of its Local Plugins the User Trusted, which only the App's `Trust` call sets; a Report never names them.
 _Avoid_: Connection, machine, server, host, device, instance
 
 **Heartbeat**:
@@ -18,18 +18,18 @@ _Avoid_: update, status message
 
 **Catalog**:
 Every Plugin Connect Cloud offers, each with its latest Release and whether it is enabled by default. The deploy builds it from each Plugin's Release Log, `releases.json`, read through the `ReleaseLog` Schema; Connect Cloud imports no Plugin's code to learn what it is.
-_Avoid_: registry, manifest, store
+_Avoid_: manifest, store
 
 **Instance**:
 One Plugin a Computer runs under a name, with its Runner, Process or Docker, and whether it runs or is stopped, each at its Plugin's Catalog Release. Every Catalog Plugin enabled by default has its Instance `default` on every Computer unless its User deleted it; the User adds and deletes the rest in the App. A name is unique within its Plugin on its Computer. An Instance of a Plugin no longer in the Catalog is ignored.
 _Avoid_: Enabled Plugin, installed, active, wanted
 
 **Release**:
-One build of a Plugin, named by the sha256 of its file, the URL its Release File is read at, and its `minConnect`, the oldest `ke-connect` that can run it.
+One Package of a Plugin, named by the sha256 of its `plugin.json`, the URL of the registry it is read from, Connect Cloud's own origin, and its `minConnect`, the oldest `ke-connect` that can run it.
 _Avoid_: version, build, deploy
 
-**Release File**:
-A Release's one file, kept in R2 as `releases/<name>/<sha256>.mjs`, served to anyone at the same path and never changed.
+**Cloud registry**:
+Every official Plugin's Package, kept in R2 as `packages/<sha256>/<file>` with an `index.json` of their Listings, and served to anyone at `/registry/packages/<sha256>/<file>` and `/registry/rpc`, never changed. The deploy publishes each Plugin's latest Release and keeps only its latest and previous.
 _Avoid_: artifact, bundle, CDN
 
 **Minimum Connect**:

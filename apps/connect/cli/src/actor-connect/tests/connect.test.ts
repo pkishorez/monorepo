@@ -5,7 +5,7 @@ import {
   type ListedComputer,
   ONLINE_WITHIN,
 } from '../../server/rpc/heartbeat/contract/index.js';
-import type { Directory } from '../../server/rpc/host/contract/index.js';
+import type { Directory } from '@kestack/connect-plugin/host';
 import { SignInFailed } from '../../services/sign-in/contract/index.js';
 import { directoryOf } from '../logic/shared/index.js';
 import {
@@ -14,6 +14,7 @@ import {
   eventually,
   hash,
   instance,
+  local,
   start,
   world,
 } from './fixtures/world.js';
@@ -968,33 +969,30 @@ describe('stopping', () => {
     ));
 });
 
-describe('Custom Plugins', () => {
-  const notes = {
-    manifest: { name: 'notes', title: 'Notes', about: 'Notes kept here' },
-    hash: hash('c'),
-    page: hash('d'),
-    file: '/home/custom/notes/plugin.mjs',
-    pageFile: '/home/custom/notes/ui.html',
-  };
-  const found = () => [notes];
-  const pages = { [notes.pageFile]: '<h1>Notes</h1>' };
+describe('local Plugins', () => {
+  const notes = local('notes', 'c');
+  const pages = { [hash('c')]: '<h1>Notes</h1>' };
 
-  it('runs each one in its folder beside the Instances Connect Cloud lists, and never reports it', () =>
+  it('runs each one in its registry beside the Instances Connect Cloud lists, and never reports it', () =>
     run(
       Effect.gen(function* () {
         const host = world({
           saved: ADA,
           answer: answering(instance('code', 'a')),
-          customs: found,
-          pages,
+          locals: [notes],
         });
-        yield* start(host);
+        const { now } = yield* start(host);
         yield* eventually(() =>
-          expect(host.running()).toEqual([
-            'code/default@a',
-            'custom-notes/default@c',
-          ]),
+          expect(host.running()).toEqual(['code/default@a', 'notes/default@c']),
         );
+        expect(now().model.instances['notes/default']).toMatchObject({
+          runner: 'process',
+          running: true,
+          release: {
+            hash: hash('c'),
+            url: 'file:///share/kestack/connect/main/registry',
+          },
+        });
         const before = host.reports.length;
         yield* host.computer().answers!.reportNow;
         yield* eventually(() =>
@@ -1002,27 +1000,61 @@ describe('Custom Plugins', () => {
         );
         expect(host.reports.at(-1)?.statuses['code']).toBeDefined();
         for (const report of host.reports)
-          expect(report.statuses['custom-notes']).toBeUndefined();
+          expect(report.statuses['notes']).toBeUndefined();
+      }),
+    ));
+
+  it('starts one again at its new hash, and stops one removed', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA, locals: [notes] });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['notes/default@c']),
+        );
+        yield* host.setLocals([local('notes', 'e')]);
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['notes/default@e']),
+        );
+        yield* host.computer().answers!.removePlugin('notes');
+        yield* eventually(() => expect(host.running()).toEqual([]));
+        const missing = yield* Effect.flip(
+          host.computer().answers!.removePlugin('notes'),
+        );
+        expect(missing._tag).toBe('PluginNotRemoved');
+      }),
+    ));
+
+  it('runs none named as an official Plugin, and reserves every official name', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: answering(instance('code', 'a')),
+          locals: [local('code', 'b'), notes],
+        });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code/default@a', 'notes/default@c']),
+        );
+        yield* eventually(() => expect(host.reserved()).toEqual(['code']));
       }),
     ));
 
   it('keeps saying why an Instance is not run when one appears', () =>
     run(
       Effect.gen(function* () {
-        let shown: ReadonlyArray<typeof notes> = [];
         const host = world({
           saved: ADA,
           answer: answering(instance('code', 'b', { name: '../escape' })),
-          customs: () => shown,
-          pages,
         });
         const { now } = yield* start(host);
         yield* eventually(() =>
           expect(now().model.refused).toHaveProperty(['code/../escape']),
         );
-        shown = [notes];
+        yield* host.setLocals([notes]);
         yield* eventually(() =>
-          expect(host.running()).toEqual(['custom-notes/default@c']),
+          expect(host.running()).toEqual(['notes/default@c']),
         );
         expect(now().model.refused).toHaveProperty(['code/../escape']);
         expect(now().model.statuses['code']?.['../escape']?._tag).toBe(
@@ -1031,31 +1063,37 @@ describe('Custom Plugins', () => {
       }),
     ));
 
-  it('lists each one on the Computer API with its Status, and gives its page', () =>
+  it('tells its Status on the Computer API, and serves its page from its registry', () =>
     run(
       Effect.gen(function* () {
-        const host = world({ saved: ADA, customs: found, pages });
+        const host = world({ saved: ADA, locals: [notes], pages });
         yield* start(host);
         yield* eventually(() =>
-          expect(host.running()).toEqual(['custom-notes/default@c']),
+          expect(host.running()).toEqual(['notes/default@c']),
         );
         const answers = host.computer().answers!;
-        const listed = yield* answers.customs.pipe(Stream.runHead);
-        expect(Option.getOrThrow(listed)).toEqual([
-          {
-            plugin: 'custom-notes',
-            title: 'Notes',
-            about: 'Notes kept here',
-            hash: hash('c'),
-            page: hash('d'),
-            status: expect.objectContaining({ _tag: expect.any(String) }),
-          },
+        const statuses = yield* answers.statuses.pipe(Stream.runHead);
+        expect(Option.getOrThrow(statuses)['notes']?.['default']).toEqual(
+          expect.objectContaining({ _tag: expect.any(String) }),
+        );
+        expect(
+          Option.getOrThrow(yield* answers.registry.list.pipe(Stream.runHead)),
+        ).toEqual([
+          expect.objectContaining({ name: 'notes', hash: hash('c') }),
         ]);
-        expect(yield* answers.customPage('custom-notes')).toEqual({
-          html: '<h1>Notes</h1>',
+        const page = yield* answers.registry.file(hash('c'), 'ui.html');
+        expect(
+          page?.body instanceof Uint8Array
+            ? new TextDecoder().decode(page.body)
+            : null,
+        ).toBe('<h1>Notes</h1>');
+        const refused = yield* Effect.flip(
+          answers.addPlugin({ path: '/nowhere' }),
+        );
+        expect(refused).toMatchObject({
+          _tag: 'PluginNotAdded',
+          why: 'it has no plugin.json',
         });
-        const missing = yield* Effect.flip(answers.customPage('custom-nope'));
-        expect(missing._tag).toBe('NoSuchCustom');
       }),
     ));
 });

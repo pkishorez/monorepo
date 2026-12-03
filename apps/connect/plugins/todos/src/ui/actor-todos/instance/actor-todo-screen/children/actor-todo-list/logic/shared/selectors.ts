@@ -1,5 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { resolveAsset } from '@kestack/connect/plugin/ui';
+import { resolveAsset } from '@kestack/connect-plugin/ui';
 import type { TodoListShape } from './shape.ts';
 
 type Data = InstanceOf<typeof TodoListShape>;

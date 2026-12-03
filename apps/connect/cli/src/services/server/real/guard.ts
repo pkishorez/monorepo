@@ -1,12 +1,12 @@
 import type { IncomingHttpHeaders } from 'node:http';
-import { allowsOrigin } from '../../../http/link/contract/index.js';
 import {
+  allowsOrigin,
   assetsOfPath,
   HEALTH,
   KEY_HEADER,
   KEY_PREFIX,
-} from '../../../http/link/contract/index.js';
-import { sameSecret } from '../../../http/plugin/contract/index.js';
+} from '@kestack/connect-plugin/link';
+import { sameSecret } from '@kestack/connect-plugin/host';
 
 export interface Refusal {
   readonly status: number;

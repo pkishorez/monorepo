@@ -14,7 +14,7 @@ import {
   Radio,
   RadioGroup,
 } from '@kestack/web-platform/ui/components/radio-group';
-import { keyOf } from '@kestack/connect/plugin/ui';
+import { keyOf } from '@kestack/connect-plugin/ui';
 import {
   blockOf,
   instanceLineOf,

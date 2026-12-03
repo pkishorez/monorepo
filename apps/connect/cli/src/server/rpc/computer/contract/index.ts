@@ -4,18 +4,11 @@ import {
   InstanceName,
   InstanceStatuses,
   PluginName,
-} from '../../heartbeat/contract/index.js';
-import { CustomPlugin, NoSuchCustom } from './custom.js';
+} from '@kestack/connect-plugin';
+import { Listing } from '@kestack/connect-registry';
+import { PluginNotAdded, PluginNotRemoved, PluginSource } from './local.js';
 
-export {
-  CUSTOM_PREFIX,
-  CustomManifest,
-  CustomName,
-  CustomPlugin,
-  customPlugin,
-  isCustom,
-  NoSuchCustom,
-} from './custom.js';
+export { PluginNotAdded, PluginNotRemoved, PluginSource } from './local.js';
 
 export class NoSuchInstance extends Schema.TaggedError<NoSuchInstance>()(
   'NoSuchInstance',
@@ -40,11 +33,15 @@ export const ComputerApi = RpcGroup.make(
     success: Schema.Void,
     error: NoSuchInstance,
   }),
-  Rpc.make('Customs', { success: Schema.Array(CustomPlugin), stream: true }),
-  Rpc.make('CustomPage', {
-    payload: { plugin: PluginName },
-    success: Schema.Struct({ html: Schema.String }),
-    error: NoSuchCustom,
+  Rpc.make('AddPlugin', {
+    payload: { source: PluginSource },
+    success: Listing,
+    error: PluginNotAdded,
+  }),
+  Rpc.make('RemovePlugin', {
+    payload: { name: PluginName },
+    success: Schema.Void,
+    error: PluginNotRemoved,
   }),
 );
 

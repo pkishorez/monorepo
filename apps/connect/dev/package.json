@@ -8,7 +8,7 @@
     "check:plugins": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
     "dev:pr": "node scripts/dev-pr.ts",
     "dev:real": "node scripts/dev-real.ts",
-    "install:custom": "node scripts/install-custom.ts",
+    "plugin:add": "node scripts/plugin-add.ts",
     "lint": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
     "release:plugin": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/release-plugin.ts",
     "test": "vitest run"
@@ -21,12 +21,11 @@
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect": "workspace:*",
     "@kestack/connect-cloud": "workspace:*",
+    "@kestack/connect-plugin": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
-    "@vitejs/plugin-react": "catalog:",
     "effect": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

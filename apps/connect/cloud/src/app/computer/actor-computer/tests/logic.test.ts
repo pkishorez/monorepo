@@ -15,6 +15,7 @@ const computer = (names: ReadonlyArray<string>): Computer => ({
   key: 'key',
   lastSeen: 0,
   outdated: false,
+  trusted: [],
   instances: names.map((name) => ({
     plugin: 'todos',
     name,

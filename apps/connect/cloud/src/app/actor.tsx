@@ -1,8 +1,7 @@
 import { Layer } from 'effect';
-import { PluginLinks } from '@kestack/connect/plugin/ui';
+import { PluginLinks } from '@kestack/connect-plugin/ui';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { Replicas } from '@kestack/std-toolkit/replica';
 import {
   AccountSwitcherLive,
   AccountSwitcherRail,
@@ -11,17 +10,7 @@ import {
 import { Account } from './capabilities/account/contract/index.ts';
 import { accountLayer } from './capabilities/account/real/index.ts';
 import { pluginLinksLayer } from './capabilities/plugin-links/real/index.ts';
-import {
-  CustomList,
-  CustomListNestedView,
-  CustomListView,
-} from './children/actor-custom-list/index.ts';
 import { ComputerPageLive, ComputerPageView } from './computer/page.tsx';
-import {
-  CustomPageLive,
-  CustomPageView,
-  CustomsPageLive,
-} from './custom/page.tsx';
 import { ComputersPageLive, ComputersPageView } from './computers/page.tsx';
 import {
   data,
@@ -33,13 +22,12 @@ import {
   updates,
   workers,
 } from './logic/index.ts';
+import { Device, StartPage } from './logic/shared/index.ts';
 import {
-  customOpenOf,
-  Device,
-  pluginLives,
-  pluginReplicas,
-  StartPage,
-} from './logic/shared/index.ts';
+  PluginNestedView,
+  PluginPageLive,
+  PluginPageView,
+} from './plugin-host/page.tsx';
 import {
   SettingsNestedView,
   SettingsPageLive,
@@ -47,7 +35,6 @@ import {
 } from './settings/page.tsx';
 import { StatusPageLive, StatusPageView } from './status/page.tsx';
 import { Body } from './view/index.ts';
-import { pluginNestedOf, pluginScreenOf } from './view/shared/index.ts';
 
 export { router } from './logic/shared/index.ts';
 export { Theme } from './view/shared/index.ts';
@@ -66,9 +53,6 @@ export const DeviceLive = Device.build({
     switcher: Actor.child(AccountSwitcherLive, {
       input: () => ({ maxAccounts: 5 }),
     }),
-    customList: Actor.child(CustomList, {
-      props: (self) => ({ open: customOpenOf(self) }),
-    }),
   },
   pages: {
     Start: StartPage.build({}),
@@ -76,24 +60,15 @@ export const DeviceLive = Device.build({
     Computer: ComputerPageLive,
     Status: StatusPageLive,
     Settings: SettingsPageLive,
-    Customs: CustomsPageLive,
-    Custom: CustomPageLive,
-    ...pluginLives,
+    Plugin: PluginPageLive,
   },
   provides: {
-    capabilities: [
-      ...CurrentAccount.capabilities,
-      Account,
-      PluginLinks,
-      ...pluginReplicas,
-    ],
+    capabilities: [...CurrentAccount.capabilities, Account, PluginLinks],
     layer: (self) =>
       Layer.mergeAll(
         CurrentAccount.layer,
         accountLayer(self),
-        Replicas.layer(pluginReplicas).pipe(
-          Layer.provideMerge(pluginLinksLayer(self)),
-        ),
+        pluginLinksLayer(self),
       ),
   },
 });
@@ -115,17 +90,16 @@ export const DeviceView = View.make(DeviceLive, (self) => {
           (children.Settings && (
             <SettingsPageView instance={children.Settings} />
           )) ??
-          (children.Custom && <CustomPageView instance={children.Custom} />) ??
-          pluginScreenOf(children)
+          (children.Plugin && <PluginPageView instance={children.Plugin} />)
         }
-        pluginNested={pluginNestedOf(children)}
+        pluginNested={
+          children.Plugin && <PluginNestedView instance={children.Plugin} />
+        }
         settingsNested={
           children.Settings && (
             <SettingsNestedView instance={children.Settings} />
           )
         }
-        customList={<CustomListView instance={children.customList} />}
-        customNested={<CustomListNestedView instance={children.customList} />}
         switcher={<AccountSwitcherRail instance={children.switcher} />}
       />
     </div>

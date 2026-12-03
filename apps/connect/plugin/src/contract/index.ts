@@ -1,0 +1,43 @@
+export {
+  Directory,
+  DirectoryComputer,
+  DirectoryInstance,
+} from './host/index.js';
+export { assetsPath, resolveAsset, resolveAssets } from './link/index.js';
+export {
+  linkShared,
+  packageHash,
+  PACKAGE_FILE,
+  PackageFile,
+  PluginPackage,
+  PluginPackageJson,
+  SERVER_FILE,
+  SHARED_MODULES,
+  SHARED_SCHEME,
+  SharedModule,
+  sharedIn,
+  sharedSpecifier,
+  UI_CSS_FILE,
+  UI_FILE,
+  UI_HTML_FILE,
+} from './package.js';
+export { Plugin, PluginCannotRun, PluginHost } from './plugin.js';
+export {
+  InstanceName,
+  InstanceStatuses,
+  PluginHash,
+  PluginName,
+  PluginStatus,
+  statusOf,
+} from './shared/index.js';
+export type { Origins } from './link/index.js';
+export type {
+  AnyPluginServer,
+  PluginAssets,
+  PluginContract,
+  PluginHandlers,
+  PluginHostService,
+  PluginServer,
+  PluginTableSource,
+  PluginTools,
+} from './plugin.js';

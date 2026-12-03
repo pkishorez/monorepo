@@ -1,7 +1,8 @@
 name: 🚀 deploy:connect
 
 # Connect as one: Connect Cloud (the App and the Cloud API), its database,
-# and every Plugin's latest Release in its bucket, from apps/connect/cloud.
+# and its Cloud registry, every official Plugin's latest Package in its R2
+# bucket, from apps/connect/cloud.
 #
 # A pull request gets its own, at pr<N>-connect.kishore.app, signed in
 # through the production Auth Worker; `pnpm dev:pr` runs that branch's
@@ -121,8 +122,9 @@ jobs:
       - name: Build workspace dependencies
         run: pnpm --filter 'connect-dev^...' run build
 
-      # Builds each Plugin's one file, which the deploy uploads, and fails
-      # when one is not the latest in its Release Log.
+      # Builds each official Plugin's Package, which the deploy publishes to
+      # the Cloud registry, and fails when one is not the latest Release in
+      # its Release Log.
       - name: Build and check the Plugins
         run: pnpm -F connect-dev check:plugins
 

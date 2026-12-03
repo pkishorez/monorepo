@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import { Plugin } from '@kestack/connect/plugin';
+import { Plugin } from '@kestack/connect-plugin';
 import { DatabaseError } from '@kestack/std-toolkit/db';
 import {
   openProjects,

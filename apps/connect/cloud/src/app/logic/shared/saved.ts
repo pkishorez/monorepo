@@ -1,10 +1,12 @@
 import { Schema } from 'effect';
-import { isOnline, PluginStatus, Runner } from '@kestack/connect/heartbeat';
+import { isOnline, Runner } from '@kestack/connect/heartbeat';
+import { PluginStatus } from '@kestack/connect-plugin';
 import { ComputerInstance } from '../../../server/rpc/app/contract/index.ts';
 
 export { PluginStatus, Runner };
 
 export const LIST_EVERY = '3 seconds';
+export const LOCAL_INSTANCE = 'default';
 export const CATALOG_EVERY = '1 minute';
 export const LOG_KEPT = 200;
 export const Instance = Schema.Struct({
@@ -22,8 +24,21 @@ export const Computer = Schema.Struct({
   lastSeen: Schema.Finite,
   outdated: Schema.Boolean,
   instances: Schema.Array(Instance),
+  trusted: Schema.Array(Schema.String),
 });
 export type Computer = typeof Computer.Type;
+
+export const LocalPlugin = Schema.Struct({
+  name: Schema.String,
+  about: Schema.String,
+  hash: Schema.String,
+  ui: Schema.Struct({ component: Schema.Boolean, html: Schema.Boolean }),
+  status: Schema.NullOr(PluginStatus),
+});
+export type LocalPlugin = typeof LocalPlugin.Type;
+
+export const Locals = Schema.Record(Schema.String, Schema.Array(LocalPlugin));
+export type Locals = typeof Locals.Type;
 
 export const Offered = Schema.Struct({
   name: Schema.String,
@@ -48,6 +63,7 @@ export const Saved = Schema.Struct({
   online: Schema.Boolean,
   computers: Schema.NullOr(Schema.Array(Computer)),
   plugins: Schema.Array(Offered),
+  locals: Locals,
   savedAt: Schema.NullOr(Schema.Finite),
   live: Schema.Boolean,
   failed: Schema.NullOr(Schema.String),
@@ -61,6 +77,7 @@ export const NOTHING_SAVED: Saved = {
   online: true,
   computers: null,
   plugins: [],
+  locals: {},
   savedAt: null,
   live: false,
   failed: null,
@@ -87,6 +104,9 @@ export const findInstance = (
   computer?.instances.find(
     (each) => each.plugin === plugin && each.name === name,
   ) ?? null;
+
+export const localsOf = (saved: Saved, computer: Computer) =>
+  reachable(saved, computer) ? (saved.locals[computer.id] ?? []) : [];
 
 export const reachable = (saved: Saved, computer: Computer) =>
   computer.url !== null &&

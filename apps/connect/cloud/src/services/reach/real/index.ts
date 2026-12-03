@@ -2,7 +2,11 @@ import { Layer } from 'effect';
 import { RpcGroup } from 'effect/rpc';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
 import { ComputerApi } from '@kestack/connect/computer';
-import { COMPUTER_PATH, keyProtocols, pluginPath } from '@kestack/connect/link';
+import {
+  COMPUTER_PATH,
+  keyProtocols,
+  pluginPath,
+} from '@kestack/connect-plugin/link';
 import { Reach, type Target } from '../contract/index.ts';
 
 const AnyPluginApi = RpcGroup.make();

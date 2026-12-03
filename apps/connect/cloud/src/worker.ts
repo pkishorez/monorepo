@@ -1,6 +1,8 @@
 import { Schema } from 'effect';
 import start from 'virtual:kabuki-start/worker';
-import { AUTH_PATH, RELEASE_PATH, Release } from '@kestack/connect/heartbeat';
+import { AUTH_PATH, Release } from '@kestack/connect/heartbeat';
+import { PACKAGES_PATH, REGISTRY_RPC_PATH } from '@kestack/connect-registry';
+import { fromR2 } from '@kestack/connect-registry/bucket';
 import { serve } from './server/index.js';
 
 interface Env {
@@ -9,7 +11,7 @@ interface Env {
   readonly CATALOG?: string;
   readonly MIN_CONNECT?: string;
   readonly DB: D1Database;
-  readonly RELEASE_FILES?: R2Bucket;
+  readonly PLUGIN_PACKAGES?: R2Bucket;
   readonly COMMIT?: string;
 }
 
@@ -39,7 +41,9 @@ const make = (env: Env) => {
       ? Schema.decodeUnknownSync(CatalogJson)(env.CATALOG)
       : {},
     ...(env.MIN_CONNECT ? { minConnect: env.MIN_CONNECT } : {}),
-    ...(env.RELEASE_FILES === undefined ? {} : { files: env.RELEASE_FILES }),
+    ...(env.PLUGIN_PACKAGES === undefined
+      ? {}
+      : { packages: fromR2(env.PLUGIN_PACKAGES) }),
   });
 };
 
@@ -47,7 +51,8 @@ const isCloudApi = (pathname: string) =>
   pathname === '/rpc' ||
   pathname.startsWith('/rpc/') ||
   pathname === AUTH_PATH ||
-  pathname.startsWith(`${RELEASE_PATH}/`);
+  pathname.startsWith(REGISTRY_RPC_PATH) ||
+  pathname.startsWith(`${PACKAGES_PATH}/`);
 
 const VERSION_PATH = '/rpc/version';
 

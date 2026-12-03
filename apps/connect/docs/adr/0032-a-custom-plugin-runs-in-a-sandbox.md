@@ -1,5 +1,13 @@
 # A Custom Plugin runs from its Computer's folder, its page in a sandbox
 
+> **Status:** partly replaced by [ADR 0033](./0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md). The `custom` folder,
+> `Customs`, `CustomPage` and `/custom/<computer>/<plugin>` are gone: a
+> Computer's own Plugin is a Package in its Computer registry, run as
+> `<name>/default`, listed by the App from that registry and drawn by
+> PluginHost at `/plugins/<name>?on=<computer>`. The Sandbox, its two ports
+> and the Sandbox API stand, for every such Plugin the User has not
+> Trusted.
+
 A User may make Plugins for themselves, by hand or with an agent: Custom
 Plugins. One is a folder with three files, `manifest.json`, `plugin.mjs`
 and `ui.html`, in its Computer's `custom` folder, and `ke-connect` runs it
@@ -63,6 +71,6 @@ impossible.
 - The App's swipe Back does not reach into the page; the page's own back
   button navigates through the Sandbox API, and the browser's Back works
   because every page is a URL.
-- Fake mode runs `apps/connect/custom/*` on every fake Computer, each
-  served over a `MessageChannel` with JSON encoding, so the relay is the
-  same one real mode uses.
+- Fake mode runs `notes`, `board` and `habits` from `apps/connect/plugins/`
+  on every fake Computer, each served over a `MessageChannel` with JSON
+  encoding, so the relay is the same one real mode uses.

@@ -1,5 +1,11 @@
 # In-house Plugins only, their UIs built into the Connect App
 
+> **Status:** partly replaced by [ADR 0033](./0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md). No Plugin UI is built
+> into the App any more: every page, an official one too, ships in its
+> Package and is loaded at run time by PluginHost, and a Computer's own
+> Plugin, not ours, is drawn in a Sandbox until the User trusts it. That
+> official Plugins are ours, and deployed with Connect Cloud, stands.
+
 Every Plugin is ours; there are no third-party Plugins. So a Plugin's UI is
 not loaded at run time from a file of its own: the Connect App imports each
 Plugin's UI lazily, and one Vite build of the App splits, shares and

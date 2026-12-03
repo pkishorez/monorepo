@@ -4,28 +4,25 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Schema } from 'effect';
-import { ReleaseLog, ReleaseLogJson } from '@kestack/connect/release-log';
+import {
+  PACKAGE_FILE,
+  type PluginPackage,
+  PluginPackageJson,
+} from '@kestack/connect-plugin';
+import {
+  ReleaseLog,
+  ReleaseLogJson,
+} from '@kestack/connect-plugin/release-log';
 
-export interface Described {
-  readonly name: string;
-  readonly about: string;
-  readonly mcp: boolean;
+export interface Built {
+  readonly hash: string;
+  readonly pkg: PluginPackage;
 }
 
 const PLUGINS = fileURLToPath(new URL('../../plugins/', import.meta.url));
 
 const CONNECT_PACKAGE = fileURLToPath(
   new URL('../../cli/package.json', import.meta.url),
-);
-
-const DESCRIBE_FLAG = '--describe';
-
-const Described = Schema.fromJsonString(
-  Schema.Struct({
-    name: Schema.String,
-    about: Schema.String,
-    mcp: Schema.Boolean,
-  }),
 );
 
 export const connectVersion = (): string =>
@@ -35,14 +32,12 @@ export const connectVersion = (): string =>
 
 export const logFile = (name: string) => join(PLUGINS, name, 'releases.json');
 
-export const bundleFile = (name: string) =>
-  join(PLUGINS, name, 'dist', `${name}.mjs`);
+export const packageFile = (name: string) =>
+  join(PLUGINS, name, 'dist', 'package', PACKAGE_FILE);
 
 export const plugins = (): ReadonlyArray<string> =>
   existsSync(PLUGINS)
-    ? readdirSync(PLUGINS).filter((name) =>
-        existsSync(join(PLUGINS, name, 'package.json')),
-      )
+    ? readdirSync(PLUGINS).filter((name) => existsSync(logFile(name)))
     : [];
 
 export const readLog = (name: string): ReleaseLog | null => {
@@ -65,22 +60,29 @@ export const writeLog = (log: ReleaseLog) =>
 const sha256 = (file: string) =>
   createHash('sha256').update(readFileSync(file)).digest('hex');
 
-export const build = (name: string): string => {
+export const build = (
+  name: string,
+  minConnect: string | null = null,
+): Built => {
   const { NODE_OPTIONS: _, TSX_TSCONFIG_PATH: __, ...env } = process.env;
-  execFileSync('pnpm', ['--dir', join(PLUGINS, name), 'run', 'build'], {
-    stdio: ['ignore', 'ignore', 'inherit'],
-    env,
-  });
-  if (!existsSync(bundleFile(name)))
-    throw new Error(`Building the ${name} Plugin made no ${bundleFile(name)}`);
-  return sha256(bundleFile(name));
-};
-
-export const describe = (name: string): Described =>
-  Schema.decodeUnknownSync(Described)(
-    execFileSync(process.execPath, [bundleFile(name), DESCRIBE_FLAG], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'inherit'],
-      env: {},
-    }),
+  execFileSync(
+    'pnpm',
+    [
+      '--dir',
+      join(PLUGINS, name),
+      'run',
+      'build',
+      ...(minConnect === null ? [] : ['--min-connect', minConnect]),
+    ],
+    { stdio: ['ignore', 'ignore', 'inherit'], env },
   );
+  const file = packageFile(name);
+  if (!existsSync(file))
+    throw new Error(`Building the ${name} Plugin made no ${file}`);
+  return {
+    hash: sha256(file),
+    pkg: Schema.decodeUnknownSync(PluginPackageJson)(
+      readFileSync(file, 'utf8'),
+    ),
+  };
+};

@@ -1,21 +1,23 @@
-import { Effect, Exit, Layer, Scope, Stream } from 'effect';
+import { Effect, Exit, Layer, Scope, Stream, SubscriptionRef } from 'effect';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { View } from '@kestack/kabuki/react';
-import { Page, Router } from '@kestack/kabuki/routing';
-import type { AnyPluginServer } from '@kestack/connect/plugin';
+import type { AnyPluginServer } from '@kestack/connect-plugin';
 import {
+  HostProvider,
+  type HostWires,
   type PluginInstances,
   PluginLinks,
+  SandboxApi,
+  type SandboxState,
   type UiComputer,
-} from '@kestack/connect/plugin/ui';
-import { inTab } from '@kestack/connect/plugin/tab';
+} from '@kestack/connect-plugin/ui';
+import { inTab } from '@kestack/connect-plugin/tab';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import { Replicas } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import todosServer from '../../../server.ts';
-import todos from '../../index.ts';
+import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
+import todosPage from '../../page.tsx';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 window.matchMedia = (query: string) =>
@@ -50,26 +52,6 @@ const listed = (computers: ReadonlyArray<UiComputer>): PluginInstances => ({
   computers,
 });
 
-const Home = Page.define({ path: '/' });
-const App = Page.define({ pages: { Home, todos: todos.page } });
-const AppLive = App.build({
-  pages: { Home: Home.build(), todos: todos.live },
-});
-const AppView = View.make(AppLive, (self) =>
-  self.children.todos ? (
-    <>
-      <aside>
-        <todos.Nested instance={self.children.todos} />
-      </aside>
-      <main>
-        <todos.View instance={self.children.todos} />
-      </main>
-    </>
-  ) : null,
-);
-const Routes = Router.define(App);
-const RouterView = Router.view(Routes, AppView);
-
 const tick = () => act(() => new Promise((done) => setTimeout(done, 0)));
 const settle = async () => {
   for (let i = 0; i < 10; i++) await tick();
@@ -78,13 +60,15 @@ const settle = async () => {
 let host: HTMLDivElement;
 let root: Root;
 let scope: Scope.Closeable;
-let count = 0;
+let moved: Array<{ readonly path: string; readonly replace: boolean }>;
+let shownAt: SubscriptionRef.SubscriptionRef<string>;
 
 beforeEach(() => {
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
   scope = Effect.runSync(Scope.make());
+  moved = [];
 });
 
 afterEach(async () => {
@@ -93,6 +77,14 @@ afterEach(async () => {
   await Effect.runPromise(Scope.close(scope, Exit.void));
 });
 
+const STATE: SandboxState = {
+  path: '/',
+  theme: 'light',
+  palette: 'light',
+  title: 'Todos',
+  computer: { id: '', name: '' },
+};
+
 const draw = async (instances: Stream.Stream<PluginInstances>) => {
   const protocol = await Effect.runPromise(
     inTab(todosServer as unknown as AnyPluginServer, {
@@ -100,6 +92,7 @@ const draw = async (instances: Stream.Stream<PluginInstances>) => {
       table: (source) => Memory.make(source).layer,
     }).pipe(Effect.orDie, Scope.provide(scope)),
   );
+  const path = await Effect.runPromise(SubscriptionRef.make('/'));
   const links = Layer.succeed(
     PluginLinks,
     PluginLinks.of({
@@ -108,15 +101,46 @@ const draw = async (instances: Stream.Stream<PluginInstances>) => {
       status: () => Effect.void,
     }),
   );
-  const layer = Replicas.layer(todos.replicas).pipe(
-    Layer.provideMerge(Layer.merge(links, MemoryStore.make())),
+  const wires: HostWires = {
+    host: inProcess(
+      SandboxApi,
+      SandboxApi.toLayer({
+        Watch: () =>
+          SubscriptionRef.changes(path).pipe(
+            Stream.map((at) => ({ ...STATE, path: at })),
+          ),
+        Navigate: (move) =>
+          Effect.andThen(
+            Effect.sync(() => void moved.push(move)),
+            SubscriptionRef.set(path, move.path),
+          ),
+        Toast: () => Effect.void,
+        Confirm: () => Effect.succeed(true),
+        Copy: () => Effect.void,
+        Open: () => Effect.void,
+      }),
+    ),
+    api: null,
+    account: Layer.merge(links, MemoryStore.make()),
+  };
+  const Nested = todosPage.Nested!;
+  shownAt = path;
+  await act(async () =>
+    root.render(
+      <>
+        <aside>
+          <HostProvider page={todosPage} wires={wires}>
+            <Nested />
+          </HostProvider>
+        </aside>
+        <main>
+          <HostProvider page={todosPage} wires={wires}>
+            <todosPage.Page />
+          </HostProvider>
+        </main>
+      </>,
+    ),
   );
-  const Drawn = View.app(RouterView, {
-    name: `todos-view-${count++}`,
-    layer,
-    input: () => RouterView.startAt('/plugins/todos'),
-  });
-  await act(async () => root.render(<Drawn />));
   await settle();
 };
 
@@ -136,7 +160,8 @@ describe('the Todos page area and nested panel', () => {
     await settle();
     expect(nested().querySelector('h2')?.textContent).toBe('Todos');
     expect(nested().textContent).toContain('Ada-MacBook');
-    expect(link('work').getAttribute('href')).toBe('/plugins/todos/ada/work');
+    expect(link('work').getAttribute('href')).toBe('/ada/work');
+    expect(moved.at(-1)).toEqual({ path: '/ada/work', replace: true });
     expect(link('home').textContent).toContain('Failed');
     expect(link('work').getAttribute('aria-current')).toBe('page');
     expect(page().querySelector('h1')?.textContent).toBe('work');
@@ -155,6 +180,20 @@ describe('the Todos page area and nested panel', () => {
     ).not.toBeNull();
     expect(link('work').getAttribute('aria-current')).toBe('page');
     expect(link('home').getAttribute('aria-current')).toBeNull();
+  });
+
+  it('follows the App back to an Instance it showed before', async () => {
+    await draw(heard([ada]));
+    await act(async () => link('home').click());
+    await settle();
+    expect(page().querySelector('h1')?.textContent).toBe('home');
+    expect(moved.at(-1)).toEqual({ path: '/ada/home', replace: false });
+    await act(() =>
+      Effect.runPromise(SubscriptionRef.set(shownAt, '/ada/work')),
+    );
+    await settle();
+    expect(page().querySelector('h1')?.textContent).toBe('work');
+    expect(link('work').getAttribute('aria-current')).toBe('page');
   });
 
   it('shows the shape of its rows until the Instances are heard', async () => {

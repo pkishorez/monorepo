@@ -1,7 +1,7 @@
 import { Effect, Layer, Option, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Navigation } from '@kestack/kabuki/routing';
-import { PluginLinks } from '@kestack/connect/plugin/ui';
+import { PluginLinks } from '@kestack/connect-plugin/ui';
 import { Reach } from '../../../../services/reach/contract/index.ts';
 import {
   type Device,

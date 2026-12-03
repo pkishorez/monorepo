@@ -35,6 +35,7 @@ const computer = (
   key: 'key',
   lastSeen: 0,
   outdated: false,
+  trusted: [],
   instances,
 });
 

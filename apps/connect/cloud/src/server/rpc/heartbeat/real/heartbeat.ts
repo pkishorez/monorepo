@@ -5,8 +5,8 @@ import {
   type Instance,
   isOnline,
   type ListedComputer,
-  statusOf,
 } from '@kestack/connect/heartbeat';
+import { statusOf } from '@kestack/connect-plugin';
 import {
   Catalog,
   type CatalogCalls,

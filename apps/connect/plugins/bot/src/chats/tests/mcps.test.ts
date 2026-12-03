@@ -1,6 +1,6 @@
 import { Effect, Fiber, Stream, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { Directory } from '@kestack/connect/plugin';
+import type { Directory } from '@kestack/connect-plugin';
 import { followMcps, type Mcps } from '../mcps.ts';
 import { computerOf, DIRECTORY, forever, instanceOf } from './world.ts';
 

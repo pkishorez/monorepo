@@ -5,12 +5,12 @@ import {
   type PluginInstances,
   type PluginStatus,
   resolveAsset,
-} from '@kestack/connect/plugin/ui';
+} from '@kestack/connect-plugin/ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { ReadResult } from '@kestack/std-toolkit/replica';
 import {
-  STEPS,
   type Step,
+  STEPS,
   type Video,
 } from '@kestack/connect-plugin-video/api';
 import {

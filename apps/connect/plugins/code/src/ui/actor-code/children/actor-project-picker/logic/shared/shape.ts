@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { FlatInstance, PluginLinks } from '@kestack/connect/plugin/ui';
+import { FlatInstance, PluginLinks } from '@kestack/connect-plugin/ui';
 import { CodeReplica, ListedProjects } from '../../../../logic/shared/index.ts';
 
 const asked = <F extends Schema.Struct.Fields>(

@@ -9,13 +9,11 @@ import {
 import { fakeServer as botServer } from '@kestack/connect-plugin-bot/fake';
 import { fakeServerWith as codeServerWith } from '@kestack/connect-plugin-code/fake';
 import todosServer from '@kestack/connect-plugin-todos/server';
-import boardServer from '@kestack/connect-custom-board/server';
-import habitsServer from '@kestack/connect-custom-habits/server';
-import notesServer from '@kestack/connect-custom-notes/server';
-import boardManifest from '@kestack/connect-custom-board/manifest.json';
-import habitsManifest from '@kestack/connect-custom-habits/manifest.json';
-import notesManifest from '@kestack/connect-custom-notes/manifest.json';
+import boardServer from '@kestack/connect-plugin-board/server';
+import habitsServer from '@kestack/connect-plugin-habits/server';
+import notesServer from '@kestack/connect-plugin-notes/server';
 import { fakeServer as videoServer } from '@kestack/connect-plugin-video/fake';
+import type { AnyPluginServer } from '@kestack/connect-plugin';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
@@ -36,7 +34,12 @@ import {
 import { Cloud } from './services/cloud/contract/index.ts';
 import { cloud, reachableOnly } from './services/cloud/fake/index.ts';
 import { network } from './services/network/fake/index.ts';
+import {
+  type FakePlugin,
+  pluginsInTab,
+} from './services/plugins/fake/index.ts';
 import { computers, reachInTab } from './services/reach/fake/index.ts';
+import './fake.css';
 
 const YOU = 'you@kestack.test';
 
@@ -89,44 +92,63 @@ const keepSession = Layer.effectDiscard(
   ),
 );
 
-const SERVERS = {
-  todos: todosServer,
-  bot: botServer,
-  video: videoServer,
-  code: codeServerWith({ long: 2000 }),
-};
-
 const unbuilt = (name: string) =>
-  `<!doctype html><body style="font:16px system-ui;padding:24px"><p>The ${name} page is not built yet. Run <code>pnpm --filter '@kestack/connect-custom-*' build</code>, then reload.</p></body>`;
+  `<!doctype html><body style="font:16px system-ui;padding:24px"><p>The ${name} page is not built yet. Run <code>pnpm --filter '@kestack/connect-plugin-${name}' build</code>, then reload.</p></body>`;
 
-const pageOf = (name: string, load: () => Promise<{ default: string }>) =>
-  Effect.promise(() =>
-    load().then(
-      (loaded) => loaded.default,
-      () => unbuilt(name),
-    ),
+const built = (name: string, load: () => Promise<{ default: string }>) => () =>
+  load().then(
+    (loaded) => loaded.default,
+    () => unbuilt(name),
   );
 
-const CUSTOMS = Effect.all([
-  Effect.map(
-    pageOf('Notes', () => import('@kestack/connect-custom-notes/ui.html?raw')),
-    (html) => ({ manifest: notesManifest, server: notesServer, html }),
-  ),
-  Effect.map(
-    pageOf('Board', () => import('@kestack/connect-custom-board/ui.html?raw')),
-    (html) => ({ manifest: boardManifest, server: boardServer, html }),
-  ),
-  Effect.map(
-    pageOf(
-      'Habits',
-      () => import('@kestack/connect-custom-habits/ui.html?raw'),
-    ),
-    (html) => ({ manifest: habitsManifest, server: habitsServer, html }),
-  ),
-]);
+const OFFICIAL = {
+  todos: {
+    server: todosServer,
+    page: () => import('@kestack/connect-plugin-todos/ui'),
+  },
+  bot: {
+    server: botServer,
+    page: () => import('@kestack/connect-plugin-bot/ui'),
+  },
+  video: {
+    server: videoServer,
+    page: () => import('@kestack/connect-plugin-video/ui'),
+  },
+  code: {
+    server: codeServerWith({ long: 2000 }),
+    page: () => import('@kestack/connect-plugin-code/ui'),
+  },
+};
 
-const CONTRACTS = Object.fromEntries(
-  Object.entries(SERVERS).map(([name, server]) => [name, server.contract]),
+const LOCAL = {
+  notes: {
+    server: notesServer,
+    page: () => import('@kestack/connect-plugin-notes/ui'),
+    html: built(
+      'notes',
+      () => import('@kestack/connect-plugin-notes/ui.html?raw'),
+    ),
+  },
+  board: {
+    server: boardServer,
+    page: () => import('@kestack/connect-plugin-board/ui'),
+    html: built(
+      'board',
+      () => import('@kestack/connect-plugin-board/ui.html?raw'),
+    ),
+  },
+  habits: {
+    server: habitsServer,
+    page: () => import('@kestack/connect-plugin-habits/ui'),
+    html: built(
+      'habits',
+      () => import('@kestack/connect-plugin-habits/ui.html?raw'),
+    ),
+  },
+};
+
+const SERVERS = Object.fromEntries(
+  Object.entries(OFFICIAL).map(([name, { server }]) => [name, server]),
 );
 
 const SEEDS: ReadonlyArray<{
@@ -151,12 +173,61 @@ const fakeHash = (name: string) =>
     .padEnd(64, '0')
     .slice(0, 64);
 
+const listingOf = (
+  { contract }: AnyPluginServer,
+  hash: string,
+  ui: { readonly component: boolean; readonly html: boolean },
+) => ({
+  name: contract.name,
+  about: contract.about,
+  mcp: contract.mcp,
+  hash,
+  minConnect: '0.0.6',
+  ui,
+});
+
+const localHash = (name: string) => fakeHash(`local ${name}`);
+
+const FAKE_PLUGINS: ReadonlyArray<FakePlugin> = [
+  ...Object.entries(OFFICIAL).flatMap(([name, { server, page }]) =>
+    page === null
+      ? []
+      : [
+          {
+            listing: listingOf(server, fakeHash(name), {
+              component: true,
+              html: false,
+            }),
+            local: false,
+            page,
+            html: null,
+          },
+        ],
+  ),
+  ...Object.entries(LOCAL).map(([name, { server, page, html }]) => ({
+    listing: listingOf(server, localHash(name), {
+      component: true,
+      html: true,
+    }),
+    local: true,
+    page,
+    html,
+  })),
+];
+
+const LOCALS = Object.fromEntries(
+  Object.entries(LOCAL).map(([name, { server }]) => [
+    name,
+    { server, hash: localHash(name) },
+  ]),
+);
+
 const catalog = Object.fromEntries(
-  Object.values(CONTRACTS).map(({ name, about, mcp }) => [
+  Object.values(SERVERS).map(({ contract: { name, about, mcp } }) => [
     name,
     {
       hash: fakeHash(name),
-      url: `https://connect.fake/releases/${name}/${fakeHash(name)}.mjs`,
+      url: 'https://connect.fake',
       minConnect: '0.0.6',
       enabledByDefault: false,
       about,
@@ -179,10 +250,7 @@ const middle = Layer.unwrap(
   Effect.gen(function* () {
     yield* Effect.logDebug('kestack-fake: Connect Cloud runs in this tab');
     const services = yield* Layer.build(
-      Layer.mergeAll(
-        catalogLayer({ catalog, files: undefined }),
-        connectionsOver(table),
-      ),
+      Layer.mergeAll(catalogLayer({ catalog }), connectionsOver(table)),
     );
     const given = Layer.succeedContext(services);
     const app = yield* Layer.build(
@@ -247,10 +315,10 @@ const middle = Layer.unwrap(
           seed,
         };
       });
-    const customs = yield* CUSTOMS;
     return Layer.mergeAll(
       Layer.succeed(Cloud, reached),
-      reachInTab({ cloud: cloudAs, servers: SERVERS, customs }),
+      reachInTab({ cloud: cloudAs, servers: SERVERS, locals: LOCALS }),
+      pluginsInTab(FAKE_PLUGINS),
     );
   }),
 );

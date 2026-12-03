@@ -1,8 +1,8 @@
 {
   "name": "@kestack/connect",
   "version": "0.0.6",
-  "private": true,
-  "description": "Connects a computer to the cloud so its User reaches it from anywhere: ke-connect signs in, opens a Cloudflare tunnel, reports its Heartbeat and runs the Instances Connect Cloud lists for it",
+  "minConnect": "0.0.7",
+  "description": "Connects a computer to the cloud so its User reaches it from anywhere: ke-connect signs in, opens a Cloudflare tunnel, reports its Heartbeat and runs the Instances Connect Cloud lists for it and the Local Plugins in its own registry",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -14,51 +14,6 @@
     "ke-connect": "bin/ke-connect.mjs"
   },
   "exports": {
-    "./plugin": {
-      "@kestack/source": "./src/plugin/index.ts",
-      "types": "./dist/plugin/index.d.ts",
-      "default": "./dist/plugin/index.js"
-    },
-    "./plugin/node": {
-      "@kestack/source": "./src/plugin/node.ts",
-      "types": "./dist/plugin/node.d.ts",
-      "default": "./dist/plugin/node.js"
-    },
-    "./plugin/ui": {
-      "@kestack/source": "./src/plugin/ui.ts",
-      "types": "./dist/plugin/ui.d.ts",
-      "default": "./dist/plugin/ui.js"
-    },
-    "./plugin/testing": {
-      "@kestack/source": "./src/plugin/testing.ts",
-      "types": "./dist/plugin/testing.d.ts",
-      "default": "./dist/plugin/testing.js"
-    },
-    "./plugin/tab": {
-      "@kestack/source": "./src/plugin/tab.ts",
-      "types": "./dist/plugin/tab.d.ts",
-      "default": "./dist/plugin/tab.js"
-    },
-    "./plugin/custom": {
-      "@kestack/source": "./src/plugin/custom.ts",
-      "types": "./dist/plugin/custom.d.ts",
-      "default": "./dist/plugin/custom.js"
-    },
-    "./plugin/sandbox": {
-      "@kestack/source": "./src/plugin/sandbox.ts",
-      "types": "./dist/plugin/sandbox.d.ts",
-      "default": "./dist/plugin/sandbox.js"
-    },
-    "./plugin/sandbox/react": {
-      "@kestack/source": "./src/plugin/sandbox-react.tsx",
-      "types": "./dist/plugin/sandbox-react.d.ts",
-      "default": "./dist/plugin/sandbox-react.js"
-    },
-    "./link": {
-      "@kestack/source": "./src/http/link/contract/index.ts",
-      "types": "./dist/http/link/contract/index.d.ts",
-      "default": "./dist/http/link/contract/index.js"
-    },
     "./computer": {
       "@kestack/source": "./src/server/rpc/computer/contract/index.ts",
       "types": "./dist/server/rpc/computer/contract/index.d.ts",
@@ -68,21 +23,12 @@
       "@kestack/source": "./src/server/rpc/heartbeat/contract/index.ts",
       "types": "./dist/server/rpc/heartbeat/contract/index.d.ts",
       "default": "./dist/server/rpc/heartbeat/contract/index.js"
-    },
-    "./host": {
-      "@kestack/source": "./src/server/rpc/host/contract/index.ts",
-      "types": "./dist/server/rpc/host/contract/index.d.ts",
-      "default": "./dist/server/rpc/host/contract/index.js"
-    },
-    "./release-log": {
-      "@kestack/source": "./src/server/rpc/heartbeat/contract/release-log.ts",
-      "types": "./dist/server/rpc/heartbeat/contract/release-log.d.ts",
-      "default": "./dist/server/rpc/heartbeat/contract/release-log.js"
     }
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.types.json",
     "dev": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/dev.ts",
+    "dev:cli": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/dev-real.ts",
     "dev:real": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' KE_CONNECT_CLOUD=$(portless get connect.kishore) KE_PLUGIN_SOURCES=$(cd ../plugins && pwd) KE_DEVTOOLS=${KE_DEVTOOLS:-http://127.0.0.1:14400} tsx src/dev-real.ts serve ${KE_CONNECT_NAME:-dev}",
     "fmt": "vp fmt",
     "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
@@ -91,7 +37,8 @@
   "dependencies": {
     "@effect/platform-node": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
-    "@kestack/devtools-kabuki": "workspace:*",
+    "@kestack/connect-plugin": "workspace:*",
+    "@kestack/connect-registry": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
@@ -107,9 +54,16 @@
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "@kestack/devtools-kabuki": "workspace:*"
   },
   "engines": {
     "node": ">=24"
-  }
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ]
 }

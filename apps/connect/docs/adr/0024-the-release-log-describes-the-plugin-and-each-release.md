@@ -1,5 +1,9 @@
 # The Release Log describes the Plugin and each of its Releases
 
+> **Status:** partly replaced by [ADR 0033](./0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md). A Release's `hash` is
+> the sha256 of its Package's `plugin.json`, which names every other file
+> by its own sha256, not of one `.mjs`. The rest of the Release Log stands.
+
 A Plugin's `releases.json` is the one file that says what the Plugin is and
 what each Release needs, in a shape one Schema, `ReleaseLog` in
 `@kestack/connect`, defines. `release:plugin`, `check:plugins` and the

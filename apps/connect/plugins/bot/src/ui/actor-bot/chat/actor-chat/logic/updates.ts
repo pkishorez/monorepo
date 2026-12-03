@@ -1,10 +1,13 @@
 import { Router } from '@kestack/kabuki/routing';
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { PluginUi } from '@kestack/connect/plugin/ui';
-import { PROMPT_MAX, TITLE_MAX } from '@kestack/connect-plugin-bot/api';
+import { PluginUi } from '@kestack/connect-plugin/ui';
+import {
+  BotPlugin,
+  PROMPT_MAX,
+  TITLE_MAX,
+} from '@kestack/connect-plugin-bot/api';
 import { cancel, deliver, remove, repick, retitle } from './commands.ts';
 import { isWritable, type ChatShape } from './shared/index.ts';
-import { BotPlugin } from '@kestack/connect-plugin-bot/api';
 
 export const init: InitOf<typeof ChatShape> = ({ key, chat }) => ({
   model: {

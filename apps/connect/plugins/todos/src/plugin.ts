@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Tool, Toolkit } from 'effect/ai';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { Plugin } from '@kestack/connect/plugin';
+import { Plugin } from '@kestack/connect-plugin';
 
 export const TITLE_MAX = 200;
 

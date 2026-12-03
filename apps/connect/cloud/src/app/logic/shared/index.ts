@@ -3,11 +3,13 @@ export {
   Computer,
   findComputer,
   findInstance,
+  LocalPlugin,
   initialOf,
   Instance,
   InstanceChange,
   instancesOf,
   LIST_EVERY,
+  LOCAL_INSTANCE,
   NOTHING_SAVED,
   PluginStatus,
   reachable,
@@ -21,16 +23,7 @@ export {
   toneOf,
 } from './saved.ts';
 export { instancesFor, originsOf, releaseOf, sameInstances } from './links.ts';
-export {
-  hasUi,
-  PLUGIN_NAMES,
-  pluginLives,
-  pluginReplicas,
-  pluginRoute,
-  plugins,
-  pluginTitle,
-  uiOf,
-} from './plugins.ts';
+export { isOfficial, pluginTitle } from './plugins.ts';
 export {
   ChangeInstance,
   logIdOf,
@@ -39,14 +32,14 @@ export {
   SavedComputers,
   SavedLogs,
   SavedPlugins,
+  TrustPlugin,
 } from './replica.ts';
 export {
   ComputerPage,
-  CustomPage,
-  CustomsPage,
   Device,
   ComputersPage,
   Place,
+  PluginPage,
   router,
   SETTINGS_SECTIONS,
   SETTINGS_TITLES,
@@ -57,9 +50,9 @@ export {
 export {
   addPageOf,
   currentOf,
-  customOpenOf,
-  listsCustoms,
   landingOf,
+  localTitle,
+  pluginRouteOf,
   openedOf,
   pickerOf,
   railOf,

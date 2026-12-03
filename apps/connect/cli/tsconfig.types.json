@@ -7,8 +7,7 @@
   },
   "include": [],
   "files": [
-    "src/plugin/index.ts",
-    "src/http/link/contract/index.ts",
-    "src/server/rpc/heartbeat/contract/release-log.ts"
+    "src/server/rpc/computer/contract/index.ts",
+    "src/server/rpc/heartbeat/contract/index.ts"
   ]
 }

@@ -1,6 +1,6 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { PluginUi } from '@kestack/connect/plugin/ui';
+import { PluginUi } from '@kestack/connect-plugin/ui';
 import { CodePlugin } from '@kestack/connect-plugin-code/api';
 import { Tails } from './capabilities/tails/contract/index.ts';
 import { tailsLayer } from './capabilities/tails/real/index.ts';

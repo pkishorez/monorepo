@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import { Plugin } from '@kestack/connect/plugin';
+import { Plugin } from '@kestack/connect-plugin';
 import { TodosPlugin } from './plugin.ts';
 import { openTodos, todosTable } from './todos/index.ts';
 

@@ -2,16 +2,16 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import {
   Instance,
-  InstanceStatuses,
   ListedComputer,
-  PluginStatus,
 } from '../../../server/rpc/heartbeat/contract/index.js';
-import { CustomManifest } from '../../../server/rpc/computer/contract/index.js';
-import { HostStatus } from '../../../server/rpc/host/contract/index.js';
+import { InstanceStatuses, PluginStatus } from '@kestack/connect-plugin';
+import { Listings } from '@kestack/connect-registry';
+import { HostStatus } from '@kestack/connect-plugin/host';
 import { Cloud } from '../../../services/cloud/contract/index.js';
 import { Computer } from '../../../services/computer/contract/index.js';
 import { Control } from '../../../services/control/contract/index.js';
 import { Plugins } from '../../../services/plugins/contract/index.js';
+import { Registry } from '../../../services/registry/contract/index.js';
 import { SignIn } from '../../../services/sign-in/contract/index.js';
 import { Store } from '../../../services/store/contract/index.js';
 
@@ -66,19 +66,10 @@ export type Why = typeof Why.Type;
 
 const Place = Schema.Struct({ port: Schema.Finite, token: Schema.String });
 
-export const FoundCustom = Schema.Struct({
-  manifest: CustomManifest,
-  hash: Schema.String,
-  page: Schema.String,
-  file: Schema.String,
-  pageFile: Schema.String,
-});
-export type FoundCustom = typeof FoundCustom.Type;
-
 export const ConnectShape = Actor.define('Connect', {
   description:
-    'One Computer on this machine: signed in, reachable through its Tunnel, running the Instances Connect Cloud lists for it and the Custom Plugins in its own folder',
-  requires: [SignIn, Store, Cloud, Control, Computer, Plugins],
+    'One Computer on this machine: signed in, reachable through its Tunnel, running the Instances Connect Cloud lists for it and the local Plugins in its own registry',
+  requires: [SignIn, Store, Cloud, Control, Computer, Plugins, Registry],
   input: Input,
   model: {
     ...Input.fields,
@@ -98,7 +89,7 @@ export const ConnectShape = Actor.define('Connect', {
     hostPort: Schema.NullOr(Schema.Finite),
     places: Schema.Record(Schema.String, Place),
     said: Schema.Record(Schema.String, HostStatus),
-    customs: Schema.Array(FoundCustom),
+    locals: Listings,
   },
   state: {
     SigningIn: { who: Schema.NullOr(Who) },
@@ -112,7 +103,7 @@ export const ConnectShape = Actor.define('Connect', {
     ConnectionRemoved: {},
     CliOutdated: { line: Schema.String },
     InstancesChanged: { instances: Schema.Array(Instance) },
-    CustomsFound: { customs: Schema.Array(FoundCustom) },
+    LocalsListed: { locals: Listings },
     CloudAnswered: { computers: Schema.Array(ListedComputer) },
     AnswerAged: {},
     TunnelAddressChanged: Address,

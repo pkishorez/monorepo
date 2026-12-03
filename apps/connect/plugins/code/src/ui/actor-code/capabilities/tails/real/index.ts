@@ -1,5 +1,5 @@
 import { Deferred, Effect, Layer, Semaphore } from 'effect';
-import { PluginLinks } from '@kestack/connect/plugin/ui';
+import { PluginLinks } from '@kestack/connect-plugin/ui';
 import type { MessagePage } from '@kestack/connect-plugin-code/api';
 import {
   codeAt,

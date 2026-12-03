@@ -1,10 +1,17 @@
 import { Context, Data, type Effect, type Scope, type Stream } from 'effect';
-import type { InstanceStatuses } from '../../../server/rpc/heartbeat/contract/index.js';
+import type { InstanceStatuses } from '@kestack/connect-plugin';
 import type {
-  CustomPlugin,
-  NoSuchCustom,
+  Listing,
+  Listings,
+  RegistryFile,
+  RegistryFileName,
+} from '@kestack/connect-registry';
+import type {
   NoSuchInstance,
   OfInstance,
+  PluginNotAdded,
+  PluginNotRemoved,
+  PluginSource,
 } from '../../../server/rpc/computer/contract/index.js';
 
 export class ComputerApiFailed extends Data.TaggedError('ComputerApiFailed')<{
@@ -30,8 +37,17 @@ export interface ComputerAnswers {
   readonly restart: (
     instance: OfInstance,
   ) => Effect.Effect<void, NoSuchInstance>;
-  readonly customs: Stream.Stream<ReadonlyArray<CustomPlugin>>;
-  readonly customPage: (
-    plugin: string,
-  ) => Effect.Effect<{ readonly html: string }, NoSuchCustom>;
+  readonly addPlugin: (
+    source: PluginSource,
+  ) => Effect.Effect<Listing, PluginNotAdded>;
+  readonly removePlugin: (
+    name: string,
+  ) => Effect.Effect<void, PluginNotRemoved>;
+  readonly registry: {
+    readonly list: Stream.Stream<Listings>;
+    readonly file: (
+      hash: string,
+      file: RegistryFileName,
+    ) => Effect.Effect<RegistryFile | null>;
+  };
 }

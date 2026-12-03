@@ -1,11 +1,5 @@
-import { minConnectFor } from '@kestack/connect/release-log';
-import {
-  build,
-  connectVersion,
-  describe,
-  readLog,
-  writeLog,
-} from './release-log.ts';
+import { minConnectFor } from '@kestack/connect-plugin/release-log';
+import { build, connectVersion, readLog, writeLog } from './release-log.ts';
 
 const USAGE =
   'Usage: pnpm release:plugin <name> "<what changed>" [--min-connect <version>]\n';
@@ -27,23 +21,22 @@ const log = readLog(name);
 const chosen = minConnectFor({ log, asked, connect: connectVersion() });
 if ('refused' in chosen) stop(chosen.refused);
 
-const hash = build(name);
+const { hash, pkg } = build(name, chosen.minConnect);
 if (log?.releases.some((release) => release.hash === hash))
   stop(
-    `The ${name} Plugin's build, ${hash}, is already in its Release Log: nothing changed.`,
+    `The ${name} Plugin's Package, ${hash}, is already in its Release Log: nothing changed.`,
   );
-const described = describe(name);
-if (described.name !== name)
+if (pkg.name !== name)
   stop(
-    `The ${name} Plugin's build says its name is ${described.name}: a Plugin is named for its folder.`,
+    `The ${name} Plugin's Package says its name is ${pkg.name}: a Plugin is named for its folder.`,
   );
 
 const release = {
   hash,
   line: line.trim(),
   minConnect: chosen.minConnect,
-  about: described.about,
-  mcp: described.mcp,
+  about: pkg.about,
+  mcp: pkg.mcp,
 };
 writeLog(
   log === null

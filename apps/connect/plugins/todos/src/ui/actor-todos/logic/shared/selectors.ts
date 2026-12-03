@@ -6,7 +6,7 @@ import {
   type PluginInstances,
   type PluginStatus,
   PluginUi,
-} from '@kestack/connect/plugin/ui';
+} from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import type { TodosShape } from './shape.ts';
 

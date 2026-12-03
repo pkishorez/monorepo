@@ -1,5 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { type FlatInstance, keyOf } from '@kestack/connect/plugin/ui';
+import { type FlatInstance, keyOf } from '@kestack/connect-plugin/ui';
 import {
   instancesIn,
   isStale,

@@ -1,4 +1,4 @@
-export { catalogEntryOf, catalogLayer, releaseFileKey } from './catalog.js';
+export { catalogEntryOf, catalogLayer } from './catalog.js';
 export {
   added,
   DEFAULT,

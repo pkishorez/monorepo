@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import { Plugin } from '@kestack/connect/plugin';
+import { Plugin } from '@kestack/connect-plugin';
 import { type FakeOptions, fakeEdges } from './edges/fake.ts';
 import { CodePlugin } from './plugin.ts';
 import { seedLongSession, serveCode } from './serve/index.ts';
