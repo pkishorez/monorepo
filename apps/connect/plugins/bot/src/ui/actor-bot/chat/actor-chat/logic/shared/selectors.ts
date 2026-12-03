@@ -1,6 +1,6 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { WEB_ON } from '@kestack/connect-plugin-bot/api';
-import { flatOf, keyOf } from '@kestack/connect/plugin/ui';
+import { flatOf, keyOf } from '@kestack/connect-plugin/ui';
 import {
   blockOf,
   onlineOf,

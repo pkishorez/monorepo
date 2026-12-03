@@ -1,7 +1,7 @@
 name: 🧹 cleanup:connect
 
 # Removes a pull request's Connect preview when it closes: its Worker, its
-# database and its bucket of Plugin Releases.
+# database and the R2 bucket of its Cloud registry.
 
 on:
   pull_request:
@@ -62,7 +62,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter connect-dev...
 
-      # alchemy reads the Stack, which reads each Plugin's built file.
+      # alchemy reads the Stack, which reads each Plugin's built Package.
       - name: Build
         run: pnpm --filter 'connect-dev^...' run build && pnpm -F connect-dev check:plugins
 

@@ -1,6 +1,6 @@
 import { Cause, Effect, Exit } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { atOf, PluginUi } from '@kestack/connect/plugin/ui';
+import { atOf, PluginUi } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import { TodosReplica, wireOf } from '../../../logic/shared/index.ts';

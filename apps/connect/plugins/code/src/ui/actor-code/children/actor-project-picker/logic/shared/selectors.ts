@@ -1,5 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { keyOf } from '@kestack/connect/plugin/ui';
+import { keyOf } from '@kestack/connect-plugin/ui';
 import {
   blockLineOf,
   blockOf,

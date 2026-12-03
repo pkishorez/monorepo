@@ -10,21 +10,23 @@ end to end without a Plugin's own complexity in the way. What a Plugin, its
 Contract, its Server, an Instance and a Release are is in
 [../../CONTEXT.md](../../CONTEXT.md); why it is shaped this way is in
 [../../docs/adr/](../../docs/adr/), above all 0012 (it keeps its own data),
-0014 (one file per Release), 0020 (a server on the address it is given) and
-0022 (it runs as named Instances).
+0020 (a server on the address it is given), 0022 (it runs as named
+Instances) and 0033 (it ships as a Package).
 
-It is built on the plugin kit in `@kestack/connect/plugin`: `Plugin.define`
+It is built on the plugin kit in `@kestack/connect-plugin`: `Plugin.define`
 says what it is, `Plugin.server` how it runs, and `Plugin.table` hands it a
 Std Table, SQLite in `PLUGIN_DATA/plugin.db` under `ke-connect`, IndexedDB
 when it runs in a tab in fake mode. The Plugin API and the MCP tools call the
 same to-dos, so a change from either reaches every open `Watch`.
 
-`ke-connect` runs `dist/todos.mjs`, the Release; Connect Cloud's App imports
-`./api` and `./ui`, and its fake mode runs `./server` in the tab.
+Its Package, `dist/package/`, is the Release: `ke-connect` runs its
+`server.mjs`, and the App's PluginHost draws its `ui.mjs` and `ui.css` in
+the App's own page, both read from Connect Cloud's registry by its hash.
+Fake mode imports `./server` and `./ui` from source instead.
 
-Its screens are pages of the App's router under `/plugins/todos`
-([ADR 0027](../../docs/adr/0027-a-plugin-ui-is-pages-under-its-name.md)):
-`/plugins/todos/<computer>/<name>` is one Instance's to-dos. The App draws
+Its page is its own Kabuki tree, made with `PluginUi.tree`, at
+`/plugins/todos` ([docs/a-kabuki-page.md](../../plugin/docs/a-kabuki-page.md)):
+`/plugins/todos?at=/<computer>/<name>` is one Instance's to-dos. The App draws
 two Views of the root page: its nested panel lists every Computer and its
 todos Instances, each a link to its page, and its page area shows the open
 Instance's to-dos. At its root it opens the first Instance its list shows, in
@@ -37,7 +39,7 @@ Instance's assets folder below the list, from the refs `Assets` gives
 Offline, or while the Computer or the Instance is away, it shows that copy
 with its age and turns writes off; a copy is deleted only when a live list
 of Instances no longer has it. All it takes from the App is
-`@kestack/connect/plugin/ui`'s `PluginLinks` and the Account's `Store`.
+`@kestack/connect-plugin/ui`'s `PluginLinks` and the Account's `Store`.
 
 ## Exports
 
@@ -61,9 +63,9 @@ of Instances no longer has it. All it takes from the App is
 
 ### `./ui`
 
-| Export    | What it does                                                                                                                      |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `default` | The Plugin UI, made with `PluginUi.make`: its title, icon, root page with the pages under it, its page View and its nested panel. |
+| Export    | What it does                                                                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | The Plugin's page, made with `PluginUi.define` and `PluginUi.tree`: its root page with the pages under it, its page View and its nested panel. |
 
 ## Usage
 
@@ -111,8 +113,9 @@ export default Plugin.server(
 - `package.json` exports `./api` (`src/plugin.ts`), `./server`
   (`src/server.ts`) and `./ui`; a Plugin with a Plugin Fake adds `./fake`.
   The UI imports the Contract through `./api`, as another Plugin would.
-- There is no `main.ts`: `vite.config.ts` uses `pluginPack` from
-  `../../dev/scripts/plugin-pack.ts`, which wraps `src/server.ts` in `serve`.
+- There is no `main.ts`: `pnpm build` runs `connect-plugin build`, which
+  wraps `src/server.ts` in `serve` and writes `dist/package/server.mjs` and
+  its `plugin.json`.
 - `Plugin.starting` is the Instance's Status while it starts; it is Ready
   once `make` returns and it listens. `Plugin.cannotRun(why)` fails it.
 - `src/tests/server.test.ts` runs the server with `listen` against a temp
@@ -120,21 +123,22 @@ export default Plugin.server(
 
 ### Lay out its screens
 
-The `ui` door exports one object; the App lists it and mounts its root page
-under `/plugins/<name>`. Every page below is the Plugin's own, lifted from
-`src/ui/`.
+The `ui` door exports its page; PluginHost loads it and draws it at
+`/plugins/<name>`, the path inside it in `?at=`. Every page below is the
+Plugin's own, lifted from `src/ui/`.
 
 ```ts
-// src/ui/index.ts: the ./ui door
-export default PluginUi.make(TodosPlugin, {
-  title: 'Todos',
-  icon: ListChecksIcon,
-  page: TodosShape,
-  live: Todos,
-  replicas: [TodosReplica],
-  View: TodosView,
-  Nested: TodosNestedView,
-});
+// src/ui/page.tsx: the ./ui door
+export default PluginUi.define(
+  TodosPlugin,
+  PluginUi.tree(TodosPlugin, {
+    page: TodosShape,
+    live: Todos,
+    View: TodosView,
+    Nested: TodosNestedView,
+    replicas: [TodosReplica],
+  }),
+);
 
 // src/ui/actor-todos/logic/shared/shape.ts: every page's definition
 export const InstancePage = Page.define({
@@ -142,7 +146,7 @@ export const InstancePage = Page.define({
   params: { computer: Schema.String, name: Schema.String },
 });
 export const TodosShape = Page.define({
-  path: PluginUi.path(TodosPlugin),
+  path: '/',
   pages: { Instance: InstancePage },
   data: { instances: PluginUi.instances },
   // …
@@ -163,8 +167,11 @@ const todos = yield * rpc.at(atOf(key)); // null while it cannot be reached
   Views of the same root page, mounted at once.
 - It sends one move to the App, `PluginUi.status(...)`, to open an
   Instance's Status Page.
-- `src/ui/actor-todos/tests/actor.test.ts` mounts it with
-  `@kestack/connect/plugin/testing`, as the App would.
+- Its title and icon are the App's, in its `hosted` table; the Plugin ships
+  neither.
+- `src/ui/actor-todos/tests/actor.test.ts` mounts its root page with
+  `@kestack/connect-plugin/testing`, and `view.test.tsx` draws the real
+  page in a `HostProvider`, as PluginHost does.
 
 ### Release it
 
@@ -176,10 +183,10 @@ pnpm -F connect-dev release:plugin todos "What changed, in one line"
 pnpm -F connect-dev check:plugins   # run by lint: fails when the build is not the latest Release
 ```
 
-- `release:plugin` builds `dist/todos.mjs` and appends a Release to
-  `releases.json`: its sha256, the line, its `minConnect`, and what the
+- `release:plugin` builds `dist/package/` and appends a Release to
+  `releases.json`: the sha256 of its `plugin.json`, the line, its `minConnect`, and what the
   build says todos is about and whether it has an MCP. A build already
   there is refused.
 - `check:plugins` builds every Plugin twice, fails when the two differ, and
-  fails when the build is not the latest in its Release Log, so the App's
-  Plugin UI never ships ahead of the server Computers run.
+  fails when the build is not the latest in its Release Log, so the deploy
+  publishes the very Package Computers are told to run.

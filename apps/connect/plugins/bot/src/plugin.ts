@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { Plugin } from '@kestack/connect/plugin';
+import { Plugin } from '@kestack/connect-plugin';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 export const PROMPT_MAX = 20_000;

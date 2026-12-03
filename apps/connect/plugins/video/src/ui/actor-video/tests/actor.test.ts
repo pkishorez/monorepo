@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { found, run } from '@kestack/connect/plugin/testing';
+import { found, run } from '@kestack/connect-plugin/testing';
 import { idsOf, KEY, listed, listOf, mountVideo, screenOf } from './world.ts';
 
 describe('video', () => {

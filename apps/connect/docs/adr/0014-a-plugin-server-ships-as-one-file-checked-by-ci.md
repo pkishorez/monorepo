@@ -1,5 +1,11 @@
 # A Plugin Server ships as one file per Release, released by hand and checked by CI
 
+> **Status:** partly replaced by [ADR 0033](./0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md). A Release is a
+> Package, `plugin.json` and the files it names, `server.mjs` among them,
+> named by the sha256 of its `plugin.json` and kept in Connect Cloud's
+> registry, `connect-packages-<stage>`. Releasing by hand, and CI refusing a
+> build that is not the latest Release, stand.
+
 A Release is one self-contained `.mjs`, named by its sha256, kept in R2. A
 Computer downloads it as soon as the Plugin is enabled, checks the sha, and
 runs it in its own process. A new Release stops the old process and starts

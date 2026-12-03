@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { handle, run } from '@kestack/connect/plugin/testing';
+import { handle, run } from '@kestack/connect-plugin/testing';
 import { fakeServer, fakeServerWith } from '../../../../../fake.ts';
 import { listed, mountVideo, rowsOf, screenAt } from '../../../tests/world.ts';
 

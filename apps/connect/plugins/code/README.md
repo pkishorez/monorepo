@@ -17,8 +17,9 @@ Contract, put together from `src/contract/` (the permission levels are in
 `contract/permissions.ts`). `src/edges/` are the Edges: the harness
 processes, the disk and git, each real and fake. `src/serve/` is the Plugin
 Server in levels, each using only those below it: `store/`, `harnesses/`,
-then `projects/` and `sessions/`. `src/ui/` is the Plugin UI, which the App
-mounts at `/plugins/code`.
+then `projects/` and `sessions/`. `src/ui/` is the Plugin UI: `src/ui/page.tsx`
+is the page the App's PluginHost draws at `/plugins/code`, its own Kabuki
+tree routed by the path inside the Plugin.
 
 How folders open as Projects and how a new Session is put in its Where,
 checks and undo included, is [docs/where.md](docs/where.md). How harnesses
@@ -107,9 +108,9 @@ read, and how the UI shows it is [docs/sessions.md](docs/sessions.md).
 
 ### `./ui`
 
-| Export    | What it does                                                                                                              |
-| --------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `default` | The Plugin UI: the session list beside the page, a Session, a Project, the settings, and the Project picker, for the App. |
+| Export    | What it does                                                                                                                                                    |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | The Plugin page, made with `PluginUi.define` and `PluginUi.tree`: the session list beside the page, a Session, a Project, the settings, and the Project picker. |
 
 ## Usage
 

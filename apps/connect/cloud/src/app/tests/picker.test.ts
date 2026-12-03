@@ -13,10 +13,14 @@ const instance = (plugin: string, name: string) => ({
   status: { _tag: 'Ready' },
 });
 
+const NOW = 1_000_000;
+
 const COMPUTERS = [
   {
     id: 'ada',
     name: 'Ada’s laptop',
+    url: 'https://ada.example',
+    lastSeen: NOW,
     instances: [instance('todos', 'work'), instance('bot', 'default')],
   },
   {
@@ -33,11 +37,22 @@ const deviceAt = (page: object | undefined) =>
       signedIn: ['ada'],
       heard: true,
       opened: 0,
+      locals: {
+        ada: [
+          {
+            name: 'notes',
+            about: 'Notes',
+            hash: 'a'.repeat(64),
+            ui: { component: true, html: true },
+            status: { _tag: 'Ready' },
+          },
+        ],
+      },
     },
     data: {
       computers: {
         status: 'ready',
-        value: { _tag: 'Success', value: COMPUTERS, at: 0, stale: false },
+        value: { _tag: 'Success', value: COMPUTERS, at: NOW, stale: false },
       },
       plugins: { value: { _tag: 'Success', value: [] } },
       online: { value: true },
@@ -57,16 +72,19 @@ describe('the Thumb Picker’s places', () => {
       'bot',
       'video',
       'code',
-      'custom',
+      'ada/notes',
       'computers',
       'settings',
     ]);
   });
 
-  it('open Custom at its list, the Custom Plugins drawn by it', () => {
-    const custom = tree.find((node) => node.id === 'custom')!;
-    expect(custom.place).toEqual({ _tag: 'Customs' });
-    expect(custom.children).toEqual([]);
+  it('open each reachable Computer’s own Plugin on that Computer', () => {
+    const notes = tree.find((node) => node.id === 'ada/notes')!;
+    expect(notes.label).toBe('Notes');
+    expect(notes.place).toEqual({ _tag: 'Plugin', plugin: 'notes', on: 'ada' });
+    expect(routeOf(notes.place)).toEqual(
+      router.Plugin({ plugin: 'notes', on: 'ada' }),
+    );
   });
 
   it('open each Plugin itself, never one of its Instances', () => {
@@ -111,7 +129,11 @@ describe('where the Thumb Picker starts', () => {
       'settings',
       'appearance',
     ]);
-    expect(startAt({ _tag: 'bot' })).toEqual(['bot']);
+    expect(startAt(router.Plugin({ plugin: 'bot' }))).toEqual(['bot']);
+    expect(startAt(router.Plugin({ plugin: 'todos' }))).toEqual(['todos']);
+    expect(startAt(router.Plugin({ plugin: 'notes', on: 'ada' }))).toEqual([
+      'ada/notes',
+    ]);
   });
 });
 
@@ -126,7 +148,12 @@ describe('a place picked', () => {
       ],
     ];
     for (const [place, route] of places) expect(routeOf(place)).toEqual(route);
-    expect(routeOf({ _tag: 'Plugin', plugin: 'bot' })).toEqual({ _tag: 'bot' });
+    expect(routeOf({ _tag: 'Plugin', plugin: 'bot' })).toEqual(
+      router.Plugin({ plugin: 'bot' }),
+    );
+    expect(routeOf({ _tag: 'Plugin', plugin: 'todos' })).toEqual(
+      router.Plugin({ plugin: 'todos' }),
+    );
     expect(routeOf({ _tag: 'Plugin', plugin: 'nothing-like-this' })).toEqual(
       router.Computers(),
     );

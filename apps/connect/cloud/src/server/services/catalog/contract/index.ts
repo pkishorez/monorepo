@@ -1,5 +1,5 @@
 import { Context } from 'effect';
-import type { Effect, Result } from 'effect';
+import type { Result } from 'effect';
 import type { Runner } from '@kestack/connect/heartbeat';
 import type {
   CatalogPlugin,
@@ -36,11 +36,6 @@ export interface InstanceAt {
 export interface NewInstance extends InstanceAt {
   readonly runner: Runner;
 }
-export interface ReleaseFiles {
-  readonly get: (
-    key: string,
-  ) => Promise<{ readonly body: ReadableStream | null } | null>;
-}
 export type Changed<E> = Result.Result<KeptInstances, E>;
 export interface CatalogCalls {
   readonly plugins: ReadonlyArray<CatalogPlugin>;
@@ -58,8 +53,4 @@ export interface CatalogCalls {
     at: InstanceAt,
     running: boolean,
   ) => Changed<PluginNotFound | InstanceNotFound>;
-  readonly file: (
-    name: string,
-    hash: string,
-  ) => Effect.Effect<ReadableStream | null>;
 }

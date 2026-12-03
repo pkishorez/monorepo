@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  InstanceStatuses,
-  ListedComputer,
-} from '@kestack/connect/heartbeat';
+import type { InstanceStatuses } from '@kestack/connect-plugin';
+import type { ListedComputer } from '@kestack/connect/heartbeat';
 import { databaseOf, directoryOf } from '../fake/runner.ts';
 
 const TODOS = 'a'.repeat(64);

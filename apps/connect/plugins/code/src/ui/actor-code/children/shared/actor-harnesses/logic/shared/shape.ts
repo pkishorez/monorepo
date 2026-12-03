@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks } from '@kestack/connect/plugin/ui';
+import { PluginLinks } from '@kestack/connect-plugin/ui';
 import { Harness, HarnessCard } from '@kestack/connect-plugin-code/api';
 
 export const Doing = Schema.Literals(['enabling', 'disabling', 'testing']);

@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { eq } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { Origins, PluginLinks, PluginStatus } from '@kestack/connect/plugin/ui';
+import { Origins, PluginLinks, PluginStatus } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { CutKind } from '@kestack/connect-plugin-video/api';
 import {

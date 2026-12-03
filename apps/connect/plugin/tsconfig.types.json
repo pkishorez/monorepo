@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "declaration": true,
+    "declarationMap": true,
+    "emitDeclarationOnly": true
+  },
+  "include": [],
+  "files": [
+    "src/contract/index.ts",
+    "src/contract/sandbox-api/index.ts",
+    "src/contract/host/index.ts",
+    "src/contract/link/index.ts",
+    "src/contract/release-log/index.ts",
+    "src/kit/node.ts",
+    "src/kit/tab.ts",
+    "src/kit/ui.ts",
+    "src/kit/testing.ts",
+    "src/kit/sandbox.ts",
+    "src/kit/sandbox-react.tsx",
+    "src/build/build.ts"
+  ]
+}

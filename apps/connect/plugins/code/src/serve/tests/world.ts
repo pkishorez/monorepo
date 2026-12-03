@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, type Scope, Stream } from 'effect';
-import { PluginHost } from '@kestack/connect/plugin';
+import { PluginHost } from '@kestack/connect-plugin';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import type { Session } from '../../plugin.ts';
 import { openStore, type Store } from '../store/index.ts';

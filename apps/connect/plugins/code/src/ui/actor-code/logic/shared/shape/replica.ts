@@ -1,6 +1,6 @@
 import { Cause, Effect, Exit, Schema, Stream } from 'effect';
 import type { InitialQueryBuilder } from '@tanstack/db';
-import { atOf, PluginUi } from '@kestack/connect/plugin/ui';
+import { atOf, PluginUi } from '@kestack/connect-plugin/ui';
 import { oldToNew, Replica, type Wire } from '@kestack/std-toolkit/replica';
 import { CodePlugin, Project, Session } from '@kestack/connect-plugin-code/api';
 

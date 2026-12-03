@@ -19,12 +19,12 @@
       "default": "./src/fake.ts"
     },
     "./ui": {
-      "@kestack/source": "./src/ui/index.ts",
-      "default": "./src/ui/index.ts"
+      "@kestack/source": "./src/ui/page.tsx",
+      "default": "./src/ui/page.tsx"
     }
   },
   "scripts": {
-    "build": "rm -rf dist && vp pack",
+    "build": "connect-plugin build",
     "fmt": "vp fmt",
     "lint": "vp check && tsc --noEmit && node ../../../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
@@ -32,7 +32,7 @@
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "catalog:",
     "@kestack/ai-toolkit": "workspace:*",
-    "@kestack/connect": "workspace:*",
+    "@kestack/connect-plugin": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",

@@ -50,6 +50,27 @@
       "minConnect": "0.0.6",
       "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
       "mcp": false
+    },
+    {
+      "hash": "8886873db7b240cd788fe2505f2999d9e1e08337efdf8065b7fe1cfab04c0160",
+      "line": "Ships as a Package from Connect Cloud's registry",
+      "minConnect": "0.0.6",
+      "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
+      "mcp": false
+    },
+    {
+      "hash": "b43939aecef4bbcb23abd94233ac98bab0e292a4f92ba878ec022c6577961dcd",
+      "line": "Its screens ship in its Package as a page the App loads by hash, routed by the App's URL",
+      "minConnect": "0.0.6",
+      "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
+      "mcp": false
+    },
+    {
+      "hash": "3cfa7664b1d03212fb7c03d14bb99f9161efd9a8454388e72188ed8cee9da6ad",
+      "line": "Rebuilt on the plugin kit with the built-in path removed; it works as before",
+      "minConnect": "0.0.6",
+      "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
+      "mcp": false
     }
   ]
 }

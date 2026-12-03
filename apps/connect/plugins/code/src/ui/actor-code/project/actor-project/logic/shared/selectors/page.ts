@@ -1,5 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { keyOf } from '@kestack/connect/plugin/ui';
+import { keyOf } from '@kestack/connect-plugin/ui';
 import type { HarnessCard } from '@kestack/connect-plugin-code/api';
 import {
   blockOf,

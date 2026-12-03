@@ -34,6 +34,7 @@ const kept = (record: ConnectionRecord): KeptConnection => ({
   instances: record.instances,
   deletedDefaults: record.deletedDefaults,
   statuses: record.statuses,
+  trusted: record.trusted,
 });
 
 const everyOwnedBy = (userId: string) =>
@@ -98,6 +99,7 @@ const report = (principal: Principal, input: Report) =>
             displayName: null,
             instances: [],
             deletedDefaults: [],
+            trusted: [],
           })
         : yield* connections.getAndUpdate({ id: input.id }, (current) => ({
             ...reported,
@@ -153,6 +155,22 @@ const rename = (principal: Principal, id: string, displayName: string | null) =>
     );
   });
 
+const trust = (
+  principal: Principal,
+  id: string,
+  plugin: string,
+  trusted: boolean,
+) =>
+  Effect.gen(function* () {
+    yield* find(principal, id);
+    yield* Effect.orDie(
+      connections.getAndUpdate({ id }, (current) => {
+        const others = current.trusted.filter((name) => name !== plugin);
+        return { trusted: trusted ? [...others, plugin].sort() : others };
+      }),
+    );
+  });
+
 const change = <E>(
   principal: Principal,
   id: string,
@@ -178,6 +196,8 @@ const make = Effect.gen(function* () {
     rename: (principal, id, displayName) =>
       over(rename(principal, id, displayName)),
     remove: (principal, id) => over(remove(principal, id)),
+    trust: (principal, id, plugin, trusted) =>
+      over(trust(principal, id, plugin, trusted)),
     change: (principal, id, rule) => over(change(principal, id, rule)),
   });
 });

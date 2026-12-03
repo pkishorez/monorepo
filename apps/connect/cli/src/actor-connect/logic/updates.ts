@@ -9,9 +9,10 @@ import {
   idOfKey,
   instanceKeys,
   listedOf,
+  officialOf,
   refusalsAfterSignOut,
   statusesAfter,
-  withCustoms,
+  withLocals,
   withStatus,
 } from './shared/index.js';
 
@@ -60,7 +61,7 @@ export const init: InitOf<typeof ConnectShape> = (input) => ({
     hostPort: null,
     places: {},
     said: {},
-    customs: [],
+    locals: [],
   },
   state: { _tag: 'SigningIn', who: null },
 });
@@ -108,16 +109,16 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
     state: { _tag: 'Stopped', why: { _tag: 'Outdated', line } },
   }),
   InstancesChanged: ({ instances }, { model }) => ({
-    model: running(model, withCustoms(instances, model.customs)),
+    model: running(model, withLocals(model, instances, model.locals)),
   }),
-  CustomsFound: ({ customs }, { model }) => ({
+  LocalsListed: ({ locals }, { model }) => ({
     model: {
       ...running(
         model,
-        withCustoms(Object.values(model.instances), customs),
+        withLocals(model, officialOf(model), locals),
         model.refused,
       ),
-      customs,
+      locals,
     },
   }),
   CloudAnswered: ({ computers }, { model, at }) => ({

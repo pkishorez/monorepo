@@ -6,8 +6,8 @@ import {
   type ListedComputer,
   type Report,
   Runner,
-  statusOf,
 } from '../../../server/rpc/heartbeat/contract/index.js';
+import { statusOf } from '@kestack/connect-plugin';
 import { Cloud, type ReportAnswer } from '../contract/index.js';
 
 const Plugin = Schema.Struct({

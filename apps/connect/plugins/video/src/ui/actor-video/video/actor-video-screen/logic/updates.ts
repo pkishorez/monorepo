@@ -1,6 +1,6 @@
 import { Router } from '@kestack/kabuki/routing';
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import { atOf, PluginUi } from '@kestack/connect/plugin/ui';
+import { atOf, PluginUi } from '@kestack/connect-plugin/ui';
 import { VideoPlugin } from '@kestack/connect-plugin-video/api';
 import type { Tab } from '../../../logic/shared/index.ts';
 import { prefer, remember, remove, resume, stop } from './commands.ts';

@@ -1,6 +1,6 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import { Router } from '@kestack/kabuki/routing';
-import { PluginUi } from '@kestack/connect/plugin/ui';
+import { PluginUi } from '@kestack/connect-plugin/ui';
 import { VideoPlugin } from '@kestack/connect-plugin-video/api';
 import { canAdd, videoRouteOf, type VideoListShape } from './shared/index.ts';
 

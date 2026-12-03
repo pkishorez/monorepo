@@ -1,21 +1,28 @@
 import { Effect, Layer, Stream } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
-import type { AnyPluginServer } from '@kestack/connect/plugin';
-import type { UiComputer } from '@kestack/connect/plugin/ui';
-import { inTab } from '@kestack/connect/plugin/tab';
+import type { AnyPluginServer } from '@kestack/connect-plugin';
+import type { UiComputer } from '@kestack/connect-plugin/ui';
+import { inTab } from '@kestack/connect-plugin/tab';
 import {
   found,
   type Handle,
   handle,
   mount,
   run,
-} from '@kestack/connect/plugin/testing';
+} from '@kestack/connect-plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { fakeServerWith } from '../../../fake.ts';
 import { CodeApi } from '../../../plugin.ts';
-import code from '../../index.ts';
+import { Code, CodeDevice, CodeReplica, CodeShape } from '../index.ts';
+
+const code = {
+  name: 'code',
+  page: CodeShape,
+  live: Code,
+  replicas: [CodeReplica, CodeDevice],
+};
 
 const computer = (id: string, name: string): UiComputer => ({
   id,

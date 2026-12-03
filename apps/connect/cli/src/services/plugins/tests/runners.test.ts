@@ -6,11 +6,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect, Exit, Layer, Scope } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TOKEN_HEADER } from '../../../http/plugin/contract/index.js';
+import { TOKEN_HEADER } from '@kestack/connect-plugin/host';
 import type { Runner } from '../../../server/rpc/heartbeat/contract/index.js';
 import { cleanUp, folder } from '../../../tests/fixtures/releases.js';
-import { layer as downloadsLayer } from '../../downloads/real/index.js';
 import { layer as locksLayer } from '../../locks/real/index.js';
+import { layer as registryLayer } from '../../registry/real/index.js';
 import { Plugins, type RunnerStart } from '../contract/index.js';
 import { containerOf, IMAGE } from '../real/docker/runner.js';
 import { hostAddress } from '../real/host.js';
@@ -67,7 +67,13 @@ const live = <A, E>(effect: Effect.Effect<A, E, Plugins | Scope.Scope>) =>
       effect.pipe(
         Effect.provide(
           pluginsLayer(folder()).pipe(
-            Layer.provide(downloadsLayer(folder())),
+            Layer.provide(
+              registryLayer({
+                folder: folder(),
+                cache: folder(),
+                cloud: 'http://127.0.0.1:9',
+              }),
+            ),
             Layer.provide(locksLayer),
           ),
         ),

@@ -1,4 +1,4 @@
-import { Plugin } from '@kestack/connect/plugin';
+import { Plugin } from '@kestack/connect-plugin';
 import { type FakeOptions, fakeEdges } from './edges/fake.ts';
 import { VideoPlugin } from './plugin.ts';
 import { type SeedVideo, serveVideos } from './videos/index.ts';

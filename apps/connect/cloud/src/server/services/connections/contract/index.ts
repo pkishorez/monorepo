@@ -4,10 +4,10 @@ import type { Principal } from '@kestack/auth-toolkit';
 import type {
   ConnectionRemoved,
   ConnectionTaken,
-  InstanceStatuses,
   Report,
   Runner,
 } from '@kestack/connect/heartbeat';
+import type { InstanceStatuses } from '@kestack/connect-plugin';
 import type { ConnectionNotFound } from '../../../rpc/app/contract/index.js';
 
 export class Connections extends Context.Service<
@@ -34,6 +34,7 @@ export interface KeptConnection extends KeptInstances {
   readonly key: string;
   readonly lastSeen: number;
   readonly statuses: InstanceStatuses;
+  readonly trusted: ReadonlyArray<string>;
 }
 export type InstancesChange<E> = (
   kept: KeptInstances,
@@ -56,6 +57,12 @@ export interface ConnectionsCalls {
     displayName: string | null,
   ) => Effect.Effect<void, ConnectionNotFound>;
   readonly remove: (principal: Principal, id: string) => Effect.Effect<void>;
+  readonly trust: (
+    principal: Principal,
+    id: string,
+    plugin: string,
+    trusted: boolean,
+  ) => Effect.Effect<void, ConnectionNotFound>;
   readonly change: <E>(
     principal: Principal,
     id: string,

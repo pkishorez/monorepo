@@ -1,6 +1,6 @@
 import type { McpServerConfig } from '@anthropic-ai/claude-agent-sdk';
 import type { ClaudeOptions } from '@kestack/ai-toolkit/harness/claude';
-import { KEY_HEADER } from '@kestack/connect/link';
+import { KEY_HEADER } from '@kestack/connect-plugin/link';
 import type { WebTools } from '../../plugin.ts';
 import { type AgentInput, type AgentMcp, mcpLabel } from './index.ts';
 

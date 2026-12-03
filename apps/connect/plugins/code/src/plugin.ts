@@ -1,4 +1,4 @@
-import { Plugin } from '@kestack/connect/plugin';
+import { Plugin } from '@kestack/connect-plugin';
 import { HarnessesApi } from './contract/harnesses.ts';
 import { ProjectsApi } from './contract/projects.ts';
 import { SessionsApi } from './contract/sessions.ts';

@@ -1,6 +1,6 @@
 import { Effect, Stream } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
-import { PluginLinks } from '@kestack/connect/plugin/ui';
+import { PluginLinks } from '@kestack/connect-plugin/ui';
 import { Store } from '@kestack/std-toolkit/replica';
 import { VideoPlugin } from '@kestack/connect-plugin-video/api';
 import {

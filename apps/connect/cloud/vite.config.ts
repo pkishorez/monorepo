@@ -11,7 +11,7 @@ export default defineConfig({
       name: 'Connect',
       platform: cloudflare(),
       app: 'src/start',
-      pwa: { neverCache: ['/rpc', '/auth', '/releases/'] },
+      pwa: { neverCache: ['/rpc', '/auth', '/registry/'] },
     }),
   ],
 });

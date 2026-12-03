@@ -4,7 +4,7 @@ import {
   keyOf,
   type Origins,
   PluginUi,
-} from '@kestack/connect/plugin/ui';
+} from '@kestack/connect-plugin/ui';
 import { type Video, VideoPlugin } from '@kestack/connect-plugin-video/api';
 import {
   assetOf,

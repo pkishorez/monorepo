@@ -10,39 +10,16 @@ import {
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Duration, Effect } from 'effect';
-import type {
-  CacheError,
-  DownloadFailed,
-  Downloads,
-  HashMismatch,
-} from '../../downloads/contract/index.js';
+import { SERVER_FILE } from '@kestack/connect-plugin';
 import type { Locks } from '../../locks/contract/index.js';
+import type { Registry } from '../../registry/contract/index.js';
 import { type ReleaseAsked, ReleaseUnavailable } from '../contract/index.js';
 
 export const SOURCES_ENV = 'KE_PLUGIN_SOURCES';
 
 const BUILD = Duration.minutes(3);
 
-const KIT = new URL(
-  `../../../plugin/node${import.meta.url.endsWith('.ts') ? '.ts' : '.js'}`,
-  import.meta.url,
-);
-
-const whyNotDownloaded = (
-  { plugin, release }: ReleaseAsked,
-  error: DownloadFailed | HashMismatch | CacheError,
-) => {
-  switch (error._tag) {
-    case 'HashMismatch':
-      return `${release.url} is not the Release asked for: its sha256 is ${error.actual}`;
-    case 'DownloadFailed':
-      return error.missing
-        ? `${plugin} ${release.hash} has no file; run the build`
-        : `Could not download ${release.url}: ${error.message}`;
-    case 'CacheError':
-      return `Could not keep ${release.url} in ${error.path}: ${error.message}`;
-  }
-};
+const KIT = new URL(import.meta.resolve('@kestack/connect-plugin/node'));
 
 const unavailable = (why: string) => (cause: unknown) =>
   new ReleaseUnavailable({
@@ -102,14 +79,15 @@ const sourceBundle = (
     yield* pnpmBuild(folder);
     return yield* Effect.try({
       try: () => {
-        const built = join(folder, 'dist', `${plugin}.mjs`);
+        const built = join(folder, 'dist', 'package', SERVER_FILE);
         const hash = createHash('sha256')
           .update(readFileSync(built))
           .digest('hex');
-        const kept = join(cache, 'sources', `${hash}.mjs`);
-        mkdirSync(join(cache, 'sources'), { recursive: true });
-        if (!existsSync(kept)) copyFileSync(built, kept);
-        return kept;
+        const kept = join(cache, 'sources', hash);
+        mkdirSync(kept, { recursive: true });
+        const file = join(kept, SERVER_FILE);
+        if (!existsSync(file)) copyFileSync(built, file);
+        return file;
       },
       catch: unavailable(`Could not keep the build of ${plugin}`),
     });
@@ -118,14 +96,15 @@ const sourceBundle = (
 export const release = (options: {
   readonly cache: string;
   readonly sources: string;
-  readonly downloads: Downloads['Service'];
+  readonly registry: Registry['Service'];
   readonly locks: Locks['Service'];
 }) => {
-  const { cache, sources, downloads, locks } = options;
+  const { cache, sources, registry, locks } = options;
   return (asked: ReleaseAsked) => {
     const folder = join(sources, asked.plugin);
     const server = join(folder, 'src', 'server.ts');
-    if (sources !== '' && existsSync(server))
+    const local = asked.release.url.startsWith('file:');
+    if (sources !== '' && !local && existsSync(server))
       return Effect.log(`${asked.plugin} runs from source: ${server}`).pipe(
         Effect.andThen(
           asked.runner === 'docker'
@@ -133,17 +112,9 @@ export const release = (options: {
             : sourceWrapper(cache, asked.plugin, server),
         ),
       );
-    return downloads
-      .fetch({
-        url: asked.release.url,
-        sha256: asked.release.hash,
-        file: `releases/${asked.release.hash}.mjs`,
-      })
-      .pipe(
-        Effect.mapError(
-          (error) =>
-            new ReleaseUnavailable({ why: whyNotDownloaded(asked, error) }),
-        ),
-      );
+    return registry.package(asked.plugin, asked.release).pipe(
+      Effect.map((kept) => join(kept, SERVER_FILE)),
+      Effect.mapError(({ why }) => new ReleaseUnavailable({ why })),
+    );
   };
 };

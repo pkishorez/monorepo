@@ -1,44 +1,42 @@
-import { join } from 'node:path';
-import { Cause, Duration, Effect, Equal, Schedule, Stream } from 'effect';
+import { Duration, Effect, Equal, Schedule, Stream } from 'effect';
 import type { InstanceOf, SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import {
-  NoSuchCustom,
   NoSuchInstance,
   type OfInstance,
+  PluginNotAdded,
+  PluginNotRemoved,
 } from '../../server/rpc/computer/contract/index.js';
 import {
   type Instance,
   ONLINE_WITHIN,
 } from '../../server/rpc/heartbeat/contract/index.js';
-import { sameSecret } from '../../http/plugin/contract/index.js';
-import { UnknownToken } from '../../server/rpc/host/contract/index.js';
+import { sameSecret, UnknownToken } from '@kestack/connect-plugin/host';
 import { Cloud } from '../../services/cloud/contract/index.js';
 import { Computer } from '../../services/computer/contract/index.js';
 import { Control } from '../../services/control/contract/index.js';
 import { Plugins } from '../../services/plugins/contract/index.js';
+import { Registry } from '../../services/registry/contract/index.js';
 import { SignIn, SignInFailed } from '../../services/sign-in/contract/index.js';
 import { Store } from '../../services/store/contract/index.js';
 import {
   backoffAfter,
   type ConnectShape,
-  customPageOf,
-  customsOf,
   directoryOf,
   homeOf,
   idOf,
   instanceKeys,
+  keptHashesOf,
   listedOf,
+  officialNamesOf,
+  officialOf,
   reportedOf,
-  withCustoms,
+  withLocals,
 } from './shared/index.js';
 
 type Model = InstanceOf<typeof ConnectShape>['model'];
 
-const instancesChanged = (
-  model: Pick<Model, 'instances' | 'refused' | 'customs'>,
-  answered: ReadonlyArray<Instance>,
-) => {
-  const next = listedOf(withCustoms(answered, model.customs));
+const instancesChanged = (model: Model, answered: ReadonlyArray<Instance>) => {
+  const next = listedOf(withLocals(model, answered, model.locals));
   return (
     !Equal.equals(model.instances, next.instances) ||
     !Equal.equals(model.refused, next.refused)
@@ -118,7 +116,7 @@ const report = (self: SignedInSelf) =>
       version: model.connection.version,
       url: model.address.url,
       key: model.address.key,
-      statuses: reportedOf(model.statuses),
+      statuses: reportedOf(model),
     });
     switch (answer._tag) {
       case 'Answered': {
@@ -232,7 +230,7 @@ const host = (self: SignedInSelf) =>
 const computer = (self: SignedInSelf) =>
   Effect.gen(function* () {
     const api = yield* Computer;
-    const plugins = yield* Plugins;
+    const registry = yield* Registry;
     const { model } = yield* self.get;
     const socket = model.settings.computerSocket;
     const known = ({ plugin, name }: OfInstance) =>
@@ -258,19 +256,25 @@ const computer = (self: SignedInSelf) =>
             known(instance),
             Effect.asVoid(self.send({ _tag: 'RestartRequested', ...instance })),
           ),
-        customs: Stream.concat(Stream.fromEffect(self.get), self.changes).pipe(
-          Stream.map(({ model: now }) => customsOf(now)),
-          Stream.changesWith((a, b) => Equal.equals(a, b)),
-        ),
-        customPage: (plugin) =>
-          Effect.gen(function* () {
-            const { model: now } = yield* self.get;
-            const file = customPageOf(now, plugin);
-            const html = file === null ? null : yield* plugins.page(file);
-            return html === null
-              ? yield* new NoSuchCustom({ plugin })
-              : { html };
-          }),
+        addPlugin: (source) =>
+          registry
+            .add(source)
+            .pipe(Effect.mapError(({ why }) => new PluginNotAdded({ why }))),
+        removePlugin: (name) =>
+          registry.remove(name).pipe(
+            Effect.mapError(({ why }) => new PluginNotRemoved({ name, why })),
+            Effect.flatMap((removed) =>
+              removed
+                ? Effect.void
+                : Effect.fail(
+                    new PluginNotRemoved({
+                      name,
+                      why: `This Computer has no local Plugin ${name}`,
+                    }),
+                  ),
+            ),
+          ),
+        registry: { list: registry.locals, file: registry.file },
       }),
     );
     if (answering._tag === 'Failure')
@@ -279,28 +283,36 @@ const computer = (self: SignedInSelf) =>
     return yield* Effect.never;
   }).pipe(Effect.scoped);
 
-const CUSTOMS_EVERY = Duration.seconds(3);
+const locals = (self: SignedInSelf) =>
+  Effect.flatMap(Registry, (registry) =>
+    Stream.runForEach(registry.locals, (listed) =>
+      self.send({ _tag: 'LocalsListed', locals: [...listed] }),
+    ),
+  );
 
-const customs = (self: SignedInSelf) =>
+const NAMES = ',';
+
+const reservedKeys = ({ model }: { readonly model: Model }) => [
+  officialNamesOf(model, officialOf(model)).join(NAMES),
+];
+
+const reserve = (_: SignedInSelf, key: string) =>
+  Effect.flatMap(Registry, (registry) =>
+    registry.reserve(key === '' ? [] : key.split(NAMES)),
+  );
+
+const PRUNE_EVERY = Duration.hours(1);
+
+const prune = (self: SignedInSelf) =>
   Effect.gen(function* () {
-    const plugins = yield* Plugins;
+    const registry = yield* Registry;
     const { model } = yield* self.get;
-    const folder = join(model.settings.home, 'custom');
-    yield* Effect.log(`Custom Plugins are read from ${folder}`);
-    const look = Effect.gen(function* () {
-      const found = yield* plugins.customs(folder);
-      const { model: now } = yield* self.get;
-      if (!Equal.equals(now.customs, found))
-        yield* self.send({ _tag: 'CustomsFound', customs: [...found] });
-    }).pipe(
-      Effect.catchCause((cause) =>
-        Effect.logWarning(
-          `Could not read the Custom Plugins: ${Cause.pretty(cause)}`,
-        ),
-      ),
-    );
-    return yield* Effect.repeat(look, Schedule.spaced(CUSTOMS_EVERY));
-  });
+    const removed = yield* registry.prune(keptHashesOf(model));
+    if (removed.length > 0)
+      yield* Effect.log(
+        `Deleted unused cached Packages: ${removed.join(', ')}`,
+      );
+  }).pipe(Effect.delay(PRUNE_EVERY), Effect.forever);
 
 const control = (self: ConnectSelf) =>
   Effect.gen(function* () {
@@ -337,5 +349,7 @@ export const signedInWorkers: WorkersOf<typeof ConnectShape, 'SignedIn'> = {
   },
   host: { run: host },
   computer: { run: computer },
-  customs: { run: customs },
+  locals: { run: locals },
+  reserve: { each: reservedKeys, run: reserve },
+  prune: { run: prune },
 };

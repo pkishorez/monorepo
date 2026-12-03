@@ -1,5 +1,10 @@
 # One folder per Computer, each Instance a folder inside it
 
+> **Status:** partly replaced by [ADR 0033](./0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md). The cache holds
+> Packages, `~/.cache/kestack/connect/packages/<hash>/`, pruned once unused
+> for a day, and a Computer's folder gains `registry/`, its Computer
+> registry. One folder per Computer stands.
+
 Everything of one Computer lives in one folder, and every Instance in one
 folder inside it:
 

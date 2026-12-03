@@ -8,6 +8,7 @@ import {
   truncateSync,
 } from 'node:fs';
 import { hostname } from 'node:os';
+import { join, resolve } from 'node:path';
 import {
   Console,
   Data,
@@ -18,7 +19,13 @@ import {
   Schedule,
   Stream,
 } from 'effect';
-import { DEFAULT_ORIGINS } from './http/link/contract/index.js';
+import { PACKAGE_FILE } from '@kestack/connect-plugin';
+import { DEFAULT_ORIGINS } from '@kestack/connect-plugin/link';
+import {
+  type AddSource,
+  ComputerRegistry,
+  layer as folderLayer,
+} from '@kestack/connect-registry/folder';
 import { Connect, type Input, type Why } from './actor-connect/index.js';
 import { attach, headless } from './devtools/index.js';
 import {
@@ -48,6 +55,10 @@ import { Downloads } from './services/downloads/contract/index.js';
 import { layer as downloadsLayer } from './services/downloads/real/index.js';
 import { layer as locksLayer } from './services/locks/real/index.js';
 import { layer as pluginsLayer } from './services/plugins/real/index.js';
+import {
+  catalogNames,
+  layer as registryLayer,
+} from './services/registry/real/index.js';
 import { layer as serverLayer } from './services/server/real/index.js';
 import { SignIn } from './services/sign-in/contract/index.js';
 import { layer as signInLayer } from './services/sign-in/real/index.js';
@@ -103,16 +114,44 @@ const accountLayer = (own: ComputerFolders, cloud: string) => {
   return cloudLayer({ cloud, version }).pipe(Layer.provideMerge(signIn));
 };
 
-const runningLayer = (own: ComputerFolders) => {
+const LEFT_BEFORE_PACKAGES = /^(releases|cloudflared-.+)$/;
+
+const runningLayer = (own: ComputerFolders, cloud: string) => {
   const locks = locksLayer;
-  const downloads = downloadsLayer(own.cache).pipe(Layer.provideMerge(locks));
+  const downloads = downloadsLayer(own.downloads).pipe(
+    Layer.provideMerge(locks),
+  );
+  const registry = registryLayer({
+    folder: own.registry,
+    cache: own.cache,
+    cloud,
+  });
   return Layer.mergeAll(
     serverLayer,
     cloudflaredLayer,
     pluginsLayer(own.cache),
     computerLayer,
-  ).pipe(Layer.provideMerge(downloads));
+  ).pipe(Layer.provideMerge(registry), Layer.provideMerge(downloads));
 };
+
+const forgetOldCache = (cache: string) =>
+  Effect.sync(() =>
+    existsSync(cache)
+      ? readdirSync(cache).filter((entry) => LEFT_BEFORE_PACKAGES.test(entry))
+      : [],
+  ).pipe(
+    Effect.tap((old) =>
+      Effect.sync(() => {
+        for (const entry of old)
+          rmSync(join(cache, entry), { recursive: true, force: true });
+      }),
+    ),
+    Effect.flatMap((old) =>
+      old.length === 0
+        ? Effect.void
+        : Effect.log(`Deleted what older versions kept: ${old.join(', ')}`),
+    ),
+  );
 
 const prune = Effect.flatMap(Downloads, (downloads) =>
   downloads.prune({
@@ -189,10 +228,11 @@ const serve = (flags: ServeFlags) =>
       const context = yield* Layer.build(
         Layer.mergeAll(
           accountLayer(own, flags.cloud),
-          runningLayer(own),
+          runningLayer(own, flags.cloud),
           Layer.succeed(Control, held.control),
         ),
       );
+      yield* forgetOldCache(own.cache);
       yield* prune.pipe(Effect.provideContext(context));
       const app = yield* headless(Connect, {
         name: 'ke-connect',
@@ -372,6 +412,86 @@ const remove = (name: string, deleteData: boolean) =>
     );
   });
 
-export const commands: Commands = { serve, list, stop, remove };
+const sourceOf = (given: string): AddSource => {
+  if (/^https?:\/\//.test(given)) return { url: given };
+  const path = resolve(given);
+  const built = join(path, 'dist', 'package');
+  return {
+    path:
+      !existsSync(join(path, PACKAGE_FILE)) &&
+      existsSync(join(built, PACKAGE_FILE))
+        ? built
+        : path,
+  };
+};
+
+const inRegistry = <A, E>(
+  name: string,
+  use: (registry: ComputerRegistry['Service']) => Effect.Effect<A, E>,
+  checksOfficial = false,
+) =>
+  Effect.gen(function* () {
+    const own = yield* foldersOf(name);
+    const kept = checksOfficial
+      ? yield* readConnection(own.db).pipe(Effect.orElseSucceed(() => null))
+      : null;
+    const official =
+      kept === null ? new Set<string>() : yield* catalogNames(kept.cloud);
+    return yield* Effect.flatMap(ComputerRegistry, use).pipe(
+      Effect.provide(
+        folderLayer({
+          folder: own.registry,
+          cache: own.cache,
+          reserved: Effect.succeed(official),
+        }),
+      ),
+    );
+  }).pipe(Effect.scoped);
+
+const pluginAdd = (given: string, name: string) =>
+  inRegistry(
+    name,
+    (registry) =>
+      Effect.flatMap(registry.add(sourceOf(given)), (listing) =>
+        Console.log(
+          `Added ${listing.name} ${listing.hash.slice(0, 12)} to ${name}; ke-connect runs it as ${listing.name}/default within a few seconds of serving`,
+        ),
+      ),
+    true,
+  );
+
+const pluginRemove = (plugin: string, name: string) =>
+  inRegistry(name, (registry) =>
+    Effect.flatMap(registry.remove(plugin), (removed) =>
+      removed
+        ? Console.log(`Removed ${plugin} from ${name}; its data is kept`)
+        : Effect.fail(new Error(`${name} has no local Plugin ${plugin}`)),
+    ),
+  );
+
+const pluginList = (name: string) =>
+  inRegistry(name, (registry) =>
+    Effect.flatMap(registry.list, (listings) =>
+      listings.length === 0
+        ? Console.log(
+            `${name} has no local Plugins; \`ke-connect plugin add <path|url> ${name}\` adds one`,
+          )
+        : Effect.forEach(listings, (listing) =>
+            Console.log(
+              [listing.name, listing.hash.slice(0, 12), listing.about].join(
+                '\t',
+              ),
+            ),
+          ),
+    ),
+  );
+
+export const commands: Commands = {
+  serve,
+  list,
+  stop,
+  remove,
+  plugin: { add: pluginAdd, remove: pluginRemove, list: pluginList },
+};
 
 export const main = () => runCommands(commands, version);

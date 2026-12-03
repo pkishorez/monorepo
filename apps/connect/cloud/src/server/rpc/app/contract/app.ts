@@ -2,13 +2,8 @@ import { Schema, Struct } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Authz, type Guarded } from '@kestack/auth-toolkit';
 import { ESchema } from '@kestack/std-toolkit/eschema';
-import {
-  Address,
-  PluginHash,
-  PluginName,
-  PluginStatus,
-  Runner,
-} from '@kestack/connect/heartbeat';
+import { Address, Runner } from '@kestack/connect/heartbeat';
+import { PluginHash, PluginName, PluginStatus } from '@kestack/connect-plugin';
 
 export const APP_PATH = '/rpc/app';
 
@@ -68,6 +63,10 @@ export const Connection = ESchema.make('Connection', {
       })),
     }),
   )
+  .evolve('v4', { trusted: Schema.Array(PluginName) }, (v3) => ({
+    ...v3,
+    trusted: [],
+  }))
   .build();
 export type Connection = typeof Connection.Type;
 
@@ -117,6 +116,12 @@ const RenamePayload = ESchema.make('RenamePayload', {
 
 const Named = Schema.String.check(Schema.isMaxLength(128));
 
+const TrustPayload = ESchema.make('TrustPayload', {
+  id: Schema.NonEmptyString,
+  plugin: PluginName,
+  trusted: Schema.Boolean,
+}).build();
+
 const AddPayload = ESchema.make('AddPayload', {
   id: Schema.NonEmptyString,
   plugin: Named,
@@ -148,6 +153,11 @@ const Rpcs = RpcGroup.make(
   Rpc.make('Remove', {
     payload: ById.schema,
     success: Schema.Void,
+  }),
+  Rpc.make('Trust', {
+    payload: TrustPayload.schema,
+    success: Schema.Void,
+    error: ConnectionNotFound,
   }),
   Rpc.make('Catalog', {
     success: Schema.Array(CatalogPlugin.schema),

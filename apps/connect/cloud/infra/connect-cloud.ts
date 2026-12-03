@@ -5,7 +5,7 @@ import { Effect } from 'effect';
 import { Site } from '@kestack/web-platform/app/alchemy';
 import { D1 } from '@kestack/std-toolkit/alchemy';
 import { cloudTable } from '../src/server/index.ts';
-import { catalog, minConnect, ReleaseFiles } from './catalog.ts';
+import { catalog, minConnect, PluginPackages } from './catalog.ts';
 import { CONNECT, where } from './stage.ts';
 
 export const ConnectCloudDatabase = Cloudflare.D1.Database(
@@ -34,10 +34,10 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
         CATALOG: yield* catalog,
         MIN_CONNECT: yield* minConnect,
         DB: ConnectCloudDatabase,
-        RELEASE_FILES: ReleaseFiles,
+        PLUGIN_PACKAGES: PluginPackages,
         COMMIT: process.env['CONNECT_COMMIT'] ?? 'local',
       },
-      assets: { runWorkerFirst: ['/rpc/*', '/auth', '/releases/*'] },
+      assets: { runWorkerFirst: ['/rpc/*', '/auth', '/registry/*'] },
       tag: Output.map(table.snapshot, () => 'connections'),
     };
   }),

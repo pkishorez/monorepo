@@ -12,7 +12,7 @@ import { ListDot } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { pluginRoute } from '../../../logic/shared/index.ts';
+import { pluginRouteOf } from '../../../logic/shared/index.ts';
 import {
   adviceOf,
   cardOf,
@@ -65,7 +65,11 @@ export function Card(self: Self) {
     ) : (state === 'Running' || state === 'Starting') && opensUi(self) ? (
       <Button
         {...(state === 'Running'
-          ? { render: <Router.Link to={pluginRoute(model.plugin)} /> }
+          ? {
+              render: (
+                <Router.Link to={pluginRouteOf({ plugin: model.plugin })} />
+              ),
+            }
           : { disabled: true })}
       >
         Open {titleOf(self)}

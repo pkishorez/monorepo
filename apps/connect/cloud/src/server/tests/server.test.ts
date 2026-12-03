@@ -1,4 +1,5 @@
-import { Effect, Layer } from 'effect';
+import { createHash } from 'node:crypto';
+import { Effect, Layer, Stream } from 'effect';
 import type { RpcClient, RpcClientError } from 'effect/rpc';
 import { FetchHttpClient } from 'effect/http';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -11,6 +12,8 @@ import {
   versionedClient,
   type VersionGap,
 } from '@kestack/rpc-toolkit/rpc/version-gap';
+import { RegistryClient } from '@kestack/connect-registry';
+import { cloudRegistry, memoryBucket } from '@kestack/connect-registry/bucket';
 import { CloudClient } from '../../client/index.js';
 import {
   HEARTBEAT_PATH,
@@ -49,18 +52,36 @@ const running = (
   runner: 'process' | 'docker' = 'process',
 ) => ({ plugin, name, runner, running: true, release });
 
-const FILE_KEY = `releases/code/${'c'.repeat(64)}.mjs`;
-const FILE = 'export {};\n';
-const files = {
-  get: async (key: string) =>
-    key === FILE_KEY ? { body: new Response(FILE).body } : null,
-};
+const encoder = new TextEncoder();
+const sha256 = (bytes: Uint8Array) =>
+  createHash('sha256').update(bytes).digest('hex');
+const SERVER = encoder.encode('export {};\n');
+const MANIFEST = encoder.encode(
+  JSON.stringify({
+    name: 'code',
+    about: 'Writes code.',
+    mcp: true,
+    minConnect: '0.0.6',
+    files: { 'server.mjs': sha256(SERVER) },
+  }),
+);
+const PACKAGE = sha256(MANIFEST);
+const SERVER_PATH = `/registry/packages/${PACKAGE}/server.mjs`;
+const packages = memoryBucket();
 
 const driver = makeNodeSQLite({ path: ':memory:' });
 
 beforeAll(() =>
   Effect.runPromise(
-    SQLite.setup(cloudTable, { database: driver, mode: 'persistent' }),
+    Effect.gen(function* () {
+      yield* SQLite.setup(cloudTable, { database: driver, mode: 'persistent' });
+      const registry = cloudRegistry(packages);
+      const code = yield* registry.publish({
+        'plugin.json': MANIFEST,
+        'server.mjs': SERVER,
+      });
+      yield* registry.writeIndex([code.listing]);
+    }),
   ),
 );
 
@@ -95,7 +116,7 @@ const answerAs = (
     origins: ORIGINS,
     driver,
     catalog: CATALOG,
-    files,
+    packages,
     ...options,
   });
 
@@ -612,30 +633,74 @@ describe('the routes', () => {
     expect(await response.json()).toEqual({ ...AUTH_INFO, _v: 'v1' });
   });
 
-  it('serves a Release File by its hash, cached for good, and nothing else', async () => {
+  it('serves the Cloud registry to anyone: its Listings, and each file by its Package, cached for good', async () => {
     const answer = answerAs(null);
-    const found = await answer(new Request(`${CLOUD}/${FILE_KEY}`));
+    const found = await answer(
+      new Request(`${CLOUD}${SERVER_PATH}`, { headers: { origin: SITE } }),
+    );
     expect(found.status).toBe(200);
-    expect(await found.text()).toBe(FILE);
+    expect(new Uint8Array(await found.arrayBuffer())).toEqual(SERVER);
     expect(found.headers.get('cache-control')).toBe(
       'public, max-age=31536000, immutable',
     );
     expect(found.headers.get('content-type')).toMatch(/^text\/javascript/);
+    expect(found.headers.get('access-control-allow-origin')).toBe('*');
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      answer(new Request(input, init)),
+    );
+    try {
+      const read = await Effect.runPromise(
+        Effect.gen(function* () {
+          const registry = yield* RegistryClient;
+          const [listings] = yield* Stream.runCollect(
+            Stream.take(registry.list, 1),
+          );
+          const server = yield* registry.file(PACKAGE, 'server.mjs');
+          return { listings, server };
+        }).pipe(Effect.provide(RegistryClient.layer(CLOUD))),
+      );
+      expect(read.listings).toMatchObject([{ name: 'code', hash: PACKAGE }]);
+      expect(read.server).toEqual(SERVER);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('answers a preflight to the registry from any origin', async () => {
+    const preflight = await answerAs(null)(
+      new Request(`${CLOUD}/registry/rpc/`, {
+        method: 'OPTIONS',
+        headers: {
+          origin: 'https://elsewhere.example',
+          'access-control-request-headers': 'content-type',
+        },
+      }),
+    );
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-origin')).toBe('*');
+    expect(preflight.headers.get('access-control-allow-headers')).toBe(
+      'content-type',
+    );
+  });
+
+  it('answers 404 for a file no Package has, or with no bucket', async () => {
+    const answer = answerAs(null);
     for (const path of [
-      `releases/code/${'d'.repeat(64)}.mjs`,
-      'releases/code/latest.mjs',
-      `releases/Code/${'c'.repeat(64)}.mjs`,
-      `releases/code/${'C'.repeat(64)}.mjs`,
-      'releases/',
+      `/registry/packages/${'d'.repeat(64)}/server.mjs`,
+      `/registry/packages/${PACKAGE}/ui.mjs`,
+      `/registry/packages/${PACKAGE}/secret.txt`,
+      `/registry/packages/${PACKAGE.toUpperCase()}/server.mjs`,
+      '/registry/packages/',
+      `/releases/code/${PACKAGE}.mjs`,
     ])
-      expect((await answer(new Request(`${CLOUD}/${path}`))).status).toBe(404);
+      expect((await answer(new Request(`${CLOUD}${path}`))).status).toBe(404);
     const unbound = serveOver({
       guard: fakeGuard.rpc({ as: null }),
       authInfo: AUTH_INFO,
       origins: ORIGINS,
       driver,
     });
-    expect((await unbound(new Request(`${CLOUD}/${FILE_KEY}`))).status).toBe(
+    expect((await unbound(new Request(`${CLOUD}${SERVER_PATH}`))).status).toBe(
       404,
     );
   });

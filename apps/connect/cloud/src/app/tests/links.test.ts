@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   instancesFor,
-  plugins,
   NOTHING_SAVED,
   type Saved,
   sameInstances,
@@ -27,6 +26,7 @@ const saved = (
       key: 'key',
       lastSeen: NOW,
       outdated: false,
+      trusted: [],
       instances: names.map((name) => ({
         plugin,
         name,
@@ -39,12 +39,6 @@ const saved = (
   ],
   savedAt: NOW,
   live,
-});
-
-describe('the App’s list of Plugin UIs', () => {
-  it('keys each by its own name, the name its Routes carry', () => {
-    for (const [key, ui] of Object.entries(plugins)) expect(ui.name).toBe(key);
-  });
 });
 
 describe('the Instances a Plugin UI reads', () => {

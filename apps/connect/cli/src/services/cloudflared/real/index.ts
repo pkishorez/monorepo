@@ -1,7 +1,7 @@
 import { Duration, Effect, Layer } from 'effect';
 import { use } from 'cloudflared';
 import { Downloads } from '../../downloads/contract/index.js';
-import { HEALTH } from '../../../http/link/contract/index.js';
+import { HEALTH } from '@kestack/connect-plugin/link';
 import { Cloudflared, TunnelFailed } from '../contract/index.js';
 import { binary } from './binary.js';
 import { quickTunnel } from './quick-tunnel.js';

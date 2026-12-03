@@ -1,6 +1,6 @@
 import { Context } from 'effect';
 import type { Effect, Stream } from 'effect';
-import type { Theme } from '@kestack/connect/plugin/custom';
+import type { Theme } from '@kestack/connect-plugin/sandbox-api';
 import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
 
 export class Sandboxes extends Context.Service<

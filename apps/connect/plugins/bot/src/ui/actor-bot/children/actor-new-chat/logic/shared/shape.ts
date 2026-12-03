@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks, PluginUi } from '@kestack/connect/plugin/ui';
+import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
 import { Mcp, McpPick, WebTools } from '@kestack/connect-plugin-bot/api';
 import { BotReplica } from '../../../../logic/shared/index.ts';
 

@@ -12,16 +12,12 @@ import {
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { Duration, Effect, Layer } from 'effect';
 import { Locks } from '../../locks/contract/index.js';
-import {
-  CacheError,
-  DownloadFailed,
-  Downloads,
-  HashMismatch,
-} from '../contract/index.js';
-import { messageOf, transfer } from './transfer.js';
+import { CacheError, Downloads } from '../contract/index.js';
+
+const messageOf = (cause: unknown) =>
+  cause instanceof Error ? cause.message : String(cause);
 
 const WAIT = Duration.minutes(30);
-const SHA256 = /^[a-f0-9]{64}$/;
 const PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const PARTIAL = '.partial-';
 
@@ -90,35 +86,7 @@ const make = (root: string, locks: Locks['Service']) => {
     }).pipe(Effect.scoped);
 
   return Downloads.of({
-    fetch: ({ url, sha256, file }, onProgress = () => Effect.void) => {
-      const expected = sha256.toLowerCase();
-      return Effect.gen(function* () {
-        yield* check(
-          root,
-          SHA256.test(expected),
-          `"${sha256}" is not a sha256 in hex`,
-        );
-        return yield* entry(file, (path) =>
-          transfer(url, path, onProgress).pipe(
-            Effect.mapError(
-              ({ message, missing }) =>
-                new DownloadFailed({ url, message, missing }),
-            ),
-            Effect.flatMap((actual) =>
-              actual === expected
-                ? Effect.void
-                : Effect.fail(new HashMismatch({ url, expected, actual })),
-            ),
-          ),
-        );
-      });
-    },
     ensure: ({ file, produce }) => entry(file, produce),
-    use: (file) =>
-      Effect.suspend(() => {
-        const path = join(root, file);
-        return isEntry(file) && existsSync(path) ? markUsed(path) : Effect.void;
-      }),
     prune: ({ olderThan, keep = [] }) =>
       Effect.gen(function* () {
         if (!existsSync(root)) return [];

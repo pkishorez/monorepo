@@ -5,11 +5,12 @@ import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { Copies } from '../../../services/copies/contract/index.ts';
 import { Network } from '../../../services/network/contract/index.ts';
 import { Reach } from '../../../services/reach/contract/index.ts';
+import { Plugins } from '../../../services/plugins/contract/index.ts';
 import { Sandboxes } from '../../../services/sandboxes/contract/index.ts';
 import { Store } from '@kestack/std-toolkit/replica';
-import { pluginPages } from './plugins.ts';
+import { pluginTitle } from './plugins.ts';
 import { Saved, SavedComputers, SavedPlugins } from './replica.ts';
-import { Who } from './saved.ts';
+import { LocalPlugin, Who } from './saved.ts';
 
 export const StartPage = Page.define({
   description:
@@ -41,21 +42,16 @@ export const StatusPage = Page.define({
   }),
 });
 
-export const CustomsPage = Page.define({
-  description: 'Every Custom Plugin on the Account’s Computers.',
-  path: '/custom',
-  metadata: { title: 'Custom plugins · Connect' },
-});
-
-export const CustomPage = Page.define({
+export const PluginPage = Page.define({
   description:
-    'One Custom Plugin on one Computer, drawn in a sandbox. at is the path of the page inside it.',
-  path: '/custom/:computer/:plugin',
-  params: { computer: Schema.String, plugin: Schema.String },
-  query: { at: Schema.optionalKey(Schema.String) },
-  metadata: ({ plugin }) => ({
-    title: `${plugin.replace(/^custom-/, '')} · Connect`,
-  }),
+    'One Plugin, drawn by PluginHost: an official one over every Computer, or, with on, one Computer’s own. at is the path of the page inside it.',
+  path: '/plugins/:plugin',
+  params: { plugin: Schema.String },
+  query: {
+    on: Schema.optionalKey(Schema.String),
+    at: Schema.optionalKey(Schema.String),
+  },
+  metadata: ({ plugin }) => ({ title: `${pluginTitle(plugin)} · Connect` }),
 });
 
 export const SETTINGS_SECTIONS = ['account', 'appearance', 'data'] as const;
@@ -76,8 +72,7 @@ export const Place = Schema.TaggedUnion({
   Computers: {},
   Computer: { id: Schema.String },
   Settings: { section: Schema.Literals(SETTINGS_SECTIONS) },
-  Plugin: { plugin: Schema.String },
-  Customs: {},
+  Plugin: { plugin: Schema.String, on: Schema.optionalKey(Schema.String) },
 });
 
 export type Place = typeof Place.Type;
@@ -91,16 +86,25 @@ export const Device = Page.define({
     Computer: ComputerPage,
     Status: StatusPage,
     Settings: SettingsPage,
-    Customs: CustomsPage,
-    Custom: CustomPage,
-    ...pluginPages,
+    Plugin: PluginPage,
   },
-  requires: [Accounts, Cloud, Reach, Network, Store, Saved, Copies, Sandboxes],
+  requires: [
+    Accounts,
+    Cloud,
+    Reach,
+    Network,
+    Store,
+    Saved,
+    Copies,
+    Sandboxes,
+    Plugins,
+  ],
   model: {
     who: Schema.NullOr(Who),
     signedIn: Schema.Array(Schema.String),
     heard: Schema.Boolean,
     opened: Schema.Finite,
+    locals: Schema.Record(Schema.String, Schema.Array(LocalPlugin)),
   },
   data: {
     computers: SavedComputers.result,
@@ -142,7 +146,7 @@ export const Device = Page.define({
     SignInEnded: { failed: Schema.NullOr(Schema.String) },
     Picked: Schema.Struct({ place: Place }).annotate({
       description:
-        'Go to a place picked with the Thumb Picker: a Plugin, Computers, one Computer or a Settings section',
+        'Go to a place picked with the Thumb Picker: a Plugin (on names the Computer of one of its own), Computers, one Computer or a Settings section',
     }),
     Landed: { place: Place },
     AddChosen: Schema.Struct({
@@ -156,6 +160,10 @@ export const Device = Page.define({
       account: Schema.String,
       plugin: Schema.String,
       failed: Schema.NullOr(Schema.String),
+    },
+    LocalsListed: {
+      computer: Schema.String,
+      plugins: Schema.Array(LocalPlugin),
     },
   },
 });

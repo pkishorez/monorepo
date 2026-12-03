@@ -1,11 +1,11 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { PluginStatus } from '@kestack/connect-plugin';
 import {
-  PluginStatus,
   Release,
   Runner,
 } from '../../../../../server/rpc/heartbeat/contract/index.js';
-import { HostStatus } from '../../../../../server/rpc/host/contract/index.js';
+import { HostStatus } from '@kestack/connect-plugin/host';
 import { Plugins } from '../../../../../services/plugins/contract/index.js';
 
 const Input = Schema.Struct({

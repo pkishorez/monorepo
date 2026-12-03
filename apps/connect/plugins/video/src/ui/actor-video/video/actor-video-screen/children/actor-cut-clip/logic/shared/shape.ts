@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Origins, PluginLinks } from '@kestack/connect/plugin/ui';
+import { Origins, PluginLinks } from '@kestack/connect-plugin/ui';
 import { Clip, Removal } from '@kestack/connect-plugin-video/api';
 import { Block, OneVideo } from '../../../../../../logic/shared/index.ts';
 

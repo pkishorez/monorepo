@@ -50,6 +50,27 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "f21cbdaf23c5bbc4bcd329ad8fd998cbc51f2703c8db8446d5dc4f8e0b3a49e2",
+      "line": "Ships as a Package from Connect Cloud's registry",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "07ae49355b4e79e97b9d6c72aaa3174008b1cbd07c7d632c43fd02d26b38d15e",
+      "line": "Its screens ship in its Package as a page the App loads by hash, routed by the App's URL",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "f1f08d8aec815061a9c1e11d74a815cf142b8a0e9fc2425be2eede841adeba36",
+      "line": "Rebuilt on the plugin kit with the built-in path removed; it works as before",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

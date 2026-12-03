@@ -4,23 +4,18 @@ import { Schema } from 'effect';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type Instance,
-  type InstanceStatuses,
-  InstanceName,
-  PluginName,
-  type PluginStatus,
-  statusOf,
+  directoryFrom,
 } from '../../../server/rpc/heartbeat/contract/index.js';
 import {
-  type Directory,
-  directoryFrom,
-} from '../../../server/rpc/host/contract/index.js';
-import { assetsPath } from '../../../http/link/contract/index.js';
-import {
-  type CustomPlugin,
-  customPlugin,
-  isCustom,
-} from '../../../server/rpc/computer/contract/index.js';
-import type { ConnectShape, FoundCustom } from './shape.js';
+  InstanceName,
+  type InstanceStatuses,
+  PluginName,
+  type PluginStatus,
+} from '@kestack/connect-plugin';
+import { type Directory } from '@kestack/connect-plugin/host';
+import { assetsPath } from '@kestack/connect-plugin/link';
+import type { Listing, Listings } from '@kestack/connect-registry';
+import type { ConnectShape } from './shape.js';
 
 type Data = InstanceOf<typeof ConnectShape>;
 type Model = Data['model'];
@@ -178,47 +173,77 @@ export const refusalsAfterSignOut = (model: Model, at: number) =>
     ? model.signIn.refusals + 1
     : 1;
 
-const CUSTOM_INSTANCE = 'default';
+const LOCAL_INSTANCE = 'default';
 
-const customInstanceOf = ({ manifest, hash, file }: FoundCustom): Instance => ({
-  plugin: customPlugin(manifest.name),
-  name: CUSTOM_INSTANCE,
-  runner: 'process',
-  running: true,
-  release: { hash, url: pathToFileURL(file).href, minConnect: '0.0.0' },
-});
+export const localUrlOf = (model: Pick<Model, 'settings'>) =>
+  pathToFileURL(join(model.settings.home, 'registry')).href;
 
-export const withCustoms = (
-  instances: ReadonlyArray<Instance>,
-  customs: ReadonlyArray<FoundCustom>,
-): ReadonlyArray<Instance> => [
-  ...instances.filter((instance) => !isCustom(instance.plugin)),
-  ...customs.map(customInstanceOf),
-];
+const isLocalIn = (model: Pick<Model, 'settings'>) => {
+  const url = localUrlOf(model);
+  return (instance: Instance) => instance.release.url === url;
+};
 
-export const customsOf = (
-  model: Pick<Model, 'customs' | 'statuses'>,
-): ReadonlyArray<CustomPlugin> =>
-  model.customs.map(({ manifest, hash, page }) => {
-    const plugin = customPlugin(manifest.name);
-    return {
-      plugin,
-      title: manifest.title,
-      about: manifest.about,
-      hash,
-      page,
-      status: statusOf(model.statuses, plugin, CUSTOM_INSTANCE),
-    };
+export const officialOf = (
+  model: Pick<Model, 'instances' | 'settings'>,
+): ReadonlyArray<Instance> => {
+  const isLocal = isLocalIn(model);
+  return Object.values(model.instances).filter(
+    (instance) => !isLocal(instance),
+  );
+};
+
+export const officialNamesOf = (
+  model: Pick<Model, 'computers' | 'refused'>,
+  official: ReadonlyArray<Instance>,
+): ReadonlyArray<string> =>
+  [
+    ...new Set([
+      ...official.map(({ plugin }) => plugin),
+      ...Object.keys(model.refused).map((id) => partsOf(id).plugin),
+      ...model.computers.flatMap(({ instances }) =>
+        instances.map(({ plugin }) => plugin),
+      ),
+    ]),
+  ].sort();
+
+const localInstanceOf =
+  (url: string) =>
+  ({ name, hash, minConnect }: Listing): Instance => ({
+    plugin: name,
+    name: LOCAL_INSTANCE,
+    runner: 'process',
+    running: true,
+    release: { hash, url, minConnect },
   });
 
-export const customPageOf = (
-  model: Pick<Model, 'customs'>,
-  plugin: string,
-): string | null =>
-  model.customs.find(({ manifest }) => customPlugin(manifest.name) === plugin)
-    ?.pageFile ?? null;
+export const withLocals = (
+  model: Pick<Model, 'computers' | 'refused' | 'settings'>,
+  official: ReadonlyArray<Instance>,
+  locals: Listings,
+): ReadonlyArray<Instance> => {
+  const taken = new Set(officialNamesOf(model, official));
+  return [
+    ...official,
+    ...locals
+      .filter(({ name }) => !taken.has(name))
+      .map(localInstanceOf(localUrlOf(model))),
+  ];
+};
 
-export const reportedOf = (statuses: InstanceStatuses): InstanceStatuses =>
-  Object.fromEntries(
-    Object.entries(statuses).filter(([plugin]) => !isCustom(plugin)),
+export const reportedOf = (
+  model: Pick<Model, 'statuses' | 'instances' | 'settings'>,
+): InstanceStatuses => {
+  const isLocal = isLocalIn(model);
+  const locals = new Set(
+    Object.values(model.instances)
+      .filter(isLocal)
+      .map(({ plugin }) => plugin),
   );
+  return Object.fromEntries(
+    Object.entries(model.statuses).filter(([plugin]) => !locals.has(plugin)),
+  );
+};
+
+export const keptHashesOf = (model: Pick<Model, 'instances'>) => [
+  ...new Set(Object.values(model.instances).map(({ release }) => release.hash)),
+];

@@ -1,6 +1,6 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { keyOf } from '@kestack/connect/plugin/ui';
+import { keyOf } from '@kestack/connect-plugin/ui';
 import { ProjectPage } from '../logic/shared/index.ts';
 import { Project, ProjectView } from './actor-project/index.ts';
 

@@ -1,6 +1,6 @@
 import { Effect, Stream } from 'effect';
 import type { InstanceOf, WorkersOf } from '@kestack/kabuki/types';
-import { PluginLinks } from '@kestack/connect/plugin/ui';
+import { PluginLinks } from '@kestack/connect-plugin/ui';
 import { Store } from '@kestack/std-toolkit/replica';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import {

@@ -58,6 +58,16 @@ const deleteData = Flag.Boolean('delete-data').pipe(
   Flag.withDefault(false),
 );
 
+const source = Argument.String('source').pipe(
+  Argument.withDescription(
+    "A Package folder, a Plugin's folder holding dist/package, or the URL of a plugin.json",
+  ),
+);
+
+const plugin = Argument.String('plugin').pipe(
+  Argument.withDescription('The local Plugin, by its name'),
+);
+
 const reasonOf = (error: unknown): string => {
   if (!(error instanceof Error)) return String(error);
   const cause = error.cause === undefined ? '' : reasonOf(error.cause);
@@ -111,6 +121,42 @@ const root = (commands: Commands) =>
           "Stop a Connection, remove it from Connect Cloud, sign it out and delete its files, keeping its Plugins' data",
         ),
       ),
+      Command.make('plugin').pipe(
+        Command.withDescription(
+          "A Computer's local Plugins, kept in its registry folder and run by it alone; a running ke-connect picks up each change within a few seconds",
+        ),
+        Command.withSubcommands([
+          Command.make(
+            'add',
+            { source, name },
+            ({ source: given, name: computer }) =>
+              commands.plugin.add(given, computer).pipe(Effect.catch(exitWith)),
+          ).pipe(
+            Command.withDescription(
+              'Add a local Plugin, or replace the one of its name; it runs as <plugin>/default',
+            ),
+          ),
+          Command.make(
+            'remove',
+            { plugin, name },
+            ({ plugin: removed, name: computer }) =>
+              commands.plugin
+                .remove(removed, computer)
+                .pipe(Effect.catch(exitWith)),
+          ).pipe(
+            Command.withDescription(
+              'Remove a local Plugin; its Instance stops and its data is kept',
+            ),
+          ),
+          Command.make('list', { name }, ({ name: computer }) =>
+            commands.plugin.list(computer).pipe(Effect.catch(exitWith)),
+          ).pipe(
+            Command.withDescription(
+              'Every local Plugin of a Computer: its name, hash and what it is about',
+            ),
+          ),
+        ]),
+      ),
     ]),
   );
 
@@ -137,4 +183,15 @@ export interface Commands {
     name: string,
     deleteData: boolean,
   ) => Effect.Effect<void, unknown>;
+  readonly plugin: {
+    readonly add: (
+      source: string,
+      name: string,
+    ) => Effect.Effect<void, unknown>;
+    readonly remove: (
+      plugin: string,
+      name: string,
+    ) => Effect.Effect<void, unknown>;
+    readonly list: (name: string) => Effect.Effect<void, unknown>;
+  };
 }

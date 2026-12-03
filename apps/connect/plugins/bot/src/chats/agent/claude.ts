@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Duration, Effect, Layer, Schema, Stream } from 'effect';
 import { Claude, type Out } from '@kestack/ai-toolkit/harness/claude';
 import * as ClaudeReal from '@kestack/ai-toolkit/harness/claude/real';
-import { Plugin } from '@kestack/connect/plugin';
+import { Plugin } from '@kestack/connect-plugin';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import type { Part } from '../../plugin.ts';

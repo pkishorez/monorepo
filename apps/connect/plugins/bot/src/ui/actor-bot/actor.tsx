@@ -1,7 +1,7 @@
 import { BotPlugin } from '@kestack/connect-plugin-bot/api';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { PluginUi } from '@kestack/connect/plugin/ui';
+import { PluginUi } from '@kestack/connect-plugin/ui';
 import { ChatPageLive, ChatPageView } from './chat/page.tsx';
 import { Chats, ChatsView } from './children/actor-chats/index.ts';
 import { NewChat, NewChatView } from './children/actor-new-chat/index.ts';

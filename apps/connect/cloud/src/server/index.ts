@@ -13,26 +13,31 @@ import {
   HEARTBEAT_PATH,
   HeartbeatApi,
   outdatedLine,
-  RELEASE_PATH,
   UPGRADE_REQUIRED,
   VERSION_HEADER,
 } from '@kestack/connect/heartbeat';
-import { allowsOrigin } from '@kestack/connect/link';
+import { allowsOrigin } from '@kestack/connect-plugin/link';
+import {
+  fileOfPath,
+  fileResponse,
+  isRpcPath,
+  PACKAGES_PATH,
+  RegistryApi,
+} from '@kestack/connect-registry';
+import {
+  type Bucket,
+  cloudRegistry,
+  handlers as registryHandlers,
+} from '@kestack/connect-registry/bucket';
 import { cloudTable } from './db/index.js';
 import { AppApi, APP_PATH } from './rpc/app/contract/index.js';
 import { appHandlers } from './rpc/app/real/index.js';
 import { heartbeatHandlers } from './rpc/heartbeat/real/index.js';
-import { Catalog as CatalogService } from './services/catalog/contract/index.js';
 import type {
   CatalogEntries,
   CatalogEntry,
-  ReleaseFiles,
 } from './services/catalog/contract/index.js';
-import {
-  catalogEntryOf,
-  catalogLayer,
-  releaseFileKey,
-} from './services/catalog/real/index.js';
+import { catalogEntryOf, catalogLayer } from './services/catalog/real/index.js';
 import { connectionsOver } from './services/connections/real/index.js';
 
 export { cloudTable };
@@ -43,12 +48,7 @@ export {
   catalogLayer,
   connectionsOver,
   heartbeatHandlers,
-  releaseFileKey,
 };
-
-const RELEASE_FILE = /^\/([^/]+)\/([^/]+)\.mjs$/;
-
-const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 const notFound = () => new Response('Not found', { status: 404 });
 
@@ -65,6 +65,43 @@ const corsFor = (request: Request, origin: string): Record<string, string> => ({
   vary: 'Origin',
 });
 
+const PUBLIC_CORS: Record<string, string> = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST',
+  'access-control-max-age': '600',
+};
+
+const withHeaders = (response: Response, more: Record<string, string>) => {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(more)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, headers });
+};
+
+const isRegistryPath = (pathname: string) =>
+  isRpcPath(pathname) || pathname.startsWith(`${PACKAGES_PATH}/`);
+
+const registryOver = (packages: Bucket | undefined) => {
+  if (packages === undefined) return () => Promise.resolve(notFound());
+  const registry = cloudRegistry(packages);
+  const rpc = server(RegistryApi, registryHandlers(registry));
+  return async (request: Request): Promise<Response> => {
+    const cors = {
+      ...PUBLIC_CORS,
+      'access-control-allow-headers':
+        request.headers.get('access-control-request-headers') ?? '',
+    };
+    if (request.method === 'OPTIONS')
+      return new Response(null, { status: 204, headers: cors });
+    const { pathname } = new URL(request.url);
+    if (isRpcPath(pathname)) return withHeaders(await rpc(request), cors);
+    const at = fileOfPath(pathname);
+    if (at === null || request.method !== 'GET')
+      return withHeaders(fileResponse(null), cors);
+    const file = await Effect.runPromise(registry.file(at.hash, at.file));
+    return withHeaders(fileResponse(file), cors);
+  };
+};
+
 export const serveOver = (options: {
   readonly guard: ReturnType<typeof auth.rpc>;
   readonly authInfo: AuthInfo;
@@ -72,13 +109,10 @@ export const serveOver = (options: {
   readonly driver: SQLiteDriver;
   readonly catalog?: Catalog;
   readonly minConnect?: string;
-  readonly files?: ReleaseFiles;
+  readonly packages?: Bucket;
 }) => {
   const minConnect = options.minConnect ?? null;
-  const catalog = catalogLayer({
-    catalog: options.catalog ?? {},
-    files: options.files,
-  });
+  const catalog = catalogLayer({ catalog: options.catalog ?? {} });
   const table = SQLite.make(cloudTable, { database: options.driver }).layer;
   const services = Layer.mergeAll(catalog, connectionsOver(table));
   const heartbeat = server(
@@ -100,25 +134,7 @@ export const serveOver = (options: {
     Schema.encodeSync(AuthInfo.schema)(options.authInfo),
   );
 
-  const releaseFile = async (path: string) => {
-    const named = RELEASE_FILE.exec(path);
-    if (named === null) return notFound();
-    const body = await Effect.runPromise(
-      Effect.gen(function* () {
-        const files = yield* CatalogService;
-        return yield* files.file(named[1]!, named[2]!);
-      }).pipe(Effect.provide(catalog)),
-    );
-    return body === null
-      ? notFound()
-      : new Response(body, {
-          headers: {
-            'content-type': 'text/javascript; charset=utf-8',
-            'cache-control': IMMUTABLE,
-            'access-control-allow-origin': '*',
-          },
-        });
-  };
+  const registry = registryOver(options.packages);
 
   const heartbeatCall = (request: Request) => {
     if (request.headers.get('origin') !== null) return forbidden();
@@ -142,13 +158,11 @@ export const serveOver = (options: {
       origin === null ? { vary: 'Origin' } : corsFor(request, origin);
     if (request.method === 'OPTIONS')
       return new Response(null, { status: 204, headers: cors });
-    const response = await app(request);
-    const headers = new Headers(response.headers);
-    for (const [name, value] of Object.entries(cors)) headers.set(name, value);
-    return new Response(response.body, { status: response.status, headers });
+    return withHeaders(await app(request), cors);
   };
 
   return async (request: Request): Promise<Response> => {
+    if (isRegistryPath(new URL(request.url).pathname)) return registry(request);
     const pathname = new URL(request.url).pathname.replace(/\/+$/, '');
     if (pathname === AUTH_PATH && request.method === 'GET')
       return new Response(authBody, {
@@ -157,8 +171,6 @@ export const serveOver = (options: {
           'access-control-allow-origin': '*',
         },
       });
-    if (pathname.startsWith(`${RELEASE_PATH}/`) && request.method === 'GET')
-      return releaseFile(pathname.slice(RELEASE_PATH.length));
     if (pathname === HEARTBEAT_PATH) return heartbeatCall(request);
     if (pathname === APP_PATH) return appCall(request);
     return notFound();
@@ -171,7 +183,7 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly database: D1SQLiteConfig<Statement>['database'];
   readonly catalog?: Catalog;
   readonly minConnect?: string;
-  readonly files?: ReleaseFiles;
+  readonly packages?: Bucket;
 }) => {
   const { auth: authOptions, database, ...rest } = options;
   return serveOver({
@@ -183,4 +195,4 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
 };
 
 export type Catalog = CatalogEntries;
-export type { CatalogEntry, ReleaseFiles };
+export type { CatalogEntry };

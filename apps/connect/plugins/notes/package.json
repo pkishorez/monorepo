@@ -1,0 +1,50 @@
+{
+  "name": "@kestack/connect-plugin-notes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The notes Local Plugin: notes kept on one Computer and edited live from every device",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./api": {
+      "@kestack/source": "./src/plugin.ts",
+      "default": "./src/plugin.ts"
+    },
+    "./server": {
+      "@kestack/source": "./src/server.ts",
+      "default": "./src/server.ts"
+    },
+    "./ui": {
+      "@kestack/source": "./src/ui/page.tsx",
+      "default": "./src/ui/page.tsx"
+    },
+    "./ui.html": "./dist/package/ui.html"
+  },
+  "scripts": {
+    "build": "connect-plugin build",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/connect-plugin": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

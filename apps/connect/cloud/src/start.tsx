@@ -16,6 +16,7 @@ import { SavedReplica } from './app/logic/shared/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { copiesLayer } from './services/copies/real/index.ts';
 import { networkLayer } from './services/network/real/index.ts';
+import { pluginsLayer } from './services/plugins/real/index.ts';
 import { reachLayer } from './services/reach/real/index.ts';
 import { sandboxesLayer } from './services/sandboxes/real/index.ts';
 
@@ -33,7 +34,12 @@ const remembered = Layer.unwrap(
 
 const fakeMode = import.meta.env.DEV && import.meta.env.VITE_MODE === 'fake';
 
-const real = Layer.mergeAll(cloudLayer, reachLayer, networkLayer).pipe(
+const real = Layer.mergeAll(
+  cloudLayer,
+  reachLayer,
+  networkLayer,
+  pluginsLayer,
+).pipe(
   Layer.provideMerge(
     Layer.unwrap(
       Effect.sync(() =>

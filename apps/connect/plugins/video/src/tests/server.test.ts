@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Effect, type Scope, Stream } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Plugin } from '@kestack/connect/plugin';
+import { Plugin } from '@kestack/connect-plugin';
 import { diskAt } from '../edges/disk/real.ts';
 import { type FakeOptions, fakeEdges } from '../edges/fake.ts';
 import { fakeServerWith } from '../fake.ts';

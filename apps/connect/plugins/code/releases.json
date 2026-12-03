@@ -29,6 +29,27 @@
       "minConnect": "0.0.6",
       "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
       "mcp": false
+    },
+    {
+      "hash": "9e7cfd376c92ba4ac72dffb05e04edbc797662d6a466140c7ffc9b8df1bfb17c",
+      "line": "Ships as a Package from Connect Cloud's registry",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "db3151e011ae14ca5c65cef3397a2e527631e0b801fcbd6739fd0c872c0c7e29",
+      "line": "The page is drawn by the App's PluginHost as its own tree, at paths inside the Plugin",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "470afb039ae9b270130a5391bf7fd1e591291d0ce3e8876424754025a5222a06",
+      "line": "Rebuilt on the plugin kit with the built-in path removed; it works as before",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
     }
   ]
 }

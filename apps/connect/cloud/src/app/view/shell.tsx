@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/routing';
-import { BlocksIcon, MonitorIcon, SettingsIcon } from 'lucide-react';
+import { MonitorIcon, SettingsIcon } from 'lucide-react';
 import {
   AppShell,
   Page,
@@ -10,7 +10,7 @@ import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import {
   type Picker as PickerData,
   type Place,
-  pluginRoute,
+  pluginRouteOf,
   type Rail,
   router,
 } from '../logic/shared/index.ts';
@@ -24,7 +24,6 @@ export function Shell({
   notFound,
   pluginNested,
   settingsNested,
-  customNested,
   switcher,
   picker,
   onPicked,
@@ -36,26 +35,18 @@ export function Shell({
   readonly notFound: string | null;
   readonly pluginNested: ReactNode;
   readonly settingsNested: ReactNode;
-  readonly customNested: ReactNode;
   readonly switcher: ReactNode;
 }) {
   const entries: ReadonlyArray<AppShellEntry> = [
     ...rail.plugins.map((plugin): AppShellEntry => ({
-      id: plugin.plugin,
+      id: plugin.id,
       label: plugin.title,
-      icon: <PluginIcon plugin={plugin.plugin} />,
-      link: <Router.Link to={pluginRoute(plugin.plugin)} />,
+      icon: <PluginIcon plugin={plugin.on === null ? plugin.plugin : null} />,
+      link: <Router.Link to={pluginRouteOf(plugin)} />,
       badge: plugin.tone && <StatusDot tone={plugin.tone} stale={rail.stale} />,
       dimmed: !plugin.used,
       nested: () => pluginNested,
     })),
-    {
-      id: 'custom',
-      label: 'Custom',
-      icon: <BlocksIcon aria-hidden />,
-      link: <Router.Link to={router.Customs()} />,
-      nested: () => customNested,
-    },
     {
       id: 'computers',
       label: 'Computers',

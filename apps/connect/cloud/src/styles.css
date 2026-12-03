@@ -3,8 +3,6 @@
 @import '@kestack/web-platform/ui/foundations.css';
 @import '@kestack/devtools-kabuki/inspector/sources.css';
 
-@source '../../plugins/*/src/ui/**';
-
 :root {
   --status-ready: oklch(0.6 0.15 150);
   --status-busy: oklch(0.65 0.13 70);

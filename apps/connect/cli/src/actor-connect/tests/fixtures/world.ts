@@ -1,6 +1,15 @@
-import { Deferred, Effect, Layer, Logger, Option, Stream } from 'effect';
+import {
+  Deferred,
+  Effect,
+  Layer,
+  Logger,
+  Option,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
 import { vi } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
+import type { Listing, Listings } from '@kestack/connect-registry';
 import type {
   Instance,
   Report,
@@ -27,8 +36,11 @@ import {
   HostFailed,
   Plugins,
   ReleaseUnavailable,
-  type FoundCustom,
 } from '../../../services/plugins/contract/index.js';
+import {
+  Registry,
+  RegistryRefused,
+} from '../../../services/registry/contract/index.js';
 import {
   PortFailed,
   Server,
@@ -81,9 +93,18 @@ export interface WorldOptions {
   readonly hostFails?: number;
   readonly dockerDown?: boolean;
   readonly noRelease?: (plugin: string) => boolean;
-  readonly customs?: () => ReadonlyArray<FoundCustom>;
+  readonly locals?: Listings;
   readonly pages?: Readonly<Record<string, string>>;
 }
+
+export const local = (name: string, letter: string): Listing => ({
+  name,
+  about: `${name}, kept here`,
+  mcp: false,
+  hash: hash(letter),
+  minConnect: '0.0.0',
+  ui: { component: false, html: true },
+});
 
 export const world = (options: WorldOptions = {}) => {
   const events: Array<string> = [];
@@ -206,7 +227,7 @@ export const world = (options: WorldOptions = {}) => {
     }) =>
       Effect.gen(function* () {
         const plugin = start.id.split('/')[1] ?? '';
-        const key = `${start.id.split('/').slice(1).join('/')}@${start.file.split('/').at(-1)?.[0] ?? ''}`;
+        const key = `${start.id.split('/').slice(1).join('/')}@${start.file.split('/').at(-2)?.[0] ?? ''}`;
         events.push(`start ${key} on ${kind}`);
         tokens.set(key, start.token);
         const exited = yield* Deferred.make<number>();
@@ -252,11 +273,9 @@ export const world = (options: WorldOptions = {}) => {
               why: `${plugin} has no file; run the build`,
             }),
           )
-        : Effect.succeed(`/cache/releases/${asked.hash}.mjs`),
+        : Effect.succeed(`/cache/packages/${asked.hash}/server.mjs`),
     runner: runnerOf,
     port: Effect.sync(() => ports++),
-    customs: () => Effect.sync(() => options.customs?.() ?? []),
-    page: (file) => Effect.succeed(options.pages?.[file] ?? null),
     host: (given) =>
       Effect.suspend(() =>
         ++hostTries <= (options.hostFails ?? 0)
@@ -274,6 +293,37 @@ export const world = (options: WorldOptions = {}) => {
                 }),
             ),
       ),
+  });
+
+  const locals = Effect.runSync(
+    SubscriptionRef.make<Listings>(options.locals ?? []),
+  );
+  const reserved: Array<ReadonlyArray<string>> = [];
+
+  const registry = Registry.of({
+    locals: SubscriptionRef.changes(locals),
+    reserve: (names) => Effect.sync(() => void reserved.push(names)),
+    add: () =>
+      Effect.fail(new RegistryRefused({ why: 'it has no plugin.json' })),
+    remove: (name) =>
+      SubscriptionRef.modify(locals, (now) => [
+        now.some((each) => each.name === name),
+        now.filter((each) => each.name !== name),
+      ]),
+    file: (at, file) =>
+      Effect.sync(() => {
+        const text = file === 'ui.html' ? options.pages?.[at] : undefined;
+        if (text === undefined) return null;
+        const body = new TextEncoder().encode(text);
+        return {
+          body,
+          size: body.byteLength,
+          contentType: 'text/html; charset=utf-8',
+          cacheControl: 'no-store',
+        };
+      }),
+    package: (_, asked) => Effect.succeed(`/cache/packages/${asked.hash}`),
+    prune: () => Effect.succeed([]),
   });
 
   const computer = Computer.of({
@@ -299,6 +349,7 @@ export const world = (options: WorldOptions = {}) => {
     Layer.succeed(Server, listening),
     Layer.succeed(Cloudflared, cloudflared),
     Layer.succeed(Plugins, plugins),
+    Layer.succeed(Registry, registry),
     Layer.succeed(Computer, computer),
     Logger.layer(
       [
@@ -324,6 +375,8 @@ export const world = (options: WorldOptions = {}) => {
     server: () => server,
     answers: () => answers,
     computer: () => ({ socket: computerAt, answers: computerAnswers }),
+    setLocals: (next: Listings) => SubscriptionRef.set(locals, next),
+    reserved: () => reserved.at(-1) ?? null,
     host: () => host,
     hostPort: () => hostPort,
     token: (key: string) => tokens.get(key) ?? null,

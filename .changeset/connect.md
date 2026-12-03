@@ -2,34 +2,31 @@
 '@kestack/connect': patch
 ---
 
-`@kestack/connect` is now Connect v2, a rewrite: `ke-connect` signs a Computer in, opens a Cloudflare tunnel, reports its Heartbeat to Connect Cloud (`@kestack/connect-cloud`) and runs the Plugin Instances Connect Cloud lists for it. Nothing of v1 carries over, and the package is private until it is published again.
+`@kestack/connect` is now Connect v2, a rewrite: `ke-connect` signs a Computer in, opens a Cloudflare tunnel, reports its Heartbeat to Connect Cloud (`@kestack/connect-cloud`) and runs the Plugin Instances Connect Cloud lists for it and the Local Plugins in its own registry. Nothing of v1 carries over, and the package is private until it is published again.
 
 **Breaking**
 
 - v1 is gone: its `code`, `cloud`, `browser`, `fake`, `worker` and `dev` doors, the `code` Plugin built into it and the Cloud Connect Worker. Connect Cloud is its own package, `@kestack/connect-cloud`, and `VersionGap` lives in `@kestack/rpc-toolkit/rpc/version-gap`.
 - The package is private and releases on its own, no longer with the toolkits.
-- Everything of a Computer is in one folder, `~/.local/share/kestack/connect/<computer>/`, with each Instance's data in `plugins/<plugin>/<instance>/data/`; Releases are cached in `~/.cache/kestack/connect/releases/<sha256>.mjs`. Nothing carries over from v1's `connections/` folders.
+- Everything of a Computer is in one folder, `~/.local/share/kestack/connect/<computer>/`, with each Instance's data in `plugins/<plugin>/<instance>/data/` and its Computer registry in `registry/<name>/`; every Package an Instance runs is cached once in `~/.cache/kestack/connect/packages/<hash>/` and pruned once unused for a day. Nothing carries over from v1's `connections/` folders.
 - The Heartbeat goes to Connect Cloud at `/rpc/heartbeat`, and its Reports are v3, with every Instance's Status.
+- Its doors are `./computer` and `./heartbeat`. A Plugin is built on `@kestack/connect-plugin`, and its Package is fetched with `@kestack/connect-registry`.
+- Connect Cloud's Minimum Connect is 0.0.7: an older `ke-connect` fetched single Release files that no longer exist.
 - The tunnel serves the Computer API at `/rpc` and each Instance at `/plugins/<plugin>/<instance>/<sha256>/rpc` and `/mcp`, in place of v1's `/<plugin>/<sha256>/rpc`.
 
 **Minor**
 
+- A Release is a Package, `plugin.json` and the files it names by sha256, named by its hash and the URL of the registry it is in. `ke-connect` fetches an official one from Connect Cloud's registry, checks every file and runs its `server.mjs`.
 - `ke-connect` runs each Instance Connect Cloud lists through its Runner, as a process or in Docker, as a Plugin Server on `127.0.0.1` and a port it picks, given `PLUGIN_LISTEN`, `PLUGIN_DATA`, `PLUGIN_ASSETS`, `CONNECT_URL` and a new `CONNECT_TOKEN` on every start.
 - The Docker Runner runs `node:24-alpine` as the User with every capability dropped, no new privileges and a read-only root; only `/tmp` and the Instance's data folder at `/data` can be written. With no Docker running, the Instance is Failed with "Docker is not available".
 - A Plugin Status is `Preparing`, `Starting` with the line it is on, `Ready`, `Failed` with why, or `Stopped`; a Failed one waits for Restart instead of being started again.
-- `@kestack/connect/plugin` writes a Plugin: `Plugin.define({ name, about, api, tools? })` and `Plugin.server(contract, make)`, where `make` uses `Plugin.table`, `Plugin.starting`, `Plugin.cannotRun`, `Plugin.directory` and `Plugin.assets`. A Plugin with no MCP tools is a valid `AnyPluginServer`.
-- `@kestack/connect/plugin/node` serves a Plugin on `PLUGIN_LISTEN` behind `CONNECT_TOKEN`: its API at `/rpc`, its MCP at `/mcp` and its assets at `/assets`, keeping its Std Tables in SQLite in `PLUGIN_DATA`. `@kestack/connect/plugin/tab` runs the same server in a browser tab on IndexedDB, for fake mode.
-- `@kestack/connect/host` is the Host API, `SetStatus` and `Directory` over HTTP, answered once for every Instance by its token. The Directory streams every Computer of the User with its tunnel URL and Key and each one's Instances, with their Status and the URLs of their API and MCP.
-- `@kestack/connect/computer` is the Computer API on the tunnel: `ReportNow`, `Statuses` for every Instance, and `Log` and `Restart`, which take `{ plugin, name }`.
-- Every Instance serves its data folder's `assets` folder at `/plugin-assets/<computer id>/<plugin>/<instance>/<file>`, with no Key, from any origin and with byte ranges, so a video seeks. A Plugin hands out Asset Refs, never URLs, and `resolveAsset` and `resolveAssets` turn one into a URL with the `origins` every Instance list carries.
-- `@kestack/connect/plugin/ui` is the kit for a Plugin's screens, pages under `/plugins/<name>`: `PluginUi.make(contract, { title, icon, page, live, View, Nested, replicas })`, `PluginUi.instances` and `readInstances`, `PluginUi.rpc(contract).at(instance)`, a typed client or `null` while it cannot be reached, `PluginUi.gate`, `PluginUi.route`, `PluginUi.status` and `PluginLinks`. `@kestack/connect/plugin/testing` mounts a Plugin UI as the App does.
-- `@kestack/connect/release-log` holds the `ReleaseLog` Schema, with each Release's `minConnect`, `about` and `mcp`. A Release whose `minConnect` is newer than this `ke-connect` is not run, and `ke-connect` exits 75 when Connect Cloud finds it older than its Minimum Connect.
+- The Computer API on the tunnel: `ReportNow`, `Statuses` for every Instance, `Log` and `Restart`, which take `{ plugin, name }`, and `AddPlugin` and `RemovePlugin` for its own registry.
+- Every Instance serves its data folder's `assets` folder at `/plugin-assets/<computer id>/<plugin>/<instance>/<file>`, with no Key, from any origin and with byte ranges, so a video seeks.
+- The Host API, `SetStatus` and `Directory`, is answered once for every Instance by its token. The Directory streams every Computer of the User with its tunnel URL and Key and each one's Instances, with their Status and the URLs of their API and MCP.
+- A Release whose `minConnect` is newer than this `ke-connect` is not run, and `ke-connect` exits 75 when Connect Cloud finds it older than its Minimum Connect.
 - The commands are `serve [name]`, `list`, the new `stop`, and `remove <name>`, which keeps the Instances' data in `plugins/` unless given `--delete-data`.
-- Custom Plugins: `ke-connect` reads `<computer>/custom/` every three seconds and runs each folder with a `manifest.json`, a `plugin.mjs` and a `ui.html` as the Instance `custom-<name>/default` on the Process Runner. Their Statuses stay out of every Report.
-- The Computer API lists Custom Plugins with `Customs`, a stream of each one's title, what it is about, its sha256s and its Status, and gives a page with `CustomPage`, or `NoSuchCustom`.
-- `@kestack/connect/plugin/custom`: the Sandbox API a Custom Plugin's page is served (`Watch`, `Navigate`, `Toast`, `Confirm`, `Copy`, `Open`), the manifest's Schema, and `sandboxDocument` and `SANDBOX` for drawing a page in a sandboxed iframe.
-- `@kestack/connect/plugin/sandbox`: `connect(group)` gives a page in a Sandbox a client of the Sandbox API and one of its own Plugin API, over two `MessagePort`s; `/react` wraps it as `makeSandbox`.
-- `inTab` takes `wire: 'json'`, serving a Plugin over a `MessageChannel` with JSON encoding, so a relay can reach it as it reaches a real one.
+- Local Plugins: `ke-connect plugin add <folder|url> [name]` adds a built Package, or the URL of a `plugin.json`, to the Computer's own registry, checking every file and refusing an official Plugin's name; `plugin remove` and `plugin list` change and read it, whether or not the Computer runs. Each runs as `<name>/default` on the Process Runner within three seconds, from a snapshot in the cache, and is never reported to Connect Cloud.
+- The tunnel serves the Computer registry behind the Key: the Registry API at `/registry/rpc` and each file at `/registry/packages/<hash>/<file>`, for the App to list and draw a Local Plugin.
 
 **Patch**
 

@@ -90,8 +90,11 @@ describe('which rail entry the route is in', () => {
   });
 
   it('is the Plugin for its root and every page under it', () => {
-    expect(currentOf({ _tag: 'bot' })).toBe('bot');
-    expect(currentOf({ _tag: 'todos' })).toBe('todos');
+    expect(currentOf({ _tag: 'Plugin', plugin: 'bot' })).toBe('bot');
+    expect(currentOf({ _tag: 'Plugin', plugin: 'todos' })).toBe('todos');
+    expect(currentOf({ _tag: 'Plugin', plugin: 'notes', on: 'ada' })).toBe(
+      'ada/notes',
+    );
   });
 
   it('is Computers where the route names nothing', () => {
@@ -168,14 +171,20 @@ describe('where the App lands', () => {
 
 describe('a Plugin no Computer runs', () => {
   it('is the one the route opens, and only once the Computers are known', () => {
-    expect(unusedPluginOf(deviceWith([ADA], { page: { _tag: 'video' } }))).toBe(
-      'video',
-    );
     expect(
-      unusedPluginOf(deviceWith([ADA], { page: { _tag: 'bot' } })),
+      unusedPluginOf(
+        deviceWith([ADA], { page: { _tag: 'Plugin', plugin: 'video' } }),
+      ),
+    ).toBe('video');
+    expect(
+      unusedPluginOf(
+        deviceWith([ADA], { page: { _tag: 'Plugin', plugin: 'bot' } }),
+      ),
     ).toBeNull();
     expect(
-      unusedPluginOf(deviceWith(null, { page: { _tag: 'video' } })),
+      unusedPluginOf(
+        deviceWith(null, { page: { _tag: 'Plugin', plugin: 'video' } }),
+      ),
     ).toBeNull();
   });
 

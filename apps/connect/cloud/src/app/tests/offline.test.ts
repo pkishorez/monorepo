@@ -30,6 +30,7 @@ const connection = (
   key: 'key',
   lastSeen: Date.now(),
   outdated: false,
+  trusted: [],
   instances,
 });
 

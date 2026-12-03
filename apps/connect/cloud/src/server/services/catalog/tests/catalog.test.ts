@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { latestOf, ReleaseLogJson } from '@kestack/connect/release-log';
+import { latestOf, ReleaseLogJson } from '@kestack/connect-plugin/release-log';
 import {
   added,
   catalogEntryOf,
@@ -231,10 +231,10 @@ describe('the Catalog', () => {
     }),
   );
 
-  it('offers a Plugin at its latest Release, with its minConnect, about and MCP', () => {
+  it('offers a Plugin at its latest Release, in the Cloud registry at the origin, with its minConnect, about and MCP', () => {
     expect(catalogEntryOf(LOG, 'https://connect.test/')).toEqual({
       hash: 'b'.repeat(64),
-      url: `https://connect.test/releases/notes/${'b'.repeat(64)}.mjs`,
+      url: 'https://connect.test',
       minConnect: '0.1.0',
       enabledByDefault: true,
       about: 'Notes kept on each Computer.',

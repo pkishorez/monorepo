@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
-import { belowMinimum, statusOf } from '@kestack/connect/heartbeat';
+import { belowMinimum } from '@kestack/connect-plugin/release-log';
+import { statusOf } from '@kestack/connect-plugin';
 import { AppApi, type ComputerInstance } from '../contract/index.js';
 import {
   Catalog,
@@ -54,6 +55,7 @@ export const appHandlers = (minConnect: string | null) =>
           lastSeen: connection.lastSeen,
           outdated: belowMinimum(connection.version, minConnect),
           instances: instancesOf(catalog, connection),
+          trusted: connection.trusted,
         }));
       }),
     Rename: ({ id, displayName }) =>
@@ -67,6 +69,12 @@ export const appHandlers = (minConnect: string | null) =>
         const principal = yield* Authz.User;
         const connections = yield* Connections;
         yield* connections.remove(principal, id);
+      }),
+    Trust: ({ id, plugin, trusted }) =>
+      Effect.gen(function* () {
+        const principal = yield* Authz.User;
+        const connections = yield* Connections;
+        yield* connections.trust(principal, id, plugin, trusted);
       }),
     Catalog: () =>
       Effect.gen(function* () {

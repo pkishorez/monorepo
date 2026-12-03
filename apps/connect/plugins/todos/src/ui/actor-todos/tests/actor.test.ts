@@ -1,14 +1,21 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { AnyPluginServer } from '@kestack/connect/plugin';
-import type { UiComputer } from '@kestack/connect/plugin/ui';
-import { inTab } from '@kestack/connect/plugin/tab';
-import { found, handle, mount, run } from '@kestack/connect/plugin/testing';
+import type { AnyPluginServer } from '@kestack/connect-plugin';
+import type { UiComputer } from '@kestack/connect-plugin/ui';
+import { inTab } from '@kestack/connect-plugin/tab';
+import { found, handle, mount, run } from '@kestack/connect-plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import todosServer from '../../../server.ts';
-import todos from '../../index.ts';
+import { Todos, TodosReplica, TodosShape } from '../index.ts';
+
+const todos = {
+  name: 'todos',
+  page: TodosShape,
+  live: Todos,
+  replicas: [TodosReplica],
+};
 
 const ada = (
   reachable = true,

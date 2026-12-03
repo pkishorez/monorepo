@@ -1,0 +1,88 @@
+# A page that is a Kabuki tree
+
+How an official Plugin's page runs its own Kabuki tree inside the App, as
+todos, bot, video and code do. The reference is todos:
+`apps/connect/plugins/todos/src/ui/`.
+
+## How it is made
+
+The page's `ui.mjs` runs its own Kabuki Runtime under the App's PluginHost:
+`PluginUi.tree` makes a root above the Plugin's root page, runs it once for
+both `Page` and `Nested`, binds its Replicas, and routes it by the path
+inside the Plugin. The App's URL is `/plugins/<name>?at=<path inside the
+Plugin>`; the Plugin sees only `<path inside the Plugin>`, and its root
+page is at `/`.
+
+```tsx
+import { PluginUi } from '@kestack/connect-plugin/ui';
+import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
+import {
+  Todos,
+  TodosNestedView,
+  TodosReplica,
+  TodosShape,
+  TodosView,
+} from './actor-todos/index.ts';
+
+export default PluginUi.define(
+  TodosPlugin,
+  PluginUi.tree(TodosPlugin, {
+    page: TodosShape,
+    live: Todos,
+    View: TodosView,
+    Nested: TodosNestedView,
+    replicas: [TodosReplica],
+  }),
+);
+```
+
+- `PluginUi.route(<Contract>, page)` builds the Plugin's Routes, and
+  `Router.Link`, `Router.push` and `Router.replace` move between its pages.
+- The Plugin's `package.json` points `./ui` at `src/ui/page.tsx`, which
+  `connect-plugin build` and fake mode both read.
+- The App holds its title and icon, in
+  `apps/connect/cloud/src/app/logic/shared/plugins.ts` and
+  `view/shared/plugin-icon.tsx`, and fake mode lists its page in
+  `apps/connect/cloud/src/fake.ts`; `pnpm -F connect-dev lint` fails until
+  it does.
+
+## Tests
+
+`mount` from `@kestack/connect-plugin/testing` takes
+`{ name, page, live, replicas }` and runs the root page under a router of
+its own. A view test draws the real page, as the App does:
+`<HostProvider page={page} wires={wires}>` around `page.Page` and
+`page.Nested`, with `wires.host` an in-process `SandboxApi` whose `Watch`
+follows a `SubscriptionRef` of the path and whose `Navigate` sets it,
+`wires.api` `null`, and `wires.account` a Layer of `PluginLinks` and a
+`MemoryStore`. See `plugins/todos/src/ui/actor-todos/tests/view.test.tsx`.
+
+## Building and releasing
+
+`pnpm -F @kestack/connect-plugin-<name> build` writes `ui.mjs`, `ui.css`
+and `ui.html`. It warns of each `@kestack/`, `react` or `effect` module it
+bundled because it is not in `SHARED_MODULES`: add such a module to
+`SHARED_MODULES` (and to the App's map in
+`cloud/src/services/plugins/real/shared.ts`, which the types require)
+rather than ship a second copy. A module added there whose entry file has
+code of its own, not only re-exports, is imported plainly there, never with
+`?connect-shared` ([cloud/docs/shared-modules.md](../../cloud/docs/shared-modules.md)).
+
+`pnpm -F connect-dev release:plugin <name> "<what changed>"`, then
+`pnpm -F connect-dev lint`. Cut the Release last: any change to the kit
+changes `ui.html`, and so the Package's hash.
+
+## What the page gets, and what it does not
+
+- Through `PluginUi.tree`, the tree's Layer has `PluginLinks` (every
+  Computer with the Plugin's Instances, a Link to each, the Status Page),
+  the Account's `Store`, the Plugin's Replicas, and the router. So
+  `PluginUi.instances`, `readInstances`, `rpc`, `gate` and `status` work.
+  Anything else the App has is not there; ask for it to be added to the
+  host rather than reaching for the App.
+- The page does not show in the App's Kabuki DevTools: it is its own
+  Runtime.
+- A link's `href` is the path inside the Plugin, so opening one in a new
+  tab does not land on the Plugin. A plain click goes through the router.
+- The App's own router writes the document title for `/plugins/<name>`; a
+  title the Plugin's pages set in `metadata` is written too and wins.

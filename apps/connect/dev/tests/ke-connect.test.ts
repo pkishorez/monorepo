@@ -27,7 +27,7 @@ import {
 import type { Node } from '@kestack/devtools-kabuki/devtools';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
-import { AppApi, APP_PATH } from '@kestack/connect-cloud/app';
+import { APP_PATH, AppApi } from '@kestack/connect-cloud/app';
 import { cloudTable, serveOver } from '@kestack/connect-cloud/server';
 import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
@@ -35,10 +35,10 @@ import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { OUTDATED_EXIT } from '../../cli/src/commands/index.ts';
 import { computerFolders } from '../../cli/src/folders/index.ts';
-import { KEY_HEADER, pluginPath } from '@kestack/connect/link';
+import { KEY_HEADER, pluginPath } from '@kestack/connect-plugin/link';
 import { CLOUDFLARED_FILE } from '../../cli/src/services/cloudflared/real/index.ts';
 import { Echo } from '../../cli/src/tests/fixtures/echo.ts';
-import { releaseOf } from '../../cli/src/tests/fixtures/releases.ts';
+import { cleanUp, packageOf } from '../../cli/src/tests/fixtures/releases.ts';
 
 const ROOT = fileURLToPath(new URL('../../cli/', import.meta.url));
 const KE_CONNECT = fileURLToPath(
@@ -51,12 +51,44 @@ let home: string;
 let runtime: string;
 let authWorker: Server;
 let authUrl: string;
+let registry: { readonly server: Server; readonly url: string };
 let deviceCodes = 0;
 const children: Array<ChildProcess> = [];
 const releases = {
-  echo: releaseOf('echo.mjs'),
-  notes: releaseOf('echo.mjs', '// notes\n'),
+  echo: packageOf('echo.mjs', '', 'echo'),
+  notes: packageOf('echo.mjs', '// notes\n', 'notes'),
+  mine: packageOf('echo.mjs', '// mine\n', 'mine'),
 };
+
+const startRegistry = async () => {
+  const folders = new Map(
+    Object.values(releases).map(({ hash, folder }) => [hash, folder]),
+  );
+  const server = createServer((request, response) => {
+    const [hash = '', file = ''] = (request.url ?? '')
+      .replace('/registry/packages/', '')
+      .split('/');
+    const folder = folders.get(hash);
+    if (folder === undefined || !existsSync(join(folder, file))) {
+      response.writeHead(404);
+      return response.end();
+    }
+    response.writeHead(200);
+    response.end(readFileSync(join(folder, file)));
+  });
+  await new Promise<void>((resolve) =>
+    server.listen(0, '127.0.0.1', () => resolve()),
+  );
+  return {
+    server,
+    url: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
+  };
+};
+
+const releaseOf = (name: keyof typeof releases) => ({
+  hash: releases[name].hash,
+  url: registry.url,
+});
 
 const env = () => ({
   ...process.env,
@@ -76,7 +108,14 @@ const where = () => ({
 });
 
 const fakeCloudflared = () => {
-  const binary = join(home, 'cache', 'kestack', 'connect', CLOUDFLARED_FILE);
+  const binary = join(
+    home,
+    'cache',
+    'kestack',
+    'connect',
+    'downloads',
+    CLOUDFLARED_FILE,
+  );
   mkdirSync(dirname(binary), { recursive: true });
   writeFileSync(
     binary,
@@ -157,8 +196,8 @@ const startCloud = async (minConnect?: string) => {
     origins: [],
     driver,
     catalog: {
-      echo: { ...releases.echo, ...about, enabledByDefault: true },
-      notes: { ...releases.notes, ...about, enabledByDefault: false },
+      echo: { ...releaseOf('echo'), ...about, enabledByDefault: true },
+      notes: { ...releaseOf('notes'), ...about, enabledByDefault: false },
     },
     ...(minConnect === undefined ? {} : { minConnect }),
   });
@@ -211,7 +250,11 @@ const app = <A, E>(
     ),
   );
 
-const echoAt = (port: number, key: string, name: 'echo' | 'notes' = 'echo') =>
+const echoAt = (
+  port: number,
+  key: string,
+  name: keyof typeof releases = 'echo',
+) =>
   Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
@@ -313,6 +356,7 @@ beforeAll(async () => {
   runtime = mkdtempSync('/tmp/kc2-run-');
   fakeCloudflared();
   ({ server: authWorker, url: authUrl } = await startAuthWorker());
+  registry = await startRegistry();
 });
 
 afterAll(async () => {
@@ -320,6 +364,9 @@ afterAll(async () => {
     if (child.exitCode === null) child.kill('SIGKILL');
   authWorker.closeAllConnections();
   await new Promise((resolve) => authWorker.close(resolve));
+  registry.server.closeAllConnections();
+  await new Promise((resolve) => registry.server.close(resolve));
+  cleanUp();
   rmSync(home, { recursive: true, force: true });
   rmSync(runtime, { recursive: true, force: true });
 });
@@ -377,6 +424,20 @@ describe('ke-connect, end to end', () => {
       timeout: 30_000,
       interval: 250,
     });
+
+    const added = await runToEnd([
+      'plugin',
+      'add',
+      releases.mine.folder,
+      'e2e',
+    ]);
+    expect(added.code).toBe(0);
+    await vi.waitFor(() => echoAt(port, connection.key, 'mine'), {
+      timeout: 30_000,
+      interval: 250,
+    });
+    const locals = await runToEnd(['plugin', 'list', 'e2e']);
+    expect(locals.output).toContain(`mine\t${releases.mine.hash.slice(0, 12)}`);
 
     await app(cloud.url, (api) =>
       api.DeleteInstance({

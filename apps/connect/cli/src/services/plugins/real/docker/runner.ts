@@ -1,6 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
+import { basename, dirname } from 'node:path';
 import { Duration, Effect } from 'effect';
-import { PluginEnv } from '../../../../http/plugin/contract/index.js';
+import { PluginEnv } from '@kestack/connect-plugin/host';
 import type {
   Availability,
   PluginRunner,
@@ -11,7 +12,7 @@ import { GRACE, stopChild, waitExit, watched } from '../child.js';
 export const IMAGE = 'node:24-alpine';
 
 const INSIDE_PORT = 8080;
-const RELEASE = '/plugin/plugin.mjs';
+const PACKAGE = '/plugin';
 const DATA = '/data';
 const HOST_NAME = 'host.docker.internal';
 const ASK = Duration.seconds(15);
@@ -88,13 +89,13 @@ export const argsOf = (
   '--publish',
   `127.0.0.1:${start.port}:${INSIDE_PORT}`,
   '--volume',
-  `${start.file}:${RELEASE}:ro`,
+  `${dirname(start.file)}:${PACKAGE}:ro`,
   '--volume',
   `${start.data}:${DATA}`,
   ...Object.values(PluginEnv).flatMap((name) => ['--env', name]),
   IMAGE,
   'node',
-  RELEASE,
+  `${PACKAGE}/${basename(start.file)}`,
 ];
 
 const envOf = (start: RunnerStart) => ({

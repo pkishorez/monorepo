@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { request } from 'node:http';
+import { createServer, request } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,25 +18,28 @@ import {
   KEY_HEADER,
   keyProtocols,
   pluginPath,
-} from '../http/link/contract/index.js';
-import { TOKEN_HEADER } from '../http/plugin/contract/index.js';
-import {
-  ComputerApi,
-  NoSuchCustom,
-} from '../server/rpc/computer/contract/index.js';
-import type { Runner } from '../server/rpc/heartbeat/contract/index.js';
+} from '@kestack/connect-plugin/link';
 import {
   type Directory,
   HOST_PATH,
   HostApi,
   type HostStatus,
+  TOKEN_HEADER,
   UnknownToken,
-} from '../server/rpc/host/contract/index.js';
+} from '@kestack/connect-plugin/host';
+import {
+  ComputerApi,
+  PluginNotAdded,
+  PluginNotRemoved,
+} from '../server/rpc/computer/contract/index.js';
+import { RegistryClient } from '@kestack/connect-registry';
+import type { Runner } from '../server/rpc/heartbeat/contract/index.js';
 import { Computer } from '../services/computer/contract/index.js';
 import { layer as computerLayer } from '../services/computer/real/index.js';
-import { layer as downloadsLayer } from '../services/downloads/real/index.js';
 import { layer as locksLayer } from '../services/locks/real/index.js';
 import { Plugins } from '../services/plugins/contract/index.js';
+import { Registry } from '../services/registry/contract/index.js';
+import { layer as registryLayer } from '../services/registry/real/index.js';
 import {
   layer as pluginsLayer,
   SOURCES_ENV,
@@ -43,7 +47,12 @@ import {
 import { type Route, Server } from '../services/server/contract/index.js';
 import { layer as serverLayer } from '../services/server/real/index.js';
 import { Echo } from './fixtures/echo.js';
-import { cleanUp, folder, releaseOf } from './fixtures/releases.js';
+import {
+  cleanUp,
+  folder,
+  packageOf,
+  registryFolder,
+} from './fixtures/releases.js';
 
 afterEach(cleanUp);
 
@@ -79,13 +88,21 @@ const dockerUp = (() => {
   }
 })();
 
+const NO_CLOUD = 'http://127.0.0.1:9';
+
 const services = () =>
   Layer.mergeAll(pluginsLayer(folder()), serverLayer, computerLayer).pipe(
-    Layer.provideMerge(downloadsLayer(folder())),
+    Layer.provideMerge(
+      registryLayer({
+        folder: registryFolder(),
+        cache: folder(),
+        cloud: NO_CLOUD,
+      }),
+    ),
     Layer.provideMerge(locksLayer),
   );
 
-type Live = Plugins | Server | Computer | Scope.Scope;
+type Live = Plugins | Registry | Server | Computer | Scope.Scope;
 
 const live = <A, E>(effect: Effect.Effect<A, E, Live>) =>
   Effect.runPromise(
@@ -161,7 +178,7 @@ const started = (
 
 const releaseFile = (name: 'echo.mjs' | 'failing.mjs' | 'headers.mjs') =>
   Effect.gen(function* () {
-    const release = releaseOf(name);
+    const release = packageOf(name);
     return yield* Effect.orDie(
       (yield* Plugins).release({
         plugin: 'echo',
@@ -198,9 +215,46 @@ const routed = (
     };
   });
 
+const servedRegistry = (from: string) =>
+  Effect.acquireRelease(
+    Effect.callback<{
+      readonly url: string;
+      readonly asked: Array<string>;
+      readonly close: () => void;
+    }>((resume) => {
+      const asked: Array<string> = [];
+      const server = createServer((request, response) => {
+        asked.push(request.url ?? '');
+        const file = (request.url ?? '').split('/').at(-1) ?? '';
+        try {
+          const body = readFileSync(join(from, file));
+          response.writeHead(200);
+          response.end(body);
+        } catch {
+          response.writeHead(404);
+          response.end();
+        }
+      });
+      server.listen(0, '127.0.0.1', () =>
+        resume(
+          Effect.succeed({
+            url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+            asked,
+            close: () => {
+              server.closeAllConnections();
+              server.close();
+            },
+          }),
+        ),
+      );
+    }),
+    ({ close }) => Effect.sync(close),
+  );
+
 const linked = Effect.gen(function* () {
   const host = yield* hosted;
-  const release = releaseOf('echo.mjs');
+  const release = packageOf('echo.mjs');
+  const registry = yield* Registry;
   const file = yield* Effect.orDie(
     (yield* Plugins).release({
       plugin: 'echo',
@@ -216,8 +270,10 @@ const linked = Effect.gen(function* () {
     statuses: Stream.succeed({ echo: { default: { _tag: 'Ready' } } }),
     logFile: () => Effect.succeed(echo.log),
     restart: () => Effect.void,
-    customs: Stream.succeed([]),
-    customPage: (plugin) => Effect.fail(new NoSuchCustom({ plugin })),
+    addPlugin: () => Effect.fail(new PluginNotAdded({ why: 'not here' })),
+    removePlugin: (name) =>
+      Effect.fail(new PluginNotRemoved({ name, why: 'not here' })),
+    registry: { list: registry.locals, file: registry.file },
   });
   const router = yield* routed(
     () => ({
@@ -338,6 +394,55 @@ const rawGet = (port: number, path: string) =>
         asked.end();
       }),
   );
+
+describe('the Computer registry through the tunnel', () => {
+  it(
+    'serves each file of a local Package and lists them, only with the key',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const at = yield* linked;
+          const base = `http://127.0.0.1:${at.port}`;
+          const manifest = yield* get(
+            `${base}/registry/packages/${at.hash}/plugin.json`,
+            { [KEY_HEADER]: 'first-key', origin: 'https://app.kishore.app' },
+          );
+          expect(manifest.status).toBe(200);
+          expect(manifest.headers.get('access-control-allow-origin')).toBe(
+            'https://app.kishore.app',
+          );
+          expect(yield* Effect.promise(() => manifest.json())).toMatchObject({
+            name: 'echo',
+          });
+          expect(
+            (yield* get(`${base}/registry/packages/${at.hash}/plugin.json`))
+              .status,
+          ).toBe(401);
+          expect(
+            (yield* get(`${base}/registry/packages/${at.hash}/ui.html`, {
+              [KEY_HEADER]: 'first-key',
+            })).status,
+          ).toBe(404);
+          const listed = yield* Effect.flatMap(RegistryClient, (client) =>
+            client.list.pipe(
+              Stream.filter((listings) => listings.length > 0),
+              Stream.runHead,
+            ),
+          ).pipe(
+            Effect.provide(
+              RegistryClient.layer(base, {
+                headers: { [KEY_HEADER]: 'first-key' },
+              }),
+            ),
+          );
+          expect(listed).toMatchObject({
+            value: [{ name: 'echo', hash: at.hash }],
+          });
+        }),
+      ),
+    30_000,
+  );
+});
 
 describe('Plugin Assets through the Computer', () => {
   it(
@@ -803,7 +908,7 @@ describe('an Instance and the Host API', () => {
           const remember = (salt: string, text: string) =>
             Effect.scoped(
               Effect.gen(function* () {
-                const release = releaseOf('echo.mjs', salt);
+                const release = packageOf('echo.mjs', salt);
                 const file = yield* Effect.orDie(
                   (yield* Plugins).release({
                     plugin: 'echo',
@@ -839,11 +944,11 @@ describe('an Instance and the Host API', () => {
   );
 
   it(
-    'refuses a file that is not the Release asked for',
+    'refuses a local Package that changed since it was listed',
     () =>
       live(
         Effect.gen(function* () {
-          const real = releaseOf('echo.mjs');
+          const real = packageOf('echo.mjs');
           const refused = yield* Effect.flip(
             (yield* Plugins).release({
               plugin: 'echo',
@@ -851,7 +956,57 @@ describe('an Instance and the Host API', () => {
               runner: 'process',
             }),
           );
-          expect(refused.why).toMatch(/is not the Release asked for/);
+          expect(refused.why).toMatch(/changed in the registry/);
+        }),
+      ),
+    30_000,
+  );
+
+  it(
+    'fetches an official Package from its registry once, checks it, and runs it from the cache',
+    () =>
+      live(
+        Effect.gen(function* () {
+          const host = yield* hosted;
+          const official = packageOf('echo.mjs', '// official\n', 'todos');
+          const registry = yield* servedRegistry(official.folder);
+          const plugins = yield* Plugins;
+          const file = yield* Effect.orDie(
+            plugins.release({
+              plugin: 'todos',
+              release: { ...official, url: registry.url, minConnect: '0.0.0' },
+              runner: 'process',
+            }),
+          );
+          expect(file).toMatch(
+            new RegExp(`packages/${official.hash}/server.mjs$`),
+          );
+          expect(registry.asked).toEqual([
+            `/registry/packages/${official.hash}/plugin.json`,
+            `/registry/packages/${official.hash}/server.mjs`,
+          ]);
+          yield* Effect.orDie(
+            plugins.release({
+              plugin: 'todos',
+              release: { ...official, url: registry.url, minConnect: '0.0.0' },
+              runner: 'process',
+            }),
+          );
+          expect(registry.asked).toHaveLength(2);
+          const echo = yield* started(host, file);
+          expect(echo.told.at(-1)).toEqual({ _tag: 'Ready' });
+          const refused = yield* Effect.flip(
+            plugins.release({
+              plugin: 'todos',
+              release: {
+                hash: 'b'.repeat(64),
+                url: registry.url,
+                minConnect: '0.0.0',
+              },
+              runner: 'process',
+            }),
+          );
+          expect(refused.why).toMatch(/is not the Package asked for/);
         }),
       ),
     30_000,
@@ -937,7 +1092,7 @@ describe.skipIf(!dockerUp)('an Instance under Docker', () => {
           const entry = join(root, 'entry.mjs');
           writeFileSync(
             entry,
-            `import { serve } from ${JSON.stringify(fileURLToPath(new URL('../plugin/node.ts', import.meta.url)))};\nimport { echoServer } from ${JSON.stringify(ECHO)};\nserve(echoServer);\n`,
+            `import { serve } from ${JSON.stringify(fileURLToPath(import.meta.resolve('@kestack/connect-plugin/node')))};\nimport { echoServer } from ${JSON.stringify(ECHO)};\nserve(echoServer);\n`,
           );
           const bundle = join(root, 'echo.mjs');
           esbuildOfTsx.buildSync({

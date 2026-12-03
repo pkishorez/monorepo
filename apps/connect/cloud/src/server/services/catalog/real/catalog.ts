@@ -1,24 +1,11 @@
-import { Effect, Layer, Schema } from 'effect';
-import {
-  PluginHash,
-  PluginName,
-  RELEASE_PATH,
-  releaseKey,
-} from '@kestack/connect/heartbeat';
-import { latestOf, type ReleaseLog } from '@kestack/connect/release-log';
+import { Layer } from 'effect';
+import { latestOf, type ReleaseLog } from '@kestack/connect-plugin/release-log';
 import {
   Catalog,
   type CatalogEntries,
   type CatalogEntry,
-  type ReleaseFiles,
 } from '../contract/index.js';
 import { added, instancesOn, pluginsOf, ran, removed } from './instances.js';
-
-const isPluginName = Schema.is(PluginName);
-const isPluginHash = Schema.is(PluginHash);
-
-export const releaseFileKey = (name: string, hash: string) =>
-  `${RELEASE_PATH.slice(1)}/${releaseKey(name, hash)}`;
 
 export const catalogEntryOf = (
   log: ReleaseLog,
@@ -27,7 +14,7 @@ export const catalogEntryOf = (
   const { hash, minConnect, about, mcp } = latestOf(log);
   return {
     hash,
-    url: `${origin.replace(/\/+$/, '')}/${releaseFileKey(log.name, hash)}`,
+    url: origin.replace(/\/+$/, ''),
     minConnect,
     enabledByDefault: log.enabledByDefault,
     about,
@@ -35,20 +22,7 @@ export const catalogEntryOf = (
   };
 };
 
-const fileFrom =
-  (files: ReleaseFiles | undefined) =>
-  (name: string, hash: string): Effect.Effect<ReadableStream | null> =>
-    files === undefined || !isPluginName(name) || !isPluginHash(hash)
-      ? Effect.succeed(null)
-      : Effect.map(
-          Effect.promise(() => files.get(releaseFileKey(name, hash))),
-          (found) => found?.body ?? null,
-        );
-
-export const catalogLayer = (options: {
-  readonly catalog: CatalogEntries;
-  readonly files: ReleaseFiles | undefined;
-}) => {
+export const catalogLayer = (options: { readonly catalog: CatalogEntries }) => {
   const { catalog } = options;
   return Layer.succeed(
     Catalog,
@@ -58,7 +32,6 @@ export const catalogLayer = (options: {
       add: (kept, instance) => added(catalog, kept, instance),
       remove: (kept, at) => removed(catalog, kept, at),
       run: (kept, at, running) => ran(catalog, kept, at, running),
-      file: fileFrom(options.files),
     }),
   );
 };

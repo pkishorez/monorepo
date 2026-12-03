@@ -1,5 +1,5 @@
 import { Context, Effect, Layer } from 'effect';
-import { Plugin, type PluginHost } from '@kestack/connect/plugin';
+import { Plugin, type PluginHost } from '@kestack/connect-plugin';
 import { BotApi, BotPlugin } from '../plugin.ts';
 import { Agent } from './agent/index.ts';
 import { openChats } from './chats.ts';

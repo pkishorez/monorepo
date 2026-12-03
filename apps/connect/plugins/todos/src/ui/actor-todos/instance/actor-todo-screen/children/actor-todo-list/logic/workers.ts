@@ -1,6 +1,6 @@
 import { Effect, Schedule } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
-import { atOf, PluginUi } from '@kestack/connect/plugin/ui';
+import { atOf, PluginUi } from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import type { TodoListShape } from './shared/index.ts';
 

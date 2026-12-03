@@ -1,5 +1,9 @@
 import { Effect, Layer, Queue, Stream } from 'effect';
-import { HELLO, isHello, type Theme } from '@kestack/connect/plugin/custom';
+import {
+  HELLO,
+  isHello,
+  type Theme,
+} from '@kestack/connect-plugin/sandbox-api';
 import { type Opened, Sandboxes, type Seen } from '../contract/index.ts';
 
 const seenNow = (): Seen => {

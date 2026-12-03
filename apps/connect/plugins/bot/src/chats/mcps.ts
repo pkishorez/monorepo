@@ -3,7 +3,7 @@ import type {
   Directory,
   DirectoryComputer,
   DirectoryInstance,
-} from '@kestack/connect/plugin';
+} from '@kestack/connect-plugin';
 import type { Mcp, McpPick } from '../plugin.ts';
 import {
   type AgentMcp,

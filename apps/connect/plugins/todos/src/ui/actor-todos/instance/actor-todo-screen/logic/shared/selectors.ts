@@ -4,7 +4,7 @@ import {
   flatOf,
   keyOf,
   type PluginStatus,
-} from '@kestack/connect/plugin/ui';
+} from '@kestack/connect-plugin/ui';
 import type { TodoScreenShape } from './shape.ts';
 
 type Data = InstanceOf<typeof TodoScreenShape>;

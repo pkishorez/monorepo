@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Effect, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
-import { belowMinimum } from '../../../../server/rpc/heartbeat/contract/index.js';
+import { belowMinimum } from '@kestack/connect-plugin/release-log';
 import {
   Plugins,
   type Running,

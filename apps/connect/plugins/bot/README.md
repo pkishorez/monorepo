@@ -46,7 +46,7 @@ the Instance is away, the chats still show, read-only, with their age. A
 copy is deleted only when a live list of Instances no longer has it. It
 needs `PluginLinks` and a `Store` from the App.
 
-`ke-connect` runs `dist/bot.mjs`, the Release. Claude Code must be installed
+`ke-connect` runs its Package's `server.mjs`, the Release. Claude Code must be installed
 and signed in on that Computer.
 
 ## Exports
@@ -90,7 +90,13 @@ and signed in on that Computer.
 
 ### `./ui`
 
-The Plugin UI, which the App mounts at `/plugins/bot`; its exports are listed in [src/ui/](src/ui/).
+The Plugin UI, a page ([src/ui/page.tsx](src/ui/page.tsx)) the App's PluginHost
+loads by its Release's hash and draws at `/plugins/bot`, each chat at
+`?at=/<computer>/<instance>/<chat>`.
+
+| Export    | What it does                                                                             |
+| --------- | ---------------------------------------------------------------------------------------- |
+| `default` | `PluginUi.define` over `PluginUi.tree`: the chats in the nested panel, a chat as a page. |
 
 ## Usage
 

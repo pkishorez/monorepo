@@ -1,6 +1,6 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Page } from '@kestack/kabuki/routing';
-import { atOf, PluginLinks, PluginUi } from '@kestack/connect/plugin/ui';
+import { atOf, PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
 import { nextUlid } from '@kestack/std-toolkit/core';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import {
@@ -102,7 +102,7 @@ export const InstancePage = Page.define({
 export const TodosShape = Page.define({
   description:
     'The todos Plugin: every Computer that runs it with its Instances, each Instance’s to-dos a page under it.',
-  path: PluginUi.path(TodosPlugin),
+  path: '/',
   requires: [PluginLinks, Store],
   pages: { Instance: InstancePage },
   data: { instances: PluginUi.instances },

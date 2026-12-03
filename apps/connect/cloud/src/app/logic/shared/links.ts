@@ -1,4 +1,4 @@
-import type { PluginInstances } from '@kestack/connect/plugin/ui';
+import type { PluginInstances } from '@kestack/connect-plugin/ui';
 import {
   type Computer,
   findComputer,
