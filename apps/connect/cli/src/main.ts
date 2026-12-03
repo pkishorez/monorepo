@@ -140,11 +140,20 @@ const forgetOldCache = (cache: string) =>
       ? readdirSync(cache).filter((entry) => LEFT_BEFORE_PACKAGES.test(entry))
       : [],
   ).pipe(
-    Effect.tap((old) =>
-      Effect.sync(() => {
-        for (const entry of old)
-          rmSync(join(cache, entry), { recursive: true, force: true });
-      }),
+    Effect.flatMap((old) =>
+      Effect.filter(old, (entry) =>
+        Effect.try(() =>
+          rmSync(join(cache, entry), { recursive: true, force: true }),
+        ).pipe(
+          Effect.as(true),
+          Effect.catch((error) =>
+            Effect.as(
+              Effect.logWarning(`Could not delete ${entry}`, error),
+              false,
+            ),
+          ),
+        ),
+      ),
     ),
     Effect.flatMap((old) =>
       old.length === 0

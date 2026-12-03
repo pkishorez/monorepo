@@ -10,6 +10,7 @@ export const init: InitOf<typeof PluginHostShape> = ({ plugin, computer }) => ({
   model: {
     plugin,
     computer,
+    loaded: null,
     mounted: null,
     page: null,
     failed: null,
@@ -46,13 +47,28 @@ const trusting = (
       };
 
 export const updates: UpdatesOf<typeof PluginHostShape> = {
-  Mounted: ({ key }) => ({ model: { mounted: key, failed: null } }),
-  PageRead: ({ token, document }) => ({
-    model: { page: { token, document }, failed: null },
+  Mounted: ({ release, key }) => ({
+    model: { loaded: release, mounted: key, page: null, failed: null },
   }),
-  LoadFailed: ({ why }) => ({ model: { failed: why } }),
+  PageRead: ({ release, token, document }) => ({
+    model: {
+      loaded: release,
+      mounted: null,
+      page: { token, document },
+      failed: null,
+    },
+  }),
+  LoadFailed: ({ release, why }) => ({
+    model: { loaded: release, mounted: null, page: null, failed: why },
+  }),
   Reloaded: (_, { model }) => ({
-    model: { reads: model.reads + 1, mounted: null, page: null, failed: null },
+    model: {
+      reads: model.reads + 1,
+      loaded: null,
+      mounted: null,
+      page: null,
+      failed: null,
+    },
   }),
   ThemeSeen: ({ theme, palette }) => ({ model: { theme, palette } }),
   Moved: ({ path, replace }, { model }) => {

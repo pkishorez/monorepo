@@ -62,6 +62,10 @@ export const PluginHostShape = Actor.define('PluginHost', {
   model: {
     plugin: Schema.String,
     computer: Schema.NullOr(Schema.String),
+    loaded: Schema.NullOr(Schema.String).annotate({
+      description:
+        'The release key that mounted, page and failed belong to: they stand only while it is the current release',
+    }),
     mounted: Schema.NullOr(Schema.String),
     page: Schema.NullOr(SandboxPage),
     failed: Schema.NullOr(Schema.String),
@@ -76,9 +80,9 @@ export const PluginHostShape = Actor.define('PluginHost', {
     asking: Schema.Boolean,
   },
   message: {
-    Mounted: { key: Schema.String },
-    PageRead: SandboxPage,
-    LoadFailed: { why: Schema.String },
+    Mounted: { release: Schema.String, key: Schema.String },
+    PageRead: { release: Schema.String, ...SandboxPage.fields },
+    LoadFailed: { release: Schema.String, why: Schema.String },
     ThemeSeen: { theme: Theme, palette: Schema.String },
     Moved: { path: Schema.String, replace: Schema.Boolean },
     Asked: { question: Question },

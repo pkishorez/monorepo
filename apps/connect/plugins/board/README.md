@@ -35,40 +35,6 @@ cards. Under a thumb it moves with its arrow buttons. A tap on its title
 renames it in place. A delete asks first in the App's own dialog, and a
 call that fails shows the App's toast.
 
-## Exports
-
-### `./api`
-
-| Export         | What it does                                                                |
-| -------------- | --------------------------------------------------------------------------- |
-| `BoardPlugin`  | The Plugin Contract: its name, what it is about, its API and its MCP tools. |
-| `BoardApi`     | The Plugin API: `Watch`, `Add`, `Move`, `Rename` and `Remove`.              |
-| `BoardTools`   | The MCP tools: `list_cards`, `add_card`, `move_card` and `remove_card`.     |
-| `Card`         | One card: its id, title, column, rank and its times.                        |
-| `CardNotFound` | The error for a card the Computer does not have.                            |
-| `Column`       | A column: `todo`, `doing` or `done`.                                        |
-| `COLUMNS`      | The three columns, in the order the board shows them.                       |
-| `Title`        | A card's title: trimmed, one to 200 characters.                             |
-| `TITLE_MAX`    | The longest a title may be, 200.                                            |
-
-### `./server`
-
-| Export    | What it does                                              |
-| --------- | --------------------------------------------------------- |
-| `default` | The Plugin Server: its table, API handlers and MCP tools. |
-
-### `./ui`
-
-| Export    | What it does                                                                       |
-| --------- | ---------------------------------------------------------------------------------- |
-| `default` | Its page made with `PluginUi.define`, for fake mode to draw in the App's own page. |
-
-### `./ui.html`
-
-| Export    | What it does                            |
-| --------- | --------------------------------------- |
-| `default` | Its whole page in one file, once built. |
-
 ## Usage
 
 ### Put it on a Computer

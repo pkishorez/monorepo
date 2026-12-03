@@ -1,4 +1,4 @@
-import { Clock, Effect, PubSub, Stream } from 'effect';
+import { Clock, Effect, PubSub, Semaphore, Stream } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import { DatabaseError, type StdTableService } from '@kestack/std-toolkit/db';
 import { type Note, NoteChanged, NoteNotFound } from '../plugin.ts';
@@ -50,6 +50,7 @@ const live = (id: string) =>
 export const openNotes = Effect.gen(function* () {
   const table = yield* Effect.context<Table>();
   const changed = yield* PubSub.unbounded<void>();
+  const lock = yield* Semaphore.make(1);
   const over = <A, E>(
     effect: Effect.Effect<A, E | DatabaseError, Table>,
   ): Effect.Effect<A, Exclude<E, DatabaseError>> =>
@@ -61,27 +62,30 @@ export const openNotes = Effect.gen(function* () {
       ),
     ) as Effect.Effect<A, Exclude<E, DatabaseError>>;
   const told = <A, E>(effect: Effect.Effect<A, E | DatabaseError, Table>) =>
-    Effect.tap(over(effect), () => PubSub.publish(changed, undefined));
+    Effect.tap(lock.withPermits(1)(over(effect)), () =>
+      PubSub.publish(changed, undefined),
+    );
+  const write = (
+    found: Stored,
+    patch: (note: Note, at: number) => Partial<Note>,
+  ) =>
+    Effect.gen(function* () {
+      const at = yield* Clock.currentTimeMillis;
+      return noteOf(
+        yield* noteRecords.getAndUpdate(
+          { shelf: SHELF, id: found.value.id },
+          {
+            ...patch(noteOf(found), at),
+            version: found.value.version + 1,
+            updatedAt: at,
+          },
+        ),
+      );
+    });
   const change = (
     id: string,
     patch: (note: Note, at: number) => Partial<Note>,
-  ) =>
-    told(
-      Effect.gen(function* () {
-        const found = yield* live(id);
-        const at = yield* Clock.currentTimeMillis;
-        return noteOf(
-          yield* noteRecords.getAndUpdate(
-            { shelf: SHELF, id },
-            {
-              ...patch(noteOf(found), at),
-              version: found.value.version + 1,
-              updatedAt: at,
-            },
-          ),
-        );
-      }),
-    );
+  ) => told(Effect.flatMap(live(id), (found) => write(found, patch)));
   const list = over(everyNote);
   return {
     list,
@@ -105,12 +109,14 @@ export const openNotes = Effect.gen(function* () {
         }),
       ),
     save: (id: string, title: string, body: string, version: number) =>
-      Effect.gen(function* () {
-        const now = noteOf(yield* over(live(id)));
-        if (now.version !== version)
-          return yield* new NoteChanged({ note: now });
-        return yield* change(id, () => ({ title, body }));
-      }),
+      told(
+        Effect.gen(function* () {
+          const found = yield* live(id);
+          if (found.value.version !== version)
+            return yield* new NoteChanged({ note: noteOf(found) });
+          return yield* write(found, () => ({ title, body }));
+        }),
+      ),
     append: (id: string, text: string) =>
       change(id, (note) => ({
         body: note.body === '' ? text : `${note.body}\n${text}`,

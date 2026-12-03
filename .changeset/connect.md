@@ -34,3 +34,4 @@
 - `ke-connect` checks a Plugin's `CONNECT_TOKEN`, and a Plugin Server the token on each call, in time that does not depend on how much of it matches.
 - Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, so the monorepo runs it from `src` with no build first.
 - `pnpm dev` runs Connect on fakes of every Service; `dev:real` runs a real Computer against this branch's Connect Cloud, keeping its data in `KE_CONNECT_DEV_HOME` when set, and `pnpm dev:pr` connects this machine to a pull request's own Connect.
+- Deleting what older versions kept in the cache at start no longer stops `serve` when a file is still in use: it is left, with a warning, for a later start.

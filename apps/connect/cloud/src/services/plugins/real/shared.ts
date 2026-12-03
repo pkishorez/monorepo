@@ -169,6 +169,7 @@ const shimUrl = (module: SharedModule) => {
     );
   });
   shims.set(module, made);
+  made.catch(() => shims.delete(module));
   return made;
 };
 

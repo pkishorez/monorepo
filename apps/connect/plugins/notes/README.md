@@ -30,39 +30,6 @@ reaches its server and the App only through `useHost` and `useLive` from
 one note at `/n/<id>`, autosaving as you type, with the App's own dialog
 before a delete and its toast after a copy.
 
-## Exports
-
-### `./api`
-
-| Export         | What it does                                                                    |
-| -------------- | ------------------------------------------------------------------------------- |
-| `NotesPlugin`  | The Plugin Contract: its name, what it is about, its API and its MCP tools.     |
-| `NotesApi`     | The Plugin API: `Watch`, `Create`, `Save`, `Pin` and `Remove`.                  |
-| `NotesTools`   | The MCP tools: `list_notes`, `read_note`, `write_note` and `append_to_note`.    |
-| `Note`         | One note: its id, title, body, whether it is pinned, its version and its times. |
-| `NoteNotFound` | The error for a note the Computer does not have.                                |
-| `NoteChanged`  | The error for a save over an older version, carrying the note as it is now.     |
-| `Title`        | A note's title, 200 characters at most.                                         |
-| `Body`         | A note's body in Markdown, 100,000 characters at most.                          |
-
-### `./server`
-
-| Export    | What it does                                              |
-| --------- | --------------------------------------------------------- |
-| `default` | The Plugin Server: its table, API handlers and MCP tools. |
-
-### `./ui`
-
-| Export    | What it does                                                                       |
-| --------- | ---------------------------------------------------------------------------------- |
-| `default` | Its page made with `PluginUi.define`, for fake mode to draw in the App's own page. |
-
-### `./ui.html`
-
-| Export    | What it does                            |
-| --------- | --------------------------------------- |
-| `default` | Its whole page in one file, once built. |
-
 ## Usage
 
 ### Put it on a Computer

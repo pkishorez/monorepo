@@ -149,10 +149,20 @@ export const loadKeys = (data: Data) => {
   return release === null ? [] : [release.key];
 };
 
+const loadedFor = (data: Data, release: Release) =>
+  data.model.loaded === release.key ? data.model : null;
+
+export const pageOf = (data: Data) => {
+  const release = releaseOf(data);
+  return release?.mode === 'iframe'
+    ? (loadedFor(data, release)?.page ?? null)
+    : null;
+};
+
 export const serveKeys = (data: Data) => {
   const release = releaseOf(data);
-  const { page } = data.model;
-  return release?.mode === 'iframe' && page !== null
+  const page = pageOf(data);
+  return release !== null && page !== null
     ? [`${release.key} ${page.token}`]
     : [];
 };
@@ -162,7 +172,8 @@ export const noteKeys = ({ model }: Data) => model.notes.map(({ id }) => id);
 export const screenOf = (data: Data): Screen => {
   const place = placeOf(data);
   if (place._tag === 'Screen') return place.screen;
-  const { model } = data;
+  const model = loadedFor(data, place.release);
+  if (model === null) return { _tag: 'Loading' };
   if (model.failed !== null) return { _tag: 'Failed', why: model.failed };
   if (place.release.mode === 'iframe')
     return model.page === null

@@ -35,3 +35,6 @@ Connect Cloud is the part of Connect that lives on one Cloudflare Worker: the Cl
 
 - Sign in left for Google and come back to with Back is ready to use again, an Account can be picked while Google opens, and each add is tied to its Account.
 - An error from adding an Instance stays until the sheet changes, an Instance's status keeps its size through a restart and its log a fixed height, and a deleted Instance's Status Page goes back to its Computer.
+- A shared module that failed to load is loaded again by the next Plugin page, instead of every page failing until the tab reloads.
+- A Local Plugin's page loaded for an earlier build is no longer drawn or served once its Computer has a new one: the App waits for the new page.
+- A registry file R2 cannot read answers 503 with the App's CORS headers, instead of an error the App cannot read.
