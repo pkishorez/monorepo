@@ -4,9 +4,9 @@ The in-browser IndexedDB adapter. Mirrors the single-table topology defined in [
 
 ## Language
 
-**IDB adapter table**:
-The result of `IDB.make` (`IDBTable`): the IndexedDB implementation of the shared [[db]] **StdTable contract**. Its optional physical **Store** name defaults to the StdTable's logical name; the **partition key** and **sort key** together form the Store's composite key path.
-_Avoid_: IndexedDB Table runtime (retired term), Table binding.
+**IDB binding**:
+The result of `IDB.bind` (`IDBBinding`): the IndexedDB implementation of the shared [[db]] **StdTable contract** on one **Store**, with its `layer` and its `setup`. Its optional physical **Store** name defaults to the StdTable's logical name; the **partition key** and **sort key** together form the Store's composite key path.
+_Avoid_: IndexedDB Table runtime, IDB adapter table, `IDB.make`, and `IDB.setup` (retired terms).
 
 **Record**:
 The adapter's **native item**: the physical representation of a **stored item** as a structured-clone object. It has `pk`, `sk`, `_e`, `_u`, `_d`, `_v`, and `data` at the top level. Secondary key properties use the attribute names declared by `IndexDefinition` without adapter-specific renaming.
@@ -17,7 +17,7 @@ The adapter's **item schema**: one table-parameterized two-way Effect Schema bet
 _Avoid_: item codec, encodeItem/decodeItem pairs.
 
 **Store**:
-The real IndexedDB object store selected by `IDB.make(...)` for one StdTable. One database can hold multiple stores; the database is app-scoped and each store is table-scoped.
+The real IndexedDB object store selected by `IDB.bind(...)` for one StdTable. One database can hold multiple stores; the database is app-scoped and each store is table-scoped.
 _Avoid_: logical name, alias, collection.
 
 **Sparse index**:
@@ -31,7 +31,7 @@ The setup discipline where the adapter owns the database's version number, bumpi
 _Avoid_: migration, manual upgrade.
 
 **Stored snapshot**:
-The table snapshot a **Store** keeps among its own **Records**, as the three internal entities of [[db]] (`__snapshot`, `__snapshot_entity`, `__snapshot_version`). Setup checks it on the table's first open, after creating a missing Store and before changing an existing Store's indexes, so a refused change leaves the Store as it was. The `_std_contract` store that held it before is deleted by the `2026-11-stored-contract` migration, which reserves that name.
+The table snapshot a **Store** keeps among its own **Records**, as the three internal entities of [[db]] (`__snapshot`, `__snapshot_entity`, `__snapshot_version`). Setup checks it on the table's first open, or when the binding's `setup` runs, after creating a missing Store and before changing an existing Store's indexes, so a refused change leaves the Store as it was. The `_std_contract` store that held it before is deleted by the `2026-11-stored-contract` migration, which reserves that name.
 _Avoid_: Contract store (retired term), metadata store.
 
 **Backfill choice**:

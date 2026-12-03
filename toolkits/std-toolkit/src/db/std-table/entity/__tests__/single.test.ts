@@ -7,9 +7,11 @@ import { makeDeterministicContract } from '../../__tests__/deterministic-contrac
 
 describe('portable single entity', () => {
   it('makes put an unconditional upsert when another writer races the read', async () => {
-    const table = StdTable.make('single-put').primary('pk', 'sk').build();
+    const table = StdTable.define('single-put').primary('pk', 'sk').build();
     const schema = ESchema.make('Config', { value: Schema.String }).build();
-    const config = table.singleEntity(schema).default({ value: 'default' });
+    const { config } = StdTable.make(table, {
+      config: table.singleEntity(schema).default({ value: 'default' }),
+    });
     const deterministic = makeDeterministicContract(table.logicalName);
     const contract = {
       ...deterministic.contract,

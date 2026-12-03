@@ -2,7 +2,6 @@ import { Schema, Struct } from 'effect';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { InstanceStatuses } from '@kestack/connect-plugin';
 import { Runner } from '@kestack/connect/heartbeat';
-import { cloudTable } from './table.js';
 
 const DEFAULT = 'default';
 
@@ -74,9 +73,3 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
   .build();
 
 export type ConnectionRecord = typeof ConnectionRecord.Type;
-
-export const connections = cloudTable
-  .entity(ConnectionRecord)
-  .primary({ pk: ['id'] })
-  .index('GSI1', 'byOwner', { pk: ['userId'], sk: ['id'] })
-  .build();

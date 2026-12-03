@@ -7,7 +7,7 @@ Once rows are saved under a version, editing that version means they no longer r
 A snapshot is a plain JSON picture of your table: its keys, its entities, and every version of every shape. You keep the one you last deployed and compare it with the one you are about to deploy:
 
 ```ts
-const changes = TableSnapshot.diff(accepted, TableSnapshot.capture(table));
+const changes = TableSnapshot.diff(accepted, TableSnapshot.capture(App));
 ```
 
 Each change is judged on its own. [Adding a version is safe](std-toolkit/evolving-schema/snapshot/adding-a-version-is-safe). [Editing a shipped version](std-toolkit/evolving-schema/snapshot/editing-a-shipped-version-is-caught), [dropping an entity that has rows](std-toolkit/evolving-schema/snapshot/dropping-a-stored-entity-is-caught), or [changing a partition key](std-toolkit/evolving-schema/snapshot/changing-a-partition-key-is-caught) is breaking. [A new index needs a backfill](std-toolkit/evolving-schema/snapshot/a-new-index-needs-a-backfill-not-a-refusal), which goes ahead with a warning.

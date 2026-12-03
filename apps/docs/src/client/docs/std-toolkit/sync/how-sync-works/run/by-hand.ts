@@ -1,4 +1,4 @@
-import { Console, Effect, Schema } from 'effect';
+import { Console, Effect, Layer, Schema } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
@@ -18,23 +18,27 @@ const Task = EntityESchema.make('Task', 'taskId', {
   }))
   .build();
 
-const releaseOne = StdTable.make('board').primary('pk', 'sk').build();
-const oldTask = releaseOne
-  .entity(TaskV1)
-  .primary({ pk: ['boardId'] })
-  .build();
-const table = StdTable.make('board').primary('pk', 'sk').build();
-const task = table
-  .entity(Task)
-  .primary({ pk: ['boardId'] })
-  .build();
+const releaseOneTable = StdTable.define('board').primary('pk', 'sk').build();
+const releaseOne = StdTable.make(releaseOneTable, {
+  tasks: releaseOneTable
+    .entity(TaskV1)
+    .primary({ pk: ['boardId'] })
+    .build(),
+});
+const table = StdTable.define('board').primary('pk', 'sk').build();
+const board = StdTable.make(table, {
+  tasks: table
+    .entity(Task)
+    .primary({ pk: ['boardId'] })
+    .build(),
+});
 
-type Saved = Effect.Success<ReturnType<typeof task.insert>>;
+type Saved = Effect.Success<ReturnType<typeof board.tasks.insert>>;
 
 // The Backend's one question: which tasks changed after this _u? Oldest
 // first, and strictly after it.
 const changesAfter = (cursor: string | null) =>
-  task
+  board.tasks
     .query('primary', { pk: { boardId: 'work' }, '>=': null })
     .pipe(
       Effect.map((page) =>
@@ -71,12 +75,12 @@ export const program = Effect.gen(function* () {
   copy.clear();
   cursor = null;
   // One task saved long ago by release 1, one saved today.
-  yield* oldTask.insert({
+  yield* releaseOne.tasks.insert({
     boardId: 'work',
     taskId: 't1',
     title: 'Plan the week',
   });
-  yield* task.insert({
+  yield* board.tasks.insert({
     boardId: 'work',
     taskId: 't2',
     title: 'Water the plants',
@@ -88,7 +92,7 @@ export const program = Effect.gen(function* () {
   const before = copy.get('t1')!;
 
   yield* Console.log('an edit on the Backend');
-  yield* task.getAndUpdate(
+  yield* board.tasks.getAndUpdate(
     { boardId: 'work', taskId: 't1' },
     { title: 'Plan the month' },
   );
@@ -98,4 +102,4 @@ export const program = Effect.gen(function* () {
 
   yield* Console.log('an old copy of t1 turns up from another tab');
   return keep(before);
-}).pipe(Effect.provide(Memory.make(table).layer));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));

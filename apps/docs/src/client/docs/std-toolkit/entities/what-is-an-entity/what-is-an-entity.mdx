@@ -13,8 +13,8 @@ To save a task and find it again, std-toolkit needs three things:
 - **a key**: how to find one task. A board and a task id will do.
 - **a table**: where tasks are kept.
 
-Put the three together and you get an entity, `task`, with the calls a
-list needs.
+Put the three together and you get an entity, `board.tasks`, with the
+calls a list needs.
 
 <Picture caption="A shape, a key and a table join into one entity. Its calls appear, and a save gives back the task with the toolkit's notes beside it.">
   <EntityPicture />
@@ -28,10 +28,13 @@ Here's how that looks in code:
 
 `table.entity(Task)` starts from the shape. `.primary({ pk: ['boardId'] })`
 gives the key: tasks on the same board sit together, and the id field,
-`taskId`, finishes it.
+`taskId`, finishes it. That much only describes the entity: it has no
+calls yet.
 
-The table line is new, and it's simple on purpose for now. The
-[StdTable](/std-toolkit/single-table-design) Part is all about it.
+`StdTable.make(table, { tasks })` puts the table and its entities
+together into `board`. Every call goes through it, so the entity you use
+is `board.tasks`. The table lines are new, and simple on purpose for now.
+The [StdTable](/std-toolkit/single-table-design) Part is all about them.
 
 ## What you get back: value and meta
 
@@ -73,7 +76,7 @@ this marker is how they do.
 ## Two kinds of entity
 
 Most things come many at a time: tasks on a board, messages in a chat.
-Each needs a key. That's a **keyed entity**, like `task`.
+Each needs a key. That's a **keyed entity**, like `board.tasks`.
 
 Some things exist exactly once: your app's settings. There's no key to
 pass, and they should have a value even before anyone saves one. That's a

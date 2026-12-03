@@ -32,7 +32,7 @@ const NO_DIRECTORY: Directory = { computers: [] };
 const inIndexedDb =
   (database: string) =>
   <Name extends string>(source: PluginTableSource<Name>) =>
-    IDB.make(source, {
+    IDB.bind(source, {
       database: IDB.database({ databaseName: database }),
       storeName: source.logicalName,
       mode: 'disposable',

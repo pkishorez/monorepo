@@ -36,7 +36,7 @@ export const mountVideo = (server: unknown = fakeServer) =>
     database += 1;
     const protocol = yield* inTab(server as AnyPluginServer, {
       database: `video-ui-test-${database}`,
-      table: (source) => Memory.make(source).layer,
+      table: (source) => Memory.bind(source).layer,
     }).pipe(Effect.orDie);
     return yield* mount(video, {
       computers: [ADA],

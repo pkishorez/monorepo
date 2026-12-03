@@ -13,7 +13,7 @@ const Task = EntityESchema.make('Task', 'taskId', {
 }).build();
 
 // Both live under the board's partition key: one item collection per board.
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const board = table
   .entity(Board)
   .primary({ pk: ['boardId'] })
@@ -22,28 +22,29 @@ const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { boards: board, tasks: task });
 
 export default Proof.make({
   title: 'Boards and tasks share one table and one partition without mixing',
   description:
     'Each entity reads only its own rows, even when a board and its tasks share a partition key and an id.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    yield* board
+    const db = Memory.bind(App);
+    yield* App.boards
       .insert({ boardId: 'work', name: 'Work' })
       .pipe(Effect.provide(db.layer));
     yield* Effect.forEach(['t1', 't2'], (taskId) =>
-      task.insert({ taskId, boardId: 'work', title: `Task ${taskId}` }),
+      App.tasks.insert({ taskId, boardId: 'work', title: `Task ${taskId}` }),
     ).pipe(Effect.provide(db.layer));
     // A task whose id happens to equal the board's id.
-    yield* task
+    yield* App.tasks
       .insert({
         taskId: 'work',
         boardId: 'work',
         title: 'Same id as the board',
       })
       .pipe(Effect.provide(db.layer));
-    const rows = yield* Stream.runCollect(table.scan()).pipe(
+    const rows = yield* Stream.runCollect(App.scan()).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert('four rows sit in one table', rows.length === 4);
@@ -54,16 +55,16 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const tasks = yield* task.query('primary', {
+      const tasks = yield* App.tasks.query('primary', {
         pk: { boardId: 'work' },
         '>=': null,
       });
-      const boards = yield* board.query('primary', {
+      const boards = yield* App.boards.query('primary', {
         pk: { boardId: 'work' },
         '>=': null,
       });
-      const theBoard = yield* board.get({ boardId: 'work' });
-      const theTask = yield* task.get({ boardId: 'work', taskId: 'work' });
+      const theBoard = yield* App.boards.get({ boardId: 'work' });
+      const theTask = yield* App.tasks.get({ boardId: 'work', taskId: 'work' });
       return {
         tasks: tasks.items.map(({ value }) => value.taskId),
         boards: boards.items.map(({ value }) => value.name),

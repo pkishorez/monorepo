@@ -188,7 +188,7 @@ const about = {
 const startCloud = async (minConnect?: string) => {
   const driver = makeNodeSQLite({ path: ':memory:' });
   await Effect.runPromise(
-    SQLite.setup(cloudTable, { database: driver, mode: 'persistent' }),
+    SQLite.bind(cloudTable, { database: driver, mode: 'persistent' }).setup,
   );
   const answer = serveOver({
     guard: fakeGuard.rpc(),

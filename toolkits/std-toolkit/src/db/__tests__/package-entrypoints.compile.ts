@@ -5,7 +5,7 @@ import {
 } from '@kestack/std-toolkit/db';
 import type { DynamoDBConfig } from '@kestack/std-toolkit/db/dynamodb';
 import type { IDBConfig } from '@kestack/std-toolkit/db/idb';
-import { Memory, type MemoryTable } from '@kestack/std-toolkit/db/memory';
+import { Memory, type MemoryBinding } from '@kestack/std-toolkit/db/memory';
 import type { SQLiteConfig } from '@kestack/std-toolkit/db/sqlite';
 import type {
   BetterSQLite3Config,
@@ -24,10 +24,11 @@ import type {
   NodeSQLiteDriver,
 } from '@kestack/std-toolkit/db/sqlite/node';
 
-const people = StdTable.make('people').primary('pk', 'sk').build();
-
-const definition: TableDefinition<'people'> = people;
-const memory: MemoryTable<'people'> = Memory.make(people);
+const definition: TableDefinition<'people'> = StdTable.define('people')
+  .primary('pk', 'sk')
+  .build();
+const people = StdTable.make(definition, {});
+const memory: MemoryBinding<'people'> = Memory.bind(people);
 const stored = storedTableSnapshot(people);
 
 type PackageEntrypoints =

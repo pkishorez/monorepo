@@ -49,7 +49,7 @@ export interface Adapter {
   readonly name: string;
   readonly table: (
     database: string,
-    table: StdTable<string, any, any, any>,
+    table: StdTable,
   ) => Layer.Layer<StdTableService<string>>;
   readonly channel: (database: string) => Channel;
   readonly lock: Lock;
@@ -88,10 +88,7 @@ export type Kept<S extends AnyReplica> = [KeyOf<S>] extends [void]
 export interface StoreShape {
   readonly name: string;
   /** Opens an Instance's database, by the Instance's name: `pocket·acct-42`. */
-  readonly open: (
-    instance: string,
-    table: StdTable<string, any, any, any>,
-  ) => Opened;
+  readonly open: (instance: string, table: StdTable) => Opened;
   /** Every Instance kept, by its Replica's name and its Key as text. */
   readonly list: Effect.Effect<
     ReadonlyArray<{ readonly replica: string; readonly key: string }>,
@@ -139,10 +136,7 @@ export const makeStore = (adapter: Adapter): Layer.Layer<Store> => {
   adapter.removals.listen(tellOpeners);
 
   // 1. Open
-  const open = (
-    instance: string,
-    table: StdTable<string, any, any, any>,
-  ): Opened => {
+  const open = (instance: string, table: StdTable): Opened => {
     const database = databaseOf(instance);
     const opener: Opener = {
       removed: [],

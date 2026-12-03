@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { lab } from '../../../live-table/index.ts';
-import { table, task } from './board.ts';
+import { board } from './board.ts';
 
 const TITLES = [
   'Plan the week',
@@ -10,12 +10,12 @@ const TITLES = [
 ];
 
 export const memoryLab = lab({
-  table,
+  table: board,
   actions: [
     {
       label: 'Insert a task',
       run: (n) =>
-        task.insert({
+        board.tasks.insert({
           boardId: 'work',
           taskId: `t${n + 1}`,
           title: TITLES[n % TITLES.length]!,
@@ -24,19 +24,19 @@ export const memoryLab = lab({
     {
       label: 'Rename t1',
       run: (n) =>
-        task.getAndUpdate(
+        board.tasks.getAndUpdate(
           { boardId: 'work', taskId: 't1' },
           { title: `Plan the week (take ${n + 2})` },
         ),
     },
     {
       label: 'Delete t1',
-      run: () => task.delete({ boardId: 'work', taskId: 't1' }),
+      run: () => board.tasks.delete({ boardId: 'work', taskId: 't1' }),
     },
   ],
   read: {
     label: 'by a query that excludes deleted tasks',
-    effect: task
+    effect: board.tasks
       .query(
         'primary',
         { pk: { boardId: 'work' }, '>=': null },

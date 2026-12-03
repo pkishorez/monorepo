@@ -8,19 +8,21 @@ import { Entry, Wallet } from '../domain/index.ts';
  * reads page through.
  */
 
-export const pocketTable = StdTable.make('pocket')
+const table = StdTable.define('pocket')
   .primary('pk', 'sk')
   .lsi('LSI1', 'LSI1SK')
   .build();
 
-export const wallets = pocketTable
+const wallets = table
   .entity(Wallet)
   .primary({ pk: ['userId'] })
   .index('LSI1', 'byUpdate', { sk: ['_u'] })
   .build();
 
-export const entries = pocketTable
+const entries = table
   .entity(Entry)
   .primary({ pk: ['userId'] })
   .index('LSI1', 'byUpdate', { sk: ['_u'] })
   .build();
+
+export const pocketTable = StdTable.make(table, { wallets, entries });

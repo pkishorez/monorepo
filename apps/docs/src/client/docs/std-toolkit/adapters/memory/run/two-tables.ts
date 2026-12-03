@@ -1,14 +1,14 @@
 import { Console, Effect } from 'effect';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import { table, task, titles } from '../components/board.ts';
+import { board, titles } from '../components/board.ts';
 
 export const program = Effect.gen(function* () {
-  // Two calls, two tables: each Memory.make starts empty.
-  const first = Memory.make(table);
-  const second = Memory.make(table);
+  // Two bindings, two tables: each Memory.bind starts empty.
+  const first = Memory.bind(board);
+  const second = Memory.bind(board);
 
   // Save a task through the first table's layer.
-  yield* task
+  yield* board.tasks
     .insert({ boardId: 'work', taskId: 't1', title: 'Plan the week' })
     .pipe(Effect.provide(first.layer));
 

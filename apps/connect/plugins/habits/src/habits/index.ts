@@ -2,7 +2,7 @@ import { Clock, Effect, PubSub, Stream } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import { DatabaseError, type StdTableService } from '@kestack/std-toolkit/db';
 import { type Habit, HabitNotFound } from '../plugin.ts';
-import { checkRecords, habitRecords, SHELF } from './table.ts';
+import { habitsTable, SHELF } from './table.ts';
 
 export { habitsTable } from './table.ts';
 
@@ -41,7 +41,7 @@ const everyPage = <A extends Entity<unknown>, E, R>(
 
 const checksOf = (habit: string) =>
   everyPage((after: Check | undefined) =>
-    checkRecords.query(
+    habitsTable.checks.query(
       'primary',
       { pk: { habit }, '>=': null },
       after === undefined ? {} : { after },
@@ -68,7 +68,7 @@ export const inOrder = (habits: ReadonlyArray<Habit>): ReadonlyArray<Habit> =>
 
 const everyHabit = Effect.gen(function* () {
   const found = yield* everyPage((after: Stored | undefined) =>
-    habitRecords.query(
+    habitsTable.habits.query(
       'primary',
       { pk: { shelf: SHELF }, '>=': null },
       after === undefined ? {} : { after },
@@ -78,7 +78,7 @@ const everyHabit = Effect.gen(function* () {
 });
 
 const live = (id: string) =>
-  Effect.flatMap(habitRecords.get({ shelf: SHELF, id }), (found) =>
+  Effect.flatMap(habitsTable.habits.get({ shelf: SHELF, id }), (found) =>
     found === null || !isLive(found)
       ? Effect.fail(new HabitNotFound({ id }))
       : Effect.succeed(found),
@@ -86,12 +86,13 @@ const live = (id: string) =>
 
 const marked = (id: string, day: string, done: boolean) =>
   Effect.gen(function* () {
-    const check = yield* checkRecords.get({ habit: id, day });
+    const check = yield* habitsTable.checks.get({ habit: id, day });
     const wasDone = check !== null && isLive(check);
     if (wasDone === done) return false;
-    if (!done) yield* checkRecords.delete({ habit: id, day });
-    else if (check === null) yield* checkRecords.insert({ habit: id, day });
-    else yield* checkRecords.restore({ habit: id, day });
+    if (!done) yield* habitsTable.checks.delete({ habit: id, day });
+    else if (check === null)
+      yield* habitsTable.checks.insert({ habit: id, day });
+    else yield* habitsTable.checks.restore({ habit: id, day });
     return true;
   });
 
@@ -119,7 +120,7 @@ export const openHabits = Effect.gen(function* () {
         Effect.gen(function* () {
           const at = yield* Clock.currentTimeMillis;
           return yield* habitOf(
-            yield* habitRecords.insert({
+            yield* habitsTable.habits.insert({
               id: crypto.randomUUID(),
               shelf: SHELF,
               name: name.trim(),
@@ -133,7 +134,7 @@ export const openHabits = Effect.gen(function* () {
         Effect.gen(function* () {
           yield* live(id);
           return yield* habitOf(
-            yield* habitRecords.getAndUpdate(
+            yield* habitsTable.habits.getAndUpdate(
               { shelf: SHELF, id },
               { name: name.trim() },
             ),
@@ -150,11 +151,12 @@ export const openHabits = Effect.gen(function* () {
       told(
         Effect.gen(function* () {
           yield* live(id);
-          yield* habitRecords.delete({ shelf: SHELF, id });
+          yield* habitsTable.habits.delete({ shelf: SHELF, id });
           const checks = yield* checksOf(id);
           yield* Effect.forEach(
             checks,
-            ({ value }) => checkRecords.delete({ habit: id, day: value.day }),
+            ({ value }) =>
+              habitsTable.checks.delete({ habit: id, day: value.day }),
             { discard: true },
           );
         }),

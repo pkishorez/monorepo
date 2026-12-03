@@ -43,7 +43,7 @@ const rowsOf = <Row>(result: {
 const open = Effect.gen(function* () {
   const protocol = yield* inTab(fakeServer as unknown as AnyPluginServer, {
     database: 'bot-ui-test',
-    table: (source) => Memory.make(source).layer,
+    table: (source) => Memory.bind(source).layer,
   }).pipe(Effect.orDie);
   const store = MemoryStore.make();
   const mounted = yield* mount(bot, {

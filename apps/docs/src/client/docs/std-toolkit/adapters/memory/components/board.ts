@@ -7,14 +7,15 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-export const table = StdTable.make('board').primary('pk', 'sk').build();
-export const task = table
+const table = StdTable.define('board').primary('pk', 'sk').build();
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+export const board = StdTable.make(table, { tasks });
 
 // The titles on the 'work' board, leaving out deleted tasks.
-export const titles = task
+export const titles = board.tasks
   .query(
     'primary',
     { pk: { boardId: 'work' }, '>=': null },

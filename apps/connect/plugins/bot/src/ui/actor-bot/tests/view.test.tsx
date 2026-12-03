@@ -331,7 +331,7 @@ let shownAt: SubscriptionRef.SubscriptionRef<string>;
 const drawBot = Effect.gen(function* () {
   const protocol = yield* inTab(fakeServer as unknown as AnyPluginServer, {
     database: 'bot-view-test',
-    table: (source) => Memory.make(source).layer,
+    table: (source) => Memory.bind(source).layer,
   }).pipe(Effect.orDie);
   const path = yield* SubscriptionRef.make('/');
   const instances = listed([

@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { lab } from '../../../live-table/index.ts';
-import { table, task } from '../../board/board.ts';
+import { board } from '../../board/board.ts';
 
 const TITLES = ['Plan the week', 'Water the plants', 'Call home'];
 
@@ -8,12 +8,12 @@ const TITLES = ['Plan the week', 'Water the plants', 'Call home'];
 const t1 = { boardId: 'work', taskId: 't1' };
 
 export const keyedEntity = lab({
-  table,
+  table: board,
   actions: [
     {
       label: 'Insert a task',
       run: (n) =>
-        task.insert({
+        board.tasks.insert({
           boardId: 'work',
           taskId: `t${n + 1}`,
           title: TITLES[n % TITLES.length]!,
@@ -21,13 +21,16 @@ export const keyedEntity = lab({
           done: false,
         }),
     },
-    { label: 'Finish t1', run: () => task.getAndUpdate(t1, { done: true }) },
-    { label: 'Delete t1', run: () => task.delete(t1) },
-    { label: 'Restore t1', run: () => task.restore(t1) },
+    {
+      label: 'Finish t1',
+      run: () => board.tasks.getAndUpdate(t1, { done: true }),
+    },
+    { label: 'Delete t1', run: () => board.tasks.delete(t1) },
+    { label: 'Restore t1', run: () => board.tasks.restore(t1) },
   ],
   read: {
     label: 'the work board, deleted tasks hidden',
-    effect: task
+    effect: board.tasks
       .query(
         'primary',
         { pk: { boardId: 'work' }, '>=': null },

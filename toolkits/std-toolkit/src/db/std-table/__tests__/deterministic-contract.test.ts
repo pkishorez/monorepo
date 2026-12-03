@@ -12,11 +12,13 @@ import { makeDeterministicContract } from './deterministic-contract.js';
 
 describe('portable optimistic retry', () => {
   it('re-reads and re-runs the callback after a condition conflict', async () => {
-    const table = StdTable.make('retry-test').primary('pk', 'sk').build();
+    const table = StdTable.define('retry-test').primary('pk', 'sk').build();
     const schema = EntityESchema.make('Counter', 'counterId', {
       count: Schema.Finite,
     }).build();
-    const counter = table.entity(schema).primary().build();
+    const { counters: counter } = StdTable.make(table, {
+      counters: table.entity(schema).primary().build(),
+    });
     const deterministic = makeDeterministicContract(table.logicalName);
     let conflicts = 0;
     let callbacks = 0;
@@ -52,11 +54,13 @@ describe('portable optimistic retry', () => {
 });
 
 describe('put under a concurrent writer', () => {
-  const table = StdTable.make('put-race').primary('pk', 'sk').build();
+  const table = StdTable.define('put-race').primary('pk', 'sk').build();
   const schema = EntityESchema.make('Row', 'rowId', {
     label: Schema.String,
   }).build();
-  const row = table.entity(schema).primary().build();
+  const { rows: row } = StdTable.make(table, {
+    rows: table.entity(schema).primary().build(),
+  });
   const given = {
     value: { rowId: 'one', label: 'given' },
     meta: { _e: 'Row', _v: 'v1', _u: 'U5', _d: false },

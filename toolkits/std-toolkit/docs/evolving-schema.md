@@ -269,8 +269,9 @@ lost with Alchemy state.
 
 The check runs where no request pays for it. `D1.table` and `DynamoDB.table`
 run it at deploy, so a breaking change fails the deploy before anything
-ships. `SQLite.setup` runs it at process start for a SQLite file and in a
-Durable Object's constructor; IndexedDB runs it when the database opens. A
+ships. A SQLite binding's `setup` runs it at process start for a SQLite file
+and in a Durable Object's constructor; IndexedDB runs it when the database
+opens. A binding's layer never runs it. A
 Durable Object or IndexedDB table meets the change only after the code is
 live, so for them the per-table test in CI is the earlier check.
 

@@ -5,7 +5,7 @@ export type {
   IDBConfig,
   IDBConnection,
   IDBDatabaseConfig,
-  IDBTable,
+  IDBBinding,
   IDBTableSource,
 } from './idb.js';
 export type { IDBPruneOptions } from './prune/index.js';

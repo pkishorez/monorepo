@@ -100,7 +100,7 @@ const idb = (options: IdbOptions = {}) => {
   return makeStore({
     name,
     table: (database, table) =>
-      IDB.make(table, {
+      IDB.bind(table, {
         database: IDB.database({ databaseName: database }),
         // A local copy of the Backend: refetched when a change wipes it.
         mode: 'disposable',

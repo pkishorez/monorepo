@@ -4,6 +4,10 @@ status: accepted
 
 # Use adapter-independent Tables with per-Table runtimes
 
+## Amendment (2026-12-03): define, make, bind
+
+ADR 0009 replaces the "Logical definitions" and "Configured adapters and layers" sections below. A table is defined with `StdTable.define`, its entities are inert definitions built on it, `StdTable.make(table, { …entities })` makes the only value with operations, and `<Adapter>.bind(stdTable, config)` gives one physical table's `layer` and `setup` from one config. The behavioral decisions below stand.
+
 ## Amendment (2026-08-13): StdTable vocabulary
 
 The behavioral decisions below stand unchanged. The naming this ADR introduced is superseded by the revised ubiquitous language in `../../CONTEXT.md`:

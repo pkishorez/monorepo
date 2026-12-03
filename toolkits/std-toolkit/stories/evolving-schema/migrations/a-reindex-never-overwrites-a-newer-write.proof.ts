@@ -10,7 +10,7 @@ const Task = EntityESchema.make('Task', 'taskId', {
   status: Schema.Literals(['open', 'done']),
 }).build();
 
-const lastRelease = StdTable.make('board')
+const lastRelease = StdTable.define('board')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
@@ -18,7 +18,8 @@ const oldTask = lastRelease
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
-const table = StdTable.make('board')
+const LastRelease = StdTable.make(lastRelease, { tasks: oldTask });
+const table = StdTable.define('board')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
@@ -27,6 +28,7 @@ const task = table
   .primary({ pk: ['boardId'] })
   .index('GSI1', 'byStatus', { pk: ['status'], sk: ['title'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 const key = { boardId: 'work', taskId: 't1' };
 
@@ -36,32 +38,32 @@ export default Proof.make({
     'reindex only writes if the row still carries the update stamp drift read. A real write in between wins.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    yield* oldTask
+    const db = Memory.bind(App);
+    yield* LastRelease.tasks
       .insert({ ...key, title: 'Plan', status: 'open' })
       .pipe(Effect.provide(db.layer));
-    const [stored] = yield* Stream.runCollect(table.scan()).pipe(
+    const [stored] = yield* Stream.runCollect(App.scan()).pipe(
       Effect.provide(db.layer),
     );
-    const { drifted, currentForm } = yield* table
-      .drift(stored!)
-      .pipe(Effect.provide(db.layer));
+    const { drifted, currentForm } = yield* App.drift(stored!).pipe(
+      Effect.provide(db.layer),
+    );
     yield* Proof.assert('the row needs reindexing', drifted);
     return { db, currentForm };
   }),
   act: ({ db, currentForm }) =>
     Effect.gen(function* () {
       // Someone finishes the task before the reindex lands.
-      const finished = yield* task.getAndUpdate(key, { status: 'done' });
-      const reindex = yield* table.reindex(currentForm).pipe(
+      const finished = yield* App.tasks.getAndUpdate(key, { status: 'done' });
+      const reindex = yield* App.reindex(currentForm).pipe(
         Effect.match({
           onFailure: (error) => error.reason._tag,
           onSuccess: () => 'written',
         }),
       );
-      const stored = yield* task.get(key);
-      const [row] = yield* Stream.runCollect(table.scan());
-      const { drifted } = yield* table.drift(row!);
+      const stored = yield* App.tasks.get(key);
+      const [row] = yield* Stream.runCollect(App.scan());
+      const { drifted } = yield* App.drift(row!);
       return { reindex, finished, stored, driftedAfter: drifted };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ reindex, finished, stored, driftedAfter }) =>

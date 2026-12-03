@@ -3,16 +3,16 @@ import { keyedEntity } from './components/lab.ts';
 import { LifePicture } from './components/life-picture.tsx';
 import { program } from './run/calls.ts';
 
-You have `task`, an entity made of a shape, a key and a table. Now let's
+You have `board.tasks`, an entity made of a shape, a key and a table. Now let's
 use it the way a task list does: save tasks, find them, change them and
 delete them.
 
 ## Many of a kind, found by a key
 
 Tasks come many at a time, so each needs a key you can find it by. That's
-what makes `task` a **keyed entity**.
+what makes `board.tasks` a **keyed entity**.
 
-You chose the key when you bound the shape:
+You chose the key when you defined the entity:
 
 ```ts
 table
@@ -76,7 +76,7 @@ type `'I KNOW WHAT I AM DOING'`, on purpose.
 
 ## Try it
 
-A real table in memory, and `task` bound to it. Insert a few tasks, then
+A real table in memory, and `board.tasks` on it. Insert a few tasks, then
 work on t1.
 
 <LiveTable

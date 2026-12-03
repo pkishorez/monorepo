@@ -4,7 +4,10 @@ import {
   DynamoDB as DynamoDBAdapter,
   type DynamoTableTopology,
 } from '../../db/dynamodb/index.js';
-import type { TableDefinition } from '../../db/std-table/definition/index.js';
+import {
+  assertEntitiesComplete,
+  type StdTableMembers,
+} from '../../db/std-table/table/index.js';
 import type { TableMode } from '../../db/table-snapshot/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
 import {
@@ -14,12 +17,12 @@ import {
 } from './snapshot.js';
 
 type DynamoTable = Pick<
-  TableDefinition,
+  StdTableMembers,
   | 'logicalName'
   | 'primary'
   | 'localSecondaryIndexes'
   | 'globalSecondaryIndexes'
-  | 'registeredEntities'
+  | 'entities'
 >;
 
 interface DynamoDBTableOptions {
@@ -114,6 +117,7 @@ export const snapshotProps = (options: DynamoDBTableOptions) =>
  */
 const table = (id: string, options: DynamoDBTableOptions) =>
   Effect.gen(function* () {
+    assertEntitiesComplete(options.table);
     const topology = DynamoDBAdapter.getTableDefinition(options.table);
     const props = yield* snapshotProps(options);
     const check = yield* SnapshotCheck(`${id}SnapshotCheck`, props);

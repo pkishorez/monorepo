@@ -8,6 +8,7 @@ import {
   type TableMode,
 } from '../../db/sqlite/index.js';
 import { makeD1SQLite } from '../../db/sqlite/drivers/d1/index.js';
+import { assertEntitiesComplete } from '../../db/std-table/table/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
 import type { TableSource } from '../../snapshot/index.js';
 import type { Providers } from '../collection/index.js';
@@ -136,6 +137,7 @@ export const D1TableProvider = () =>
  */
 const table = (id: string, options: D1TableOptions) =>
   Effect.gen(function* () {
+    assertEntitiesComplete(options.table);
     const snapshot = yield* TableSnapshot.serialize(
       TableSnapshot.capture(options.table),
     ).pipe(Effect.orDie);

@@ -27,7 +27,7 @@ import {
   readStoredSnapshot,
 } from '../../table-snapshot/index.js';
 
-export const conformanceTable = StdTable.make('portable-conformance')
+const definition = StdTable.define('portable-conformance')
   .primary('pk', 'sk')
   .lsi('LSI1', 'LSI1SK')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
@@ -39,7 +39,7 @@ const itemSchema = EntityESchema.make('Item', 'itemId', {
   value: Schema.Finite,
 }).build();
 
-const item = conformanceTable
+const itemDefinition = definition
   .entity(itemSchema)
   .primary({ pk: ['category'] })
   .index('LSI1', 'byValue', { sk: ['label'] })
@@ -51,7 +51,7 @@ const otherItemSchema = EntityESchema.make('OtherItem', 'itemId', {
   label: Schema.String,
 }).build();
 
-const otherItem = conformanceTable
+const otherItemDefinition = definition
   .entity(otherItemSchema)
   .primary({ pk: ['category'] })
   .build();
@@ -62,7 +62,7 @@ const compoundItemSchema = EntityESchema.make('CompoundItem', 'itemId', {
   label: Schema.NullOr(Schema.String),
 }).build();
 
-const compoundItem = conformanceTable
+const compoundItemDefinition = definition
   .entity(compoundItemSchema)
   .primary({ pk: ['category'] })
   .index('GSI1', 'bySegment', {
@@ -76,7 +76,7 @@ const configSchema = ESchema.make('Config', {
   count: Schema.Finite,
 }).build();
 
-const config = conformanceTable
+const configDefinition = definition
   .singleEntity(configSchema)
   .default({ theme: 'light', count: 0 });
 
@@ -90,7 +90,7 @@ const migratedSchema = EntityESchema.make('MigratedItem', 'itemId', {
   }))
   .build();
 
-const migratedItem = conformanceTable
+const migratedItemDefinition = definition
   .entity(migratedSchema)
   .primary({ pk: ['category'] })
   .build();
@@ -109,7 +109,7 @@ const docSchema = EntityESchema.make('Doc', 'docId', {
   ]),
 }).build();
 
-const doc = conformanceTable
+const docDefinition = definition
   .entity(docSchema)
   .primary({ pk: ['board.id'] })
   .index('LSI1', 'byRank', { sk: ['rank'] })
@@ -145,7 +145,7 @@ const richSchema = EntityESchema.make('Rich', 'richId', {
   }))
   .build();
 
-const rich = conformanceTable
+const richDefinition = definition
   .entity(richSchema)
   .primary({ pk: ['category'] })
   .index('GSI1', 'byEventKind', { pk: ['event.kind'], sk: ['rank'] })
@@ -167,6 +167,19 @@ const richValue = (richId: string, rank: number): typeof richSchema.Type => ({
   event: { kind: 'due', at: new Date('2026-04-01T00:00:00.000Z') },
   rank,
 });
+
+export const conformanceTable = StdTable.make(definition, {
+  item: itemDefinition,
+  otherItem: otherItemDefinition,
+  compoundItem: compoundItemDefinition,
+  config: configDefinition,
+  migratedItem: migratedItemDefinition,
+  doc: docDefinition,
+  rich: richDefinition,
+});
+
+const { item, otherItem, compoundItem, config, migratedItem, doc, rich } =
+  conformanceTable;
 
 export interface PortableConformanceAdapter {
   readonly name: string;

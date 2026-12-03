@@ -9,12 +9,7 @@ import {
   WHOLE,
 } from '../../../plugin.ts';
 import type { Run } from '../entities.ts';
-import {
-  codeTable,
-  type RawRecord,
-  rawRecords,
-  type Writer,
-} from '../table.ts';
+import { codeTable, type RawRecord, type Writer } from '../table.ts';
 import { projected, type Target } from './projection.ts';
 
 export interface Segment {
@@ -44,7 +39,7 @@ export const openRecords = (run: Run) =>
 
     const older = (session: string, before: string | null) =>
       run(
-        rawRecords.query(
+        codeTable.records.query(
           'primary',
           { pk: { session }, '<': before === null ? null : { id: before } },
           { limit: BATCH },
@@ -55,7 +50,7 @@ export const openRecords = (run: Run) =>
       upTo === null || (before !== null && before <= upTo)
         ? older(target.session, before)
         : run(
-            rawRecords.query(
+            codeTable.records.query(
               'primary',
               { pk: { session: target.session }, '<=': { id: upTo } },
               { limit: BATCH },
@@ -68,7 +63,7 @@ export const openRecords = (run: Run) =>
         let cursor = after;
         while (true) {
           const { items, hasMore } = yield* run(
-            rawRecords.query(
+            codeTable.records.query(
               'primary',
               { pk: { session }, '>': cursor === null ? null : { id: cursor } },
               { limit: BATCH },
@@ -116,7 +111,7 @@ export const openRecords = (run: Run) =>
       });
 
     const get = (session: string, id: string) =>
-      Effect.map(run(rawRecords.get({ session, id })), (found) =>
+      Effect.map(run(codeTable.records.get({ session, id })), (found) =>
         found === null ? null : found.value,
       );
 
@@ -186,7 +181,7 @@ export const openRecords = (run: Run) =>
         const id = yield* nextUlid;
         const at = yield* Clock.currentTimeMillis;
         const kept = yield* run(
-          rawRecords.insert({
+          codeTable.records.insert({
             id,
             session,
             writer,
@@ -210,7 +205,7 @@ export const openRecords = (run: Run) =>
                 chunk,
                 ({ writer, record, at }) =>
                   Effect.flatMap(nextUlid, (id) =>
-                    rawRecords.insertOp({
+                    codeTable.records.insertOp({
                       id,
                       session,
                       writer,
@@ -231,7 +226,10 @@ export const openRecords = (run: Run) =>
           found,
           ({ id }) =>
             run(
-              rawRecords.hardDelete({ session, id }, 'I KNOW WHAT I AM DOING'),
+              codeTable.records.hardDelete(
+                { session, id },
+                'I KNOW WHAT I AM DOING',
+              ),
             ),
           { discard: true },
         ),

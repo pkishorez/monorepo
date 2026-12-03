@@ -57,7 +57,7 @@ export function DriversPicture() {
       <div className="px-4 py-8 sm:px-8">
         <div className="mx-auto flex max-w-md flex-col items-center gap-0">
           <div className="w-full rounded-lg border border-border bg-background px-3 py-2 text-center font-mono text-[11.5px] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-            task.insert(…) · task.query(…)
+            board.tasks.insert(…) · board.tasks.query(…)
           </div>
           <div className="h-5 w-px bg-border" />
           <div className="w-full rounded-lg border border-foreground/30 bg-background px-3 py-2 text-center text-[12px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)]">

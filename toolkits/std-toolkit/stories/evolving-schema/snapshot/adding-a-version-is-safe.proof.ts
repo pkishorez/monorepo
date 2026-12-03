@@ -19,23 +19,25 @@ const TaskV2 = EntityESchema.make('Task', 'taskId', {
   .build();
 
 // Last deploy and this deploy of the same table.
-const shipped = StdTable.make('board').primary('pk', 'sk').build();
-shipped
+const shipped = StdTable.define('board').primary('pk', 'sk').build();
+const shippedTask = shipped
   .entity(TaskV1)
   .primary({ pk: ['boardId'] })
   .build();
-const next = StdTable.make('board').primary('pk', 'sk').build();
-next
+const Shipped = StdTable.make(shipped, { tasks: shippedTask });
+const next = StdTable.define('board').primary('pk', 'sk').build();
+const nextTask = next
   .entity(TaskV2)
   .primary({ pk: ['boardId'] })
   .build();
+const Next = StdTable.make(next, { tasks: nextTask });
 
 export default Proof.make({
   title: 'Adding a version is a safe change',
   description:
     'Every row already stored still decodes, so the diff classifies the new version as safe.',
   prepare: Effect.gen(function* () {
-    const accepted = TableSnapshot.capture(shipped);
+    const accepted = TableSnapshot.capture(Shipped);
     yield* Proof.assert(
       'the accepted snapshot has Task v1 only',
       accepted.schemas[0]?.versions.length === 1,
@@ -44,7 +46,7 @@ export default Proof.make({
   }),
   act: ({ accepted }) =>
     Effect.sync(() => {
-      const changes = TableSnapshot.diff(accepted, TableSnapshot.capture(next));
+      const changes = TableSnapshot.diff(accepted, TableSnapshot.capture(Next));
       return { changes, rendered: TableSnapshot.renderChanges(changes) };
     }),
   verify: ({ changes }) =>

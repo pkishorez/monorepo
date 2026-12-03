@@ -15,24 +15,26 @@ import {
   VideoNotFound,
 } from '../plugin.ts';
 
-export const videoTable = StdTable.make('video')
+const definition = StdTable.define('video')
   .primary('pk', 'sk')
   .lsi('LSI1', 'LSI1SK')
   .build();
 
-const videoRecords = videoTable
+const videos = definition
   .entity(Video)
   .primary()
   .index('LSI1', 'byUpdate', { sk: ['_u'] })
   .build();
 
-const detailRecords = videoTable.entity(Detail).primary().build();
+const details = definition.entity(Detail).primary().build();
 
-const logRecords = videoTable
+const logs = definition
   .entity(LogLine)
   .primary({ pk: ['video'] })
   .index('LSI1', 'byUpdate', { sk: ['_u'] })
   .build();
+
+export const videoTable = StdTable.make(definition, { videos, details, logs });
 
 type Table = StdTableService<'video'>;
 type Read<T> = Effect.Effect<QueryPage<Entity<T>>, DatabaseError, Table>;
@@ -62,10 +64,14 @@ const pageAfter = <T>(after: Entity<T> | null) =>
   after === null ? {} : { after };
 
 const videosAfter = (after: Entity<Video> | null) =>
-  videoRecords.query('byUpdate', { pk: {}, '>=': null }, pageAfter(after));
+  videoTable.videos.query('byUpdate', { pk: {}, '>=': null }, pageAfter(after));
 
 const logAfter = (video: string) => (after: Entity<LogLine> | null) =>
-  logRecords.query('byUpdate', { pk: { video }, '>=': null }, pageAfter(after));
+  videoTable.logs.query(
+    'byUpdate',
+    { pk: { video }, '>=': null },
+    pageAfter(after),
+  );
 
 export const freshVideo = (
   id: string,
@@ -144,7 +150,7 @@ export const openLibrary = Effect.gen(function* () {
       );
 
   const found = (id: string) =>
-    over(videoRecords.get({ id })).pipe(
+    over(videoTable.videos.get({ id })).pipe(
       Effect.map((entity) =>
         entity === null || !isLive(entity) ? null : entity.value,
       ),
@@ -165,7 +171,7 @@ export const openLibrary = Effect.gen(function* () {
         const video = yield* get(id);
         const now = yield* Clock.currentTimeMillis;
         const written = yield* over(
-          videoRecords.getAndUpdate(
+          videoTable.videos.getAndUpdate(
             { id },
             { ...change(video), updatedAt: now },
           ),
@@ -184,7 +190,7 @@ export const openLibrary = Effect.gen(function* () {
     Effect.gen(function* () {
       const now = yield* Clock.currentTimeMillis;
       yield* over(
-        logRecords.insert({
+        videoTable.logs.insert({
           id: yield* nextUlid,
           video: id,
           at: now,
@@ -196,7 +202,7 @@ export const openLibrary = Effect.gen(function* () {
       yield* PubSub.publish(logChanged, id);
     });
 
-  const detailOf = (id: string) => over(detailRecords.get({ id }));
+  const detailOf = (id: string) => over(videoTable.details.get({ id }));
 
   const detail = (
     id: string,
@@ -228,7 +234,7 @@ export const openLibrary = Effect.gen(function* () {
         const existing = yield* detailOf(id);
         if (existing === null)
           yield* over(
-            detailRecords.insert({
+            videoTable.details.insert({
               id,
               transcript: null,
               summary: null,
@@ -239,12 +245,12 @@ export const openLibrary = Effect.gen(function* () {
           );
         else {
           const gone = existing.meta._d === true;
-          if (gone) yield* over(detailRecords.restore({ id }));
+          if (gone) yield* over(videoTable.details.restore({ id }));
           const fresh = gone
             ? { transcript: null, summary: null, cuts: null }
             : {};
           yield* over(
-            detailRecords.getAndUpdate(
+            videoTable.details.getAndUpdate(
               { id },
               { ...fresh, ...patch, updatedAt: now },
             ),
@@ -275,7 +281,7 @@ export const openLibrary = Effect.gen(function* () {
     found,
     get,
     entity: (id: string) =>
-      over(videoRecords.get({ id })).pipe(
+      over(videoTable.videos.get({ id })).pipe(
         Effect.flatMap((entity) =>
           entity === null || !isLive(entity)
             ? Effect.fail(new VideoNotFound({ id }))
@@ -285,16 +291,16 @@ export const openLibrary = Effect.gen(function* () {
     create: (video: Video) =>
       lock.withPermits(1)(
         Effect.gen(function* () {
-          const existing = yield* over(videoRecords.get({ id: video.id }));
+          const existing = yield* over(videoTable.videos.get({ id: video.id }));
           if (existing === null) {
-            const written = yield* over(videoRecords.insert(video));
+            const written = yield* over(videoTable.videos.insert(video));
             yield* told;
             return written;
           }
-          yield* over(videoRecords.restore({ id: video.id }));
+          yield* over(videoTable.videos.restore({ id: video.id }));
           const { id: _, ...rest } = video;
           const written = yield* over(
-            videoRecords.getAndUpdate({ id: video.id }, rest),
+            videoTable.videos.getAndUpdate({ id: video.id }, rest),
           );
           yield* told;
           return written;
@@ -307,12 +313,12 @@ export const openLibrary = Effect.gen(function* () {
         Effect.gen(function* () {
           const lines = yield* over(everyAfter(logAfter(id), null));
           yield* Effect.forEach(lines.filter(isLive), ({ value }) =>
-            over(logRecords.delete({ video: id, id: value.id })),
+            over(videoTable.logs.delete({ video: id, id: value.id })),
           );
           const known = yield* detailOf(id);
           if (known !== null && isLive(known))
-            yield* over(detailRecords.delete({ id }));
-          yield* over(videoRecords.delete({ id }));
+            yield* over(videoTable.details.delete({ id }));
+          yield* over(videoTable.videos.delete({ id }));
           yield* told;
           yield* PubSub.publish(logChanged, id);
           yield* PubSub.publish(detailChanged, id);

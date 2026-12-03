@@ -69,8 +69,9 @@ export const serve = (
   site: string,
   database: D1Database,
 ) => {
-  const table = SQLite.make(pocketTable, {
+  const table = SQLite.bind(pocketTable, {
     database: makeD1SQLite({ database }),
+    mode: 'persistent',
   });
   const answer = server(
     PocketRpcs,

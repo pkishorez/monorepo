@@ -4,7 +4,7 @@ import { noDoorbell, noLeadership, type SyncStore } from '../contract/index.js';
 
 /** Ephemeral storage and nothing shared: every participant syncs on its own. */
 export const memory = (): SyncStore => ({
-  table: () => Memory.make(syncStore).layer,
+  table: () => Memory.bind(syncStore).layer,
   leadership: noLeadership,
   doorbell: noDoorbell,
 });

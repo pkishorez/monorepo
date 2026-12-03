@@ -59,12 +59,13 @@ export default Proof.browser({
     'Two Tabs share one local copy in IndexedDB. Tab 1 reads the backend; Tab 2 never reads it, yet each Tab shows the task the other added.',
   critical: true,
   page: (root) => {
-    const table = StdTable.make('board').primary('pk', 'sk').build();
+    const table = StdTable.define('board').primary('pk', 'sk').build();
     const tasks = table
       .entity(Task)
       .primary({ pk: ['boardId'] })
       .build();
-    const backend = IDB.make(table, {
+    const App = StdTable.make(table, { tasks });
+    const backend = IDB.bind(App, {
       mode: 'disposable',
       database: IDB.database({ databaseName: 'backend' }),
     });
@@ -77,7 +78,7 @@ export default Proof.browser({
       ),
     );
     const onBoard = (after: Entity<Task> | null) =>
-      tasks
+      App.tasks
         .query(
           'primary',
           { pk: { boardId: 'work' }, '>=': null },
@@ -125,13 +126,15 @@ export default Proof.browser({
       },
       onInsert: (items) =>
         network.pipe(
-          Effect.andThen(Effect.forEach(items, (item) => tasks.insert(item))),
+          Effect.andThen(
+            Effect.forEach(items, (item) => App.tasks.insert(item)),
+          ),
           Effect.provide(backend.layer),
         ),
       onUpdate: ({ current, updates }) =>
         network.pipe(
           Effect.andThen(
-            tasks.getAndUpdate(
+            App.tasks.getAndUpdate(
               { taskId: current.taskId, boardId: current.boardId },
               updates,
             ),

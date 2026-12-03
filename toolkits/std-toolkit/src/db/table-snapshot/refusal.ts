@@ -14,7 +14,8 @@ export type SetupRefusedReason =
   | 'mode-change'
   | 'unreadable'
   | 'replaces-table'
-  | 'renames-table';
+  | 'renames-table'
+  | 'keys-differ';
 
 /**
  * Setup refused to touch a persistent table. It never wipes: the fix is a
@@ -59,6 +60,8 @@ const refusalMessage = (
       ].join('\n');
     case 'renames-table':
       return `std-toolkit: DynamoDB table "${table}" cannot get a new physical name under the same resource: Alchemy would replace it and delete the old table. Nothing was changed. Declare a new DynamoDB.table resource, with its own id, for the new name.`;
+    case 'keys-differ':
+      return `std-toolkit: DynamoDB table "${table}" has other keys or indexes than the code declares, and setup never changes an existing table's keys. Nothing was changed. Deploy the change through DynamoDB.table in @kestack/std-toolkit/alchemy, or bind a new table name.`;
     case 'unreadable':
       return `std-toolkit: persistent table "${table}" has a stored snapshot this version of std-toolkit cannot read, so its data cannot be checked. Nothing was changed.`;
   }

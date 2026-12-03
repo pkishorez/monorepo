@@ -9,11 +9,12 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title:
@@ -22,8 +23,8 @@ export default Proof.make({
     'A key cannot change in an update, so a move is an insert on the new board plus a delete on the old one, committed together.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const onWork = yield* task
+    const db = Memory.bind(App);
+    const onWork = yield* App.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert('the task is on work', onWork.meta._d === false);
@@ -31,11 +32,17 @@ export default Proof.make({
   }),
   act: ({ db, onWork }) =>
     Effect.gen(function* () {
-      const arrive = yield* task.insertOp({ ...onWork.value, boardId: 'home' });
-      const leave = yield* task.deleteOp({ boardId: 'work', taskId: 't1' });
-      const [arrived, left] = yield* table.transact([arrive, leave]);
-      const home = yield* task.get({ boardId: 'home', taskId: 't1' });
-      const work = yield* task.get({ boardId: 'work', taskId: 't1' });
+      const arrive = yield* App.tasks.insertOp({
+        ...onWork.value,
+        boardId: 'home',
+      });
+      const leave = yield* App.tasks.deleteOp({
+        boardId: 'work',
+        taskId: 't1',
+      });
+      const [arrived, left] = yield* App.transact([arrive, leave]);
+      const home = yield* App.tasks.get({ boardId: 'home', taskId: 't1' });
+      const work = yield* App.tasks.get({ boardId: 'work', taskId: 't1' });
       return { arrived, left, home, work };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ arrived, left, home, work }) =>

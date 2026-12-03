@@ -45,7 +45,7 @@ interface Release {
 }
 
 const tasks = (release: Release = {}) => {
-  let builder = StdTable.make('tasks').primary('pk', 'sk');
+  let builder = StdTable.define('tasks').primary('pk', 'sk');
   for (const name of release.localIndexes ?? [])
     builder = builder.lsi(name, `${name}SK`);
   for (const [name, pk, sk] of release.globalIndexes ?? [])
@@ -56,7 +56,7 @@ const tasks = (release: Release = {}) => {
       ? (Schema.Finite as unknown as Schema.Codec<string, string>)
       : Schema.String,
   });
-  table
+  const task = table
     .entity(
       release.taskV2
         ? v1
@@ -69,7 +69,7 @@ const tasks = (release: Release = {}) => {
     )
     .primary()
     .build();
-  return table;
+  return StdTable.make(table, { tasks: task });
 };
 
 const withGSI1 = { globalIndexes: [['GSI1', 'GSI1PK', 'GSI1SK']] } as const;
@@ -194,7 +194,12 @@ const contract = (tableName: string) =>
   Effect.gen(function* () {
     return (yield* StdTableService('tasks')).contract;
   }).pipe(
-    Effect.provide(DynamoDBAdapter.make(tasks(), configFor(tableName)).layer),
+    Effect.provide(
+      DynamoDBAdapter.bind(tasks(), {
+        ...configFor(tableName),
+        mode: 'persistent',
+      }).layer,
+    ),
   );
 
 const storedItems = (tableName: string) =>
@@ -242,19 +247,16 @@ const storedVersionIds = async (tableName: string) =>
     .map(({ sk }) => sk);
 
 const insertTask = (tableName: string) => {
-  const table = StdTable.make('tasks').primary('pk', 'sk').build();
-  const task = table
-    .entity(
-      EntityESchema.make('Task', 'taskId', { title: Schema.String }).build(),
-    )
-    .primary()
-    .build();
+  const code = tasks();
   return Effect.runPromise(
-    task
-      .insert({ taskId: 't1', title: 'kept' })
-      .pipe(
-        Effect.provide(DynamoDBAdapter.make(table, configFor(tableName)).layer),
+    code.tasks.insert({ taskId: 't1', title: 'kept' }).pipe(
+      Effect.provide(
+        DynamoDBAdapter.bind(code, {
+          ...configFor(tableName),
+          mode: 'persistent',
+        }).layer,
       ),
+    ),
   );
 };
 

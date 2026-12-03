@@ -11,7 +11,7 @@ const Task = EntityESchema.make('Task', 'taskId', {
 }).build();
 
 // An LSI orders a board differently; a GSI reaches across boards.
-const table = StdTable.make('board')
+const table = StdTable.define('board')
   .primary('pk', 'sk')
   .lsi('LSI1', 'LSI1SK')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
@@ -22,19 +22,20 @@ const task = table
   .index('LSI1', 'byTitle', { sk: ['title'] })
   .index('GSI1', 'byAssignee', { pk: ['assignee'], sk: ['boardId', 'title'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title:
     'A board lists its tasks by title, and a person finds every task assigned to them',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
+    const db = Memory.bind(App);
     const tasks = [
       { taskId: 't1', boardId: 'work', title: 'Review', assignee: 'ana' },
       { taskId: 't2', boardId: 'work', title: 'Plan', assignee: 'ben' },
       { taskId: 't3', boardId: 'work', title: 'Ship', assignee: 'ana' },
       { taskId: 't4', boardId: 'home', title: 'Cook', assignee: 'ana' },
     ];
-    yield* Effect.forEach(tasks, (value) => task.insert(value)).pipe(
+    yield* Effect.forEach(tasks, (value) => App.tasks.insert(value)).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert('four tasks over two boards', tasks.length === 4);
@@ -42,15 +43,15 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const byTitle = yield* task.query('byTitle', {
+      const byTitle = yield* App.tasks.query('byTitle', {
         pk: { boardId: 'work' },
         '>=': null,
       });
-      const anasTasks = yield* task.query('byAssignee', {
+      const anasTasks = yield* App.tasks.query('byAssignee', {
         pk: { assignee: 'ana' },
         '>=': null,
       });
-      const anasWork = yield* task.query('byAssignee', {
+      const anasWork = yield* App.tasks.query('byAssignee', {
         pk: { assignee: 'ana' },
         beginsWith: { boardId: 'work', title: '' },
       });

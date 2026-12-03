@@ -31,16 +31,18 @@ const Task = EntityESchema.make('Task', 'taskId', {
   .build();
 
 // Two releases of the app over the same logical table.
-const release1 = StdTable.make('board').primary('pk', 'sk').build();
+const release1 = StdTable.define('board').primary('pk', 'sk').build();
 const oldTask = release1
   .entity(TaskV1)
   .primary({ pk: ['boardId'] })
   .build();
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const Release1 = StdTable.make(release1, { tasks: oldTask });
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 const key = { boardId: 'work', taskId: 't1' };
 
@@ -49,11 +51,11 @@ export default Proof.make({
     'A task saved at version 1 reads as version 3, and the stored row is left as it was',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const written = yield* oldTask
+    const db = Memory.bind(App);
+    const written = yield* Release1.tasks
       .insert({ ...key, title: 'Plan', colour: 'blue' })
       .pipe(Effect.provide(db.layer));
-    const [stored] = yield* Stream.runCollect(table.scan()).pipe(
+    const [stored] = yield* Stream.runCollect(App.scan()).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert(
@@ -64,8 +66,8 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const read = yield* task.get(key);
-      const [storedAfter] = yield* Stream.runCollect(table.scan());
+      const read = yield* App.tasks.get(key);
+      const [storedAfter] = yield* Stream.runCollect(App.scan());
       return { read, storedAfter };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ read, storedAfter }, { written }) =>

@@ -29,7 +29,7 @@ import {
 } from '../plugin.ts';
 import { type Agent, AgentFailed } from './agent/index.ts';
 import type { Mcps } from './mcps.ts';
-import { chatRecords, messageRecords } from './table.ts';
+import { botTable } from './table.ts';
 
 export const NEW_TITLE = 'New chat';
 
@@ -64,10 +64,10 @@ const pageAfter = <T>(after: Entity<T> | null) =>
   after === null ? {} : { after };
 
 const chatsAfter = (after: Entity<Chat> | null) =>
-  chatRecords.query('byUpdate', { pk: {}, '>=': null }, pageAfter(after));
+  botTable.chats.query('byUpdate', { pk: {}, '>=': null }, pageAfter(after));
 
 const messagesAfter = (chat: string) => (after: Entity<Message> | null) =>
-  messageRecords.query(
+  botTable.messages.query(
     'byUpdate',
     { pk: { chat }, '>=': null },
     pageAfter(after),
@@ -82,7 +82,7 @@ const problemOf = (cause: Cause.Cause<unknown>) => {
 };
 
 const chatOf = (id: string) =>
-  Effect.flatMap(chatRecords.get({ id }), (found) =>
+  Effect.flatMap(botTable.chats.get({ id }), (found) =>
     found === null || !isLive(found)
       ? Effect.fail(new ChatNotFound({ chat: id }))
       : Effect.succeed(found),
@@ -96,12 +96,12 @@ const unstick = (chat: string) =>
         (message) => isLive(message) && message.value.state === 'streaming',
       ),
       ({ value }) =>
-        messageRecords.getAndUpdate(
+        botTable.messages.getAndUpdate(
           { chat, id: value.id },
           { state: 'cancelled' },
         ),
     );
-    yield* chatRecords.getAndUpdate(
+    yield* botTable.chats.getAndUpdate(
       { id: chat },
       { state: 'idle', problem: null },
     );
@@ -119,9 +119,9 @@ const removeWhole = (chat: string) =>
   Effect.gen(function* () {
     const messages = yield* everyAfter(messagesAfter(chat), null);
     yield* Effect.forEach(messages.filter(isLive), ({ value }) =>
-      messageRecords.delete({ chat, id: value.id }),
+      botTable.messages.delete({ chat, id: value.id }),
     );
-    yield* chatRecords.delete({ id: chat });
+    yield* botTable.chats.delete({ id: chat });
   });
 
 export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
@@ -182,11 +182,11 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
           return told(
             Effect.gen(function* () {
               const now = yield* Clock.currentTimeMillis;
-              yield* messageRecords.getAndUpdate(key, {
+              yield* botTable.messages.getAndUpdate(key, {
                 parts,
                 state: stopped ? 'cancelled' : state,
               });
-              yield* chatRecords.getAndUpdate(
+              yield* botTable.chats.getAndUpdate(
                 { id: chat.id },
                 stopped
                   ? { state: 'idle', problem: null, lastActivity: now }
@@ -202,7 +202,7 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
           .pipe(
             Stream.runForEach((next) => {
               parts = next;
-              return told(messageRecords.getAndUpdate(key, { parts }));
+              return told(botTable.messages.getAndUpdate(key, { parts }));
             }),
             Effect.exit,
           );
@@ -238,7 +238,7 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
       create: (id: string, picks: ReadonlyArray<McpPick>, web: WebTools) =>
         told(
           Effect.gen(function* () {
-            const existing = yield* chatRecords.get({ id });
+            const existing = yield* botTable.chats.get({ id });
             if (existing !== null && isLive(existing)) return existing;
             const now = yield* Clock.currentTimeMillis;
             const fresh = {
@@ -251,16 +251,16 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
               lastActivity: now,
             };
             if (existing === null)
-              return yield* chatRecords.insert({ id, ...fresh });
-            yield* chatRecords.restore({ id });
-            return yield* chatRecords.getAndUpdate({ id }, fresh);
+              return yield* botTable.chats.insert({ id, ...fresh });
+            yield* botTable.chats.restore({ id });
+            return yield* botTable.chats.getAndUpdate({ id }, fresh);
           }),
         ),
       rename: (chat: string, title: string) =>
         told(
           Effect.gen(function* () {
             yield* chatOf(chat);
-            return yield* chatRecords.getAndUpdate({ id: chat }, { title });
+            return yield* botTable.chats.getAndUpdate({ id: chat }, { title });
           }),
         ),
       remove: (chat: string) =>
@@ -276,17 +276,17 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
           told(
             Effect.gen(function* () {
               const chat = yield* chatOf(chatId);
-              const sent = yield* messageRecords.get({ chat: chatId, id });
+              const sent = yield* botTable.messages.get({ chat: chatId, id });
               if (sent !== null) return sent;
               if (chat.value.state === 'running')
                 return yield* new ChatBusy({ chat: chatId });
-              const earlier = yield* messageRecords.query(
+              const earlier = yield* botTable.messages.query(
                 'primary',
                 { pk: { chat: chatId }, '>=': null },
                 { limit: 1 },
               );
               const now = yield* Clock.currentTimeMillis;
-              const asked = yield* messageRecords.insert({
+              const asked = yield* botTable.messages.insert({
                 id,
                 chat: chatId,
                 role: 'user',
@@ -294,7 +294,7 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
                 state: 'done',
                 createdAt: now,
               });
-              const answer = yield* messageRecords.insert({
+              const answer = yield* botTable.messages.insert({
                 id: crypto.randomUUID(),
                 chat: chatId,
                 role: 'assistant',
@@ -304,7 +304,7 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
               });
               const titled =
                 earlier.items.length === 0 && chat.value.title === NEW_TITLE;
-              const running = yield* chatRecords.getAndUpdate(
+              const running = yield* botTable.chats.getAndUpdate(
                 { id: chatId },
                 {
                   state: 'running',
@@ -327,7 +327,7 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
         told(
           Effect.gen(function* () {
             yield* chatOf(chat);
-            return yield* chatRecords.getAndUpdate(
+            return yield* botTable.chats.getAndUpdate(
               { id: chat },
               { mcps: picks },
             );
@@ -337,7 +337,7 @@ export const openChats = (agent: Agent['Service'], mcps: Mcps) =>
         told(
           Effect.gen(function* () {
             yield* chatOf(chat);
-            return yield* chatRecords.getAndUpdate({ id: chat }, { web });
+            return yield* botTable.chats.getAndUpdate({ id: chat }, { web });
           }),
         ),
       cancel: (chat: string) =>

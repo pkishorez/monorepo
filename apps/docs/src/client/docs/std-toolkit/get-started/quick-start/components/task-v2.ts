@@ -14,9 +14,10 @@ export const Task = EntityESchema.make('Task', 'taskId', {
   }))
   .build();
 
-// The same table, 'board', bound to the new Task.
-export const table = StdTable.make('board').primary('pk', 'sk').build();
-export const task = table
+// The same table, 'board', with the new Task on it.
+const table = StdTable.define('board').primary('pk', 'sk').build();
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+export const board = StdTable.make(table, { tasks });

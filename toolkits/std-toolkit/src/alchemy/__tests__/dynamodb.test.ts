@@ -41,12 +41,15 @@ beforeEach(() => {
 });
 
 it('checks the snapshot before the table and records it after', async () => {
-  const stdTable = StdTable.make('tasks')
-    .primary('pk', 'sk')
-    .lsi('byAlternate', 'alternate')
-    .lsi('byEarlier', 'earlier')
-    .gsi('byOther', 'otherPk', 'otherSk')
-    .build();
+  const stdTable = StdTable.make(
+    StdTable.define('tasks')
+      .primary('pk', 'sk')
+      .lsi('byAlternate', 'alternate')
+      .lsi('byEarlier', 'earlier')
+      .gsi('byOther', 'otherPk', 'otherSk')
+      .build(),
+    {},
+  );
 
   await Effect.runPromise(
     DynamoDB.table('Tasks', {
@@ -79,11 +82,14 @@ it('checks the snapshot before the table and records it after', async () => {
 });
 
 it("projects the table's topology onto Alchemy's table", async () => {
-  const stdTable = StdTable.make('tasks')
-    .primary('pk', 'sk')
-    .lsi('byAlternate', 'alternate')
-    .gsi('byOther', 'otherPk', 'otherSk')
-    .build();
+  const stdTable = StdTable.make(
+    StdTable.define('tasks')
+      .primary('pk', 'sk')
+      .lsi('byAlternate', 'alternate')
+      .gsi('byOther', 'otherPk', 'otherSk')
+      .build(),
+    {},
+  );
 
   await Effect.runPromise(
     DynamoDB.table('Tasks', {

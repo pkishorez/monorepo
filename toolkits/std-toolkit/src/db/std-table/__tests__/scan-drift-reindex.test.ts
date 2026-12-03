@@ -8,11 +8,11 @@ import { makeDeterministicContract } from './deterministic-contract.js';
 
 describe('scan, drift, and reindex', () => {
   it('detects index drift, repairs it without a new _u or broadcast, and clears on the next check', async () => {
-    const beforeTable = StdTable.make('drift-test')
+    const before = StdTable.define('drift-test')
       .primary('pk', 'sk')
       .gsi('GSI1', 'GSI1PK', 'GSI1SK')
       .build();
-    const afterTable = StdTable.make('drift-test')
+    const after = StdTable.define('drift-test')
       .primary('pk', 'sk')
       .gsi('GSI1', 'GSI1PK', 'GSI1SK')
       .build();
@@ -20,15 +20,19 @@ describe('scan, drift, and reindex', () => {
       notebook: Schema.String,
       status: Schema.String,
     }).build();
-    const noteBefore = beforeTable
-      .entity(schema)
-      .primary({ pk: ['notebook'] })
-      .build();
-    const noteAfter = afterTable
-      .entity(schema)
-      .primary({ pk: ['notebook'] })
-      .index('GSI1', 'byStatus', { pk: ['notebook'], sk: ['status'] })
-      .build();
+    const beforeTable = StdTable.make(before, {
+      notes: before
+        .entity(schema)
+        .primary({ pk: ['notebook'] })
+        .build(),
+    });
+    const afterTable = StdTable.make(after, {
+      notes: after
+        .entity(schema)
+        .primary({ pk: ['notebook'] })
+        .index('GSI1', 'byStatus', { pk: ['notebook'], sk: ['status'] })
+        .build(),
+    });
 
     const deterministic = makeDeterministicContract(beforeTable.logicalName);
     const layer = contractLayer(
@@ -38,7 +42,7 @@ describe('scan, drift, and reindex', () => {
 
     const notice = await Effect.runPromise(
       Effect.gen(function* () {
-        yield* noteBefore.insert({
+        yield* beforeTable.notes.insert({
           noteId: 'a1',
           notebook: 'news',
           status: 'open',
@@ -86,7 +90,7 @@ describe('scan, drift, and reindex', () => {
             meta: { _e: '__snapshot', _v: 'v1', _u: 'new', _d: false },
           },
         ]);
-        yield* noteAfter.insert({
+        yield* afterTable.notes.insert({
           noteId: 'a2',
           notebook: 'news',
           status: 'open',
@@ -102,11 +106,11 @@ describe('scan, drift, and reindex', () => {
   });
 
   it('fails with ReindexConflict when the row changed since it was read', async () => {
-    const beforeTable = StdTable.make('drift-conflict-test')
+    const before = StdTable.define('drift-conflict-test')
       .primary('pk', 'sk')
       .gsi('GSI1', 'GSI1PK', 'GSI1SK')
       .build();
-    const afterTable = StdTable.make('drift-conflict-test')
+    const after = StdTable.define('drift-conflict-test')
       .primary('pk', 'sk')
       .gsi('GSI1', 'GSI1PK', 'GSI1SK')
       .build();
@@ -114,15 +118,19 @@ describe('scan, drift, and reindex', () => {
       notebook: Schema.String,
       status: Schema.String,
     }).build();
-    const noteBefore = beforeTable
-      .entity(schema)
-      .primary({ pk: ['notebook'] })
-      .build();
-    const noteAfter = afterTable
-      .entity(schema)
-      .primary({ pk: ['notebook'] })
-      .index('GSI1', 'byStatus', { pk: ['notebook'], sk: ['status'] })
-      .build();
+    const beforeTable = StdTable.make(before, {
+      notes: before
+        .entity(schema)
+        .primary({ pk: ['notebook'] })
+        .build(),
+    });
+    const afterTable = StdTable.make(after, {
+      notes: after
+        .entity(schema)
+        .primary({ pk: ['notebook'] })
+        .index('GSI1', 'byStatus', { pk: ['notebook'], sk: ['status'] })
+        .build(),
+    });
 
     const deterministic = makeDeterministicContract(beforeTable.logicalName);
     const layer = contractLayer(
@@ -132,7 +140,7 @@ describe('scan, drift, and reindex', () => {
 
     const outcome = await Effect.runPromise(
       Effect.gen(function* () {
-        yield* noteBefore.insert({
+        yield* beforeTable.notes.insert({
           noteId: 'b1',
           notebook: 'news',
           status: 'open',
@@ -140,7 +148,7 @@ describe('scan, drift, and reindex', () => {
         const scanned = Array.from(yield* Stream.runCollect(afterTable.scan()));
         const stored = scanned[0]!;
         const { currentForm } = yield* afterTable.drift(stored);
-        yield* noteAfter.getAndUpdate(
+        yield* afterTable.notes.getAndUpdate(
           { noteId: 'b1', notebook: 'news' },
           { status: 'closed' },
         );
@@ -153,25 +161,29 @@ describe('scan, drift, and reindex', () => {
       expect(outcome.failure.reason._tag).toBe('ReindexConflict');
   });
 
-  it('fails with PrimaryKeyDrift when the current registration derives a different primary key', async () => {
-    const beforeTable = StdTable.make('primary-drift-test')
+  it('fails with PrimaryKeyDrift when the current definition derives a different primary key', async () => {
+    const before = StdTable.define('primary-drift-test')
       .primary('pk', 'sk')
       .build();
-    const afterTable = StdTable.make('primary-drift-test')
+    const after = StdTable.define('primary-drift-test')
       .primary('pk', 'sk')
       .build();
     const schema = EntityESchema.make('Note', 'noteId', {
       notebook: Schema.String,
       status: Schema.String,
     }).build();
-    const noteBefore = beforeTable
-      .entity(schema)
-      .primary({ pk: ['notebook'] })
-      .build();
-    afterTable
-      .entity(schema)
-      .primary({ pk: ['status'] })
-      .build();
+    const beforeTable = StdTable.make(before, {
+      notes: before
+        .entity(schema)
+        .primary({ pk: ['notebook'] })
+        .build(),
+    });
+    const afterTable = StdTable.make(after, {
+      notes: after
+        .entity(schema)
+        .primary({ pk: ['status'] })
+        .build(),
+    });
 
     const deterministic = makeDeterministicContract(beforeTable.logicalName);
     const layer = contractLayer(
@@ -181,7 +193,7 @@ describe('scan, drift, and reindex', () => {
 
     const outcome = await Effect.runPromise(
       Effect.gen(function* () {
-        yield* noteBefore.insert({
+        yield* beforeTable.notes.insert({
           noteId: 'c1',
           notebook: 'news',
           status: 'open',
@@ -210,11 +222,11 @@ describe('scan, drift, and reindex', () => {
   });
 
   it('persists an equivalent Read migration while reindexing', async () => {
-    const beforeTable = StdTable.make('migrated-drift-test')
+    const before = StdTable.define('migrated-drift-test')
       .primary('pk', 'sk')
       .gsi('GSI1', 'GSI1PK', 'GSI1SK')
       .build();
-    const afterTable = StdTable.make('migrated-drift-test')
+    const after = StdTable.define('migrated-drift-test')
       .primary('pk', 'sk')
       .gsi('GSI1', 'GSI1PK', 'GSI1SK')
       .build();
@@ -231,15 +243,19 @@ describe('scan, drift, and reindex', () => {
         label: 'migrated',
       }))
       .build();
-    const noteBefore = beforeTable
-      .entity(beforeSchema)
-      .primary({ pk: ['notebook'] })
-      .build();
-    afterTable
-      .entity(afterSchema)
-      .primary({ pk: ['notebook'] })
-      .index('GSI1', 'byStatus', { pk: ['notebook'], sk: ['status'] })
-      .build();
+    const beforeTable = StdTable.make(before, {
+      notes: before
+        .entity(beforeSchema)
+        .primary({ pk: ['notebook'] })
+        .build(),
+    });
+    const afterTable = StdTable.make(after, {
+      notes: after
+        .entity(afterSchema)
+        .primary({ pk: ['notebook'] })
+        .index('GSI1', 'byStatus', { pk: ['notebook'], sk: ['status'] })
+        .build(),
+    });
 
     const deterministic = makeDeterministicContract(beforeTable.logicalName);
     const layer = contractLayer(
@@ -249,7 +265,7 @@ describe('scan, drift, and reindex', () => {
 
     await Effect.runPromise(
       Effect.gen(function* () {
-        yield* noteBefore.insert({
+        yield* beforeTable.notes.insert({
           noteId: 'd1',
           notebook: 'news',
           status: 'open',
@@ -280,10 +296,11 @@ describe('scan, drift, and reindex', () => {
     );
   });
 
-  it('fails with EntityNotFound for an item whose _e is not registered on the table', async () => {
-    const table = StdTable.make('drift-unknown-test')
-      .primary('pk', 'sk')
-      .build();
+  it('fails with EntityNotFound for an item whose _e is not an entity of the table', async () => {
+    const table = StdTable.make(
+      StdTable.define('drift-unknown-test').primary('pk', 'sk').build(),
+      {},
+    );
     const deterministic = makeDeterministicContract(table.logicalName);
     const layer = contractLayer(table.logicalName, deterministic.contract);
 

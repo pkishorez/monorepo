@@ -1,4 +1,5 @@
 export { Table } from './definition.js';
+export { definedEntities, internalEntities } from './table-definition.js';
 export { keyPathKind } from './key-path-shape.js';
 export {
   SnapshotEntities,
@@ -16,6 +17,7 @@ export type {
   KeyPath,
   KeyPathValue,
   KeyRecord,
+  EntityDefinitionOf,
   KeyedEntityBuilder,
   KeyedEntityBuilderStart,
   KeyedEntityDefinition,

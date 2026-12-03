@@ -316,7 +316,7 @@ export const device = ({
     Layer.provide(
       Layer.mergeAll(
         FetchHttpClient.layer,
-        storage ?? Memory.make(deviceAccountsTable).layer,
+        storage ?? Memory.bind(deviceAccountsTable).layer,
       ),
     ),
   );

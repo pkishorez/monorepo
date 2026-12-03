@@ -6,18 +6,20 @@ import { StdTable } from '../table/index.js';
 import { OperationFailure, contractLayer } from '../contract/index.js';
 import { makeDeterministicContract } from './deterministic-contract.js';
 
-const table = StdTable.make('op-construction').primary('pk', 'sk').build();
+const table = StdTable.define('op-construction').primary('pk', 'sk').build();
 const schema = EntityESchema.make('Task', 'taskId', {
   bucket: Schema.String,
   label: Schema.String,
 }).build();
-const task = table
-  .entity(schema)
-  .primary({ pk: ['bucket'] })
-  .build();
-const settings = table
-  .singleEntity(ESchema.make('Settings', { theme: Schema.String }).build())
-  .default({ theme: 'light' });
+const { tasks: task, settings } = StdTable.make(table, {
+  tasks: table
+    .entity(schema)
+    .primary({ pk: ['bucket'] })
+    .build(),
+  settings: table
+    .singleEntity(ESchema.make('Settings', { theme: Schema.String }).build())
+    .default({ theme: 'light' }),
+});
 
 const key = { taskId: 't1', bucket: 'inbox' };
 const value = { ...key, label: 'Write it down' };

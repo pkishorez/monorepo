@@ -8,7 +8,7 @@ import type {
 import { itemSchema } from '../item-schema/index.js';
 import { Statement } from '../statement/index.js';
 
-const table = StdTable.make('items')
+const table = StdTable.define('items')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
@@ -136,7 +136,7 @@ describe('SQLite private statement construction', () => {
   });
 
   it('excludes primary-key columns from the upsert assignment by name', () => {
-    const numeric = StdTable.make('numeric')
+    const numeric = StdTable.define('numeric')
       .primary('a', 'b')
       .gsi('GSI1', '0', '1')
       .build();

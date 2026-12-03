@@ -9,16 +9,17 @@ const Reading = EntityESchema.make('Reading', 'readingId', {
   sample: ESchema.fromType<{ readonly value: number }>(),
 }).build();
 
-const table = StdTable.make('readings').primary('pk', 'sk').build();
+const table = StdTable.define('readings').primary('pk', 'sk').build();
 const readings = table.entity(Reading).primary().build();
+const App = StdTable.make(table, { readings });
 
 export default Proof.make({
   title: 'A value JSON cannot hold is refused when it is saved',
   description:
     'JSON stores NaN as null, so a row holding it would never read again. Every save checks the stored form first, on every database, and names the field.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const saved = yield* readings
+    const db = Memory.bind(App);
+    const saved = yield* App.readings
       .insert({ readingId: 'r1', sample: { value: 21.5 } })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -29,7 +30,7 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const refused = yield* readings
+      const refused = yield* App.readings
         .insert({ readingId: 'r2', sample: { value: NaN } })
         .pipe(
           Effect.match({
@@ -38,7 +39,7 @@ export default Proof.make({
             onSuccess: () => null,
           }),
         );
-      const stored = yield* readings.get({ readingId: 'r2' });
+      const stored = yield* App.readings.get({ readingId: 'r2' });
       return { refused, stored };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ refused, stored }) =>

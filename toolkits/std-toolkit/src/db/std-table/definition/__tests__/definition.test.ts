@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { EntityESchema, ESchema } from '../../../../eschema/index.js';
 import { TableSnapshot } from '../../../../snapshot/index.js';
+import { StdTable } from '../../table/index.js';
 import { Table } from '../index.js';
 
 const addressSchema = EntityESchema.make('Address', 'addressId', {
@@ -20,7 +21,7 @@ const settingsSchema = ESchema.make('Settings', {
 }).build();
 
 const makeTable = () =>
-  Table.make('people')
+  Table.define('people')
     .primary('pk', 'sk')
     .lsi('LSI1', 'LSI1SK')
     .gsi('GSI1', 'GSI1PK', 'GSI1SK')
@@ -75,13 +76,15 @@ describe('portable Table definition', () => {
       const single = () =>
         table.singleEntity(settingsSchema).default({ theme });
       if (reverse) {
-        single();
-        keyed();
-      } else {
-        keyed();
-        single();
+        const settings = single();
+        const people = keyed();
+        return TableSnapshot.capture(
+          StdTable.make(table, { settings, people }),
+        );
       }
-      return TableSnapshot.capture(table);
+      const people = keyed();
+      const settings = single();
+      return TableSnapshot.capture(StdTable.make(table, { people, settings }));
     };
 
     const snapshot = makeSnapshot(false, 'light');
@@ -131,7 +134,7 @@ describe('portable Table definition', () => {
           primary: { pk: [], sk: [] },
           accessPatterns: [],
         },
-        // The table's own snapshot, which every table registers (ADR 0020).
+        // The table's own snapshot, which every StdTable holds (ADR 0020).
         { name: '__snapshot', kind: 'single' },
         {
           name: '__snapshot_entity',
@@ -158,7 +161,7 @@ describe('portable Table definition', () => {
   });
 
   it('rejects duplicate names without global mutable state', () => {
-    const duplicateSlot = Table.make('one')
+    const duplicateSlot = Table.define('one')
       .primary('pk', 'sk')
       .lsi('same', 'a');
     expect(() => duplicateSlot.gsi('same', 'b', 'c')).toThrow(
@@ -182,40 +185,40 @@ describe('portable Table definition', () => {
     expect(() =>
       Table.assertUniqueNames([
         makeTable(),
-        Table.make('people').primary('a', 'b').build(),
+        Table.define('people').primary('a', 'b').build(),
       ]),
     ).toThrow('Logical Table "people" is already defined');
-    expect(Table.make('independent').logicalName).toBe('independent');
+    expect(Table.define('independent').logicalName).toBe('independent');
   });
 
   it('reserves portable storage attribute names', () => {
-    expect(() => Table.make('people').primary('_e', 'sk')).toThrow(
+    expect(() => Table.define('people').primary('_e', 'sk')).toThrow(
       'Primary partition-key attribute "_e" is reserved for portable storage',
     );
     expect(() =>
-      Table.make('people').primary('pk', 'sk').gsi('GSI1', 'data', 'GSI1SK'),
+      Table.define('people').primary('pk', 'sk').gsi('GSI1', 'data', 'GSI1SK'),
     ).toThrow(
       'Index partition-key attribute "data" is reserved for portable storage',
     );
-    expect(() => Table.make('people').primary('key', 'key')).toThrow(
+    expect(() => Table.define('people').primary('key', 'key')).toThrow(
       'Primary partition-key and sort-key attributes must differ',
     );
     expect(() =>
-      Table.make('people')
+      Table.define('people')
         .primary('pk', 'sk')
         .gsi('GSI1', 'GSI1Key', 'GSI1Key'),
     ).toThrow('Index "GSI1" partition-key and sort-key attributes must differ');
     expect(() =>
-      Table.make('people').primary('pk', 'sk').gsi('_entity', 'gpk', 'gsk'),
+      Table.define('people').primary('pk', 'sk').gsi('_entity', 'gpk', 'gsk'),
     ).toThrow('Index slot name "_entity" is reserved');
   });
 
   it('rejects reused physical key attributes and Entity index slots', () => {
     expect(() =>
-      Table.make('people').primary('pk', 'sk').gsi('GSI1', 'pk', 'GSI1SK'),
+      Table.define('people').primary('pk', 'sk').gsi('GSI1', 'pk', 'GSI1SK'),
     ).toThrow('Index "GSI1" key attribute "pk" is already used');
     expect(() =>
-      Table.make('people')
+      Table.define('people')
         .primary('pk', 'sk')
         .gsi('GSI1', 'GSI1PK', 'GSI1SK')
         .lsi('LSI1', 'GSI1SK'),
@@ -350,12 +353,12 @@ describe('portable Table definition', () => {
       shared: shared.schema,
     }).build();
     const table = makeTable();
-    table.entity(left).primary().build();
-    table.entity(right).primary().build();
+    const lefts = table.entity(left).primary().build();
+    const rights = table.entity(right).primary().build();
     expect(
-      TableSnapshot.capture(table).schemas.filter(
-        ({ identity }) => identity === 'Shared',
-      ),
+      TableSnapshot.capture(
+        StdTable.make(table, { lefts, rights }),
+      ).schemas.filter(({ identity }) => identity === 'Shared'),
     ).toHaveLength(1);
 
     const one = EntityESchema.make('Conflict', 'id', {
@@ -365,15 +368,17 @@ describe('portable Table definition', () => {
       value: Schema.Finite,
     }).build();
     const conflictTable = makeTable();
-    conflictTable
-      .entity(EntityESchema.make('One', 'id', { nested: one.schema }).build())
-      .primary()
-      .build();
-    conflictTable
-      .entity(EntityESchema.make('Two', 'id', { nested: two.schema }).build())
-      .primary()
-      .build();
-    expect(() => TableSnapshot.capture(conflictTable)).toThrow(
+    const conflicting = StdTable.make(conflictTable, {
+      ones: conflictTable
+        .entity(EntityESchema.make('One', 'id', { nested: one.schema }).build())
+        .primary()
+        .build(),
+      twos: conflictTable
+        .entity(EntityESchema.make('Two', 'id', { nested: two.schema }).build())
+        .primary()
+        .build(),
+    });
+    expect(() => TableSnapshot.capture(conflicting)).toThrow(
       'is claimed by different ESchemas',
     );
   });

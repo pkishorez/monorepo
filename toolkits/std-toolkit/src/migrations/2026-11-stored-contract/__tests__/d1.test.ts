@@ -31,12 +31,12 @@ afterAll(async () => {
 describe('2026-11 stored contract on D1', () => {
   it('migrates a table kept under _std_contract, then refuses a breaking change against it', async () => {
     const tasks = (title: Schema.Codec<string, string>) => {
-      const table = StdTable.make('tasks').primary('pk', 'sk').build();
-      table
+      const table = StdTable.define('tasks').primary('pk', 'sk').build();
+      const task = table
         .entity(EntityESchema.make('Task', 'taskId', { title }).build())
         .primary()
         .build();
-      return table;
+      return StdTable.make(table, { tasks: task });
     };
     const v1 = tasks(Schema.String);
     const config = {
@@ -45,7 +45,7 @@ describe('2026-11 stored contract on D1', () => {
       mode: 'persistent' as const,
     };
     // As the earlier release left it: the table, a row, and its contract row.
-    await Effect.runPromise(SQLite.setup(v1, config));
+    await Effect.runPromise(SQLite.bind(v1, config).setup);
     await binding.exec(
       "DELETE FROM migrated_tasks WHERE substr(_e, 1, 2) = '__'",
     );
@@ -73,7 +73,8 @@ describe('2026-11 stored contract on D1', () => {
 
     const refused = await Effect.runPromise(
       Effect.exit(
-        SQLite.setup(tasks(Schema.String.check(Schema.isMaxLength(3))), config),
+        SQLite.bind(tasks(Schema.String.check(Schema.isMaxLength(3))), config)
+          .setup,
       ),
     );
     expect(Exit.isFailure(refused) && String(refused.cause)).toMatch(
@@ -86,6 +87,6 @@ describe('2026-11 stored contract on D1', () => {
         ),
       ),
     ).toEqual([]);
-    await Effect.runPromise(SQLite.setup(v1, config));
+    await Effect.runPromise(SQLite.bind(v1, config).setup);
   });
 });

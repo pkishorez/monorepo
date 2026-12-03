@@ -93,7 +93,7 @@ auth-toolkit's fake Guard saying who signed each call.
 ```ts
 const driver = makeNodeSQLite({ path: ':memory:' });
 await Effect.runPromise(
-  SQLite.setup(cloudTable, { database: driver, mode: 'persistent' }),
+  SQLite.bind(cloudTable, { database: driver, mode: 'persistent' }).setup,
 );
 
 const answer = serveOver({

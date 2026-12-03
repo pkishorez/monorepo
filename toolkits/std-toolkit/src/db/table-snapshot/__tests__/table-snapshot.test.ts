@@ -48,7 +48,7 @@ interface Release {
 const Zed = ESchema.make('Zed', { value: Schema.String }).build();
 
 const makeTable = (release: Release = {}) => {
-  const indexes = StdTable.make('notes')
+  const indexes = StdTable.define('notes')
     .primary('pk', 'sk')
     .gsi('GSI1', 'GSI1PK', 'GSI1SK');
   const withGSI2 = indexes.gsi('GSI2', 'GSI2PK', 'GSI2SK');
@@ -79,15 +79,23 @@ const makeTable = (release: Release = {}) => {
   let note = table.entity(Note).primary();
   if (release.byTitle) note = note.index('GSI1', 'byTitle', { pk: ['title'] });
   if (release.gsi2) note = note.index('GSI2', 'byTitle2', { pk: ['title'] });
-  note.build();
-  if (release.tag)
-    table
-      .entity(
-        EntityESchema.make('Tag', 'tagId', { label: Schema.String }).build(),
-      )
-      .primary()
-      .build();
-  return table;
+  const notes = note.build();
+  return StdTable.make(
+    table,
+    release.tag
+      ? {
+          notes,
+          tags: table
+            .entity(
+              EntityESchema.make('Tag', 'tagId', {
+                label: Schema.String,
+              }).build(),
+            )
+            .primary()
+            .build(),
+        }
+      : { notes },
+  );
 };
 
 const v1 = makeTable();
@@ -231,9 +239,11 @@ const insertNote = (table: Physical) =>
       const Note = EntityESchema.make('Note', 'noteId', {
         title: Schema.String,
       }).build();
-      const code = StdTable.make('notes').primary('pk', 'sk').build();
-      const note = code.entity(Note).primary().build();
-      yield* note.insert({ noteId: 'n1', title: 'kept' });
+      const table = StdTable.define('notes').primary('pk', 'sk').build();
+      const code = StdTable.make(table, {
+        notes: table.entity(Note).primary().build(),
+      });
+      yield* code.notes.insert({ noteId: 'n1', title: 'kept' });
     }).pipe(Effect.provide(contractLayer('notes', table.contract))),
   );
 
@@ -243,8 +253,8 @@ const appRows = (table: Physical) =>
 // ─── The internal entities ──────────────────────────────────────────────────
 
 describe('the internal entities', () => {
-  it('are registered first in every table, and in its snapshot', () => {
-    expect(v1.registeredEntities.map(({ name }) => name)).toEqual([
+  it('come first in every table, and are in its snapshot', () => {
+    expect(v1.entities.map(({ name }) => name)).toEqual([
       '__snapshot',
       '__snapshot_entity',
       '__snapshot_version',
@@ -266,7 +276,7 @@ describe('the internal entities', () => {
   });
 
   it('reserve names starting with "__" to std-toolkit', () => {
-    const table = StdTable.make('reserved').primary('pk', 'sk').build();
+    const table = StdTable.define('reserved').primary('pk', 'sk').build();
     const keyed = EntityESchema.make('__x', 'id', { a: Schema.String }).build();
     expect(() => table.entity(keyed).primary().build()).toThrow(
       /"__x" is reserved/,
@@ -354,11 +364,14 @@ describe('split and join', () => {
   });
 
   it('keeps the local secondary indexes in declared order, which the snapshot sorts by name', async () => {
-    const table = StdTable.make('notes')
-      .primary('pk', 'sk')
-      .lsi('LSI2', 'LSI2SK')
-      .lsi('LSI1', 'LSI1SK')
-      .build();
+    const table = StdTable.make(
+      StdTable.define('notes')
+        .primary('pk', 'sk')
+        .lsi('LSI2', 'LSI2SK')
+        .lsi('LSI1', 'LSI1SK')
+        .build(),
+      {},
+    );
     const snapshot = TableSnapshot.capture(table);
     const declared = Object.keys(table.localSecondaryIndexes);
     expect(declared).toEqual(['LSI2', 'LSI1']);
@@ -410,19 +423,23 @@ describe('split and join', () => {
 // ─── The snapshot hash ──────────────────────────────────────────────────────
 
 describe('the snapshot hash', () => {
-  it('is the same for the same table, built apart, in any registration order', async () => {
-    const one = StdTable.make('notes').primary('pk', 'sk').build();
-    const two = StdTable.make('notes').primary('pk', 'sk').build();
+  it('is the same for the same table, built apart, in any entity order', async () => {
+    const first = StdTable.define('notes').primary('pk', 'sk').build();
+    const second = StdTable.define('notes').primary('pk', 'sk').build();
     const Note = EntityESchema.make('Note', 'noteId', {
       title: Schema.String,
     }).build();
     const Tag = EntityESchema.make('Tag', 'tagId', {
       label: Schema.String,
     }).build();
-    one.entity(Note).primary().build();
-    one.entity(Tag).primary().build();
-    two.entity(Tag).primary().build();
-    two.entity(Note).primary().build();
+    const one = StdTable.make(first, {
+      notes: first.entity(Note).primary().build(),
+      tags: first.entity(Tag).primary().build(),
+    });
+    const two = StdTable.make(second, {
+      tags: second.entity(Tag).primary().build(),
+      notes: second.entity(Note).primary().build(),
+    });
     const hash = await hashOf(TableSnapshot.capture(one));
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
     expect(await hashOf(TableSnapshot.capture(two))).toBe(hash);
@@ -442,12 +459,15 @@ describe('the snapshot hash', () => {
 
   it('differs when anything the check compares differs', async () => {
     const lsis = (order: readonly ['LSI1' | 'LSI2', 'LSI1' | 'LSI2']) => {
-      const builder = StdTable.make('notes').primary('pk', 'sk');
+      const builder = StdTable.define('notes').primary('pk', 'sk');
       return TableSnapshot.capture(
-        builder
-          .lsi(order[0], `${order[0]}SK`)
-          .lsi(order[1], `${order[1]}SK`)
-          .build(),
+        StdTable.make(
+          builder
+            .lsi(order[0], `${order[0]}SK`)
+            .lsi(order[1], `${order[1]}SK`)
+            .build(),
+          {},
+        ),
       );
     };
     const hashes = [
@@ -475,18 +495,18 @@ describe('the snapshot hash', () => {
     expect(lsis(['LSI2', 'LSI1'])).toEqual(lsis(['LSI1', 'LSI2']));
   });
 
-  it('is captured again once an entity registers after the table is built', () => {
-    const table = StdTable.make('later').primary('pk', 'sk').build();
-    const first = captureTable(table);
-    expect(captureTable(table)).toBe(first);
-    table
-      .entity(EntityESchema.make('Late', 'id', { a: Schema.String }).build())
-      .primary()
-      .build();
-    const second = captureTable(table);
-    expect(second).not.toBe(first);
-    expect(second.entities.map(({ name }) => name)).toContain('Late');
-    expect(second).toEqual(TableSnapshot.capture(table));
+  it('is captured once for each StdTable, with every entity it holds', () => {
+    const table = StdTable.define('later').primary('pk', 'sk').build();
+    const code = StdTable.make(table, {
+      lates: table
+        .entity(EntityESchema.make('Late', 'id', { a: Schema.String }).build())
+        .primary()
+        .build(),
+    });
+    const first = captureTable(code);
+    expect(captureTable(code)).toBe(first);
+    expect(first.entities.map(({ name }) => name)).toContain('Late');
+    expect(first).toEqual(TableSnapshot.capture(code));
   });
 });
 

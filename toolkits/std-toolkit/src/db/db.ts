@@ -1,6 +1,14 @@
-export { StdTable, type StoredSnapshotReads } from './std-table/table/index.js';
+export {
+  StdTable,
+  type EntityRecord,
+  type EntitySurface,
+  type ReservedName,
+  type StdTableMembers,
+  type StoredSnapshotReads,
+} from './std-table/table/index.js';
 export type {
   AccessPatternDefinition,
+  EntityDefinitionOf,
   GlobalSecondaryIndex,
   KeyedEntityDefinition,
   KeyPath,
@@ -16,6 +24,7 @@ export type {
   PutResult,
   QueryOptions,
   QueryPage,
+  SingleEntity,
 } from './std-table/entity/index.js';
 export type { StdTableService } from './std-table/contract/index.js';
 export {

@@ -82,7 +82,7 @@ const draw = async (instances: Stream.Stream<PluginInstances>) => {
   const protocol = await Effect.runPromise(
     inTab(fakeServer as unknown as AnyPluginServer, {
       database: `video-view-test-${count}`,
-      table: (source) => Memory.make(source).layer,
+      table: (source) => Memory.bind(source).layer,
     }).pipe(Effect.orDie, Scope.provide(scope)),
   );
   const path = await Effect.runPromise(SubscriptionRef.make('/'));

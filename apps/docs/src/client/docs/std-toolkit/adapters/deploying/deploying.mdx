@@ -39,7 +39,7 @@ new version, or to move the data to a table with a new name.
 ## A D1 table
 
 Here a Worker's D1 table is set up at deploy. On D1, `D1.table` also runs
-`SQLite.setup` for you, so the Worker never does.
+SQLite's setup for you, so the Worker only uses the layer.
 
 ```ts
 import * as Cloudflare from '@alchemy.run/cloudflare';
@@ -79,9 +79,9 @@ export default Stack(
 );
 ```
 
-Entities add themselves to a table as their modules load. So import every
-module that binds an entity before the table resource runs, or the check
-won't see them.
+`boardTable` is the table made with `StdTable.make`, which holds every
+entity on it, so the check sees them all. It doesn't matter which modules
+were imported first.
 
 ## A DynamoDB table
 

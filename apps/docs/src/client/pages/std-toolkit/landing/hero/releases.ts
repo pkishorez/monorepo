@@ -1,13 +1,13 @@
 import { Effect, Exit, Schema, Stream } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import type { MemoryTable } from '@kestack/std-toolkit/db/memory';
+import type { MemoryBinding } from '@kestack/std-toolkit/db/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 /*
  * The hero's data: a task, as three releases of an app shape it. Release 1
  * has a title; release 2 adds a priority; release 3 adds done. Each release
- * binds its Task to its own definition of the same table, 'board', and
+ * makes its own StdTable of the same table, 'board', with its Task, and
  * all three run against one table in memory, so each reads what the
  * others saved: older rows upgraded, newer ones refused as too new.
  */
@@ -29,22 +29,31 @@ const V3 = EntityESchema.make('Task', 'taskId', fields)
   .evolve('v3', { done: Schema.Boolean }, (v2) => ({ ...v2, done: false }))
   .build();
 
-const tableOf = () => StdTable.make('board').primary('pk', 'sk').build();
-const table = tableOf();
-const tasks = [
-  tableOf()
-    .entity(V1)
-    .primary({ pk: ['boardId'] })
-    .build(),
-  tableOf()
-    .entity(V2)
-    .primary({ pk: ['boardId'] })
-    .build(),
-  table
-    .entity(V3)
-    .primary({ pk: ['boardId'] })
-    .build(),
+const tableOf = () => StdTable.define('board').primary('pk', 'sk').build();
+const one = tableOf();
+const two = tableOf();
+const three = tableOf();
+const releases = [
+  StdTable.make(one, {
+    tasks: one
+      .entity(V1)
+      .primary({ pk: ['boardId'] })
+      .build(),
+  }),
+  StdTable.make(two, {
+    tasks: two
+      .entity(V2)
+      .primary({ pk: ['boardId'] })
+      .build(),
+  }),
+  StdTable.make(three, {
+    tasks: three
+      .entity(V3)
+      .primary({ pk: ['boardId'] })
+      .build(),
+  }),
 ] as const;
+const latest = releases[2];
 
 export type Release = 1 | 2 | 3;
 
@@ -71,11 +80,11 @@ const TITLES = [
 ];
 
 /** The board, kept in memory: nothing outlives the page. */
-export const board = (): MemoryTable<'board'> => Memory.make(table);
+export const board = (): MemoryBinding<'board'> => Memory.bind(latest);
 
 /** Saves the `count`th task with a release, in the shape it knows. */
 export const save = (
-  memory: MemoryTable<'board'>,
+  memory: MemoryBinding<'board'>,
   release: Release,
   count: number,
 ) => {
@@ -86,26 +95,30 @@ export const save = (
   };
   const saved =
     release === 1
-      ? tasks[0].insert(base)
+      ? releases[0].tasks.insert(base)
       : release === 2
-        ? tasks[1].insert({ ...base, priority: 'high' })
-        : tasks[2].insert({ ...base, priority: 'high', done: true });
+        ? releases[1].tasks.insert({ ...base, priority: 'high' })
+        : releases[2].tasks.insert({ ...base, priority: 'high', done: true });
   return saved.pipe(Effect.asVoid, Effect.provide(memory.layer));
 };
 
 /** Every task on the board, as a release reads it. */
-export const read = (memory: MemoryTable<'board'>, release: Release) =>
+export const read = (memory: MemoryBinding<'board'>, release: Release) =>
   Effect.gen(function* () {
-    const rows = yield* Stream.runCollect(table.scan());
+    const rows = yield* Stream.runCollect(latest.scan());
     return yield* Effect.forEach([...rows], (row) =>
       Effect.gen(function* () {
         const key = {
           boardId: String(row.data.boardId),
           taskId: String(row.data.taskId),
         };
-        const task =
-          release === 1 ? tasks[0] : release === 2 ? tasks[1] : tasks[2];
-        const exit = yield* Effect.exit(task.get(key));
+        const exit = yield* Effect.exit(
+          release === 1
+            ? releases[0].tasks.get(key)
+            : release === 2
+              ? releases[1].tasks.get(key)
+              : releases[2].tasks.get(key),
+        );
         // Each release reads a Task of its own shape: the latest has them all.
         const value = (Exit.isSuccess(exit) ? exit.value?.value : undefined) as
           | { title: string; priority?: string; done?: boolean }

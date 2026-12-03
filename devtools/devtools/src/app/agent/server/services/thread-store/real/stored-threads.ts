@@ -16,13 +16,15 @@ export const MessageEntitySchema = EntityESchema.make('AgentMessage', 'id', {
   message: Schema.String,
 }).build();
 
-export const table = StdTable.make('agent').primary('pk', 'sk').build();
+const table = StdTable.define('agent').primary('pk', 'sk').build();
 
-export const threads = table.entity(ThreadEntitySchema).primary().build();
+const threads = table.entity(ThreadEntitySchema).primary().build();
 
-export const messages = table
+const messages = table
   .entity(MessageEntitySchema)
   .primary({ pk: ['thread'] })
   .build();
+
+export const agentTable = StdTable.make(table, { threads, messages });
 
 export const tableName = 'agent_data';

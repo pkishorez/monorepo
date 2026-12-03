@@ -14,9 +14,11 @@ const NoteRecord = EntityESchema.make('Note', 'id', {
   updatedAt: Schema.Finite,
 }).build();
 
-export const notesTable = StdTable.make('notes').primary('pk', 'sk').build();
+const table = StdTable.define('notes').primary('pk', 'sk').build();
 
-export const noteRecords = notesTable
+const notes = table
   .entity(NoteRecord)
   .primary({ pk: ['shelf'] })
   .build();
+
+export const notesTable = StdTable.make(table, { notes });

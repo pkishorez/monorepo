@@ -9,16 +9,17 @@ const Settings = ESchema.make('Settings', {
   theme: Schema.Literals(['light', 'dark']),
 }).build();
 
-const table = StdTable.make('app').primary('pk', 'sk').build();
+const table = StdTable.define('app').primary('pk', 'sk').build();
 const settings = table.singleEntity(Settings).default({ theme: 'light' });
+const App = StdTable.make(table, { settings });
 
 export default Proof.make({
   title: 'Reset saves the default as a real record that subscribers hear',
   description:
     'A single entity is never deleted. Reset stores the default with a new update stamp, so get and the change notice agree.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const changed = yield* settings
+    const db = Memory.bind(App);
+    const changed = yield* App.settings
       .put({ theme: 'dark' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -30,11 +31,11 @@ export default Proof.make({
   act: ({ db }) =>
     Effect.gen(function* () {
       const listening = yield* Effect.forkChild(
-        Stream.runCollect(settings.subscribe().pipe(Stream.take(1))),
+        Stream.runCollect(App.settings.subscribe().pipe(Stream.take(1))),
         { startImmediately: true },
       );
-      const reset = yield* settings.reset();
-      const read = yield* settings.get();
+      const reset = yield* App.settings.reset();
+      const read = yield* App.settings.get();
       const [notice] = yield* Fiber.join(listening);
       return { reset, read, notice };
     }).pipe(Effect.provide(db.layer), Effect.provide(defaultBroadcaster)),

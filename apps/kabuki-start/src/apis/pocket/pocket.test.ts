@@ -10,7 +10,7 @@ import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeD1SQLite } from '@kestack/std-toolkit/db/sqlite/d1';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { PocketRpc, PocketRpcs, transferEntryIds } from './index.ts';
-import { pocketTable, wallets } from './storage/index.ts';
+import { pocketTable } from './storage/index.ts';
 import { serve } from './worker.server.ts';
 
 /*
@@ -33,10 +33,10 @@ beforeAll(async () => {
   });
   binding = (await miniflare.getD1Database('DB')) as unknown as D1Database;
   await Effect.runPromise(
-    SQLite.setup(pocketTable, {
+    SQLite.bind(pocketTable, {
       database: makeD1SQLite({ database: binding }),
       mode: 'persistent',
-    }),
+    }).setup,
   );
 }, 30_000);
 
@@ -292,16 +292,18 @@ describe('the Pocket Worker', () => {
 
   it('returns the existing wallet when two creates race on its id', async () => {
     const ada = signIn('create-race');
-    const insert = wallets.insert;
+    const insert = pocketTable.wallets.insert;
     const both = Deferred.makeUnsafe<void>();
     let calls = 0;
-    const spy = vi.spyOn(wallets, 'insert').mockImplementation((value) =>
-      Effect.gen(function* () {
-        if (++calls === 2) yield* Deferred.succeed(both, undefined);
-        yield* Deferred.await(both);
-        return yield* insert(value);
-      }),
-    );
+    const spy = vi
+      .spyOn(pocketTable.wallets, 'insert')
+      .mockImplementation((value) =>
+        Effect.gen(function* () {
+          if (++calls === 2) yield* Deferred.succeed(both, undefined);
+          yield* Deferred.await(both);
+          return yield* insert(value);
+        }),
+      );
     try {
       const created = await as(ada, (pocket, account) =>
         Effect.all(
@@ -479,15 +481,16 @@ describe('the Pocket Worker', () => {
       amount: Schema.Int,
       note: Schema.String,
     }).build();
-    const before = StdTable.make('pocket')
+    const table = StdTable.define('pocket')
       .primary('pk', 'sk')
       .lsi('LSI1', 'LSI1SK')
       .build();
-    const entriesV1 = before
+    const entriesV1 = table
       .entity(EntryV1)
       .primary({ pk: ['userId'] })
       .index('LSI1', 'byUpdate', { sk: ['_u'] })
       .build();
+    const before = StdTable.make(table, { entries: entriesV1 });
     await Effect.runPromise(
       Effect.forEach(
         [
@@ -495,7 +498,7 @@ describe('the Pocket Worker', () => {
           { id: 'old-out', amount: -200 },
         ],
         (entry) =>
-          entriesV1.insert({
+          before.entries.insert({
             ...entry,
             userId: ada.id,
             walletId: 'w',
@@ -503,8 +506,10 @@ describe('the Pocket Worker', () => {
           }),
       ).pipe(
         Effect.provide(
-          SQLite.make(before, { database: makeD1SQLite({ database: binding }) })
-            .layer,
+          SQLite.bind(before, {
+            database: makeD1SQLite({ database: binding }),
+            mode: 'persistent',
+          }).layer,
         ),
       ),
     );

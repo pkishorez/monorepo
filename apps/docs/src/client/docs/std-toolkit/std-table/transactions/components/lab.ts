@@ -1,24 +1,28 @@
 import { Effect } from 'effect';
 import { lab } from '../../../live-table/index.ts';
-import { moveToHome, table, task } from './tasks.ts';
+import { board, moveToHome } from './tasks.ts';
 
-const board = (boardId: string) =>
-  task
+const listed = (boardId: string) =>
+  board.tasks
     .query('primary', { pk: { boardId }, '>=': null }, { excludeDeleted: true })
     .pipe(Effect.map((page) => page.items.map((item) => item.value)));
 
 export const transactions = lab({
-  table,
+  table: board,
   actions: [
     {
       label: 'Add t1 to work',
       run: () =>
-        task.insert({ boardId: 'work', taskId: 't1', title: 'Plan the week' }),
+        board.tasks.insert({
+          boardId: 'work',
+          taskId: 't1',
+          title: 'Plan the week',
+        }),
     },
     {
       label: 'Add t1 to home',
       run: () =>
-        task.insert({
+        board.tasks.insert({
           boardId: 'home',
           taskId: 't1',
           title: 'Water the plants',
@@ -28,7 +32,7 @@ export const transactions = lab({
   ],
   read: {
     label: 'both boards, deleted tasks hidden',
-    effect: Effect.all([board('home'), board('work')]).pipe(
+    effect: Effect.all([listed('home'), listed('work')]).pipe(
       Effect.map(([home, work]) => [...home, ...work]),
     ),
   },

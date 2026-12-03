@@ -15,16 +15,18 @@ const TaskEditedInPlace = EntityESchema.make('Task', 'taskId', {
   priority: Schema.Literals(['low', 'high']),
 }).build();
 
-const shipped = StdTable.make('board').primary('pk', 'sk').build();
-shipped
+const shipped = StdTable.define('board').primary('pk', 'sk').build();
+const shippedTask = shipped
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
-const edited = StdTable.make('board').primary('pk', 'sk').build();
-edited
+const Shipped = StdTable.make(shipped, { tasks: shippedTask });
+const edited = StdTable.define('board').primary('pk', 'sk').build();
+const editedTask = edited
   .entity(TaskEditedInPlace)
   .primary({ pk: ['boardId'] })
   .build();
+const Edited = StdTable.make(edited, { tasks: editedTask });
 
 export default Proof.make({
   title: 'Editing a shipped version is caught as breaking',
@@ -32,7 +34,7 @@ export default Proof.make({
     'The types cannot see that v1 changed after rows were written. The snapshot diff can, and a v1 row really no longer decodes.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const accepted = TableSnapshot.capture(shipped);
+    const accepted = TableSnapshot.capture(Shipped);
     // A row the shipped code wrote.
     const shippedRow = {
       _v: 'v1',
@@ -53,7 +55,7 @@ export default Proof.make({
     Effect.gen(function* () {
       const changes = TableSnapshot.diff(
         accepted,
-        TableSnapshot.capture(edited),
+        TableSnapshot.capture(Edited),
       );
       const strandedRow = yield* Schema.decodeUnknownEffect(
         TaskEditedInPlace.schema,

@@ -18,16 +18,18 @@ const Task = EntityESchema.make('Task', 'taskId', {
   }))
   .build();
 
-const lastRelease = StdTable.make('board').primary('pk', 'sk').build();
+const lastRelease = StdTable.define('board').primary('pk', 'sk').build();
 const oldTask = lastRelease
   .entity(TaskV1)
   .primary({ pk: ['boardId'] })
   .build();
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const LastRelease = StdTable.make(lastRelease, { tasks: oldTask });
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title:
@@ -36,26 +38,26 @@ export default Proof.make({
     'Each row is migrated from its own version, so a query never mixes shapes.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
+    const db = Memory.bind(App);
     yield* Effect.gen(function* () {
-      yield* oldTask.insert({
+      yield* LastRelease.tasks.insert({
         taskId: 't1',
         boardId: 'work',
         title: 'Old one',
       });
-      yield* oldTask.insert({
+      yield* LastRelease.tasks.insert({
         taskId: 't2',
         boardId: 'work',
         title: 'Old two',
       });
-      yield* task.insert({
+      yield* App.tasks.insert({
         taskId: 't3',
         boardId: 'work',
         title: 'New',
         priority: 'high',
       });
     }).pipe(Effect.provide(db.layer));
-    const rows = yield* Stream.runCollect(table.scan()).pipe(
+    const rows = yield* Stream.runCollect(App.scan()).pipe(
       Effect.provide(db.layer),
     );
     const versions = rows.map(({ data }) => data._v).sort();
@@ -66,7 +68,7 @@ export default Proof.make({
     return { db, storedVersions: versions };
   }),
   act: ({ db }) =>
-    task.query('primary', { pk: { boardId: 'work' }, '>=': null }).pipe(
+    App.tasks.query('primary', { pk: { boardId: 'work' }, '>=': null }).pipe(
       Effect.map((page) => ({
         listed: page.items.map(({ value, meta }) => ({
           taskId: value.taskId,

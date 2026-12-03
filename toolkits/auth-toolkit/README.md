@@ -247,11 +247,15 @@ import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 
 const database = makeNodeSQLite({ path: `${homedir()}/.acme/auth.db` });
+const signIns = SQLite.bind(deviceAccountsTable, {
+  database,
+  mode: 'persistent',
+});
 const accounts = device({
   url: 'https://auth.example.com',
   app: 'acme-cli',
   version: '1.4.0',
-  storage: SQLite.make(deviceAccountsTable, { database }).layer,
+  storage: signIns.layer,
 });
 
 const login = Effect.flatMap(Accounts, (accounts) =>
@@ -266,7 +270,7 @@ const whoAmI = Effect.gen(function* () {
   Effect.provide(client(Api, { url: 'https://api.example.com/rpc' })),
 );
 
-await Effect.runPromise(SQLite.setup(deviceAccountsTable, { database }));
+await Effect.runPromise(signIns.setup);
 await Effect.runPromise(
   Effect.andThen(login, whoAmI).pipe(Effect.provide(accounts)),
 );

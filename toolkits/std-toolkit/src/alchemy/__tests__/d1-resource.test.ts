@@ -25,7 +25,10 @@ const stored = (table: TableSource) =>
 it.each(['persistent', 'disposable'] as const)(
   'declares a %s table with its snapshot and no deploy guard',
   async (mode) => {
-    const table = StdTable.make('tasks').primary('pk', 'sk').build();
+    const table = StdTable.make(
+      StdTable.define('tasks').primary('pk', 'sk').build(),
+      {},
+    );
     const databaseId = literal('db-1');
     const database = { databaseId } as unknown as Cloudflare.D1.Database;
 
@@ -50,7 +53,10 @@ it.each(['persistent', 'disposable'] as const)(
 );
 
 it('names the physical table after the StdTable by default', async () => {
-  const table = StdTable.make('prefs').primary('pk', 'sk').build();
+  const table = StdTable.make(
+    StdTable.define('prefs').primary('pk', 'sk').build(),
+    {},
+  );
   const database = {
     databaseId: literal('db-1'),
   } as unknown as Cloudflare.D1.Database;
@@ -67,7 +73,10 @@ it('names the physical table after the StdTable by default', async () => {
 });
 
 it('creates the table and indexes from the snapshot', async () => {
-  const table = StdTable.make('tasks').primary('pk', 'sk').build();
+  const table = StdTable.make(
+    StdTable.define('tasks').primary('pk', 'sk').build(),
+    {},
+  );
   const driver = makeNodeSQLite({ path: ':memory:' });
   try {
     await Effect.runPromise(
@@ -93,12 +102,12 @@ it('creates the table and indexes from the snapshot', async () => {
 
 it('refuses a persistent table a breaking change at deploy, against the snapshot it keeps', async () => {
   const tasks = (title: Schema.Codec<string, string>) => {
-    const table = StdTable.make('tasks').primary('pk', 'sk').build();
-    table
+    const table = StdTable.define('tasks').primary('pk', 'sk').build();
+    const task = table
       .entity(EntityESchema.make('Task', 'taskId', { title }).build())
       .primary()
       .build();
-    return table;
+    return StdTable.make(table, { tasks: task });
   };
   const props = (table: TableSource) => ({
     databaseId: 'db-1',
@@ -133,11 +142,14 @@ it('refuses a persistent table a breaking change at deploy, against the snapshot
 });
 
 it('keeps the local secondary indexes in declared order in __snapshot', async () => {
-  const table = StdTable.make('tasks')
-    .primary('pk', 'sk')
-    .lsi('LSI2', 'LSI2SK')
-    .lsi('LSI1', 'LSI1SK')
-    .build();
+  const table = StdTable.make(
+    StdTable.define('tasks')
+      .primary('pk', 'sk')
+      .lsi('LSI2', 'LSI2SK')
+      .lsi('LSI1', 'LSI1SK')
+      .build(),
+    {},
+  );
   const database = {
     databaseId: literal('db-1'),
   } as unknown as Cloudflare.D1.Database;

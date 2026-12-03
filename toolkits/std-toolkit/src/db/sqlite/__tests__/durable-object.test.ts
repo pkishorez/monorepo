@@ -7,16 +7,16 @@ import {
   makeDurableObjectSQLite,
   type DurableObjectSQLiteStorage,
 } from '../drivers/durable-object/index.js';
-import { SQLite, type SQLiteDriver } from '../index.js';
+import { SQLite, type SQLiteBinding } from '../index.js';
 import { fakeDurableObjectStorage } from './drivers.js';
 
 const tasks = (title: Schema.Codec<string, string> = Schema.String) => {
-  const table = StdTable.make('tasks').primary('pk', 'sk').build();
+  const table = StdTable.define('tasks').primary('pk', 'sk').build();
   const task = table
     .entity(EntityESchema.make('Task', 'taskId', { title }).build())
     .primary()
     .build();
-  return { table, task };
+  return StdTable.make(table, { tasks: task });
 };
 
 /** The part of workerd's `DurableObjectState` the object uses. */
@@ -28,33 +28,27 @@ interface State {
 /** A Durable Object as an app writes one: its table is set up in the constructor. */
 class TasksObject {
   private readonly code: ReturnType<typeof tasks>;
-  private readonly database: SQLiteDriver;
+  private readonly table: SQLiteBinding<'tasks'>;
   /** workerd holds every request until this settles, and resets the object if it rejects. */
   readonly ready: Promise<void>;
 
   constructor(state: State, code: ReturnType<typeof tasks>) {
     this.code = code;
-    this.database = makeDurableObjectSQLite({ storage: state.storage });
+    this.table = SQLite.bind(code, {
+      database: makeDurableObjectSQLite({ storage: state.storage }),
+      mode: 'persistent',
+    });
     this.ready = state.blockConcurrencyWhile(() =>
-      Effect.runPromise(
-        SQLite.setup(code.table, {
-          database: this.database,
-          mode: 'persistent',
-        }),
-      ),
+      Effect.runPromise(this.table.setup),
     );
   }
 
   async add(taskId: string) {
     await this.ready;
     await Effect.runPromise(
-      this.code.task
+      this.code.tasks
         .insert({ taskId, title: 'Write' })
-        .pipe(
-          Effect.provide(
-            SQLite.make(this.code.table, { database: this.database }).layer,
-          ),
-        ),
+        .pipe(Effect.provide(this.table.layer)),
     );
   }
 }

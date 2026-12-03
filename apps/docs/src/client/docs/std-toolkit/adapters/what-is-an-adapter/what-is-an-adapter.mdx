@@ -27,9 +27,14 @@ Effect's words, it requires the table's **StdTable service**.
 
 ```
 
-An **adapter** answers that requirement. You hand it your table, and it
-gives back a **layer**: Effect's way of saying "here is that service".
-Provide the layer, and the program runs on that database.
+An **adapter** answers that requirement. You bind your table to it, with
+`bind`, and get back a binding with two parts, from one config:
+
+- `layer`: Effect's way of saying "here is that service". Provide it, and
+  the program runs on that database. It never checks the table's shape,
+  so it costs nothing per request.
+- `setup`: an Effect you run at deploy or at start. It creates the table
+  if it's missing and checks its shape against what is stored.
 
 <Picture caption="One program, four adapters. Only the layer under it changes; the program, and the answer it gets, stay the same.">
   <LayersPicture />
@@ -83,8 +88,9 @@ so they ask. The pages ahead take each adapter in turn, then
 [Deploying](/std-toolkit/deploying) shows how a server table gets made.
 
 <Callout title="Remember">
-  Your program never names a database. An adapter turns your table into a layer,
-  and the layer you provide decides where the program runs.
+  Your program never names a database. An adapter binds your table to one: its
+  `setup` prepares the table, and the `layer` you provide decides where the
+  program runs.
 </Callout>
 
 Start with the simplest home. Next, [Memory](/std-toolkit/memory): a table

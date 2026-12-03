@@ -12,7 +12,7 @@ const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
 const habits = Effect.gen(function* () {
   const protocol = yield* inTab(server, {
     database: 'habits-test',
-    table: (source) => Memory.make(source).layer,
+    table: (source) => Memory.bind(source).layer,
   });
   const context = yield* Layer.build(protocol);
   return yield* RpcClient.make(HabitsApi).pipe(Effect.provideContext(context));

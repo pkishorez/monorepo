@@ -19,20 +19,24 @@ export const Task = EntityESchema.make('Task', 'taskId', fields)
   .build();
 
 // Both work against the one 'board' table.
-export const table = StdTable.make('board').primary('pk', 'sk').build();
-export const oldRelease = table
-  .entity(TaskV1)
-  .primary({ pk: ['boardId'] })
-  .build();
+const oldReleaseTable = StdTable.define('board').primary('pk', 'sk').build();
+export const oldRelease = StdTable.make(oldReleaseTable, {
+  tasks: oldReleaseTable
+    .entity(TaskV1)
+    .primary({ pk: ['boardId'] })
+    .build(),
+});
 
-const newReleaseTable = StdTable.make('board').primary('pk', 'sk').build();
-export const newRelease = newReleaseTable
-  .entity(Task)
-  .primary({ pk: ['boardId'] })
-  .build();
+const newReleaseTable = StdTable.define('board').primary('pk', 'sk').build();
+export const newRelease = StdTable.make(newReleaseTable, {
+  tasks: newReleaseTable
+    .entity(Task)
+    .primary({ pk: ['boardId'] })
+    .build(),
+});
 
 // The board, as the old release reads it: a row too new says so.
-export const oldBoard = oldRelease
+export const oldBoard = oldRelease.tasks
   .query('primary', { pk: { boardId: 'work' }, '>=': null })
   .pipe(
     Effect.map((page) => page.items.map((item) => item.value)),

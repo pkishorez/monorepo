@@ -14,14 +14,16 @@ const CheckRecord = EntityESchema.make('Check', 'day', {
   habit: Schema.String,
 }).build();
 
-export const habitsTable = StdTable.make('habits').primary('pk', 'sk').build();
+const table = StdTable.define('habits').primary('pk', 'sk').build();
 
-export const habitRecords = habitsTable
+const habits = table
   .entity(HabitRecord)
   .primary({ pk: ['shelf'] })
   .build();
 
-export const checkRecords = habitsTable
+const checks = table
   .entity(CheckRecord)
   .primary({ pk: ['habit'] })
   .build();
+
+export const habitsTable = StdTable.make(table, { habits, checks });

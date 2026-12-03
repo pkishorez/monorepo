@@ -121,7 +121,7 @@ const run = <A, E>(
 
 describe('device', () => {
   it('signs in once the code is approved, and keeps the Account between runs', async () => {
-    const storage = Memory.make(deviceAccountsTable).layer;
+    const storage = Memory.bind(deviceAccountsTable).layer;
     const worker = fakeAuthWorker([
       'authorization_pending',
       'slow_down',
@@ -393,7 +393,7 @@ describe('device', () => {
       }
       return worker.fetch(input, init);
     };
-    const storage = Memory.make(deviceAccountsTable).layer;
+    const storage = Memory.bind(deviceAccountsTable).layer;
     const state = await run(
       { fetch },
       (accounts) =>

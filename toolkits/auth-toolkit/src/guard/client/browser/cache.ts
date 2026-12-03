@@ -8,20 +8,22 @@ const KnownAccounts = ESchema.make('BrowserAccounts', {
   accounts: Schema.Array(AccountSchema),
 }).build();
 
-/** Where a Browser remembers the Accounts last signed in, without tokens.
- * Realize it on a StdTable adapter (IDB keeps them across reloads) and pass
- * the Layer as `cache`. */
-export const browserAccountsTable = StdTable.make('auth-browser-accounts')
+const definition = StdTable.define('auth-browser-accounts')
   .primary('pk', 'sk')
   .build();
+
+const accounts = definition
+  .singleEntity(KnownAccounts)
+  .default({ active: null, accounts: [] });
+
+/** Where a Browser remembers the Accounts last signed in, without tokens.
+ * Bind it to a StdTable adapter (IDB keeps them across reloads) and pass
+ * the binding's Layer as `cache`. */
+export const browserAccountsTable = StdTable.make(definition, { accounts });
 
 export type CacheStorage = Layer.Layer<
   StdTableService<typeof browserAccountsTable.logicalName>
 >;
-
-const known = browserAccountsTable
-  .singleEntity(KnownAccounts)
-  .default({ active: null, accounts: [] });
 
 /** The Accounts the `cache` remembers as last signed in, without tokens, in
  * sign-in order: none when it remembers none or cannot be read. For an app
@@ -31,7 +33,7 @@ export const rememberedAccounts: Effect.Effect<
   Snapshot['accounts'],
   never,
   StdTableService<typeof browserAccountsTable.logicalName>
-> = known.get().pipe(
+> = browserAccountsTable.accounts.get().pipe(
   Effect.map(({ value }) => value.accounts),
   Effect.catchCause(() => Effect.succeed([])),
 );
@@ -46,7 +48,7 @@ export const makeCache = Effect.gen(function* () {
       StdTableService<typeof browserAccountsTable.logicalName>
     >();
   return {
-    last: known.get().pipe(
+    last: browserAccountsTable.accounts.get().pipe(
       Effect.map(({ value }): Snapshot | null =>
         value.accounts.some(({ id }) => id === value.active) ? value : null,
       ),
@@ -59,7 +61,7 @@ export const makeCache = Effect.gen(function* () {
       ),
     ),
     keep: (snapshot: Snapshot) =>
-      known.put(snapshot).pipe(
+      browserAccountsTable.accounts.put(snapshot).pipe(
         Effect.provide(table),
         Effect.catch((error) =>
           Effect.logWarning(

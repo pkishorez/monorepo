@@ -2,10 +2,15 @@
 '@kestack/std-toolkit': patch
 ---
 
-The Replica is rebuilt on TanStack DB 1.0 RC live queries read through Kabuki, and every table keeps its own snapshot inside itself, checked the same way everywhere.
+The Replica is rebuilt on TanStack DB 1.0 RC live queries read through Kabuki, every table keeps its own snapshot inside itself, checked the same way everywhere, and a StdTable is defined, made, then bound.
 
 **Breaking**
 
+- A StdTable is built in three steps (ADR 0009). `StdTable.define(name).primary(…).build()` gives a table definition; entities are defined on it as before, but a built entity is a description with no operations; `StdTable.make(table, { tasks, settings })` gives the StdTable, the only value with operations: `board.tasks.insert(…)`, `board.transact(…)`. `make` throws when an entity defined on the table is left out of the record, comes from another table, or appears twice, and a record key cannot be a StdTable member name. What was `StdTable.make(name)` is `StdTable.define(name)`.
+- Adapters bind a StdTable to one physical table: `SQLite.bind(table, { database, tableName?, mode })`, `IDB.bind(table, { database, storeName?, mode, onBackfill? })`, `DynamoDB.bind(table, { tableName, region, credentials, endpoint?, mode })` and `Memory.bind(table)` each give `layer` and `setup` from one config. They replace `SQLite.make`/`setup`, `IDB.make`/`setup`, `DynamoDB.make` and `Memory.make`. `setup` is the only place the schema is enforced; the layer never reads it. `DynamoDB.bind(…).setup` creates a missing table, refuses one whose keys differ from the code's (`SetupRefused` with the new reason `keys-differ`), and records the snapshot.
+- `registeredEntities` is gone: a StdTable's `entities` lists its own snapshot entities, then the app's. `table.snapshot` is the table's snapshot, captured from code.
+- Types renamed: `MemoryTable`, `SQLiteTable`, `IDBTable` and `DynamoDBTable` are `MemoryBinding`, `SQLiteBinding`, `IDBBinding` and `DynamoDBBinding`. `SQLiteSetupConfig` is gone: `SQLiteConfig` has `mode`. The `StdTable` type is `StdTable<Name, Entities, Primary, Lsis, Gsis>`.
+- `/sync`: `syncStore` is the made StdTable; its entities are `syncStore.replicas`, `syncStore.replicaCursors` and `syncStore.syncStates`.
 - `@kestack/std-toolkit/replica`: `Query`, `Action`, `Replica.build` and the `Replicas` actor are gone. `Replica` is `{ make, read, mutation }` and `Replicas` is only `{ layer }`: declare a Replica with `Replica.make`, read it with `Replica.read`, write with `Replica.mutation`, and bind Replicas to a Store with `Replicas.layer([…], store?)`.
 - `Replica.make` takes the Gate, the GC Time and each Collection's `sync` (a Strategy, or with `by` one per Window), and the Replica it gives is a Capability of its own with `at(key)`.
 - `/replica/idb`: `Store.idb({ prefix })` is `IdbStore.make({ name })`. Each Instance is its own database under the new name, so the old `replica:*` IndexedDB databases are left behind and the data is fetched again.
@@ -13,7 +18,7 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries read through Kabuki, a
 - `/replica` needs a `@kestack/kabuki` that has `@kestack/kabuki/query`.
 - Peers `@tanstack/db` and `@tanstack/react-db` are now `^1.0.0-rc.1.6`, for `/replica` and `/sync` alike.
 - Peer `effect` is now `^4.1.5`, and `alchemy` and `@alchemy.run/*` are `2.0.0-beta.87`.
-- Every StdTable registers `__snapshot`, `__snapshot_entity` and `__snapshot_version`, and entity names starting `__` are reserved. Table-wide reads and change notices skip them. Every committed table snapshot file gains them: run `vitest -u` once.
+- Every StdTable holds `__snapshot`, `__snapshot_entity` and `__snapshot_version`, and entity names starting `__` are reserved. Table-wide reads and change notices skip them. Every committed table snapshot file gains them: run `vitest -u` once.
 - The Stored contract (`_std_contract`) and the Deployed contract in Alchemy state are gone. SQLite files, D1 and Durable Objects move the old contract into the table on the next setup or deploy. IndexedDB deletes the old `_std_contract` store on first open, so a disposable store from before is wiped once and fetched again.
 - `DeployGuard` and `DeployGuard.table` are removed from `/alchemy`. A Durable Object or IndexedDB table is checked when it is set up; to catch a breaking change before it ships, run `expectTableShippable` in CI. The next deploy deletes the old `StdToolkit.DeployGuard` and `StdToolkit.SnapshotGuard` resources.
 - `DynamoDB.table` is three resources (`<id>SnapshotCheck`, the table, `<id>SnapshotRecord`) and needs AWS's providers under std-toolkit's: `providers().pipe(Layer.provideMerge(AWS.providers()))`. An existing table's first deploy records the code's snapshot. It does not work under `alchemy dev` yet.

@@ -48,7 +48,7 @@ const serialize = (snapshot: TableSnapshot): Promise<string> =>
  * migration that changes one strands the row at a key it no longer derives.
  */
 const upgradeRoots = (table: TableSource): readonly UpgradeRoot[] =>
-  table.registeredEntities.map((entity) =>
+  table.entities.map((entity) =>
     entity.kind === 'keyed'
       ? { schema: entity.schema, unchanged: [...entity.primary.pk] }
       : { schema: entity.schema },
@@ -107,11 +107,11 @@ export async function expectTableShippable(
   file: string,
   options: ShippableOptions = {},
 ): Promise<void> {
-  // A StdTable registers its own snapshot as entities named `__…` (ADR 0020);
+  // A StdTable holds its own snapshot as entities named `__…` (ADR 0020);
   // only the app's count.
-  if (table.registeredEntities.every(({ name }) => name.startsWith('__'))) {
+  if (table.entities.every(({ name }) => name.startsWith('__'))) {
     throw new Error(
-      `Table "${table.logicalName}" has no registered entities; import the modules that define them before checking it.`,
+      `Table "${table.logicalName}" has no entities; pass them to StdTable.make.`,
     );
   }
   const state = expect.getState();

@@ -12,7 +12,7 @@ const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
 const notes = Effect.gen(function* () {
   const protocol = yield* inTab(server, {
     database: 'notes-test',
-    table: (source) => Memory.make(source).layer,
+    table: (source) => Memory.bind(source).layer,
   });
   const context = yield* Layer.build(protocol);
   return yield* RpcClient.make(NotesApi).pipe(Effect.provideContext(context));

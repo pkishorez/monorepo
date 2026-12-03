@@ -13,15 +13,17 @@ export const ProjectEntryEntitySchema = EntityESchema.make(
   },
 ).build();
 
-export const table = StdTable.make('project-registry')
+const table = StdTable.define('project-registry')
   .primary('pk', 'sk')
   .gsi('tool', 'toolPk', 'toolSk')
   .build();
 
-export const entries = table
+const entries = table
   .entity(ProjectEntryEntitySchema)
   .primary()
   .index('tool', 'byTool', { pk: ['tool'] })
   .build();
+
+export const projectTable = StdTable.make(table, { entries });
 
 export const tableName = 'project_registry_data';

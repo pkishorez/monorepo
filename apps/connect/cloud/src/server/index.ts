@@ -122,7 +122,10 @@ export const serveOver = (options: {
 }) => {
   const minConnect = options.minConnect ?? null;
   const catalog = catalogLayer({ catalog: options.catalog ?? {} });
-  const table = SQLite.make(cloudTable, { database: options.driver }).layer;
+  const table = SQLite.bind(cloudTable, {
+    database: options.driver,
+    mode: 'persistent',
+  }).layer;
   const services = Layer.mergeAll(catalog, connectionsOver(table));
   const heartbeat = server(
     HeartbeatApi,

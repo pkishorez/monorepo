@@ -12,7 +12,7 @@ const Task = EntityESchema.make('Task', 'taskId', {
   assignee: Schema.NullOr(Schema.String),
 }).build();
 
-const table = StdTable.make('board')
+const table = StdTable.define('board')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
@@ -21,41 +21,42 @@ const task = table
   .primary({ pk: ['boardId'] })
   .index('GSI1', 'byAssignee', { pk: ['assignee'], sk: ['title'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 // One program, written once against the StdTable surface.
 const program = Effect.gen(function* () {
-  yield* task.insert({
+  yield* App.tasks.insert({
     taskId: 't1',
     boardId: 'work',
     title: 'Review',
     assignee: 'ana',
   });
-  yield* task.insert({
+  yield* App.tasks.insert({
     taskId: 't2',
     boardId: 'work',
     title: 'Plan',
     assignee: 'ana',
   });
-  yield* task.insert({
+  yield* App.tasks.insert({
     taskId: 't3',
     boardId: 'home',
     title: 'Cook',
     assignee: null,
   });
-  yield* task.getAndUpdate(
+  yield* App.tasks.getAndUpdate(
     { boardId: 'work', taskId: 't1' },
     { title: 'Review it' },
   );
-  yield* task.delete({ boardId: 'home', taskId: 't3' });
-  const work = yield* task.query('primary', {
+  yield* App.tasks.delete({ boardId: 'home', taskId: 't3' });
+  const work = yield* App.tasks.query('primary', {
     pk: { boardId: 'work' },
     '>=': null,
   });
-  const ana = yield* task.query('byAssignee', {
+  const ana = yield* App.tasks.query('byAssignee', {
     pk: { assignee: 'ana' },
     '>=': null,
   });
-  const home = yield* task.get({ boardId: 'home', taskId: 't3' });
+  const home = yield* App.tasks.get({ boardId: 'home', taskId: 't3' });
   return {
     work: work.items.map(({ value }) => value.title),
     ana: ana.items.map(({ value }) => value.title),
@@ -68,11 +69,11 @@ export default Proof.make({
   description:
     'Swapping the adapter layer changes nothing else. SQLite runs on the shipped node:sqlite driver, in memory.',
   prepare: Effect.gen(function* () {
-    const memory = Memory.make(table);
+    const memory = Memory.bind(App);
     const database = makeNodeSQLite({ path: ':memory:' });
     yield* Effect.addFinalizer(() => Effect.sync(() => database.close?.()));
-    yield* SQLite.setup(table, { mode: 'persistent', database });
-    const sqlite = SQLite.make(table, { database });
+    const sqlite = SQLite.bind(App, { database, mode: 'persistent' });
+    yield* sqlite.setup;
     yield* Proof.assert(
       'the SQLite table is ready',
       sqlite.tableName === 'board',

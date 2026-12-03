@@ -11,9 +11,11 @@ const TodoRecord = EntityESchema.make('Todo', 'id', {
   createdAt: Schema.Finite,
 }).build();
 
-export const todosTable = StdTable.make('todos').primary('pk', 'sk').build();
+const table = StdTable.define('todos').primary('pk', 'sk').build();
 
-export const todoRecords = todosTable
+const todos = table
   .entity(TodoRecord)
   .primary({ pk: ['list'] })
   .build();
+
+export const todosTable = StdTable.make(table, { todos });

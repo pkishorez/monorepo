@@ -40,7 +40,7 @@ const titlesOf = (result: {
 const open = Effect.gen(function* () {
   const protocol = yield* inTab(todosServer as unknown as AnyPluginServer, {
     database: 'todos-ui-test',
-    table: (source) => Memory.make(source).layer,
+    table: (source) => Memory.bind(source).layer,
   }).pipe(Effect.orDie);
   const store = MemoryStore.make();
   const mounted = yield* mount(todos, {

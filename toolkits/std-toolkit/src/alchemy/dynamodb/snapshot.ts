@@ -160,14 +160,16 @@ const openTable = (config: DynamoDBConfig, snapshot: TableSnapshot) =>
     return (yield* service).contract;
   }).pipe(
     Effect.provide(
-      DynamoDBAdapter.make(
+      // Topology only: nothing here sets the table up through this binding.
+      DynamoDBAdapter.bind(
         {
           logicalName: snapshot.logicalName,
           primary: snapshot.topology.primary,
           localSecondaryIndexes: {},
           globalSecondaryIndexes: {},
+          entities: [],
         },
-        config,
+        { ...config, mode: 'persistent' },
       ).layer,
     ),
   );

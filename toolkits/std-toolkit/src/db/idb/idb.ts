@@ -8,6 +8,7 @@ import {
   type StoredItem,
 } from '../std-table/contract/index.js';
 import type { TableDefinition } from '../std-table/definition/index.js';
+import { assertEntitiesComplete } from '../std-table/table/index.js';
 import {
   captureTable,
   checkTableSnapshot,
@@ -37,7 +38,7 @@ export interface IDBConfig {
   readonly onBackfill?: BackfillChoice;
 }
 
-/** What `IDB.make` needs of a StdTable: its topology, entities, and backfill primitives. */
+/** What `IDB.bind` needs of a StdTable: its topology, entities, and backfill primitives. */
 export type IDBTableSource<Name extends string> = Pick<
   TableDefinition<Name>,
   'logicalName' | 'primary' | 'localSecondaryIndexes' | 'globalSecondaryIndexes'
@@ -57,9 +58,17 @@ export type IDBTableSource<Name extends string> = Pick<
     ): Effect.Effect<void, unknown, StdTableService<Name>>;
   };
 
-export interface IDBTable<Name extends string> {
+export interface IDBBinding<Name extends string> {
   readonly storeName: string;
+  /** Prepares the store the first time the table opens the connection. */
   readonly layer: ReturnType<typeof contractLayer<Name>>;
+  /**
+   * Prepares the store now instead of on first open. Useful when a page
+   * wants the version change to happen at a moment it controls, since
+   * IndexedDB upgrades block on other tabs, or wants to handle a persistent
+   * store's `SetupRefused` itself.
+   */
+  readonly setup: Effect.Effect<void, unknown>;
 }
 
 const isReindexConflict = (error: unknown) =>
@@ -143,6 +152,7 @@ const prepareStore = <Name extends string>(
   storeName: string,
 ): Effect.Effect<void, unknown> =>
   Effect.gen(function* () {
+    assertEntitiesComplete(table);
     const connection = config.database;
     const snapshot = captureTable(table);
     const upgrades = yield* Migrations.idb({ storeName });
@@ -186,14 +196,14 @@ const prepareStore = <Name extends string>(
   });
 
 /**
- * Realizes a StdTable on one IndexedDB database. The store is prepared under
+ * Binds a StdTable to one IndexedDB store. Its layer prepares the store under
  * the snapshot it keeps the first time the table opens the connection, which
  * is how IndexedDB itself works: schema lives in the open request.
  */
-const make = <Name extends string>(
+const bind = <Name extends string>(
   table: IDBTableSource<Name>,
   config: IDBConfig,
-): IDBTable<Name> => {
+): IDBBinding<Name> => {
   const storeName = config.storeName ?? table.logicalName;
   let prepared: Promise<void> | undefined;
   const prepare = () =>
@@ -216,24 +226,12 @@ const make = <Name extends string>(
       table.logicalName,
       makeTableContract(connection, table, storeName),
     ),
+    setup: Effect.suspend(() => prepareStore(table, config, storeName)),
   };
 };
 
-/**
- * Adapter-native: prepares the store now instead of on the table's first
- * open. Useful when a page wants the version change to happen at a moment it
- * controls, since IndexedDB upgrades block on other tabs, or wants to handle
- * a persistent store's `SetupRefused` itself.
- */
-const setup = <Name extends string>(
-  table: IDBTableSource<Name>,
-  config: IDBConfig,
-): Effect.Effect<void, unknown> =>
-  prepareStore(table, config, config.storeName ?? table.logicalName);
-
 export const IDB = {
-  make,
-  setup,
+  bind,
   database: makeIDBDatabase,
   prune,
 } as const;

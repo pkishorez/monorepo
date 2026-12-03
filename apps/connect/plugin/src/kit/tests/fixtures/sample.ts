@@ -32,9 +32,9 @@ export const SamplePlugin = Plugin.define({
   tools: SampleTools,
 });
 
-const notesTable = StdTable.make('notes').primary('pk', 'sk').build();
+const definition = StdTable.define('notes').primary('pk', 'sk').build();
 
-const notes = notesTable
+const notes = definition
   .entity(
     EntityESchema.make('Note', 'id', {
       list: Schema.String,
@@ -44,6 +44,8 @@ const notes = notesTable
   .primary({ pk: ['list'] })
   .build();
 
+const notesTable = StdTable.make(definition, { notes });
+
 export const sampleServer = Plugin.server(
   SamplePlugin,
   Effect.gen(function* () {
@@ -52,8 +54,12 @@ export const sampleServer = Plugin.server(
     const directory = yield* Plugin.directory;
     const remember = (text: string) =>
       Effect.gen(function* () {
-        yield* notes.insert({ id: crypto.randomUUID(), list: 'all', text });
-        const { items } = yield* notes.query('primary', {
+        yield* notesTable.notes.insert({
+          id: crypto.randomUUID(),
+          list: 'all',
+          text,
+        });
+        const { items } = yield* notesTable.notes.query('primary', {
           pk: { list: 'all' },
           '>=': null,
         });

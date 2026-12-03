@@ -28,21 +28,22 @@ against it, and every read hands you a value typed by it.
 
 ## 2. Give it a table
 
-A task needs somewhere to live. You make a table, then bind `Task` to it
-and say which field groups tasks together.
+A task needs somewhere to live. You define a table, put `Task` on it and
+say which field groups tasks together. Then `StdTable.make` makes the
+table and its entities into one value, `board`.
 
 ```ts file=./components/table.ts
 
 ```
 
-That binding, `task`, is an **entity**: a shape with a key and a place to
+`board.tasks` is an **entity**: a shape with a key and a place to
 live. Tasks on the same board sit together, so listing a board is one
 query. The [Entities](/std-toolkit/what-is-an-entity) Part explains every
 piece.
 
 ## 3. Save and read
 
-`task` has the calls a list needs: `insert`, `get`, `query`,
+`board.tasks` has the calls a list needs: `insert`, `get`, `query`,
 `getAndUpdate` and `delete`. Each is an Effect that runs against a table.
 Here, the table is kept in memory.
 
@@ -50,7 +51,7 @@ Add a few tasks, rename t1, then delete it.
 
 <LiveTable
   lab={quickStart}
-  caption="Every button calls one method on task. The left column is the table as it stores each row; the right is what a query of the 'work' board gives back."
+  caption="Every button calls one method on board.tasks. The left column is the table as it stores each row; the right is what a query of the 'work' board gives back."
 />
 
 Look at the left column: every stored row carries `v1`, the version of the
@@ -87,8 +88,9 @@ That's the heart of std-toolkit: old data reads in today's shape, and no
 script ever had to run.
 
 <Callout title="Remember">
-  A shape, a table, and the shape bound to the table. Change the shape by adding
-  a version, and every task already saved reads in the new one.
+  A shape, a table, and the shape on the table, made into one `board`. Change
+  the shape by adding a version, and every task already saved reads in the new
+  one.
 </Callout>
 
 Next, [Why schemas evolve](/std-toolkit/why-evolving-schema): the first

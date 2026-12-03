@@ -2,11 +2,13 @@ import { Schema } from 'effect';
 import { EntityESchema } from '../../../eschema/index.js';
 import { StdTable } from '../table/index.js';
 
-const table = StdTable.make('write-options').primary('pk', 'sk').build();
+const table = StdTable.define('write-options').primary('pk', 'sk').build();
 const schema = EntityESchema.make('Probe', 'probeId', {
   n: Schema.Finite,
 }).build();
-const probe = table.entity(schema).primary().build();
+const { probes: probe } = StdTable.make(table, {
+  probes: table.entity(schema).primary().build(),
+});
 const key = { probeId: 'a' };
 
 // An entity invariant, or a last-write-wins clobber, but never both: the
