@@ -35,7 +35,9 @@ and [ADR 0032](../docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md).
 
 ## Install
 
-A private workspace package: add `"@kestack/connect-registry": "workspace:*"`.
+```sh
+pnpm add @kestack/connect-registry effect
+```
 
 - `effect`: the API is an Effect RpcGroup, and every operation is an Effect.
 

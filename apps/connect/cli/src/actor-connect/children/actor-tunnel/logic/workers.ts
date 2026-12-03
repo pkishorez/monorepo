@@ -9,6 +9,8 @@ type TunnelSelf = SelfOf<typeof TunnelShape>;
 
 const REOPEN_AFTER = Duration.seconds(5);
 
+const REOPEN_LIMITED_AFTER = Duration.minutes(2);
+
 const KEY_GRACE = Duration.minutes(2);
 
 export const newKey = () => randomBytes(32).toString('base64url');
@@ -55,7 +57,11 @@ const cloudflared = (self: TunnelSelf) =>
       yield* Effect.logWarning(
         `Could not open the tunnel: ${opened.failure.message}`,
       );
-      yield* Effect.sleep(REOPEN_AFTER);
+      yield* Effect.sleep(
+        opened.failure.rateLimited === true
+          ? REOPEN_LIMITED_AFTER
+          : REOPEN_AFTER,
+      );
       return yield* self.send({ _tag: 'TunnelDown' });
     }
     yield* Effect.log(`Tunnel at ${opened.success.url}`);

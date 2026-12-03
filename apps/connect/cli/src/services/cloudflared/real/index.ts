@@ -5,6 +5,7 @@ import { HEALTH } from '@kestack/connect-plugin/link';
 import { Cloudflared, TunnelFailed } from '../contract/index.js';
 import { binary } from './binary.js';
 import { quickTunnel } from './quick-tunnel.js';
+import { isRateLimited } from './why.js';
 
 export { CLOUDFLARED_FILE } from './binary.js';
 
@@ -45,7 +46,11 @@ export const layer = Layer.effect(
             }),
           ),
           Effect.mapError(
-            (cause) => new TunnelFailed({ message: messageOf(cause) }),
+            (cause) =>
+              new TunnelFailed({
+                message: messageOf(cause),
+                rateLimited: isRateLimited(messageOf(cause)),
+              }),
           ),
         ),
       reachable,

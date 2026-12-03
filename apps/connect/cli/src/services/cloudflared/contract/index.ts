@@ -2,6 +2,7 @@ import { Context, Data, type Effect, type Scope } from 'effect';
 
 export class TunnelFailed extends Data.TaggedError('TunnelFailed')<{
   readonly message: string;
+  readonly rateLimited?: boolean;
 }> {}
 
 export class Cloudflared extends Context.Service<

@@ -1,5 +1,6 @@
 import { Deferred, Duration, Effect } from 'effect';
 import { Tunnel } from 'cloudflared';
+import { keepLines, whyExited } from './why.js';
 
 const STARTUP = Duration.seconds(60);
 
@@ -14,6 +15,9 @@ export const quickTunnel = (local: string) =>
           '--no-autoupdate': true,
           '--protocol': 'http2',
         });
+        const lines: Array<string> = [];
+        made.on('stdout', (output) => keepLines(lines, output));
+        made.on('stderr', (output) => keepLines(lines, output));
         made.once('url', (at) => Deferred.doneUnsafe(url, Effect.succeed(at)));
         made.once('connected', () =>
           Deferred.doneUnsafe(connected, Effect.void),
@@ -23,9 +27,7 @@ export const quickTunnel = (local: string) =>
           Deferred.doneUnsafe(connected, Effect.fail(error));
         });
         made.once('exit', (code) => {
-          const exit = Effect.fail(
-            new Error(`cloudflared exited with ${code}`),
-          );
+          const exit = Effect.fail(new Error(whyExited(code, lines)));
           Deferred.doneUnsafe(url, exit);
           Deferred.doneUnsafe(connected, exit);
           Deferred.doneUnsafe(exited, Effect.void);

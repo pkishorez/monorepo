@@ -31,12 +31,14 @@ a Kabuki tree gets from the App, and what it does not, is in
 
 ## Install
 
-A private workspace package: add `"@kestack/connect-plugin": "workspace:*"`.
+```sh
+pnpm add -D @kestack/connect-plugin effect react
+```
 
 - `effect`: every contract is an Effect Schema or RpcGroup, and the kit runs on Effect.
 - `react`: a page is a React component, and `HostProvider`, `SandboxRoot` and the hooks are React.
 - `vite`, `@vitejs/plugin-react`, `@tailwindcss/vite`, `tailwindcss`: `connect-plugin build` bundles the Plugin Server and builds the page with them.
-- `tsx`: the `connect-plugin` bin runs `src/build` from source.
+- `tsx`: inside this monorepo the `connect-plugin` bin runs `src/build` from source; installed from npm it runs the built `dist/`.
 
 ## Exports
 
