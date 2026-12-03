@@ -1,5 +1,5 @@
 import { Effect, Layer, Schedule, type Scope, SubscriptionRef } from 'effect';
-import type { RpcClient } from 'effect/rpc';
+import { RpcClient } from 'effect/rpc';
 import { Runtime } from '@kestack/kabuki';
 import { QueryCache } from '@kestack/kabuki/query';
 import { View } from '@kestack/kabuki/react';
@@ -45,10 +45,18 @@ export const handle = (read: () => unknown) =>
   found(() => read() as Handle | undefined);
 
 export interface MountOptions {
-  readonly computers: ReadonlyArray<UiComputer>;
-  readonly protocol: (at: InstanceAt) => Layer.Layer<RpcClient.Protocol>;
+  readonly computers?: ReadonlyArray<UiComputer>;
+  readonly protocol?: (at: InstanceAt) => Layer.Layer<RpcClient.Protocol>;
   readonly layer?: Layer.Layer<any>;
 }
+
+const NO_PROTOCOL = (): Layer.Layer<RpcClient.Protocol> =>
+  Layer.effect(
+    RpcClient.Protocol,
+    Effect.die(
+      'this page is mounted on one Instance: reach it with PluginUi.api',
+    ),
+  );
 
 const listed = (
   computers: ReadonlyArray<UiComputer>,
@@ -71,13 +79,16 @@ export interface MountedUi {
 
 export const mount = (ui: MountedUi, options: MountOptions) =>
   Effect.gen(function* () {
-    const instances = yield* SubscriptionRef.make(listed(options.computers));
+    const instances = yield* SubscriptionRef.make(
+      listed(options.computers ?? []),
+    );
+    const protocolOf = options.protocol ?? NO_PROTOCOL;
     const moved: Array<Moved> = [];
     const links = Layer.succeed(
       PluginLinks,
       PluginLinks.of({
         instances: () => SubscriptionRef.changes(instances),
-        protocol: (_, at) => options.protocol(at),
+        protocol: (_, at) => protocolOf(at),
         status: (plugin, at) =>
           Effect.sync(() => void moved.push({ _tag: 'Status', plugin, at })),
       }),

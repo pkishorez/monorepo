@@ -11,6 +11,7 @@ import {
   reachableIn,
 } from './links.js';
 import type { PluginContract, PluginTools } from '../contract/index.js';
+import { apiOf } from './instance.js';
 import { define, hooks } from './page.js';
 import { tree } from './tree.js';
 
@@ -107,6 +108,7 @@ export const PluginUi = {
   instances,
   readInstances,
   rpc,
+  api: apiOf,
   gate,
   status,
 } as const;
@@ -136,6 +138,7 @@ export {
 export type { ClientOf, InstanceAt, PluginLinksService } from './links.js';
 
 export { Host } from './host.js';
+export { InstanceApi, instanceApi } from './instance.js';
 export type { Ask, HostService } from './host.js';
 export { HostProvider, useHost, useLive } from './page.js';
 export type {

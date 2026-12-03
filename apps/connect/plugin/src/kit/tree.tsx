@@ -19,6 +19,7 @@ import {
   useHost,
 } from './page.js';
 import { hostOver } from './host.js';
+import { InstanceApi } from './instance.js';
 
 export interface TreeParts {
   readonly page: unknown;
@@ -157,6 +158,9 @@ export const tree = (
         Loading.memory(routes, routes.loaders({})),
         QueryCache.layer(),
         hostOver(host.host),
+        host.api === null
+          ? Layer.empty
+          : Layer.succeed(InstanceApi, InstanceApi.of({ client: host.api })),
         account,
       ),
       input: RouterView.startAt(host.state.path),
