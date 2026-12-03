@@ -15,18 +15,18 @@ import { checkTableSnapshot, type TableMode } from '../table-snapshot/index.js';
 
 const makeTable = () => {
   // Declared out of name order: the Stored snapshot keeps the declared order.
-  const table = StdTable.make('notes')
+  const table = StdTable.define('notes')
     .primary('pk', 'sk')
     .lsi('LSI2', 'LSI2SK')
     .lsi('LSI1', 'LSI1SK')
     .build();
-  table
+  const notes = table
     .entity(
       EntityESchema.make('Note', 'noteId', { title: Schema.String }).build(),
     )
     .primary()
     .build();
-  return table;
+  return StdTable.make(table, { notes });
 };
 
 type Table = ReturnType<typeof makeTable>;
@@ -78,7 +78,7 @@ describe('the Stored snapshot, read by the app', () => {
   describe('on Memory', () => {
     it('is null before any setup, and __snapshot reads its default', async () => {
       const table = makeTable();
-      const { layer } = Memory.make(table);
+      const { layer } = Memory.bind(table);
       expect(await run(layer, storedTableSnapshot(table))).toBeNull();
       const record = await run(layer, table.storedSnapshot.snapshot.get());
       expect(record.meta._u).toBe('');
@@ -91,7 +91,7 @@ describe('the Stored snapshot, read by the app', () => {
 
     it("returns the code's snapshot and mode once the check has run", async () => {
       const table = makeTable();
-      const { layer } = Memory.make(table);
+      const { layer } = Memory.bind(table);
       await run(
         layer,
         Effect.gen(function* () {
@@ -115,8 +115,9 @@ describe('the Stored snapshot, read by the app', () => {
       async (mode) => {
         const database = makeDriver();
         const table = makeTable();
-        await Effect.runPromise(SQLite.setup(table, { mode, database }));
-        await expectSetUp(table, SQLite.make(table, { database }).layer, mode);
+        const binding = SQLite.bind(table, { mode, database });
+        await Effect.runPromise(binding.setup);
+        await expectSetUp(table, binding.layer, mode);
       },
     );
   });
@@ -137,7 +138,7 @@ describe('the Stored snapshot, read by the app', () => {
 
   it('refuses to drift or reindex an internal item an app built itself', async () => {
     const table = makeTable();
-    const { layer } = Memory.make(table);
+    const { layer } = Memory.bind(table);
     const internal = {
       pk: '__snapshot',
       sk: 'single',

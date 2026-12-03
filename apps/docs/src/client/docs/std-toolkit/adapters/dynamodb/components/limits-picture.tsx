@@ -52,7 +52,7 @@ export function LimitsPicture() {
       <div className="px-4 py-10 sm:px-8">
         <div className="mx-auto max-w-md text-center">
           <p className="font-mono text-[11px] text-muted-foreground">
-            StdTable.make('board')
+            StdTable.define('board')
           </p>
           <div className="mt-2 flex h-14 items-center justify-center rounded-lg border border-border bg-background px-3 font-mono text-[11px] shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:h-10 sm:text-[11.5px]">
             <AnimatePresence mode="wait" initial={false}>

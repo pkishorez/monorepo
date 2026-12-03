@@ -39,15 +39,20 @@ Every row is found by two keys, not by which table it sits in:
   <TablePicture />
 </Picture>
 
-You never write a key by hand. Each kind, bound to the table, says which
-of its fields make its keys, and std-toolkit writes them:
+You never write a key by hand. Each kind, defined on the table, says
+which of its fields make its keys, and std-toolkit writes them:
 
 ```ts file=./components/app.ts
 
 ```
 
-The table's name, `'board'`, is how an adapter finds it later. Then each
-kind is bound to it, as you saw in the Entities Part.
+It takes three steps. `StdTable.define` describes the table: its name,
+`'board'`, which is how an adapter finds it later, and its keys. Each kind
+is defined on it, as you saw in the Entities Part. A defined kind has no
+calls yet. Then `StdTable.make` takes the table and every kind it holds,
+and gives back `app`, the one thing you call: `app.tasks.insert(…)`,
+`app.settings.get()`. A kind left out of `make` is an error, so the table
+always knows everything stored in it.
 
 ## What the keys look like
 
@@ -60,7 +65,7 @@ Here's where each row lands:
 | Settings | `Settings`  | `single` |
 
 The partition key starts with the kind's name. A Task adds its `boardId`,
-because it was bound with `.primary({ pk: ['boardId'] })`. The sort key is
+because it was defined with `.primary({ pk: ['boardId'] })`. The sort key is
 the entity's id, and a single entity has one fixed sort key.
 
 All the rows that share a partition key are an **item collection**: every

@@ -3,7 +3,7 @@ import { Effect, Schema } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Entity } from '../../core/index.js';
 import { EntityESchema } from '../../eschema/index.js';
-import { storedReplicaEntity } from '../domain/stored-entity/index.js';
+import { syncStore } from '../domain/stored-entity/index.js';
 import { makeStoreRuntime } from '../store/store-runtime/index.js';
 import type { SyncEvent } from '../domain/sync-event/index.js';
 import { createStdSync, strategy } from '../index.js';
@@ -288,8 +288,8 @@ describe('reading the shared Sync Replica', () => {
 
     const read = Promise.withResolvers<void>();
     const resume = Promise.withResolvers<void>();
-    const query = storedReplicaEntity.query;
-    vi.spyOn(storedReplicaEntity, 'query').mockImplementationOnce((...args) =>
+    const query = syncStore.replicas.query;
+    vi.spyOn(syncStore.replicas, 'query').mockImplementationOnce((...args) =>
       query(...args).pipe(
         Effect.tap(() =>
           Effect.promise(() => {
@@ -331,7 +331,7 @@ describe('reading the shared Sync Replica', () => {
       const writeNewer = () =>
         Effect.runPromise(
           local.provide(
-            storedReplicaEntity.insert({
+            syncStore.replicas.insert({
               collection: 'local-version.todo',
               key: 'new',
               seq: '00000000000000000000000000000001',

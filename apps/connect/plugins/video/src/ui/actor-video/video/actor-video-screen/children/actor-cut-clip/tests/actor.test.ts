@@ -30,7 +30,7 @@ const links = Effect.gen(function* () {
   const lists = yield* SubscriptionRef.make(listed);
   const protocol = yield* inTab(fakeServer as unknown as AnyPluginServer, {
     database: 'video-clip-test',
-    table: (source) => Memory.make(source).layer,
+    table: (source) => Memory.bind(source).layer,
   }).pipe(Effect.orDie);
   return Layer.succeed(
     PluginLinks,

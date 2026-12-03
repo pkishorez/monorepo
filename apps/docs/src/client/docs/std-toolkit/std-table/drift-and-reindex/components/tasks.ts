@@ -14,30 +14,33 @@ const Task = EntityESchema.make('Task', 'taskId', {
   .build();
 
 // The last release: the table had a GSI slot, but Task used none.
-const lastRelease = StdTable.make('board')
+const lastTable = StdTable.define('board')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
-export const oldTask = lastRelease
-  .entity(Task)
-  .primary({ pk: ['boardId'] })
-  .build();
+export const lastRelease = StdTable.make(lastTable, {
+  tasks: lastTable
+    .entity(Task)
+    .primary({ pk: ['boardId'] })
+    .build(),
+});
 
 // This release names byPriority on that slot.
-export const table = StdTable.make('board')
+const table = StdTable.define('board')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
-export const task = table
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .index('GSI1', 'byPriority', { pk: ['priority'], sk: ['boardId', 'title'] })
   .build();
+export const board = StdTable.make(table, { tasks });
 
 // The backfill: check every row, and repair the ones that drifted.
-export const reindexAll = Stream.runForEach(table.scan(), (item) =>
+export const reindexAll = Stream.runForEach(board.scan(), (item) =>
   Effect.gen(function* () {
-    const { drifted, currentForm } = yield* table.drift(item);
-    if (drifted) yield* table.reindex(currentForm);
+    const { drifted, currentForm } = yield* board.drift(item);
+    if (drifted) yield* board.reindex(currentForm);
   }),
 );

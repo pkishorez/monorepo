@@ -10,11 +10,12 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title:
@@ -22,8 +23,8 @@ export default Proof.make({
   description:
     'With a Broadcaster provided, `subscribe({ boardId })` yields one Change Notice per committed write on that board.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const existing = yield* task
+    const db = Memory.bind(App);
+    const existing = yield* App.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -36,21 +37,25 @@ export default Proof.make({
     Effect.gen(function* () {
       const listening = yield* Effect.forkChild(
         Stream.runCollect(
-          task.subscribe({ boardId: 'work' }).pipe(Stream.take(3)),
+          App.tasks.subscribe({ boardId: 'work' }).pipe(Stream.take(3)),
         ),
         { startImmediately: true },
       );
-      yield* task.insert({ taskId: 't2', boardId: 'work', title: 'Review' });
-      yield* task.insert({ taskId: 't3', boardId: 'home', title: 'Cook' });
+      yield* App.tasks.insert({
+        taskId: 't2',
+        boardId: 'work',
+        title: 'Review',
+      });
+      yield* App.tasks.insert({ taskId: 't3', boardId: 'home', title: 'Cook' });
       // Refused: t1 already exists. A refused write is never announced.
-      yield* task
+      yield* App.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Again' })
         .pipe(Effect.ignore);
-      yield* task.getAndUpdate(
+      yield* App.tasks.getAndUpdate(
         { boardId: 'work', taskId: 't1' },
         { title: 'Plan it' },
       );
-      yield* task.delete({ boardId: 'work', taskId: 't2' });
+      yield* App.tasks.delete({ boardId: 'work', taskId: 't2' });
       const notices = yield* Fiber.join(listening);
       return {
         notices: notices.map(({ value, meta }) => ({

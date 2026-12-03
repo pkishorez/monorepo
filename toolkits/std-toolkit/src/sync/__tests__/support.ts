@@ -93,7 +93,7 @@ export const sharedDoorbell = (): Doorbell => {
 
 /** A durable store, Leadership, and Doorbell shared like tabs of one browser. */
 export const sharedStore = (): SyncStore => {
-  const table = Memory.make(syncStore).layer;
+  const table = Memory.bind(syncStore).layer;
   return {
     table: () => table,
     leadership: sharedLeadership(),

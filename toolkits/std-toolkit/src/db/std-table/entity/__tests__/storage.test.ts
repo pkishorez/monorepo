@@ -5,7 +5,7 @@ import { StdTable } from '../../table/index.js';
 import { valueReader } from '../../key/index.js';
 import { derivedIndexes } from '../storage.js';
 
-const table = StdTable.make('storage-test')
+const table = StdTable.define('storage-test')
   .primary('pk', 'sk')
   .lsi('LSI1', 'LSI1SK')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')

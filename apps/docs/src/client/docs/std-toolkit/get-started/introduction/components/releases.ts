@@ -19,15 +19,19 @@ const Task = EntityESchema.make('Task', 'taskId', {
   }))
   .build();
 
-// Each release binds its Task to the same table, 'board'.
-export const table = StdTable.make('board').primary('pk', 'sk').build();
-export const release1 = StdTable.make('board')
-  .primary('pk', 'sk')
-  .build()
-  .entity(TaskV1)
-  .primary({ pk: ['boardId'] })
-  .build();
-export const release2 = table
-  .entity(Task)
-  .primary({ pk: ['boardId'] })
-  .build();
+// Each release puts its Task on the same table, 'board'.
+const tableV1 = StdTable.define('board').primary('pk', 'sk').build();
+export const release1 = StdTable.make(tableV1, {
+  tasks: tableV1
+    .entity(TaskV1)
+    .primary({ pk: ['boardId'] })
+    .build(),
+});
+
+const table = StdTable.define('board').primary('pk', 'sk').build();
+export const release2 = StdTable.make(table, {
+  tasks: table
+    .entity(Task)
+    .primary({ pk: ['boardId'] })
+    .build(),
+});

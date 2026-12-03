@@ -7,7 +7,7 @@ const run = <A, E>(test: (todos: Todos) => Effect.Effect<A, E>) =>
   Effect.runPromise(
     openTodos.pipe(
       Effect.flatMap(test),
-      Effect.provide(Memory.make(todosTable).layer),
+      Effect.provide(Memory.bind(todosTable).layer),
       Effect.scoped,
     ),
   );

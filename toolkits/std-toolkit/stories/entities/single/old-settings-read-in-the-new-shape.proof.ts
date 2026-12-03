@@ -15,14 +15,16 @@ const Settings = ESchema.make('Settings', {
   .build();
 
 // Two builds of the app over the same logical table.
-const lastRelease = StdTable.make('app').primary('pk', 'sk').build();
+const lastRelease = StdTable.define('app').primary('pk', 'sk').build();
 const oldSettings = lastRelease
   .singleEntity(SettingsV1)
   .default({ theme: 'light' });
-const table = StdTable.make('app').primary('pk', 'sk').build();
+const LastRelease = StdTable.make(lastRelease, { settings: oldSettings });
+const table = StdTable.define('app').primary('pk', 'sk').build();
 const settings = table
   .singleEntity(Settings)
   .default({ theme: 'light', fontSize: 16 });
+const App = StdTable.make(table, { settings });
 
 export default Proof.make({
   title:
@@ -31,8 +33,8 @@ export default Proof.make({
     'A stored v1 record is migrated on read; the new default only applies when nothing is stored.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const saved = yield* oldSettings
+    const db = Memory.bind(App);
+    const saved = yield* LastRelease.settings
       .put({ theme: 'dark' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -43,8 +45,8 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const read = yield* settings.get();
-      const updated = yield* settings.getAndUpdate({ fontSize: 18 });
+      const read = yield* App.settings.get();
+      const updated = yield* App.settings.getAndUpdate({ fontSize: 18 });
       return { read, updated };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ read, updated }, { saved }) =>

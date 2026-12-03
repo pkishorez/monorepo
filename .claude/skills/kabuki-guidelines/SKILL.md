@@ -133,9 +133,9 @@ server/
 │       ├── real/          the handlers Layer
 │       └── tests/
 ├── db/                  door: the server's one table and every entity in it
-│   ├── index.ts           the table, the entities, their records, and the table's service type
-│   ├── table.ts           StdTable.make(…) and its indexes
-│   ├── <entity>.ts        one per entity: its record, with its history, and .entity(…) on the table
+│   ├── index.ts           the table, its records, and the table's service type
+│   ├── table.ts           StdTable.define(…) with its indexes, each entity on it, and StdTable.make(…) of them all
+│   ├── <entity>.ts        one per entity: its record, with its history
 │   └── tests/             the table safe to ship, each record readable at every version
 ├── services/
 │   └── snapshots/       one Context.Service the handlers share, in the shape of capabilities/

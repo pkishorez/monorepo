@@ -9,11 +9,12 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 const key = { boardId: 'work', taskId: 't1' };
 
@@ -22,8 +23,8 @@ export default Proof.make({
   description:
     'Deletion is sync data: get and query return tombstones unless asked to exclude them, and restore brings the task back.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const live = yield* task
+    const db = Memory.bind(App);
+    const live = yield* App.tasks
       .insert({ ...key, title: 'Write the plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert('the task starts live', live.meta._d === false);
@@ -31,19 +32,19 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const deleted = yield* task.delete(key);
-      const tombstone = yield* task.get(key);
-      const hidden = yield* task.get(key, { excludeDeleted: true });
-      const listed = yield* task.query('primary', {
+      const deleted = yield* App.tasks.delete(key);
+      const tombstone = yield* App.tasks.get(key);
+      const hidden = yield* App.tasks.get(key, { excludeDeleted: true });
+      const listed = yield* App.tasks.query('primary', {
         pk: { boardId: 'work' },
         '>=': null,
       });
-      const listedLive = yield* task.query(
+      const listedLive = yield* App.tasks.query(
         'primary',
         { pk: { boardId: 'work' }, '>=': null },
         { excludeDeleted: true },
       );
-      const restored = yield* task.restore(key);
+      const restored = yield* App.tasks.restore(key);
       return {
         deleted,
         tombstone,

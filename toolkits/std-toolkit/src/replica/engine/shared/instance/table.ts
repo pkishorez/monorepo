@@ -12,7 +12,7 @@ import { CursorRow } from './sync/index.js';
  * A Replica's StdTable, named as the Replica: each Collection is a keyed
  * entity of its own ESchema, and one with `by` is read a Window at a time
  * through a secondary index on that field. Each scope's cursor is a row of
- * its own. Every entity is registered here, before any table opens.
+ * its own. The StdTable is made here, before any table opens.
  */
 
 /** A keyed entity, as the Instance reads and writes it. */
@@ -35,7 +35,7 @@ export interface Surface {
 }
 
 export interface ReplicaTable {
-  readonly table: StdTable<string, any, any, any>;
+  readonly table: StdTable;
   /** Each Collection's entity, by the Collection's name. */
   readonly entities: Readonly<Record<string, Surface>>;
   readonly cursors: Surface;
@@ -51,11 +51,12 @@ const made = new WeakMap<AnyReplica, ReplicaTable>();
 
 const make = (replica: AnyReplica): ReplicaTable => {
   const collections = replica.options.collections as CollectionsOptions;
-  const table = StdTable.make(replica.name)
+  const definition = StdTable.define(replica.name)
     .primary('pk', 'sk')
     .gsi('GSI1', 'GSI1PK', 'GSI1SK')
     .build();
-  const entities: Record<string, Surface> = {};
+  // Keyed as `collection:<name>`, which no StdTable member name looks like.
+  const record: Record<string, unknown> = {};
   const collectionOf = new Map<string, string>();
   for (const [collection, { schema, by }] of Object.entries(collections)) {
     const taken = collectionOf.get(schema.name);
@@ -63,19 +64,26 @@ const make = (replica: AnyReplica): ReplicaTable => {
       throw new Error(
         `[@kestack/std-toolkit/replica] "${replica.name}.${collection}" reads ${schema.name}, as "${taken ?? 'the cursors'}" does: each Collection needs an ESchema of its own`,
       );
-    const start = table.entity(schema as AnyEntityESchema).primary();
-    const built = (
+    const start = definition.entity(schema as AnyEntityESchema).primary();
+    record[`collection:${collection}`] = (
       by === undefined
         ? start
         : (start as any).index('GSI1', indexOf(by), { pk: [by] })
     ).build();
-    entities[collection] = built as unknown as Surface;
     collectionOf.set(schema.name, collection);
   }
-  const cursors = table
+  record['cursors'] = definition
     .entity(CursorRow)
     .primary({ pk: ['collection'] })
-    .build() as unknown as Surface;
+    .build();
+  const table = StdTable.make(
+    definition,
+    record as never,
+  ) as unknown as StdTable & Readonly<Record<string, Surface>>;
+  const entities: Record<string, Surface> = {};
+  for (const collection of Object.keys(collections))
+    entities[collection] = table[`collection:${collection}`] as Surface;
+  const cursors = table['cursors'] as Surface;
   return { table, entities, cursors, collectionOf };
 };
 

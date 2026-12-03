@@ -71,6 +71,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "73d0d432a602bd4988e18df520a680e6487c02e9cd9ab884d135ed8d6b1a5378",
+      "line": "Its tables are made and bound the new std-toolkit way; it works as before",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

@@ -10,11 +10,12 @@ const Task = EntityESchema.make('Task', 'taskId', {
   status: Schema.Literals(['open', 'done']),
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 const key = { boardId: 'work', taskId: 't1' };
 
@@ -22,8 +23,8 @@ export default Proof.make({
   title:
     'An update changes only the fields it names and moves the update stamp',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const before = yield* task
+    const db = Memory.bind(App);
+    const before = yield* App.tasks
       .insert({ ...key, title: 'Write the plan', status: 'open' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert('the task starts open', before.value.status === 'open');
@@ -31,11 +32,11 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const updated = yield* task.getAndUpdate(key, { status: 'done' });
-      const renamed = yield* task.getAndUpdate(key, (current) => ({
+      const updated = yield* App.tasks.getAndUpdate(key, { status: 'done' });
+      const renamed = yield* App.tasks.getAndUpdate(key, (current) => ({
         title: `${current.title} (v2)`,
       }));
-      const stored = yield* task.get(key);
+      const stored = yield* App.tasks.get(key);
       return { updated, renamed, stored };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ updated, stored }, { before }) =>

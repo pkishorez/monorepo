@@ -239,7 +239,7 @@ const catalog = Object.fromEntries(
 const table = Layer.unwrap(
   Effect.sync(
     () =>
-      IDB.make(cloudTable, {
+      IDB.bind(cloudTable, {
         database: IDB.database({ databaseName: 'connect:fake-cloud' }),
         mode: 'disposable',
       }).layer,

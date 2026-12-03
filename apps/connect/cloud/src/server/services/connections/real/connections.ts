@@ -13,9 +13,9 @@ import {
   type KeptConnection,
 } from '../contract/index.js';
 import {
+  cloudTable,
   type CloudTable,
   type ConnectionRecord,
-  connections,
 } from '../../../db/index.js';
 
 const callerOf = (principal: Principal) => ({
@@ -42,7 +42,7 @@ const everyOwnedBy = (userId: string) =>
     const found: Array<Entity<ConnectionRecord>> = [];
     let after: Entity<ConnectionRecord> | undefined;
     while (true) {
-      const { items, hasMore } = yield* connections.query(
+      const { items, hasMore } = yield* cloudTable.connections.query(
         'byOwner',
         { pk: { userId }, '>=': null },
         after === undefined ? {} : { after },
@@ -67,7 +67,7 @@ const lostARace = (error: unknown) => {
 const report = (principal: Principal, input: Report) =>
   Effect.gen(function* () {
     const { userId, signInId } = callerOf(principal);
-    const existing = yield* connections.get({ id: input.id });
+    const existing = yield* cloudTable.connections.get({ id: input.id });
     if (existing !== null && existing.value.userId !== userId)
       return yield* new ConnectionTaken({ id: input.id });
     if (existing !== null && existing.value.removedAt !== null)
@@ -90,7 +90,7 @@ const report = (principal: Principal, input: Report) =>
     };
     const written =
       existing === null
-        ? yield* connections.insert({
+        ? yield* cloudTable.connections.insert({
             id: input.id,
             ...reported,
             userId,
@@ -101,10 +101,13 @@ const report = (principal: Principal, input: Report) =>
             deletedDefaults: [],
             trusted: [],
           })
-        : yield* connections.getAndUpdate({ id: input.id }, (current) => ({
-            ...reported,
-            signInId: signInId ?? current.signInId,
-          }));
+        : yield* cloudTable.connections.getAndUpdate(
+            { id: input.id },
+            (current) => ({
+              ...reported,
+              signInId: signInId ?? current.signInId,
+            }),
+          );
     return kept(written.value);
   }).pipe(
     Effect.retry({ times: 2, while: lostARace }),
@@ -112,7 +115,7 @@ const report = (principal: Principal, input: Report) =>
   );
 
 const ownedLive = (principal: Principal, id: string) =>
-  Effect.map(connections.get({ id }), (existing) =>
+  Effect.map(cloudTable.connections.get({ id }), (existing) =>
     existing === null ||
     existing.value.userId !== callerOf(principal).userId ||
     existing.value.removedAt !== null
@@ -141,7 +144,7 @@ const remove = (principal: Principal, id: string) =>
   Effect.gen(function* () {
     if ((yield* ownedLive(principal, id)) === null) return;
     const removedAt = yield* Clock.currentTimeMillis;
-    yield* connections.getAndUpdate({ id }, (current) =>
+    yield* cloudTable.connections.getAndUpdate({ id }, (current) =>
       current.removedAt === null ? { removedAt } : {},
     );
   }).pipe(Effect.orDie);
@@ -151,7 +154,9 @@ const rename = (principal: Principal, id: string, displayName: string | null) =>
     yield* find(principal, id);
     const named = displayName?.trim() || null;
     yield* Effect.orDie(
-      connections.getAndUpdate({ id }, () => ({ displayName: named })),
+      cloudTable.connections.getAndUpdate({ id }, () => ({
+        displayName: named,
+      })),
     );
   });
 
@@ -164,7 +169,7 @@ const trust = (
   Effect.gen(function* () {
     yield* find(principal, id);
     yield* Effect.orDie(
-      connections.getAndUpdate({ id }, (current) => {
+      cloudTable.connections.getAndUpdate({ id }, (current) => {
         const others = current.trusted.filter((name) => name !== plugin);
         return { trusted: trusted ? [...others, plugin].sort() : others };
       }),
@@ -179,7 +184,7 @@ const change = <E>(
   Effect.gen(function* () {
     yield* Effect.fromResult(rule(yield* find(principal, id)));
     yield* Effect.orDie(
-      connections.getAndUpdate({ id }, (current) =>
+      cloudTable.connections.getAndUpdate({ id }, (current) =>
         Result.getOrElse(rule(current), () => ({})),
       ),
     );

@@ -11,11 +11,12 @@ const TaskV1 = EntityESchema.make('Task', 'taskId', {
   boardId: Schema.String,
   title: Schema.String,
 }).build();
-const lastRelease = StdTable.make('board').primary('pk', 'sk').build();
-const oldTask = lastRelease
+const lastReleaseTable = StdTable.define('board').primary('pk', 'sk').build();
+const oldTask = lastReleaseTable
   .entity(TaskV1)
   .primary({ pk: ['boardId'] })
   .build();
+const LastRelease = StdTable.make(lastReleaseTable, { tasks: oldTask });
 
 // This release: the same task, one version on, with a priority.
 const Task = EntityESchema.make('Task', 'taskId', {
@@ -25,14 +26,18 @@ const Task = EntityESchema.make('Task', 'taskId', {
   .evolve(
     'v2',
     { priority: Schema.Literals(['low', 'normal', 'high']) },
-    (v1) => ({ ...v1, priority: 'normal' as const }),
+    (v1) => ({
+      ...v1,
+      priority: 'normal' as const,
+    }),
   )
   .build();
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title:
@@ -43,16 +48,19 @@ export default Proof.make({
   prepare: Effect.gen(function* () {
     const database = makeNodeSQLite({ path: ':memory:' });
     yield* Effect.addFinalizer(() => Effect.sync(() => database.close?.()));
-    yield* SQLite.setup(lastRelease, { mode: 'persistent', database });
-    const lastReleaseDb = SQLite.make(lastRelease, { database });
+    const lastReleaseDb = SQLite.bind(LastRelease, {
+      database,
+      mode: 'persistent',
+    });
+    yield* lastReleaseDb.setup;
     yield* Effect.forEach(
       [
         { boardId: 'work', taskId: 't1', title: 'Write the plan' },
         { boardId: 'work', taskId: 't2', title: 'Review it' },
       ],
-      (value) => oldTask.insert(value),
+      (value) => LastRelease.tasks.insert(value),
     ).pipe(Effect.provide(lastReleaseDb.layer));
-    const storedBefore = yield* Stream.runCollect(lastRelease.scan()).pipe(
+    const storedBefore = yield* Stream.runCollect(LastRelease.scan()).pipe(
       Effect.provide(lastReleaseDb.layer),
     );
     yield* Proof.assert(
@@ -63,24 +71,25 @@ export default Proof.make({
         ),
     );
     // What last release's deploy accepted.
-    const accepted = TableSnapshot.capture(lastRelease);
-    return { db: SQLite.make(table, { database }), accepted, storedBefore };
+    const accepted = TableSnapshot.capture(LastRelease);
+    return {
+      db: SQLite.bind(App, { database, mode: 'persistent' }),
+      accepted,
+      storedBefore,
+    };
   }),
   act: ({ db, accepted }) =>
     Effect.gen(function* () {
-      const changes = TableSnapshot.diff(
-        accepted,
-        TableSnapshot.capture(table),
-      );
-      const board = yield* task.query('primary', {
+      const changes = TableSnapshot.diff(accepted, TableSnapshot.capture(App));
+      const board = yield* App.tasks.query('primary', {
         pk: { boardId: 'work' },
         '>=': null,
       });
-      yield* task.getAndUpdate(
+      yield* App.tasks.getAndUpdate(
         { boardId: 'work', taskId: 't1' },
         { priority: 'high' },
       );
-      const storedAfter = yield* Stream.runCollect(table.scan());
+      const storedAfter = yield* Stream.runCollect(App.scan());
       return {
         changes: changes.map(({ impact, action }) => ({ impact, action })),
         board: board.items.map(({ value }) => value),

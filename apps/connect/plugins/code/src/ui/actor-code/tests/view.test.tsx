@@ -93,7 +93,7 @@ const seeded = Effect.gen(function* () {
     fakeServerWith({ linger: '1 millis' }) as unknown as AnyPluginServer,
     {
       database: `code-view-test-${Math.random()}`,
-      table: (source) => Memory.make(source).layer,
+      table: (source) => Memory.bind(source).layer,
     },
   ).pipe(Effect.orDie);
   const api = yield* RpcClient.make(CodeApi).pipe(

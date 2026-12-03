@@ -77,7 +77,7 @@ export const memoryHost = Layer.effect(
           const known = tables.get(source.logicalName);
           if (known !== undefined) return Effect.succeed(known as never);
           return Effect.tap(
-            Layer.buildWithScope(Memory.make(source).layer, scope),
+            Layer.buildWithScope(Memory.bind(source).layer, scope),
             (built) =>
               Effect.sync(() => tables.set(source.logicalName, built as never)),
           );

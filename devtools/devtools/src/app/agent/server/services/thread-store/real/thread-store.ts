@@ -11,10 +11,8 @@ import {
   type ThreadStoreShape,
 } from '../contract/index.js';
 import {
-  messages,
-  table,
+  agentTable,
   tableName,
-  threads,
   type MessageEntitySchema,
   type ThreadEntitySchema,
 } from './stored-threads.js';
@@ -46,27 +44,29 @@ const makeSqliteThreadStore = (path: string) =>
       }),
       (driver) => Effect.sync(() => driver.close?.()),
     );
-    const configured = SQLite.make(table, { database, tableName });
-    const stored = <A, E>(
-      operation: string,
-      effect: Effect.Effect<A, E, Layer.Success<typeof configured.layer>>,
-    ) =>
-      Effect.provide(effect, configured.layer).pipe(
-        Effect.mapError((cause) => storeError(operation, cause)),
-      );
-
-    yield* SQLite.setup(table, {
+    const bound = SQLite.bind(agentTable, {
       database,
       tableName,
       mode: 'persistent',
-    }).pipe(Effect.mapError((cause) => storeError('set up', cause)));
+    });
+    const stored = <A, E>(
+      operation: string,
+      effect: Effect.Effect<A, E, Layer.Success<typeof bound.layer>>,
+    ) =>
+      Effect.provide(effect, bound.layer).pipe(
+        Effect.mapError((cause) => storeError(operation, cause)),
+      );
+
+    yield* bound.setup.pipe(
+      Effect.mapError((cause) => storeError('set up', cause)),
+    );
 
     const messagesOf = (thread: string) =>
       Effect.gen(function* () {
         const items: Array<StoredMessage['value']> = [];
         let after: StoredMessage | undefined;
         for (;;) {
-          const page = yield* messages.query(
+          const page = yield* agentTable.messages.query(
             'primary',
             { pk: { thread }, '>': null },
             after === undefined ? undefined : { after },
@@ -83,7 +83,7 @@ const makeSqliteThreadStore = (path: string) =>
         const items: Array<StoredThreadEntity['value']> = [];
         let after: StoredThreadEntity | undefined;
         for (;;) {
-          const page = yield* threads.query(
+          const page = yield* agentTable.threads.query(
             'primary',
             { pk: {}, '>': null },
             after === undefined ? undefined : { after },
@@ -119,7 +119,8 @@ const makeSqliteThreadStore = (path: string) =>
             );
           }),
         ),
-      create: (thread) => stored('save', Effect.asVoid(threads.insert(thread))),
+      create: (thread) =>
+        stored('save', Effect.asVoid(agentTable.threads.insert(thread))),
       append: (thread, from, added) =>
         stored(
           'save',
@@ -127,7 +128,7 @@ const makeSqliteThreadStore = (path: string) =>
             added,
             (message, index) =>
               Effect.flatMap(encoded(message), (json) =>
-                messages.insert({
+                agentTable.messages.insert({
                   id: idOf(from + index),
                   thread,
                   message: json,
@@ -139,18 +140,26 @@ const makeSqliteThreadStore = (path: string) =>
       resumed: (thread, session) =>
         stored(
           'save',
-          Effect.asVoid(threads.getAndUpdate({ id: thread }, { session })),
+          Effect.asVoid(
+            agentTable.threads.getAndUpdate({ id: thread }, { session }),
+          ),
         ),
       remove: (thread) =>
         stored(
           'clear',
           Effect.gen(function* () {
-            yield* threads.hardDelete({ id: thread }, 'I KNOW WHAT I AM DOING');
+            yield* agentTable.threads.hardDelete(
+              { id: thread },
+              'I KNOW WHAT I AM DOING',
+            );
             const items = yield* messagesOf(thread);
             yield* Effect.forEach(
               items,
               ({ id }) =>
-                messages.hardDelete({ thread, id }, 'I KNOW WHAT I AM DOING'),
+                agentTable.messages.hardDelete(
+                  { thread, id },
+                  'I KNOW WHAT I AM DOING',
+                ),
               { discard: true },
             );
           }),

@@ -251,11 +251,11 @@ const serving = (
       PluginHost.of({
         table: (source) =>
           Effect.gen(function* () {
-            const driver = yield* database;
-            yield* SQLite.setup(source, {
-              database: driver,
+            const bound = SQLite.bind(source, {
+              database: yield* database,
               mode: 'persistent',
-            }).pipe(
+            });
+            yield* bound.setup.pipe(
               Effect.mapError(
                 (cause) =>
                   new PluginCannotRun({
@@ -263,10 +263,7 @@ const serving = (
                   }),
               ),
             );
-            return yield* Layer.buildWithScope(
-              SQLite.make(source, { database: driver }).layer,
-              scope,
-            );
+            return yield* Layer.buildWithScope(bound.layer, scope);
           }),
         starting: (line) =>
           connect.tell({ _tag: 'Starting', line }).pipe(Effect.ignore),

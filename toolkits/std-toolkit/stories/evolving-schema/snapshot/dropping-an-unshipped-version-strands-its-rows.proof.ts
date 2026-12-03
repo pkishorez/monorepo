@@ -20,25 +20,27 @@ const TaskWithoutDueDate = EntityESchema.make('Task', 'taskId', {
 }).build();
 
 // Two builds of the app over the same logical table.
-const trialTable = StdTable.make('board').primary('pk', 'sk').build();
+const trialTable = StdTable.define('board').primary('pk', 'sk').build();
 const trialTask = trialTable
   .entity(TaskTryingDueDate)
   .primary({ pk: ['boardId'] })
   .build();
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const Trial = StdTable.make(trialTable, { tasks: trialTask });
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(TaskWithoutDueDate)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title: 'Dropping a version that never shipped strands the rows saved with it',
   description:
     'Nothing freezes a version but an approved snapshot, so a draft is free to drop, but a row stamped with it can no longer be read. Keep drafts on the Memory adapter.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
+    const db = Memory.bind(App);
     // The trial build saves a task while v2 exists.
-    const saved = yield* trialTask
+    const saved = yield* Trial.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan', dueDate: null })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -48,7 +50,7 @@ export default Proof.make({
     return { db, saved };
   }),
   act: ({ db }) =>
-    task.get({ boardId: 'work', taskId: 't1' }).pipe(
+    App.tasks.get({ boardId: 'work', taskId: 't1' }).pipe(
       Effect.provide(db.layer),
       Effect.match({
         onFailure: (error) => ({ read: null, reason: error.reason._tag }),

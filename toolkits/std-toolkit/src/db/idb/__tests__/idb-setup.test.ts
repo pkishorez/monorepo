@@ -44,13 +44,13 @@ describe('IndexedDB setup', () => {
     const database = IDB.database({ databaseName });
     const sharedDatabase = IDB.database({ databaseName });
     expect(sharedDatabase).toBe(database);
-    const people = StdTable.make('people').primary('pk', 'sk').build();
-    const orders = StdTable.make('orders').primary('pk', 'sk').build();
+    const people = StdTable.define('people').primary('pk', 'sk').build();
+    const orders = StdTable.define('orders').primary('pk', 'sk').build();
     await Promise.all([
       Effect.runPromise(setup(people, database)),
       Effect.runPromise(setup(orders, database)),
     ]);
-    const upgradedPeople = StdTable.make('people')
+    const upgradedPeople = StdTable.define('people')
       .primary('pk', 'sk')
       .gsi('GSI1', 'GSI1PK', 'GSI1SK')
       .build();
@@ -69,14 +69,14 @@ describe('IndexedDB setup', () => {
     const database = IDB.database({
       databaseName: `versioning-${crypto.randomUUID()}`,
     });
-    const base = StdTable.make('records').primary('pk', 'sk').build();
+    const base = StdTable.define('records').primary('pk', 'sk').build();
     await Effect.runPromise(setup(base, database));
     const initialVersion = (await database.open()).version;
 
     await Effect.runPromise(setup(base, database));
     expect((await database.open()).version).toBe(initialVersion);
 
-    const indexed = StdTable.make('records')
+    const indexed = StdTable.define('records')
       .primary('pk', 'sk')
       .gsi('GSI1', 'GSI1PK', 'GSI1SK')
       .build();
@@ -95,7 +95,7 @@ describe('IndexedDB setup', () => {
     const database = IDB.database({
       databaseName: `backfill-${crypto.randomUUID()}`,
     });
-    const base = StdTable.make('records').primary('pk', 'sk').build();
+    const base = StdTable.define('records').primary('pk', 'sk').build();
     base.entity(personSchema).primary().build();
     await Effect.runPromise(setup(base, database));
     const baseRuntime = makeTableContract(database, base, 'records');
@@ -115,7 +115,7 @@ describe('IndexedDB setup', () => {
       }),
     );
 
-    const indexed = StdTable.make('records')
+    const indexed = StdTable.define('records')
       .primary('pk', 'sk')
       .gsi('GSI1', 'GSI1PK', 'GSI1SK')
       .build();
@@ -141,7 +141,7 @@ describe('IndexedDB setup', () => {
     const database = IDB.database({
       databaseName: `renamed-primary-${crypto.randomUUID()}`,
     });
-    const table = StdTable.make('records')
+    const table = StdTable.define('records')
       .primary('PK', 'SK')
       .lsi('LSI1', 'LSI1SK')
       .build();
@@ -149,12 +149,13 @@ describe('IndexedDB setup', () => {
       email: Schema.String,
       label: Schema.String,
     }).build();
-    const person = table
+    const people = table
       .entity(labelled)
       .primary({ pk: ['email'] })
       .index('LSI1', 'byLabel', { sk: ['label'] })
       .build();
-    const layer = IDB.make(table, { mode: 'disposable', database }).layer;
+    const records = StdTable.make(table, { people });
+    const layer = IDB.bind(records, { mode: 'disposable', database }).layer;
     await Effect.runPromise(setup(table, database));
 
     const connection = await database.open();
@@ -164,7 +165,7 @@ describe('IndexedDB setup', () => {
     ).toEqual(['pk', 'LSI1SK']);
 
     await Effect.runPromise(
-      person
+      records.people
         .insert({
           personId: 'person-1',
           email: 'person@example.com',
@@ -173,7 +174,7 @@ describe('IndexedDB setup', () => {
         .pipe(Effect.provide(layer)),
     );
     const page = await Effect.runPromise(
-      person
+      records.people
         .query('byLabel', {
           pk: { email: 'person@example.com' },
           '>': { label: 'a' },
@@ -264,7 +265,7 @@ describe('IndexedDB setup', () => {
   it('runs an operation again when a version change closes its connection', async () => {
     const databaseName = `closed-${crypto.randomUUID()}`;
     const database = IDB.database({ databaseName });
-    const people = StdTable.make('people').primary('pk', 'sk').build();
+    const people = StdTable.define('people').primary('pk', 'sk').build();
     await Effect.runPromise(setup(people, database));
     // The connection an operation took, closed under it by another tab's
     // version change; the next open is a fresh one.
@@ -388,7 +389,7 @@ describe('IndexedDB setup', () => {
       request.onsuccess = () => resolve(request.result);
     });
     seeded.close();
-    const table = StdTable.make('records').primary('pk', 'sk').build();
+    const table = StdTable.define('records').primary('pk', 'sk').build();
     const database = IDB.database({ databaseName });
 
     const result = await Effect.runPromise(
@@ -418,7 +419,7 @@ describe('IndexedDB setup', () => {
       request.onsuccess = () => resolve(request.result);
     });
     seeded.close();
-    const table = StdTable.make('records').primary('pk', 'sk').build();
+    const table = StdTable.define('records').primary('pk', 'sk').build();
     const database = IDB.database({ databaseName });
 
     await Effect.runPromise(setup(table, database));
@@ -447,7 +448,7 @@ describe('IndexedDB setup', () => {
       request.onsuccess = () => resolve(request.result);
     });
     seeded.close();
-    const table = StdTable.make('records').primary('pk', 'sk').build();
+    const table = StdTable.define('records').primary('pk', 'sk').build();
     const database = IDB.database({ databaseName });
 
     const result = await Effect.runPromise(

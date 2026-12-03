@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { EntityESchema, ESchema } from '../../../eschema/index.js';
-import { syncStore, type OpaqueValue } from './table.js';
+import { syncStoreTable, type OpaqueValue } from './table.js';
 
 const storedSyncStateSchema = EntityESchema.make('SyncStoredState', 'key', {
   collection: Schema.String,
@@ -8,7 +8,7 @@ const storedSyncStateSchema = EntityESchema.make('SyncStoredState', 'key', {
   value: ESchema.fromType<OpaqueValue>(),
 }).build();
 
-export const storedSyncStateEntity = syncStore
+export const storedSyncState = syncStoreTable
   .entity(storedSyncStateSchema)
   .primary({ pk: ['collection'] })
   .build();

@@ -60,12 +60,13 @@ export default Proof.browser({
     'One Tab adds a task. It appears at once, the backend (an IndexedDB StdTable in the page, one second away) stores it, and a reload opens with it from the IndexedDB Sync Store.',
   critical: true,
   page: (root) => {
-    const table = StdTable.make('board').primary('pk', 'sk').build();
+    const table = StdTable.define('board').primary('pk', 'sk').build();
     const tasks = table
       .entity(Task)
       .primary({ pk: ['boardId'] })
       .build();
-    const backend = IDB.make(table, {
+    const App = StdTable.make(table, { tasks });
+    const backend = IDB.bind(App, {
       mode: 'disposable',
       database: IDB.database({ databaseName: 'backend' }),
     });
@@ -78,7 +79,7 @@ export default Proof.browser({
       ),
     );
     const onBoard = (after: Entity<Task> | null) =>
-      tasks
+      App.tasks
         .query(
           'primary',
           { pk: { boardId: 'work' }, '>=': null },
@@ -126,13 +127,15 @@ export default Proof.browser({
       },
       onInsert: (items) =>
         network.pipe(
-          Effect.andThen(Effect.forEach(items, (item) => tasks.insert(item))),
+          Effect.andThen(
+            Effect.forEach(items, (item) => App.tasks.insert(item)),
+          ),
           Effect.provide(backend.layer),
         ),
       onUpdate: ({ current, updates }) =>
         network.pipe(
           Effect.andThen(
-            tasks.getAndUpdate(
+            App.tasks.getAndUpdate(
               { taskId: current.taskId, boardId: current.boardId },
               updates,
             ),

@@ -16,22 +16,14 @@ export const canonical = (value: JsonValue): string =>
       : each,
   );
 
-const captured = new WeakMap<
-  object,
-  { readonly count: number; readonly snapshot: TableSnapshot }
->();
+const captured = new WeakMap<object, TableSnapshot>();
 
-/**
- * The table's snapshot, captured once per table while no entity registers:
- * entities may register after the table is built, so a new count captures
- * again.
- */
+/** The table's snapshot, captured once per table: a made StdTable never changes. */
 export const captureTable = (table: TableSource): TableSnapshot => {
-  const count = table.registeredEntities.length;
   const found = captured.get(table);
-  if (found !== undefined && found.count === count) return found.snapshot;
+  if (found !== undefined) return found;
   const snapshot = TableSnapshot.capture(table);
-  captured.set(table, { count, snapshot });
+  captured.set(table, snapshot);
   return snapshot;
 };
 

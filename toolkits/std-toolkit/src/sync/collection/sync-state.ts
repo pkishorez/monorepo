@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import type { AnyEntityESchema } from '../../eschema/index.js';
 import { findOutdatedVersion } from '../../eschema/index.js';
-import { storedSyncStateEntity } from '../domain/stored-entity/index.js';
+import { syncStore } from '../domain/stored-entity/index.js';
 import { storageError, type WriteError } from '../domain/sync-error/index.js';
 import type { StoreRuntime } from '../store/store-runtime/index.js';
 import type { StateEntitySchema, SyncStrategy } from '../strategy/index.js';
@@ -35,7 +35,7 @@ export const makeSyncStateStore = <TState>(args: {
   const load = (scope: string): Effect.Effect<TState, WriteError> =>
     Effect.gen(function* () {
       const stored = yield* store
-        .provide(storedSyncStateEntity.get(keyOf(scope)))
+        .provide(syncStore.syncStates.get(keyOf(scope)))
         .pipe(
           Effect.mapError((cause) =>
             storageError('failed to read Sync State', cause),
@@ -60,7 +60,7 @@ export const makeSyncStateStore = <TState>(args: {
       const value = (yield* encode(state).pipe(
         Effect.mapError(invalid),
       )) as {} | null;
-      const exists = yield* storedSyncStateEntity
+      const exists = yield* syncStore.syncStates
         .get(keyOf(scope))
         .pipe(
           Effect.mapError((cause) =>
@@ -69,12 +69,12 @@ export const makeSyncStateStore = <TState>(args: {
         );
       const op =
         exists === null
-          ? storedSyncStateEntity.insertOp({
+          ? syncStore.syncStates.insertOp({
               ...keyOf(scope),
               strategy: strategy.name,
               value,
             })
-          : storedSyncStateEntity.getAndUpdateOp(
+          : syncStore.syncStates.getAndUpdateOp(
               keyOf(scope),
               { strategy: strategy.name, value },
               { lastWriteWins: true },

@@ -8,7 +8,7 @@ import {
   type Session,
 } from '../../plugin.ts';
 import { everyAfter, feedOf } from './feed.ts';
-import { harnessSettings, projectRecords, sessionRecords } from './table.ts';
+import { codeTable } from './table.ts';
 
 type Table = StdTableService<'code'>;
 
@@ -30,7 +30,7 @@ export const openSessions = (run: Run) =>
       Effect.tap(run(effect), () => PubSub.publish(changed, undefined));
     const forward = (after: Entity<Session> | null) =>
       run(
-        sessionRecords.query(
+        codeTable.sessions.query(
           'byUpdate',
           { pk: {}, '>=': null },
           pageAfter(after),
@@ -38,7 +38,7 @@ export const openSessions = (run: Run) =>
       );
     const backward = (before: Entity<Session> | null) =>
       run(
-        sessionRecords.query(
+        codeTable.sessions.query(
           'byUpdate',
           { pk: {}, '<=': null },
           pageAfter(before),
@@ -47,7 +47,7 @@ export const openSessions = (run: Run) =>
     return {
       changes: feedOf(forward, changed),
       get: (id: string) =>
-        Effect.map(run(sessionRecords.get({ id })), (found) =>
+        Effect.map(run(codeTable.sessions.get({ id })), (found) =>
           found !== null && isLive(found) ? found : null,
         ),
       all: Effect.map(everyAfter(forward, null), (all) =>
@@ -77,11 +77,11 @@ export const openSessions = (run: Run) =>
           }
           return found.slice(0, limit);
         }),
-      insert: (session: Session) => told(sessionRecords.insert(session)),
+      insert: (session: Session) => told(codeTable.sessions.insert(session)),
       update: (id: string, patch: SessionPatch) =>
-        told(sessionRecords.getAndUpdate({ id }, patch)),
+        told(codeTable.sessions.getAndUpdate({ id }, patch)),
       remove: (id: string) =>
-        told(sessionRecords.delete({ id })).pipe(Effect.asVoid),
+        told(codeTable.sessions.delete({ id })).pipe(Effect.asVoid),
     };
   });
 
@@ -90,7 +90,7 @@ export const openProjects = (run: Run) =>
     const changed = yield* PubSub.unbounded<void>();
     const forward = (after: Entity<Project> | null) =>
       run(
-        projectRecords.query(
+        codeTable.projects.query(
           'byUpdate',
           { pk: {}, '>=': null },
           pageAfter(after),
@@ -99,12 +99,12 @@ export const openProjects = (run: Run) =>
     return {
       changes: feedOf(forward, changed),
       get: (id: string) =>
-        Effect.map(run(projectRecords.get({ id })), (found) =>
+        Effect.map(run(codeTable.projects.get({ id })), (found) =>
           found !== null && isLive(found) ? found.value : null,
         ),
       all: Effect.map(everyAfter(forward, null), (all) => all.filter(isLive)),
       insert: (project: Project) =>
-        Effect.tap(run(projectRecords.insert(project)), () =>
+        Effect.tap(run(codeTable.projects.insert(project)), () =>
           PubSub.publish(changed, undefined),
         ),
     };
@@ -113,7 +113,7 @@ export const openProjects = (run: Run) =>
 export const openSettings = (run: Run) => ({
   enabled: Effect.map(
     run(
-      harnessSettings.query(
+      codeTable.settings.query(
         'primary',
         { pk: {}, '>=': null },
         { limit: HARNESSES.length },
@@ -127,10 +127,10 @@ export const openSettings = (run: Run) => ({
   setEnabled: (harness: Harness, enabled: boolean) =>
     run(
       Effect.gen(function* () {
-        const found = yield* harnessSettings.get({ harness });
+        const found = yield* codeTable.settings.get({ harness });
         if (found === null)
-          return yield* harnessSettings.insert({ harness, enabled });
-        return yield* harnessSettings.getAndUpdate({ harness }, { enabled });
+          return yield* codeTable.settings.insert({ harness, enabled });
+        return yield* codeTable.settings.getAndUpdate({ harness }, { enabled });
       }),
     ).pipe(Effect.asVoid),
 });

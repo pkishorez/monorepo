@@ -74,7 +74,8 @@ const driver = makeNodeSQLite({ path: ':memory:' });
 beforeAll(() =>
   Effect.runPromise(
     Effect.gen(function* () {
-      yield* SQLite.setup(cloudTable, { database: driver, mode: 'persistent' });
+      yield* SQLite.bind(cloudTable, { database: driver, mode: 'persistent' })
+        .setup;
       const registry = cloudRegistry(packages);
       const code = yield* registry.publish({
         'plugin.json': MANIFEST,

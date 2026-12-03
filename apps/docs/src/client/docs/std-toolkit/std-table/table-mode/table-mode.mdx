@@ -31,31 +31,29 @@ The mode isn't part of the StdTable. It belongs to one stored copy of it,
 because the same StdTable can be persistent on your server and disposable
 in a browser.
 
-So you say it where an adapter prepares the stored copy. On SQLite, that's
-setup:
+So you say it where you bind the StdTable to one stored copy. The binding
+gives you `setup`, which prepares the copy under its mode, and `layer`,
+which your program uses. Both come from the one config:
 
 ```ts
-SQLite.setup(table, { database, mode: 'persistent' }); // an Effect
-```
+const sqlite = SQLite.bind(board, { database, mode: 'persistent' });
+sqlite.setup; // an Effect: run it once, where nothing waits on it
 
-On IndexedDB, it's part of `IDB.make`, because the browser prepares its
-store as it opens:
-
-```ts
-const idb = IDB.make(table, {
+const idb = IDB.bind(board, {
   database: IDB.database({ databaseName: 'board' }),
   mode: 'disposable',
 });
 ```
 
-The [Adapters](/std-toolkit/what-is-an-adapter) Part shows each in full.
-Memory takes no mode: nothing outlives a Memory table, so there's nothing
-to protect.
+On IndexedDB, the layer runs setup itself, because the browser prepares
+its store as it opens. The [Adapters](/std-toolkit/what-is-an-adapter)
+Part shows each in full. Memory takes no mode: nothing outlives a Memory
+table, so there's nothing to protect.
 
 ## How setup knows a change is breaking
 
 Each stored table keeps a note of the table it was last set up for: its
-keys, its indexes, and every version of every shape bound to it. That
+keys, its indexes, and every version of every shape it holds. That
 note is its **Stored snapshot**, and it lives in the table itself, as a
 few rows of its own.
 

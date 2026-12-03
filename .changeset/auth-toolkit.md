@@ -13,6 +13,7 @@ Two modes only, real and fake, with Test Users gone and one Sign-in fake in thei
 - The mark every fake carries for the Web Platform's production check is now `kestack-fake`.
 - `AccountsState.SignedOut` carries `accounts`, those still signed in here with none active. Code that builds the state writes `AccountsState.SignedOut({ accounts: [] })`.
 - Peer `effect` is now `^4.1.5`, and `alchemy` and `@alchemy.run/cloudflare` are `2.0.0-beta.87`.
+- `deviceAccountsTable` and `browserAccountsTable` are made StdTables, after std-toolkit's ADR 0009. Store them with a binding: `SQLite.bind(deviceAccountsTable, { database, mode })` gives the `layer` for `device({ storage })` and the `setup` to run first; `IDB.bind` and `Memory.bind` likewise.
 
 **Minor**
 

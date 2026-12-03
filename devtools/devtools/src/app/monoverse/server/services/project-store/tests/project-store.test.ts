@@ -8,7 +8,7 @@ import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import { makeSqliteProjectStore } from '../real/project-store.js';
-import { entries, table, tableName } from '../real/stored-entries.js';
+import { projectTable, tableName } from '../real/stored-entries.js';
 
 let folder: string;
 beforeEach(async () => {
@@ -54,13 +54,14 @@ describe('the Project store', () => {
     await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
-          yield* SQLite.setup(table, {
+          const bound = SQLite.bind(projectTable, {
             database,
             tableName,
             mode: 'persistent',
           });
-          const sqlite = SQLite.make(table, { database, tableName }).layer;
-          yield* entries
+          yield* bound.setup;
+          const sqlite = bound.layer;
+          yield* projectTable.entries
             .insert({
               id: 'old',
               tool: 'laymos',
@@ -69,7 +70,7 @@ describe('the Project store', () => {
               addedAt: 1,
             })
             .pipe(Effect.provide(sqlite));
-          yield* entries
+          yield* projectTable.entries
             .insert({
               id: 'labelled',
               tool: 'monoverse',

@@ -46,7 +46,7 @@ const memory = (options: MemoryOptions = {}) => {
     table: (database, table) => {
       let found = tables.get(database);
       if (found === undefined) {
-        found = Memory.make(table).layer as Layer.Layer<
+        found = Memory.bind(table).layer as Layer.Layer<
           StdTableService<string>
         >;
         tables.set(database, found);

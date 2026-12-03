@@ -18,11 +18,13 @@ const TaskV1 = EntityESchema.make('Task', 'taskId', {
 }).build();
 
 const tasks = () => {
-  const table = StdTable.make('tasks')
+  const table = StdTable.define('tasks')
     .primary('pk', 'sk')
     .gsi('GSI1', 'GSI1PK', 'GSI1SK')
     .build();
-  return { table, task: table.entity(TaskV1).primary().build() };
+  return StdTable.make(table, {
+    tasks: table.entity(TaskV1).primary().build(),
+  });
 };
 
 const connect = (factory: IDBFactory) =>
@@ -50,9 +52,9 @@ const oldDatabase = async (factory: IDBFactory, mode: TableMode) => {
   });
   database.close();
   // The row is written straight to the store: no setup runs.
-  const { table, task } = tasks();
+  const table = tasks();
   await Effect.runPromise(
-    task
+    table.tasks
       .insert({ taskId: 't1', title: 'Write' })
       .pipe(
         Effect.provide(
@@ -68,11 +70,11 @@ const oldDatabase = async (factory: IDBFactory, mode: TableMode) => {
 const setup = (factory: IDBFactory, mode: TableMode, storeName?: string) =>
   Effect.runPromise(
     Effect.exit(
-      IDB.setup(tasks().table, {
+      IDB.bind(tasks(), {
         database: connect(factory),
         mode,
         ...(storeName === undefined ? {} : { storeName }),
-      }),
+      }).setup,
     ),
   );
 
@@ -81,12 +83,12 @@ const storeNames = async (factory: IDBFactory) => [
 ];
 
 const titles = (factory: IDBFactory, mode: TableMode) => {
-  const { table, task } = tasks();
+  const table = tasks();
   return Effect.runPromise(
-    task.get({ taskId: 't1' }).pipe(
+    table.tasks.get({ taskId: 't1' }).pipe(
       Effect.map((found) => (found === null ? [] : [found.value.title])),
       Effect.provide(
-        IDB.make(table, { database: connect(factory), mode }).layer,
+        IDB.bind(table, { database: connect(factory), mode }).layer,
       ),
     ),
   );

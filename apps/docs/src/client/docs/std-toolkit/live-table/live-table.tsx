@@ -7,7 +7,7 @@ import { Cause, Effect, Exit, Stream } from 'effect';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { RotateCcwIcon } from 'lucide-react';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import type { MemoryTable } from '@kestack/std-toolkit/db/memory';
+import type { MemoryBinding } from '@kestack/std-toolkit/db/memory';
 import { Inspect } from '../../../components/index.ts';
 import type { Lab } from './lab.ts';
 
@@ -76,7 +76,10 @@ const reason = (cause: Cause.Cause<unknown>): string => {
 };
 
 /** What the table holds now, and what the app reads from it. */
-const look = <Name extends string>(lab: Lab<Name>, table: MemoryTable<Name>) =>
+const look = <Name extends string>(
+  lab: Lab<Name>,
+  memory: MemoryBinding<Name>,
+) =>
   Effect.gen(function* () {
     const items = yield* Stream.runCollect(lab.table.scan());
     const stored = [...items].map((item): Row => ({
@@ -95,7 +98,7 @@ const look = <Name extends string>(lab: Lab<Name>, table: MemoryTable<Name>) =>
         )
       : [];
     return { stored, read };
-  }).pipe(Effect.provide(table.layer));
+  }).pipe(Effect.provide(memory.layer));
 
 export function LiveTable<Name extends string>({
   lab,
@@ -105,7 +108,7 @@ export function LiveTable<Name extends string>({
   /** A line under it on what to try and what to notice. */
   readonly caption?: string;
 }) {
-  const [memory, setMemory] = useState(() => Memory.make(lab.table));
+  const [memory, setMemory] = useState(() => Memory.bind(lab.table));
   const [seen, setSeen] = useState<Seen>(EMPTY);
   const [said, setSaid] = useState<Said>(null);
   const [pressed, setPressed] = useState<Readonly<Record<string, number>>>({});
@@ -141,7 +144,7 @@ export function LiveTable<Name extends string>({
   };
 
   const reset = () => {
-    setMemory(Memory.make(lab.table));
+    setMemory(Memory.bind(lab.table));
     setPressed({});
     setSaid(null);
   };

@@ -12,14 +12,16 @@ import { Agent, AgentFailed } from './index.ts';
 import { mayUse, optionsOf, serversOf } from './options.ts';
 import { partsBuilder } from './parts.ts';
 
-export const claudeTable = StdTable.make('claude').primary('pk', 'sk').build();
+const definition = StdTable.define('claude').primary('pk', 'sk').build();
 
-const resumes = claudeTable
+const resumes = definition
   .entity(
     EntityESchema.make('Resume', 'chat', { session: Schema.String }).build(),
   )
   .primary()
   .build();
+
+export const claudeTable = StdTable.make(definition, { resumes });
 
 const chatsFolder = () => join(process.env['PLUGIN_DATA'] ?? tmpdir(), 'chats');
 
@@ -30,7 +32,7 @@ const make = Effect.gen(function* () {
   yield* Effect.sync(() => mkdirSync(cwd, { recursive: true, mode: 0o700 }));
   const running = new Map<string, string>();
   const resumeOf = (chat: string) =>
-    resumes.get({ chat }).pipe(
+    claudeTable.resumes.get({ chat }).pipe(
       Effect.provideContext(table),
       Effect.map((found) =>
         found === null || found.meta._d === true ? null : found.value.session,
@@ -39,9 +41,9 @@ const make = Effect.gen(function* () {
     );
   const remember = (chat: string, session: string) =>
     Effect.gen(function* () {
-      const found = yield* resumes.get({ chat });
-      if (found === null) yield* resumes.insert({ chat, session });
-      else yield* resumes.getAndUpdate({ chat }, { session });
+      const found = yield* claudeTable.resumes.get({ chat });
+      if (found === null) yield* claudeTable.resumes.insert({ chat, session });
+      else yield* claudeTable.resumes.getAndUpdate({ chat }, { session });
     }).pipe(Effect.provideContext(table), Effect.orDie);
 
   return Agent.of({

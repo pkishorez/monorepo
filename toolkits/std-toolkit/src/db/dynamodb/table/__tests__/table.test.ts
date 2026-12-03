@@ -6,7 +6,7 @@ import { makeTableContract } from '../table.js';
 
 describe('DynamoDB runtime', () => {
   it('reports malformed stored data as a runtime failure', async () => {
-    const table = StdTable.make('items').primary('pk', 'sk').build();
+    const table = StdTable.define('items').primary('pk', 'sk').build();
     const client = {
       getItem: () =>
         Effect.succeed({ Item: { pk: { S: 'p' }, sk: { S: 's' } } }),

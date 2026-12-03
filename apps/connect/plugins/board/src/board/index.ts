@@ -3,7 +3,7 @@ import type { Entity } from '@kestack/std-toolkit/core';
 import { DatabaseError, type StdTableService } from '@kestack/std-toolkit/db';
 import { type Card, CardNotFound, type Column, COLUMNS } from '../plugin.ts';
 import { placeIn, rankAfter } from './rank.ts';
-import { boardTable, cardRecords, SHELF } from './table.ts';
+import { boardTable, SHELF } from './table.ts';
 
 export { boardTable } from './table.ts';
 
@@ -33,7 +33,7 @@ const everyCard = Effect.gen(function* () {
   const found: Array<Stored> = [];
   let after: Stored | undefined;
   while (true) {
-    const { items, hasMore } = yield* cardRecords.query(
+    const { items, hasMore } = yield* boardTable.cards.query(
       'primary',
       { pk: { shelf: SHELF }, '>=': null },
       after === undefined ? {} : { after },
@@ -51,7 +51,7 @@ const inColumn = (column: Column) =>
   );
 
 const live = (id: string) =>
-  Effect.flatMap(cardRecords.get({ shelf: SHELF, id }), (found) =>
+  Effect.flatMap(boardTable.cards.get({ shelf: SHELF, id }), (found) =>
     found === null || found.meta._d === true
       ? Effect.fail(new CardNotFound({ id }))
       : Effect.succeed(cardOf(found)),
@@ -64,7 +64,7 @@ const place = (card: Card, column: Column, before: string | null) =>
     if (writes.length === 0) return card;
     const at = yield* Clock.currentTimeMillis;
     const ops = yield* Effect.forEach(writes, ({ id, rank }) =>
-      cardRecords.getAndUpdateOp(
+      boardTable.cards.getAndUpdateOp(
         { shelf: SHELF, id },
         id === card.id ? { rank, column, updatedAt: at } : { rank },
       ),
@@ -99,7 +99,7 @@ export const openBoard = Effect.gen(function* () {
           const last = (yield* inColumn(column)).at(-1);
           const at = yield* Clock.currentTimeMillis;
           return cardOf(
-            yield* cardRecords.insert({
+            yield* boardTable.cards.insert({
               id: crypto.randomUUID(),
               shelf: SHELF,
               title: title.trim(),
@@ -124,7 +124,7 @@ export const openBoard = Effect.gen(function* () {
           yield* live(id);
           const at = yield* Clock.currentTimeMillis;
           return cardOf(
-            yield* cardRecords.getAndUpdate(
+            yield* boardTable.cards.getAndUpdate(
               { shelf: SHELF, id },
               { title: title.trim(), updatedAt: at },
             ),
@@ -135,7 +135,7 @@ export const openBoard = Effect.gen(function* () {
       told(
         Effect.gen(function* () {
           yield* live(id);
-          yield* cardRecords.delete({ shelf: SHELF, id });
+          yield* boardTable.cards.delete({ shelf: SHELF, id });
         }),
       ),
     watch: Stream.unwrap(

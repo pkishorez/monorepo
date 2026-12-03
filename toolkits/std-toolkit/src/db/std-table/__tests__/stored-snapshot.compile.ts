@@ -3,7 +3,10 @@ import type { SnapshotValue } from '../definition/index.js';
 import type { TableEffect } from '../entity/index.js';
 import { StdTable } from '../table/index.js';
 
-const table = StdTable.make('stored-snapshot').primary('pk', 'sk').build();
+const table = StdTable.make(
+  StdTable.define('stored-snapshot').primary('pk', 'sk').build(),
+  {},
+);
 const { snapshot, entity, version } = table.storedSnapshot;
 
 // Reads are typed by the internal entities' schemas and keys.
@@ -37,7 +40,10 @@ const versionReads: Equals<
 > = true;
 
 // The surfaces cannot be replaced either.
-const other = StdTable.make('stored-snapshot').primary('pk', 'sk').build();
+const other = StdTable.make(
+  StdTable.define('stored-snapshot').primary('pk', 'sk').build(),
+  {},
+);
 // @ts-expect-error `storedSnapshot` is read-only.
 table.storedSnapshot = other.storedSnapshot;
 

@@ -1,6 +1,6 @@
 import { Effect, Stream } from 'effect';
 import { lab } from '../../../live-table/index.ts';
-import { board, settings, table, task } from './app.ts';
+import { app } from './app.ts';
 
 const BOARDS = ['work', 'home', 'garden'];
 const TITLES = [
@@ -11,19 +11,19 @@ const TITLES = [
 ];
 
 export const singleTableDesign = lab({
-  table,
+  table: app,
   actions: [
     {
       label: 'Add a board',
       run: (n) => {
         const boardId = BOARDS[n % BOARDS.length]!;
-        return board.insert({ boardId, name: `The ${boardId} board` });
+        return app.boards.insert({ boardId, name: `The ${boardId} board` });
       },
     },
     {
       label: 'Add a task to work',
       run: (n) =>
-        task.insert({
+        app.tasks.insert({
           boardId: 'work',
           taskId: `t${n + 1}`,
           title: TITLES[n % TITLES.length]!,
@@ -31,12 +31,12 @@ export const singleTableDesign = lab({
     },
     {
       label: 'Save settings',
-      run: (n) => settings.put({ theme: n % 2 === 0 ? 'dark' : 'light' }),
+      run: (n) => app.settings.put({ theme: n % 2 === 0 ? 'dark' : 'light' }),
     },
   ],
   read: {
     label: 'where each row sits',
-    effect: Stream.runCollect(table.scan()).pipe(
+    effect: Stream.runCollect(app.scan()).pipe(
       Effect.map((items) =>
         [...items].map((item) => ({ pk: item.pk, sk: item.sk })),
       ),

@@ -16,7 +16,7 @@ export interface TableSource {
   readonly primary: { readonly pk: string; readonly sk: string };
   readonly localSecondaryIndexes: Readonly<Record<string, TableIndexSnapshot>>;
   readonly globalSecondaryIndexes: Readonly<Record<string, TableIndexSnapshot>>;
-  readonly registeredEntities: readonly EntitySource[];
+  readonly entities: readonly EntitySource[];
 }
 
 interface KeyedEntitySource {
@@ -87,11 +87,11 @@ export function captureTableSnapshot(table: TableSource): TableSnapshot {
       localSecondaryIndexes: indexes(table.localSecondaryIndexes),
       globalSecondaryIndexes: indexes(table.globalSecondaryIndexes),
     },
-    entities: table.registeredEntities
+    entities: table.entities
       .map(entitySnapshot)
       .sort((left, right) => compareStrings(left.name, right.name)),
     schemas: buildESchemaDefinitions(
-      table.registeredEntities.map((entity) => ({
+      table.entities.map((entity) => ({
         eschema: entity.schema,
         identity: entity.schema.name,
       })),

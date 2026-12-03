@@ -13,7 +13,7 @@ import {
   StoreFailed,
 } from '../contract/index.js';
 import { backUp } from './backup.js';
-import { authWorker, connection, keConnectTable } from './table.js';
+import { keConnectTable } from './table.js';
 
 export { backupName } from './backup.js';
 export { keConnectTable } from './table.js';
@@ -50,17 +50,21 @@ const open = (options: StoreOptions) =>
       (opened) => Effect.sync(() => opened.close()),
     );
     const database = makeNodeSQLite({ database: file });
-    yield* SQLite.setup(keConnectTable, { database, mode: 'persistent' }).pipe(
-      Effect.mapError(failed(`${options.db} cannot be opened`)),
-    );
-    yield* SQLite.setup(deviceAccountsTable, {
+    const keConnect = SQLite.bind(keConnectTable, {
+      database,
+      mode: 'persistent',
+    });
+    const signIns = SQLite.bind(deviceAccountsTable, {
       database,
       mode: 'disposable',
-    }).pipe(Effect.mapError(failed(`${options.db} cannot keep a Sign-in`)));
-    return {
-      table: SQLite.make(keConnectTable, { database }).layer,
-      signInTable: SQLite.make(deviceAccountsTable, { database }).layer,
-    };
+    });
+    yield* keConnect.setup.pipe(
+      Effect.mapError(failed(`${options.db} cannot be opened`)),
+    );
+    yield* signIns.setup.pipe(
+      Effect.mapError(failed(`${options.db} cannot keep a Sign-in`)),
+    );
+    return { table: keConnect.layer, signInTable: signIns.layer };
   });
 
 const shortHost = (name: string, host: string, short: string) =>
@@ -72,13 +76,13 @@ export const layer = (
   Layer.effect(
     Store,
     Effect.map(open(options), ({ table, signInTable }) => {
-      const kept = connection.get().pipe(
+      const kept = keConnectTable.connection.get().pipe(
         Effect.map(({ value }) => value.connection),
         Effect.provide(table),
         Effect.mapError(failed('The Connection cannot be read')),
       );
       const keep = (value: KeptConnection | null) =>
-        connection
+        keConnectTable.connection
           .put({ connection: value })
           .pipe(
             Effect.provide(table),
@@ -123,7 +127,7 @@ export const layer = (
           }),
         forget: keep(null),
         authWorker: (cloud) =>
-          authWorker.get().pipe(
+          keConnectTable.authWorker.get().pipe(
             Effect.map(({ value }) =>
               value.authWorker?.cloud === cloud ? value.authWorker : null,
             ),
@@ -131,7 +135,7 @@ export const layer = (
             Effect.mapError(failed('The Auth Worker cannot be read')),
           ),
         keepAuthWorker: (worker) =>
-          authWorker
+          keConnectTable.authWorker
             .put({ authWorker: worker })
             .pipe(
               Effect.provide(table),
@@ -155,10 +159,11 @@ export const readConnection = (db: string) =>
             }),
             (opened) => Effect.sync(() => opened.close()),
           );
-          const table = SQLite.make(keConnectTable, {
+          const table = SQLite.bind(keConnectTable, {
             database: makeNodeSQLite({ database: file }),
+            mode: 'persistent',
           }).layer;
-          return yield* connection.get().pipe(
+          return yield* keConnectTable.connection.get().pipe(
             Effect.map(({ value }) => value.connection),
             Effect.provide(table),
             Effect.mapError(failed(`${db} cannot be read`)),

@@ -10,11 +10,12 @@ const Task = EntityESchema.make('Task', 'taskId', {
   status: Schema.Literals(['open', 'done']),
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title: 'A batch with one refused write writes nothing at all',
@@ -22,11 +23,11 @@ export default Proof.make({
     'transact applies every op or none, and the failure reports one status per op so the caller can see which one refused.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    yield* task
+    const db = Memory.bind(App);
+    yield* App.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan', status: 'open' })
       .pipe(Effect.provide(db.layer));
-    yield* task
+    yield* App.tasks
       .insert({
         taskId: 't2',
         boardId: 'work',
@@ -34,7 +35,7 @@ export default Proof.make({
         status: 'open',
       })
       .pipe(Effect.provide(db.layer));
-    const before = yield* task
+    const before = yield* App.tasks
       .query('primary', { pk: { boardId: 'work' }, '>=': null })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert('two open tasks exist', before.items.length === 2);
@@ -42,24 +43,24 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const finish = yield* task.getAndUpdateOp(
+      const finish = yield* App.tasks.getAndUpdateOp(
         { boardId: 'work', taskId: 't1' },
         { status: 'done' },
       );
-      const add = yield* task.insertOp({
+      const add = yield* App.tasks.insertOp({
         taskId: 't3',
         boardId: 'work',
         title: 'Ship',
         status: 'open',
       });
       // t2 already exists: this op refuses.
-      const duplicate = yield* task.insertOp({
+      const duplicate = yield* App.tasks.insertOp({
         taskId: 't2',
         boardId: 'work',
         title: 'Again',
         status: 'open',
       });
-      const statuses = yield* table.transact([finish, add, duplicate]).pipe(
+      const statuses = yield* App.transact([finish, add, duplicate]).pipe(
         Effect.match({
           onFailure: (error) =>
             error.reason._tag === 'TransactFailed'
@@ -70,7 +71,7 @@ export default Proof.make({
           onSuccess: () => null,
         }),
       );
-      const after = yield* task.query('primary', {
+      const after = yield* App.tasks.query('primary', {
         pk: { boardId: 'work' },
         '>=': null,
       });

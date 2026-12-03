@@ -76,23 +76,55 @@ const snapshotDefault = (
   };
 };
 
+interface Registry {
+  /** The table's own snapshot entities (ADR 0020), defined with the table. */
+  readonly internal: readonly RegisteredEntity[];
+  /** Every app entity built on the table so far, in build order. */
+  readonly defined: RegisteredEntity[];
+}
+
+// Private to this module: only `StdTable.make` and setup read it, to check
+// that a StdTable holds every entity defined on its table (ADR 0009).
+const registries = new WeakMap<object, Registry>();
+
+const registryOf = (table: TableDefinition): Registry => {
+  const registry = registries.get(table);
+  if (registry === undefined)
+    throw new Error(
+      `"${table.logicalName}" is not a table definition: build one with StdTable.define`,
+    );
+  return registry;
+};
+
+/** The table's own snapshot entities, which every StdTable holds first. */
+export const internalEntities = (
+  table: TableDefinition,
+): readonly RegisteredEntity[] => registryOf(table).internal;
+
+/** Every app entity defined on the table so far, in definition order. */
+export const definedEntities = (
+  table: TableDefinition,
+): readonly RegisteredEntity[] => [...registryOf(table).defined];
+
 const makeTableDefinition = <Name extends string>(
   logicalName: Name,
   topology: MutableTopology,
 ): TableDefinition<Name> => {
-  const entities: RegisteredEntity[] = [];
-  const add = (entity: RegisteredEntity): void => {
-    if (entities.some(({ name }) => name === entity.name)) {
-      throw new Error(`Entity "${entity.name}" is already defined`);
-    }
-    entities.push(entity);
-  };
+  const internal: RegisteredEntity[] = [];
+  const defined: RegisteredEntity[] = [];
   const register = (entity: RegisteredEntity): void => {
     if (isInternalEntity(entity.name))
       throw new Error(
         `Entity name "${entity.name}" is reserved: names starting with "__" belong to std-toolkit`,
       );
-    add(entity);
+    if (defined.some(({ name }) => name === entity.name))
+      throw new Error(
+        `Entity "${entity.name}" is already defined on table "${logicalName}"`,
+      );
+    defined.push(entity);
+  };
+  const addInternal = (entity: RegisteredEntity): void => {
+    internal.push(entity);
   };
   const table = {
     logicalName,
@@ -107,14 +139,18 @@ const makeTableDefinition = <Name extends string>(
     singleEntity<TSchema extends AnyUnkeyedESchema>(schema: TSchema) {
       return makeSingleEntityBuilder(table, schema, register);
     },
-    registeredEntities: entities,
   } as TableDefinition<Name>;
+  registries.set(table, { internal, defined });
   // The table's own snapshot (ADR 0020), before any entity of the app's.
-  makeSingleEntityBuilder(table, SnapshotRecord, add).default(
+  makeSingleEntityBuilder(table, SnapshotRecord, addInternal).default(
     snapshotDefault(logicalName, topology),
   );
-  makeKeyedEntityBuilder(table, SnapshotEntityRecord, add).primary().build();
-  makeKeyedEntityBuilder(table, SnapshotVersionRecord, add).primary().build();
+  makeKeyedEntityBuilder(table, SnapshotEntityRecord, addInternal)
+    .primary()
+    .build();
+  makeKeyedEntityBuilder(table, SnapshotVersionRecord, addInternal)
+    .primary()
+    .build();
   return Object.freeze(table);
 };
 

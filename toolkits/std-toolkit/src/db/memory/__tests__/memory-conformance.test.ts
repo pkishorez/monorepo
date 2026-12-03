@@ -6,5 +6,5 @@ import { Memory } from '../index.js';
 
 runConformanceSuite({
   name: 'Memory',
-  makeLayer: () => Memory.make(conformanceTable).layer,
+  makeLayer: () => Memory.bind(conformanceTable).layer,
 });

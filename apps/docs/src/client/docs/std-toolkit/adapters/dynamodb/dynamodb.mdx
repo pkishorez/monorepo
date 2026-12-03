@@ -21,20 +21,22 @@ is refused as soon as you define it.
   <LimitsPicture />
 </Picture>
 
-## Making one
+## Binding one
 
-`DynamoDB.make` takes your table and the physical table's name, region and
-credentials. It needs no AWS SDK. Like every adapter, it gives back a
-layer.
+`DynamoDB.bind` takes your table, the physical table's name, region and
+credentials, and a mode. It needs no AWS SDK. Like every adapter, it gives
+back a `layer` and a `setup`.
 
 ```ts file=./components/local.ts
 
 ```
 
-`make` never touches the physical table. For DynamoDB Local and tests,
-`DynamoDB.createTable` makes the table if it's missing and waits until it's
-ready. `DynamoDB.deleteTable` removes it, and `DynamoDB.describeTable` reads
-its keys and indexes, or gives `undefined` when it isn't there.
+Binding touches nothing, and the layer never checks the table. `setup`
+creates the table if it's missing, refuses one whose keys differ from your
+code's, then checks and records the snapshot. For DynamoDB Local and tests,
+`DynamoDB.deleteTable` removes the table again, and
+`DynamoDB.describeTable` reads its keys and indexes, or gives `undefined`
+when it isn't there.
 
 ## In production
 

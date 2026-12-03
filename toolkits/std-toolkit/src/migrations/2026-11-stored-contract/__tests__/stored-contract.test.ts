@@ -23,11 +23,13 @@ const TaskEdited = EntityESchema.make('Task', 'taskId', {
 }).build();
 
 const tasks = (schema = TaskV1) => {
-  const table = StdTable.make('tasks')
+  const table = StdTable.define('tasks')
     .primary('pk', 'sk')
     .gsi('GSI1', 'GSI1PK', 'GSI1SK')
     .build();
-  return { table, task: table.entity(schema).primary().build() };
+  return StdTable.make(table, {
+    tasks: table.entity(schema).primary().build(),
+  });
 };
 
 type Tasks = ReturnType<typeof tasks>;
@@ -38,7 +40,7 @@ const query = (database: SQLiteDriver, sql: string) => run(database.all(sql));
 
 /** The snapshot an earlier release recorded: it had no internal entities. */
 const oldSnapshot = (code: Tasks) => {
-  const snapshot = TableSnapshot.capture(code.table);
+  const snapshot = TableSnapshot.capture(code);
   return JSON.stringify(
     Effect.runSync(
       TableSnapshot.serialize({
@@ -81,9 +83,14 @@ const oldDatabase = async (
   );
   if (options.withRows ?? true)
     await run(
-      code.task
-        .insert({ taskId: 't1', title: 'Write' })
-        .pipe(Effect.provide(SQLite.make(code.table, { database }).layer)),
+      code.tasks.insert({ taskId: 't1', title: 'Write' }).pipe(
+        Effect.provide(
+          SQLite.bind(code, {
+            database,
+            mode: options.mode ?? 'persistent',
+          }).layer,
+        ),
+      ),
     );
   await run(database.run(LegacySQL.create));
   await run(
@@ -106,7 +113,7 @@ const setup = (
   logs: string[] = [],
 ) =>
   run(
-    Effect.exit(SQLite.setup(code.table, { database, mode })).pipe(
+    Effect.exit(SQLite.bind(code, { database, mode }).setup).pipe(
       Effect.provide(
         Logger.layer([
           Logger.make(({ logLevel, message }) =>
@@ -147,7 +154,9 @@ const stored = (database: SQLiteDriver, code: Tasks) =>
       return values === undefined
         ? undefined
         : yield* joinTableSnapshot(values);
-    }).pipe(Effect.provide(SQLite.make(code.table, { database }).layer)),
+    }).pipe(
+      Effect.provide(SQLite.bind(code, { database, mode: 'persistent' }).layer),
+    ),
   );
 
 const failure = (exit: Exit.Exit<void, unknown>) =>
@@ -170,7 +179,7 @@ describe.each(inMemoryDrivers)(
       expect(await legacyTable(database)).toEqual([]);
       expect(await appRows(database)).toBe(1);
       expect(await stored(database, tasks())).toEqual({
-        snapshot: TableSnapshot.capture(tasks().table),
+        snapshot: TableSnapshot.capture(tasks()),
         mode: 'persistent',
         localIndexOrder: [],
       });

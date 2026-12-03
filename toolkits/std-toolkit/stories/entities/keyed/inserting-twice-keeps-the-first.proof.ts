@@ -9,11 +9,12 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title:
@@ -21,8 +22,8 @@ export default Proof.make({
   description: 'An insert never overwrites; changing a task is an update.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const first = yield* task
+    const db = Memory.bind(App);
+    const first = yield* App.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Write the plan' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -33,7 +34,7 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const reason = yield* task
+      const reason = yield* App.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Overwritten' })
         .pipe(
           Effect.match({
@@ -41,7 +42,7 @@ export default Proof.make({
             onSuccess: () => 'inserted',
           }),
         );
-      const stored = yield* task.get({ boardId: 'work', taskId: 't1' });
+      const stored = yield* App.tasks.get({ boardId: 'work', taskId: 't1' });
       return { reason, stored };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ reason, stored }, { first }) =>

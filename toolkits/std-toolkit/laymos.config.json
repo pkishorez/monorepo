@@ -97,16 +97,21 @@
       "src/core"
     ],
     "src/db/std-table/table": [
+      "src/core",
       "src/db/std-table/contract",
       "src/db/std-table/definition",
       "src/db/std-table/entity",
       "src/db/std-table/error",
+      "src/db/table-snapshot",
       "src/eschema",
-      "src/core"
+      "src/snapshot"
     ],
     "src/db/dynamodb": [
       "src/db/std-table/contract",
-      "src/db/std-table/definition"
+      "src/db/std-table/definition",
+      "src/db/std-table/table",
+      "src/db/table-snapshot",
+      "src/snapshot"
     ],
     "src/db/dynamodb/expression": ["src/db/dynamodb/attribute-value"],
     "src/db/dynamodb/item-schema": ["src/db/dynamodb/attribute-value"],
@@ -128,6 +133,7 @@
     "src/db/idb": [
       "src/db/std-table/contract",
       "src/db/std-table/definition",
+      "src/db/std-table/table",
       "src/db/table-snapshot",
       "src/migrations",
       "src/snapshot"
@@ -136,11 +142,13 @@
     "src/db/idb/table": ["src/db/idb/database", "src/db/idb/item-schema"],
     "src/db/memory": [
       "src/db/std-table/contract",
-      "src/db/std-table/definition"
+      "src/db/std-table/definition",
+      "src/db/std-table/table"
     ],
     "src/db/sqlite": [
       "src/db/std-table/contract",
       "src/db/std-table/definition",
+      "src/db/std-table/table",
       "src/db/table-snapshot",
       "src/snapshot"
     ],
@@ -170,13 +178,14 @@
     "src/alchemy/d1": [
       "src/alchemy/collection",
       "src/db/sqlite",
+      "src/db/std-table/table",
       "src/snapshot"
     ],
     "src/alchemy/dynamodb": [
       "src/alchemy/collection",
       "src/db/dynamodb",
       "src/db/std-table/contract",
-      "src/db/std-table/definition",
+      "src/db/std-table/table",
       "src/db/table-snapshot",
       "src/snapshot"
     ],

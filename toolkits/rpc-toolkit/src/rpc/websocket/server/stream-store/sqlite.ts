@@ -45,16 +45,19 @@ const define = () => {
     checkpoint: Box,
   }).build();
 
-  const table = StdTable.make('rpc_stream_store').primary('pk', 'sk').build();
-  const sockets = table
+  const definition = StdTable.define('rpc_stream_store')
+    .primary('pk', 'sk')
+    .build();
+  const sockets = definition
     .entity(SocketRow)
     .primary({ pk: ['clientId'] })
     .build();
-  const streams = table
+  const streams = definition
     .entity(StreamRow)
     .primary({ pk: ['clientId'] })
     .build();
-  return { SocketRow, StreamRow, table, sockets, streams };
+  const table = StdTable.make(definition, { sockets, streams });
+  return { SocketRow, StreamRow, table };
 };
 let schema: ReturnType<typeof define> | undefined;
 
@@ -91,32 +94,28 @@ const box = (value: unknown) => (value === undefined ? null : { value });
  * ```
  */
 export const sqlite = (options: SQLiteOptions): StreamStore => {
-  const { SocketRow, StreamRow, table, sockets, streams } = (schema ??=
-    define());
-  const database = makeDurableObjectSQLite({ storage: options.storage });
-  const config = {
-    database,
+  const { SocketRow, StreamRow, table } = (schema ??= define());
+  const { sockets, streams } = table;
+  const bound = SQLite.bind(table, {
+    database: makeDurableObjectSQLite({ storage: options.storage }),
     tableName: options.tableName ?? table.logicalName,
     // Sockets and pending replies for replay: losing them only drops a resume.
-    mode: 'disposable' as const,
-  };
-  const { layer } = SQLite.make(table, config);
+    mode: 'disposable',
+  });
 
-  // `SQLite.setup` creates the table if missing and adds missing indexes; it
-  // is idempotent, so running it once per activation is enough.
+  // `setup` creates the table if missing and adds missing indexes; it is
+  // idempotent, so running it once per activation is enough.
   let ready = false;
   const ensure = Effect.suspend(() =>
     ready
       ? Effect.void
-      : SQLite.setup(table, config).pipe(
-          Effect.tap(() => Effect.sync(() => (ready = true))),
-        ),
+      : bound.setup.pipe(Effect.tap(() => Effect.sync(() => (ready = true)))),
   );
 
   const run = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     ensure.pipe(
       Effect.andThen(effect),
-      Effect.provide(layer),
+      Effect.provide(bound.layer),
       Effect.orDie,
     ) as Effect.Effect<A>;
 

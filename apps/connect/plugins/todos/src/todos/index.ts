@@ -2,7 +2,7 @@ import { Clock, Effect, PubSub, Stream } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import { DatabaseError, type StdTableService } from '@kestack/std-toolkit/db';
 import { type Todo, TodoNotFound } from '../plugin.ts';
-import { LIST, todoRecords } from './table.ts';
+import { LIST, todosTable } from './table.ts';
 
 export { todosTable } from './table.ts';
 
@@ -26,7 +26,7 @@ const everyTodo = Effect.gen(function* () {
   const found: Array<Stored> = [];
   let after: Stored | undefined;
   while (true) {
-    const { items, hasMore } = yield* todoRecords.query(
+    const { items, hasMore } = yield* todosTable.todos.query(
       'primary',
       { pk: { list: LIST }, '>=': null },
       after === undefined ? {} : { after },
@@ -42,7 +42,7 @@ const everyTodo = Effect.gen(function* () {
 });
 
 const live = (id: string) =>
-  Effect.flatMap(todoRecords.get({ list: LIST, id }), (found) =>
+  Effect.flatMap(todosTable.todos.get({ list: LIST, id }), (found) =>
     found === null || found.meta._d === true
       ? Effect.fail(new TodoNotFound({ id }))
       : Effect.succeed(found),
@@ -69,7 +69,7 @@ export const openTodos = Effect.gen(function* () {
     add: (title: string) =>
       told(
         Effect.gen(function* () {
-          const written = yield* todoRecords.insert({
+          const written = yield* todosTable.todos.insert({
             id: crypto.randomUUID(),
             list: LIST,
             title,
@@ -84,7 +84,7 @@ export const openTodos = Effect.gen(function* () {
         Effect.gen(function* () {
           yield* live(id);
           return todoOf(
-            yield* todoRecords.getAndUpdate({ list: LIST, id }, { done }),
+            yield* todosTable.todos.getAndUpdate({ list: LIST, id }, { done }),
           );
         }),
       ),
@@ -92,7 +92,7 @@ export const openTodos = Effect.gen(function* () {
       told(
         Effect.gen(function* () {
           yield* live(id);
-          yield* todoRecords.delete({ list: LIST, id });
+          yield* todosTable.todos.delete({ list: LIST, id });
         }),
       ),
     watch: Stream.unwrap(

@@ -2,7 +2,7 @@ import { Clock, Effect, PubSub, Semaphore, Stream } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import { DatabaseError, type StdTableService } from '@kestack/std-toolkit/db';
 import { type Note, NoteChanged, NoteNotFound } from '../plugin.ts';
-import { noteRecords, SHELF } from './table.ts';
+import { notesTable, SHELF } from './table.ts';
 
 export { notesTable } from './table.ts';
 
@@ -28,7 +28,7 @@ const everyNote = Effect.gen(function* () {
   const found: Array<Stored> = [];
   let after: Stored | undefined;
   while (true) {
-    const { items, hasMore } = yield* noteRecords.query(
+    const { items, hasMore } = yield* notesTable.notes.query(
       'primary',
       { pk: { shelf: SHELF }, '>=': null },
       after === undefined ? {} : { after },
@@ -41,7 +41,7 @@ const everyNote = Effect.gen(function* () {
 });
 
 const live = (id: string) =>
-  Effect.flatMap(noteRecords.get({ shelf: SHELF, id }), (found) =>
+  Effect.flatMap(notesTable.notes.get({ shelf: SHELF, id }), (found) =>
     found === null || found.meta._d === true
       ? Effect.fail(new NoteNotFound({ id }))
       : Effect.succeed(found),
@@ -72,7 +72,7 @@ export const openNotes = Effect.gen(function* () {
     Effect.gen(function* () {
       const at = yield* Clock.currentTimeMillis;
       return noteOf(
-        yield* noteRecords.getAndUpdate(
+        yield* notesTable.notes.getAndUpdate(
           { shelf: SHELF, id: found.value.id },
           {
             ...patch(noteOf(found), at),
@@ -95,7 +95,7 @@ export const openNotes = Effect.gen(function* () {
         Effect.gen(function* () {
           const at = yield* Clock.currentTimeMillis;
           return noteOf(
-            yield* noteRecords.insert({
+            yield* notesTable.notes.insert({
               id: crypto.randomUUID(),
               shelf: SHELF,
               title: title.trim(),
@@ -126,7 +126,7 @@ export const openNotes = Effect.gen(function* () {
       told(
         Effect.gen(function* () {
           yield* live(id);
-          yield* noteRecords.delete({ shelf: SHELF, id });
+          yield* notesTable.notes.delete({ shelf: SHELF, id });
         }),
       ),
     watch: Stream.unwrap(

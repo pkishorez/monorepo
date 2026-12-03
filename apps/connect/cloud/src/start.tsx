@@ -25,7 +25,7 @@ import './styles.css';
 const remembered = Layer.unwrap(
   Effect.sync(
     () =>
-      IDB.make(browserAccountsTable, {
+      IDB.bind(browserAccountsTable, {
         database: IDB.database({ databaseName: 'connect' }),
         mode: 'disposable',
       }).layer,

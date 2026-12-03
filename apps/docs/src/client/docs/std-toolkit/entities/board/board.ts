@@ -14,11 +14,14 @@ export const Task = EntityESchema.make('Task', 'taskId', {
   .evolve('v3', { done: Schema.Boolean }, (v2) => ({ ...v2, done: false }))
   .build();
 
-// A table to keep it in. The StdTable Part is all about this line.
-export const table = StdTable.make('board').primary('pk', 'sk').build();
+// A table to keep it in. The StdTable Part is all about these lines.
+const table = StdTable.define('board').primary('pk', 'sk').build();
 
-// Task bound to the table: the entity. Tasks on one board sit together.
-export const task = table
+// Task on the table: the entity. Tasks on one board sit together.
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+
+// The table with its entities. Every call goes through it: board.tasks.
+export const board = StdTable.make(table, { tasks });

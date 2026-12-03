@@ -12,7 +12,7 @@ const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
 const board = Effect.gen(function* () {
   const protocol = yield* inTab(server, {
     database: 'board-test',
-    table: (source) => Memory.make(source).layer,
+    table: (source) => Memory.bind(source).layer,
   });
   const context = yield* Layer.build(protocol);
   return yield* RpcClient.make(BoardApi).pipe(Effect.provideContext(context));

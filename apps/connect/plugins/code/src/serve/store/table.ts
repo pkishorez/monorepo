@@ -23,29 +23,33 @@ export const HarnessSetting = EntityESchema.make('HarnessSetting', 'harness', {
   enabled: Schema.Boolean,
 }).build();
 
-export const codeTable = StdTable.make('code')
+const table = StdTable.define('code')
   .primary('pk', 'sk')
   .lsi('LSI1', 'LSI1SK')
   .build();
 
-export const rawRecords = codeTable
+const records = table
   .entity(RawRecord)
   .primary({ pk: ['session'] })
   .build();
 
-export const sessionRecords = codeTable
+const sessions = table
   .entity(Session)
   .primary()
   .index('LSI1', 'byUpdate', { sk: ['_u'] })
   .build();
 
-export const projectRecords = codeTable
+const projects = table
   .entity(Project)
   .primary()
   .index('LSI1', 'byUpdate', { sk: ['_u'] })
   .build();
 
-export const harnessSettings = codeTable
-  .entity(HarnessSetting)
-  .primary()
-  .build();
+const settings = table.entity(HarnessSetting).primary().build();
+
+export const codeTable = StdTable.make(table, {
+  records,
+  sessions,
+  projects,
+  settings,
+});

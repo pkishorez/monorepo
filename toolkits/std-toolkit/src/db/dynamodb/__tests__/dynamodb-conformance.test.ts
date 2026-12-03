@@ -27,7 +27,10 @@ if (endpoint !== undefined) {
       };
       return Layer.unwrap(
         DynamoDB.createTable(conformanceTable, config).pipe(
-          Effect.as(DynamoDB.make(conformanceTable, config).layer),
+          Effect.as(
+            DynamoDB.bind(conformanceTable, { ...config, mode: 'disposable' })
+              .layer,
+          ),
         ),
       );
     },

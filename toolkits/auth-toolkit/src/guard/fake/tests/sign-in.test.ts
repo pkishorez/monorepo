@@ -303,7 +303,7 @@ describe('the Sign-in fake', () => {
   });
 
   it('with a cache, starts Checking the Account last kept, then answers', async () => {
-    const cache = Memory.make(browserAccountsTable).layer;
+    const cache = Memory.bind(browserAccountsTable).layer;
     await run((world) => signedInAs(world, 'ada'), { cache });
     // A world of its own this time: the Auth Worker has nobody for this browser.
     const [first, settled] = await run(

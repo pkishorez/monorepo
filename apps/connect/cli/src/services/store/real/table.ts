@@ -2,9 +2,7 @@ import { Schema } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 
-export const keConnectTable = StdTable.make('ke-connect')
-  .primary('pk', 'sk')
-  .build();
+const table = StdTable.define('ke-connect').primary('pk', 'sk').build();
 
 const KeptConnection = Schema.Struct({
   id: Schema.String,
@@ -18,7 +16,7 @@ const ConnectionSchema = ESchema.make('Connection', {
   connection: Schema.NullOr(KeptConnection),
 }).build();
 
-export const connection = keConnectTable
+const connection = table
   .singleEntity(ConnectionSchema)
   .default({ connection: null });
 
@@ -28,6 +26,8 @@ const AuthWorkerSchema = ESchema.make('AuthWorker', {
   ),
 }).build();
 
-export const authWorker = keConnectTable
+const authWorker = table
   .singleEntity(AuthWorkerSchema)
   .default({ authWorker: null });
+
+export const keConnectTable = StdTable.make(table, { connection, authWorker });

@@ -8,7 +8,7 @@ import { Agent, AgentFailed } from '../agent/index.ts';
 import { fakeAgent } from '../agent/fake.ts';
 import { type Chats, openChats, titleOf } from '../chats.ts';
 import { followMcps } from '../mcps.ts';
-import { botTable, chatRecords, messageRecords } from '../table.ts';
+import { botTable } from '../table.ts';
 import { forever } from './world.ts';
 
 type Table = StdTableService<'bot'>;
@@ -41,7 +41,7 @@ const run = <A, E>(
       yield* before;
       return yield* test(yield* opened(agent));
     }).pipe(
-      Effect.provide(Memory.make(botTable).layer),
+      Effect.provide(Memory.bind(botTable).layer),
       Effect.scoped,
     ) as Effect.Effect<A, E>,
   );
@@ -278,8 +278,8 @@ describe('Chats', () => {
     run((chats) =>
       Effect.gen(function* () {
         yield* chats.create('one', [], WEB_ON);
-        yield* chatRecords.getAndUpdate({ id: 'one' }, { state: 'running' });
-        yield* messageRecords.insert({
+        yield* botTable.chats.getAndUpdate({ id: 'one' }, { state: 'running' });
+        yield* botTable.messages.insert({
           id: 'r1',
           chat: 'one',
           role: 'assistant',
@@ -388,7 +388,7 @@ describe('Chats', () => {
         }),
       fakeAgent,
       Effect.gen(function* () {
-        yield* chatRecords.insert({
+        yield* botTable.chats.insert({
           id: 'one',
           title: 'Left running',
           mcps: [],
@@ -398,7 +398,7 @@ describe('Chats', () => {
           createdAt: 1,
           lastActivity: 1,
         });
-        yield* messageRecords.insert({
+        yield* botTable.messages.insert({
           id: 'r1',
           chat: 'one',
           role: 'assistant',

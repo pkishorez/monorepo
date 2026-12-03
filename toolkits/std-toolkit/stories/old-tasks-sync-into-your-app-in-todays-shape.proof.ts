@@ -13,11 +13,12 @@ const TaskV1 = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
   open: Schema.Boolean,
 }).build();
-const lastRelease = StdTable.make('board').primary('pk', 'sk').build();
-const oldTask = lastRelease
+const lastReleaseTable = StdTable.define('board').primary('pk', 'sk').build();
+const oldTask = lastReleaseTable
   .entity(TaskV1)
   .primary({ pk: ['boardId'] })
   .build();
+const LastRelease = StdTable.make(lastReleaseTable, { tasks: oldTask });
 
 // This release: `open` became a status with room to grow.
 const Task = EntityESchema.make('Task', 'taskId', {
@@ -35,11 +36,12 @@ const Task = EntityESchema.make('Task', 'taskId', {
   )
   .build();
 type Task = typeof Task.Type;
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 const until = (ready: () => boolean) =>
   Effect.gen(function* () {
@@ -55,16 +57,20 @@ export default Proof.make({
   prepare: Effect.gen(function* () {
     const database = makeNodeSQLite({ path: ':memory:' });
     yield* Effect.addFinalizer(() => Effect.sync(() => database.close?.()));
-    yield* SQLite.setup(lastRelease, { mode: 'persistent', database });
+    const lastReleaseDb = SQLite.bind(LastRelease, {
+      database,
+      mode: 'persistent',
+    });
+    yield* lastReleaseDb.setup;
     yield* Effect.forEach(
       [
         { boardId: 'work', taskId: 't1', title: 'Write the plan', open: true },
         { boardId: 'work', taskId: 't2', title: 'Book the room', open: false },
       ],
-      (value) => oldTask.insert(value),
-    ).pipe(Effect.provide(SQLite.make(lastRelease, { database }).layer));
-    const backend = SQLite.make(table, { database });
-    const storedBefore = yield* Stream.runCollect(table.scan()).pipe(
+      (value) => LastRelease.tasks.insert(value),
+    ).pipe(Effect.provide(lastReleaseDb.layer));
+    const backend = SQLite.bind(App, { database, mode: 'persistent' });
+    const storedBefore = yield* Stream.runCollect(App.scan()).pipe(
       Effect.provide(backend.layer),
     );
     yield* Proof.assert(
@@ -83,7 +89,7 @@ export default Proof.make({
         sync: {
           global: strategy.oldToNew({
             fetch: ({ after }: { after: Entity<Task> | null }) =>
-              task
+              App.tasks
                 .query('primary', { pk: { boardId: 'work' }, '>=': null })
                 .pipe(
                   Effect.map((page) =>
@@ -99,7 +105,7 @@ export default Proof.make({
           }),
         },
         onUpdate: ({ current, updates }) =>
-          task
+          App.tasks
             .getAndUpdate(
               { boardId: current.boardId, taskId: current.taskId },
               updates,
@@ -122,7 +128,7 @@ export default Proof.make({
           })
           .when('settled'),
       );
-      const stored = yield* Stream.runCollect(table.scan()).pipe(
+      const stored = yield* Stream.runCollect(App.scan()).pipe(
         Effect.provide(backend.layer),
       );
       return {

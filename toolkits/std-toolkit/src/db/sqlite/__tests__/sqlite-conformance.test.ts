@@ -7,12 +7,13 @@ import {
   runConformanceSuite,
 } from '../../std-table/__tests__/conformance.js';
 
-const makeLayer = (database: ReturnType<typeof makeNodeSQLite>) =>
-  Layer.unwrap(
-    SQLite.setup(conformanceTable, { mode: 'persistent', database }).pipe(
-      Effect.as(SQLite.make(conformanceTable, { database }).layer),
-    ),
-  );
+const makeLayer = (database: ReturnType<typeof makeNodeSQLite>) => {
+  const binding = SQLite.bind(conformanceTable, {
+    mode: 'persistent',
+    database,
+  });
+  return Layer.unwrap(binding.setup.pipe(Effect.as(binding.layer)));
+};
 
 runConformanceSuite({
   name: 'SQLite node',

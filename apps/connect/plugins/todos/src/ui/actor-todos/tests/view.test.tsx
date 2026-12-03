@@ -89,7 +89,7 @@ const draw = async (instances: Stream.Stream<PluginInstances>) => {
   const protocol = await Effect.runPromise(
     inTab(todosServer as unknown as AnyPluginServer, {
       database: 'todos-view-test',
-      table: (source) => Memory.make(source).layer,
+      table: (source) => Memory.bind(source).layer,
     }).pipe(Effect.orDie, Scope.provide(scope)),
   );
   const path = await Effect.runPromise(SubscriptionRef.make('/'));

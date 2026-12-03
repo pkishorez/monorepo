@@ -5,7 +5,7 @@ import {
   SpanEntitySchema,
 } from '../../../rpc/telemetry/contract/index.js';
 
-const table = StdTable.make('lotel')
+const table = StdTable.define('lotel')
   .primary('pk', 'sk')
   .gsi('timeline', 'timelinePk', 'timelineSk')
   .gsi('span-trace', 'spanTracePk', 'spanTraceSk')
@@ -26,17 +26,19 @@ const logs = table
   .index('trace', 'byTrace', { pk: ['traceId'] })
   .build();
 
+const lotel = StdTable.make(table, { spans, logs });
+
 export const makeSqliteEntities = (database: SQLiteDriver) => {
-  const configured = SQLite.make(table, { database, tableName: 'lotel_data' });
+  const bound = SQLite.bind(lotel, {
+    database,
+    tableName: 'lotel_data',
+    mode: 'disposable',
+  });
   return {
-    table,
-    spans,
-    logs,
-    layer: configured.layer,
-    setup: SQLite.setup(table, {
-      database,
-      tableName: 'lotel_data',
-      mode: 'disposable',
-    }),
+    table: lotel,
+    spans: lotel.spans,
+    logs: lotel.logs,
+    layer: bound.layer,
+    setup: bound.setup,
   };
 };

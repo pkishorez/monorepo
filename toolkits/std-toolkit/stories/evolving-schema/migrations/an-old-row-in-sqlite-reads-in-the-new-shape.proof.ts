@@ -26,16 +26,18 @@ const Task = EntityESchema.make('Task', 'taskId', {
   )
   .build();
 
-const lastRelease = StdTable.make('board').primary('pk', 'sk').build();
+const lastRelease = StdTable.define('board').primary('pk', 'sk').build();
 const oldTask = lastRelease
   .entity(TaskV1)
   .primary({ pk: ['boardId'] })
   .build();
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const LastRelease = StdTable.make(lastRelease, { tasks: oldTask });
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 const key = { boardId: 'work', taskId: 't1' };
 
@@ -47,14 +49,17 @@ export default Proof.make({
   prepare: Effect.gen(function* () {
     const database = makeNodeSQLite({ path: ':memory:' });
     yield* Effect.addFinalizer(() => Effect.sync(() => database.close?.()));
-    yield* SQLite.setup(table, { mode: 'persistent', database });
+    const db = SQLite.bind(App, { database, mode: 'persistent' });
+    yield* db.setup;
     // Both releases open the same database.
-    const lastReleaseDb = SQLite.make(lastRelease, { database });
-    const db = SQLite.make(table, { database });
-    yield* oldTask
+    const lastReleaseDb = SQLite.bind(LastRelease, {
+      database,
+      mode: 'persistent',
+    });
+    yield* LastRelease.tasks
       .insert({ ...key, title: 'Ship', dueAt: '2026-09-01T09:00:00.000Z' })
       .pipe(Effect.provide(lastReleaseDb.layer));
-    const [stored] = yield* Stream.runCollect(table.scan()).pipe(
+    const [stored] = yield* Stream.runCollect(App.scan()).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert(
@@ -65,9 +70,9 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const read = yield* task.get(key);
-      const written = yield* task.getAndUpdate(key, { title: 'Ship it' });
-      const [storedAfter] = yield* Stream.runCollect(table.scan());
+      const read = yield* App.tasks.get(key);
+      const written = yield* App.tasks.getAndUpdate(key, { title: 'Ship it' });
+      const [storedAfter] = yield* Stream.runCollect(App.scan());
       return { read, written, storedAfter };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ read, storedAfter }) =>

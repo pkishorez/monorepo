@@ -58,10 +58,10 @@ The one test a persistent table needs; a StdTable kept only in disposable tables
 ```ts
 import { expectTableShippable } from '@kestack/std-toolkit/snapshot/vitest';
 import { it } from 'vitest';
-import { table } from '../src/table.js';
+import { App } from '../src/table.js';
 
 it('keeps the table safe to ship', async () => {
-  await expectTableShippable(table, './fixtures/table.snapshot.json');
+  await expectTableShippable(App, './fixtures/table.snapshot.json');
 });
 ```
 
@@ -85,12 +85,13 @@ Deploys a StdTable with Alchemy. Each table resource takes a required `mode` and
 
 | Export                | What it does                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------------- |
-| `StdTable.make`       | Starts a table builder from a logical name; chain `primary`, `lsi`, `gsi`, then `build`.          |
+| `StdTable.define`     | Starts a table definition from a logical name; chain `primary`, `lsi`, `gsi`, then `build`.       |
+| `StdTable.make`       | Makes the StdTable from a table definition and a record of every entity defined on it.            |
 | `DatabaseError`       | Tagged error every StdTable operation fails with, carrying a `reason` such as a failed condition. |
 | `storedTableSnapshot` | Reads the snapshot a table keeps, with its mode, or `null` before any setup; it writes nothing.   |
 | `SnapshotUnreadable`  | Error raised when the snapshot a table keeps does not read.                                       |
 
-The built `StdTable` exposes `entity`, `singleEntity`, `transact`, `scan`, `subscribe`, `drift`, `reindex`, `dangerouslyRemoveAllItems`, and `storedSnapshot`, read-only surfaces over the three internal entities. A keyed entity's `put` and `putOp` store an Entity from another system as it is, keeping its `_u`, and skip it when the stored one is newer ([ADR 0008](src/db/docs/adr/0008-put-stores-another-systems-entity-as-it-is.md)). See [src/db/CONTEXT.md](src/db/CONTEXT.md).
+A table definition has only `entity` and `singleEntity`, which define entities with no operations. The made `StdTable` is the only thing with operations: one entity surface per record key, `transact`, `scan`, `subscribe`, `drift`, `reindex`, `dangerouslyRemoveAllItems`, and `storedSnapshot`, read-only surfaces over the three internal entities. It also holds `entities` and `snapshot`. Each adapter's `bind(stdTable, config)` returns a `layer` to use the table and a `setup` to deploy it ([ADR 0009](src/db/docs/adr/0009-define-make-bind.md)). A keyed entity's `put` and `putOp` store an Entity from another system as it is, keeping its `_u`, and skip it when the stored one is newer ([ADR 0008](src/db/docs/adr/0008-put-stores-another-systems-entity-as-it-is.md)). See [src/db/CONTEXT.md](src/db/CONTEXT.md).
 
 ### `@kestack/std-toolkit/db/dynamodb`
 
@@ -120,7 +121,7 @@ See [src/replica/README.md](src/replica/README.md). It also covers the Stores `.
 
 ### Define a schema, store it in a table, sync it to the browser
 
-The same `Task` schema serves storage and sync. The table is realized in memory here; swapping `Memory.make(table)` for a SQLite, IndexedDB, or DynamoDB adapter changes nothing else. The sync instance polls the table for changes and projects them into a TanStack DB Collection.
+The same `Task` schema serves storage and sync. The table is bound to memory here; swapping `Memory.bind(board)` for a SQLite, IndexedDB, or DynamoDB binding changes nothing else. The sync instance polls the table for changes and projects them into a TanStack DB Collection.
 
 ```ts
 import { createLiveQueryCollection, eq } from '@tanstack/react-db';
@@ -137,23 +138,24 @@ const Task = EntityESchema.make('Task', 'taskId', {
   status: Schema.Literals(['open', 'done']),
 }).build();
 
-// 2. A table, and Task bound to it: `boardId` fills the partition key.
-const table = StdTable.make('board').primary('pk', 'sk').build();
+// 2. A table, and Task defined on it: `boardId` fills the partition key.
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
-const board = Memory.make(table);
+const board = StdTable.make(table, { tasks: task });
+const memory = Memory.bind(board);
 
 // 3. The server side of sync: tasks on one board changed after `cursor`.
 const changesOn = (boardId: string, cursor: { meta: { _u: string } } | null) =>
-  task.query('primary', { pk: { boardId }, '>=': null }).pipe(
+  board.tasks.query('primary', { pk: { boardId }, '>=': null }).pipe(
     Effect.map((page) =>
       page.items
         .filter((item) => cursor === null || item.meta._u > cursor.meta._u)
         .sort((a, b) => (a.meta._u < b.meta._u ? -1 : 1)),
     ),
-    Effect.provide(board.layer),
+    Effect.provide(memory.layer),
   );
 
 // 4. A sync instance and a Collection that reads one board at a time.
@@ -169,8 +171,8 @@ const tasks = app.collection(Task, {
     },
   },
   onInsert: (items) =>
-    Effect.forEach(items, (item) => task.insert(item)).pipe(
-      Effect.provide(board.layer),
+    Effect.forEach(items, (item) => board.tasks.insert(item)).pipe(
+      Effect.provide(memory.layer),
     ),
 });
 
@@ -184,7 +186,8 @@ const screen = createLiveQueryCollection({
 
 - `EntityESchema.make(...).build()` produces a schema that encodes with a `_v` stamp and decodes any past version to the latest shape.
 - `table.entity(Task).primary({ pk: ['boardId'] })` maps key paths of the value to the table's key attributes; the sort key is always the id field. A key path may reach into nested objects and union branches (`owner.teamId`) and must end at a string or number.
-- `Memory.make(table).layer` satisfies the `StdTableService<'board'>` requirement of every `task.*` call. Any other adapter's layer does the same.
+- `StdTable.make(table, { tasks: task })` makes the StdTable; `board.tasks` is the only way to reach the entity's operations.
+- `Memory.bind(board).layer` satisfies the `StdTableService<'board'>` requirement of every `board.tasks.*` call. Any other adapter's layer does the same.
 - `createStdSync` keeps its local copy in memory by default. In a real page pass `store: Sync.idb()` from `@kestack/std-toolkit/sync/idb` to keep it in IndexedDB and let one tab read for all.
 - A window's strategy starts when a TanStack query filters on `boardId`. `after` is exclusive: return entities strictly after it.
 - `onInsert` writes through to the same table, so the next poll confirms the optimistic row.
@@ -202,9 +205,8 @@ import {
   D1,
   providers as stdToolkitProviders,
 } from '@kestack/std-toolkit/alchemy';
+// The made StdTable: its `entities` are what the snapshot sees.
 import { consoleTable } from './src/server/storage/table/index.ts';
-// Entities register on the table as their modules load; the snapshot must see all of them.
-import './src/server/storage/stores/index.ts';
 
 export const Database = Cloudflare.D1.Database(
   'Database',
@@ -242,4 +244,4 @@ export default Stack(
 - `D1.table` registers one resource whose provider runs SQLite setup in D1. Setup checks the snapshot the table keeps, which is the baseline, before creating the table or reconciling indexes, and refuses a persistent table's breaking change with nothing changed.
 - A disposable D1 table is wiped at deploy on a change its rows cannot take. A persistent table never becomes disposable.
 - `DynamoDB.table` is a check resource, Alchemy's own table, and a record resource that writes the snapshot once the table is changed; it never wipes or replaces the table.
-- At runtime the application provides an adapter layer, `SQLite.make(table, { database }).layer`, and runs no setup.
+- At runtime the application provides a binding's layer, `SQLite.bind(consoleTable, { database, mode: 'persistent' }).layer`, and runs no setup.

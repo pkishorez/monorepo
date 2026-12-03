@@ -1,2 +1,2 @@
 export { Memory } from './memory.js';
-export type { MemoryTable } from './memory.js';
+export type { MemoryBinding } from './memory.js';

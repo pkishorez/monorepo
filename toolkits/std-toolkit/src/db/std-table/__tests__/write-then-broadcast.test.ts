@@ -12,11 +12,16 @@ import { makeDeterministicContract } from './deterministic-contract.js';
  * listeners from hearing it.
  */
 
-const table = StdTable.make('write-then-broadcast').primary('pk', 'sk').build();
+const table = StdTable.define('write-then-broadcast')
+  .primary('pk', 'sk')
+  .build();
 const Item = EntityESchema.make('Item', 'itemId', {
   label: Schema.String,
 }).build();
-const item = table.entity(Item).primary().build();
+const items = StdTable.make(table, {
+  items: table.entity(Item).primary().build(),
+});
+const { items: item } = items;
 
 const foreign = (itemId: string, u: string): Entity<unknown> => ({
   value: { itemId, label: itemId },
@@ -65,7 +70,7 @@ describe('write then broadcast', () => {
     [
       'transact',
       (entity) =>
-        Effect.flatMap(item.putOp(entity), (op) => table.transact([op])),
+        Effect.flatMap(item.putOp(entity), (op) => items.transact([op])),
     ],
   ])(
     '%s broadcasts what it wrote though interrupted after the commit',

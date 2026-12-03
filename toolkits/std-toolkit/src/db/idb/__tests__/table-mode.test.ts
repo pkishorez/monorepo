@@ -31,7 +31,7 @@ const NoteV1 = EntityESchema.make('Note', 'noteId', {
 }).build();
 
 const makeTable = (secondIndex = false) => {
-  const table = StdTable.make('tasks')
+  const table = StdTable.define('tasks')
     .primary('pk', 'sk')
     .gsi('GSI1', 'GSI1PK', 'GSI1SK');
   return (secondIndex ? table.gsi('GSI2', 'GSI2PK', 'GSI2SK') : table).build();
@@ -39,7 +39,9 @@ const makeTable = (secondIndex = false) => {
 
 const tasks = (schema = TaskV1) => {
   const table = makeTable();
-  return { table, task: table.entity(schema).primary().build() };
+  return StdTable.make(table, {
+    tasks: table.entity(schema).primary().build(),
+  });
 };
 
 type Tasks = ReturnType<typeof tasks>;
@@ -47,19 +49,22 @@ type Tasks = ReturnType<typeof tasks>;
 // The same table with a new access pattern: a change that needs a backfill.
 const indexedTasks = () => {
   const table = makeTable();
-  const task = table
-    .entity(TaskV1)
-    .primary()
-    .index('GSI1', 'byTitle', { pk: ['title'], sk: ['taskId'] })
-    .build();
-  return { table, task };
+  return StdTable.make(table, {
+    tasks: table
+      .entity(TaskV1)
+      .primary()
+      .index('GSI1', 'byTitle', { pk: ['title'], sk: ['taskId'] })
+      .build(),
+  });
 };
 
 // The same table with a new entity: an additive change.
 const tasksAndNotes = () => {
-  const code = tasks();
-  code.table.entity(NoteV1).primary().build();
-  return code;
+  const table = makeTable();
+  return StdTable.make(table, {
+    tasks: table.entity(TaskV1).primary().build(),
+    notes: table.entity(NoteV1).primary().build(),
+  });
 };
 
 const connect = (factory: IDBFactory) =>
@@ -89,55 +94,56 @@ const config = (
 
 const setup = (
   factory: IDBFactory,
-  table: Tasks['table'],
+  table: Tasks,
   mode: TableMode,
   onBackfill?: BackfillChoice,
 ) =>
   Effect.runPromise(
-    Effect.exit(IDB.setup(table, config(connect(factory), mode, onBackfill))),
+    Effect.exit(
+      IDB.bind(table, config(connect(factory), mode, onBackfill)).setup,
+    ),
   );
 
 const insertTask = (
   factory: IDBFactory,
-  { table, task }: Tasks,
+  table: Tasks,
   mode: TableMode,
   taskId = 't1',
   title = 'Write',
 ) =>
   Effect.runPromise(
-    task
+    table.tasks
       .insert({ taskId, title })
       .pipe(
-        Effect.provide(IDB.make(table, config(connect(factory), mode)).layer),
+        Effect.provide(IDB.bind(table, config(connect(factory), mode)).layer),
       ),
   );
 
 const titles = (
   factory: IDBFactory,
-  { table, task }: Tasks,
+  table: Tasks,
   mode: TableMode,
   taskIds = ['t1'],
 ) =>
   Effect.runPromise(
-    Effect.forEach(taskIds, (taskId) => task.get({ taskId })).pipe(
+    Effect.forEach(taskIds, (taskId) => table.tasks.get({ taskId })).pipe(
       Effect.map((found) =>
         found.flatMap((each) => (each === null ? [] : [each.value.title])),
       ),
-      Effect.provide(IDB.make(table, config(connect(factory), mode)).layer),
+      Effect.provide(IDB.bind(table, config(connect(factory), mode)).layer),
     ),
   );
 
-const byTitle = (
-  factory: IDBFactory,
-  { table, task }: ReturnType<typeof indexedTasks>,
-) =>
+const byTitle = (factory: IDBFactory, table: ReturnType<typeof indexedTasks>) =>
   Effect.runPromise(
-    task.query('byTitle', { pk: { title: 'Write' }, '>': { taskId: '' } }).pipe(
-      Effect.map(({ items }) => items.length),
-      Effect.provide(
-        IDB.make(table, config(connect(factory), 'persistent')).layer,
+    table.tasks
+      .query('byTitle', { pk: { title: 'Write' }, '>': { taskId: '' } })
+      .pipe(
+        Effect.map(({ items }) => items.length),
+        Effect.provide(
+          IDB.bind(table, config(connect(factory), 'persistent')).layer,
+        ),
       ),
-    ),
   );
 
 const internalContract = (factory: IDBFactory) =>
@@ -202,14 +208,12 @@ describe('a persistent IndexedDB store', () => {
     const factory = new IDBFactory();
     const code = tasks();
 
-    expect(Exit.isSuccess(await setup(factory, code.table, 'persistent'))).toBe(
-      true,
-    );
+    expect(Exit.isSuccess(await setup(factory, code, 'persistent'))).toBe(true);
 
     const recorded = await stored(factory);
     expect(recorded?.mode).toBe('persistent');
     expect(
-      TableSnapshot.diff(recorded!.snapshot, TableSnapshot.capture(code.table)),
+      TableSnapshot.diff(recorded!.snapshot, TableSnapshot.capture(code)),
     ).toEqual([]);
     const { indexes } = await everything(factory);
     expect(indexes.map(({ name }) => name)).toEqual(['GSI1', '_entity']);
@@ -220,9 +224,9 @@ describe('a persistent IndexedDB store', () => {
     await insertTask(factory, tasks(), 'persistent');
     const recorded = await everything(factory);
 
-    expect(
-      Exit.isSuccess(await setup(factory, tasks().table, 'persistent')),
-    ).toBe(true);
+    expect(Exit.isSuccess(await setup(factory, tasks(), 'persistent'))).toBe(
+      true,
+    );
     expect(await everything(factory)).toEqual(recorded);
   });
 
@@ -231,9 +235,9 @@ describe('a persistent IndexedDB store', () => {
     await insertTask(factory, tasks(), 'persistent');
 
     const after = tasksAndNotes();
-    expect(
-      Exit.isSuccess(await setup(factory, after.table, 'persistent')),
-    ).toBe(true);
+    expect(Exit.isSuccess(await setup(factory, after, 'persistent'))).toBe(
+      true,
+    );
     expect(await titles(factory, after, 'persistent')).toEqual(['Write']);
     expect(
       (await stored(factory))?.snapshot.entities.map(({ name }) => name),
@@ -247,8 +251,10 @@ describe('a persistent IndexedDB store', () => {
 
     // A breaking edit that also adds a secondary index: the index waits for
     // the check, so the refusal leaves it out.
-    const after = makeTable(true);
-    after.entity(TaskEdited).primary().build();
+    const table = makeTable(true);
+    const after = StdTable.make(table, {
+      tasks: table.entity(TaskEdited).primary().build(),
+    });
     const exit = await setup(factory, after, 'persistent');
 
     expect(refusal(exit)).toBeInstanceOf(SetupRefused);
@@ -261,7 +267,7 @@ describe('a persistent IndexedDB store', () => {
     await insertTask(factory, tasks(), 'persistent');
     const recorded = await everything(factory);
 
-    const exit = await setup(factory, tasks().table, 'disposable');
+    const exit = await setup(factory, tasks(), 'disposable');
 
     expect(refusal(exit)?.reason).toBe('mode-change');
     expect(await everything(factory)).toEqual(recorded);
@@ -273,7 +279,7 @@ describe('a persistent IndexedDB store', () => {
 
     const after = indexedTasks();
     expect(
-      Exit.isSuccess(await setup(factory, after.table, 'persistent', 'wipe')),
+      Exit.isSuccess(await setup(factory, after, 'persistent', 'wipe')),
     ).toBe(true);
     expect(await byTitle(factory, after)).toBe(1);
   });
@@ -284,9 +290,7 @@ describe('a persistent IndexedDB store', () => {
     await insertTask(factory, code, 'persistent');
     await forgetSnapshot(factory);
 
-    expect(Exit.isSuccess(await setup(factory, code.table, 'persistent'))).toBe(
-      true,
-    );
+    expect(Exit.isSuccess(await setup(factory, code, 'persistent'))).toBe(true);
     expect(await titles(factory, code, 'persistent')).toEqual(['Write']);
     expect((await stored(factory))?.mode).toBe('persistent');
   });
@@ -298,9 +302,9 @@ describe('a disposable IndexedDB store', () => {
     await insertTask(factory, tasks(), 'disposable');
 
     const after = tasks(TaskEdited);
-    expect(
-      Exit.isSuccess(await setup(factory, after.table, 'disposable')),
-    ).toBe(true);
+    expect(Exit.isSuccess(await setup(factory, after, 'disposable'))).toBe(
+      true,
+    );
     expect(await titles(factory, after, 'disposable')).toEqual([]);
     await insertTask(factory, after, 'disposable', 't2', 'ok');
     expect(await titles(factory, after, 'disposable', ['t2'])).toEqual(['ok']);
@@ -311,9 +315,9 @@ describe('a disposable IndexedDB store', () => {
     await insertTask(factory, tasks(), 'disposable');
 
     const after = indexedTasks();
-    expect(
-      Exit.isSuccess(await setup(factory, after.table, 'disposable')),
-    ).toBe(true);
+    expect(Exit.isSuccess(await setup(factory, after, 'disposable'))).toBe(
+      true,
+    );
     expect(await byTitle(factory, after)).toBe(1);
   });
 
@@ -323,13 +327,13 @@ describe('a disposable IndexedDB store', () => {
 
     const after = indexedTasks();
     expect(
-      Exit.isSuccess(await setup(factory, after.table, 'disposable', 'wipe')),
+      Exit.isSuccess(await setup(factory, after, 'disposable', 'wipe')),
     ).toBe(true);
     expect(await titles(factory, after, 'disposable')).toEqual([]);
     expect(
       TableSnapshot.diff(
         (await stored(factory))!.snapshot,
-        TableSnapshot.capture(after.table),
+        TableSnapshot.capture(after),
       ),
     ).toEqual([]);
   });
@@ -340,9 +344,7 @@ describe('a disposable IndexedDB store', () => {
     await insertTask(factory, code, 'disposable');
     await forgetSnapshot(factory);
 
-    expect(Exit.isSuccess(await setup(factory, code.table, 'disposable'))).toBe(
-      true,
-    );
+    expect(Exit.isSuccess(await setup(factory, code, 'disposable'))).toBe(true);
     expect(await titles(factory, code, 'disposable')).toEqual([]);
     expect((await stored(factory))?.mode).toBe('disposable');
   });
@@ -352,7 +354,7 @@ describe('a disposable IndexedDB store', () => {
     const before = tasks();
     await insertTask(factory, before, 'disposable');
 
-    await setup(factory, tasks().table, 'disposable');
+    await setup(factory, tasks(), 'disposable');
     expect(await titles(factory, before, 'disposable')).toEqual(['Write']);
   });
 });
@@ -365,7 +367,7 @@ describe('IndexedDB setups that race', () => {
     const exits = await Promise.all(
       [tab(factory), tab(factory)].map((database) =>
         Effect.runPromise(
-          Effect.exit(IDB.setup(code.table, config(database, 'persistent'))),
+          Effect.exit(IDB.bind(code, config(database, 'persistent')).setup),
         ),
       ),
     );
@@ -376,7 +378,7 @@ describe('IndexedDB setups that race', () => {
       1,
     );
     const recorded = await everything(factory);
-    await setup(factory, tasks().table, 'persistent');
+    await setup(factory, tasks(), 'persistent');
     expect(await everything(factory)).toEqual(recorded);
   });
 
@@ -397,7 +399,7 @@ describe('IndexedDB setups that race', () => {
       open: async () => {
         if (++uses === 4) {
           raced = true;
-          await setup(factory, before.table, 'persistent');
+          await setup(factory, before, 'persistent');
           await insertTask(factory, before, 'persistent', 't2');
         }
         return connection.open();
@@ -406,7 +408,7 @@ describe('IndexedDB setups that race', () => {
 
     const exit = await Effect.runPromise(
       Effect.exit(
-        IDB.setup(tasks(TaskEdited).table, config(racing, 'disposable')),
+        IDB.bind(tasks(TaskEdited), config(racing, 'disposable')).setup,
       ),
     );
 
@@ -428,36 +430,34 @@ describe('IndexedDB setups that race', () => {
     const after = indexedTasks();
     let rewritten = false;
     const racing = {
-      ...after.table,
-      scan: () => after.table.scan(),
-      reindex: (currentForm: Parameters<typeof after.table.reindex>[0]) =>
-        after.table.reindex(currentForm),
-      drift: (item: Parameters<typeof after.table.drift>[0]) =>
+      ...after,
+      scan: () => after.scan(),
+      reindex: (currentForm: Parameters<typeof after.reindex>[0]) =>
+        after.reindex(currentForm),
+      drift: (item: Parameters<typeof after.drift>[0]) =>
         (rewritten
           ? Effect.void
           : Effect.promise(async () => {
               rewritten = true;
               await Effect.runPromise(
-                before.task
+                before.tasks
                   .getAndUpdate({ taskId: 't1' }, { title: 'Write' })
                   .pipe(
                     Effect.provide(
-                      IDB.make(
-                        before.table,
-                        config(connect(factory), 'persistent'),
-                      ).layer,
+                      IDB.bind(before, config(connect(factory), 'persistent'))
+                        .layer,
                     ),
                   ),
               );
             })
-        ).pipe(Effect.andThen(after.table.drift(item))),
+        ).pipe(Effect.andThen(after.drift(item))),
     };
 
     expect(
       Exit.isSuccess(
         await Effect.runPromise(
           Effect.exit(
-            IDB.setup(racing, config(connect(factory), 'persistent')),
+            IDB.bind(racing, config(connect(factory), 'persistent')).setup,
           ),
         ),
       ),

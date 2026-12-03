@@ -8,43 +8,56 @@ const priority = Schema.Literals(['low', 'high']);
 
 // A fresh 'board' table: each release defines its own.
 const boardTable = () =>
-  StdTable.make('board')
+  StdTable.define('board')
     .primary('pk', 'sk')
     .gsi('GSI1', 'GSI1PK', 'GSI1SK')
     .build();
 
 // What you shipped: Task at v1.
-const shipped = boardTable();
-shipped
-  .entity(EntityESchema.make('Task', 'taskId', fields).build())
-  .primary({ pk: ['boardId'] })
-  .build();
+const shippedTable = boardTable();
+const shipped = StdTable.make(shippedTable, {
+  tasks: shippedTable
+    .entity(EntityESchema.make('Task', 'taskId', fields).build())
+    .primary({ pk: ['boardId'] })
+    .build(),
+});
 
 // Next release, one way: priority added as v2.
-const addedAVersion = boardTable();
-addedAVersion
-  .entity(
-    EntityESchema.make('Task', 'taskId', fields)
-      .evolve('v2', { priority }, (v1) => ({ ...v1, priority: 'low' as const }))
-      .build(),
-  )
-  .primary({ pk: ['boardId'] })
-  .build();
+const addedAVersionTable = boardTable();
+const addedAVersion = StdTable.make(addedAVersionTable, {
+  tasks: addedAVersionTable
+    .entity(
+      EntityESchema.make('Task', 'taskId', fields)
+        .evolve('v2', { priority }, (v1) => ({
+          ...v1,
+          priority: 'low' as const,
+        }))
+        .build(),
+    )
+    .primary({ pk: ['boardId'] })
+    .build(),
+});
 
 // Another way: priority written straight into v1.
-const editedV1 = boardTable();
-editedV1
-  .entity(EntityESchema.make('Task', 'taskId', { ...fields, priority }).build())
-  .primary({ pk: ['boardId'] })
-  .build();
+const editedV1Table = boardTable();
+const editedV1 = StdTable.make(editedV1Table, {
+  tasks: editedV1Table
+    .entity(
+      EntityESchema.make('Task', 'taskId', { ...fields, priority }).build(),
+    )
+    .primary({ pk: ['boardId'] })
+    .build(),
+});
 
 // A third: a new index, byTitle.
-const addedAnIndex = boardTable();
-addedAnIndex
-  .entity(EntityESchema.make('Task', 'taskId', fields).build())
-  .primary({ pk: ['boardId'] })
-  .index('GSI1', 'byTitle', { pk: ['boardId'], sk: ['title'] })
-  .build();
+const addedAnIndexTable = boardTable();
+const addedAnIndex = StdTable.make(addedAnIndexTable, {
+  tasks: addedAnIndexTable
+    .entity(EntityESchema.make('Task', 'taskId', fields).build())
+    .primary({ pk: ['boardId'] })
+    .index('GSI1', 'byTitle', { pk: ['boardId'], sk: ['title'] })
+    .build(),
+});
 
 // The snapshot of what you shipped.
 const accepted = TableSnapshot.capture(shipped);

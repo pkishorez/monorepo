@@ -4,9 +4,9 @@ The SQLite adapter. Mirrors the single-table topology defined in [[db]] — **pa
 
 ## Language
 
-**SQLite adapter table**:
-The result of `SQLite.make` (`SQLiteTable`): the SQLite implementation of the shared [[db]] **StdTable contract**. Its optional physical table name defaults to the StdTable's logical name; the **partition key** is the PRIMARY KEY column (TEXT), and the **sort key** is the RANGE column (TEXT).
-_Avoid_: SQLite Table runtime (retired term), Table binding.
+**SQLite binding**:
+The result of `SQLite.bind` (`SQLiteBinding`): the SQLite implementation of the shared [[db]] **StdTable contract** on one physical table, with its `layer` and its `setup`. Its optional physical table name defaults to the StdTable's logical name, and its **Table mode** is required; the **partition key** is the PRIMARY KEY column (TEXT), and the **sort key** is the RANGE column (TEXT).
+_Avoid_: SQLite Table runtime, SQLite adapter table, `SQLite.make`, and `SQLite.setup` (retired terms).
 
 **SQLite row**:
 The adapter's **native item**: the physical representation of a **stored item**. The configured primary and secondary key attributes are `TEXT` columns; `_e`, `_u`, and `_d` are top-level metadata columns, as is `_v`; and `data` holds the encoded value. Secondary columns use the attribute names declared by `IndexDefinition` without adapter-specific renaming.

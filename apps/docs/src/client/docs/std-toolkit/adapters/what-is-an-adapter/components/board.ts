@@ -7,23 +7,28 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-export const table = StdTable.make('board').primary('pk', 'sk').build();
-export const task = table
+const table = StdTable.define('board').primary('pk', 'sk').build();
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+export const board = StdTable.make(table, { tasks });
 
 // Save two tasks, then list the board. Nothing here names a database:
 // its type says only that it needs the table called 'board'.
 //   Effect<Array<Entity<Task>>, DatabaseError, StdTableService<'board'>>
 export const saveAndList = Effect.gen(function* () {
-  yield* task.insert({ boardId: 'work', taskId: 't1', title: 'Plan the week' });
-  yield* task.insert({
+  yield* board.tasks.insert({
+    boardId: 'work',
+    taskId: 't1',
+    title: 'Plan the week',
+  });
+  yield* board.tasks.insert({
     boardId: 'work',
     taskId: 't2',
     title: 'Water the plants',
   });
-  const page = yield* task.query('primary', {
+  const page = yield* board.tasks.query('primary', {
     pk: { boardId: 'work' },
     '>=': null,
   });

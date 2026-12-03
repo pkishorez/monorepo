@@ -1,41 +1,36 @@
 import type { Stream } from 'effect';
 import type {
-  AnyEntityESchema,
-  AnyUnkeyedESchema,
-} from '../../../eschema/index.js';
-import type {
   ChangeNotice,
   Entity,
   SingletonEntity,
 } from '../../../core/index.js';
 import type { DatabaseError } from '../error/index.js';
 import type { StoredItem, StdTableService } from '../contract/index.js';
+import type { TableSnapshot } from '../../../snapshot/index.js';
 import {
   Table as DefinitionTable,
   type AccessPatternDefinition,
-  type GlobalSecondaryIndex,
+  type EntityDefinitionOf,
   type GlobalSecondaryIndexMap,
-  type LocalSecondaryIndex,
+  type KeyedEntityDefinition,
   type LocalSecondaryIndexMap,
   type PrimaryIndex,
+  type SingleEntityDefinition,
   type SnapshotEntityRecord,
   type SnapshotRecord,
   type SnapshotVersionRecord,
-  type TableBuilder as DefinitionTableBuilder,
-  type TableDefinition as DefinitionTableDefinition,
-  type TableTopologyBuilder as DefinitionTopologyBuilder,
+  type TableBuilder,
+  type TableDefinition,
 } from '../definition/index.js';
 import type {
   AnyTransactOp,
-  KeyedBuilderStart,
   KeyedEntity,
   PutOp,
-  SingleBuilder,
   SingleEntity,
   TableEffect,
   TransactOp,
 } from '../entity/index.js';
-import { decorateTable } from './decoration.js';
+import { makeStdTable } from './decoration.js';
 
 export interface ScanOptions {
   readonly parallelism?: number;
@@ -90,7 +85,11 @@ type TableStream<A, Name extends string> = Stream.Stream<
   StdTableService<Name>
 >;
 
-export interface StdTable<
+/**
+ * What every StdTable has besides its entities. Its member names are
+ * reserved: no entity can be keyed by one in `StdTable.make`.
+ */
+export interface StdTableMembers<
   Name extends string = string,
   Primary extends PrimaryIndex = PrimaryIndex,
   Lsis extends LocalSecondaryIndexMap = LocalSecondaryIndexMap,
@@ -100,12 +99,11 @@ export interface StdTable<
   readonly primary: Primary;
   readonly localSecondaryIndexes: Lsis;
   readonly globalSecondaryIndexes: Gsis;
-  readonly registeredEntities: DefinitionTableDefinition<Name>['registeredEntities'];
+  /** Every entity the table holds: its own snapshot entities first, then the app's. */
+  readonly entities: readonly EntityDefinitionOf<Name>[];
+  /** The table's snapshot, captured from code. Setup enforces it. */
+  readonly snapshot: TableSnapshot;
   readonly storedSnapshot: StoredSnapshotReads<Name>;
-  entity<S extends AnyEntityESchema>(
-    schema: S,
-  ): KeyedBuilderStart<Name, S, Lsis, Gsis>;
-  singleEntity<S extends AnyUnkeyedESchema>(schema: S): SingleBuilder<Name, S>;
   transact<const Ops extends readonly AnyTransactOp<Name>[]>(
     ops: Ops,
   ): TableEffect<
@@ -131,80 +129,73 @@ export interface StdTable<
   reindex(currentForm: StoredItem): TableEffect<void, Name>;
 }
 
-export interface TableBuilder<Name extends string> {
-  readonly logicalName: Name;
-  primary<Pk extends string, Sk extends string>(
-    pk: Pk,
-    sk: Sk,
-  ): TopologyBuilder<Name, PrimaryIndex<Pk, Sk>, {}, {}>;
-}
+/** A name no entity can be keyed by: a StdTable member. */
+export type ReservedName = keyof StdTableMembers;
 
-export interface TopologyBuilder<
-  Name extends string,
-  Primary extends PrimaryIndex,
-  Lsis extends LocalSecondaryIndexMap,
-  Gsis extends GlobalSecondaryIndexMap,
-> {
-  lsi<Slot extends string, Sk extends string>(
-    name: Slot,
-    sk: Sk,
-  ): TopologyBuilder<
-    Name,
-    Primary,
-    Lsis & Record<Slot, LocalSecondaryIndex<Slot, Primary['pk'], Sk>>,
-    Gsis
-  >;
-  gsi<Slot extends string, Pk extends string, Sk extends string>(
-    name: Slot,
-    pk: Pk,
-    sk: Sk,
-  ): TopologyBuilder<
-    Name,
-    Primary,
-    Lsis,
-    Gsis & Record<Slot, GlobalSecondaryIndex<Slot, Pk, Sk>>
-  >;
-  build(): StdTable<Name, Primary, Lsis, Gsis>;
-}
+/** The entities a StdTable is made of, by the name its surface takes. */
+export type EntityRecord<Name extends string = string> = Readonly<
+  Record<string, EntityDefinitionOf<Name>>
+>;
 
-const wrapTopology = <
-  Name extends string,
-  Primary extends PrimaryIndex,
-  Lsis extends LocalSecondaryIndexMap,
-  Gsis extends GlobalSecondaryIndexMap,
->(
-  builder: DefinitionTopologyBuilder<Name, Primary, Lsis, Gsis>,
-): TopologyBuilder<Name, Primary, Lsis, Gsis> => ({
-  lsi<Slot extends string, Sk extends string>(name: Slot, sk: Sk) {
-    return wrapTopology(builder.lsi(name, sk));
-  },
-  gsi<Slot extends string, Pk extends string, Sk extends string>(
-    name: Slot,
-    pk: Pk,
-    sk: Sk,
-  ) {
-    return wrapTopology(builder.gsi(name, pk, sk));
-  },
-  build() {
-    return decorateTable(builder.build()) as StdTable<
-      Name,
-      Primary,
-      Lsis,
-      Gsis
-    >;
-  },
-});
+/** The operations of one built entity, as `StdTable.make` gives them. */
+export type EntitySurface<D> =
+  D extends KeyedEntityDefinition<
+    infer N,
+    infer S,
+    infer Pk,
+    readonly string[],
+    infer Patterns
+  >
+    ? KeyedEntity<N, S, Pk, Patterns>
+    : D extends SingleEntityDefinition<infer N, infer S>
+      ? SingleEntity<N, S>
+      : never;
+
+/**
+ * A table and every entity it holds, made with `StdTable.make`: the only
+ * thing with operations. Each record key is an entity surface.
+ */
+export type StdTable<
+  Name extends string = string,
+  Entities extends EntityRecord<Name> = {},
+  Primary extends PrimaryIndex = PrimaryIndex,
+  Lsis extends LocalSecondaryIndexMap = LocalSecondaryIndexMap,
+  Gsis extends GlobalSecondaryIndexMap = GlobalSecondaryIndexMap,
+> = StdTableMembers<Name, Primary, Lsis, Gsis> & {
+  readonly [K in keyof Entities]: EntitySurface<Entities[K]>;
+};
+
+/** Each key that names a StdTable member, mapped to the error it reads as. */
+type NoReservedNames<Entities> = {
+  readonly [K in keyof Entities]: K extends ReservedName
+    ? `"${K}" is reserved by StdTable: key the entity by another name`
+    : Entities[K];
+};
 
 export const StdTable = {
-  make<const Name extends string>(name: Name): TableBuilder<Name> {
-    const builder = DefinitionTable.make(
-      name as never,
-    ) as DefinitionTableBuilder<Name>;
-    return {
-      logicalName: name,
-      primary(pk, sk) {
-        return wrapTopology(builder.primary(pk, sk));
-      },
-    };
+  /**
+   * Starts a table definition: its topology, then `build()`. Entities are
+   * defined on the built definition, with `entity` and `singleEntity`.
+   */
+  define<const Name extends string>(name: Name): TableBuilder<Name> {
+    return DefinitionTable.define(name as never) as TableBuilder<Name>;
+  },
+  /**
+   * Makes the StdTable from a table definition and every entity defined on
+   * it, keyed by the name each surface takes. It throws when an entity was
+   * defined on another table, appears twice, or was defined on this one but
+   * is missing from the record.
+   */
+  make<
+    const Name extends string,
+    Primary extends PrimaryIndex,
+    Lsis extends LocalSecondaryIndexMap,
+    Gsis extends GlobalSecondaryIndexMap,
+    const Entities extends EntityRecord<Name>,
+  >(
+    table: TableDefinition<Name, Primary, Lsis, Gsis>,
+    entities: Entities & NoReservedNames<Entities>,
+  ): StdTable<Name, Entities, Primary, Lsis, Gsis> {
+    return makeStdTable(table, entities) as never;
   },
 };

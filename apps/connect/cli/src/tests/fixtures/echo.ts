@@ -44,9 +44,9 @@ export const EchoPlugin = Plugin.define({
   tools: EchoTools,
 });
 
-const notesTable = StdTable.make('notes').primary('pk', 'sk').build();
+const definition = StdTable.define('notes').primary('pk', 'sk').build();
 
-const notes = notesTable
+const notes = definition
   .entity(
     EntityESchema.make('Note', 'id', {
       list: Schema.String,
@@ -57,6 +57,8 @@ const notes = notesTable
   .primary({ pk: ['list'] })
   .build();
 
+const notesTable = StdTable.make(definition, { notes });
+
 export const echoServer = Plugin.server(
   EchoPlugin,
   Effect.gen(function* () {
@@ -66,13 +68,13 @@ export const echoServer = Plugin.server(
     const assets = yield* Plugin.assets;
     const remember = (text: string) =>
       Effect.gen(function* () {
-        yield* notes.insert({
+        yield* notesTable.notes.insert({
           id: crypto.randomUUID(),
           list: 'all',
           at: Date.now() + performance.now(),
           text,
         });
-        const { items } = yield* notes.query('primary', {
+        const { items } = yield* notesTable.notes.query('primary', {
           pk: { list: 'all' },
           '>=': null,
         });

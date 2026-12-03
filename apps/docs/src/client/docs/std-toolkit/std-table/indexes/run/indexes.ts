@@ -15,19 +15,21 @@ const Task = EntityESchema.make('Task', 'taskId', {
   .build();
 
 // The table declares two index slots: an LSI and a GSI.
-const table = StdTable.make('board')
+const table = StdTable.define('board')
   .primary('pk', 'sk')
   .lsi('LSI1', 'LSI1SK')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
 
 // Task names what each slot means for it.
-const task = table
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .index('LSI1', 'byTitle', { sk: ['title'] })
   .index('GSI1', 'byPriority', { pk: ['priority'], sk: ['boardId', 'title'] })
   .build();
+
+const board = StdTable.make(table, { tasks });
 
 // The titles, in the order the query gave them, then the tasks themselves.
 const found = (page: {
@@ -60,34 +62,34 @@ export const program = Effect.gen(function* () {
         priority: 'high',
       },
     ] as const,
-    (value) => task.insert(value),
+    (value) => board.tasks.insert(value),
   );
 
   // The work board, by id: the primary key's order.
-  const byId = yield* task.query('primary', {
+  const byId = yield* board.tasks.query('primary', {
     pk: { boardId: 'work' },
     '>=': null,
   });
   yield* Console.log('work, by id', ...found(byId));
 
   // The same board, by title: the LSI.
-  const byTitle = yield* task.query('byTitle', {
+  const byTitle = yield* board.tasks.query('byTitle', {
     pk: { boardId: 'work' },
     '>=': null,
   });
   yield* Console.log('work, by title', ...found(byTitle));
 
   // Every high-priority task, on any board: the GSI.
-  const high = yield* task.query('byPriority', {
+  const high = yield* board.tasks.query('byPriority', {
     pk: { priority: 'high' },
     '>=': null,
   });
   yield* Console.log('high, every board', ...found(high));
 
   // High-priority tasks on the work board only: a prefix of the sort key.
-  const highOnWork = yield* task.query('byPriority', {
+  const highOnWork = yield* board.tasks.query('byPriority', {
     pk: { priority: 'high' },
     beginsWith: { boardId: 'work', title: '' },
   });
   yield* Console.log('high, on work', ...found(highOnWork));
-}).pipe(Effect.provide(Layer.suspend(() => Memory.make(table).layer)));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));

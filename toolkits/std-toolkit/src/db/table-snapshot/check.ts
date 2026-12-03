@@ -282,10 +282,10 @@ export const checkTableSnapshot = <E = never, R = never>(
       ...(options.backfill === undefined ? {} : { backfill: options.backfill }),
     });
     if (plan.kind === 'wipe') {
+      yield* options.wipe(stored);
       yield* Effect.logWarning(
         `std-toolkit: wiped disposable table "${snapshot.logicalName}" for a change its stored rows cannot take`,
       );
-      yield* options.wipe(stored);
       stored = yield* readStoredSnapshot(contract);
     }
     if (options.prepare !== undefined) yield* options.prepare(plan, stored);

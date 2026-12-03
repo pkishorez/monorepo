@@ -14,9 +14,11 @@ const CardRecord = EntityESchema.make('Card', 'id', {
   updatedAt: Schema.Finite,
 }).build();
 
-export const boardTable = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 
-export const cardRecords = boardTable
+const cards = table
   .entity(CardRecord)
   .primary({ pk: ['shelf'] })
   .build();
+
+export const boardTable = StdTable.make(table, { cards });

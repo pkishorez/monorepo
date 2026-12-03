@@ -4,7 +4,7 @@ IndexedDB adapter that realizes a StdTable on a reusable in-browser database con
 
 ## Big picture
 
-IDB implements the StdTable contract on top of one IndexedDB database. Each StdTable becomes an object store with indexes for its secondary indexes. The store is prepared the first time the table opens the database, which is how IndexedDB works, under a required `mode`. Preparing first compares the table's snapshot with the one the store keeps among its own records, as three internal entities ([ADR 0020](../../../docs/adr/0020-the-snapshot-lives-in-the-table.md)). A `persistent` store refuses a breaking change with `SetupRefused` and is never wiped; it reindexes its rows for a change that needs a backfill. A `disposable` store is cleared on a breaking change, and for a change that needs a backfill it reindexes or clears, as `onBackfill: 'reindex' | 'wipe'` chooses (`reindex` by default). A persistent store never becomes disposable. Then it creates the store and its indexes and records the new snapshot. The `_std_contract` store earlier releases kept contracts in is deleted on the first open, so a disposable store from before is wiped once. `IDB.setup` does the same at a moment the page chooses, since an upgrade waits for other open tabs, and lets the page handle `SetupRefused` itself. Divergences from the DynamoDB topology are in [CONTEXT.md](CONTEXT.md); the shared vocabulary is in [db/CONTEXT.md](../CONTEXT.md). The browser sync preset uses this adapter for its Sync Store.
+IDB implements the StdTable contract on top of one IndexedDB database. Each StdTable becomes an object store with indexes for its secondary indexes. The store is prepared the first time the table opens the database, which is how IndexedDB works, under a required `mode`. Preparing first compares the table's snapshot with the one the store keeps among its own records, as three internal entities ([ADR 0020](../../../docs/adr/0020-the-snapshot-lives-in-the-table.md)). A `persistent` store refuses a breaking change with `SetupRefused` and is never wiped; it reindexes its rows for a change that needs a backfill. A `disposable` store is cleared on a breaking change, and for a change that needs a backfill it reindexes or clears, as `onBackfill: 'reindex' | 'wipe'` chooses (`reindex` by default). A persistent store never becomes disposable. Then it creates the store and its indexes and records the new snapshot. The `_std_contract` store earlier releases kept contracts in is deleted on the first open, so a disposable store from before is wiped once. The binding's `setup` does the same at a moment the page chooses, since an upgrade waits for other open tabs, and lets the page handle `SetupRefused` itself. Divergences from the DynamoDB topology are in [CONTEXT.md](CONTEXT.md); the shared vocabulary is in [db/CONTEXT.md](../CONTEXT.md). The browser sync preset uses this adapter for its Sync Store.
 
 ## Install
 
@@ -16,8 +16,7 @@ See the [top README](../../../README.md).
 
 | Export         | What it does                                                                                       |
 | -------------- | -------------------------------------------------------------------------------------------------- |
-| `IDB.make`     | Realizes a StdTable on a database connection; returns `storeName` and `layer`.                     |
-| `IDB.setup`    | Prepares the store under its stored snapshot now instead of on first open.                         |
+| `IDB.bind`     | Binds a StdTable to a store; returns `storeName`, `layer`, and `setup`, which prepares it now.     |
 | `IDB.database` | Returns a reusable connection to a named IndexedDB database, cached per name and factory.          |
 | `IDB.prune`    | Deletes every database under a prefix whose next `:` segment is not kept, and answers their names. |
 | `SetupRefused` | Error raised when preparing a persistent store is refused; nothing is changed.                     |
@@ -33,9 +32,14 @@ import { Effect } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { IDB } from '@kestack/std-toolkit/db/idb';
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
+const tasks = table
+  .entity(Task)
+  .primary({ pk: ['boardId'] })
+  .build();
+const board = StdTable.make(table, { tasks });
 
-const idb = IDB.make(table, {
+const idb = IDB.bind(board, {
   database: IDB.database({ databaseName: 'board' }),
   // A local copy that can be fetched again: thrown away on a breaking change.
   mode: 'disposable',

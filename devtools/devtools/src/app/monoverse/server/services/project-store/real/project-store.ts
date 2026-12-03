@@ -12,8 +12,7 @@ import {
   type ProjectStoreShape,
 } from '../contract/index.js';
 import {
-  entries,
-  table,
+  projectTable,
   tableName,
   type ProjectEntryEntitySchema,
 } from './stored-entries.js';
@@ -64,23 +63,25 @@ export const makeSqliteProjectStore = (options: {
         }),
         (driver) => Effect.sync(() => driver.close?.()),
       ));
-    const configured = SQLite.make(table, { database, tableName });
-    const provideSqlite = <A, E>(
-      effect: Effect.Effect<A, E, Layer.Success<typeof configured.layer>>,
-    ) => Effect.provide(effect, configured.layer);
-
-    yield* SQLite.setup(table, {
+    const bound = SQLite.bind(projectTable, {
       database,
       tableName,
       mode: 'persistent',
-    }).pipe(Effect.mapError((cause) => storeError('setup', cause)));
+    });
+    const provideSqlite = <A, E>(
+      effect: Effect.Effect<A, E, Layer.Success<typeof bound.layer>>,
+    ) => Effect.provide(effect, bound.layer);
+
+    yield* bound.setup.pipe(
+      Effect.mapError((cause) => storeError('setup', cause)),
+    );
 
     const listAll = () =>
       Effect.gen(function* () {
         const items: ProjectEntry[] = [];
         let after: StoredEntry | undefined;
         for (;;) {
-          const page = yield* entries.query(
+          const page = yield* projectTable.entries.query(
             'byTool',
             { pk: { tool }, '>': null },
             after === undefined ? undefined : { after },
@@ -105,7 +106,7 @@ export const makeSqliteProjectStore = (options: {
               (entry) => entry.path === path,
             );
             if (known !== undefined) return known;
-            const item = yield* entries.insert({
+            const item = yield* projectTable.entries.insert({
               id: randomUUID(),
               tool,
               path,
@@ -118,9 +119,12 @@ export const makeSqliteProjectStore = (options: {
       remove: (id) =>
         provideSqlite(
           Effect.gen(function* () {
-            const existing = yield* entries.get({ id });
+            const existing = yield* projectTable.entries.get({ id });
             if (existing === null) return false;
-            yield* entries.hardDelete({ id }, 'I KNOW WHAT I AM DOING');
+            yield* projectTable.entries.hardDelete(
+              { id },
+              'I KNOW WHAT I AM DOING',
+            );
             return true;
           }),
         ).pipe(Effect.mapError((cause) => storeError('remove', cause))),

@@ -18,16 +18,18 @@ const Task = EntityESchema.make('Task', 'taskId', {
   }))
   .build();
 
-const lastRelease = StdTable.make('board').primary('pk', 'sk').build();
+const lastRelease = StdTable.define('board').primary('pk', 'sk').build();
 const oldTask = lastRelease
   .entity(TaskV1)
   .primary({ pk: ['boardId'] })
   .build();
-const table = StdTable.make('board').primary('pk', 'sk').build();
-table
+const LastRelease = StdTable.make(lastRelease, { tasks: oldTask });
+const table = StdTable.define('board').primary('pk', 'sk').build();
+const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title:
@@ -36,11 +38,11 @@ export default Proof.make({
     'Read migration already heals a version-only difference, so drift does not flag it. A reindex of its current form persists v2 under the same stamp.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const written = yield* oldTask
+    const db = Memory.bind(App);
+    const written = yield* LastRelease.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
       .pipe(Effect.provide(db.layer));
-    const [stored] = yield* Stream.runCollect(table.scan()).pipe(
+    const [stored] = yield* Stream.runCollect(App.scan()).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert('the row is stored at v1', stored?.data._v === 'v1');
@@ -48,9 +50,9 @@ export default Proof.make({
   }),
   act: ({ db, stored }) =>
     Effect.gen(function* () {
-      const checked = yield* table.drift(stored);
-      yield* table.reindex(checked.currentForm);
-      const [after] = yield* Stream.runCollect(table.scan());
+      const checked = yield* App.drift(stored);
+      yield* App.reindex(checked.currentForm);
+      const [after] = yield* Stream.runCollect(App.scan());
       return {
         drifted: checked.drifted,
         currentForm: checked.currentForm,
