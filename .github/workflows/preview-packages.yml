@@ -1,0 +1,68 @@
+name: 📦 preview:packages
+
+# Every push to a pull request publishes the packages it changes, and those
+# depending on them, to pkg.pr.new, so they install before it merges. The
+# pkg.pr.new GitHub App posts their links as one comment, updated each push.
+on:
+  pull_request:
+    paths-ignore:
+      - '.changeset/**'
+      - '**/CHANGELOG.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish previews
+    # Not a fork's pull request: it would publish code no maintainer has read.
+    # Not the changeset release pull request: it previews nothing new.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !startsWith(github.head_ref, 'changeset-release/')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # A pull request checks out a merge commit; its first parent is the
+          # base, to find what the pull request changed.
+          fetch-depth: 2
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+
+      - name: Plan
+        id: plan
+        env:
+          PREVIEW_BASE: ${{ github.event.pull_request.base.sha }}
+        run: node .github/scripts/preview-plan.mjs
+
+      - name: Install dependencies
+        if: steps.plan.outputs.count != '0'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        if: steps.plan.outputs.count != '0'
+        env:
+          FILTERS: ${{ steps.plan.outputs.filters }}
+        run: pnpm exec vp run $FILTERS build
+
+      # --pnpm packs with pnpm, which turns workspace:* and catalog: into
+      # real versions.
+      - name: Publish
+        if: steps.plan.outputs.count != '0'
+        env:
+          PATHS: ${{ steps.plan.outputs.paths }}
+        run: pnpm exec pkg-pr-new publish --pnpm --packageManager=pnpm $PATHS

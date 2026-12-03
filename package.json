@@ -33,6 +33,7 @@
     "@changesets/cli": "catalog:",
     "del-cli": "catalog:",
     "laymos": "workspace:*",
+    "pkg-pr-new": "catalog:",
     "syncpack": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
