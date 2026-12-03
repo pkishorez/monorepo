@@ -12,7 +12,7 @@ import {
 } from './links.js';
 import type { PluginContract, PluginTools } from '../contract/index.js';
 import { apiOf } from './instance.js';
-import { define, hooks } from './page.js';
+import { define } from './page.js';
 import { tree } from './tree.js';
 
 type AnyContract = PluginContract<any, any> | PluginContract<any, never>;
@@ -102,7 +102,6 @@ const status = (contract: AnyContract, at: InstanceAt) =>
 
 export const PluginUi = {
   define,
-  hooks,
   tree,
   route,
   instances,
@@ -140,7 +139,7 @@ export type { ClientOf, InstanceAt, PluginLinksService } from './links.js';
 export { Host } from './host.js';
 export { InstanceApi, instanceApi } from './instance.js';
 export type { Ask, HostService } from './host.js';
-export { HostProvider, useHost, useLive } from './page.js';
+export { HostProvider, whyOf } from './page.js';
 export type {
   AccountHost,
   HostClient,

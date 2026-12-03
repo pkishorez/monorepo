@@ -7,12 +7,29 @@ one thing to support:
 icon.svg
 src/
   plugin.ts        the Contract: name, title, about, API and MCP tools
+  tests/           tests of the Contract's own pure logic, when it has some
   server/          the Plugin Server, in the Kabuki guidelines' server shape
-    index.ts         Plugin.server(...): the API and the tools, one line each onto a service
+    index.ts         the ./server door: Plugin.server(...) on its real services
+    serve.ts         with Edges: the server on any Edges, the API and tools one line each
+    fake.ts          with Edges: the ./fake door, the same server on the fakes
     db/              its Std Tables, opened with Plugin.table
     services/<name>/ contract/, real/, and fake/ for an Edge fake mode cannot have
+    tests/           the server end to end, over RPC and MCP
   ui/              the Plugin UI: page.tsx and its Kabuki tree
 ```
+
+A Plugin with no Edges maps its API and tools in `index.ts`, as todos does.
+A Plugin with Edges, as bot, code and video, maps them once in `serve.ts`,
+a function of its Edges: `index.ts` gives it the real ones and `fake.ts` the
+fakes, so the `./fake` door never loads the Node code behind a real Edge
+into the App's tab. Only `index.ts`, `serve.ts` and `fake.ts` import a
+service's `real/` or `fake/`.
+
+What both halves of a Plugin read lives in its Contract: an entity the API
+sends as it is (`db/` re-exports it rather than define it twice), and pure
+logic both run, such as habits' day maths. A constant only a service's
+implementations share is a static on its service class, as
+`Harnesses.COMMANDS`.
 
 A Plugin depends on the kit, `effect`, `std-toolkit`, `kabuki` and
 `web-platform`, and on nothing of `ke-connect`, Connect Cloud or another
@@ -36,7 +53,9 @@ best-effort, and the Host API answers before any Instance starts.
 
 **UI.** A Plugin UI is a Kabuki tree, drawn by `PluginUi.tree`; its View is
 a pure render of the tree. Its Actors reach the App through Services, never
-React: `PluginLinks` for its Instances and a client of each, and `Host` for
+React: an official Plugin's page, opened on every Instance of the Account,
+through `PluginLinks`; a Local Plugin's page, opened on one Instance,
+through `InstanceApi` and `PluginUi.api`; and both through `Host` for
 toasts, confirms, copying and opening a link.
 
 ## Considered Options
@@ -53,9 +72,12 @@ toasts, confirms, copying and opening a link.
 - **The colour from the line itself**, such as a line that is `ready`:
   rejected. A magic word breaks on its case and lets a Plugin say it is
   ready before it listens.
-- **The hooks page, `useHost` and `useLive`, beside the tree**: kept only
-  until notes, board and habits are Kabuki trees; then removed, so a page
-  has one way to reach the App.
+- **The hooks page, `useHost` and `useLive`, beside the tree**: removed
+  once notes, board and habits became Kabuki trees, so a page has one way
+  to reach the App.
+- **`index.ts` imported by `fake.ts`**: rejected. `index.ts` binds the real
+  Edges, so the fake door would pull `node:fs`, a harness or
+  `sherpa-onnx-node` into the App's tab.
 
 ## Consequences
 
@@ -63,7 +85,8 @@ toasts, confirms, copying and opening a link.
   still reads `Starting` from a Plugin built before it.
 - A Ready Plugin Status may carry `line` and `kind`; a reader that knows
   neither reads it as before. Connect Cloud keeps Statuses at Connection v5.
-- `connect-plugin build` takes `src/server/index.ts`, and `src/server.ts`
-  until every Plugin has moved.
+- `connect-plugin build` takes `src/server/index.ts`.
+- A page with nothing to route to draws nothing: notes and habits no longer
+  show their list for a path they do not have, which the App never opens.
 - The App's rail still takes a Plugin's title from its own `hosted` table
   and draws no icon; reading both from the Package is the App's next step.

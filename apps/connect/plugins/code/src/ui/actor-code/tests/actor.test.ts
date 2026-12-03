@@ -13,7 +13,7 @@ import {
 } from '@kestack/connect-plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import { fakeServerWith } from '../../../fake.ts';
+import { fakeServerWith } from '../../../server/fake.ts';
 import { CodeApi } from '../../../plugin.ts';
 import { Code, CodeDevice, CodeReplica, CodeShape } from '../index.ts';
 

@@ -1,0 +1,997 @@
+{
+  "logicalName": "bot",
+  "topology": {
+    "primary": {
+      "pk": "pk",
+      "sk": "sk"
+    },
+    "localSecondaryIndexes": [
+      {
+        "name": "LSI1",
+        "pk": "pk",
+        "sk": "LSI1SK"
+      }
+    ],
+    "globalSecondaryIndexes": []
+  },
+  "entities": [
+    {
+      "name": "Chat",
+      "kind": "keyed",
+      "schema": "Chat",
+      "idField": "id",
+      "primary": {
+        "pk": [],
+        "sk": ["id"]
+      },
+      "accessPatterns": [
+        {
+          "name": "byUpdate",
+          "kind": "lsi",
+          "index": "LSI1",
+          "pk": [],
+          "sk": ["_u"]
+        },
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": [],
+          "sk": ["id"]
+        }
+      ]
+    },
+    {
+      "name": "Message",
+      "kind": "keyed",
+      "schema": "Message",
+      "idField": "id",
+      "primary": {
+        "pk": ["chat"],
+        "sk": ["id"]
+      },
+      "accessPatterns": [
+        {
+          "name": "byUpdate",
+          "kind": "lsi",
+          "index": "LSI1",
+          "pk": ["chat"],
+          "sk": ["_u"]
+        },
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": ["chat"],
+          "sk": ["id"]
+        }
+      ]
+    },
+    {
+      "name": "__snapshot",
+      "kind": "single",
+      "schema": "__snapshot",
+      "idField": null,
+      "primary": {
+        "pk": [],
+        "sk": []
+      },
+      "accessPatterns": []
+    },
+    {
+      "name": "__snapshot_entity",
+      "kind": "keyed",
+      "schema": "__snapshot_entity",
+      "idField": "name",
+      "primary": {
+        "pk": [],
+        "sk": ["name"]
+      },
+      "accessPatterns": [
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": [],
+          "sk": ["name"]
+        }
+      ]
+    },
+    {
+      "name": "__snapshot_version",
+      "kind": "keyed",
+      "schema": "__snapshot_version",
+      "idField": "id",
+      "primary": {
+        "pk": [],
+        "sk": ["id"]
+      },
+      "accessPatterns": [
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": [],
+          "sk": ["id"]
+        }
+      ]
+    }
+  ],
+  "schemas": [
+    {
+      "identity": "Chat",
+      "kind": "entity",
+      "idField": "id",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "createdAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastActivity",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "mcps",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "computer",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "instance",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "plugin",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "problem",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "state",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "idle"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "running"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "failed"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v2",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "createdAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastActivity",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "mcps",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "computer",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "instance",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "plugin",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "problem",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "state",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "idle"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "running"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "failed"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "web",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "fetch",
+                      "type": {
+                        "type": "boolean"
+                      }
+                    },
+                    {
+                      "name": "search",
+                      "type": {
+                        "type": "boolean"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "Message",
+      "kind": "entity",
+      "idField": "id",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "chat",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "createdAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "parts",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "union",
+                    "members": [
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Text"
+                            }
+                          },
+                          {
+                            "name": "text",
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Tool"
+                            }
+                          },
+                          {
+                            "name": "computer",
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "name": "failed",
+                            "type": {
+                              "type": "boolean"
+                            }
+                          },
+                          {
+                            "name": "id",
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "name": "input",
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "name": "instance",
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "name": "output",
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "plugin",
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "name": "tool",
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "role",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "user"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "assistant"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "state",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "streaming"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "done"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "failed"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "cancelled"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "__snapshot",
+      "kind": "struct",
+      "idField": null,
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "globalSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "localSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "logicalName",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "mode",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "persistent"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "disposable"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "primary",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "pk",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "sk",
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v2",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "globalSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "hash",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "localSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "logicalName",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "mode",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "persistent"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "disposable"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "primary",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "pk",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "sk",
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "__snapshot_entity",
+      "kind": "entity",
+      "idField": "name",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "accessPatterns",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "index",
+                        "optional": true,
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "kind",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "primary"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "lsi"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "gsi"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "array",
+                          "element": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "array",
+                          "element": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "idField",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "kind",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "keyed"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "single"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "primary",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "pk",
+                      "type": {
+                        "type": "array",
+                        "element": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "name": "sk",
+                      "type": {
+                        "type": "array",
+                        "element": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "schema",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "__snapshot_version",
+      "kind": "entity",
+      "idField": "id",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "idField",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "kind",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "struct"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "value"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "entity"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "position",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "int"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "schema",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "shape",
+                "type": {
+                  "type": "unknown"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "_v": "v1"
+}

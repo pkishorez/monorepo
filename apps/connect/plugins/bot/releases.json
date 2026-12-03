@@ -78,6 +78,13 @@
       "minConnect": "0.0.6",
       "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
       "mcp": false
+    },
+    {
+      "hash": "b903e447cef632b888c8ea20527872fc39131af64712dbd0477d986098c4e516",
+      "line": "Its server is a Kabuki server (db, services with a fake for its agent), it ships its title and icon, and it says its Status Line with Plugin.status",
+      "minConnect": "0.0.6",
+      "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
+      "mcp": false
     }
   ]
 }

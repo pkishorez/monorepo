@@ -6,7 +6,7 @@ import type { AnyPluginServer } from '@kestack/connect-plugin';
 import { type PluginInstances, PluginLinks } from '@kestack/connect-plugin/ui';
 import { inTab } from '@kestack/connect-plugin/tab';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import { fakeServer } from '../../../../../../../fake.ts';
+import { fakeServer } from '../../../../../../../server/fake.ts';
 import { CutClip } from '../index.ts';
 
 const listed: PluginInstances = {

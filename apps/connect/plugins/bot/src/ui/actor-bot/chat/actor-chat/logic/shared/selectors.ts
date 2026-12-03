@@ -1,10 +1,9 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { WEB_ON } from '@kestack/connect-plugin-bot/api';
-import { flatOf, keyOf } from '@kestack/connect-plugin/ui';
+import { flatOf, keyOf, statusLine } from '@kestack/connect-plugin/ui';
 import {
   blockOf,
   onlineOf,
-  statusLineOf,
   toolsLineOf,
 } from '../../../../logic/shared/index.ts';
 import type { Message } from '../../../../logic/shared/index.ts';
@@ -21,7 +20,7 @@ export const placeOf = ({ data, model }: Data) => {
   return {
     computerName: instance?.computerName ?? 'its Computer',
     block: instances === null ? null : blockOf(onlineOf(instances), instance),
-    status: statusLineOf(instance?.status ?? null),
+    status: statusLine(instance?.status ?? null),
     failed: instance?.status?._tag === 'Failed',
     savedAt: instances?.savedAt ?? null,
   };

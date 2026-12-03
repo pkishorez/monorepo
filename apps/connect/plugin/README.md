@@ -36,7 +36,7 @@ pnpm add -D @kestack/connect-plugin effect react
 ```
 
 - `effect`: every contract is an Effect Schema or RpcGroup, and the kit runs on Effect.
-- `react`: a page is a React component, and `HostProvider`, `SandboxRoot` and the hooks are React.
+- `react`: a page is a Kabuki tree drawn with React, and `HostProvider` and `SandboxRoot` are React.
 - `vite`, `@vitejs/plugin-react`, `@tailwindcss/vite`, `tailwindcss`: `connect-plugin build` bundles the Plugin Server and builds the page with them.
 - `tsx`: inside this monorepo the `connect-plugin` bin runs `src/build` from source; installed from npm it runs the built `dist/`.
 
@@ -178,42 +178,43 @@ pnpm add -D @kestack/connect-plugin effect react
 
 ### `@kestack/connect-plugin/ui`
 
-| Export                   | What it does                                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `PluginUi.define`        | Makes what a Plugin's `src/ui/page.tsx` exports: its Contract's name and API, its `Page` and its `Nested`. |
-| `PluginUi.hooks`         | Gives `useHost` and `useLive` typed with the Plugin's own API, for a page opened on one Instance.          |
-| `PluginUi.tree`          | Makes a `Page` and `Nested` that run a Plugin's own Kabuki tree, its pages routed by the App's URL.        |
-| `PluginUi.route`         | A Route to one of its pages.                                                                               |
-| `PluginUi.instances`     | Streams every Computer of the Account and its Instances of the Plugin.                                     |
-| `PluginUi.readInstances` | Reads them once.                                                                                           |
-| `PluginUi.rpc`           | A typed client of one Instance, or `null` while it cannot be reached.                                      |
-| `PluginUi.gate`          | Keeps a Replica in step with an Instance.                                                                  |
-| `PluginUi.status`        | Asks the App to show one Instance's Status.                                                                |
-| `PluginUnreachable`      | The error for an Instance that cannot be reached.                                                          |
-| `PluginLinks`            | The Service the App gives a Plugin UI: its Instances and a Link to each.                                   |
-| `PluginInstances`        | The Schema of every Computer and its Instances, with whether the list is live.                             |
-| `UiComputer`             | The Schema of one Computer in that list.                                                                   |
-| `UiInstance`             | The Schema of one Instance in that list.                                                                   |
-| `FlatInstance`           | The Schema of one Instance with its Computer beside it.                                                    |
-| `flatOf`                 | Flattens the list into Instances.                                                                          |
-| `keyOf`                  | The key of one Instance, `<computer>/<name>`.                                                              |
-| `atOf`                   | Reads a key back into its Computer and name.                                                               |
-| `Origins`                | The Schema of each Computer's tunnel origin.                                                               |
-| `PluginStatus`           | Where one Instance is.                                                                                     |
-| `StatusKind`             | The kind of a Status Line: success, warning or danger.                                                     |
-| `statusTone`             | The dot one Status is drawn with.                                                                          |
-| `statusLine`             | The words one Status is said in.                                                                           |
-| `Host`                   | The Service the App gives a Plugin UI's Kabuki tree: its state, `toast`, `confirm`, `copy` and `open`.     |
-| `resolveAsset`           | Turns an Asset Ref into a URL.                                                                             |
-| `resolveAssets`          | Resolves every Asset Ref in a text.                                                                        |
-| `HostProvider`           | Hands a page its host from its wires: the Sandbox API, its Instance, or the Account's Instances and store. |
-| `useHost`                | Gives a page its host: the Sandbox API's client, `api` or `account`, its `state`, `navigate` and `run`.    |
-| `useLive`                | Follows one stream of the page's own API.                                                                  |
-| `SandboxApi`             | The API the App serves a page: `Watch`, `Navigate`, `Toast`, `Confirm`, `Copy`, `Open`.                    |
-| `SandboxState`           | What a page is told: its path, theme, palette, title and Computer.                                         |
-| `SandboxPath`            | The Schema of a page's path.                                                                               |
-| `Theme`                  | `light` or `dark`.                                                                                         |
-| `Tone`                   | The tone of a toast.                                                                                       |
+| Export                   | What it does                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `PluginUi.define`        | Makes what a Plugin's `src/ui/page.tsx` exports: its Contract's name and API, and the `Page` and `Nested` of its tree. |
+| `PluginUi.tree`          | Makes a `Page` and `Nested` that run a Plugin's own Kabuki tree, its pages routed by the App's URL.                    |
+| `PluginUi.route`         | A Route to one of its pages.                                                                                           |
+| `PluginUi.instances`     | Streams every Computer of the Account and its Instances of the Plugin.                                                 |
+| `PluginUi.readInstances` | Reads them once.                                                                                                       |
+| `PluginUi.rpc`           | A typed client of one Instance, or `null` while it cannot be reached.                                                  |
+| `PluginUi.api`           | The typed client of the one Instance a Sandboxed page is opened on, for its Commands and Workers.                      |
+| `PluginUi.gate`          | Keeps a Replica in step with an Instance.                                                                              |
+| `PluginUi.status`        | Asks the App to show one Instance's Status.                                                                            |
+| `PluginUnreachable`      | The error for an Instance that cannot be reached.                                                                      |
+| `PluginLinks`            | The Service the App gives a Plugin UI: its Instances and a Link to each.                                               |
+| `PluginInstances`        | The Schema of every Computer and its Instances, with whether the list is live.                                         |
+| `UiComputer`             | The Schema of one Computer in that list.                                                                               |
+| `UiInstance`             | The Schema of one Instance in that list.                                                                               |
+| `FlatInstance`           | The Schema of one Instance with its Computer beside it.                                                                |
+| `flatOf`                 | Flattens the list into Instances.                                                                                      |
+| `keyOf`                  | The key of one Instance, `<computer>/<name>`.                                                                          |
+| `atOf`                   | Reads a key back into its Computer and name.                                                                           |
+| `Origins`                | The Schema of each Computer's tunnel origin.                                                                           |
+| `PluginStatus`           | Where one Instance is.                                                                                                 |
+| `StatusKind`             | The kind of a Status Line: success, warning or danger.                                                                 |
+| `statusTone`             | The dot one Status is drawn with.                                                                                      |
+| `statusLine`             | The words one Status is said in.                                                                                       |
+| `Host`                   | The Service the App gives a Plugin UI's Kabuki tree: its state, `toast`, `confirm`, `copy` and `open`.                 |
+| `InstanceApi`            | The Service behind `PluginUi.api`: the one Instance's client, given by `PluginUi.tree`.                                |
+| `instanceApi`            | Builds `InstanceApi` from a Contract and a protocol, for a test that mounts a one-Instance tree.                       |
+| `resolveAsset`           | Turns an Asset Ref into a URL.                                                                                         |
+| `resolveAssets`          | Resolves every Asset Ref in a text.                                                                                    |
+| `whyOf`                  | The words of a failure, from its `why` or its message, for a Message that says what went wrong.                        |
+| `HostProvider`           | Hands a page its host from its wires: the Sandbox API, its Instance, or the Account's Instances and store.             |
+| `SandboxApi`             | The API the App serves a page: `Watch`, `Navigate`, `Toast`, `Confirm`, `Copy`, `Open`.                                |
+| `SandboxState`           | What a page is told: its path, theme, palette, title and Computer.                                                     |
+| `SandboxPath`            | The Schema of a page's path.                                                                                           |
+| `Theme`                  | `light` or `dark`.                                                                                                     |
+| `Tone`                   | The tone of a toast.                                                                                                   |
 
 ### `@kestack/connect-plugin/testing`
 
@@ -308,49 +309,62 @@ export default Plugin.server(
 
 ### Write a Plugin's page
 
-A page is one React component the App draws, `src/ui/page.tsx`, whose
-default export is `PluginUi.define`. It reaches the App and its own Plugin
-API only through `useHost` and `useLive`, the same whether the App draws it
-in its own page or in a Sandbox. Lifted from `apps/connect/plugins/notes/src/ui/`.
+Every page is a Kabuki tree: `src/ui/page.tsx` default-exports
+`PluginUi.define` around `PluginUi.tree`, and its View is a pure render of
+the tree. Its Actors reach their own Plugin API and the App only through
+Services, as Effects in their Commands, Workers and data reads, the same
+whether the App draws the page in its own page or in a Sandbox. Lifted from
+`apps/connect/plugins/notes/src/ui/`.
 
-```tsx
-// src/ui/host.ts
-export const { useHost, useLive } = PluginUi.hooks(NotesPlugin);
-
+```ts
 // src/ui/page.tsx
-export default PluginUi.define(NotesPlugin, { Page: App });
+export default PluginUi.define(
+  NotesPlugin,
+  PluginUi.tree(NotesPlugin, {
+    page: NotesShape,
+    live: Notes,
+    View: NotesView,
+  }),
+);
 
-// src/ui/app.tsx
-export function App() {
-  const { api, host, state, navigate, run } = useHost();
-  const notes = useLive((api) => api.Watch(), []);
-  const remove = async (id: string) => {
-    const sure = await run(
-      host.Confirm({
-        title: 'Delete it?',
-        body: 'For every device.',
+// src/ui/actor-notes/logic/workers.ts: its notes, from the one Instance
+export const data = {
+  notes: {
+    read: ({ set }) =>
+      Effect.gen(function* () {
+        const api = yield* PluginUi.api(NotesPlugin);
+        yield* Stream.runForEach(api.Watch(), (notes) => set(listed(notes)));
+      }),
+  },
+};
+
+// src/ui/actor-notes/children/actor-note-editor/logic/commands.ts
+export const remove = Command.make('remove', {
+  args: Schema.Struct({ id: Schema.String, title: Schema.String }),
+  run: ({ id, title }) =>
+    Effect.gen(function* () {
+      const host = yield* Host;
+      const sure = yield* host.confirm({
+        title: `Delete “${titleOf({ title })}”?`,
+        body: 'It is deleted from this Computer, for every device.',
         confirm: 'Delete',
         destructive: true,
-      }),
-    );
-    if (sure) await run(api.Remove({ id }));
-  };
-  return state.path === '/' ? (
-    <List notes={notes.value} onOpen={(id) => navigate(`/n/${id}`)} />
-  ) : null;
-}
+      });
+      if (!sure) return;
+      const api = yield* PluginUi.api(NotesPlugin);
+      yield* Effect.ignore(api.Remove({ id }));
+      return { _tag: 'Deleted' as const };
+    }),
+});
 ```
 
-- `useHost` gives `host`, a client of the Sandbox API, the page's `state`
-  (its path, the theme, its Computer), `navigate` and `run`, and either
-  `api`, a client of its own Plugin API on the one Instance it was opened
-  on, or, for an official Plugin, `account`: every Computer with its
-  Instances, `at(instance)` for a client of each, `status(instance)` for its
-  Status Page, and a `layer` with `PluginLinks` and the Account's `Store` for
-  Replicas. `PluginUi.hooks` is for a one-Instance page.
-- A page that is a Kabuki tree, as todos is, is made with `PluginUi.tree`:
-  it runs the tree once for `Page` and `Nested`, with its Replicas, and
-  routes it by the path inside the Plugin ([docs/a-kabuki-page.md](docs/a-kabuki-page.md)).
+- A Local Plugin's page is opened on one Instance: `PluginUi.api(<Contract>)`
+  is its client. An official Plugin's page is opened on every Instance of
+  the Account: `PluginUi.instances`, `rpc(<Contract>).at(instance)`, `gate`
+  and the Account's `Store` for Replicas ([docs/a-kabuki-page.md](docs/a-kabuki-page.md)).
+- `Host` gives every tree the App's `state` (its path, the theme, its
+  Computer), `toast`, `confirm`, `copy` and `open`. Moving between its pages
+  is Kabuki's Router, routed by the path inside the Plugin.
 - In the App's own page, the App renders `<HostProvider page wires>` around
   `Page` and `Nested`, its wires served in the tab; in a Sandbox,
   `SandboxRoot` gets them from the two ports the App hands the page, and

@@ -1,11 +1,9 @@
 import {
   type ComponentType,
   createContext,
-  type DependencyList,
   type ReactNode,
   useContext,
   useEffect,
-  useState,
   useSyncExternalStore,
 } from 'react';
 import {
@@ -81,6 +79,7 @@ export interface PageHost<Rpcs extends Rpc.Any = any> {
   readonly run: <A, E>(effect: Effect.Effect<A, E>) => Promise<A>;
   readonly api: RpcClient.RpcClient<Rpcs, RpcClientError> | null;
   readonly account: AccountHost<Rpcs> | null;
+  readonly hold: () => () => void;
 }
 
 type Opening =
@@ -143,11 +142,20 @@ const opened = (page: PluginPage, wires: HostWires, entry: Shared) =>
     const navigate = (path: string) => {
       void run(Effect.ignore(host.Navigate({ path, replace: false })));
     };
+    const hold = () => {
+      held(page, wires, entry);
+      let holding = true;
+      return () => {
+        if (!holding) return;
+        holding = false;
+        letGo(wires, entry);
+      };
+    };
     yield* Stream.runForEach(host.Watch(), (state) =>
       Effect.sync(() =>
         told(entry, {
           _tag: 'Ready',
-          host: { host, state, navigate, run, api, account },
+          host: { host, state, navigate, run, api, account, hold },
         }),
       ),
     );
@@ -253,54 +261,3 @@ export const useHost = <Rpcs extends Rpc.Any = any>(): PageHost<Rpcs> => {
   if (host === null) throw new Error('useHost is used outside a HostProvider');
   return host;
 };
-
-export type OneInstanceHost<Rpcs extends Rpc.Any> = PageHost<Rpcs> & {
-  readonly api: RpcClient.RpcClient<Rpcs, RpcClientError>;
-};
-
-const oneInstance = <Rpcs extends Rpc.Any>(
-  host: PageHost<Rpcs>,
-): OneInstanceHost<Rpcs> => {
-  if (host.api === null)
-    throw new Error(
-      'This page is opened on every Instance of its Plugin: reach one through useHost().account.',
-    );
-  return host as OneInstanceHost<Rpcs>;
-};
-
-export const useLive = <Rpcs extends Rpc.Any, A, E>(
-  make: (api: OneInstanceHost<Rpcs>['api']) => Stream.Stream<A, E>,
-  deps: DependencyList,
-): { readonly value: A | undefined; readonly failed: string | null } => {
-  const { api } = oneInstance(useHost<Rpcs>());
-  const [value, setValue] = useState<A | undefined>(undefined);
-  const [failed, setFailed] = useState<string | null>(null);
-  useEffect(() => {
-    const fiber = Effect.runFork(
-      Stream.runForEach(make(api), (next) =>
-        Effect.sync(() => {
-          setValue(() => next);
-          setFailed(null);
-        }),
-      ).pipe(
-        Effect.catchCause((cause) =>
-          Cause.hasInterruptsOnly(cause)
-            ? Effect.void
-            : Effect.sync(() => setFailed(whyOf(cause))),
-        ),
-      ),
-    );
-    return () => {
-      Effect.runFork(Fiber.interrupt(fiber));
-    };
-  }, [api, ...deps]);
-  return { value, failed };
-};
-
-export const hooks = <Rpcs extends Rpc.Any>(_contract: ContractOf<Rpcs>) => ({
-  useHost: (): OneInstanceHost<Rpcs> => oneInstance(useHost<Rpcs>()),
-  useLive: <A, E>(
-    make: (api: OneInstanceHost<Rpcs>['api']) => Stream.Stream<A, E>,
-    deps: DependencyList,
-  ) => useLive<Rpcs, A, E>(make, deps),
-});

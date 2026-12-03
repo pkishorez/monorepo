@@ -23,7 +23,7 @@ import {
   ReleaseLogJson,
   Version,
 } from '../contract/release-log/index.js';
-import { buildServer, OLD_SERVER_ENTRY, SERVER_ENTRY } from './server.js';
+import { buildServer, SERVER_ENTRY } from './server.js';
 import { buildUi, hasUi } from './ui.js';
 
 export const PACKAGE_DIR = join('dist', 'package');
@@ -81,10 +81,7 @@ export const buildPackage = async (options: {
   readonly minConnect?: string | null;
 }): Promise<Built> => {
   const { root } = options;
-  if (
-    !existsSync(join(root, SERVER_ENTRY)) &&
-    !existsSync(join(root, OLD_SERVER_ENTRY))
-  )
+  if (!existsSync(join(root, SERVER_ENTRY)))
     throw new Error(`${root} has no ${SERVER_ENTRY}: it is not a Plugin`);
   const minConnect = Schema.decodeUnknownSync(Version)(
     options.minConnect ?? loggedMinConnect(root) ?? ANY_CONNECT,

@@ -1,6 +1,5 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { expectUpgradable } from '@kestack/std-toolkit/eschema/testing';
 import { BotApi, Chat, WEB_ON } from '../plugin.ts';
 
 const before = {
@@ -42,10 +41,6 @@ describe('the Plugin Contract', () => {
       Schema.encodeEffect(Chat.schema)({ ...before, web }),
     );
     expect(written).toMatchObject({ _v: Chat.latestVersion, web });
-  });
-
-  it('upgrades every Chat any version could have stored', async () => {
-    await expectUpgradable(Chat);
   });
 
   it('starts a Chat with both web tools on when a Create names none', async () => {

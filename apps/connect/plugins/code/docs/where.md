@@ -1,7 +1,7 @@
 # Projects and Where
 
 How the server opens Projects and puts a new Session in its Where
-(`src/serve/projects/`). The words are in [../../../CONTEXT.md](../../../CONTEXT.md);
+(`src/server/services/projects/`). The words are in [../../../CONTEXT.md](../../../CONTEXT.md);
 the decisions in `.claude/specs/code-plugin.md`, "Projects and Where".
 
 ## Folders
@@ -53,14 +53,14 @@ a time per repository so its checks hold until the Session is stored:
    goes, and a branch made goes while it is out nowhere.
 
 Git's own words go to the log. The User reads `GitFailed` in plain words
-(`where/words.ts`): uncommitted changes in the way, a name taken, a branch
+(`real/where/words.ts`): uncommitted changes in the way, a name taken, a branch
 gone, a branch out elsewhere, git busy, a bad name.
 
 ## The git Edge
 
-`src/edges/git/`: `real.ts` runs the `git` on PATH with a time limit, no
+`src/server/services/git/`: `real/` runs the `git` on PATH with a time limit, no
 password prompt and English output, sorting its errors into a `GitFailure`;
-what a caller names goes after `--end-of-options`. `fake.ts` keeps
+what a caller names goes after `--end-of-options`. `fake/` keeps
 repositories in memory (worktrees, remote branches, changes, an empty
 repository) and can fail its next switch, worktree or rename, whole or
 half done. Fake mode opens `~/code/app` (a worktree on `feature/login`,

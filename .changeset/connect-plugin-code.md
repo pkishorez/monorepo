@@ -14,9 +14,9 @@ The code Plugin does real coding work with Claude Code, Codex or Antigravity in 
 - The Project page starts a Session: a Where picker, a prompt offering the harness's skills and taking files, and one picker for harness, model, effort and permission, remembered per Project. Send shows each step of the start, then opens the Session.
 - The `/` picker over the prompt lists a harness's skills under where they come from: Project, Personal, each plugin, System and Other. Codex says so itself; for Claude Code it is read from the `.claude/skills` folders of the Project and of home, and a `plugin:` prefix. Codex skills are picked with `/` too, and go in as `$name`.
 - The Session page opens at the end of its transcript, pages upward and follows the harness as it writes: Markdown replies, folded tool calls, sub-agents in a dialog, images in the Gallery, Aside cards and Fork at each turn's end. Beside the prompt sit Stop, the next turn's model, Ask aside and a context ring, and a Question panel takes its place while the harness asks.
-- Its page is its own Kabuki tree, shipped in its Package and drawn by the App at `/plugins/code`, each Project, Session and Settings page at its own URL.
+- It has every Plugin's shape: its Contract, a Kabuki server whose services (its store, harnesses, Projects and Sessions, and the disk and git Edges) sit over one Std Table, and its page as its own Kabuki tree, shipped in its Package with its title and icon and drawn by the App at `/plugins/code`, each Project, Session and Settings page at its own URL.
 - Settings shows each Computer's harness cards, first on a Project whose Computer has none enabled.
-- `./fake` brings fake harnesses and a fake git, with a seeded Session of 2,000 turns.
+- `./fake` runs the same server on fake harnesses, a fake disk and a fake git, with a seeded Session of 2,000 turns.
 
 **Patch**
 

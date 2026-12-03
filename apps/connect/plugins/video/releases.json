@@ -50,6 +50,13 @@
       "minConnect": "0.0.6",
       "about": "Turns a YouTube link into a shorter video, with silences, fillers, sponsor reads and small talk cut, plus its transcripts, a summary with chapters, and each cut with its reason.",
       "mcp": true
+    },
+    {
+      "hash": "d383d44ce27d7b2abe6278b250e083c6ac6721e2d5591449676011cbb87e10fc",
+      "line": "Its server is a Kabuki server (db, services with fakes for its Edges), it ships its title and icon, and its Setup says its progress and what it waits for as a Status Line",
+      "minConnect": "0.0.6",
+      "about": "Turns a YouTube link into a shorter video, with silences, fillers, sponsor reads and small talk cut, plus its transcripts, a summary with chapters, and each cut with its reason.",
+      "mcp": true
     }
   ]
 }

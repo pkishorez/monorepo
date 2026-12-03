@@ -35,6 +35,12 @@ export const Mcp = Schema.Struct({
 });
 export type Mcp = typeof Mcp.Type;
 
+export const mcpLabel = (mcp: {
+  readonly plugin: string;
+  readonly instance: string;
+}) =>
+  mcp.instance === 'default' ? mcp.plugin : `${mcp.plugin}/${mcp.instance}`;
+
 export const WebTools = Schema.Struct({
   search: Schema.Boolean,
   fetch: Schema.Boolean,

@@ -17,7 +17,7 @@ import { inTab } from '@kestack/connect-plugin/tab';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import { fakeServer } from '../../../fake.ts';
+import { fakeServer } from '../../../server/fake.ts';
 import videoPage from '../../page.tsx';
 import { ADA } from './world.ts';
 

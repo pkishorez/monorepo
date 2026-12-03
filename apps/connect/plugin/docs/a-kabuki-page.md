@@ -1,7 +1,9 @@
 # A page that is a Kabuki tree
 
-How an official Plugin's page runs its own Kabuki tree inside the App, as
-todos, bot, video and code do. The reference is todos:
+How a Plugin's page runs its own Kabuki tree inside the App. Every Plugin's
+page is one: official ones, as todos, bot, video and code, drawn on every
+Instance of the Account, and Local ones, as notes, board and habits, drawn
+on the one Instance they are opened on, in a Sandbox. The reference is todos:
 `apps/connect/plugins/todos/src/ui/`.
 
 ## How it is made
@@ -45,6 +47,15 @@ export default PluginUi.define(
   `view/shared/plugin-icon.tsx`, and fake mode lists its page in
   `apps/connect/cloud/src/fake.ts`; `pnpm -F connect-dev lint` fails until
   it does.
+
+## On one Instance
+
+A Local Plugin's page is opened on one Instance, in a Sandbox or, trusted,
+in the App's own page. Its tree has no `PluginLinks` and no Account `Store`;
+it has `InstanceApi` instead, and `PluginUi.api(<Contract>)` is the typed
+client of that Instance, for its Commands and Workers. `Host` and the router
+are the same as on every Instance. In a test, `mount` takes no `computers`
+and `layer: instanceApi(<Contract>, protocol)`, the protocol from `inTab`.
 
 ## Tests
 

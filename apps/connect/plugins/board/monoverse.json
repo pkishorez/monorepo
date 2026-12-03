@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../../devtools/monoverse/schema.json",
+  "sourceRoots": ["src/server", "src/ui"],
+  "ignore": ["**/tests/**", "**/*.test.ts"],
+  "preset": "kabuki",
+  "exceptions": [
+    {
+      "from": "src/server/",
+      "to": "src/plugin.ts",
+      "reason": "The Plugin Server implements the Plugin Contract, the package's ./api door."
+    },
+    {
+      "from": "src/ui/",
+      "to": "src/plugin.ts",
+      "reason": "The Plugin UI reads the Plugin Contract through the package's ./api door, as another Plugin would."
+    }
+  ]
+}

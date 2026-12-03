@@ -5,8 +5,10 @@ import {
   flatOf,
   keyOf,
   type PluginInstances,
-  type PluginStatus,
   PluginUi,
+  type StatusTone,
+  statusLine,
+  statusTone,
 } from '@kestack/connect-plugin/ui';
 import { BotPlugin, type WebTools } from '@kestack/connect-plugin-bot/api';
 import { type BotShape } from './shape.ts';
@@ -14,8 +16,6 @@ import { type BotShape } from './shape.ts';
 type Data = InstanceOf<typeof BotShape>;
 
 export type Block = 'Offline' | 'Away' | 'NotRunning';
-
-export type Tone = 'ready' | 'busy' | 'failed' | 'idle';
 
 export interface ChatAt {
   readonly key: string;
@@ -47,42 +47,15 @@ export const blockOf = (
   return null;
 };
 
-export const statusLineOf = (status: PluginStatus | null) => {
-  if (status === null) return 'No report yet';
-  switch (status._tag) {
-    case 'Preparing':
-      return 'Preparing';
-    case 'Starting':
-      return status.line === null ? 'Starting' : `Starting: ${status.line}`;
-    case 'Ready':
-      return 'Ready';
-    case 'Failed':
-      return `Failed: ${status.why}`;
-    case 'Stopped':
-      return 'Stopped';
-  }
-};
-
 export const instanceLineOf = (online: boolean, instance: FlatInstance) => {
   if (!online) return 'You’re offline';
   if (instance.status?._tag === 'Ready' && !instance.reachable)
     return `${instance.computerName} is offline`;
-  return statusLineOf(instance.status);
+  return statusLine(instance.status);
 };
 
-export const toneOf = (instance: FlatInstance): Tone => {
-  switch (instance.status?._tag) {
-    case 'Ready':
-      return 'ready';
-    case 'Preparing':
-    case 'Starting':
-      return 'busy';
-    case 'Failed':
-      return 'failed';
-    default:
-      return 'idle';
-  }
-};
+export const toneOf = (instance: FlatInstance): StatusTone =>
+  statusTone(instance.status);
 
 export const isStale = (online: boolean, instance: FlatInstance) =>
   !online || (instance.status?._tag === 'Ready' && !instance.reachable);

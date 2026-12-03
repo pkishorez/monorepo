@@ -19,7 +19,7 @@ import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import type { Message } from '@kestack/connect-plugin-bot/api';
-import { fakeServer } from '../../../fake.ts';
+import { fakeServer } from '../../../server/fake.ts';
 import botPage from '../../page.tsx';
 import { toolLineOf } from '../chat/actor-chat/logic/shared/index.ts';
 import { Thread } from '../chat/actor-chat/view/thread.tsx';

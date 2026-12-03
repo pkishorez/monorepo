@@ -57,6 +57,13 @@
       "minConnect": "0.0.6",
       "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
       "mcp": false
+    },
+    {
+      "hash": "55ef6cbacea0d9be294d54a4a79aa6466902a345e8c35293aab7dbb7389b702e",
+      "line": "Its server is a Kabuki server (db, services with fakes for its Edges), it ships its title and icon, and it says its Status Line with Plugin.status",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
     }
   ]
 }

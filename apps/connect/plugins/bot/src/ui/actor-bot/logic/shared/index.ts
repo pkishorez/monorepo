@@ -19,7 +19,6 @@ export {
   openChatOf,
   picksFrom,
   startingOf,
-  statusLineOf,
   toneOf,
   toolsLineOf,
   webFrom,
@@ -41,4 +40,4 @@ export type {
   Message,
   WebTools,
 } from '@kestack/connect-plugin-bot/api';
-export type { Block, ChatAt, Tone } from './selectors.ts';
+export type { Block, ChatAt } from './selectors.ts';

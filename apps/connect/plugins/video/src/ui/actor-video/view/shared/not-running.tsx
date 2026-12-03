@@ -8,7 +8,7 @@ import {
   EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
-import { statusLineOf } from '../../logic/shared/index.ts';
+import { statusLine } from '../../logic/shared/index.ts';
 
 export type NotRunningProps = {
   readonly computer: string;
@@ -17,7 +17,7 @@ export type NotRunningProps = {
 };
 
 export function NotRunning({ computer, status, onStatus }: NotRunningProps) {
-  const line = statusLineOf(status);
+  const line = statusLine(status);
   return (
     <Empty>
       <EmptyIcon>

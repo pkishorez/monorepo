@@ -1,10 +1,18 @@
-import { Effect, Layer, Schedule, type Scope, SubscriptionRef } from 'effect';
+import {
+  Effect,
+  Layer,
+  Schedule,
+  type Scope,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
 import { RpcClient } from 'effect/rpc';
 import { Runtime } from '@kestack/kabuki';
 import { QueryCache } from '@kestack/kabuki/query';
 import { View } from '@kestack/kabuki/react';
 import { Loading, Page, Router } from '@kestack/kabuki/routing';
 import { Replicas } from '@kestack/std-toolkit/replica';
+import { Host } from './host.js';
 import {
   type InstanceAt,
   PluginInstances,
@@ -13,11 +21,16 @@ import {
 } from './links.js';
 import type { PageRoute } from './ui.js';
 
-export interface Moved {
-  readonly _tag: 'Status';
-  readonly plugin: string;
-  readonly at: InstanceAt;
-}
+export type Moved =
+  | {
+      readonly _tag: 'Status';
+      readonly plugin: string;
+      readonly at: InstanceAt;
+    }
+  | { readonly _tag: 'Toast'; readonly text: string }
+  | { readonly _tag: 'Confirm'; readonly title: string }
+  | { readonly _tag: 'Copy'; readonly text: string }
+  | { readonly _tag: 'Open'; readonly url: string };
 
 export interface Handle {
   readonly key: string;
@@ -48,6 +61,7 @@ export interface MountOptions {
   readonly computers?: ReadonlyArray<UiComputer>;
   readonly protocol?: (at: InstanceAt) => Layer.Layer<RpcClient.Protocol>;
   readonly layer?: Layer.Layer<any>;
+  readonly confirm?: boolean;
 }
 
 const NO_PROTOCOL = (): Layer.Layer<RpcClient.Protocol> =>
@@ -93,6 +107,24 @@ export const mount = (ui: MountedUi, options: MountOptions) =>
           Effect.sync(() => void moved.push({ _tag: 'Status', plugin, at })),
       }),
     );
+    const host = Layer.succeed(
+      Host,
+      Host.of({
+        state: Stream.never,
+        toast: (text) =>
+          Effect.sync(() => void moved.push({ _tag: 'Toast', text })),
+        confirm: ({ title }) =>
+          Effect.sync(() => {
+            moved.push({ _tag: 'Confirm', title });
+            return options.confirm ?? true;
+          }),
+        copy: (text) =>
+          Effect.sync(() => void moved.push({ _tag: 'Copy', text })),
+        open: (url) =>
+          Effect.sync(() => void moved.push({ _tag: 'Open', url })),
+      }),
+    );
+    const given = Layer.mergeAll(host, links, options.layer ?? Layer.empty);
     const atRoot = (ui.page as { readonly path?: string }).path === '/';
     const Home = Page.define({ path: '/' });
     const App = Page.define({
@@ -115,11 +147,11 @@ export const mount = (ui: MountedUi, options: MountOptions) =>
       root.actor as never,
       {
         layer: Layer.mergeAll(
-          Replicas.layer((ui.replicas ?? []) as never).pipe(
-            Layer.provideMerge(
-              Layer.merge(links, options.layer ?? Layer.empty),
-            ),
-          ),
+          (ui.replicas ?? []).length === 0
+            ? given
+            : Replicas.layer((ui.replicas ?? []) as never).pipe(
+                Layer.provideMerge(given),
+              ),
           Loading.memory(routes, routes.loaders({} as never)),
           Layer.succeed(QueryCache, cache),
         ),

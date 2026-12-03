@@ -1,8 +1,9 @@
 # Sessions
 
-How the server runs a Session (`src/serve/sessions/`), and how the Plugin UI
-shows it. The words are in [../../../CONTEXT.md](../../../CONTEXT.md); the
-decisions in `.claude/specs/code-plugin.md`, "Sessions".
+How the server runs a Session (`src/server/services/sessions/`, on the
+drivers in `src/server/services/harnesses/`), and how the Plugin UI shows it.
+The words are in [../../../CONTEXT.md](../../../CONTEXT.md); the decisions in
+`.claude/specs/code-plugin.md`, "Sessions".
 
 ## Harnesses
 

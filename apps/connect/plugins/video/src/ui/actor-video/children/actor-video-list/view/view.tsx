@@ -4,7 +4,7 @@ import { Dock, Page } from '@kestack/web-platform/ui/blocks/app-shell';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { statusLineOf } from '../../../logic/shared/index.ts';
+import { statusLine } from '../../../logic/shared/index.ts';
 import { NotRunning } from '../../../view/shared/index.ts';
 import {
   dockReasonOf,
@@ -52,8 +52,8 @@ function Instance({
       action={{ label: 'See what’s wrong', onClick: status }}
       className="mb-2"
     >
-      Video isn’t running on {computerName}.{' '}
-      {statusLineOf(part.instance.status)}. These are the videos it had.
+      Video isn’t running on {computerName}. {statusLine(part.instance.status)}.
+      These are the videos it had.
     </StaleBanner>
   );
 }

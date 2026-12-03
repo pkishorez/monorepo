@@ -15,10 +15,9 @@ export {
   screenPropsOf,
   shorterOf,
   span,
-  statusLineOf,
   STEP_LABELS,
-  toneOf,
 } from './selectors.ts';
+export { statusLine } from '@kestack/connect-plugin/ui';
 export {
   Block,
   DevicePrefs,
@@ -44,4 +43,4 @@ export {
   Watched,
   watchedId,
 } from './shape.ts';
-export type { Mark, Tone } from './selectors.ts';
+export type { Mark } from './selectors.ts';

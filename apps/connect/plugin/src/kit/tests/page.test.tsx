@@ -1,4 +1,6 @@
 import { Effect, Layer, Schema, Stream } from 'effect';
+import { View } from '@kestack/kabuki/react';
+import { Page as KabukiPage } from '@kestack/kabuki/routing';
 import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -7,6 +9,7 @@ import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import {
   HostProvider,
   type HostWires,
+  InstanceApi,
   PluginUi,
   SandboxApi,
   type SandboxState,
@@ -16,23 +19,51 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const CountApi = RpcGroup.make(
   Rpc.make('Count', { success: Schema.Number, stream: true }),
+  Rpc.make('Mark'),
 );
 
 const CountPlugin = { name: 'count', api: CountApi };
 
-const { useHost, useLive } = PluginUi.hooks(CountPlugin);
+const CountShape = KabukiPage.define({
+  description: 'The count of the one Instance this page is opened on.',
+  path: '/',
+  requires: [InstanceApi],
+  data: { count: { schema: Schema.NullOr(Schema.Number), initial: null } },
+});
 
-function Page() {
-  const { state, navigate } = useHost();
-  const count = useLive((api) => api.Count(), []);
-  return (
-    <button type="button" onClick={() => navigate('/next')}>
-      {`${state.path} ${state.computer.name} ${count.value ?? '…'}`}
-    </button>
-  );
-}
+const Count = CountShape.build({
+  data: {
+    count: {
+      read: ({
+        set,
+      }: {
+        readonly set: (count: number) => Effect.Effect<void>;
+      }) =>
+        Effect.flatMap(PluginUi.api(CountPlugin), (api) =>
+          Effect.all(
+            [
+              Stream.runForEach(api.Count(), set),
+              Effect.sleep('100 millis').pipe(Effect.andThen(api.Mark())),
+            ],
+            { concurrency: 'unbounded' },
+          ).pipe(Effect.orDie),
+        ),
+    },
+  },
+});
 
-const page = PluginUi.define(CountPlugin, { Page });
+const CountView = View.make(Count, ({ data }) => (
+  <p>{`count ${data.count.value ?? '…'}`}</p>
+));
+
+const page = PluginUi.define(
+  CountPlugin,
+  PluginUi.tree(CountPlugin, {
+    page: CountShape,
+    live: Count,
+    View: CountView,
+  }),
+);
 
 const STATE: SandboxState = {
   path: '/',
@@ -42,7 +73,10 @@ const STATE: SandboxState = {
   computer: { id: 'ada', name: 'Ada-MacBook' },
 };
 
-const wiresFor = (moved: Array<string>): HostWires => ({
+const wiresFor = (
+  moved: Array<string>,
+  marks: Array<'marked'> = [],
+): HostWires => ({
   host: inProcess(
     SandboxApi,
     SandboxApi.toLayer({
@@ -58,6 +92,7 @@ const wiresFor = (moved: Array<string>): HostWires => ({
     CountApi,
     CountApi.toLayer({
       Count: () => Stream.concat(Stream.make(1, 2, 3), Stream.never),
+      Mark: () => Effect.sync(() => void marks.push('marked')),
     }),
   ),
   account: null,
@@ -75,7 +110,7 @@ const settled = async (expectation: () => void) => {
   }
 };
 
-describe('a page in component mode', () => {
+describe('a page on one Instance', () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -90,9 +125,8 @@ describe('a page in component mode', () => {
     container.remove();
   });
 
-  it('reads its host and its own Plugin API through the wires it is handed', async () => {
-    const moved: Array<string> = [];
-    const wires = wiresFor(moved);
+  it('runs its tree on the one Instance it is opened on, reaching its API with PluginUi.api', async () => {
+    const wires = wiresFor([]);
     act(() =>
       root.render(
         <HostProvider page={page} wires={wires}>
@@ -100,9 +134,22 @@ describe('a page in component mode', () => {
         </HostProvider>,
       ),
     );
-    await settled(() => expect(container.textContent).toBe('/ Ada-MacBook 3'));
-    act(() => container.querySelector('button')?.click());
-    await settled(() => expect(moved).toEqual(['/next']));
+    await settled(() => expect(container.textContent).toBe('count 3'));
+  });
+
+  it('keeps its API open until its tree stops, so a call made just after it closes still arrives', async () => {
+    const marks: Array<'marked'> = [];
+    const wires = wiresFor([], marks);
+    act(() =>
+      root.render(
+        <HostProvider page={page} wires={wires}>
+          <page.Page />
+        </HostProvider>,
+      ),
+    );
+    await settled(() => expect(container.textContent).toBe('count 3'));
+    act(() => root.render(null));
+    await settled(() => expect(marks).toEqual(['marked']));
   });
 
   it('shows why when its host cannot be reached', async () => {

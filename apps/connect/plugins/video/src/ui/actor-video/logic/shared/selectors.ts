@@ -3,7 +3,6 @@ import {
   keyOf,
   type Origins,
   type PluginInstances,
-  type PluginStatus,
   resolveAsset,
 } from '@kestack/connect-plugin/ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
@@ -26,8 +25,6 @@ import {
 type Data = InstanceOf<typeof VideoShape>;
 
 type PageData = InstanceOf<typeof VideoPage>;
-
-export type Tone = 'ready' | 'busy' | 'failed' | 'idle';
 
 export type Mark =
   | 'pending'
@@ -63,36 +60,6 @@ export const blockOf = (
     return 'NotRunning';
   if (!instance.reachable) return 'Away';
   return null;
-};
-
-export const statusLineOf = (status: PluginStatus | null) => {
-  if (status === null) return 'No report yet';
-  switch (status._tag) {
-    case 'Preparing':
-      return 'Preparing';
-    case 'Starting':
-      return status.line === null ? 'Starting' : `Starting: ${status.line}`;
-    case 'Ready':
-      return 'Ready';
-    case 'Failed':
-      return `Failed: ${status.why}`;
-    case 'Stopped':
-      return 'Stopped';
-  }
-};
-
-export const toneOf = (instance: Instance): Tone => {
-  switch (instance.status?._tag) {
-    case 'Ready':
-      return 'ready';
-    case 'Preparing':
-    case 'Starting':
-      return 'busy';
-    case 'Failed':
-      return 'failed';
-    default:
-      return 'idle';
-  }
 };
 
 export const isStale = (online: boolean, instance: Instance) =>

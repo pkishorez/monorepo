@@ -11,12 +11,12 @@
       "default": "./src/plugin.ts"
     },
     "./server": {
-      "@kestack/source": "./src/server.ts",
-      "default": "./src/server.ts"
+      "@kestack/source": "./src/server/index.ts",
+      "default": "./src/server/index.ts"
     },
     "./fake": {
-      "@kestack/source": "./src/fake.ts",
-      "default": "./src/fake.ts"
+      "@kestack/source": "./src/server/fake.ts",
+      "default": "./src/server/fake.ts"
     },
     "./ui": {
       "@kestack/source": "./src/ui/page.tsx",

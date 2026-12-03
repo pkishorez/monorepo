@@ -4,6 +4,7 @@ import {
   keyOf,
   type Origins,
   PluginUi,
+  type StatusTone,
 } from '@kestack/connect-plugin/ui';
 import { type Video, VideoPlugin } from '@kestack/connect-plugin-video/api';
 import {
@@ -14,7 +15,6 @@ import {
   type Instance,
   type OneVideo,
   overallOf,
-  type Tone,
 } from '../../../../logic/shared/index.ts';
 import type { VideoListShape } from './shape.ts';
 
@@ -107,7 +107,7 @@ export type Row = {
   readonly title: string;
   readonly state: Video['state'];
   readonly end: string;
-  readonly tone: Tone | null;
+  readonly tone: StatusTone | null;
   readonly overall: number | null;
   readonly current: boolean;
   readonly thumbnail: string | null;
@@ -133,7 +133,7 @@ export const rowEndOf = (row: Row, overall: number | null) =>
     ? `${Math.round(Math.min(Math.max(overall, 0), 1) * 100)}%`
     : row.end;
 
-const TONE: Readonly<Record<Video['state'], Tone | null>> = {
+const TONE: Readonly<Record<Video['state'], StatusTone | null>> = {
   done: null,
   running: 'busy',
   queued: 'idle',

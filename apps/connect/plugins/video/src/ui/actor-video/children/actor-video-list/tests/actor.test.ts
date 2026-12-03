@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { handle, run } from '@kestack/connect-plugin/testing';
-import { fakeServer, fakeServerWith } from '../../../../../fake.ts';
+import { fakeServer, fakeServerWith } from '../../../../../server/fake.ts';
 import { listed, mountVideo, rowsOf, screenAt } from '../../../tests/world.ts';
 
 const openOn = (server: unknown) =>

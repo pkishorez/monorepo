@@ -13,7 +13,7 @@ import {
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import { fakeServer } from '../../../fake.ts';
+import { fakeServer } from '../../../server/fake.ts';
 import { WEB_ON, type WebTools } from '../../../plugin.ts';
 import { Bot, BotReplica, BotShape } from '../index.ts';
 

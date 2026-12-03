@@ -10,25 +10,30 @@ a full and a trimmed transcript; a summary with chapters; and every cut with
 its reason, each playable as a short clip. It is the KE Video app from
 `feat/ke-video` ported into a Plugin: its pipeline, prompts and arithmetic
 stay, its CLI, detached workers, sockets and busy lock go. Everything runs in
-the Plugin Server as Effect fibers. It is laid out as
-[todos](../todos/README.md#lay-out-a-plugin-like-this-one) is; what a Plugin,
-an Instance, Plugin Assets and an Asset Ref are is in
-[../../CONTEXT.md](../../CONTEXT.md), and why in
-[../../docs/adr/](../../docs/adr/), above all 0016 (the API and MCP over one
-set of services), 0020 and 0025 (the assets folder).
+the Plugin Server as Effect fibers. What a Plugin, an Instance, Plugin
+Assets and an Asset Ref are is in [../../CONTEXT.md](../../CONTEXT.md), and
+why in [../../docs/adr/](../../docs/adr/), above all 0016 (the API and MCP
+over one set of services), 0020 and 0025 (the assets folder).
 
-`src/videos/` is the engine and knows no Node: `library.ts` keeps the Videos,
-their Detail and their log in `Plugin.table`; `setup.ts` checks the Computer
-and fetches speech; `jobs.ts` runs each Video's steps; `steps/` holds the
-eight steps and the clip; `edit/` and `text/` are the pure arithmetic and
-words, the cut and summary rules included, so they ship in `server.mjs`.
-`src/edges/` holds the six Edges, each a contract, a real Layer and a fake:
-`Disk` (`PLUGIN_DATA`), `YouTube` (yt-dlp), `Media` (ffmpeg and ffprobe),
-`Claude` (one prompt, no tools, over `@kestack/ai-toolkit/harness/claude`),
-`Speech` (sherpa-onnx and Parakeet, ported from the speech module
-`feat/ke-video` had in ai-toolkit) and `Machine` (tools on `PATH`, browsers,
-yt-dlp's config). The fakes never touch Node, so fake mode runs the real
-engine in the tab.
+It has the shape every Plugin has ([ADR 0034](../../docs/adr/0034-a-plugin-is-a-contract-a-kabuki-server-and-a-kabuki-tree.md)):
+the Contract in `src/plugin.ts`, a Kabuki server in `src/server/`, a Kabuki
+tree in `src/ui/` and its icon, lucide's film, in `icon.svg`.
+`server/serve.ts` is the server on any Edges: it opens `Plugin.table` from
+`db/` and builds four services, each a contract and a real Layer, that know
+no Node. `Library` keeps the Videos, their Detail and
+their log; `Setup` checks the Computer and fetches speech; `Jobs` runs each
+Video's steps, its `real/` holding the eight steps and the clip, and the pure
+arithmetic and words, the cut and summary rules included, so they ship in
+`server.mjs`; `Videos` creates one, lists them and reads what was made. The
+API and the MCP tools are one line each onto them. Six more services are the
+Edges, each a contract, a real Layer and a fake: `Disk` (`PLUGIN_DATA`),
+`YouTube` (yt-dlp), `Media` (ffmpeg and ffprobe), `Claude` (one prompt, no
+tools, over `@kestack/ai-toolkit/harness/claude`), `Speech` (sherpa-onnx and
+Parakeet, ported from the speech module `feat/ke-video` had in ai-toolkit)
+and `Machine` (tools on `PATH`, browsers, yt-dlp's config); the real ones run
+programs through `Programs`, which holds `EdgeFailed`. `server/index.ts`
+serves it on the real Edges; `server/fake.ts`, the `./fake` door, on the
+fakes, which never touch Node, so fake mode runs the real engine in the tab.
 
 The pipeline is the old app's: `info` (`yt-dlp -J`, and the thumbnail),
 `download`, `audio` (16 kHz PCM and silences), `transcribe` (Parakeet, word
@@ -135,7 +140,7 @@ and a `Store`.
 ### Make a short video, and follow it
 
 `Create` queues the Video and answers at once; `Videos` streams every change.
-Trimmed from `src/tests/server.test.ts`, on the fake Edges.
+Trimmed from `src/server/tests/server.test.ts`, on the fake Edges.
 
 ```ts
 const { video } = yield * videoAt(dataFolder());
@@ -190,7 +195,7 @@ assets/<id>/clips/<n>-<hash>.mp4  MakeClip, named for its cut so a ref never goe
 ### Setup
 
 The server listens at once and reports Ready; Setup then runs as a fiber and
-`Setup` streams it. Its steps run in this order: `ffmpeg`, `ffprobe`,
+`Setup` streams it, and its Status Line says what Setup is busy with. Its steps run in this order: `ffmpeg`, `ffprobe`,
 `yt-dlp` and `claude` on `PATH`, each Blocked with its install `command` when
 missing; `cookies`, a Warning, with the browsers found on the Computer, when
 yt-dlp's config takes no cookies; `speech-runtime` and `speech-model`,
@@ -216,3 +221,7 @@ yield * setup.setCookies('firefox');
   and only when the User asks.
 - While Setup is not ready, `Create` still queues; the Video waits with
   `waiting: 'setup'`.
+- `Plugin.status` says each download, `Downloading speech model 40%` in
+  steps of ten, then `Ready to make videos`; a Blocked step says `Videos wait
+  for Setup: ffmpeg is not installed on this computer.` as a warning. A
+  Computer already set up says nothing, so Ready clears `opening its videos`.

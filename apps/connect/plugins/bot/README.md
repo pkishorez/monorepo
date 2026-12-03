@@ -17,19 +17,24 @@ Instance, the Directory and a Chat are is in
 [../../docs/adr/](../../docs/adr/), above all 0013 (fake mode fakes only a
 Plugin's Edges), 0020 and 0022.
 
-Its logic is in `src/chats/`. `chats.ts` keeps the Chats and their Messages
-in SQLite through `Plugin.table`, so they survive a restart, and runs one
+Its server is in `src/server/`, in the Kabuki server shape
+([ADR 0034](../../docs/adr/0034-a-plugin-is-a-contract-a-kabuki-server-and-a-kabuki-tree.md)).
+`db/` holds its two Std Tables: `bot`, the Chats and their Messages, and
+`claude`, each Chat's Claude session. Three services do the work, and the
+API handlers are one line each onto them. `chats` keeps the Chats and their
+Messages through `Plugin.table`, so they survive a restart, and runs one
 reply at a time per Chat; a reply a stop cut short is kept as `cancelled`
-when it opens again. `mcps.ts` follows the Directory: the list the User picks
+when it opens again. `mcps` follows the Directory: the list the User picks
 from, and, at each Send, once the first Directory has come, the url and key
-of each pick that can be used, and why each other pick cannot. `agent/` is
-the Edge: `claude.ts` runs Claude Code through
-`@kestack/ai-toolkit/harness/claude`, and remembers each Chat's Claude
-session in its own table, so a Chat resumes after a restart; `fake.ts`
-streams a scripted markdown reply, with a pretend web search when the Chat
-may search, and calls nothing; a prompt with the word "long" in it gets a
-long answer after five searches, to see how the thread draws one. Why the
-web is open to the bot, and what it risks, is
+of each pick that can be used, and why each other pick cannot. `agent` is
+the Edge: its `real/` runs Claude Code through
+`@kestack/ai-toolkit/harness/claude` and remembers each Chat's Claude
+session, so a Chat resumes after a restart; its `fake/` streams a scripted
+markdown reply, with a pretend web search when the Chat may search, and
+calls nothing; a prompt with the word "long" in it gets a long answer after
+five searches, to see how the thread draws one. `index.ts` serves on the
+real agent and `fake.ts`, the `./fake` door, on the fake one. Why the web
+is open to the bot, and what it risks, is
 [ADR 0026](../../docs/adr/0026-a-bot-chat-may-use-the-web.md).
 
 `Chats` and `Messages` answer in the std-toolkit replica format: every
@@ -46,8 +51,9 @@ the Instance is away, the chats still show, read-only, with their age. A
 copy is deleted only when a live list of Instances no longer has it. It
 needs `PluginLinks` and a `Store` from the App.
 
-`ke-connect` runs its Package's `server.mjs`, the Release. Claude Code must be installed
-and signed in on that Computer.
+`ke-connect` runs its Package's `server.mjs`, the Release, which ships its
+title and `icon.svg` too. Claude Code must be installed and signed in on
+that Computer.
 
 ## Exports
 
@@ -74,6 +80,7 @@ and signed in on that Computer.
 | `TITLE_MAX`    | The longest a title may be, 200.                                                                                          |
 | `ChatNotFound` | The error for a Chat the Instance does not have, or has deleted.                                                          |
 | `ChatBusy`     | The error for a Send while the Chat is still replying.                                                                    |
+| `mcpLabel`     | How the bot names an Instance's MCP: its Plugin, with `/<instance>` after it for an Instance other than `default`.        |
 
 ### `./server`
 
@@ -104,7 +111,7 @@ loads by its Release's hash and draws at `/plugins/bot`, each chat at
 
 The server runs on its address against a fake Host API, on the fake agent,
 and keeps its Chats in `PLUGIN_DATA`. Trimmed from
-`src/tests/server.test.ts`.
+`src/server/tests/server.test.ts`.
 
 ```ts
 await live(
@@ -145,7 +152,8 @@ const after = await live(
 
 Each Send starts Claude Code with the Chat's web tools and its picks as
 they are in the Directory at that moment; the first `create`s its Claude
-session, later ones resume it. Lifted from `src/chats/agent/options.ts`.
+session, later ones resume it. Lifted from
+`src/server/services/agent/real/options.ts`.
 
 ```ts
 const mcpServers: Record<string, McpServerConfig> = {};

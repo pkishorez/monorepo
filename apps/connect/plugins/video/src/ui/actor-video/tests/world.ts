@@ -10,7 +10,7 @@ import {
 } from '@kestack/connect-plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import { fakeServer } from '../../../fake.ts';
+import { fakeServer } from '../../../server/fake.ts';
 import { Video, VideoDevice, VideoReplica, VideoShape } from '../index.ts';
 
 const video = {

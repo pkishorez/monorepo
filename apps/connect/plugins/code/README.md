@@ -12,14 +12,23 @@ them on read is [ADR 0029](../../docs/adr/0029-code-and-bot-keep-raw-records-and
 It runs each harness through `@kestack/ai-toolkit/harness/*` and draws its
 records with `@kestack/ai-toolkit/projection`.
 
-It is laid out as [bot](../bot/README.md) is. `src/plugin.ts` is the
-Contract, put together from `src/contract/` (the permission levels are in
-`contract/permissions.ts`). `src/edges/` are the Edges: the harness
-processes, the disk and git, each real and fake. `src/serve/` is the Plugin
-Server in levels, each using only those below it: `store/`, `harnesses/`,
-then `projects/` and `sessions/`. `src/ui/` is the Plugin UI: `src/ui/page.tsx`
-is the page the App's PluginHost draws at `/plugins/code`, its own Kabuki
-tree routed by the path inside the Plugin.
+It has every Plugin's shape
+([ADR 0034](../../docs/adr/0034-a-plugin-is-a-contract-a-kabuki-server-and-a-kabuki-tree.md)),
+as [todos](../todos/README.md) does. `src/plugin.ts` is the Contract, put
+together from `src/contract/` (the permission levels are in
+`contract/permissions.ts`). `src/server/` is the Plugin Server in the Kabuki
+server shape: `db/` is its one Std Table, holding Raw Records, Sessions,
+Projects and harness settings; `services/` are `store`, the only one that
+reads and writes that table, `harnesses`, which finds, enables, tests and
+drives each harness, `projects` and `sessions`, and the Edges `disk` and
+`git`, each real and fake. The harness processes are ai-toolkit's Edges,
+faked with Code's own recordings in `services/harnesses/fake/`. `serve.ts`
+maps the Plugin API one line each onto the services, for `index.ts` on the
+real Edges and for `fake.ts` on fake ones, so fake mode runs the same server
+([ADR 0013](../../docs/adr/0013-fake-mode-runs-each-plugin-server-and-fakes-its-edges.md)).
+`src/ui/` is the Plugin UI: `src/ui/page.tsx` is the page the App's
+PluginHost draws at `/plugins/code`, its own Kabuki tree routed by the path
+inside the Plugin. `icon.svg` is its icon, shipped in its Package.
 
 How folders open as Projects and how a new Session is put in its Where,
 checks and undo included, is [docs/where.md](docs/where.md). How harnesses
@@ -103,8 +112,9 @@ read, and how the UI shows it is [docs/sessions.md](docs/sessions.md).
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `fakeEdges`      | ai-toolkit's fake harnesses, a fake disk and a fake git; which harnesses are installed and which are signed out, the folders and the repositories may be chosen. |
 | `fakeGit`        | Repositories kept in memory, whose next switch, worktree or rename can be made to fail, whole or half done.                                                      |
-| `fakeServerWith` | The Plugin Server on `fakeEdges` with the options given.                                                                                                         |
+| `fakeServerWith` | The Plugin Server on `fakeEdges` with the options given, and with a seeded Session of as many turns as `long` asks.                                              |
 | `fakeServer`     | The Plugin Server in fake mode: Claude Code ready, Codex signed out, Antigravity not installed.                                                                  |
+| `LONG_SESSION`   | The id of the seeded long Session.                                                                                                                               |
 
 ### `./ui`
 
@@ -118,7 +128,7 @@ read, and how the UI shows it is [docs/sessions.md](docs/sessions.md).
 
 The server runs on its address against a fake Host API, on fake harnesses,
 and keeps what is enabled in `PLUGIN_DATA`. Trimmed from
-`src/tests/server.test.ts`.
+`src/server/tests/server.test.ts`.
 
 ```ts
 const { code } = yield * codeAt(data);
@@ -146,7 +156,7 @@ const reply = yield * code.TestHarness({ harness: 'claude' });
 
 ### Run a Session: start, steer, answer, stop
 
-From `src/tests/session.test.ts`, on the fake Claude Code, whose `question`
+From `src/server/tests/session.test.ts`, on the fake Claude Code, whose `question`
 recording asks and waits for an answer.
 
 ```ts
@@ -189,7 +199,7 @@ yield *
 
 ### Page a Session from its end
 
-From `src/serve/store/tests/records.test.ts`: records stored as they came,
+From `src/server/services/store/tests/records.test.ts`: records stored as they came,
 read back a page at a time, newest first.
 
 ```ts

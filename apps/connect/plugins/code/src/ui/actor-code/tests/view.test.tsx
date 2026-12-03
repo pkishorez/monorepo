@@ -18,7 +18,7 @@ import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { GestureProvider } from '@kestack/use-gesture';
-import { fakeServerWith } from '../../../fake.ts';
+import { fakeServerWith } from '../../../server/fake.ts';
 import { CodeApi } from '../../../plugin.ts';
 import codePage from '../../page.tsx';
 

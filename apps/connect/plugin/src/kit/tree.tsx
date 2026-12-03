@@ -101,6 +101,7 @@ const historyOver = (host: PageHost): HostHistory => {
 interface Running {
   readonly runtime: Runtime<any>;
   readonly history: HostHistory;
+  readonly letHostGo: () => void;
   users: number;
   closing: ReturnType<typeof setTimeout> | null;
 }
@@ -140,7 +141,7 @@ export const tree = (
       entry.closing = null;
       if (entry.users > 0) return;
       running.delete(host);
-      void entry.runtime.dispose();
+      void entry.runtime.dispose().finally(entry.letHostGo);
     }, LET_GO_AFTER);
   };
 
@@ -165,7 +166,13 @@ export const tree = (
       ),
       input: RouterView.startAt(host.state.path),
     } as never);
-    const made: Running = { runtime, history, users: 0, closing: null };
+    const made: Running = {
+      runtime,
+      history,
+      letHostGo: host.hold(),
+      users: 0,
+      closing: null,
+    };
     running.set(host.host, made);
     release(host.host, made);
     return made;
