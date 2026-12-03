@@ -18,6 +18,7 @@ import {
   type PageParts,
   useHost,
 } from './page.js';
+import { hostOver } from './host.js';
 
 export interface TreeParts {
   readonly page: unknown;
@@ -155,6 +156,7 @@ export const tree = (
         tanstack({ history: () => history }),
         Loading.memory(routes, routes.loaders({})),
         QueryCache.layer(),
+        hostOver(host.host),
         account,
       ),
       input: RouterView.startAt(host.state.path),

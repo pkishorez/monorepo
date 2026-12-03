@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import {
+  ICON_FILE,
   PACKAGE_FILE,
   SERVER_FILE,
   UI_CSS_FILE,
@@ -19,6 +20,7 @@ export const RegistryFileName = Schema.Literals([
   UI_FILE,
   UI_CSS_FILE,
   UI_HTML_FILE,
+  ICON_FILE,
 ]);
 export type RegistryFileName = typeof RegistryFileName.Type;
 
@@ -54,7 +56,10 @@ const TYPES: Readonly<Record<string, string>> = {
   css: 'text/css; charset=utf-8',
   html: 'text/html; charset=utf-8',
   json: 'application/json; charset=utf-8',
+  svg: 'image/svg+xml',
 };
+
+const ACTIVE = ['text/html', 'image/svg+xml'];
 
 export const contentTypeOf = (file: string) =>
   TYPES[file.slice(file.lastIndexOf('.') + 1)] ?? 'application/octet-stream';
@@ -74,7 +79,7 @@ export const fileResponse = (file: RegistryFile | null): Response => {
     'cache-control': file.cacheControl,
     'x-content-type-options': 'nosniff',
   });
-  if (file.contentType.startsWith('text/html'))
+  if (ACTIVE.some((type) => file.contentType.startsWith(type)))
     headers.set('content-security-policy', 'sandbox');
   const body =
     file.body instanceof Uint8Array ? new Uint8Array(file.body) : file.body;

@@ -42,7 +42,7 @@ export const serveVideos = <E>(
   options: ServeOptions = {},
 ) =>
   Effect.gen(function* () {
-    yield* Plugin.starting('opening its videos');
+    yield* Plugin.status('opening its videos');
     const table = yield* Plugin.table(videoTable);
     const assets = yield* Plugin.assets;
     const context = yield* Layer.build(edges);

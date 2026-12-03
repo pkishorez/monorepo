@@ -4,6 +4,7 @@ import {
   droppedKeys,
   instanceStateOf,
   openKeyOf,
+  toneOf,
 } from '../logic/shared/index.ts';
 import {
   blockOf,
@@ -119,5 +120,19 @@ describe('what the list of Instances says of one', () => {
       }),
     ).toBe('Failed');
     expect(instanceStateOf(true, { ...work, status: null })).toBe('No report');
+  });
+
+  it('says the line a Ready Instance set, coloured by its kind', () => {
+    const slow = {
+      ...work,
+      status: {
+        _tag: 'Ready' as const,
+        line: 'Sync is behind',
+        kind: 'warning' as const,
+      },
+    };
+    expect(instanceStateOf(true, slow)).toBe('Sync is behind');
+    expect(toneOf(slow)).toBe('busy');
+    expect(toneOf(work)).toBe('ready');
   });
 });

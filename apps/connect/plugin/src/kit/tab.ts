@@ -13,6 +13,7 @@ import {
   type Directory,
   PluginHost,
   type PluginTableSource,
+  type StatusKind,
 } from '../contract/index.js';
 import { assetsAt } from './assets.js';
 
@@ -21,7 +22,7 @@ export interface InTabOptions {
   readonly table?: <Name extends string>(
     source: PluginTableSource<Name>,
   ) => Layer.Layer<StdTableService<Name>>;
-  readonly onStarting?: (line: string) => void;
+  readonly onStatus?: (text: string, kind: StatusKind) => void;
   readonly directory?: Stream.Stream<Directory>;
   readonly assets?: string;
   readonly wire?: 'in-process' | 'json';
@@ -54,7 +55,8 @@ export const inTab = (
         PluginHost,
         PluginHost.of({
           table: (source) => Layer.buildWithScope(tableOf(source), scope),
-          starting: (line) => Effect.sync(() => options.onStarting?.(line)),
+          status: (text, kind) =>
+            Effect.sync(() => options.onStatus?.(text, kind)),
           directory:
             options.directory ??
             Stream.concat(Stream.make(NO_DIRECTORY), Stream.never),

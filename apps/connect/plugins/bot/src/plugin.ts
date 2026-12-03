@@ -164,6 +164,7 @@ export const BotApi = RpcGroup.make(
 
 export const BotPlugin = Plugin.define({
   name: 'bot',
+  title: 'Bot',
   about:
     'Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.',
   api: BotApi,

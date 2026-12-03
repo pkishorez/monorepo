@@ -77,8 +77,9 @@ const runnerOf = (
         yield* Effect.forkScoped(
           Effect.gen(function* () {
             yield* tell.setStatus(start.token, {
-              _tag: 'Starting',
-              line: 'opening its database',
+              _tag: 'Line',
+              text: 'opening its database',
+              kind: 'success',
             });
             yield* tell.setStatus(
               start.token,

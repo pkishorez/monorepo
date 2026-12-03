@@ -27,6 +27,7 @@ const SampleTools = Toolkit.make(
 
 export const SamplePlugin = Plugin.define({
   name: 'sample',
+  title: 'Sample',
   about: 'Says back what it is told, and remembers notes.',
   api: SampleApi,
   tools: SampleTools,
@@ -49,7 +50,7 @@ const notesTable = StdTable.make(definition, { notes });
 export const sampleServer = Plugin.server(
   SamplePlugin,
   Effect.gen(function* () {
-    yield* Plugin.starting('opening its notes');
+    yield* Plugin.status('opening its notes');
     const table = yield* Plugin.table(notesTable);
     const directory = yield* Plugin.directory;
     const remember = (text: string) =>
@@ -79,7 +80,7 @@ export const sampleServer = Plugin.server(
 export const brokenServer = Plugin.server(
   SamplePlugin,
   Effect.gen(function* () {
-    yield* Plugin.starting('reading its config');
+    yield* Plugin.status('reading its config');
     return yield* Plugin.cannotRun('its config file is missing');
   }),
 );

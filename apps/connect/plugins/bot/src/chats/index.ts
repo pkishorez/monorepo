@@ -8,7 +8,7 @@ import { botTable } from './table.ts';
 
 export const serveChats = <E>(agent: Layer.Layer<Agent, E, PluginHost>) =>
   Effect.gen(function* () {
-    yield* Plugin.starting('opening its chats');
+    yield* Plugin.status('opening its chats');
     const table = yield* Plugin.table(botTable);
     const mcps = yield* followMcps(yield* Plugin.directory, BotPlugin.name);
     const reply = Context.get(yield* Layer.build(agent), Agent);

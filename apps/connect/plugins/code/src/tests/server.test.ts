@@ -40,7 +40,7 @@ describe('the code Plugin Server on its address, on fake harnesses', () => {
       Effect.gen(function* () {
         const { told } = yield* codeAt(dataFolder());
         expect(told).toEqual([
-          { _tag: 'Starting', line: 'opening its Sessions' },
+          { _tag: 'Line', text: 'opening its Sessions', kind: 'success' },
           { _tag: 'Ready' },
         ]);
       }),

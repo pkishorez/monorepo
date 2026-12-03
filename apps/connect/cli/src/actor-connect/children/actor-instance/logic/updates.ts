@@ -19,7 +19,9 @@ const statusOf = (state: State): PluginStatus => {
         line: state.line === null ? null : detailOf(state.line),
       };
     case 'Ready':
-      return { _tag: 'Ready' };
+      return state.line === null
+        ? { _tag: 'Ready' }
+        : { _tag: 'Ready', line: detailOf(state.line), kind: state.kind };
     case 'Failed':
       return { _tag: 'Failed', why: detailOf(state.why) };
     case 'Stopped':
@@ -53,7 +55,7 @@ const exited = ({
 export const preparingUpdates: UpdatesOf<typeof InstanceShape, 'Preparing'> = {
   Prepared: ({ port, token }) => ({
     model: { port, token },
-    state: { _tag: 'Starting', line: null },
+    state: { _tag: 'Starting', line: null, kind: 'success' },
     emit: [
       { _tag: 'Prepared', port, token },
       { _tag: 'StatusChanged', status: { _tag: 'Starting', line: null } },
@@ -64,12 +66,25 @@ export const preparingUpdates: UpdatesOf<typeof InstanceShape, 'Preparing'> = {
 
 export const startingUpdates: UpdatesOf<typeof InstanceShape, 'Starting'> = {
   StartFailed: ({ why }) => failed(why),
-  StatusSet: ({ status, log }, { at }) => {
+  StatusSet: ({ status, log }, { at, state }) => {
     switch (status._tag) {
+      case 'Line':
+        return moved({
+          _tag: 'Starting',
+          line: status.text,
+          kind: status.kind,
+        });
       case 'Starting':
-        return moved({ _tag: 'Starting', line: status.line });
+        return moved({ _tag: 'Starting', line: status.line, kind: 'success' });
       case 'Ready':
-        return { model: { readyAt: at }, ...moved({ _tag: 'Ready' }) };
+        return {
+          model: { readyAt: at },
+          ...moved(
+            state.kind === 'success'
+              ? { _tag: 'Ready', line: null, kind: 'success' }
+              : { _tag: 'Ready', line: state.line, kind: state.kind },
+          ),
+        };
       case 'Failed':
         return failed(status.why, log);
     }
@@ -79,7 +94,15 @@ export const startingUpdates: UpdatesOf<typeof InstanceShape, 'Starting'> = {
 };
 
 export const readyUpdates: UpdatesOf<typeof InstanceShape, 'Ready'> = {
-  StatusSet: ({ status, log }) =>
-    status._tag === 'Failed' ? failed(status.why, log) : {},
+  StatusSet: ({ status, log }) => {
+    switch (status._tag) {
+      case 'Failed':
+        return failed(status.why, log);
+      case 'Line':
+        return moved({ _tag: 'Ready', line: status.text, kind: status.kind });
+      default:
+        return {};
+    }
+  },
   Exited: exited,
 };

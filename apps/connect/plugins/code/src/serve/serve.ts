@@ -12,7 +12,7 @@ export const serveCode = <E>(
   seed: (store: Store) => Effect.Effect<void> = () => Effect.void,
 ) =>
   Effect.gen(function* () {
-    yield* Plugin.starting('opening its Sessions');
+    yield* Plugin.status('opening its Sessions');
     const given = yield* Layer.build(edges);
     const store = yield* openStore;
     yield* Effect.forkScoped(seed(store));

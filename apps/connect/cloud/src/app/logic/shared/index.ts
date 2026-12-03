@@ -21,6 +21,7 @@ export {
   stateWord,
   tallyOf,
   toneOf,
+  lineOf,
 } from './saved.ts';
 export { instancesFor, originsOf, releaseOf, sameInstances } from './links.ts';
 export { isOfficial, pluginTitle } from './plugins.ts';

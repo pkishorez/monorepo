@@ -148,10 +148,13 @@ _Avoid_: driver, executor, backend, sandbox
 
 **Plugin Status**:
 Where one Instance is, as `ke-connect` reports it: Preparing, getting its
-Release and its Runner ready; Starting, with the line the Plugin Server
-gave; Ready; Failed, with why and its log, whether the Plugin Server said it
-cannot run, its process or container ended, or it was not ready within a
-minute; or Stopped by the User. Failed, it stays stopped until the User
+Release and its Runner ready; Starting, with the last line the Plugin Server
+set; Ready, once it listens, with the line and kind it sets after that;
+Failed, with why and its log, whether the Plugin Server said it cannot run,
+its process or container ended, or it was not ready within a minute; or
+Stopped by the User. The lifecycle is `ke-connect`'s; the line is the
+Plugin's, any text it likes, with a kind, success, warning or danger, that
+colours a Ready Instance's dot. Failed, it stays stopped until the User
 restarts it from the App or a new Release arrives; an Instance never brings
 down `ke-connect` or another Instance. Its latest travels in the Heartbeat,
 so every Directory entry carries it. Its log is apart, for the Status Page.
@@ -167,6 +170,14 @@ _Avoid_: backend, endpoint
 The MCP a Plugin Server exposes for agents. For now only an agent Connect
 itself runs, such as `code`'s or `bot`'s, may call it.
 _Avoid_: tools server, agent API
+
+**Status Line**:
+What a Plugin Server says it is doing, at any time, with
+`Plugin.status(text, kind)`: "Opening its to-dos", "Downloading 40%",
+"GitHub is down". Its kind, success unless said, colours the dot once the
+Instance is Ready: green, amber or red. Becoming Ready clears a success
+line set while starting; a warning or danger stays.
+_Avoid_: progress, health, message
 
 **Directory**:
 Every Computer of the User, with its tunnel URL and Key and whether it can be

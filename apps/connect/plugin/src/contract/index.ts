@@ -5,6 +5,7 @@ export {
 } from './host/index.js';
 export { assetsPath, resolveAsset, resolveAssets } from './link/index.js';
 export {
+  ICON_FILE,
   linkShared,
   packageHash,
   PACKAGE_FILE,
@@ -28,8 +29,12 @@ export {
   PluginHash,
   PluginName,
   PluginStatus,
+  StatusKind,
+  statusLine,
   statusOf,
+  statusTone,
 } from './shared/index.js';
+export type { StatusTone } from './shared/index.js';
 export type { Origins } from './link/index.js';
 export type {
   AnyPluginServer,

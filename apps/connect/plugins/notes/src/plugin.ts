@@ -103,6 +103,7 @@ export const NotesTools = Toolkit.make(
 
 export const NotesPlugin = Plugin.define({
   name: 'notes',
+  title: 'Notes',
   about:
     'Notes kept on one Computer and edited live from every device: write, pin, search and delete them.',
   api: NotesApi,

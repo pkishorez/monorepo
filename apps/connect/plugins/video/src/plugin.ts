@@ -413,6 +413,7 @@ export const VideoTools = Toolkit.make(
 
 export const VideoPlugin = Plugin.define({
   name: 'video',
+  title: 'Video',
   about:
     'Turns a YouTube link into a shorter video, with silences, fillers, sponsor reads and small talk cut, plus its transcripts, a summary with chapters, and each cut with its reason.',
   api: VideoApi,

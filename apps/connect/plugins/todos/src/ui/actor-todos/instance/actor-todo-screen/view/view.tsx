@@ -16,7 +16,7 @@ import { Input } from '@kestack/web-platform/ui/components/input';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { TITLE_MAX } from '@kestack/connect-plugin-todos/api';
-import { isStale, statusLineOf, toneOf } from '../../../logic/shared/index.ts';
+import { isStale, statusLine, toneOf } from '../../../logic/shared/index.ts';
 import {
   type Block,
   heardOf,
@@ -89,7 +89,7 @@ function Banner({
           action={{ label: 'See what’s wrong', onClick: onStatus }}
           className="mb-2"
         >
-          Todos isn’t running on {block.computer}. {statusLineOf(block.status)}.
+          Todos isn’t running on {block.computer}. {statusLine(block.status)}.
           These are the to-dos it had
           <Age at={at} />.
         </StaleBanner>
@@ -110,7 +110,7 @@ export function Body(self: BodyProps) {
     <Button
       variant="ghost"
       size="icon"
-      aria-label={`Status of ${shown.name}: ${statusLineOf(shown.status)}`}
+      aria-label={`Status of ${shown.name}: ${statusLine(shown.status)}`}
       onClick={status}
     >
       <StatusDot

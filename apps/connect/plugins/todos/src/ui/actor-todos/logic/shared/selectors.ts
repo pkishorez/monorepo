@@ -4,15 +4,14 @@ import {
   flatOf,
   keyOf,
   type PluginInstances,
-  type PluginStatus,
   PluginUi,
+  type StatusTone,
+  statusTone,
 } from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import type { TodosShape } from './shape.ts';
 
 type Data = InstanceOf<typeof TodosShape>;
-
-export type Tone = 'ready' | 'busy' | 'failed' | 'idle';
 
 export const droppedKeys = (
   saved: ReadonlyArray<string>,
@@ -64,22 +63,6 @@ export const openKeyOf = ({ props }: Data) => {
   return page?._tag === 'Instance' ? keyOf(page) : null;
 };
 
-export const statusLineOf = (status: PluginStatus | null) => {
-  if (status === null) return 'No report yet';
-  switch (status._tag) {
-    case 'Preparing':
-      return 'Preparing';
-    case 'Starting':
-      return status.line === null ? 'Starting' : `Starting: ${status.line}`;
-    case 'Ready':
-      return 'Ready';
-    case 'Failed':
-      return `Failed: ${status.why}`;
-    case 'Stopped':
-      return 'Stopped';
-  }
-};
-
 export const instanceStateOf = (
   online: boolean,
   instance: FlatInstance,
@@ -87,22 +70,11 @@ export const instanceStateOf = (
   const { status } = instance;
   if (status === null) return 'No report';
   if (status._tag !== 'Ready') return status._tag;
-  return online && !instance.reachable ? 'Offline' : null;
+  return online && !instance.reachable ? 'Offline' : (status.line ?? null);
 };
 
-export const toneOf = (instance: FlatInstance): Tone => {
-  switch (instance.status?._tag) {
-    case 'Ready':
-      return 'ready';
-    case 'Preparing':
-    case 'Starting':
-      return 'busy';
-    case 'Failed':
-      return 'failed';
-    default:
-      return 'idle';
-  }
-};
+export const toneOf = (instance: FlatInstance): StatusTone =>
+  statusTone(instance.status);
 
 export const isStale = (online: boolean, instance: FlatInstance) =>
   !online || (instance.status?._tag === 'Ready' && !instance.reachable);

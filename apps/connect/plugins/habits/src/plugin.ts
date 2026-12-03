@@ -115,6 +115,7 @@ export const HabitsTools = Toolkit.make(
 
 export const HabitsPlugin = Plugin.define({
   name: 'habits',
+  title: 'Habits',
   about:
     'Daily habits kept on one Computer: tick each day off from any device and keep your streaks.',
   api: HabitsApi,

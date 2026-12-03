@@ -9,7 +9,7 @@ const WINDOW = 30;
 export default Plugin.server(
   HabitsPlugin,
   Effect.gen(function* () {
-    yield* Plugin.starting('opening its habits');
+    yield* Plugin.status('opening its habits');
     const table = yield* Plugin.table(habitsTable);
     const habits = yield* openHabits.pipe(Effect.provideContext(table));
     return {

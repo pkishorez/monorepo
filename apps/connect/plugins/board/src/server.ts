@@ -6,7 +6,7 @@ import { BoardPlugin } from './plugin.ts';
 export default Plugin.server(
   BoardPlugin,
   Effect.gen(function* () {
-    yield* Plugin.starting('opening its board');
+    yield* Plugin.status('opening its board');
     const table = yield* Plugin.table(boardTable);
     const board = yield* openBoard.pipe(Effect.provideContext(table));
     return {

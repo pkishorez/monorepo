@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -11,6 +12,7 @@ import { join } from 'node:path';
 import { Schema } from 'effect';
 import { DESCRIBE_FLAG } from '../contract/host/index.js';
 import {
+  ICON_FILE,
   PACKAGE_FILE,
   PackageFile,
   PluginPackage,
@@ -21,7 +23,7 @@ import {
   ReleaseLogJson,
   Version,
 } from '../contract/release-log/index.js';
-import { buildServer, SERVER_ENTRY } from './server.js';
+import { buildServer, OLD_SERVER_ENTRY, SERVER_ENTRY } from './server.js';
 import { buildUi, hasUi } from './ui.js';
 
 export const PACKAGE_DIR = join('dist', 'package');
@@ -33,6 +35,7 @@ export const ANY_CONNECT = '0.0.0';
 const Described = Schema.fromJsonString(
   Schema.Struct({
     name: Schema.String,
+    title: Schema.String,
     about: Schema.String,
     mcp: Schema.Boolean,
   }),
@@ -78,7 +81,10 @@ export const buildPackage = async (options: {
   readonly minConnect?: string | null;
 }): Promise<Built> => {
   const { root } = options;
-  if (!existsSync(join(root, SERVER_ENTRY)))
+  if (
+    !existsSync(join(root, SERVER_ENTRY)) &&
+    !existsSync(join(root, OLD_SERVER_ENTRY))
+  )
     throw new Error(`${root} has no ${SERVER_ENTRY}: it is not a Plugin`);
   const minConnect = Schema.decodeUnknownSync(Version)(
     options.minConnect ?? loggedMinConnect(root) ?? ANY_CONNECT,
@@ -89,8 +95,10 @@ export const buildPackage = async (options: {
   await buildServer(root, out);
   const described = describe(join(out, SERVER_FILE));
   const ui = hasUi(root)
-    ? await buildUi({ root, out, own: ownName(root), title: described.name })
+    ? await buildUi({ root, out, own: ownName(root), title: described.title })
     : null;
+  if (existsSync(join(root, ICON_FILE)))
+    copyFileSync(join(root, ICON_FILE), join(out, ICON_FILE));
   const files = Object.fromEntries(
     PackageFile.literals
       .filter((file) => existsSync(join(out, file)))
@@ -98,6 +106,7 @@ export const buildPackage = async (options: {
   );
   const pkg = Schema.decodeUnknownSync(PluginPackage)({
     name: described.name,
+    title: described.title,
     about: described.about,
     mcp: described.mcp,
     minConnect,

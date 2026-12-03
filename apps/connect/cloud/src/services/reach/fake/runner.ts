@@ -35,6 +35,7 @@ import {
   type Directory,
   type InstanceStatuses,
   type PluginStatus,
+  type StatusKind,
 } from '@kestack/connect-plugin';
 import { inTab } from '@kestack/connect-plugin/tab';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
@@ -187,17 +188,28 @@ export const runner = (computer: FakeComputer, options: RunnerOptions) =>
           return yield* Effect.fail(`This tab has no ${plugin} Plugin Server`);
         yield* setStatus(instance, { _tag: 'Starting', line: null });
         log(key, `Starting ${key} as a ${instance.runner}`);
+        let ready = false;
+        let kept = null as { line: string; kind: StatusKind } | null;
         const protocol = yield* inTab(server, {
           database: databaseOf(computer, instance),
-          onStarting: (line) => {
+          onStatus: (line, kind) => {
             log(key, line);
-            Effect.runFork(setStatus(instance, { _tag: 'Starting', line }));
+            if (!ready) kept = kind === 'success' ? null : { line, kind };
+            Effect.runFork(
+              setStatus(
+                instance,
+                ready
+                  ? { _tag: 'Ready', line, kind }
+                  : { _tag: 'Starting', line },
+              ),
+            );
           },
           directory: SubscriptionRef.changes(directory).pipe(Stream.changes),
           assets: assetsPath(computer.id, plugin, instance.name),
         }).pipe(Effect.mapError(whyOf));
         yield* setRunning(key, { hash: release.hash, protocol });
-        yield* setStatus(instance, { _tag: 'Ready' });
+        ready = true;
+        yield* setStatus(instance, { _tag: 'Ready', ...kept });
         log(key, `${key} is ready`);
         return yield* Effect.never;
       }).pipe(

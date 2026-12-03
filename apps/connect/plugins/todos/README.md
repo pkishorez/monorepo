@@ -71,55 +71,73 @@ of Instances no longer has it. All it takes from the App is
 
 ### Lay out a Plugin like this one
 
-Every Plugin has the same four parts in `src/`: `plugin.ts`, what it is;
-`server.ts`, how it runs; one plainly named folder for its own logic, here
-`todos/`; and `ui/`, its screens. The server is lifted from `src/server.ts`.
+Every Plugin has the same shape: its Contract, a Kabuki server, and its
+screens as a Kabuki tree. The server follows the Kabuki guidelines' server
+shape, so a Plugin reads like every other Kabuki server in the repo.
+
+```
+icon.svg                          its icon, shipped in its Package
+src/
+  plugin.ts                       the Plugin Contract: the ./api door
+  server/
+    index.ts                      the Plugin Server: the ./server door
+    db/                           its Std Table and each entity on it
+    services/todos/               contract/ and real/: the to-dos themselves
+    tests/                        the server end to end, over RPC and MCP
+  ui/
+    page.tsx                      PluginUi.define(...): the ./ui door
+    actor-todos/                  its Kabuki tree
+```
 
 ```ts
-// src/plugin.ts: the Plugin Contract, the ./api door
+// src/plugin.ts
 export const TodosPlugin = Plugin.define({
   name: 'todos',
+  title: 'Todos',
   about: 'A short list of to-dos kept on each Computer: …',
   api: TodosApi,
   tools: TodosTools,
 });
 
-// src/server.ts: the default export is the Plugin Server
+// src/server/index.ts
 export default Plugin.server(
   TodosPlugin,
   Effect.gen(function* () {
-    yield* Plugin.starting('opening its to-dos');
+    yield* Plugin.status('Opening its to-dos');
     const table = yield* Plugin.table(todosTable);
-    const todos = yield* openTodos.pipe(Effect.provideContext(table));
+    const services = yield* Layer.build(
+      TodosReal.pipe(Layer.provide(Layer.succeedContext(table))),
+    );
+    const todos = Context.get(services, Todos);
     return {
       api: {
-        Watch: () => todos.watch,
         Add: ({ title }) => todos.add(title),
-        SetDone: ({ id, done }) => todos.setDone(id, done),
-        Remove: ({ id }) => todos.remove(id),
+        // …
       },
       tools: {
-        list_todos: () => Effect.map(todos.list, (all) => ({ todos: all })),
         add_todo: ({ title }) => todos.add(title),
-        complete_todo: ({ id }) => todos.setDone(id, true),
-        reopen_todo: ({ id }) => todos.setDone(id, false),
-        remove_todo: ({ id }) => Effect.as(todos.remove(id), { removed: id }),
+        // …
       },
     };
   }),
 );
 ```
 
+- The API and the MCP tools are one-liners onto the `Todos` service; only
+  its `real/` reads or writes the table. Anything a handler needs beyond
+  one line belongs in a service.
 - `package.json` exports `./api` (`src/plugin.ts`), `./server`
-  (`src/server.ts`) and `./ui`; a Plugin with a Plugin Fake adds `./fake`.
-  The UI imports the Contract through `./api`, as another Plugin would.
+  (`src/server/index.ts`) and `./ui`; a Plugin with a Plugin Fake adds
+  `./fake`. The UI imports the Contract through `./api`, as another Plugin
+  would, and never imports `server/`.
 - There is no `main.ts`: `pnpm build` runs `connect-plugin build`, which
-  wraps `src/server.ts` in `serve` and writes `dist/package/server.mjs` and
-  its `plugin.json`.
-- `Plugin.starting` is the Instance's Status while it starts; it is Ready
-  once `make` returns and it listens. `Plugin.cannotRun(why)` fails it.
-- `src/tests/server.test.ts` runs the server with `listen` against a temp
-  `PLUGIN_DATA` and a fake Host API, and calls it over RPC and MCP.
+  wraps `src/server/index.ts` in `serve` and writes
+  `dist/package/server.mjs`, its `icon.svg` and its `plugin.json`.
+- `Plugin.status` is its Status Line, set at any time; it is Ready once
+  `make` returns and it listens. `Plugin.cannotRun(why)` fails it.
+- `src/server/db/tests/` keeps its table safe to ship; `src/server/tests/`
+  runs the server with `listen` against a temp `PLUGIN_DATA` and a fake
+  Host API, and calls it over RPC and MCP.
 
 ### Lay out its screens
 
@@ -167,8 +185,9 @@ const todos = yield * rpc.at(atOf(key)); // null while it cannot be reached
   Views of the same root page, mounted at once.
 - It sends one move to the App, `PluginUi.status(...)`, to open an
   Instance's Status Page.
-- Its title and icon are the App's, in its `hosted` table; the Plugin ships
-  neither.
+- Its title is in its Contract and its icon is `icon.svg`, both shipped in
+  its Package. The App's rail still takes the title from its own `hosted`
+  table and draws no icon yet.
 - `src/ui/actor-todos/tests/actor.test.ts` mounts its root page with
   `@kestack/connect-plugin/testing`, and `view.test.tsx` draws the real
   page in a `HostProvider`, as PluginHost does.

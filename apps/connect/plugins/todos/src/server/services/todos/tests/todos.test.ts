@@ -1,13 +1,16 @@
-import { Effect, Fiber, Stream } from 'effect';
+import { Effect, Fiber, Layer, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import { openTodos, type Todos, todosTable } from '../index.ts';
+import { todosTable } from '../../../db/index.ts';
+import { Todos, type TodosService } from '../contract/index.ts';
+import { TodosReal } from '../real/index.ts';
 
-const run = <A, E>(test: (todos: Todos) => Effect.Effect<A, E>) =>
+const run = <A, E>(test: (todos: TodosService) => Effect.Effect<A, E>) =>
   Effect.runPromise(
-    openTodos.pipe(
-      Effect.flatMap(test),
-      Effect.provide(Memory.bind(todosTable).layer),
+    Effect.flatMap(Todos, test).pipe(
+      Effect.provide(
+        TodosReal.pipe(Layer.provide(Memory.bind(todosTable).layer)),
+      ),
       Effect.scoped,
     ),
   );

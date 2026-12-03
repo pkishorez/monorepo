@@ -80,7 +80,7 @@ describe('the video Plugin Server on its address, on the fake Edges', () => {
           cookies: true,
         });
         expect(told).toEqual([
-          { _tag: 'Starting', line: 'opening its videos' },
+          { _tag: 'Line', text: 'opening its videos', kind: 'success' },
           { _tag: 'Ready' },
         ]);
         const first = yield* Stream.runHead(video.Setup());

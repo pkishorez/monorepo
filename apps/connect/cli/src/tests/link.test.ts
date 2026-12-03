@@ -136,7 +136,7 @@ const hosted = Effect.gen(function* () {
 type Host = Effect.Success<typeof hosted>;
 
 const settled = (statuses: ReadonlyArray<HostStatus>) =>
-  statuses.some((each) => each._tag !== 'Starting');
+  statuses.some((each) => each._tag === 'Ready' || each._tag === 'Failed');
 
 const started = (
   host: Host,
@@ -868,7 +868,7 @@ describe('an Instance and the Host API', () => {
           const host = yield* hosted;
           const echo = yield* started(host, yield* releaseFile('echo.mjs'));
           expect(echo.told).toEqual([
-            { _tag: 'Starting', line: 'finding its notes' },
+            { _tag: 'Line', text: 'finding its notes', kind: 'success' },
             { _tag: 'Ready' },
           ]);
         }),
@@ -887,7 +887,7 @@ describe('an Instance and the Host API', () => {
             yield* releaseFile('failing.mjs'),
           );
           expect(failing.told).toEqual([
-            { _tag: 'Starting', line: 'reading its config' },
+            { _tag: 'Line', text: 'reading its config', kind: 'success' },
             { _tag: 'Failed', why: 'its config file is missing' },
           ]);
           expect((yield* failing.running.exited).log).toContain(
@@ -1112,7 +1112,7 @@ describe.skipIf(!dockerUp)('an Instance under Docker', () => {
           const host = yield* hosted;
           const echo = yield* started(host, bundle, { runner: 'docker' });
           expect(echo.told).toEqual([
-            { _tag: 'Starting', line: 'finding its notes' },
+            { _tag: 'Line', text: 'finding its notes', kind: 'success' },
             { _tag: 'Ready' },
           ]);
           const hash = 'd'.repeat(64);

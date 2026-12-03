@@ -84,6 +84,7 @@ export const CodeApi = HarnessesApi.merge(ProjectsApi, SessionsApi);
 
 export const CodePlugin = Plugin.define({
   name: 'code',
+  title: 'Code',
   about:
     'Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.',
   api: CodeApi,

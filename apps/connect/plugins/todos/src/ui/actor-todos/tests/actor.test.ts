@@ -7,7 +7,7 @@ import { found, handle, mount, run } from '@kestack/connect-plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import todosServer from '../../../server.ts';
+import todosServer from '../../../server/index.ts';
 import { Todos, TodosReplica, TodosShape } from '../index.ts';
 
 const todos = {

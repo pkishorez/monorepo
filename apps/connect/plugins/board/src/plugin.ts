@@ -111,6 +111,7 @@ export const BoardTools = Toolkit.make(
 
 export const BoardPlugin = Plugin.define({
   name: 'board',
+  title: 'Board',
   about:
     'A kanban board kept on one Computer: cards in To do, Doing and Done, moved live from every device.',
   api: BoardApi,

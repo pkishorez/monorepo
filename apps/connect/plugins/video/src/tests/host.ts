@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
-import { Context, Effect, Layer, Schema, type Scope, Stream } from 'effect';
+import { Context, Effect, Layer, type Scope, Stream } from 'effect';
 import {
   FetchHttpClient,
   HttpClient,
@@ -9,9 +9,9 @@ import {
   HttpServer,
 } from 'effect/http';
 import {
-  Rpc,
+  type Rpc,
   RpcClient,
-  RpcGroup,
+  type RpcGroup,
   RpcSerialization,
   RpcServer,
 } from 'effect/rpc';
@@ -21,36 +21,16 @@ import {
   Directory,
   type PluginServer,
 } from '@kestack/connect-plugin';
+import {
+  HOST_PATH,
+  HostApi,
+  type HostStatus,
+  TOKEN_HEADER,
+  UnknownToken,
+} from '@kestack/connect-plugin/host';
 import { listen } from '@kestack/connect-plugin/node';
 
 export const TOKEN = 'the-token';
-
-const TOKEN_HEADER = 'connect-token';
-
-const HostStatus = Schema.Union([
-  Schema.TaggedStruct('Starting', { line: Schema.String }),
-  Schema.TaggedStruct('Ready', {}),
-  Schema.TaggedStruct('Failed', { why: Schema.String }),
-]);
-type HostStatus = typeof HostStatus.Type;
-
-class UnknownToken extends Schema.TaggedError<UnknownToken>()(
-  'UnknownToken',
-  {},
-) {}
-
-const HostApi = RpcGroup.make(
-  Rpc.make('SetStatus', {
-    payload: { status: HostStatus },
-    success: Schema.Void,
-    error: UnknownToken,
-  }),
-  Rpc.make('Directory', {
-    success: Directory,
-    error: UnknownToken,
-    stream: true,
-  }),
-);
 
 const NO_DIRECTORY: Directory = { computers: [] };
 
@@ -82,7 +62,7 @@ const fakeHost = (directory: Stream.Stream<Directory>) =>
       HttpRouter.serve(
         RpcServer.layerHttp({
           group: HostApi,
-          path: '/rpc',
+          path: HOST_PATH,
           protocol: 'http',
         }).pipe(Layer.provide([handlers, RpcSerialization.layerNdjson])),
         { disableLogger: true },

@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Effect, Fiber, type Scope, Stream } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TodosApi } from '../plugin.ts';
-import server from '../server.ts';
+import { TodosApi } from '../../plugin.ts';
+import server from '../index.ts';
 import { clientAt, mcpAt, serving } from './host.ts';
 
 const folders: Array<string> = [];
@@ -28,7 +28,7 @@ describe('the todos Plugin Server on its address', () => {
       Effect.gen(function* () {
         const { told } = yield* serving(server, dataFolder());
         expect(told).toEqual([
-          { _tag: 'Starting', line: 'opening its to-dos' },
+          { _tag: 'Line', text: 'Opening its to-dos', kind: 'success' },
           { _tag: 'Ready' },
         ]);
       }),

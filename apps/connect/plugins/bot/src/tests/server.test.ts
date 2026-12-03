@@ -51,7 +51,7 @@ describe('the bot Plugin Server on its address, on the fake agent', () => {
       Effect.gen(function* () {
         const { told } = yield* botAt(dataFolder());
         expect(told).toEqual([
-          { _tag: 'Starting', line: 'opening its chats' },
+          { _tag: 'Line', text: 'opening its chats', kind: 'success' },
           { _tag: 'Ready' },
         ]);
       }),

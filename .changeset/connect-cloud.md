@@ -31,6 +31,8 @@ Connect Cloud is the part of Connect that lives on one Cloudflare Worker: the Cl
 - Trust: the User may trust a Local Plugin on one Computer, from the App alone, with the App API's `Trust`; a Trusted one is drawn in the App's own page as an official one is.
 - Fake mode runs notes, habits and board from `apps/connect/plugins/` as Local Plugins on every fake Computer, and `pnpm dev` builds them first.
 
+- An Instance's caption on its Computer's page says its Status Line, and a Ready Instance's dot takes the colour of its line's kind.
+
 **Patch**
 
 - Sign in left for Google and come back to with Back is ready to use again, an Account can be picked while Google opens, and each add is tied to its Account.

@@ -1,20 +1,21 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import {
+  Detail,
   InstanceName,
   PluginHash,
   PluginName,
   PluginStatus,
+  StatusKind,
 } from '../shared/index.js';
 
 export const HOST_PATH = '/rpc';
 
-const Detail = Schema.String.check(Schema.isMaxLength(2000));
-
 export const HostStatus = Schema.Union([
-  Schema.TaggedStruct('Starting', { line: Detail }),
+  Schema.TaggedStruct('Line', { text: Detail, kind: StatusKind }),
   Schema.TaggedStruct('Ready', {}),
   Schema.TaggedStruct('Failed', { why: Detail }),
+  Schema.TaggedStruct('Starting', { line: Detail }),
 ]);
 export type HostStatus = typeof HostStatus.Type;
 

@@ -6,7 +6,7 @@ import { NotesPlugin } from './plugin.ts';
 export default Plugin.server(
   NotesPlugin,
   Effect.gen(function* () {
-    yield* Plugin.starting('opening its notes');
+    yield* Plugin.status('opening its notes');
     const table = yield* Plugin.table(notesTable);
     const notes = yield* openNotes.pipe(Effect.provideContext(table));
     return {

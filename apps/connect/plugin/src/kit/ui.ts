@@ -115,7 +115,11 @@ export {
   PluginStatus,
   resolveAsset,
   resolveAssets,
+  StatusKind,
+  statusLine,
+  statusTone,
 } from '../contract/index.js';
+export type { StatusTone } from '../contract/index.js';
 
 export {
   atOf,
@@ -131,6 +135,8 @@ export {
 } from './links.js';
 export type { ClientOf, InstanceAt, PluginLinksService } from './links.js';
 
+export { Host } from './host.js';
+export type { Ask, HostService } from './host.js';
 export { HostProvider, useHost, useLive } from './page.js';
 export type {
   AccountHost,

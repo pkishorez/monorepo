@@ -4,6 +4,7 @@ import type { Rpc, RpcGroup } from 'effect/rpc';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import type { IDBTableSource } from '@kestack/std-toolkit/db/idb';
 import type { Directory } from './host/index.js';
+import type { StatusKind } from './shared/index.js';
 
 export type PluginTableSource<Name extends string> = IDBTableSource<Name>;
 
@@ -17,7 +18,7 @@ export interface PluginHostService {
   readonly table: <Name extends string>(
     source: PluginTableSource<Name>,
   ) => Effect.Effect<Context.Context<StdTableService<Name>>, PluginCannotRun>;
-  readonly starting: (line: string) => Effect.Effect<void>;
+  readonly status: (text: string, kind: StatusKind) => Effect.Effect<void>;
   readonly directory: Stream.Stream<Directory>;
   readonly assets: PluginAssets;
 }
@@ -37,6 +38,7 @@ export interface PluginContract<
   Tools extends PluginTools = never,
 > {
   readonly name: string;
+  readonly title: string;
   readonly about: string;
   readonly api: RpcGroup.RpcGroup<Rpcs>;
   readonly tools: Toolkit.Toolkit<Tools> | null;
@@ -68,11 +70,13 @@ const define = <
   Tools extends PluginTools = never,
 >(definition: {
   readonly name: string;
+  readonly title: string;
   readonly about: string;
   readonly api: RpcGroup.RpcGroup<Rpcs>;
   readonly tools?: Toolkit.Toolkit<Tools>;
 }): PluginContract<Rpcs, Tools> => ({
   name: definition.name,
+  title: definition.title,
   about: definition.about,
   api: definition.api,
   tools: definition.tools ?? null,
@@ -92,8 +96,11 @@ const table = <Name extends string>(
   PluginHost
 > => Effect.flatMap(PluginHost, (host) => host.table(source));
 
-const starting = (line: string): Effect.Effect<void, never, PluginHost> =>
-  Effect.flatMap(PluginHost, (host) => host.starting(line));
+const status = (
+  text: string,
+  kind: StatusKind = 'success',
+): Effect.Effect<void, never, PluginHost> =>
+  Effect.flatMap(PluginHost, (host) => host.status(text, kind));
 
 const directory: Effect.Effect<
   Stream.Stream<Directory>,
@@ -112,7 +119,7 @@ export const Plugin = {
   define,
   server,
   table,
-  starting,
+  status,
   directory,
   assets,
   cannotRun,

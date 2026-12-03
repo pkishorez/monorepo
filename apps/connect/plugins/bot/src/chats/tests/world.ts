@@ -82,7 +82,7 @@ export const memoryHost = Layer.effect(
               Effect.sync(() => tables.set(source.logicalName, built as never)),
           );
         }),
-      starting: () => Effect.void,
+      status: () => Effect.void,
       directory: forever(),
       assets: {
         ref: (file) => `/plugin-assets/c1/bot/default/${file}`,

@@ -78,6 +78,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "f1c8b85ccada76dc2d1465ae6590169efb72f5a404e8a4b8d9be4be37fcdd935",
+      "line": "Its server is a Kabuki server (db, services), it ships its title and icon, and it says its Status Line with Plugin.status",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

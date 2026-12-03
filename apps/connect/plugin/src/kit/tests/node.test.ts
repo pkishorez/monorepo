@@ -152,7 +152,7 @@ describe('a Plugin Server run by node on its five variables', () => {
             until(() => host.told.some(({ _tag }) => _tag === 'Ready')),
           );
           expect(host.told).toEqual([
-            { _tag: 'Starting', line: 'opening its notes' },
+            { _tag: 'Line', text: 'opening its notes', kind: 'success' },
             { _tag: 'Ready' },
           ]);
 
@@ -206,7 +206,7 @@ describe('a Plugin Server run by node on its five variables', () => {
           const broken = run(BROKEN, host.url, port);
           expect(yield* Effect.promise(() => broken.exited)).toBe(1);
           expect(host.told).toEqual([
-            { _tag: 'Starting', line: 'reading its config' },
+            { _tag: 'Line', text: 'reading its config', kind: 'success' },
             { _tag: 'Failed', why: 'its config file is missing' },
           ]);
         }),
@@ -227,6 +227,7 @@ describe('a Plugin Server run by node on its five variables', () => {
     expect(code).toBe(0);
     expect(JSON.parse(chunks.join(''))).toEqual({
       name: 'sample',
+      title: 'Sample',
       about: 'Says back what it is told, and remembers notes.',
       mcp: true,
     });

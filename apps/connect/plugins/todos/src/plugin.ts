@@ -84,6 +84,7 @@ export const TodosTools = Toolkit.make(
 
 export const TodosPlugin = Plugin.define({
   name: 'todos',
+  title: 'Todos',
   about:
     'A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.',
   api: TodosApi,

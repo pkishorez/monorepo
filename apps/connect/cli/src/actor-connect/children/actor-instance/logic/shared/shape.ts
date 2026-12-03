@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginStatus } from '@kestack/connect-plugin';
+import { PluginStatus, StatusKind } from '@kestack/connect-plugin';
 import {
   Release,
   Runner,
@@ -43,8 +43,8 @@ export const InstanceShape = Actor.define('Instance', {
   },
   state: {
     Preparing: {},
-    Starting: { line: Schema.NullOr(Schema.String) },
-    Ready: {},
+    Starting: { line: Schema.NullOr(Schema.String), kind: StatusKind },
+    Ready: { line: Schema.NullOr(Schema.String), kind: StatusKind },
     Failed: { why: Schema.String, log: Log },
     Stopped: {},
   },

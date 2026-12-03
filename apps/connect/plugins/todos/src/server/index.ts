@@ -1,14 +1,19 @@
-import { Effect } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 import { Plugin } from '@kestack/connect-plugin';
-import { TodosPlugin } from './plugin.ts';
-import { openTodos, todosTable } from './todos/index.ts';
+import { TodosPlugin } from '../plugin.ts';
+import { todosTable } from './db/index.ts';
+import { Todos } from './services/todos/contract/index.ts';
+import { TodosReal } from './services/todos/real/index.ts';
 
 export default Plugin.server(
   TodosPlugin,
   Effect.gen(function* () {
-    yield* Plugin.starting('opening its to-dos');
+    yield* Plugin.status('Opening its to-dos');
     const table = yield* Plugin.table(todosTable);
-    const todos = yield* openTodos.pipe(Effect.provideContext(table));
+    const services = yield* Layer.build(
+      TodosReal.pipe(Layer.provide(Layer.succeedContext(table))),
+    );
+    const todos = Context.get(services, Todos);
     const assets = yield* Plugin.assets;
     return {
       api: {

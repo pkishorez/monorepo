@@ -13,6 +13,30 @@ const OldStatuses = Schema.Record(
   }),
 );
 
+const Detail = Schema.String.check(Schema.isMaxLength(2000));
+
+const tagged = <
+  const Tag extends string,
+  const Fields extends Schema.Struct.Fields,
+>(
+  tag: Tag,
+  fields: Fields,
+) => Schema.Struct({ _tag: Schema.Literal(tag), ...fields });
+
+const StatusesV3 = Schema.Record(
+  Schema.String,
+  Schema.Record(
+    Schema.String,
+    Schema.Union([
+      tagged('Preparing', {}),
+      tagged('Starting', { line: Schema.NullOr(Detail) }),
+      tagged('Ready', {}),
+      tagged('Failed', { why: Detail }),
+      tagged('Stopped', {}),
+    ]),
+  ),
+);
+
 const KeptInstance = Schema.Struct({
   plugin: Schema.String,
   name: Schema.String,
@@ -43,7 +67,7 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
     'v3',
     {
       choices: null,
-      statuses: InstanceStatuses,
+      statuses: StatusesV3,
       instances: Schema.Array(KeptInstance),
       deletedDefaults: Schema.Array(Schema.String),
     },
@@ -70,6 +94,7 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
     ...v3,
     trusted: [],
   }))
+  .evolve('v5', { statuses: InstanceStatuses }, (v4) => v4)
   .build();
 
 export type ConnectionRecord = typeof ConnectionRecord.Type;

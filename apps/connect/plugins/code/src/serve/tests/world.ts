@@ -43,7 +43,7 @@ export const memoryHost = Layer.effect(
               Effect.sync(() => tables.set(source.logicalName, built as never)),
           );
         }),
-      starting: () => Effect.void,
+      status: () => Effect.void,
       directory: Stream.never,
       assets: { ref: (file) => file, list: Effect.succeed([]) },
     });

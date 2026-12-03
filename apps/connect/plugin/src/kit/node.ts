@@ -126,8 +126,11 @@ const hostClient = (place: PluginPlace) =>
           times: TELL_TRIES,
         }),
       );
+    const say = (status: HostStatus) =>
+      Effect.ignore(client.SetStatus({ status }));
     return {
       tell,
+      say,
       directory: client
         .Directory()
         .pipe(
@@ -229,6 +232,7 @@ const handlersOf = (server: AnyPluginServer, host: PluginHost['Service']) =>
 
 interface HostCalls {
   readonly tell: (status: HostStatus) => Effect.Effect<void, unknown>;
+  readonly say: (status: HostStatus) => Effect.Effect<void>;
   readonly directory: Stream.Stream<Directory>;
 }
 
@@ -265,8 +269,7 @@ const serving = (
             );
             return yield* Layer.buildWithScope(bound.layer, scope);
           }),
-        starting: (line) =>
-          connect.tell({ _tag: 'Starting', line }).pipe(Effect.ignore),
+        status: (text, kind) => connect.say({ _tag: 'Line', text, kind }),
         directory: connect.directory,
         assets: assets.host,
       }),
@@ -309,9 +312,9 @@ export const listen = (
   });
 
 export const serve = (server: AnyPluginServer): void => {
-  const { name, about, mcp } = server.contract;
+  const { name, title, about, mcp } = server.contract;
   if (process.argv.includes(DESCRIBE_FLAG)) {
-    process.stdout.write(`${JSON.stringify({ name, about, mcp })}\n`);
+    process.stdout.write(`${JSON.stringify({ name, title, about, mcp })}\n`);
     return;
   }
   const program = Effect.suspend(() => listen(server, placeFromEnv())).pipe(

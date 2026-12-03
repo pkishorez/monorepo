@@ -8,9 +8,9 @@ export {
   liveKeysOf,
   onlineOf,
   openKeyOf,
-  statusLineOf,
   toneOf,
 } from './selectors.ts';
+export { statusLine } from '@kestack/connect-plugin/ui';
 export {
   changesOf,
   InstancePage,
@@ -19,4 +19,3 @@ export {
   TodosShape,
   wireOf,
 } from './shape.ts';
-export type { Tone } from './selectors.ts';

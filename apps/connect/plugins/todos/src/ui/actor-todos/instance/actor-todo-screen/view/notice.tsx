@@ -8,7 +8,7 @@ import {
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import type { PluginStatus } from '@kestack/connect-plugin/ui';
-import { statusLineOf } from '../../../logic/shared/index.ts';
+import { statusLine } from '../../../logic/shared/index.ts';
 
 type NoticeProps = {
   readonly computer: string;
@@ -25,9 +25,9 @@ export function Notice({ computer, status, onStatus }: NoticeProps) {
       <EmptyTitle>Todos isn’t running on {computer}</EmptyTitle>
       <EmptyDescription>
         {status?._tag === 'Failed' ? (
-          <span className="text-failed-foreground">{statusLineOf(status)}</span>
+          <span className="text-failed-foreground">{statusLine(status)}</span>
         ) : (
-          statusLineOf(status)
+          statusLine(status)
         )}
       </EmptyDescription>
       <EmptyActions>

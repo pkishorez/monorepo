@@ -15,7 +15,7 @@ import {
 import { inTab } from '@kestack/connect-plugin/tab';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import todosServer from '../../../server.ts';
+import todosServer from '../../../server/index.ts';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
 import todosPage from '../../page.tsx';
 

@@ -12,11 +12,14 @@ export const UI_CSS_FILE = 'ui.css';
 
 export const UI_HTML_FILE = 'ui.html';
 
+export const ICON_FILE = 'icon.svg';
+
 export const PackageFile = Schema.Literals([
   SERVER_FILE,
   UI_FILE,
   UI_CSS_FILE,
   UI_HTML_FILE,
+  ICON_FILE,
 ]);
 export type PackageFile = typeof PackageFile.Type;
 
@@ -105,6 +108,7 @@ export const linkShared = (
 
 export const PluginPackage = Schema.Struct({
   name: PluginName,
+  title: Schema.optionalKey(Schema.String),
   about: Schema.String,
   mcp: Schema.Boolean,
   minConnect: Version,
@@ -113,6 +117,7 @@ export const PluginPackage = Schema.Struct({
     [UI_FILE]: Schema.optionalKey(PluginHash),
     [UI_CSS_FILE]: Schema.optionalKey(PluginHash),
     [UI_HTML_FILE]: Schema.optionalKey(PluginHash),
+    [ICON_FILE]: Schema.optionalKey(PluginHash),
   }),
   shared: Schema.optionalKey(Schema.Array(SharedModule)),
 });

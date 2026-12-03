@@ -1,12 +1,12 @@
-import { Clock, Effect, PubSub, Stream } from 'effect';
+import { Clock, Effect, Layer, PubSub, Stream } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
-import { DatabaseError, type StdTableService } from '@kestack/std-toolkit/db';
-import { type Todo, TodoNotFound } from '../plugin.ts';
-import { LIST, todosTable } from './table.ts';
+import { DatabaseError } from '@kestack/std-toolkit/db';
+import { type Todo, TodoNotFound } from '../../../../plugin.ts';
+import { type TodosTable as Table, todosTable } from '../../../db/index.ts';
+import { Todos } from '../contract/index.ts';
 
-export { todosTable } from './table.ts';
+const LIST = 'todos';
 
-type Table = StdTableService<'todos'>;
 type Stored = Entity<{
   readonly id: string;
   readonly list: string;
@@ -48,7 +48,7 @@ const live = (id: string) =>
       : Effect.succeed(found),
   );
 
-export const openTodos = Effect.gen(function* () {
+const open = Effect.gen(function* () {
   const table = yield* Effect.context<Table>();
   const changed = yield* PubSub.unbounded<void>();
   const over = <A, E>(
@@ -64,7 +64,7 @@ export const openTodos = Effect.gen(function* () {
   const told = <A, E>(effect: Effect.Effect<A, E | DatabaseError, Table>) =>
     Effect.tap(over(effect), () => PubSub.publish(changed, undefined));
   const list = over(everyTodo);
-  return {
+  return Todos.of({
     list,
     add: (title: string) =>
       told(
@@ -103,7 +103,7 @@ export const openTodos = Effect.gen(function* () {
         ).pipe(Stream.mapEffect(() => list)),
       ),
     ),
-  };
+  });
 });
 
-export type Todos = Effect.Success<typeof openTodos>;
+export const TodosReal = Layer.effect(Todos, open);

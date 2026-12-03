@@ -39,6 +39,7 @@ const EchoTools = Toolkit.make(
 
 export const EchoPlugin = Plugin.define({
   name: 'echo',
+  title: 'Echo',
   about: 'Says back what it is told, and remembers notes in its data folder.',
   api: Echo,
   tools: EchoTools,
@@ -62,7 +63,7 @@ const notesTable = StdTable.make(definition, { notes });
 export const echoServer = Plugin.server(
   EchoPlugin,
   Effect.gen(function* () {
-    yield* Plugin.starting('finding its notes');
+    yield* Plugin.status('finding its notes');
     const table = yield* Plugin.table(notesTable);
     const directory = yield* Plugin.directory;
     const assets = yield* Plugin.assets;
@@ -100,7 +101,7 @@ export const echoServer = Plugin.server(
 export const failingServer = Plugin.server(
   EchoPlugin,
   Effect.gen(function* () {
-    yield* Plugin.starting('reading its config');
+    yield* Plugin.status('reading its config');
     yield* Effect.sync(() => console.error('no config at ~/.echo'));
     return yield* Plugin.cannotRun('its config file is missing');
   }),

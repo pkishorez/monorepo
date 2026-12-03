@@ -628,6 +628,59 @@ describe('an Instance', () => {
 });
 
 describe('the Host API', () => {
+  it('keeps a warning set while starting once it is Ready', () =>
+    timed(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA, answer: code });
+        const { now } = yield* start(host);
+        yield* passUntil(() => host.host() !== null);
+        const told = host.host()!;
+        const say = told.setStatus;
+        Object.assign(told, { setStatus: () => Effect.void });
+        yield* passUntil(
+          () => instancesOf(now())[0]?.state._tag === 'Starting',
+        );
+        const token = host.token('code/default@a')!;
+        yield* say(token, {
+          _tag: 'Line',
+          text: 'GitHub token missing: read-only',
+          kind: 'warning',
+        });
+        yield* say(token, { _tag: 'Ready' });
+        yield* eventually(() =>
+          expect(instancesOf(now())[0]?.state).toMatchObject({
+            _tag: 'Ready',
+            line: 'GitHub token missing: read-only',
+            kind: 'warning',
+          }),
+        );
+      }),
+    ));
+
+  it('shows a line the Plugin sets once it is Ready, with its kind', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA, answer: code });
+        const { now } = yield* start(host);
+        yield* eventually(() =>
+          expect(instancesOf(now())[0]?.state._tag).toBe('Ready'),
+        );
+        const token = host.token('code/default@a')!;
+        yield* host.host()!.setStatus(token, {
+          _tag: 'Line',
+          text: 'GitHub is down',
+          kind: 'warning',
+        });
+        yield* eventually(() =>
+          expect(instancesOf(now())[0]?.state).toMatchObject({
+            _tag: 'Ready',
+            line: 'GitHub is down',
+            kind: 'warning',
+          }),
+        );
+      }),
+    ));
+
   it('answers on one port, and starts no Instance before it does', () =>
     run(
       Effect.gen(function* () {

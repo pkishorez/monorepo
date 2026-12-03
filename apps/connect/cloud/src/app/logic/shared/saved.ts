@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { isOnline, Runner } from '@kestack/connect/heartbeat';
-import { PluginStatus } from '@kestack/connect-plugin';
+import { PluginStatus, statusTone } from '@kestack/connect-plugin';
 import { ComputerInstance } from '../../../server/rpc/app/contract/index.ts';
 
 export { PluginStatus, Runner };
@@ -123,7 +123,7 @@ export const instancesOf = (saved: Saved, plugin: string) =>
 export type Shown =
   | { readonly _tag: 'Preparing' }
   | { readonly _tag: 'Starting'; readonly line: string | null }
-  | { readonly _tag: 'Ready' }
+  | Extract<PluginStatus, { readonly _tag: 'Ready' }>
   | { readonly _tag: 'Failed'; readonly why: string }
   | { readonly _tag: 'Stopped' };
 
@@ -162,7 +162,7 @@ export type Tone = 'ready' | 'busy' | 'failed' | 'idle';
 export const toneOf = (shown: Shown): Tone => {
   switch (shown._tag) {
     case 'Ready':
-      return 'ready';
+      return statusTone(shown);
     case 'Failed':
       return 'failed';
     case 'Stopped':
@@ -171,6 +171,11 @@ export const toneOf = (shown: Shown): Tone => {
       return 'busy';
   }
 };
+
+export const lineOf = (shown: Shown): string | null =>
+  shown._tag === 'Starting' || shown._tag === 'Ready'
+    ? (shown.line ?? null)
+    : null;
 
 export const stateWord = (shown: Shown): string => {
   switch (shown._tag) {

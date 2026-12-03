@@ -1,14 +1,17 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'vite/pack';
 import { SERVER_FILE } from '../contract/index.js';
 
-export const SERVER_ENTRY = 'src/server.ts';
+export const SERVER_ENTRY = 'src/server/index.ts';
+
+export const OLD_SERVER_ENTRY = 'src/server.ts';
 
 const MAIN = 'connect-main.ts';
 
-const mainOf = () =>
+const mainOf = (root: string) =>
   [
-    `import server from './server.ts';`,
+    `import server from './${existsSync(join(root, SERVER_ENTRY)) ? 'server/index.ts' : 'server.ts'}';`,
     `import { serve } from '@kestack/connect-plugin/node';`,
     'serve(server);',
     '',
@@ -41,7 +44,7 @@ export const buildServer = async (root: string, out: string) => {
       {
         name: 'connect-plugin-main',
         resolveId: (id: string) => (id === MAIN ? main : null),
-        load: (id: string) => (id === main ? mainOf() : null),
+        load: (id: string) => (id === main ? mainOf(root) : null),
       },
     ],
   });

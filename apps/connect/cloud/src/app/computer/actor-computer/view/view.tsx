@@ -33,6 +33,7 @@ import {
   shownOf,
   stateWord,
   toneOf,
+  lineOf,
 } from '../../../logic/shared/index.ts';
 import {
   Failure,
@@ -232,9 +233,7 @@ function Listed(self: Self) {
                         ) : (
                           <ListCaption>
                             {runnerName(instance.runner)}
-                            {shown._tag === 'Starting' &&
-                              shown.line !== null &&
-                              ` · ${shown.line}`}
+                            {lineOf(shown) !== null && ` · ${lineOf(shown)}`}
                           </ListCaption>
                         )}
                       </ListText>
