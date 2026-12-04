@@ -13,7 +13,7 @@ export const network = Fake.make({
       NetworkState,
       Schema.Struct({ online: Schema.Boolean }).annotate({
         description:
-          'Takes this phone offline while online is false, as losing its network does: the App shows the copy it saved, and every call it makes to Connect Cloud fails.',
+          'Takes this browser offline while online is false, as losing its network does: the Device sees it at once.',
       }),
       ({ online }, state) => SubscriptionRef.set(state, { online }),
     ),

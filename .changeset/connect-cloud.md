@@ -6,6 +6,8 @@ Connect Cloud is the part of Connect that lives on one Cloudflare Worker: the Cl
 
 **Breaking**
 
+- The Connect App is being rebuilt from its root down, one Actor at a time. For now it is the Device alone: it checks who is signed in on this browser, signs in with Google, offers each Account still signed in here as a card, says why a sign-in failed, and shows only the logo once signed in. The rail, Computers, Plugins and Settings below describe the App before the rebuild and return as each Actor is rebuilt. The Account last signed in is now kept in IndexedDB `connect:accounts`, so it is asked for once more after this release.
+
 - The Cloud API answers under `/rpc`: the Heartbeat at `/rpc/heartbeat` and the App's calls at `/rpc/app`, so the App's pages share the Worker's origin. A `ke-connect` older than this one reaches nothing at the old `/heartbeat`.
 - The Heartbeat is v3: a Report carries every Instance's Status, and the answer lists the Computer's Instances, each with its Release's `minConnect`.
 - A Release is a Package in the Cloud registry, served at `/registry/rpc` and `/registry/packages/<hash>/<file>` from the R2 bucket `connect-packages-<stage>` (`PLUGIN_PACKAGES`), in place of single files under `/releases/`. Its Minimum Connect is 0.0.7, the first `ke-connect` that reads Packages.

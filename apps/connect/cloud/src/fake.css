@@ -1,4 +1,0 @@
-@reference '@kestack/web-platform/ui-deprecated/theme/global.css';
-@reference '@kestack/web-platform/ui/foundations.css';
-@import 'tailwindcss/utilities.css' layer(utilities) source(none);
-@source '../../plugins/*/src/ui/**';

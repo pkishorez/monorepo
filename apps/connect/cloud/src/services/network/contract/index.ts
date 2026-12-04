@@ -7,4 +7,4 @@ export class Network extends Context.Service<
     readonly online: Stream.Stream<boolean>;
     readonly retry: Effect.Effect<void>;
   }
->()('Connect/service/Network') {}
+>()('Device/service/Network') {}
