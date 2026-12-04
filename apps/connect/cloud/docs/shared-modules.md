@@ -38,6 +38,17 @@ lazy chunks. Only barrels may be imported this way; React's entries and
 The dev server imports every module plainly, since it serves a pre-bundled
 copy per id.
 
+## Why the Worker leaves them out
+
+Only the browser draws a Plugin page, but the Worker also builds the App,
+to draw its pages, and its build inlines every dynamic import. With
+`shared.ts` in it, the Worker carried every shared module, every lucide icon
+and every CodeMirror language: 15.6 MB, whose parse alone went past
+Cloudflare's startup CPU limit, so a deploy failed with "Script startup
+exceeded CPU time limit". The loader imports `shared.ts` only when
+`import.meta.env.SSR` is false, so the server build drops it: the Worker is
+5.7 MB, and loads in about 190 ms of CPU, not 470.
+
 ## What it still costs
 
 A module the App already loads is loaded whole for a page, so Effect's

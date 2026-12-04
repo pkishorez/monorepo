@@ -36,8 +36,13 @@ const isPage = (value: unknown): value is PluginPage =>
   'Page' in value &&
   typeof value.Page === 'function';
 
+const sharedInTheBrowserOnly = () =>
+  import.meta.env.SSR
+    ? Promise.reject(new Error('A Plugin page is drawn only in the browser.'))
+    : import('./shared.ts');
+
 const imported = async (code: string) => {
-  const { linked } = await import('./shared.ts');
+  const { linked } = await sharedInTheBrowserOnly();
   const url = URL.createObjectURL(
     new Blob([await linked(code)], { type: 'text/javascript' }),
   );
