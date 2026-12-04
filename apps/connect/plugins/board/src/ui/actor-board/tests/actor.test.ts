@@ -1,7 +1,7 @@
 import { Effect, Layer, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { AnyPluginServer } from '@kestack/connect-plugin';
-import { Host, instanceApi } from '@kestack/connect-plugin/ui';
+import { instanceApi } from '@kestack/connect-plugin/ui';
 import { inTab } from '@kestack/connect-plugin/tab';
 import { found, handle, mount, run } from '@kestack/connect-plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
@@ -22,9 +22,8 @@ const open = (sure = true) =>
       table: (source) => Memory.bind(source).layer,
     }).pipe(Effect.orDie);
     const toasts: Array<string> = [];
-    const host = Layer.succeed(
-      Host,
-      Host.of({
+    const mounted = yield* mount(board, {
+      host: {
         state: Stream.concat(
           Stream.make({
             path: '/',
@@ -37,14 +36,9 @@ const open = (sure = true) =>
         ),
         toast: (text) => Effect.sync(() => void toasts.push(text)),
         confirm: () => Effect.succeed(sure),
-        copy: () => Effect.void,
-        open: () => Effect.void,
-      }),
-    );
-    const mounted = yield* mount(board, {
+      },
       layer: Layer.mergeAll(
         instanceApi(BoardPlugin, protocol),
-        host,
         MemoryStore.make(),
       ),
     });

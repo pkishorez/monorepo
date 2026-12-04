@@ -17,43 +17,46 @@ Instance, the Directory and a Chat are is in
 [../../docs/adr/](../../docs/adr/), above all 0013 (fake mode fakes only a
 Plugin's Edges), 0020 and 0022.
 
-Its server is in `src/server/`, in the Kabuki server shape
-([ADR 0034](../../docs/adr/0034-a-plugin-is-a-contract-a-kabuki-server-and-a-kabuki-tree.md)).
-`db/` holds its two Std Tables: `bot`, the Chats and their Messages, and
-`claude`, each Chat's Claude session. Three services do the work, and the
-API handlers are one line each onto them. `chats` keeps the Chats and their
-Messages through `Plugin.table`, so they survive a restart, and runs one
-reply at a time per Chat; a reply a stop cut short is kept as `cancelled`
-when it opens again. `mcps` follows the Directory: the list the User picks
-from, and, at each Send, once the first Directory has come, the url and key
-of each pick that can be used, and why each other pick cannot. `agent` is
-the Edge: its `real/` runs Claude Code through
-`@kestack/ai-toolkit/harness/claude` and remembers each Chat's Claude
-session, so a Chat resumes after a restart; its `fake/` streams a scripted
-markdown reply, with a pretend web search when the Chat may search, and
-calls nothing; a prompt with the word "long" in it gets a long answer after
-five searches, to see how the thread draws one. `index.ts` serves on the
-real agent and `fake.ts`, the `./fake` door, on the fake one. Why the web
-is open to the bot, and what it risks, is
+It tells one story as two Kabuki trees with the same nouns
+([ADR 0035](../../docs/adr/0035-a-plugin-tells-one-story-as-two-kabuki-trees.md)).
+The server's tree, in `src/server/actor-bot/`, is the **Bot**: it keeps
+every Chat and its Messages in the `bot` Std Table, through `Plugin.table`,
+so they survive a restart, and its Operations are the Plugin API, which
+`serve.ts` maps one line each. It is a gate: while **Opening** it frees what
+a stop left running, keeping a cut-short reply as `cancelled`, and only once
+**Open** does it answer; when the table cannot be read it is **Failed**,
+every Operation fails with why, and the Plugin's Status says so. It reads the Directory as its data, and gives what
+is below it two Capabilities: **Chats**, a reply's writes to the table, and
+**Mcps**, the url and key of each pick that can be used, once the first
+Directory has come, and why each other pick cannot. Each Chat sent a
+prompt is one **Chat** child, keyed by the chat, for as long as it is
+answered; a Send claims the Chat first, so a second is refused as busy, and
+a stop or a delete turns its reply into a stop that writes it `cancelled`.
+
+The one service is the outside world, `services/agent`: its `real/` runs
+Claude Code through `@kestack/ai-toolkit/harness/claude` and remembers each
+Chat's Claude session in the `claude` Std Table, so a Chat resumes after a
+restart; its `fake/` is a Fake with knobs, which streams a scripted markdown
+reply with a pretend web search when the Chat may search, and calls
+nothing. Its controls are `ReplyLong` and `ReplyShort` (a long answer after
+five searches, to see how the thread draws one), `Fail` and `Recover`, and
+`SlowDown` and `SpeedUp`. `index.ts` serves on the real agent and `fake.ts`,
+the `./fake` door, on the fake one at its defaults. Why the web is open to
+the bot, and what it risks, is
 [ADR 0026](../../docs/adr/0026-a-bot-chat-may-use-the-web.md).
 
-`Chats` and `Messages` answer in the std-toolkit replica format: every
-Entity changed after the one given, oldest change first, as one batch (empty
-when there is none), then one batch per change; a deleted one comes as its
-tombstone. A Plugin UI syncs them with `oldToNew({ subscribe })` and sorts
-the Chats by `lastActivity`, newest first. A reply is one assistant Message,
-`streaming` while text and tool calls arrive, then `done`, `failed` or
-`cancelled`.
-
-Its own UI does exactly that: a std-toolkit Replica per bot Instance keeps
-the Chats and Messages on the device, so offline, or while the Computer or
-the Instance is away, the chats still show, read-only, with their age. A
-copy is deleted only when a live list of Instances no longer has it. It
-needs `PluginLinks` and a `Store` from the App.
-
-`ke-connect` runs its Package's `server.mjs`, the Release, which ships its
-title and `icon.svg` too. Claude Code must be installed and signed in on
-that Computer.
+The page's tree, in `src/ui/actor-bot/`, uses the same nouns: the **Bot**
+page Provides a std-toolkit Replica per bot Instance, which keeps the Chats
+and Messages on the device, so offline, or while the Computer or the
+Instance is away, they still show, read-only, with their age; **Chats**
+lists them in the nested panel, **NewChat** sets one up, and a **Chat** is
+its own page. It needs `ConnectUiHost` and a `Store` from the App. `Chats`
+and `Messages` answer in the std-toolkit replica format, synced with
+`oldToNew({ subscribe })`: every Entity changed after the one given as one
+batch (empty when there is none), then one batch per change, a deleted one
+as its tombstone. A reply is one assistant Message, `streaming`, then
+`done`, `failed` or `cancelled`. `ke-connect` runs the Package's
+`server.mjs`; Claude Code must be installed and signed in on that Computer.
 
 ## Exports
 
@@ -90,14 +93,16 @@ that Computer.
 
 ### `./fake`
 
-| Export       | What it does                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fakeAgent`  | The Agent with no Claude: a scripted markdown reply, word by word, a pretend web search when the Chat may search, and one pretend call to a picked MCP. |
-| `fakeServer` | The Plugin Server on `fakeAgent`, for `inTab` in fake mode and for tests.                                                                               |
+| Export           | What it does                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fakeAgent`      | The Agent with no Claude, its knobs at their defaults: a short scripted markdown reply, word by word, a pretend web search when the Chat may search, and one pretend call to a picked MCP. |
+| `fakeServer`     | The Plugin Server on `fakeAgent`, for `inTab` in fake mode and for tests.                                                                                                                  |
+| `fakes`          | The Fake `bot.agent`, for an App's `FakeWorld`: its knobs `ReplyLong`, `ReplyShort`, `Fail`, `Recover`, `SlowDown` and `SpeedUp`.                                                          |
+| `fakeServerOver` | The Plugin Server over the Agent a Layer gives, such as one built from `fakes` in an App's `FakeWorld`.                                                                                    |
 
 ### `./ui`
 
-The Plugin UI, a page ([src/ui/page.tsx](src/ui/page.tsx)) the App's PluginHost
+The Plugin UI, a page ([src/ui/page.tsx](src/ui/page.tsx)) the App
 loads by its Release's hash and draws at `/plugins/bot`, each chat at
 `?at=/<computer>/<instance>/<chat>`.
 

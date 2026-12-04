@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { FlatInstance, PluginLinks } from '@kestack/connect-plugin/ui';
+import { FlatInstance, ConnectUiHost } from '@kestack/connect-plugin/ui';
 import { CodeReplica, ListedProjects } from '../../../../logic/shared/index.ts';
 
 const asked = <F extends Schema.Struct.Fields>(
@@ -11,7 +11,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const ProjectPickerShape = Actor.define('ProjectPicker', {
   description:
     'Where a new Session starts: the Projects of every Computer, each row showing its Computer, or a folder opened on one of them through its folder browser.',
-  requires: [PluginLinks, CodeReplica],
+  requires: [ConnectUiHost, CodeReplica],
   props: Schema.Struct({
     instances: Schema.Array(FlatInstance),
     online: Schema.Boolean,

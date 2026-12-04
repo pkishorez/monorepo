@@ -3,7 +3,6 @@ import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import {
   Todos,
   TodosNestedView,
-  TodosReplica,
   TodosShape,
   TodosView,
 } from './actor-todos/index.ts';
@@ -15,6 +14,5 @@ export default PluginUi.define(
     live: Todos,
     View: TodosView,
     Nested: TodosNestedView,
-    replicas: [TodosReplica],
   }),
 );

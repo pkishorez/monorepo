@@ -6,12 +6,12 @@
   "exceptions": [
     {
       "from": "src/server/",
-      "to": "src/plugin.ts",
+      "to": "src/contract/",
       "reason": "The Plugin Server implements the Plugin Contract, the package's ./api door."
     },
     {
       "from": "src/ui/",
-      "to": "src/plugin.ts",
+      "to": "src/contract/",
       "reason": "The Plugin UI reads the Plugin Contract through the package's ./api door, as another Plugin would."
     }
   ]

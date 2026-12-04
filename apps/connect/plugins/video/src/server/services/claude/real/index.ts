@@ -6,7 +6,7 @@ import {
 } from '@kestack/ai-toolkit/harness/claude';
 import * as HarnessReal from '@kestack/ai-toolkit/harness/claude/real';
 import { Disk } from '../../disk/contract/index.ts';
-import { EdgeFailed } from '../../programs/contract/index.ts';
+import { EdgeFailed, Programs } from '../../programs/contract/index.ts';
 import { Claude } from '../contract/index.ts';
 
 const ANSWER_WITHIN = Duration.minutes(15);
@@ -50,9 +50,13 @@ export const oneShot = Layer.effect(
   Effect.gen(function* () {
     const harness = yield* Harness;
     const disk = yield* Disk;
+    const { has } = yield* Programs;
     yield* disk.folder(FOLDER);
     const cwd = disk.at(FOLDER);
     return Claude.of({
+      ready: Effect.flatMap(has('claude', ['--version']), (found) =>
+        found ? Effect.void : Effect.fail(Claude.missing),
+      ),
       ask: (prompt) =>
         Effect.suspend(() => {
           let session: string | null = null;

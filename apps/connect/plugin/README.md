@@ -14,8 +14,8 @@ page speaks to the App, with the exact list of shared modules the App
 lends a page. `src/kit` builds on it: `serve` runs a Plugin Server under
 `ke-connect`, `inTab` runs it in a tab for fake mode, `PluginUi` makes its
 page, `HostProvider` and `SandboxRoot` hand a page its host in
-the App's own page or in a Sandbox, and `mount` tests a Plugin UI as the
-App mounts it. `src/build` is the `connect-plugin` bin: it builds one
+the App's own page or in a Sandbox, `mount` tests a Plugin UI as the
+App mounts it, and `serving` plays `ke-connect` for a Plugin Server's tests. `src/build` is the `connect-plugin` bin: it builds one
 Plugin's folder into its Package.
 
 [`@kestack/connect`](../cli/README.md) (`ke-connect`) and
@@ -24,8 +24,9 @@ from here, so a Plugin and the programs that run it agree on one copy.
 Dependencies only point down: nothing here imports `ke-connect`. The words
 are in [../CONTEXT.md](../CONTEXT.md); why a Plugin is shaped this way is in
 [../docs/adr/](../docs/adr/), above all 0020 (a server on the address it is
-given), 0024 (the Release Log), 0032 (a page in a Sandbox) and 0033 (a
-Plugin ships as a Package, drawn as its trust allows). What a page that is
+given), 0024 (the Release Log), 0032 (a page in a Sandbox), 0033 (a
+Plugin ships as a Package, drawn as its trust allows) and 0035 (its two
+hosts, `ConnectServerHost` and `ConnectUiHost`). What a page that is
 a Kabuki tree gets from the App, and what it does not, is in
 [docs/a-kabuki-page.md](docs/a-kabuki-page.md).
 
@@ -53,8 +54,9 @@ pnpm add -D @kestack/connect-plugin effect react
 | `Plugin.directory`  | Streams the Directory: every Computer of the User and its Instances.                                           |
 | `Plugin.assets`     | Gives the Asset Ref of a file in the Instance's assets folder, and lists them all.                             |
 | `Plugin.cannotRun`  | Fails the Plugin Server with the reason its Status shows.                                                      |
+| `Plugin.answer`     | Hands a root Operation's answer or stream to an RPC or tool, a stopped Kabuki tree becoming a defect.          |
 | `PluginCannotRun`   | The error a Plugin Server fails with when it cannot run.                                                       |
-| `PluginHost`        | The Service a host gives a Plugin Server: its tables, Status, Directory and assets.                            |
+| `ConnectServerHost` | The Service a host gives a Plugin Server: its tables, Status, Directory and assets.                            |
 | `Directory`         | The Schema of the Directory.                                                                                   |
 | `DirectoryComputer` | The Schema of one Computer in the Directory.                                                                   |
 | `DirectoryInstance` | The Schema of one Instance in the Directory, with the URLs of its API and MCP.                                 |
@@ -183,14 +185,14 @@ pnpm add -D @kestack/connect-plugin effect react
 | `PluginUi.define`        | Makes what a Plugin's `src/ui/page.tsx` exports: its Contract's name and API, and the `Page` and `Nested` of its tree. |
 | `PluginUi.tree`          | Makes a `Page` and `Nested` that run a Plugin's own Kabuki tree, its pages routed by the App's URL.                    |
 | `PluginUi.route`         | A Route to one of its pages.                                                                                           |
-| `PluginUi.instances`     | Streams every Computer of the Account and its Instances of the Plugin.                                                 |
+| `PluginUi.instances`     | Streams every Computer of the Account and its Instances of this Plugin.                                                |
 | `PluginUi.readInstances` | Reads them once.                                                                                                       |
 | `PluginUi.rpc`           | A typed client of one Instance, or `null` while it cannot be reached.                                                  |
 | `PluginUi.api`           | The typed client of the one Instance a Sandboxed page is opened on, for its Commands and Workers.                      |
 | `PluginUi.gate`          | Keeps a Replica in step with an Instance.                                                                              |
-| `PluginUi.status`        | Asks the App to show one Instance's Status.                                                                            |
+| `PluginUi.status`        | Asks the App to show one of its Instances' Status.                                                                     |
 | `PluginUnreachable`      | The error for an Instance that cannot be reached.                                                                      |
-| `PluginLinks`            | The Service the App gives a Plugin UI: its Instances and a Link to each.                                               |
+| `PluginLinks`            | The Service the App hands the kit: every Plugin's Instances and a Link to each. A page never has it.                   |
 | `PluginInstances`        | The Schema of every Computer and its Instances, with whether the list is live.                                         |
 | `UiComputer`             | The Schema of one Computer in that list.                                                                               |
 | `UiInstance`             | The Schema of one Instance in that list.                                                                               |
@@ -203,7 +205,7 @@ pnpm add -D @kestack/connect-plugin effect react
 | `StatusKind`             | The kind of a Status Line: success, warning or danger.                                                                 |
 | `statusTone`             | The dot one Status is drawn with.                                                                                      |
 | `statusLine`             | The words one Status is said in.                                                                                       |
-| `Host`                   | The Service the App gives a Plugin UI's Kabuki tree: its state, `toast`, `confirm`, `copy` and `open`.                 |
+| `ConnectUiHost`          | The Service a page's Kabuki tree has of the App: its state, `toast`, `confirm`, `copy`, `open`, and its own Instances. |
 | `InstanceApi`            | The Service behind `PluginUi.api`: the one Instance's client, given by `PluginUi.tree`.                                |
 | `instanceApi`            | Builds `InstanceApi` from a Contract and a protocol, for a test that mounts a one-Instance tree.                       |
 | `resolveAsset`           | Turns an Asset Ref into a URL.                                                                                         |
@@ -224,6 +226,15 @@ pnpm add -D @kestack/connect-plugin effect react
 | `run`    | Runs an Effect in a test against the mounted Plugin UI.   |
 | `found`  | Waits until a read finds something.                       |
 | `handle` | Wraps a read for a test to call.                          |
+
+### `@kestack/connect-plugin/testing/node`
+
+| Export     | What it does                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| `serving`  | Runs a Plugin Server on a free port against a Host API played by the test, as `ke-connect`. |
+| `clientAt` | A typed client of the served Plugin's API, with its token.                                  |
+| `mcpAt`    | Opens an MCP session on the served Plugin and gives a function that calls one method.       |
+| `TOKEN`    | The token `serving` gives the Plugin Server and its clients send.                           |
 
 ### `@kestack/connect-plugin/sandbox`
 
@@ -264,7 +275,7 @@ pnpm add -D @kestack/connect-plugin effect react
 
 ### Write a Plugin
 
-A Plugin is `src/plugin.ts`, its Contract, and `src/server/index.ts`, a
+A Plugin is `src/contract/index.ts`, its Contract, and `src/server/index.ts`, a
 default export of its Server. Trimmed from `apps/connect/cli/src/tests/fixtures/echo.ts`,
 which `ke-connect`'s tests run as a real Plugin, under Process and in Docker.
 
@@ -303,9 +314,9 @@ export default Plugin.server(
 ```
 
 - `serve` from `@kestack/connect-plugin/node` reads `PLUGIN_LISTEN`, `PLUGIN_DATA`, `PLUGIN_ASSETS`, `CONNECT_URL` and `CONNECT_TOKEN`, answers the API at `/rpc`, the MCP at `/mcp` and the files in `PLUGIN_DATA/assets` at `/assets` (typed by name, with byte ranges) to calls with its token, and tells the Host API it is ready, or failed and why.
-- `Plugin.status(text, kind)` sets the Status Line at any time: while it starts it shows beside Starting, and once it listens, the kind colours its dot green, amber or red. Becoming Ready clears a success line set while starting; a warning or danger stays. `Plugin.cannotRun` makes it Failed with that reason; `Plugin.table` opens one of its Std Tables in `PLUGIN_DATA/plugin.db`; `Plugin.directory` streams the Directory; `Plugin.assets` gives the ref of a file in its assets folder, `ref('videos/a.mp4')`, and lists them all. A Plugin hands out refs, never URLs; a Plugin UI turns one into a URL with `resolveAsset(origins, ref)`, `origins` coming with its Instances.
-- An official Plugin's page that is a Kabuki tree, as todos, bot, video and code are, reads with `@kestack/connect-plugin/ui`: `PluginUi.instances` and `readInstances` read every Computer of the Account and its Instances, `PluginUi.rpc(contract).at(instance)` is a typed client for one of them or `null`, `PluginUi.gate` keeps a Replica in step with it, `PluginUi.route` builds a Route to its own pages and `PluginUi.status` opens an Instance's Status Page. Its Actors reach the App through the `Host` Service, `toast`, `confirm`, `copy` and `open`, as Effects in its Commands and Workers, never through React. `@kestack/connect-plugin/testing` mounts its root page under a router of its own, for a test ([docs/a-kabuki-page.md](docs/a-kabuki-page.md)).
-- `@kestack/connect-plugin/host` holds the Host API contract, for a test that plays `ke-connect`.
+- `Plugin.status(text, kind)` sets the Status Line at any time: while it starts it shows beside Starting, and once it listens, the kind colours its dot green, amber or red. Becoming Ready clears a success line set while starting; a warning or danger stays. `Plugin.cannotRun` makes it Failed with that reason; `Plugin.table` opens one of its Std Tables in `PLUGIN_DATA/plugin.db`; `Plugin.directory` streams the Directory; `Plugin.assets` gives the ref of a file in its assets folder, `ref('videos/a.mp4')`, and lists them all; `Plugin.answer` maps an RPC or tool onto one root Operation of its Kabuki tree in one line, `Add: (todo) => Plugin.answer(todos.add(todo))`, keeping the Contract's own errors and making the tree's `Stopped`, which no Contract names, a defect. A Plugin hands out refs, never URLs; a Plugin UI turns one into a URL with `resolveAsset(origins, ref)`, `origins` coming with its Instances.
+- An official Plugin's page that is a Kabuki tree, as todos, bot, video and code are, reads with `@kestack/connect-plugin/ui`: `PluginUi.instances` and `readInstances` read every Computer of the Account and its Instances, `PluginUi.rpc(contract).at(instance)` is a typed client for one of them or `null`, `PluginUi.gate` keeps a Replica in step with it, `PluginUi.route` builds a Route to its own pages and `PluginUi.status` opens an Instance's Status Page, all of them over this Plugin's own Instances only. Its Actors reach the App through the `ConnectUiHost` Service, `toast`, `confirm`, `copy` and `open`, as Effects in its Commands and Workers, never through React. `@kestack/connect-plugin/testing` mounts its root page under a router of its own, for a test ([docs/a-kabuki-page.md](docs/a-kabuki-page.md)).
+- `@kestack/connect-plugin/testing/node` plays `ke-connect` for a server's tests: `serving(server, dataFolder)` runs it on a free port against a Host API that records each Status in `told`, and `clientAt(Api, at)` and `mcpAt(at)` call it with `TOKEN`. `@kestack/connect-plugin/host` holds the Host API contract itself.
 
 ### Write a Plugin's page
 
@@ -343,7 +354,7 @@ export const remove = Command.make('remove', {
   args: Schema.Struct({ id: Schema.String, title: Schema.String }),
   run: ({ id, title }) =>
     Effect.gen(function* () {
-      const host = yield* Host;
+      const host = yield* ConnectUiHost;
       const sure = yield* host.confirm({
         title: `Delete “${titleOf({ title })}”?`,
         body: 'It is deleted from this Computer, for every device.',
@@ -361,10 +372,13 @@ export const remove = Command.make('remove', {
 - A Local Plugin's page is opened on one Instance: `PluginUi.api(<Contract>)`
   is its client. An official Plugin's page is opened on every Instance of
   the Account: `PluginUi.instances`, `rpc(<Contract>).at(instance)`, `gate`
-  and the Account's `Store` for Replicas ([docs/a-kabuki-page.md](docs/a-kabuki-page.md)).
-- `Host` gives every tree the App's `state` (its path, the theme, its
-  Computer), `toast`, `confirm`, `copy` and `open`. Moving between its pages
-  is Kabuki's Router, routed by the path inside the Plugin.
+  and the Account's `Store`, on which its root Provides its Replicas
+  ([docs/a-kabuki-page.md](docs/a-kabuki-page.md)).
+- `ConnectUiHost` gives every tree the App's `state` (its path, the theme,
+  its Computer), `toast`, `confirm`, `copy`, `open`, and this Plugin's own
+  Instances: `instances`, `link` to one and `showStatus`. On one Instance its
+  list is empty and offline. Moving between its pages is Kabuki's Router,
+  routed by the path inside the Plugin.
 - In the App's own page, the App renders `<HostProvider page wires>` around
   `Page` and `Nested`, its wires served in the tab; in a Sandbox,
   `SandboxRoot` gets them from the two ports the App hands the page, and
@@ -409,4 +423,5 @@ pnpm -F @kestack/connect-plugin test
 ```
 
 - `src/kit/tests/node.test.ts` runs a sample Plugin Server as `ke-connect` would, against a Host API played by the test.
+- `src/kit/tests/page.test.tsx` draws a page on one Instance, and checks a page reaches only its own Plugin's Instances, never `PluginLinks`.
 - The contracts' tests check the Link paths, the Release Log, `plugin.json` and the token check.

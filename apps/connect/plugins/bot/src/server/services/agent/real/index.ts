@@ -5,7 +5,7 @@ import { Duration, Effect, Layer, Stream } from 'effect';
 import { Claude, type Out } from '@kestack/ai-toolkit/harness/claude';
 import * as ClaudeReal from '@kestack/ai-toolkit/harness/claude/real';
 import { Plugin } from '@kestack/connect-plugin';
-import type { Part } from '../../../../plugin.ts';
+import type { Part } from '../../../../contract/index.ts';
 import { claudeTable } from '../../../db/index.ts';
 import { Agent, AgentFailed } from '../contract/index.ts';
 import { mayUse, optionsOf, serversOf } from './options.ts';

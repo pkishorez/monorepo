@@ -1,6 +1,7 @@
-import { Context, Data, Effect, type Scope, type Stream } from 'effect';
+import { Context, Data, Effect, type Scope, Stream } from 'effect';
 import type { Tool, Toolkit } from 'effect/ai';
 import type { Rpc, RpcGroup } from 'effect/rpc';
+import { Stopped } from '@kestack/kabuki';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import type { IDBTableSource } from '@kestack/std-toolkit/db/idb';
 import type { Directory } from './host/index.js';
@@ -14,7 +15,7 @@ export class PluginCannotRun extends Data.TaggedError('PluginCannotRun')<{
   readonly why: string;
 }> {}
 
-export interface PluginHostService {
+export interface ConnectServerHostService {
   readonly table: <Name extends string>(
     source: PluginTableSource<Name>,
   ) => Effect.Effect<Context.Context<StdTableService<Name>>, PluginCannotRun>;
@@ -28,10 +29,10 @@ export interface PluginAssets {
   readonly list: Effect.Effect<ReadonlyArray<string>>;
 }
 
-export class PluginHost extends Context.Service<
-  PluginHost,
-  PluginHostService
->()('@kestack/connect/PluginHost') {}
+export class ConnectServerHost extends Context.Service<
+  ConnectServerHost,
+  ConnectServerHostService
+>()('@kestack/connect/ConnectServerHost') {}
 
 export interface PluginContract<
   Rpcs extends Rpc.Any,
@@ -59,7 +60,7 @@ export interface PluginServer<
   readonly make: Effect.Effect<
     PluginHandlers<Rpcs, Tools>,
     unknown,
-    PluginHost | Scope.Scope
+    ConnectServerHost | Scope.Scope
   >;
 }
 
@@ -85,7 +86,11 @@ const define = <
 
 const server = <Rpcs extends Rpc.Any, Tools extends PluginTools, E>(
   contract: PluginContract<Rpcs, Tools>,
-  make: Effect.Effect<PluginHandlers<Rpcs, Tools>, E, PluginHost | Scope.Scope>,
+  make: Effect.Effect<
+    PluginHandlers<Rpcs, Tools>,
+    E,
+    ConnectServerHost | Scope.Scope
+  >,
 ): PluginServer<Rpcs, Tools> => ({ contract, make });
 
 const table = <Name extends string>(
@@ -93,27 +98,44 @@ const table = <Name extends string>(
 ): Effect.Effect<
   Context.Context<StdTableService<Name>>,
   PluginCannotRun,
-  PluginHost
-> => Effect.flatMap(PluginHost, (host) => host.table(source));
+  ConnectServerHost
+> => Effect.flatMap(ConnectServerHost, (host) => host.table(source));
 
 const status = (
   text: string,
   kind: StatusKind = 'success',
-): Effect.Effect<void, never, PluginHost> =>
-  Effect.flatMap(PluginHost, (host) => host.status(text, kind));
+): Effect.Effect<void, never, ConnectServerHost> =>
+  Effect.flatMap(ConnectServerHost, (host) => host.status(text, kind));
 
 const directory: Effect.Effect<
   Stream.Stream<Directory>,
   never,
-  PluginHost
-> = Effect.map(PluginHost, (host) => host.directory);
+  ConnectServerHost
+> = Effect.map(ConnectServerHost, (host) => host.directory);
 
-const assets: Effect.Effect<PluginAssets, never, PluginHost> = Effect.map(
-  PluginHost,
-  (host) => host.assets,
-);
+const assets: Effect.Effect<PluginAssets, never, ConnectServerHost> =
+  Effect.map(ConnectServerHost, (host) => host.assets);
 
 const cannotRun = (why: string) => new PluginCannotRun({ why });
+
+export interface PluginAnswer {
+  <A, E, R>(
+    asked: Stream.Stream<A, E, R>,
+  ): Stream.Stream<A, Exclude<E, Stopped>, R>;
+  <A, E, R>(
+    asked: Effect.Effect<A, E, R>,
+  ): Effect.Effect<A, Exclude<E, Stopped>, R>;
+}
+
+const isStopped = (failure: unknown): failure is Stopped =>
+  failure instanceof Stopped;
+
+const answer = ((
+  asked: Effect.Effect<unknown, unknown> | Stream.Stream<unknown, unknown>,
+) =>
+  Stream.isStream(asked)
+    ? Stream.catchIf(asked, isStopped, Stream.die)
+    : Effect.catchIf(asked, isStopped, Effect.die)) as PluginAnswer;
 
 export const Plugin = {
   define,
@@ -123,4 +145,5 @@ export const Plugin = {
   directory,
   assets,
   cannotRun,
+  answer,
 } as const;

@@ -1,6 +1,6 @@
 import { Cause, Effect, Exit, Schema, Stream } from 'effect';
 import { Page } from '@kestack/kabuki/routing';
-import { atOf, PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
+import { atOf, ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import {
   oldToNew,
   Replica,
@@ -101,7 +101,7 @@ export const BotShape = Page.define({
   description:
     'The bot Plugin: the chats of every bot Instance, saved on this device and grouped by Instance, each chat a page under it, and a new chat.',
   path: '/',
-  requires: [PluginLinks, Store],
+  requires: [ConnectUiHost, Store],
   pages: { Chat: ChatPage },
   data: { instances: PluginUi.instances },
   model: {

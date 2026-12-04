@@ -1,9 +1,11 @@
 import type {
+  DeclaredOperations,
   Defined,
   Held,
   IsSingle,
   ModelInit,
   Only,
+  Operations,
   Rules,
   Self,
   Workers,
@@ -72,7 +74,7 @@ type Parts<S> =
     infer Msg,
     infer R,
     infer Emits,
-    any,
+    infer Qs extends DeclaredOperations,
     infer D
   >
     ? {
@@ -83,6 +85,7 @@ type Parts<S> =
         message: Msg;
         requires: R;
         emits: Emits;
+        operations: Qs;
         data: D;
       }
     : never;
@@ -120,6 +123,17 @@ export type WorkersOf<
   Parts<S>['message'],
   Parts<S>['requires'],
   Parts<S>['props'],
+  Parts<S>['data']
+>;
+
+/** Its answers to the Operations it declares, by name: only the top of `build` answers any. */
+export type OperationsOf<S> = Operations<
+  Parts<S>['model'],
+  Parts<S>['state'],
+  Parts<S>['message'],
+  Parts<S>['requires'],
+  Parts<S>['props'],
+  Parts<S>['operations'],
   Parts<S>['data']
 >;
 

@@ -14,11 +14,16 @@ are is in [../../CONTEXT.md](../../CONTEXT.md); why it is shaped this way is
 [ADR 0033](../../docs/adr/0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md)
 and [ADR 0032](../../docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md).
 
-It has todos' shape: `src/plugin.ts` is its Contract, `src/server/` a
-Kabuki server and `src/ui/` a Kabuki tree. The server keeps its notes in a
-Std Table, `Plugin.table`, and its API and MCP tools are one line each onto
-the `Notes` service. `Watch` streams every note again after each change, so
-every open page, on any device, shows a change as it lands. Each note
+It tells one story as two Kabuki trees with the same noun, Notes
+([ADR 0035](../../docs/adr/0035-a-plugin-tells-one-story-as-two-kabuki-trees.md)).
+It has no outside services: its server is one Actor, `Notes`, over its Std
+Table, `Plugin.table`, and `src/server/index.ts` runs it and maps each API
+call and MCP tool, one line each, to one of its Operations. `Notes` is
+`Opening` until it has read every note from the table, the truth across a
+restart, and holds every ask until then, or fails it with why when the
+table cannot be read and it is `Failed`; once `Open` its Model is the notes,
+so `Watch` streams them again after each change, to every open page on any
+device. A change waits its turn and is written one at a time. Each note
 carries a version; `Save` is refused with `NoteChanged`, and the note as it
 is now, when the version it started from is no longer the latest.
 
@@ -26,7 +31,7 @@ Its page is a Kabuki tree made with `PluginUi.tree`, opened on its one
 Instance ([docs/a-kabuki-page.md](../../plugin/docs/a-kabuki-page.md)): a
 list at `/`, one note at `/n/<id>`, routed by Kabuki's Router. Its Actors
 reach their own API only through `PluginUi.api(NotesPlugin)`, and the App
-only through `Host`: its dialog before a delete, its toast after a copy. A
+only through `ConnectUiHost`: its dialog before a delete, its toast after a copy. A
 note saves 600 ms after typing stops, one save at a time, keeps its own text
 while it has something unsaved, and offers to keep it or take the other
 device's when another device saved first. A note left with a change not yet
@@ -60,20 +65,29 @@ pnpm -F @kestack/connect-cloud dev            # or fake mode: on every fake Comp
 ```
 icon.svg                              its icon, shipped in its Package
 src/
-  plugin.ts                           the Plugin Contract: the ./api door
+  contract/index.ts                   the Plugin Contract: the ./api door
   server/
     index.ts                          the Plugin Server: the ./server door
     db/                               its Std Table and the Note on it
-    services/notes/                   contract/ and real/: the notes themselves
-    tests/                            the server end to end, in a tab
+    actor-notes/                      Notes: read from the table, written one change at a time
+    tests/                            the server end to end, in a tab and on its address
   ui/
     page.tsx                          PluginUi.define(...): the ./ui door
-    actor-notes/                      its root page: the list and each note
+    actor-notes/                      Notes, its root page: the list and each note
       children/actor-note-list/       search, open, a new note
       children/actor-note-editor/     one note: autosave, conflicts, pin, copy, delete
 ```
 
 ```ts
+// src/server/index.ts: the tree on the host's table, each call one line onto an Operation
+const { root } =
+  yield *
+  Runtime.scoped(Notes, {
+    layer: Layer.succeedContext(yield * Plugin.table(notesTable)),
+  });
+const notes = root.operations;
+// Save: (saved) => Plugin.answer(notes.save(saved)),
+
 // src/ui/page.tsx
 export default PluginUi.define(
   NotesPlugin,
@@ -86,9 +100,13 @@ export default PluginUi.define(
 
 // an Actor's Command reaches its own Instance, and the App
 const api = yield * PluginUi.api(NotesPlugin);
-const host = yield * Host;
+const host = yield * ConnectUiHost;
 ```
 
+- `src/server/actor-notes/tests/actor.test.ts` runs `Notes` on an in-memory
+  table: what it opens on after a restart, an ask held while `Opening`, a
+  turn passed on by an ask refused or given up, and `Failed` on a table it
+  cannot read.
 - The root page reads `Watch` once, as its `data`, and hands each Child the
   notes as Props. It keeps an editor for the open note, and for each note
   left with a change not yet saved, until that editor says it has settled.

@@ -1,7 +1,7 @@
 import { it } from 'vitest';
 import { expectUpgradable } from '@kestack/std-toolkit/eschema/testing';
 import { expectTableShippable } from '@kestack/std-toolkit/snapshot/vitest';
-import { Project, Session } from '../../../plugin.ts';
+import { Project, Session } from '../../../contract/index.ts';
 import { codeTable, HarnessSetting, RawRecord } from '../index.ts';
 
 it('keeps the code table safe to ship', async () => {

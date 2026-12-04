@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import type { Message, Part } from '@kestack/ai-toolkit/projection';
 import { Effect, Schedule, type Scope, Stream } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
+import { clientAt, serving } from '@kestack/connect-plugin/testing/node';
 import { fakeServerWith } from '../fake.ts';
-import { CodeApi, type Harness, type Session } from '../../plugin.ts';
-import { clientAt, serving } from './host.ts';
+import { CodeApi, type Harness, type Session } from '../../contract/index.ts';
 
 const folders: Array<string> = [];
 afterEach(() => {

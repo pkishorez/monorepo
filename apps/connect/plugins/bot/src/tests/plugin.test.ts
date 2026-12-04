@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { BotApi, Chat, WEB_ON } from '../plugin.ts';
+import { BotApi, Chat, WEB_ON } from '../contract/index.ts';
 
 const before = {
   id: 'one',

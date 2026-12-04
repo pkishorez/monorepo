@@ -10,6 +10,7 @@ import {
 } from 'effect';
 import { type Rpc, RpcClient, type RpcGroup } from 'effect/rpc';
 import { PluginStatus } from '../contract/index.js';
+
 export const UiInstance = Schema.Struct({
   name: Schema.String,
   status: Schema.NullOr(PluginStatus),
@@ -88,6 +89,43 @@ export class PluginLinks extends Context.Service<
   PluginLinksService
 >()('@kestack/connect/PluginLinks') {}
 
+export interface OwnInstances {
+  readonly instances: Stream.Stream<PluginInstances>;
+  readonly link: (at: InstanceAt) => Layer.Layer<RpcClient.Protocol>;
+  readonly showStatus: (at: InstanceAt) => Effect.Effect<void>;
+}
+
+export const ownIn = (
+  links: PluginLinksService,
+  plugin: string,
+): OwnInstances => ({
+  instances: links.instances(plugin),
+  link: (at) => links.protocol(plugin, at),
+  showStatus: (at) => links.status(plugin, at),
+});
+
+export const NO_INSTANCES: PluginInstances = {
+  online: false,
+  live: false,
+  savedAt: null,
+  origins: {},
+  computers: [],
+};
+
+export const ONE_INSTANCE_ONLY = (): Layer.Layer<RpcClient.Protocol> =>
+  Layer.effect(
+    RpcClient.Protocol,
+    Effect.die(
+      'this page is opened on one Instance: reach it with PluginUi.api',
+    ),
+  );
+
+export const onOneInstance: OwnInstances = {
+  instances: Stream.concat(Stream.make(NO_INSTANCES), Stream.never),
+  link: ONE_INSTANCE_ONLY,
+  showStatus: () => Effect.void,
+};
+
 export const reachableIn = (instances: PluginInstances, key: string) =>
   instances.online &&
   instances.computers.some((computer) =>
@@ -110,16 +148,17 @@ export type ClientOf<Rpcs extends Rpc.Any> = RpcClient.FromGroup<
 const REACH_WITHIN = '5 seconds';
 
 export const clientAt = <Rpcs extends Rpc.Any>(
-  links: PluginLinksService,
-  contract: { readonly name: string; readonly api: RpcGroup.RpcGroup<Rpcs> },
+  own: OwnInstances,
+  contract: { readonly api: RpcGroup.RpcGroup<Rpcs> },
   at: InstanceAt,
 ): Effect.Effect<ClientOf<Rpcs> | null, never, Scope.Scope> =>
   Effect.gen(function* () {
-    const now = yield* links
-      .instances(contract.name)
-      .pipe(Stream.runHead, Effect.map(Option.getOrNull));
+    const now = yield* own.instances.pipe(
+      Stream.runHead,
+      Effect.map(Option.getOrNull),
+    );
     if (now === null || !reachableIn(now, keyOf(at))) return null;
-    const protocol = yield* Layer.build(links.protocol(contract.name, at));
+    const protocol = yield* Layer.build(own.link(at));
     return yield* RpcClient.make(contract.api).pipe(
       Effect.provideContext(protocol),
     );

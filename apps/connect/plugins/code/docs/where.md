@@ -1,7 +1,8 @@
 # Projects and Where
 
-How the server opens Projects and puts a new Session in its Where
-(`src/server/services/projects/`). The words are in [../../../CONTEXT.md](../../../CONTEXT.md);
+How the server opens Projects and puts a new Session in its Where (Code's
+`openProject`, `branches` and `startSession` Operations, on
+`src/server/actor-code/logic/operations/folders.ts` and `where.ts`). The words are in [../../../CONTEXT.md](../../../CONTEXT.md);
 the decisions in `.claude/specs/code-plugin.md`, "Projects and Where".
 
 ## Folders
@@ -27,8 +28,9 @@ only while no local branch has its name.
 
 ## Putting a Session in place
 
-`projects.start(input, report, start)` does it in three steps, one start at
-a time per repository so its checks hold until the Session is stored:
+`where.start(input, report, start)` does it in three steps, one start at
+a time per repository (a claim kept in Code's Model) so its checks hold
+until the Session is stored:
 
 1. **Plan**, before git changes anything.
    - Here, or a branch out in some folder already, runs in that folder. A
@@ -60,8 +62,9 @@ gone, a branch out elsewhere, git busy, a bad name.
 
 `src/server/services/git/`: `real/` runs the `git` on PATH with a time limit, no
 password prompt and English output, sorting its errors into a `GitFailure`;
-what a caller names goes after `--end-of-options`. `fake/` keeps
-repositories in memory (worktrees, remote branches, changes, an empty
-repository) and can fail its next switch, worktree or rename, whole or
-half done. Fake mode opens `~/code/app` (a worktree on `feature/login`,
+what a caller names goes after `--end-of-options`. `fake/` is a Fake with
+knobs that keeps repositories in memory (worktrees, remote branches,
+changes, an empty repository): `FailNext` fails its next switch, worktree
+or rename, whole or half done, and `SetChanged` gives a folder uncommitted
+changes or takes them away. Fake mode opens `~/code/app` (a worktree on `feature/login`,
 remote branches) and `~/code/site` (uncommitted changes).

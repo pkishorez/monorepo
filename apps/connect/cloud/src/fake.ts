@@ -6,13 +6,16 @@ import {
   signIn,
   type SignInState,
 } from '@kestack/auth-toolkit/fake';
-import { fakeServer as botServer } from '@kestack/connect-plugin-bot/fake';
-import { fakeServerWith as codeServerWith } from '@kestack/connect-plugin-code/fake';
+import { BotPlugin } from '@kestack/connect-plugin-bot/api';
+import * as bot from '@kestack/connect-plugin-bot/fake';
+import { CodePlugin } from '@kestack/connect-plugin-code/api';
+import * as code from '@kestack/connect-plugin-code/fake';
 import todosServer from '@kestack/connect-plugin-todos/server';
 import boardServer from '@kestack/connect-plugin-board/server';
 import habitsServer from '@kestack/connect-plugin-habits/server';
 import notesServer from '@kestack/connect-plugin-notes/server';
-import { fakeServer as videoServer } from '@kestack/connect-plugin-video/fake';
+import { VideoPlugin } from '@kestack/connect-plugin-video/api';
+import * as video from '@kestack/connect-plugin-video/fake';
 import type { AnyPluginServer } from '@kestack/connect-plugin';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
@@ -71,9 +74,20 @@ const savedSession = (): SignInState => {
   }
 };
 
-export const world = FakeWorld.make([signIn(), computers, network, cloud], {
-  start: { signIn: savedSession() },
-});
+export const world = FakeWorld.make(
+  [
+    signIn(),
+    computers,
+    network,
+    cloud,
+    ...bot.fakes,
+    ...code.fakes,
+    ...video.fakes,
+  ],
+  { start: { signIn: savedSession() } },
+);
+
+type Faked = Layer.Success<typeof world.layer>;
 
 const keepSession = Layer.effectDiscard(
   Effect.forkScoped(
@@ -101,21 +115,28 @@ const built = (name: string, load: () => Promise<{ default: string }>) => () =>
     () => unbuilt(name),
   );
 
+const serversOver = (fakes: Layer.Layer<Faked>) => ({
+  todos: todosServer,
+  bot: bot.fakeServerOver(fakes),
+  video: video.fakeServerOver(fakes),
+  code: code.fakeServerOver(fakes, { long: 2000 }),
+});
+
 const OFFICIAL = {
   todos: {
-    server: todosServer,
+    contract: todosServer.contract,
     page: () => import('@kestack/connect-plugin-todos/ui'),
   },
   bot: {
-    server: botServer,
+    contract: BotPlugin,
     page: () => import('@kestack/connect-plugin-bot/ui'),
   },
   video: {
-    server: videoServer,
+    contract: VideoPlugin,
     page: () => import('@kestack/connect-plugin-video/ui'),
   },
   code: {
-    server: codeServerWith({ long: 2000 }),
+    contract: CodePlugin,
     page: () => import('@kestack/connect-plugin-code/ui'),
   },
 };
@@ -147,10 +168,6 @@ const LOCAL = {
   },
 };
 
-const SERVERS = Object.fromEntries(
-  Object.entries(OFFICIAL).map(([name, { server }]) => [name, server]),
-);
-
 const SEEDS: ReadonlyArray<{
   readonly plugin: string;
   readonly name: string;
@@ -174,7 +191,7 @@ const fakeHash = (name: string) =>
     .slice(0, 64);
 
 const listingOf = (
-  { contract }: AnyPluginServer,
+  { contract }: Pick<AnyPluginServer, 'contract'>,
   hash: string,
   ui: { readonly component: boolean; readonly html: boolean },
 ) => ({
@@ -189,21 +206,15 @@ const listingOf = (
 const localHash = (name: string) => fakeHash(`local ${name}`);
 
 const FAKE_PLUGINS: ReadonlyArray<FakePlugin> = [
-  ...Object.entries(OFFICIAL).flatMap(([name, { server, page }]) =>
-    page === null
-      ? []
-      : [
-          {
-            listing: listingOf(server, fakeHash(name), {
-              component: true,
-              html: false,
-            }),
-            local: false,
-            page,
-            html: null,
-          },
-        ],
-  ),
+  ...Object.entries(OFFICIAL).map(([name, { contract, page }]) => ({
+    listing: listingOf({ contract }, fakeHash(name), {
+      component: true,
+      html: false,
+    }),
+    local: false,
+    page,
+    html: null,
+  })),
   ...Object.entries(LOCAL).map(([name, { server, page, html }]) => ({
     listing: listingOf(server, localHash(name), {
       component: true,
@@ -223,7 +234,7 @@ const LOCALS = Object.fromEntries(
 );
 
 const catalog = Object.fromEntries(
-  Object.values(SERVERS).map(({ contract: { name, about, mcp } }) => [
+  Object.values(OFFICIAL).map(({ contract: { name, about, mcp } }) => [
     name,
     {
       hash: fakeHash(name),
@@ -317,7 +328,13 @@ const middle = Layer.unwrap(
       });
     return Layer.mergeAll(
       Layer.succeed(Cloud, reached),
-      reachInTab({ cloud: cloudAs, servers: SERVERS, locals: LOCALS }),
+      reachInTab({
+        cloud: cloudAs,
+        servers: serversOver(
+          Layer.succeedContext(yield* Effect.context<Faked>()),
+        ),
+        locals: LOCALS,
+      }),
       pluginsInTab(FAKE_PLUGINS),
     );
   }),

@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import type { InitialQueryBuilder } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { PluginLinks } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { SessionState } from '@kestack/connect-plugin-code/api';
 import {
@@ -85,7 +85,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const SessionsShape = Actor.define('Sessions', {
   description:
     'The session list: the active Sessions of every code Instance, joined, newest activity first, each row its title, Computer and Project with a status dot and a "needs you" mark; grouped by nothing, Computer or Project as this browser keeps it; a Settled tab read from each Computer when shown; a Session settled from its row, with Undo. Each row that comes into view fetches its Session’s last page ahead.',
-  requires: [CodeReplica, CodeDevice, PluginLinks, Tails, Navigation],
+  requires: [CodeReplica, CodeDevice, ConnectUiHost, Tails, Navigation],
   props: Schema.Struct({
     keys: Schema.Array(Schema.String),
     places: Schema.Record(Schema.String, Schema.String),

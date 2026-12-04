@@ -1,7 +1,7 @@
 import { it } from 'vitest';
 import { expectUpgradable } from '@kestack/std-toolkit/eschema/testing';
 import { expectTableShippable } from '@kestack/std-toolkit/snapshot/vitest';
-import { Chat, Message } from '../../../plugin.ts';
+import { Chat, Message } from '../../../contract/index.ts';
 import { botTable, claudeTable, ResumeRecord } from '../index.ts';
 
 it('keeps the bot table safe to ship', async () => {

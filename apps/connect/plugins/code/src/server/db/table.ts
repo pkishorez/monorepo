@@ -1,5 +1,5 @@
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Project, Session } from '../../plugin.ts';
+import { StdTable, type StdTableService } from '@kestack/std-toolkit/db';
+import { Project, Session } from '../../contract/index.ts';
 import { HarnessSetting } from './harness-setting.ts';
 import { RawRecord } from './raw-record.ts';
 
@@ -33,3 +33,5 @@ export const codeTable = StdTable.make(table, {
   projects,
   settings,
 });
+
+export type CodeTable = StdTableService<'code'>;

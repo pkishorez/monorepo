@@ -14,14 +14,13 @@ import {
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { fakeServerWith } from '../../../server/fake.ts';
-import { CodeApi } from '../../../plugin.ts';
-import { Code, CodeDevice, CodeReplica, CodeShape } from '../index.ts';
+import { CodeApi } from '../../../contract/index.ts';
+import { Code, CodeShape } from '../index.ts';
 
 const code = {
   name: 'code',
   page: CodeShape,
   live: Code,
-  replicas: [CodeReplica, CodeDevice],
 };
 
 const computer = (id: string, name: string): UiComputer => ({

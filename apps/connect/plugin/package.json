@@ -55,6 +55,11 @@
       "types": "./dist/kit/testing.d.ts",
       "default": "./dist/kit/testing.js"
     },
+    "./testing/node": {
+      "@kestack/source": "./src/kit/testing-node.ts",
+      "types": "./dist/kit/testing-node.d.ts",
+      "default": "./dist/kit/testing-node.js"
+    },
     "./sandbox": {
       "@kestack/source": "./src/kit/sandbox.ts",
       "types": "./dist/kit/sandbox.d.ts",

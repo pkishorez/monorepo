@@ -11,7 +11,7 @@ import {
   DEFAULT_MODEL,
   type Settings,
   type Skill,
-} from '../../../../../plugin.ts';
+} from '../../../../../contract/index.ts';
 import type { Driver, Turn } from '../../contract/index.ts';
 import { answerOf, byMessage } from '../prompt.ts';
 import { asideText, CANNOT, why } from './driver.ts';

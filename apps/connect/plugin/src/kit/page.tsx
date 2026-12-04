@@ -6,29 +6,15 @@ import {
   useEffect,
   useSyncExternalStore,
 } from 'react';
-import {
-  Cause,
-  Context,
-  Effect,
-  Fiber,
-  Layer,
-  type Scope,
-  Stream,
-} from 'effect';
+import { Cause, Context, Effect, Fiber, Layer, Stream } from 'effect';
 import { type Rpc, RpcClient, type RpcGroup } from 'effect/rpc';
 import type { RpcClientError } from 'effect/rpc/RpcClientError';
-import type { Store } from '@kestack/std-toolkit/replica';
+import { Store } from '@kestack/std-toolkit/replica';
 import {
   SandboxApi,
   type SandboxState,
 } from '../contract/sandbox-api/index.js';
-import {
-  type ClientOf,
-  clientAt,
-  type InstanceAt,
-  type PluginInstances,
-  PluginLinks,
-} from './links.js';
+import { type OwnInstances, ownIn, PluginLinks } from './links.js';
 
 type ContractOf<Rpcs extends Rpc.Any> = {
   readonly name: string;
@@ -63,13 +49,9 @@ export type HostClient = RpcClient.RpcClient<
   RpcClientError
 >;
 
-export interface AccountHost<Rpcs extends Rpc.Any = any> {
-  readonly instances: Stream.Stream<PluginInstances>;
-  readonly at: (
-    instance: InstanceAt,
-  ) => Effect.Effect<ClientOf<Rpcs> | null, never, Scope.Scope>;
-  readonly status: (instance: InstanceAt) => Effect.Effect<void>;
-  readonly layer: Layer.Layer<PluginLinks | Store>;
+export interface AccountHost {
+  readonly own: OwnInstances;
+  readonly store: Layer.Layer<Store>;
 }
 
 export interface PageHost<Rpcs extends Rpc.Any = any> {
@@ -78,7 +60,7 @@ export interface PageHost<Rpcs extends Rpc.Any = any> {
   readonly navigate: (path: string) => void;
   readonly run: <A, E>(effect: Effect.Effect<A, E>) => Promise<A>;
   readonly api: RpcClient.RpcClient<Rpcs, RpcClientError> | null;
-  readonly account: AccountHost<Rpcs> | null;
+  readonly account: AccountHost | null;
   readonly hold: () => () => void;
 }
 
@@ -107,15 +89,10 @@ const clientOf = <Rpcs extends Rpc.Any>(
   );
 
 const accountOf = (page: PluginPage, wire: Layer.Layer<PluginLinks | Store>) =>
-  Effect.map(Layer.build(wire), (context): AccountHost => {
-    const links = Context.get(context, PluginLinks);
-    return {
-      instances: links.instances(page.name),
-      at: (instance) => clientAt(links, page, instance),
-      status: (instance) => links.status(page.name, instance),
-      layer: Layer.succeedContext(context),
-    };
-  });
+  Effect.map(Layer.build(wire), (context): AccountHost => ({
+    own: ownIn(Context.get(context, PluginLinks), page.name),
+    store: Layer.succeed(Store, Context.get(context, Store)),
+  }));
 
 interface Shared {
   opening: Opening;

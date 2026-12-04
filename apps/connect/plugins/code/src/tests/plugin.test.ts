@@ -9,7 +9,7 @@ import {
   PERMISSIONS,
   Project,
   Session,
-} from '../plugin.ts';
+} from '../contract/index.ts';
 
 describe('the Plugin Contract', () => {
   it('is the code Plugin, with no MCP of its own', () => {

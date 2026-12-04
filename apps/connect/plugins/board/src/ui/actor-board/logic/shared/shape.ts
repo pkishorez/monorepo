@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { Host, InstanceApi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, InstanceApi } from '@kestack/connect-plugin/ui';
 import { Page } from '@kestack/kabuki/routing';
 import { Card, Column } from '@kestack/connect-plugin-board/api';
 
@@ -21,7 +21,7 @@ export const BoardShape = Page.define({
   description:
     'The board on its one Computer: its cards in To do, Doing and Done, dragged or moved between columns, every change shown live from any device.',
   path: '/',
-  requires: [Host, InstanceApi],
+  requires: [ConnectUiHost, InstanceApi],
   model: {
     cards: Schema.NullOr(Schema.Array(Card)),
     failed: Schema.NullOr(Schema.String),

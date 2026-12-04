@@ -1,8 +1,8 @@
-import { Effect, Layer, Stream } from 'effect';
+import { Effect, Layer } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
 import type { AnyPluginServer } from '@kestack/connect-plugin';
-import { Host, instanceApi } from '@kestack/connect-plugin/ui';
+import { instanceApi } from '@kestack/connect-plugin/ui';
 import { inTab } from '@kestack/connect-plugin/tab';
 import { found, handle, mount, run } from '@kestack/connect-plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
@@ -18,26 +18,20 @@ const open = (database: string) =>
       table: (source) => Memory.bind(source).layer,
     }).pipe(Effect.orDie);
     const asked: Array<string> = [];
-    const host = Layer.succeed(
-      Host,
-      Host.of({
-        state: Stream.never,
-        toast: (text) => Effect.sync(() => void asked.push(`toast ${text}`)),
-        confirm: ({ title }) =>
-          Effect.sync(() => {
-            asked.push(`confirm ${title}`);
-            return true;
-          }),
-        copy: (text) => Effect.sync(() => void asked.push(`copy ${text}`)),
-        open: () => Effect.void,
-      }),
-    );
     const mounted = yield* mount(
       { name: 'notes', page: NotesShape, live: Notes },
       {
+        host: {
+          toast: (text) => Effect.sync(() => void asked.push(`toast ${text}`)),
+          confirm: ({ title }) =>
+            Effect.sync(() => {
+              asked.push(`confirm ${title}`);
+              return true;
+            }),
+          copy: (text) => Effect.sync(() => void asked.push(`copy ${text}`)),
+        },
         layer: Layer.mergeAll(
           instanceApi(NotesPlugin, protocol),
-          host,
           MemoryStore.make(),
         ),
       },

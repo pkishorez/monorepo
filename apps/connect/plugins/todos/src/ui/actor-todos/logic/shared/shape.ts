@@ -1,6 +1,6 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Page } from '@kestack/kabuki/routing';
-import { atOf, PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
+import { atOf, ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { nextUlid } from '@kestack/std-toolkit/core';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import {
@@ -53,7 +53,7 @@ export const changesOf = (
   };
 };
 
-const watching: Strategy<string, typeof Seen.Type, PluginLinks> = {
+const watching: Strategy<string, typeof Seen.Type, ConnectUiHost> = {
   name: 'watch',
   state: Seen,
   initial: { seen: {} },
@@ -103,7 +103,7 @@ export const TodosShape = Page.define({
   description:
     'The todos Plugin: every Computer that runs it with its Instances, each Instance’s to-dos a page under it.',
   path: '/',
-  requires: [PluginLinks, Store],
+  requires: [ConnectUiHost, Store],
   pages: { Instance: InstancePage },
   data: { instances: PluginUi.instances },
   model: { dropped: Schema.Array(Schema.String) },

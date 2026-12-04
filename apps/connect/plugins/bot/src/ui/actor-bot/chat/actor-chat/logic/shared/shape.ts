@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { eq } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import {
   Mcp,
@@ -73,7 +73,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const ChatShape = Actor.define('Chat', {
   description:
     'One chat with Claude Code on one bot Instance, as this device saved it: its messages as they stream in, a message sent, Claude stopped, its tools (web and MCPs) changed, renamed or deleted. Read-only while it or this device is offline.',
-  requires: [PluginLinks, BotReplica, Navigation],
+  requires: [ConnectUiHost, BotReplica, Navigation],
   input: OneChat,
   model: {
     key: Schema.String,

@@ -6,6 +6,7 @@ import type {
   SandboxState,
   Tone,
 } from '../contract/sandbox-api/index.js';
+import type { OwnInstances } from './links.js';
 
 export interface Ask {
   readonly title: string;
@@ -14,7 +15,7 @@ export interface Ask {
   readonly destructive?: boolean;
 }
 
-export interface HostService {
+export interface ConnectUiHostService extends OwnInstances {
   readonly state: Stream.Stream<SandboxState>;
   readonly toast: (text: string, tone?: Tone) => Effect.Effect<void>;
   readonly confirm: (ask: Ask) => Effect.Effect<boolean>;
@@ -22,19 +23,23 @@ export interface HostService {
   readonly open: (url: string) => Effect.Effect<void>;
 }
 
-export class Host extends Context.Service<Host, HostService>()(
-  '@kestack/connect/Host',
-) {}
+export class ConnectUiHost extends Context.Service<
+  ConnectUiHost,
+  ConnectUiHostService
+>()('@kestack/connect/ConnectUiHost') {}
 
 export type SandboxClient = RpcClient.RpcClient<
   RpcGroup.Rpcs<typeof SandboxApi>,
   RpcClientError
 >;
 
-export const hostOver = (client: SandboxClient): Layer.Layer<Host> =>
+export const uiHostOver = (
+  client: SandboxClient,
+  own: OwnInstances,
+): Layer.Layer<ConnectUiHost> =>
   Layer.succeed(
-    Host,
-    Host.of({
+    ConnectUiHost,
+    ConnectUiHost.of({
       state: client.Watch().pipe(Stream.orDie),
       toast: (text, tone = 'info') =>
         Effect.ignore(client.Toast({ text, tone })),
@@ -44,5 +49,8 @@ export const hostOver = (client: SandboxClient): Layer.Layer<Host> =>
           .pipe(Effect.orElseSucceed(() => false)),
       copy: (text) => Effect.ignore(client.Copy({ text })),
       open: (url) => Effect.ignore(client.Open({ url })),
+      instances: own.instances,
+      link: own.link,
+      showStatus: own.showStatus,
     }),
   );

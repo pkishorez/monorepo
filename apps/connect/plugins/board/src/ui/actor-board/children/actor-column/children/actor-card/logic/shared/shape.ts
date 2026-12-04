@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Host, InstanceApi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, InstanceApi } from '@kestack/connect-plugin/ui';
 import { Column } from '@kestack/connect-plugin-board/api';
 
 export const CardArgs = Schema.Struct({
@@ -16,7 +16,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const CardShape = Actor.define('Card', {
   description:
     'One card on the board: its title renamed in place, the card dragged or moved to the column beside it, or deleted once the App confirms it.',
-  requires: [Host, InstanceApi],
+  requires: [ConnectUiHost, InstanceApi],
   input: Schema.Struct({ id: Schema.String }),
   props: { title: Schema.String, column: Column, dragging: Schema.Boolean },
   model: {

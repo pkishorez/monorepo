@@ -1,4 +1,5 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
+import { Fake } from '@kestack/kabuki/fake';
 import {
   Git,
   GitError,
@@ -10,25 +11,57 @@ import {
 const FAKE_HOME = '/fake/home';
 const FAKE_WORKTREES = '/fake/code/worktrees';
 
-interface Tree {
-  path: string;
-  branch: string | null;
-  commit: string | null;
-  changed: boolean;
-}
+const Failure = Schema.Literals([
+  'changes',
+  'exists',
+  'missing',
+  'busy',
+  'locked',
+  'badName',
+  'other',
+]);
 
-interface Repo {
-  readonly trees: Array<Tree>;
-  readonly local: Map<string, { commit: string; upstream: string | null }>;
-  readonly remote: Map<string, string>;
-}
+const Step = Schema.Literals(['switchTo', 'addWorktree', 'renameBranch']);
 
-type Step = 'switchTo' | 'addWorktree' | 'renameBranch';
+const Tree = Schema.Struct({
+  path: Schema.String,
+  branch: Schema.NullOr(Schema.String),
+  commit: Schema.NullOr(Schema.String),
+  changed: Schema.Boolean,
+});
 
-interface Failing {
-  readonly kind: GitFailure;
-  readonly half: boolean;
-}
+const Repo = Schema.Struct({
+  trees: Schema.Array(Tree),
+  local: Schema.Record(
+    Schema.String,
+    Schema.Struct({
+      commit: Schema.String,
+      upstream: Schema.NullOr(Schema.String),
+    }),
+  ),
+  remote: Schema.Record(Schema.String, Schema.String),
+});
+
+export const Repos = Schema.Struct({
+  repos: Schema.Array(Repo),
+  made: Schema.Finite,
+  failing: Schema.Record(
+    Schema.String,
+    Schema.Struct({ kind: Failure, half: Schema.Boolean }),
+  ),
+  calls: Schema.Array(Schema.String),
+});
+
+type Draft = {
+  -readonly [K in keyof Repos]: Repos[K] extends ReadonlyArray<infer T>
+    ? Array<Mutable<T>>
+    : Mutable<Repos[K]>;
+};
+
+type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
+
+type Tree = Mutable<typeof Tree.Type>;
+type Repo = Mutable<typeof Repo.Type>;
 
 export const FAKE_REPOS: ReadonlyArray<FakeRepo> = [
   {
@@ -45,23 +78,17 @@ export const FAKE_REPOS: ReadonlyArray<FakeRepo> = [
   },
 ];
 
-const within = (top: string, folder: string) =>
-  folder === top || folder.startsWith(`${top}/`);
-
-export const fakeGit = (seed: ReadonlyArray<FakeRepo> = FAKE_REPOS) => {
+export const reposOf = (seed: ReadonlyArray<FakeRepo>): Repos => {
   let made = 0;
   const commit = () => `c${++made}`;
-  const failing = new Map<Step, Failing>();
-  const calls: Array<string> = [];
-
-  const repos: Array<Repo> = seed.map((given) => {
+  const repos = seed.map((given): Repo => {
     const names = given.empty ? [] : (given.branches ?? ['main']);
-    const local = new Map(
-      names.map((name) => [
-        name,
-        { commit: commit(), upstream: given.upstreams?.[name] ?? null },
-      ]),
-    );
+    const local: Repo['local'] = {};
+    for (const name of names)
+      local[name] = {
+        commit: commit(),
+        upstream: given.upstreams?.[name] ?? null,
+      };
     const branch =
       given.branch === undefined
         ? (names[0] ?? given.branches?.[0] ?? 'main')
@@ -69,179 +96,223 @@ export const fakeGit = (seed: ReadonlyArray<FakeRepo> = FAKE_REPOS) => {
     const treeOn = (path: string, on: string | null): Tree => ({
       path,
       branch: on,
-      commit: on === null ? commit() : (local.get(on)?.commit ?? null),
+      commit: on === null ? commit() : (local[on]?.commit ?? null),
       changed: false,
     });
-    return {
-      trees: [
-        { ...treeOn(given.path, branch), changed: given.changed ?? false },
-        ...Object.entries(given.worktrees ?? {}).map(([path, on]) =>
-          treeOn(path, on),
-        ),
-      ],
-      local,
-      remote: new Map((given.remote ?? []).map((name) => [name, commit()])),
-    };
-  });
-
-  const treeOf = (folder: string) =>
-    repos
-      .flatMap((repo) => repo.trees.map((tree) => ({ repo, tree })))
-      .filter(({ tree }) => within(tree.path, folder))
-      .sort((a, b) => b.tree.path.length - a.tree.path.length)[0] ?? null;
-
-  const fail = (kind: GitFailure, detail: string) =>
-    Effect.fail(new GitError({ kind, detail }));
-
-  const failsNow = (step: Step) => {
-    const found = failing.get(step);
-    failing.delete(step);
-    return found ?? null;
-  };
-
-  const commitOf = (repo: Repo, name: string) =>
-    repo.local.get(name)?.commit ?? repo.remote.get(name) ?? null;
-
-  const outIn = (repo: Repo, branch: string) =>
-    repo.trees.find((tree) => tree.branch === branch) ?? null;
-
-  const branchFor = (repo: Repo, to: Target): GitError | string => {
-    if ('branch' in to) {
-      if (!repo.local.has(to.branch))
-        return new GitError({ kind: 'missing', detail: to.branch });
-      if (outIn(repo, to.branch) !== null)
-        return new GitError({ kind: 'busy', detail: to.branch });
-      return to.branch;
-    }
-    if (repo.local.has(to.create))
-      return new GitError({ kind: 'exists', detail: to.create });
-    const from = commitOf(repo, to.from);
-    if (from === null)
-      return new GitError({ kind: 'missing', detail: to.from });
-    repo.local.set(to.create, {
-      commit: from,
-      upstream: to.track ? to.from : null,
-    });
-    return to.create;
-  };
-
-  const git = Git.of({
-    read: (folder) =>
-      Effect.sync((): GitState | null => {
-        const found = treeOf(folder);
-        if (found === null) return null;
-        const { repo, tree } = found;
-        return {
-          top: tree.path,
-          branch: tree.branch,
-          commit: tree.commit,
-          changed: tree.changed,
-          local: [...repo.local].map(([name, { commit, upstream }]) => ({
-            name,
-            commit,
-            upstream,
-          })),
-          remote: [...repo.remote.keys()],
-          worktrees: repo.trees.map(({ path, branch }) => ({ path, branch })),
-        };
-      }),
-    switchTo: (folder, to) =>
-      Effect.suspend(() => {
-        calls.push(`switch ${JSON.stringify(to)}`);
-        const found = treeOf(folder);
-        if (found === null) return fail('other', 'not a git repository');
-        const { repo, tree } = found;
-        const failure = failsNow('switchTo');
-        if (failure !== null && !failure.half)
-          return fail(failure.kind, 'switch failed');
-        if ('commit' in to) {
-          tree.branch = null;
-          tree.commit = to.commit;
-          return Effect.void;
-        }
-        const branch = branchFor(repo, to);
-        if (branch instanceof GitError) return Effect.fail(branch);
-        tree.branch = branch;
-        tree.commit = repo.local.get(branch)!.commit;
-        return failure === null
-          ? Effect.void
-          : fail(failure.kind, 'switch failed');
-      }),
-    addWorktree: (folder, at, to) =>
-      Effect.suspend(() => {
-        calls.push(`worktree add ${at} ${JSON.stringify(to)}`);
-        const found = treeOf(folder);
-        if (found === null) return fail('other', 'not a git repository');
-        const { repo } = found;
-        const failure = failsNow('addWorktree');
-        if (failure !== null && !failure.half)
-          return fail(failure.kind, 'worktree add failed');
-        if (repo.trees.some((tree) => tree.path === at))
-          return fail('exists', `${at} already exists`);
-        const branch = branchFor(repo, to);
-        if (branch instanceof GitError) return Effect.fail(branch);
-        repo.trees.push({
-          path: at,
-          branch,
-          commit: repo.local.get(branch)!.commit,
-          changed: false,
-        });
-        return failure === null
-          ? Effect.void
-          : fail(failure.kind, 'worktree add failed');
-      }),
-    removeWorktree: (folder, at) =>
-      Effect.sync(() => {
-        calls.push(`worktree remove ${at}`);
-        const repo = treeOf(folder)?.repo;
-        const index = repo?.trees.findIndex((tree) => tree.path === at) ?? -1;
-        if (repo !== undefined && index > 0) repo.trees.splice(index, 1);
-      }),
-    dropBranch: (folder, name, at) =>
-      Effect.sync(() => {
-        calls.push(`branch drop ${name}`);
-        const repo = treeOf(folder)?.repo;
-        if (repo === undefined || outIn(repo, name) !== null) return;
-        if (repo.local.get(name)?.commit === at) repo.local.delete(name);
-      }),
-    renameBranch: (folder, from, to) =>
-      Effect.suspend(() => {
-        calls.push(`branch rename ${from} ${to}`);
-        const repo = treeOf(folder)?.repo;
-        const failure = failsNow('renameBranch');
-        if (failure !== null) return fail(failure.kind, 'rename failed');
-        if (repo === undefined) return fail('other', 'not a git repository');
-        const branch = repo.local.get(from);
-        if (branch === undefined) return fail('missing', from);
-        if (repo.local.has(to)) return fail('exists', to);
-        repo.local.delete(from);
-        repo.local.set(to, branch);
-        for (const tree of repo.trees)
-          if (tree.branch === from) tree.branch = to;
-        return Effect.void;
-      }),
-    isBranchName: (_, name) =>
-      Effect.succeed(
-        name !== '' &&
-          !name.startsWith('-') &&
-          !name.endsWith('/') &&
-          !name.endsWith('.lock') &&
-          !/\.\.|\/\/|@\{|[\s~^:?*[\\]/.test(name),
+    const trees = [
+      { ...treeOn(given.path, branch), changed: given.changed ?? false },
+      ...Object.entries(given.worktrees ?? {}).map(([path, on]) =>
+        treeOn(path, on),
       ),
+    ];
+    const remote: Repo['remote'] = {};
+    for (const name of given.remote ?? []) remote[name] = commit();
+    return { trees, local, remote };
   });
+  return { repos, made, failing: {}, calls: [] };
+};
 
+const within = (top: string, folder: string) =>
+  folder === top || folder.startsWith(`${top}/`);
+
+const treeOf = (now: Draft, folder: string) =>
+  now.repos
+    .flatMap((repo) => repo.trees.map((tree) => ({ repo, tree })))
+    .filter(({ tree }) => within(tree.path, folder))
+    .sort((a, b) => b.tree.path.length - a.tree.path.length)[0] ?? null;
+
+const failsNow = (now: Draft, step: typeof Step.Type) => {
+  const found = now.failing[step];
+  delete now.failing[step];
+  return found ?? null;
+};
+
+const commitOf = (repo: Repo, name: string) =>
+  repo.local[name]?.commit ?? repo.remote[name] ?? null;
+
+const outIn = (repo: Repo, branch: string) =>
+  repo.trees.find((tree) => tree.branch === branch) ?? null;
+
+const branchFor = (repo: Repo, to: Target): GitError | string => {
+  if ('branch' in to) {
+    if (repo.local[to.branch] === undefined)
+      return new GitError({ kind: 'missing', detail: to.branch });
+    if (outIn(repo, to.branch) !== null)
+      return new GitError({ kind: 'busy', detail: to.branch });
+    return to.branch;
+  }
+  if (repo.local[to.create] !== undefined)
+    return new GitError({ kind: 'exists', detail: to.create });
+  const from = commitOf(repo, to.from);
+  if (from === null) return new GitError({ kind: 'missing', detail: to.from });
+  repo.local[to.create] = {
+    commit: from,
+    upstream: to.track ? to.from : null,
+  };
+  return to.create;
+};
+
+const failure = (kind: GitFailure, detail: string) =>
+  new GitError({ kind, detail });
+
+const readOf = (now: Draft, folder: string): GitState | null => {
+  const found = treeOf(now, folder);
+  if (found === null) return null;
+  const { repo, tree } = found;
   return {
-    layer: Layer.succeed(Git, git),
-    failNext: (step: Step, kind: GitFailure, half = false) =>
-      void failing.set(step, { kind, half }),
-    setChanged: (folder: string, changed: boolean) => {
-      const found = treeOf(folder);
-      if (found !== null) found.tree.changed = changed;
-    },
-    calls: calls as ReadonlyArray<string>,
-    read: (folder: string) => Effect.runSync(git.read(folder)),
+    top: tree.path,
+    branch: tree.branch,
+    commit: tree.commit,
+    changed: tree.changed,
+    local: Object.entries(repo.local).map(([name, { commit, upstream }]) => ({
+      name,
+      commit,
+      upstream,
+    })),
+    remote: Object.keys(repo.remote),
+    worktrees: repo.trees.map(({ path, branch }) => ({ path, branch })),
   };
 };
+
+const NONE = Schema.Struct({});
+
+export const git = Fake.make({
+  name: 'code.git',
+  state: Repos,
+  initial: reposOf(FAKE_REPOS),
+  controls: {
+    FailNext: Fake.control(
+      Repos,
+      Schema.Struct({ step: Step, kind: Failure, half: Schema.Boolean }),
+      ({ step, kind, half }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          failing: { ...now.failing, [step]: { kind, half } },
+        })),
+    ),
+    SetChanged: Fake.control(
+      Repos,
+      Schema.Struct({ folder: Schema.String, changed: Schema.Boolean }),
+      ({ folder, changed }, state) =>
+        Effect.flatMap(SubscriptionRef.get(state), (now) => {
+          const draft = structuredClone(now) as Draft;
+          const found = treeOf(draft, folder);
+          if (found === null)
+            return Effect.fail(`${folder} is in no repository`);
+          found.tree.changed = changed;
+          return SubscriptionRef.set(state, draft);
+        }),
+    ),
+    ForgetCalls: Fake.control(Repos, NONE, (_, state) =>
+      SubscriptionRef.update(state, (now) => ({ ...now, calls: [] })),
+    ),
+  },
+  layer: (state) => {
+    const change = <A>(write: (now: Draft) => A) =>
+      SubscriptionRef.modify(state, (now): [A, Repos] => {
+        const draft = structuredClone(now) as Draft;
+        return [write(draft), draft];
+      });
+    const settle = <A>(write: (now: Draft) => GitError | A) =>
+      Effect.flatMap(change(write), (result) =>
+        result instanceof GitError ? Effect.fail(result) : Effect.void,
+      );
+    return Layer.succeed(
+      Git,
+      Git.of({
+        read: (folder) =>
+          Effect.map(SubscriptionRef.get(state), (now) =>
+            readOf(structuredClone(now) as Draft, folder),
+          ),
+        switchTo: (folder, to) =>
+          settle((now) => {
+            now.calls.push(`switch ${JSON.stringify(to)}`);
+            const found = treeOf(now, folder);
+            if (found === null) return failure('other', 'not a git repository');
+            const { repo, tree } = found;
+            const failing = failsNow(now, 'switchTo');
+            if (failing !== null && !failing.half)
+              return failure(failing.kind, 'switch failed');
+            if ('commit' in to) {
+              tree.branch = null;
+              tree.commit = to.commit;
+              return undefined;
+            }
+            const branch = branchFor(repo, to);
+            if (branch instanceof GitError) return branch;
+            tree.branch = branch;
+            tree.commit = repo.local[branch]!.commit;
+            return failing === null
+              ? undefined
+              : failure(failing.kind, 'switch failed');
+          }),
+        addWorktree: (folder, at, to) =>
+          settle((now) => {
+            now.calls.push(`worktree add ${at} ${JSON.stringify(to)}`);
+            const found = treeOf(now, folder);
+            if (found === null) return failure('other', 'not a git repository');
+            const { repo } = found;
+            const failing = failsNow(now, 'addWorktree');
+            if (failing !== null && !failing.half)
+              return failure(failing.kind, 'worktree add failed');
+            if (repo.trees.some((tree) => tree.path === at))
+              return failure('exists', `${at} already exists`);
+            const branch = branchFor(repo, to);
+            if (branch instanceof GitError) return branch;
+            repo.trees.push({
+              path: at,
+              branch,
+              commit: repo.local[branch]!.commit,
+              changed: false,
+            });
+            return failing === null
+              ? undefined
+              : failure(failing.kind, 'worktree add failed');
+          }),
+        removeWorktree: (folder, at) =>
+          change((now) => {
+            now.calls.push(`worktree remove ${at}`);
+            const repo = treeOf(now, folder)?.repo;
+            const index =
+              repo?.trees.findIndex((tree) => tree.path === at) ?? -1;
+            if (repo !== undefined && index > 0) repo.trees.splice(index, 1);
+          }),
+        dropBranch: (folder, name, commit) =>
+          change((now) => {
+            now.calls.push(`branch drop ${name}`);
+            const repo = treeOf(now, folder)?.repo;
+            if (repo === undefined || outIn(repo, name) !== null) return;
+            if (repo.local[name]?.commit === commit) delete repo.local[name];
+          }),
+        renameBranch: (folder, from, to) =>
+          settle((now) => {
+            now.calls.push(`branch rename ${from} ${to}`);
+            const repo = treeOf(now, folder)?.repo;
+            const failing = failsNow(now, 'renameBranch');
+            if (failing !== null) return failure(failing.kind, 'rename failed');
+            if (repo === undefined)
+              return failure('other', 'not a git repository');
+            const branch = repo.local[from];
+            if (branch === undefined) return failure('missing', from);
+            if (repo.local[to] !== undefined) return failure('exists', to);
+            delete repo.local[from];
+            repo.local[to] = branch;
+            for (const tree of repo.trees)
+              if (tree.branch === from) tree.branch = to;
+            return undefined;
+          }),
+        isBranchName: (_, name) =>
+          Effect.succeed(
+            name !== '' &&
+              !name.startsWith('-') &&
+              !name.endsWith('/') &&
+              !name.endsWith('.lock') &&
+              !/\.\.|\/\/|@\{|[\s~^:?*[\\]/.test(name),
+          ),
+      }),
+    );
+  },
+});
 
 export interface FakeRepo {
   readonly path: string;
@@ -254,4 +325,4 @@ export interface FakeRepo {
   readonly empty?: boolean;
 }
 
-export type FakeGit = ReturnType<typeof fakeGit>;
+export type Repos = typeof Repos.Type;

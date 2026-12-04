@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { eq } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import {
   Attachment,
@@ -109,7 +109,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const ProjectShape = Actor.define('Project', {
   description:
     'One Project on one code Instance: the new-Session screen. Where the Session runs (the main folder, an existing branch, or a new branch), the prompt with the chosen harness’s skills and attached files, and the harness, model, effort and permission it runs with; Send starts the Session and opens it. While its Computer has no harness enabled, its harness cards show first.',
-  requires: [PluginLinks, CodeReplica, CodeDevice, Navigation],
+  requires: [ConnectUiHost, CodeReplica, CodeDevice, Navigation],
   input: OneProject,
   model: {
     key: Schema.String,

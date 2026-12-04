@@ -1,5 +1,5 @@
 import { StdTable } from '@kestack/std-toolkit/db';
-import { Chat, Message } from '../../plugin.ts';
+import { Chat, Message } from '../../contract/index.ts';
 import { ResumeRecord } from './resume.ts';
 
 const bot = StdTable.define('bot')

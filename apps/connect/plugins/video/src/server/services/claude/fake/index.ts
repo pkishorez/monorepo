@@ -1,4 +1,5 @@
-import { type Duration, Effect, Layer } from 'effect';
+import { type Duration, Effect, Layer, Schema, SubscriptionRef } from 'effect';
+import { Fake } from '@kestack/kabuki/fake';
 import { Claude } from '../contract/index.ts';
 
 const numbered = (prompt: string) => {
@@ -55,16 +56,38 @@ const summaryOf = (prompt: string) => {
   };
 };
 
-export const fakeClaude = (pace: (key: string) => Duration.Input) =>
-  Layer.succeed(
-    Claude,
-    Claude.of({
-      ask: (prompt) =>
-        Effect.as(
-          Effect.sleep(pace(prompt)),
-          JSON.stringify(
-            prompt.includes('<cut-rules>') ? cutsOf(prompt) : summaryOf(prompt),
+const FakeClaude = Schema.Struct({ installed: Schema.Boolean });
+
+export const fakeClaude = (beat: Duration.Input) =>
+  Fake.make({
+    name: 'video.claude',
+    state: FakeClaude,
+    initial: { installed: true },
+    controls: {
+      SetInstalled: Fake.control(
+        FakeClaude,
+        Schema.Struct({ installed: Schema.Boolean }),
+        ({ installed }, state) => SubscriptionRef.set(state, { installed }),
+      ),
+    },
+    layer: (state) =>
+      Layer.succeed(
+        Claude,
+        Claude.of({
+          ready: Effect.flatMap(
+            Effect.andThen(Effect.sleep(beat), SubscriptionRef.get(state)),
+            ({ installed }) =>
+              installed ? Effect.void : Effect.fail(Claude.missing),
           ),
-        ),
-    }),
-  );
+          ask: (prompt) =>
+            Effect.as(
+              Effect.sleep(beat),
+              JSON.stringify(
+                prompt.includes('<cut-rules>')
+                  ? cutsOf(prompt)
+                  : summaryOf(prompt),
+              ),
+            ),
+        }),
+      ),
+  });

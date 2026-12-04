@@ -12,23 +12,44 @@ them on read is [ADR 0029](../../docs/adr/0029-code-and-bot-keep-raw-records-and
 It runs each harness through `@kestack/ai-toolkit/harness/*` and draws its
 records with `@kestack/ai-toolkit/projection`.
 
-It has every Plugin's shape
-([ADR 0034](../../docs/adr/0034-a-plugin-is-a-contract-a-kabuki-server-and-a-kabuki-tree.md)),
-as [todos](../todos/README.md) does. `src/plugin.ts` is the Contract, put
-together from `src/contract/` (the permission levels are in
-`contract/permissions.ts`). `src/server/` is the Plugin Server in the Kabuki
-server shape: `db/` is its one Std Table, holding Raw Records, Sessions,
-Projects and harness settings; `services/` are `store`, the only one that
-reads and writes that table, `harnesses`, which finds, enables, tests and
-drives each harness, `projects` and `sessions`, and the Edges `disk` and
-`git`, each real and fake. The harness processes are ai-toolkit's Edges,
-faked with Code's own recordings in `services/harnesses/fake/`. `serve.ts`
-maps the Plugin API one line each onto the services, for `index.ts` on the
-real Edges and for `fake.ts` on fake ones, so fake mode runs the same server
+It tells one story as two Kabuki trees with the same nouns
+([ADR 0035](../../docs/adr/0035-a-plugin-tells-one-story-as-two-kabuki-trees.md)).
+`src/contract/index.ts` is the Contract, put together from the files beside
+it. The server's tree, in `src/server/actor-code/`, is **Code**: it keeps
+every Project, Session, Raw Record and harness setting in the `code` Std
+Table, through `Plugin.table`, so they survive a restart, and its Operations
+are the Plugin API, which `serve.ts` maps one line each. It is a gate: while
+**Opening** it marks a turn a stop left running as interrupted and queues
+it to resume, and only once **Open** does it answer; when the table cannot
+be read it is **Failed**, every Operation that waits fails with why, and
+the Plugin's Status says so. Each harness is one
+**Harness** child, **Checking**, then **Ready** or **Unready** as it is
+found again on each round of checks. Only a Ready Harness has children: one
+**Session** child per Session with a turn running, which drives the harness
+and keeps each record it gives. Code gives them two Capabilities: **Store**,
+their writes to the table, and **Turns**, how a turn went. A turn whose
+harness stops being Ready ends `failed`, with why.
+
+The services are the outside world: `disk` (folders, attachments, where
+the harness programs are), `git` and `harnesses` (finding each harness and
+driving it through `@kestack/ai-toolkit/harness/*`). The disk in fake mode
+is a swap, kept in memory. `git` and `harnesses` have real ones and Fakes
+with knobs: the git Fake keeps repositories in memory and can make its next
+switch, worktree or rename fail (`FailNext`) or a folder have changes
+(`SetChanged`); the harnesses Fake drives ai-toolkit's fake harnesses, with
+Code's own recordings, and turns `Install`, `Uninstall`, `SignIn` and
+`SignOut` per harness. `index.ts` serves on the real ones and `fake.ts`, the
+`./fake` door, on the fake ones, so fake mode runs the same server
 ([ADR 0013](../../docs/adr/0013-fake-mode-runs-each-plugin-server-and-fakes-its-edges.md)).
-`src/ui/` is the Plugin UI: `src/ui/page.tsx` is the page the App's
-PluginHost draws at `/plugins/code`, its own Kabuki tree routed by the path
-inside the Plugin. `icon.svg` is its icon, shipped in its Package.
+
+The page's tree, in `src/ui/actor-code/`, uses the same nouns: the **Code**
+page Provides a std-toolkit Replica of the Projects and Sessions per
+Instance; **Sessions** lists them in the nested panel, the
+**ProjectPicker** and its **FolderBrowser** open a folder as a Project, and
+a **Session**, a **Project** (to start a Session in) and the **Settings**
+are each their own page; the last two show each Instance's **Harnesses**.
+`src/ui/page.tsx` is the page the App's PluginHost draws at
+`/plugins/code`. `icon.svg` is its icon, shipped in its Package.
 
 How folders open as Projects and how a new Session is put in its Where,
 checks and undo included, is [docs/where.md](docs/where.md). How harnesses
@@ -108,13 +129,16 @@ read, and how the UI shows it is [docs/sessions.md](docs/sessions.md).
 
 ### `./fake`
 
-| Export           | What it does                                                                                                                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fakeEdges`      | ai-toolkit's fake harnesses, a fake disk and a fake git; which harnesses are installed and which are signed out, the folders and the repositories may be chosen. |
-| `fakeGit`        | Repositories kept in memory, whose next switch, worktree or rename can be made to fail, whole or half done.                                                      |
-| `fakeServerWith` | The Plugin Server on `fakeEdges` with the options given, and with a seeded Session of as many turns as `long` asks.                                              |
-| `fakeServer`     | The Plugin Server in fake mode: Claude Code ready, Codex signed out, Antigravity not installed.                                                                  |
-| `LONG_SESSION`   | The id of the seeded long Session.                                                                                                                               |
+| Export           | What it does                                                                                                                             |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `fakeWorld`      | The git and harnesses Fakes together, started from the options given, whose knobs DevTools can turn.                                     |
+| `fakeServices`   | The services in fake mode: a world's Fakes, the real harnesses over ai-toolkit's fake programs, and a disk kept in memory.               |
+| `fakeServerWith` | The Plugin Server on `fakeServices` with the options given, and with a seeded Session of as many turns as `long` asks.                   |
+| `fakeServer`     | The Plugin Server in fake mode: Claude Code ready, Codex signed out, Antigravity not installed.                                          |
+| `fakes`          | The Fakes `code.harnesses` and `code.git` at their defaults, the harnesses on fake mode's programs, for an App's `FakeWorld`.            |
+| `fakeServerOver` | The Plugin Server over the harnesses and git a Layer built from `fakes` gives, with a seeded Session of as many turns as `long` asks.    |
+| `FAKE_REPOS`     | The repositories fake mode starts with: `~/code/app` with branches, a remote and a worktree, and `~/code/site` with uncommitted changes. |
+| `LONG_SESSION`   | The id of the seeded long Session.                                                                                                       |
 
 ### `./ui`
 
@@ -199,7 +223,7 @@ yield *
 
 ### Page a Session from its end
 
-From `src/server/services/store/tests/records.test.ts`: records stored as they came,
+From `src/server/db/tests/records.test.ts`: records stored as they came,
 read back a page at a time, newest first.
 
 ```ts
@@ -207,7 +231,7 @@ const pages: Array<ReadonlyArray<Message>> = [];
 let before: string | null = null;
 do {
   const page: MessagePage =
-    yield * store.records.page([{ target, upTo: null }], before);
+    yield * records.page([{ target, upTo: null }], before);
   pages.push(page.messages);
   before = page.older;
 } while (before !== null);

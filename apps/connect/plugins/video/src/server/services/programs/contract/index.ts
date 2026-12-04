@@ -10,6 +10,12 @@ export class EdgeFailed extends Data.TaggedError('EdgeFailed')<{
     new EdgeFailed({ message: `${message}: ${EdgeFailed.whyOf(cause)}` });
 }
 
+export class Missing extends Data.TaggedError('Missing')<{
+  readonly message: string;
+  readonly instruction: string;
+  readonly command: string | null;
+}> {}
+
 export class Programs extends Context.Service<
   Programs,
   {
@@ -18,6 +24,10 @@ export class Programs extends Context.Service<
       args: ReadonlyArray<string>,
       line?: (text: string, from: From) => Effect.Effect<void, never, R>,
     ) => Effect.Effect<Ended, EdgeFailed, R>;
+    readonly has: (
+      command: string,
+      args: ReadonlyArray<string>,
+    ) => Effect.Effect<boolean>;
     readonly capture: (
       command: string,
       args: ReadonlyArray<string>,

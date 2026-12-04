@@ -1,5 +1,7 @@
+import type { Context, Layer } from 'effect';
 import {
   StdTable,
+  StdTableService,
   storedTableSnapshot,
   type TableDefinition,
 } from '@kestack/std-toolkit/db';
@@ -30,6 +32,12 @@ const definition: TableDefinition<'people'> = StdTable.define('people')
 const people = StdTable.make(definition, {});
 const memory: MemoryBinding<'people'> = Memory.bind(people);
 const stored = storedTableSnapshot(people);
+const peopleKey: Context.Key<
+  StdTableService<'people'>,
+  StdTableService<'people'>
+> = StdTableService(people.logicalName);
+const bound: Layer.Layer<Context.Service.Identifier<typeof peopleKey>> =
+  memory.layer;
 
 type PackageEntrypoints =
   | BetterSQLite3Config
@@ -44,4 +52,4 @@ type PackageEntrypoints =
   | NodeSQLiteDriver
   | SQLiteConfig;
 
-export { definition, memory, stored, type PackageEntrypoints };
+export { bound, definition, memory, stored, type PackageEntrypoints };

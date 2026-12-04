@@ -1,40 +1,34 @@
-import { Context, Effect, Layer } from 'effect';
+import { Effect, Layer } from 'effect';
 import { Plugin } from '@kestack/connect-plugin';
-import { BoardPlugin } from '../plugin.ts';
+import { Runtime } from '@kestack/kabuki';
+import { BoardPlugin } from '../contract/index.ts';
+import { Board } from './actor-board/index.ts';
 import { boardTable } from './db/index.ts';
-import { Board } from './services/board/contract/index.ts';
-import { BoardReal } from './services/board/real/index.ts';
 
 export default Plugin.server(
   BoardPlugin,
   Effect.gen(function* () {
     yield* Plugin.status('Opening its board');
     const table = yield* Plugin.table(boardTable);
-    const services = yield* Layer.build(
-      BoardReal.pipe(Layer.provide(Layer.succeedContext(table))),
-    );
-    const board = Context.get(services, Board);
+    const runtime = yield* Runtime.scoped(Board, {
+      layer: Layer.succeedContext(table),
+    });
+    const board = runtime.root.operations;
     return {
       api: {
-        Watch: () => board.watch,
-        Add: ({ title, column }) => board.add(title, column),
-        Move: ({ id, column, before }) => board.move(id, column, before),
-        Rename: ({ id, title }) => board.rename(id, title),
-        Remove: ({ id }) => board.remove(id),
+        Watch: () => Plugin.answer(board.watch()),
+        Add: (card) => Plugin.answer(board.add(card)),
+        Move: (where) => Plugin.answer(board.move(where)),
+        Rename: (card) => Plugin.answer(board.rename(card)),
+        Remove: (card) => Plugin.answer(board.remove(card)),
       },
       tools: {
-        list_cards: () =>
-          Effect.map(board.list, (all) => ({
-            cards: all.map(({ id, title, column, updatedAt }) => ({
-              id,
-              title,
-              column,
-              updatedAt,
-            })),
-          })),
-        add_card: ({ title, column }) => board.add(title, column),
-        move_card: ({ id, column }) => board.move(id, column, null),
-        remove_card: ({ id }) => Effect.as(board.remove(id), { removed: id }),
+        list_cards: () => Plugin.answer(board.list()),
+        add_card: (card) => Plugin.answer(board.add(card)),
+        move_card: ({ id, column }) =>
+          Plugin.answer(board.move({ id, column, before: null })),
+        remove_card: ({ id }) =>
+          Plugin.answer(Effect.as(board.remove({ id }), { removed: id })),
       },
     };
   }),

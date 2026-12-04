@@ -8,11 +8,8 @@ import {
   type Message,
 } from '@kestack/ai-toolkit/projection';
 import { Effect, Stream } from 'effect';
-import { type Harness, PERMISSIONS } from '../../../../plugin.ts';
-import { Disk } from '../../disk/contract/index.ts';
+import { type Harness, PERMISSIONS } from '../../../../contract/index.ts';
 import type { Edges } from './edges.ts';
-
-export const TEST_PROMPT = 'Reply with one short line to say you are ready.';
 
 const ANSWER_WITHIN = '2 minutes';
 
@@ -123,9 +120,3 @@ export const askHarness = (
       orElse: () => Effect.fail(`It did not answer within ${ANSWER_WITHIN}`),
     }),
   );
-
-export const testPrompt = (harness: Harness): Asked =>
-  Effect.gen(function* () {
-    const cwd = yield* (yield* Disk).scratch;
-    return yield* askHarness(harness, cwd, TEST_PROMPT);
-  });

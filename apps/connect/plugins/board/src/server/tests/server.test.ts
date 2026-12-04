@@ -3,7 +3,7 @@ import { RpcClient } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
 import { inTab } from '@kestack/connect-plugin/tab';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import { BoardApi, type Card, Title } from '../../plugin.ts';
+import { BoardApi, type Card, Title } from '../../contract/index.ts';
 import server from '../index.ts';
 
 const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>

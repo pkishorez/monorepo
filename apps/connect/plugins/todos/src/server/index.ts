@@ -1,34 +1,41 @@
-import { Context, Effect, Layer } from 'effect';
-import { Plugin } from '@kestack/connect-plugin';
-import { TodosPlugin } from '../plugin.ts';
+import { Effect, Layer } from 'effect';
+import { Runtime } from '@kestack/kabuki';
+import { ConnectServerHost, Plugin } from '@kestack/connect-plugin';
+import { TodosPlugin } from '../contract/index.ts';
+import { TodoList } from './actor-todo-list/index.ts';
 import { todosTable } from './db/index.ts';
-import { Todos } from './services/todos/contract/index.ts';
-import { TodosReal } from './services/todos/real/index.ts';
 
 export default Plugin.server(
   TodosPlugin,
   Effect.gen(function* () {
     yield* Plugin.status('Opening its to-dos');
     const table = yield* Plugin.table(todosTable);
-    const services = yield* Layer.build(
-      TodosReal.pipe(Layer.provide(Layer.succeedContext(table))),
-    );
-    const todos = Context.get(services, Todos);
-    const assets = yield* Plugin.assets;
+    const host = yield* ConnectServerHost;
+    const runtime = yield* Runtime.scoped(TodoList, {
+      layer: Layer.mergeAll(
+        Layer.succeedContext(table),
+        Layer.succeed(ConnectServerHost, host),
+      ),
+    });
+    const todos = runtime.root.operations;
     return {
       api: {
-        Watch: () => todos.watch,
-        Add: ({ title }) => todos.add(title),
-        SetDone: ({ id, done }) => todos.setDone(id, done),
-        Remove: ({ id }) => todos.remove(id),
-        Assets: () => assets.list,
+        Watch: () => Plugin.answer(todos.watch()),
+        Add: ({ title }) => Plugin.answer(todos.add({ title })),
+        SetDone: ({ id, done }) => Plugin.answer(todos.setDone({ id, done })),
+        Remove: ({ id }) => Plugin.answer(todos.remove({ id })),
+        Assets: () => Plugin.answer(todos.assets()),
       },
       tools: {
-        list_todos: () => Effect.map(todos.list, (all) => ({ todos: all })),
-        add_todo: ({ title }) => todos.add(title),
-        complete_todo: ({ id }) => todos.setDone(id, true),
-        reopen_todo: ({ id }) => todos.setDone(id, false),
-        remove_todo: ({ id }) => Effect.as(todos.remove(id), { removed: id }),
+        list_todos: () =>
+          Plugin.answer(Effect.map(todos.list(), (all) => ({ todos: all }))),
+        add_todo: ({ title }) => Plugin.answer(todos.add({ title })),
+        complete_todo: ({ id }) =>
+          Plugin.answer(todos.setDone({ id, done: true })),
+        reopen_todo: ({ id }) =>
+          Plugin.answer(todos.setDone({ id, done: false })),
+        remove_todo: ({ id }) =>
+          Plugin.answer(Effect.as(todos.remove({ id }), { removed: id })),
       },
     };
   }),

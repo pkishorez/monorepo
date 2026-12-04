@@ -2,7 +2,7 @@ import { Antigravity } from '@kestack/ai-toolkit/harness/antigravity';
 import { Claude } from '@kestack/ai-toolkit/harness/claude';
 import { Codex } from '@kestack/ai-toolkit/harness/codex';
 import { Effect } from 'effect';
-import type { Harness } from '../../../../../plugin.ts';
+import type { Harness } from '../../../../../contract/index.ts';
 import { Disk } from '../../../disk/contract/index.ts';
 import type { Drivers } from '../../contract/index.ts';
 import { antigravityDriver } from './antigravity.ts';

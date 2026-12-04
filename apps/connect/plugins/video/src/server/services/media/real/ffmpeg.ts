@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { Range } from '../../../../plugin.ts';
+import type { Range } from '../../../../contract/index.ts';
 import { EdgeFailed, Programs } from '../../programs/contract/index.ts';
 import type { Probe } from '../contract/index.ts';
 

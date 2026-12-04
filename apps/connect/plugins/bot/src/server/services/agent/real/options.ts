@@ -1,7 +1,7 @@
 import type { McpServerConfig } from '@anthropic-ai/claude-agent-sdk';
 import type { ClaudeOptions } from '@kestack/ai-toolkit/harness/claude';
 import { KEY_HEADER } from '@kestack/connect-plugin/link';
-import { mcpLabel, type WebTools } from '../../../../plugin.ts';
+import { mcpLabel, type WebTools } from '../../../../contract/index.ts';
 import type { AgentInput, AgentMcp } from '../contract/index.ts';
 
 export type Servers = ReadonlyMap<string, AgentMcp>;

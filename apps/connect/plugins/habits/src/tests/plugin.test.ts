@@ -9,7 +9,7 @@ import {
   longestStreak,
   weekdayOf,
   weeksEnding,
-} from '../plugin.ts';
+} from '../contract/index.ts';
 
 describe('a day', () => {
   it('is a real date on the calendar, written YYYY-MM-DD', () => {

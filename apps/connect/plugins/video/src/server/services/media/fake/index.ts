@@ -1,5 +1,6 @@
-import { type Duration, Effect, Layer } from 'effect';
-import type { Range } from '../../../../plugin.ts';
+import { type Duration, Effect, Layer, Schema, SubscriptionRef } from 'effect';
+import { Fake } from '@kestack/kabuki/fake';
+import type { Range } from '../../../../contract/index.ts';
 import { Disk } from '../../disk/contract/index.ts';
 import { Media, type Probe } from '../contract/index.ts';
 
@@ -41,51 +42,78 @@ export const fakeSound = (seconds: number): Uint8Array => {
 const lengthOf = (ranges: ReadonlyArray<Range>) =>
   ranges.reduce((sum, { start, end }) => sum + end - start, 0);
 
-export const fakeMedia = (
-  pace: (key: string) => Duration.Input,
-  seconds: number,
-) =>
-  Layer.effect(
-    Media,
-    Effect.gen(function* () {
-      const disk = yield* Disk;
-      const original = originalOf(seconds);
-      const lengths = new Map<string, number>();
-      const work = (
-        key: string,
-        progress: (fraction: number) => Effect.Effect<void>,
-      ) =>
+const FakeMedia = Schema.Struct({
+  ffmpeg: Schema.Boolean,
+  ffprobe: Schema.Boolean,
+});
+
+export const fakeMedia = (beat: Duration.Input, seconds: number) =>
+  Fake.make({
+    name: 'video.media',
+    state: FakeMedia,
+    initial: { ffmpeg: true, ffprobe: true },
+    controls: {
+      SetInstalled: Fake.control(
+        FakeMedia,
+        Schema.Struct({
+          program: Schema.Literals(['ffmpeg', 'ffprobe']),
+          installed: Schema.Boolean,
+        }),
+        ({ program, installed }, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            [program]: installed,
+          })),
+      ),
+    },
+    layer: (state) =>
+      Layer.effect(
+        Media,
         Effect.gen(function* () {
-          for (let at = 1; at <= 10; at++) {
-            yield* Effect.sleep(pace(key));
-            yield* progress(at / 10);
-          }
-        });
-      return Media.of({
-        probe: (file) =>
-          Effect.succeed(
-            lengths.has(file)
-              ? { ...original, duration: lengths.get(file)! }
-              : original,
-          ),
-        audio: ({ out, progress }) =>
-          Effect.gen(function* () {
-            yield* work(out, progress);
-            yield* disk.write(out, fakeSound(seconds));
-            return fakeSilences(seconds);
-          }),
-        render: ({ kept, out, progress }) =>
-          Effect.gen(function* () {
-            yield* work(out, progress);
-            yield* disk.write(out, new Uint8Array(2_000_000));
-            lengths.set(out, lengthOf(kept));
-          }),
-        clip: ({ ranges, out }) =>
-          Effect.gen(function* () {
-            yield* Effect.sleep(pace(out));
-            yield* disk.write(out, new Uint8Array(300_000));
-            lengths.set(out, lengthOf(ranges));
-          }),
-      });
-    }),
-  );
+          const disk = yield* Disk;
+          const original = originalOf(seconds);
+          const lengths = new Map<string, number>();
+          const work = (progress: (fraction: number) => Effect.Effect<void>) =>
+            Effect.gen(function* () {
+              for (let at = 1; at <= 10; at++) {
+                yield* Effect.sleep(beat);
+                yield* progress(at / 10);
+              }
+            });
+          return Media.of({
+            ready: (program) =>
+              Effect.flatMap(
+                Effect.andThen(Effect.sleep(beat), SubscriptionRef.get(state)),
+                (installed) =>
+                  installed[program]
+                    ? Effect.void
+                    : Effect.fail(Media.missing(program)),
+              ),
+            probe: (file) =>
+              Effect.succeed(
+                lengths.has(file)
+                  ? { ...original, duration: lengths.get(file)! }
+                  : original,
+              ),
+            audio: ({ out, progress }) =>
+              Effect.gen(function* () {
+                yield* work(progress);
+                yield* disk.write(out, fakeSound(seconds));
+                return fakeSilences(seconds);
+              }),
+            render: ({ kept, out, progress }) =>
+              Effect.gen(function* () {
+                yield* work(progress);
+                yield* disk.write(out, new Uint8Array(2_000_000));
+                lengths.set(out, lengthOf(kept));
+              }),
+            clip: ({ ranges, out }) =>
+              Effect.gen(function* () {
+                yield* Effect.sleep(beat);
+                yield* disk.write(out, new Uint8Array(300_000));
+                lengths.set(out, lengthOf(ranges));
+              }),
+          });
+        }),
+      ),
+  });

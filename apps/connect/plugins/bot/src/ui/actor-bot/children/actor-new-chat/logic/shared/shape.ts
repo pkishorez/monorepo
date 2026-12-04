@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { Mcp, McpPick, WebTools } from '@kestack/connect-plugin-bot/api';
 import { BotReplica } from '../../../../logic/shared/index.ts';
 
@@ -19,7 +19,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const NewChatShape = Actor.define('NewChat', {
   description:
     'A new chat being set up: the bot Instance it runs on, the first Ready one until another is picked, and the tools it may use: the web and MCPs.',
-  requires: [PluginLinks, BotReplica],
+  requires: [ConnectUiHost, BotReplica],
   input: Schema.Struct({ id: Schema.String }),
   model: {
     id: Schema.String,

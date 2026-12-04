@@ -4,14 +4,12 @@ import type { Out as CodexOut } from '@kestack/ai-toolkit/harness/codex';
 import type { Reply } from '@kestack/ai-toolkit/projection';
 import { Context, type Effect, type Stream } from 'effect';
 import type {
+  Found,
   Harness,
-  HarnessCard,
-  HarnessFailed,
-  HarnessNotEnabled,
-  HarnessNotReady,
+  Model,
   Settings,
   Skill,
-} from '../../../../plugin.ts';
+} from '../../../../contract/index.ts';
 
 export class Harnesses extends Context.Service<Harnesses, HarnessesService>()(
   'Code/server/Harnesses',
@@ -21,29 +19,38 @@ export class Harnesses extends Context.Service<Harnesses, HarnessesService>()(
     codex: 'codex',
     antigravity: 'agy',
   } as const;
+
+  static readonly HINTS: Readonly<
+    Record<Harness, { readonly install: string; readonly signIn: string }>
+  > = {
+    claude: {
+      install: 'Install Claude Code from https://claude.com/claude-code',
+      signIn: 'claude auth login',
+    },
+    codex: {
+      install: 'npm install -g @openai/codex',
+      signIn: 'codex login',
+    },
+    antigravity: {
+      install: 'Install the Antigravity CLI so that agy is on the PATH',
+      signIn: 'agy',
+    },
+  };
 }
 
 export interface HarnessesService {
-  readonly cards: Stream.Stream<ReadonlyArray<HarnessCard>>;
-  readonly check: Effect.Effect<void>;
-  readonly enable: (
-    harness: Harness,
-  ) => Effect.Effect<HarnessCard, HarnessNotReady>;
-  readonly disable: (harness: Harness) => Effect.Effect<HarnessCard>;
-  readonly isEnabled: (harness: Harness) => Effect.Effect<boolean>;
-  readonly autoMode: (
-    harness: Harness,
-    model: string,
-  ) => Effect.Effect<boolean>;
-  readonly test: (
-    harness: Harness,
-  ) => Effect.Effect<string, HarnessNotEnabled | HarnessFailed>;
+  readonly found: (harness: Harness) => Effect.Effect<Detected>;
   readonly ask: (
     harness: Harness,
     cwd: string,
     prompt: string,
   ) => Effect.Effect<string, string>;
   readonly drivers: Drivers;
+}
+
+export interface Detected {
+  readonly found: Found;
+  readonly models: ReadonlyArray<Model>;
 }
 
 export type Drivers = Readonly<Record<Harness, Driver>>;

@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { Host, InstanceApi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, InstanceApi } from '@kestack/connect-plugin/ui';
 import { Habit } from '@kestack/connect-plugin-habits/api';
 
 export const Flip = Schema.Struct({
@@ -28,7 +28,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const HabitListShape = Actor.define('HabitList', {
   description:
     'Every habit with its last fourteen days to tick off, shown ticked as soon as pressed, and a new habit added.',
-  requires: [InstanceApi, Host, Navigation],
+  requires: [InstanceApi, ConnectUiHost, Navigation],
   props: Schema.Struct({
     habits: Schema.Array(Habit),
     count: Schema.Finite,

@@ -1,2 +1,2 @@
 export { Todos, TodosNestedView, TodosView } from './actor.tsx';
-export { TodosReplica, TodosShape } from './logic/index.ts';
+export { TodosShape } from './logic/index.ts';

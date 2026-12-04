@@ -10,8 +10,9 @@ on the one Instance they are opened on, in a Sandbox. The reference is todos:
 
 The page's `ui.mjs` runs its own Kabuki Runtime under the App's PluginHost:
 `PluginUi.tree` makes a root above the Plugin's root page, runs it once for
-both `Page` and `Nested`, binds its Replicas, and routes it by the path
-inside the Plugin. The App's URL is `/plugins/<name>?at=<path inside the
+both `Page` and `Nested`, and routes it by the path inside the Plugin. The
+Plugin's root page gives its Replicas itself, as Capabilities it Provides
+on the Account's `Store`. The App's URL is `/plugins/<name>?at=<path inside the
 Plugin>`; the Plugin sees only `<path inside the Plugin>`, and its root
 page is at `/`.
 
@@ -21,7 +22,6 @@ import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import {
   Todos,
   TodosNestedView,
-  TodosReplica,
   TodosShape,
   TodosView,
 } from './actor-todos/index.ts';
@@ -33,9 +33,16 @@ export default PluginUi.define(
     live: Todos,
     View: TodosView,
     Nested: TodosNestedView,
-    replicas: [TodosReplica],
   }),
 );
+
+// src/ui/actor-todos/actor.tsx: the root Provides its Replica
+export const Todos = TodosShape.build({
+  provides: {
+    capabilities: [TodosReplica],
+    layer: () => Replicas.layer([TodosReplica]),
+  },
+});
 ```
 
 - `PluginUi.route(<Contract>, page)` builds the Plugin's Routes, and
@@ -51,22 +58,26 @@ export default PluginUi.define(
 ## On one Instance
 
 A Local Plugin's page is opened on one Instance, in a Sandbox or, trusted,
-in the App's own page. Its tree has no `PluginLinks` and no Account `Store`;
-it has `InstanceApi` instead, and `PluginUi.api(<Contract>)` is the typed
-client of that Instance, for its Commands and Workers. `Host` and the router
-are the same as on every Instance. In a test, `mount` takes no `computers`
+in the App's own page. Its tree has no Account `Store`, and its
+`ConnectUiHost` lists no Instances (one empty, offline list); it has
+`InstanceApi` instead, and `PluginUi.api(<Contract>)` is the typed client of
+that Instance, for its Commands and Workers. The rest of `ConnectUiHost` and
+the router are the same as on every Instance. In a test, `mount` takes no `computers`
 and `layer: instanceApi(<Contract>, protocol)`, the protocol from `inTab`.
 
 ## Tests
 
 `mount` from `@kestack/connect-plugin/testing` takes
-`{ name, page, live, replicas }` and runs the root page under a router of
-its own. A view test draws the real page, as the App does:
+`{ name, page, live }` and runs the root page under a router of its own,
+over a fake `ConnectUiHost`: `computers` and `setComputers` are its
+Instances, `protocol` a link to one, `confirm` its answer, `moved` what the
+page asked of the App, and `host` replaces any of its fields. A view test draws the real page, as the App does:
 `<HostProvider page={page} wires={wires}>` around `page.Page` and
 `page.Nested`, with `wires.host` an in-process `SandboxApi` whose `Watch`
 follows a `SubscriptionRef` of the path and whose `Navigate` sets it,
 `wires.api` `null`, and `wires.account` a Layer of `PluginLinks` and a
-`MemoryStore`. See `plugins/todos/src/ui/actor-todos/tests/view.test.tsx`.
+`MemoryStore`, as the App hands them; the kit binds `PluginLinks` to this
+Plugin and gives the tree only `ConnectUiHost` and the `Store`. See `plugins/todos/src/ui/actor-todos/tests/view.test.tsx`.
 
 ## Building and releasing
 
@@ -85,10 +96,12 @@ changes `ui.html`, and so the Package's hash.
 
 ## What the page gets, and what it does not
 
-- Through `PluginUi.tree`, the tree's Layer has `PluginLinks` (every
-  Computer with the Plugin's Instances, a Link to each, the Status Page),
-  the Account's `Store`, the Plugin's Replicas, and the router. So
-  `PluginUi.instances`, `readInstances`, `rpc`, `gate` and `status` work.
+- Through `PluginUi.tree`, the tree's Layer has `ConnectUiHost` (the App's
+  state, `toast`, `confirm`, `copy`, `open`, and every Computer with this
+  Plugin's Instances, a link to each, the Status Page), the Account's
+  `Store`, and the router. So `PluginUi.instances`, `readInstances`, `rpc`,
+  `gate` and `status` work, on this Plugin's Instances only: the
+  Account-wide `PluginLinks` stays between the App and the kit.
   Anything else the App has is not there; ask for it to be added to the
   host rather than reaching for the App.
 - The page does not show in the App's Kabuki DevTools: it is its own

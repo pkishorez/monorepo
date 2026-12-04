@@ -218,5 +218,14 @@ export const pipe = (
 
 export const ProgramsReal = Layer.succeed(
   Programs,
-  Programs.of({ lines, capture, pipe }),
+  Programs.of({
+    lines,
+    capture,
+    has: (command, args) =>
+      capture(command, args).pipe(
+        Effect.map((ended) => ended.code === 0),
+        Effect.orElseSucceed(() => false),
+      ),
+    pipe,
+  }),
 );

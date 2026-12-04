@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { videoIdOf as idOf } from '../plugin.ts';
+import { videoIdOf as idOf } from '../contract/index.ts';
 
 const ID = 'dQw4w9WgXcQ';
 

@@ -6,7 +6,8 @@ import {
   type CreateInput,
   type Out,
 } from '@kestack/ai-toolkit/harness/claude';
-import { memoryDisk } from '../../disk/fake/index.ts';
+import { memoryDisk } from '../../disk/memory/index.ts';
+import { ProgramsReal } from '../../programs/real/index.ts';
 import { Claude } from '../contract/index.ts';
 import { ONE_SHOT, oneShot } from '../real/index.ts';
 
@@ -33,7 +34,9 @@ const harness = (outs: (input: CreateInput) => Stream.Stream<Out>) => {
 
 const ask = (layer: Layer.Layer<Harness>, prompt: string) =>
   Effect.flatMap(Claude, (claude) => claude.ask(prompt)).pipe(
-    Effect.provide(oneShot.pipe(Layer.provide([layer, memoryDisk()]))),
+    Effect.provide(
+      oneShot.pipe(Layer.provide([layer, memoryDisk(), ProgramsReal])),
+    ),
   );
 
 describe('Claude, one shot over the harness', () => {

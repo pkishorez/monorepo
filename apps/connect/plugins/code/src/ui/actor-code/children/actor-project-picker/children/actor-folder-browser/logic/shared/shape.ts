@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost } from '@kestack/connect-plugin/ui';
 import { FolderListing } from '@kestack/connect-plugin-code/api';
 
 const Busy = Schema.Literals(['none', 'opening', 'creating']);
@@ -24,7 +24,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const FolderBrowserShape = Actor.define('FolderBrowser', {
   description:
     'The folders of one Computer, from its home folder down: go into one or up, filter them by name, create one, and open the folder shown as a Project.',
-  requires: [PluginLinks],
+  requires: [ConnectUiHost],
   input: Schema.Struct({ key: Schema.String }),
   props: Schema.Struct({ place: Schema.String, writable: Schema.Boolean }),
   model: {

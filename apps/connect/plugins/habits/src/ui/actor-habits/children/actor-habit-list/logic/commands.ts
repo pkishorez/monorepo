@@ -1,6 +1,6 @@
 import { Effect, Exit } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { Host, PluginUi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { HabitsPlugin } from '@kestack/connect-plugin-habits/api';
 import { AddArgs, cheerOf, MarkArgs } from './shared/index.ts';
 
@@ -11,7 +11,7 @@ export const add = Command.make('add', {
       const api = yield* PluginUi.api(HabitsPlugin);
       const added = yield* Effect.exit(api.Add({ name }));
       if (Exit.isFailure(added)) {
-        const host = yield* Host;
+        const host = yield* ConnectUiHost;
         yield* host.toast(`Could not add “${name}”. Try again.`, 'error');
       }
       return {
@@ -28,7 +28,7 @@ export const mark = Command.make('mark', {
     Effect.gen(function* () {
       const { id, day, done, name } = args;
       const api = yield* PluginUi.api(HabitsPlugin);
-      const host = yield* Host;
+      const host = yield* ConnectUiHost;
       const marked = yield* Effect.exit(api.Mark({ id, day, done }));
       if (Exit.isFailure(marked)) {
         yield* host.toast(`Could not mark “${name}”. Try again.`, 'error');

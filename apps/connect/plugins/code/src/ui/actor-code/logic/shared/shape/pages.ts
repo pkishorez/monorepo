@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Page } from '@kestack/kabuki/routing';
-import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { Store } from '@kestack/std-toolkit/replica';
 
 export const SessionAt = Schema.Struct({
@@ -43,7 +43,7 @@ export const CodeShape = Page.define({
   description:
     'The code Plugin: the Sessions of every code Instance on every Computer, joined into one list beside the page; a Session, a Project or the settings as the page; and the Project picker that starts a new Session.',
   path: '/',
-  requires: [PluginLinks, Store],
+  requires: [ConnectUiHost, Store],
   pages: {
     Session: SessionPage,
     Project: ProjectPage,

@@ -30,6 +30,7 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries read through Kabuki, e
 - `Replica.read` is a named live query an Actor reads through its `data` as a `QueryResult`; `Replica.mutation` is an optimistic action run as an Effect, keeping the Backend's answer with `put`.
 - Replica Windows load from IndexedDB on demand, every tab hears writes through the StdTable's Broadcaster, and one Web Lock per scope decides which tab fetches.
 - A keyed entity's `put` and `putOp` store an Entity from another system as it is, keeping its `_u` and `_d`: the newer `_u` wins, an older one is skipped, and a version newer than the code knows fails with `NewerVersion`.
+- `StdTableService` is exported from `/db` as a value: `StdTableService(table.logicalName)` is the Context key of a StdTable, what its operations need and its `bind` gives, so an Actor or Layer can require one table by its name.
 - `storedTableSnapshot(table)` and every table's read-only `storedSnapshot`, from `/db`: the snapshot and mode a table keeps, or `null` before any setup. `SnapshotUnreadable` is exported too.
 - `DynamoDB.describeTable(config)`, from `/db/dynamodb`: the physical table's keys and indexes, or `undefined` when it does not exist.
 - `consistent` on the StdTable query request: a strongly consistent query, which DynamoDB refuses on a global secondary index.

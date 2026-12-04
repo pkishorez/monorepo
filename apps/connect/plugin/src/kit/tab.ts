@@ -10,8 +10,8 @@ import { IDB } from '@kestack/std-toolkit/db/idb';
 import {
   type AnyPluginServer,
   assetsPath,
+  ConnectServerHost,
   type Directory,
-  PluginHost,
   type PluginTableSource,
   type StatusKind,
 } from '../contract/index.js';
@@ -52,8 +52,8 @@ export const inTab = (
     const tableOf = options.table ?? inIndexedDb(options.database);
     const made = yield* server.make.pipe(
       Effect.provideService(
-        PluginHost,
-        PluginHost.of({
+        ConnectServerHost,
+        ConnectServerHost.of({
           table: (source) => Layer.buildWithScope(tableOf(source), scope),
           status: (text, kind) =>
             Effect.sync(() => options.onStatus?.(text, kind)),

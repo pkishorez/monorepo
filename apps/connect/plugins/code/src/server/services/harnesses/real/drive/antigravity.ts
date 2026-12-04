@@ -9,7 +9,7 @@ import {
   DEFAULT_MODEL,
   PERMISSIONS,
   type Settings,
-} from '../../../../../plugin.ts';
+} from '../../../../../contract/index.ts';
 import type { Driver, Turn } from '../../contract/index.ts';
 import { CANNOT, why } from './driver.ts';
 

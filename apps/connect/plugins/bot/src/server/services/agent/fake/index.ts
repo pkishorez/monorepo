@@ -1,11 +1,26 @@
-import { Duration, Effect, Layer, Stream } from 'effect';
-import type { Part } from '../../../../plugin.ts';
-import { Agent, type AgentInput } from '../contract/index.ts';
+import {
+  Duration,
+  Effect,
+  Layer,
+  Schema,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
+import { Fake } from '@kestack/kabuki/fake';
+import type { Part } from '../../../../contract/index.ts';
+import { Agent, AgentFailed, type AgentInput } from '../contract/index.ts';
+
+export const AgentState = Schema.Struct({
+  long: Schema.Boolean,
+  problem: Schema.NullOr(Schema.String),
+  slow: Schema.Boolean,
+});
 
 const BEAT = Duration.millis(30);
 const TOOL_BEAT = Duration.millis(500);
+const SLOW_BEAT = Duration.millis(300);
+const SLOW_TOOL_BEAT = Duration.seconds(2);
 const ECHO_MAX = 40;
-const LONG = /\blong\b/i;
 
 type Tool = Extract<Part, { readonly _tag: 'Tool' }>;
 
@@ -78,10 +93,9 @@ const webSearch = (at: number, query: string): Tool => ({
   failed: false,
 });
 
-const searchOf = (input: AgentInput): ReadonlyArray<Tool> => {
+const searchOf = (input: AgentInput, now: AgentState): ReadonlyArray<Tool> => {
   if (!input.web.search) return [];
-  if (LONG.test(input.prompt))
-    return LONG_QUERIES.map((query, at) => webSearch(at, query));
+  if (now.long) return LONG_QUERIES.map((query, at) => webSearch(at, query));
   return [{ ...webSearch(0, echoOf(input)), id: 'fake-search' }];
 };
 
@@ -111,10 +125,13 @@ const answerOf = (tool: Tool): Tool => ({
       : `The fake bot calls nothing: ${tool.plugin} was not reached.`,
 });
 
-const run = (input: AgentInput): Stream.Stream<ReadonlyArray<Part>> => {
-  const called = [...searchOf(input), ...mcpOf(input)];
+const scripted = (
+  input: AgentInput,
+  now: AgentState,
+): Stream.Stream<ReadonlyArray<Part>> => {
+  const called = [...searchOf(input, now), ...mcpOf(input)];
   const answered = called.map(answerOf);
-  const reply = LONG.test(input.prompt) ? LONG_REPLY : replyOf(input, called);
+  const reply = now.long ? LONG_REPLY : replyOf(input, called);
   const words = reply.split(' ');
   const said = words.map((_, at): ReadonlyArray<Part> => [
     ...answered,
@@ -124,17 +141,60 @@ const run = (input: AgentInput): Stream.Stream<ReadonlyArray<Part>> => {
     ...answered.slice(0, at),
     tool,
   ]);
+  const toolBeat = now.slow ? SLOW_TOOL_BEAT : TOOL_BEAT;
+  const beat = now.slow ? SLOW_BEAT : BEAT;
   const steps = [
-    ...calling.map((parts) => ({ parts, beat: TOOL_BEAT })),
-    ...(called.length === 0 ? [] : [{ parts: answered, beat: TOOL_BEAT }]),
-    ...said.map((parts) => ({ parts, beat: BEAT })),
+    ...calling.map((parts) => ({ parts, beat: toolBeat })),
+    ...(called.length === 0 ? [] : [{ parts: answered, beat: toolBeat }]),
+    ...said.map((parts) => ({ parts, beat })),
   ];
   return Stream.fromIterable(steps).pipe(
     Stream.mapEffect(({ parts, beat }) => Effect.as(Effect.sleep(beat), parts)),
   );
 };
 
-export const AgentFake = Layer.succeed(
-  Agent,
-  Agent.of({ run, cancel: () => Effect.void }),
+const set =
+  (change: Partial<AgentState>) =>
+  (_: unknown, state: SubscriptionRef.SubscriptionRef<AgentState>) =>
+    SubscriptionRef.update(state, (now) => ({ ...now, ...change }));
+
+const NONE = Schema.Struct({});
+
+export const agent = Fake.make({
+  name: 'bot.agent',
+  state: AgentState,
+  initial: { long: false, problem: null, slow: false },
+  controls: {
+    ReplyLong: Fake.control(AgentState, NONE, set({ long: true })),
+    ReplyShort: Fake.control(AgentState, NONE, set({ long: false })),
+    Fail: Fake.control(
+      AgentState,
+      Schema.Struct({ problem: Schema.NonEmptyString }),
+      ({ problem }, state) => set({ problem })(undefined, state),
+    ),
+    Recover: Fake.control(AgentState, NONE, set({ problem: null })),
+    SlowDown: Fake.control(AgentState, NONE, set({ slow: true })),
+    SpeedUp: Fake.control(AgentState, NONE, set({ slow: false })),
+  },
+  layer: (state) =>
+    Layer.succeed(
+      Agent,
+      Agent.of({
+        run: (input) =>
+          Stream.unwrap(
+            Effect.map(SubscriptionRef.get(state), (now) =>
+              now.problem === null
+                ? scripted(input, now)
+                : Stream.fail(new AgentFailed({ problem: now.problem })),
+            ),
+          ),
+        cancel: () => Effect.void,
+      }),
+    ),
+});
+
+export const AgentFake = Layer.unwrap(
+  Effect.map(SubscriptionRef.make(agent.initial), agent.layer),
 );
+
+export type AgentState = typeof AgentState.Type;

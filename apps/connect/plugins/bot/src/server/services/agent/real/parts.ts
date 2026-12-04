@@ -1,5 +1,5 @@
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { Part } from '../../../../plugin.ts';
+import type { Part } from '../../../../contract/index.ts';
 import type { Servers } from './options.ts';
 
 type Tool = Extract<Part, { readonly _tag: 'Tool' }>;

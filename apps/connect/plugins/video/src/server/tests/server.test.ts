@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { Effect, type Scope, Stream } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Plugin } from '@kestack/connect-plugin';
-import { type Video, VideoApi, VideoPlugin } from '../../plugin.ts';
+import { clientAt, mcpAt, serving } from '@kestack/connect-plugin/testing/node';
+import { type Video, VideoApi, VideoPlugin } from '../../contract/index.ts';
 import { type FakeOptions, fakeEdges, fakeServerWith } from '../fake.ts';
 import { serveVideos } from '../serve.ts';
 import { diskAt } from '../services/disk/real/index.ts';
-import { clientAt, mcpAt, serving } from './host.ts';
 
 const LINK = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 const ID = 'dQw4w9WgXcQ';
@@ -70,7 +70,7 @@ const detailOf = (client: Client, id: string) =>
 const stepOf = (video: Video, step: Video['steps'][number]['step']) =>
   video.steps.find((each) => each.step === step)!;
 
-describe('the video Plugin Server on its address, on the fake Edges', () => {
+describe('the video Plugin Server on its address, on the fake services', () => {
   it('tells Connect it is ready at once, while Setup still downloads', () =>
     live(
       Effect.gen(function* () {
@@ -328,7 +328,7 @@ describe('the video Plugin Server on its address, on the fake Edges', () => {
       }),
     ));
 
-  it('in fake mode, opens on videos in every state, the done one complete', () =>
+  it('in fake mode, opens on videos in every state, the done one complete and the stopped one able to go on', () =>
     live(
       Effect.gen(function* () {
         const data = dataFolder();
@@ -356,6 +356,13 @@ describe('the video Plugin Server on its address, on the fake Edges', () => {
         const clip = yield* video.MakeClip({ id: 'seedDone001', n: 0 });
         expect(clip.ref).toContain('/seedDone001/clips/0-');
         yield* until(video, 'glacierU001', ({ state }) => state === 'done');
+        yield* video.Resume({ id: 'seedStop001' });
+        const resumed = yield* until(
+          video,
+          'seedStop001',
+          ({ state }) => state === 'done',
+        );
+        expect(resumed.result?.cuts).toBeGreaterThan(0);
       }),
     ));
 });

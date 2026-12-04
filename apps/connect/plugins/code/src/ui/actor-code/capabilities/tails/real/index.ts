@@ -1,5 +1,5 @@
 import { Deferred, Effect, Layer, Semaphore } from 'effect';
-import { PluginLinks } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost } from '@kestack/connect-plugin/ui';
 import type { MessagePage } from '@kestack/connect-plugin-code/api';
 import {
   codeAt,
@@ -16,7 +16,7 @@ const idOf = ({ key, session }: SessionAt) => `${key}/${session}`;
 export const tailsLayer = Layer.effect(
   Tails,
   Effect.gen(function* () {
-    const links = yield* PluginLinks;
+    const host = yield* ConnectUiHost;
     const scope = yield* Effect.scope;
     const permits = yield* Semaphore.make(AT_ONCE);
     const running = new Map<
@@ -32,7 +32,7 @@ export const tailsLayer = Layer.effect(
         Effect.mapError(
           (error) => new TailFailed({ why: plainly(error).message }),
         ),
-        Effect.provideService(PluginLinks, links),
+        Effect.provideService(ConnectUiHost, host),
       );
 
     const ahead = (at: SessionAt) =>

@@ -47,8 +47,8 @@ import {
 } from '../contract/host/index.js';
 import {
   type AnyPluginServer,
+  ConnectServerHost,
   PluginCannotRun,
-  PluginHost,
 } from '../contract/index.js';
 import { ASSETS_DOOR } from '../contract/link/index.js';
 import { assetsAt } from './assets.js';
@@ -213,11 +213,14 @@ const assetsOf = (place: PluginPlace) => {
   return { folder, host: assetsAt(place.assets, () => filesIn(folder)) };
 };
 
-const handlersOf = (server: AnyPluginServer, host: PluginHost['Service']) =>
+const handlersOf = (
+  server: AnyPluginServer,
+  host: ConnectServerHost['Service'],
+) =>
   Effect.gen(function* () {
     const { contract } = server;
     const made = yield* server.make.pipe(
-      Effect.provideService(PluginHost, host),
+      Effect.provideService(ConnectServerHost, host),
     );
     const rpc = routesOf(contract.api, contract.api.toLayer(made.api));
     if (contract.tools === null || !('tools' in made)) return rpc;
@@ -252,7 +255,7 @@ const serving = (
     );
     const routes = yield* handlersOf(
       server,
-      PluginHost.of({
+      ConnectServerHost.of({
         table: (source) =>
           Effect.gen(function* () {
             const bound = SQLite.bind(source, {

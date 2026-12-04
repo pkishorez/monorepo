@@ -88,6 +88,7 @@ Deploys a StdTable with Alchemy. Each table resource takes a required `mode` and
 | `StdTable.define`     | Starts a table definition from a logical name; chain `primary`, `lsi`, `gsi`, then `build`.       |
 | `StdTable.make`       | Makes the StdTable from a table definition and a record of every entity defined on it.            |
 | `DatabaseError`       | Tagged error every StdTable operation fails with, carrying a `reason` such as a failed condition. |
+| `StdTableService`     | The Context key of a StdTable by its logical name: what its operations need and `bind` gives.     |
 | `storedTableSnapshot` | Reads the snapshot a table keeps, with its mode, or `null` before any setup; it writes nothing.   |
 | `SnapshotUnreadable`  | Error raised when the snapshot a table keeps does not read.                                       |
 

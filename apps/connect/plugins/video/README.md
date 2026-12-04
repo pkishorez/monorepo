@@ -9,64 +9,49 @@ shorter video, with silences, fillers, sponsor reads and small talk removed;
 a full and a trimmed transcript; a summary with chapters; and every cut with
 its reason, each playable as a short clip. It is the KE Video app from
 `feat/ke-video` ported into a Plugin: its pipeline, prompts and arithmetic
-stay, its CLI, detached workers, sockets and busy lock go. Everything runs in
-the Plugin Server as Effect fibers. What a Plugin, an Instance, Plugin
-Assets and an Asset Ref are is in [../../CONTEXT.md](../../CONTEXT.md), and
-why in [../../docs/adr/](../../docs/adr/), above all 0016 (the API and MCP
-over one set of services), 0020 and 0025 (the assets folder).
+stay, its CLI, detached workers, sockets and busy lock go. What a Plugin, an
+Instance, Plugin Assets and an Asset Ref are is in
+[../../CONTEXT.md](../../CONTEXT.md), and why in
+[../../docs/adr/](../../docs/adr/), above all
+[0035](../../docs/adr/0035-a-plugin-tells-one-story-as-two-kabuki-trees.md)
+(one story as two Kabuki trees), 0016 and 0025.
 
-It has the shape every Plugin has ([ADR 0034](../../docs/adr/0034-a-plugin-is-a-contract-a-kabuki-server-and-a-kabuki-tree.md)):
-the Contract in `src/plugin.ts`, a Kabuki server in `src/server/`, a Kabuki
-tree in `src/ui/` and its icon, lucide's film, in `icon.svg`.
-`server/serve.ts` is the server on any Edges: it opens `Plugin.table` from
-`db/` and builds four services, each a contract and a real Layer, that know
-no Node. `Library` keeps the Videos, their Detail and
-their log; `Setup` checks the Computer and fetches speech; `Jobs` runs each
-Video's steps, its `real/` holding the eight steps and the clip, and the pure
-arithmetic and words, the cut and summary rules included, so they ship in
-`server.mjs`; `Videos` creates one, lists them and reads what was made. The
-API and the MCP tools are one line each onto them. Six more services are the
-Edges, each a contract, a real Layer and a fake: `Disk` (`PLUGIN_DATA`),
-`YouTube` (yt-dlp), `Media` (ffmpeg and ffprobe), `Claude` (one prompt, no
-tools, over `@kestack/ai-toolkit/harness/claude`), `Speech` (sherpa-onnx and
-Parakeet, ported from the speech module `feat/ke-video` had in ai-toolkit)
-and `Machine` (tools on `PATH`, browsers, yt-dlp's config); the real ones run
-programs through `Programs`, which holds `EdgeFailed`. `server/index.ts`
-serves it on the real Edges; `server/fake.ts`, the `./fake` door, on the
-fakes, which never touch Node, so fake mode runs the real engine in the tab.
+The server is one tree, started by `server/serve.ts` over the host's table.
+**Library**, the root, needs only that table: it keeps every Video, its
+Detail and its log there, answers the whole Contract with its Operations,
+and gives the `Library` Capability. It is `Opening` until it has read the
+table, then `Open`, or `Failed` with why, which every Operation and the
+Plugin's Status then say. Once `Open` it holds **Files**, which removes a
+deleted video's files from the Disk, and **Setup**, which is `Checking`,
+`Blocked` or `Ready`: it asks YouTube, Media and Claude whether their
+programs are there, checks yt-dlp's cookies and lets it use a browser's, and
+fetches the speech runtime and model. Only in `Ready` does it hold
+**Studio**, which gives two `Lanes`: network, three wide, for `info`,
+`download`, `clean-up` and `summary`; heavy, one wide, for `audio`,
+`transcribe`, `render` and every clip. Studio places one **Video** for each
+Video still to make, its States the eight steps it runs, and one **Clip**
+for each clip asked for. Work flows by data: a Video made while Setup is not
+`Ready` waits with `waiting: 'setup'`; after a restart each starts again
+from its first step not done, read from the table; Setup's Status Line goes
+to `Plugin.status`.
 
-The pipeline is the old app's: `info` (`yt-dlp -J`, and the thumbnail),
-`download`, `audio` (16 kHz PCM and silences), `transcribe` (Parakeet, word
-timings, piece by piece), `clean-up` (Claude picks sentences, then the cut
-plan), `render`, `transcripts`, `summary` (Claude). Each step writes its
-files whole, then marks itself done on the Video. A Stop, Restart or new
-Release kills the process; on start every Video left `queued` or `running`
-starts again from its first step not done, and `transcribe` from its first
-piece not heard. Learnings Claude adds go to `PLUGIN_DATA/learnings.md`.
+The outside world is five services in `server/services/`, each a contract, a
+real Layer and a fake: `YouTube` (yt-dlp and its cookies), `Media` (ffmpeg
+and ffprobe), `Claude` (one prompt over `@kestack/ai-toolkit/harness/claude`),
+`Speech` (sherpa-onnx and Parakeet) and `Disk` (`PLUGIN_DATA`). Each program's
+service says itself whether it is ready and how to install it; the real ones
+run programs through `Programs`. The fakes never touch Node and have knobs, so
+fake mode runs the real tree in the tab and tests turn a fake midway. Fake
+mode opens on seed videos written straight into the table and the in-memory
+Disk (`server/db/seed.ts`), so the tree starts on them as after a restart.
 
-Concurrency is two lanes, one Semaphore each, per Instance. The network
-lane, three wide, takes `info`, `download`, `clean-up` and `summary`: they
-wait on YouTube or Claude and use little CPU. The heavy lane, one wide, takes
-`audio`, `transcribe`, `render` and every clip: each of them alone fills the
-cores or holds the 600 MB model, and two at once only make both slower.
-`transcripts` takes no lane: it is a moment of arithmetic. Each Video is one
-fiber in a `FiberMap`; a step holds its lane only while it runs, so three
-Videos can download while a fourth renders. Interrupting a fiber, by Stop,
-Delete or the Plugin stopping, closes the Scope of every child process,
-which gets SIGTERM, then SIGKILL after three seconds. A clip waits behind
-whatever heavy step runs. Limits: a Plugin killed with SIGKILL leaves its
-children running; `transcribe` holds the whole PCM in memory, about 115 MB an
-hour of video.
-
-The UI keeps each Instance's videos, their Detail, their log and its Setup in
-a std-toolkit Replica on the device, filled from `Videos`, `Detail`, `Log` and
-`Setup`, and this device's choices (strength, Instance, layout, where each
-video was left) in a second one. It hands the App two Views of one Instance:
-its nested panel, every video on every Computer as a link to its page, and its
-page area, the open video or, while none is, a page with each Instance's Setup.
-`PluginUi.tree` runs them as the Plugin's own page, which the App's PluginHost
-loads by its Release and draws at `/plugins/video`, lending it `PluginLinks`
-and a `Store`.
+The page is a second tree. **Videos**, the root, gives the Replicas (each
+Instance's videos, Detail, log and Setup, and this device's choices). Its
+**Library** lists every video on every Computer beside the page, with each
+Instance's **Setup** while it is not ready and **NewVideo** to add one. Each
+video is its own page, the **Video**, with its **Clip** player and its
+**Log**. `PluginUi.tree` runs it as the Plugin's page at `/plugins/video`,
+lent `ConnectUiHost` and a `Store`.
 
 ## Exports
 
@@ -115,19 +100,22 @@ and a `Store`.
 
 ### `./server`
 
-| Export    | What it does                                                 |
-| --------- | ------------------------------------------------------------ |
-| `default` | The Plugin Server on the real Edges, for `serve` or `inTab`. |
+| Export    | What it does                                                    |
+| --------- | --------------------------------------------------------------- |
+| `default` | The Plugin Server on the real services, for `serve` or `inTab`. |
 
 ### `./fake`
 
-| Export           | What it does                                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `fakeServer`     | The Plugin Server on the fake Edges, opening on `FAKE_SEEDS`, for `inTab` in fake mode.                              |
-| `fakeServerWith` | The same with its beat, missing tools, cookies, speech, disk or seeds chosen, as the App's fake mode and tests need. |
-| `fakeEdges`      | The six fake Edges: a scripted 40-second video about rivers, a sponsor read and an ask included.                     |
-| `memoryDisk`     | The `Disk` Edge in memory.                                                                                           |
-| `FAKE_SEEDS`     | Five Videos the fake opens on: one done, one stopped, one failed, one that runs and one queued behind it.            |
+| Export           | What it does                                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fakeServer`     | The Plugin Server on the fake services, opening on `FAKE_SEEDS`, for `inTab` in fake mode.                                                                  |
+| `fakeServerWith` | The same with its beat, missing programs, cookies, speech, disk or seeds chosen, as tests need.                                                             |
+| `fakeServerOver` | The Plugin Server opening on `FAKE_SEEDS` over a Layer built from `fakes`, so an App's one `FakeWorld` holds its knobs.                                     |
+| `fakes`          | The Fakes `video.youtube`, `video.media`, `video.claude` and `video.speech`, on one in-memory Disk, for an App's `FakeWorld`.                               |
+| `fakeEdges`      | The five fake services as one Layer: a scripted 40-second video about rivers, a sponsor read and an ask included.                                           |
+| `fakeWorld`      | The fakes of `YouTube`, `Media`, `Claude` and `Speech` as a Kabuki `FakeWorld`, whose knobs a test or DevTools turns: installed, cookies, refuses, offline. |
+| `memoryDisk`     | The `Disk` service in memory.                                                                                                                               |
+| `FAKE_SEEDS`     | Five Videos the fake opens on: one done, one stopped, one failed, one that runs and one queued behind it.                                                   |
 
 ### `./ui`
 
@@ -140,7 +128,7 @@ and a `Store`.
 ### Make a short video, and follow it
 
 `Create` queues the Video and answers at once; `Videos` streams every change.
-Trimmed from `src/server/tests/server.test.ts`, on the fake Edges.
+Trimmed from `src/server/tests/server.test.ts`, on the fake services.
 
 ```ts
 const { video } = yield * videoAt(dataFolder());
@@ -164,11 +152,22 @@ const clip = yield * video.MakeClip({ id: ID, n: 0 });
   batch per change; a deleted Video, Detail or line comes as its tombstone.
 - A Video's `id` is its YouTube id. `waiting` says what a `queued` Video waits
   for, `setup` or a `lane`; each step carries its own state and progress.
-- `Stop` interrupts the Video's fiber and leaves its done steps; `Resume`
-  starts it from the first step not done; `Delete` stops it and removes its
-  records, `PLUGIN_DATA/work/<id>/` and `assets/<id>/`.
-- `MakeClip` makes the clip of cut `n` once, in the heavy lane; asks that come
-  while it is made share the one run.
+- `Stop` marks the Video stopped, which ends its Video in Studio and keeps
+  its done steps; `Resume` queues it again from the first step not done;
+  `Delete` stops it and removes its records, `PLUGIN_DATA/work/<id>/` and
+  `assets/<id>/`.
+- `MakeClip` makes the clip of cut `n` once, as a Clip in the heavy lane;
+  asks that come while it is made share the one run.
+- The steps are the old app's: `info` (`yt-dlp -J`, and the thumbnail),
+  `download`, `audio` (16 kHz PCM and silences), `transcribe` (Parakeet,
+  piece by piece, resumed from the first piece not heard), `clean-up`
+  (Claude picks sentences, then the cut plan), `render`, `transcripts` and
+  `summary`. Each writes its files whole, then marks itself done. Learnings
+  Claude adds go to `PLUGIN_DATA/learnings.md`.
+- Ending a Video's step closes the Scope of its child processes: SIGTERM,
+  then SIGKILL after three seconds. Limits: a Plugin killed with SIGKILL
+  leaves its children running; `transcribe` holds the whole PCM in memory,
+  about 115 MB an hour of video.
 
 ### Where the files are
 
@@ -194,34 +193,49 @@ assets/<id>/clips/<n>-<hash>.mp4  MakeClip, named for its cut so a ref never goe
 
 ### Setup
 
-The server listens at once and reports Ready; Setup then runs as a fiber and
-`Setup` streams it, and its Status Line says what Setup is busy with. Its steps run in this order: `ffmpeg`, `ffprobe`,
-`yt-dlp` and `claude` on `PATH`, each Blocked with its install `command` when
-missing; `cookies`, a Warning, with the browsers found on the Computer, when
-yt-dlp's config takes no cookies; `speech-runtime` and `speech-model`,
-downloaded with a percent; and `ready`.
+The server listens at once and reports Ready; Setup then checks, and `Setup`
+streams what it finds. Its steps run in this order: `ffmpeg`, `ffprobe`,
+`yt-dlp` and `claude`, each Blocked with its install `command` when missing;
+`cookies`, a Warning with the browsers found, when yt-dlp's config takes no
+cookies; `speech-runtime` and `speech-model`, downloaded with a percent; and
+`ready`. Trimmed from `src/server/actor-library/tests/actor.test.ts`, which
+turns the fakes' knobs.
 
 ```ts
-yield * setup.retry;
-expect(statusOf(last, 'ffmpeg')).toEqual({
+const { video, control, told } =
+  yield * library({ ...SET_UP, missing: ['ffmpeg'] });
+const blocked = yield * setupUntil(video, settled);
+expect(statusOf(blocked, 'ffmpeg')).toEqual({
   _tag: 'Blocked',
   message: 'ffmpeg is not installed on this computer.',
   instruction: 'Install it with `brew install ffmpeg`, then retry.',
   command: 'brew install ffmpeg',
 });
-yield * setup.setCookies('firefox');
+yield *
+  toldUntil(
+    told,
+    'Videos wait for Setup: ffmpeg is not installed on this computer.',
+  );
+yield *
+  control('video.media', 'SetInstalled', {
+    program: 'ffmpeg',
+    installed: true,
+  });
+yield * video.RetrySetup();
+yield * setupUntil(video, ({ ready }) => ready);
 ```
 
 - `ready` is the flag on `SetupState`; the step named `ready` mirrors it, Done
   when it is true and Pending otherwise, so a list can end on it.
-- A Warning does not block. A Blocked tool does, but the speech downloads go
-  on, so a fixed Computer needs only `RetrySetup`.
+- A Warning does not block. A Blocked program does, but the speech downloads
+  go on, so a fixed Computer needs only `RetrySetup`. A retry while Setup is
+  `Ready` does nothing, so Studio and its Videos are never torn down by one.
 - `SetCookies` writes `--cookies-from-browser <browser>` into the user's own
   yt-dlp config, `~/.config/yt-dlp/config` unless another is already in use,
   and only when the User asks.
 - While Setup is not ready, `Create` still queues; the Video waits with
-  `waiting: 'setup'`.
+  `waiting: 'setup'` and `Waiting for Setup to finish`.
 - `Plugin.status` says each download, `Downloading speech model 40%` in
   steps of ten, then `Ready to make videos`; a Blocked step says `Videos wait
   for Setup: ffmpeg is not installed on this computer.` as a warning. A
-  Computer already set up says nothing, so Ready clears `opening its videos`.
+  Computer already set up says nothing, so Ready clears `Opening its videos`.

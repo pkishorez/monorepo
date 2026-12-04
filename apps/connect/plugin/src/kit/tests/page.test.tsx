@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema, Stream } from 'effect';
+import { Effect, Layer, Option, Schema, Stream } from 'effect';
 import { View } from '@kestack/kabuki/react';
 import { Page as KabukiPage } from '@kestack/kabuki/routing';
 import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
@@ -6,10 +6,15 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { client as inProcess } from '@kestack/rpc-toolkit/rpc/in-process';
+import type { Store } from '@kestack/std-toolkit/replica';
+import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import {
+  ConnectUiHost,
   HostProvider,
   type HostWires,
   InstanceApi,
+  type PluginInstances,
+  PluginLinks,
   PluginUi,
   SandboxApi,
   type SandboxState,
@@ -65,6 +70,62 @@ const page = PluginUi.define(
   }),
 );
 
+const ReachShape = KabukiPage.define({
+  description: 'What this page can reach of the Account.',
+  path: '/',
+  requires: [ConnectUiHost],
+  data: { reach: { schema: Schema.NullOr(Schema.String), initial: null } },
+});
+
+const reachOf = (links: boolean, instances: PluginInstances) =>
+  [
+    links ? 'links' : 'no links',
+    instances.online ? 'online' : 'offline',
+    ...instances.computers.map(({ id }) => id),
+  ].join(' ');
+
+const Reach = ReachShape.build({
+  data: {
+    reach: {
+      read: ({
+        set,
+      }: {
+        readonly set: (reach: string) => Effect.Effect<void>;
+      }) =>
+        Effect.gen(function* () {
+          const links = yield* Effect.serviceOption(PluginLinks);
+          const ui = yield* ConnectUiHost;
+          yield* Stream.runForEach(ui.instances, (now) =>
+            set(reachOf(Option.isSome(links), now)),
+          );
+        }),
+    },
+  },
+});
+
+const ReachView = View.make(Reach, ({ data }) => (
+  <p>{data.reach.value ?? '…'}</p>
+));
+
+const ReachPlugin = { name: 'reach', api: CountApi };
+
+const reachPage = PluginUi.define(
+  ReachPlugin,
+  PluginUi.tree(ReachPlugin, {
+    page: ReachShape,
+    live: Reach,
+    View: ReachView,
+  }),
+);
+
+const listOf = (computer: string): PluginInstances => ({
+  online: true,
+  live: true,
+  savedAt: null,
+  origins: {},
+  computers: [{ id: computer, name: computer, reachable: true, instances: [] }],
+});
+
 const STATE: SandboxState = {
   path: '/',
   theme: 'light',
@@ -109,6 +170,24 @@ const settled = async (expectation: () => void) => {
     }
   }
 };
+
+const accountOf = (): Layer.Layer<PluginLinks | Store> =>
+  Layer.mergeAll(
+    Layer.succeed(
+      PluginLinks,
+      PluginLinks.of({
+        instances: (plugin) =>
+          Stream.concat(
+            Stream.make(listOf(`${plugin}-computer`)),
+            Stream.never,
+          ),
+        protocol: () =>
+          Layer.effect(RpcClient.Protocol, Effect.die('not reached here')),
+        status: () => Effect.void,
+      }),
+    ),
+    MemoryStore.make(),
+  );
 
 describe('a page on one Instance', () => {
   let container: HTMLDivElement;
@@ -168,5 +247,51 @@ describe('a page on one Instance', () => {
       ),
     );
     await settled(() => expect(container.textContent).toBe('The App is gone'));
+  });
+});
+
+describe('what a page reaches of the Account', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('reaches its own Plugin’s Instances through ConnectUiHost, never the Account’s PluginLinks', async () => {
+    const wires: HostWires = {
+      ...wiresFor([]),
+      api: null,
+      account: accountOf(),
+    };
+    act(() =>
+      root.render(
+        <HostProvider page={reachPage} wires={wires}>
+          <reachPage.Page />
+        </HostProvider>,
+      ),
+    );
+    await settled(() =>
+      expect(container.textContent).toBe('no links online reach-computer'),
+    );
+  });
+
+  it('lists no Instances, offline, on a page opened on one Instance', async () => {
+    const wires: HostWires = { ...wiresFor([]), api: null, account: null };
+    act(() =>
+      root.render(
+        <HostProvider page={reachPage} wires={wires}>
+          <reachPage.Page />
+        </HostProvider>,
+      ),
+    );
+    await settled(() => expect(container.textContent).toBe('no links offline'));
   });
 });

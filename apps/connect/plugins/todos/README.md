@@ -10,36 +10,38 @@ end to end without a Plugin's own complexity in the way. What a Plugin, its
 Contract, its Server, an Instance and a Release are is in
 [../../CONTEXT.md](../../CONTEXT.md); why it is shaped this way is in
 [../../docs/adr/](../../docs/adr/), above all 0012 (it keeps its own data),
-0020 (a server on the address it is given), 0022 (it runs as named
-Instances) and 0033 (it ships as a Package).
+0022 (it runs as named Instances), 0033 (it ships as a Package) and 0035 (it
+tells one story as two Kabuki trees with the same nouns).
 
-It is built on the plugin kit in `@kestack/connect-plugin`: `Plugin.define`
-says what it is, `Plugin.server` how it runs, and `Plugin.table` hands it a
-Std Table, SQLite in `PLUGIN_DATA/plugin.db` under `ke-connect`, IndexedDB
-when it runs in a tab in fake mode. The Plugin API and the MCP tools call the
-same to-dos, so a change from either reaches every open `Watch`.
+Its server's tree is one Actor, the `TodoList`: one Instance's to-dos. It is
+`Opening` until it has read them from its table, then `Open`, holding the
+list, or `Failed` with why when the table cannot be read; each change is written to the table before the list shows it, so the
+table is the truth across a restart. Its Operations are the Contract: each
+Plugin API call and MCP tool is one line onto one of them, so a change from
+either reaches every open `Watch`. It needs nothing but its host,
+`ConnectServerHost`: the table (SQLite in `PLUGIN_DATA/plugin.db` under
+`ke-connect`, IndexedDB in a tab in fake mode), its Status Line and its
+assets. So it has no services, no `serve.ts` and no `./fake` door.
+
+Its page's tree, at `/plugins/todos`
+([docs/a-kabuki-page.md](../../plugin/docs/a-kabuki-page.md)), is `Todos`:
+every Computer and its todos Instances, in the App's nested panel, each a
+link to `/plugins/todos?at=/<computer>/<name>`. There a `TodoScreen` adds a
+to-do, and its `TodoList` shows the same list the server holds, from a
+std-toolkit Replica on the device filled from `Watch`, with the files of the
+Instance's assets folder below it
+([ADR 0025](../../docs/adr/0025-a-plugin-serves-its-assets-folder-without-the-key.md)).
+At its root it opens the first Instance listed
+([ADR 0031](../../docs/adr/0031-plugins-to-work-computers-to-set-up.md)).
+Offline, or while the Computer or the Instance is away, it shows the saved
+copy with its age and turns writes off; a copy is deleted only when a live
+list of Instances no longer has it. All it takes from the App is
+`ConnectUiHost` and the Account's `Store`.
 
 Its Package, `dist/package/`, is the Release: `ke-connect` runs its
-`server.mjs`, and the App's PluginHost draws its `ui.mjs` and `ui.css` in
-the App's own page, both read from Connect Cloud's registry by its hash.
-Fake mode imports `./server` and `./ui` from source instead.
-
-Its page is its own Kabuki tree, made with `PluginUi.tree`, at
-`/plugins/todos` ([docs/a-kabuki-page.md](../../plugin/docs/a-kabuki-page.md)):
-`/plugins/todos?at=/<computer>/<name>` is one Instance's to-dos. The App draws
-two Views of the root page: its nested panel lists every Computer and its
-todos Instances, each a link to its page, and its page area shows the open
-Instance's to-dos. At its root it opens the first Instance its list shows, in
-place of the root, as every Plugin opens its first entry
-([ADR 0031](../../docs/adr/0031-plugins-to-work-computers-to-set-up.md)). The App places the two; the
-Plugin never lays out its own screen. The UI keeps each Instance's to-dos in a std-toolkit Replica on the
-device, filled from `Watch`, and shows the images and videos in the
-Instance's assets folder below the list, from the refs `Assets` gives
-([ADR 0025](../../docs/adr/0025-a-plugin-serves-its-assets-folder-without-the-key.md)).
-Offline, or while the Computer or the Instance is away, it shows that copy
-with its age and turns writes off; a copy is deleted only when a live list
-of Instances no longer has it. All it takes from the App is
-`@kestack/connect-plugin/ui`'s `PluginLinks` and the Account's `Store`.
+`server.mjs`, and the App draws its `ui.mjs` and `ui.css` in its own page,
+both read from Connect Cloud's registry by their hash. Fake mode imports
+`./server` and `./ui` from source and runs the server in the tab.
 
 ## Exports
 
@@ -57,9 +59,9 @@ of Instances no longer has it. All it takes from the App is
 
 ### `./server`
 
-| Export    | What it does                                                                      |
-| --------- | --------------------------------------------------------------------------------- |
-| `default` | The Plugin Server: its table, API handlers and MCP tools, for `serve` or `inTab`. |
+| Export    | What it does                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `default` | The Plugin Server: its `TodoList` tree on its table, each API call and MCP tool one line onto it, for `serve` or `inTab`. |
 
 ### `./ui`
 
@@ -71,51 +73,49 @@ of Instances no longer has it. All it takes from the App is
 
 ### Lay out a Plugin like this one
 
-Every Plugin has the same shape: its Contract, a Kabuki server, and its
-screens as a Kabuki tree. The server follows the Kabuki guidelines' server
-shape, so a Plugin reads like every other Kabuki server in the repo.
+Every Plugin has the same shape: its Contract, its server as a Kabuki tree,
+and its page as another, with the same nouns. A Plugin with no services of
+its own, as todos, has no `serve.ts` or `fake.ts`: `index.ts` runs its tree
+over the host's table.
 
 ```
 icon.svg                          its icon, shipped in its Package
 src/
-  plugin.ts                       the Plugin Contract: the ./api door
+  contract/index.ts               the Plugin Contract: the ./api door
   server/
-    index.ts                      the Plugin Server: the ./server door
+    index.ts                      the Plugin Server: runs the tree, each call one line onto an Operation
+    actor-todo-list/              the server's tree: one Actor, its Operations the Contract
     db/                           its Std Table and each entity on it
-    services/todos/               contract/ and real/: the to-dos themselves
     tests/                        the server end to end, over RPC and MCP
   ui/
     page.tsx                      PluginUi.define(...): the ./ui door
-    actor-todos/                  its Kabuki tree
+    actor-todos/                  the page's tree
 ```
 
 ```ts
-// src/plugin.ts
-export const TodosPlugin = Plugin.define({
-  name: 'todos',
-  title: 'Todos',
-  about: 'A short list of to-dos kept on each Computer: …',
-  api: TodosApi,
-  tools: TodosTools,
-});
-
 // src/server/index.ts
 export default Plugin.server(
   TodosPlugin,
   Effect.gen(function* () {
     yield* Plugin.status('Opening its to-dos');
     const table = yield* Plugin.table(todosTable);
-    const services = yield* Layer.build(
-      TodosReal.pipe(Layer.provide(Layer.succeedContext(table))),
-    );
-    const todos = Context.get(services, Todos);
+    const host = yield* ConnectServerHost;
+    const runtime = yield* Runtime.scoped(TodoList, {
+      layer: Layer.mergeAll(
+        Layer.succeedContext(table),
+        Layer.succeed(ConnectServerHost, host),
+      ),
+    });
+    const todos = runtime.root.operations;
     return {
       api: {
-        Add: ({ title }) => todos.add(title),
+        Watch: () => Plugin.answer(todos.watch()),
+        Add: ({ title }) => Plugin.answer(todos.add({ title })),
         // …
       },
       tools: {
-        add_todo: ({ title }) => todos.add(title),
+        complete_todo: ({ id }) =>
+          Plugin.answer(todos.setDone({ id, done: true })),
         // …
       },
     };
@@ -123,21 +123,24 @@ export default Plugin.server(
 );
 ```
 
-- The API and the MCP tools are one-liners onto the `Todos` service; only
-  its `real/` reads or writes the table. Anything a handler needs beyond
-  one line belongs in a service.
-- `package.json` exports `./api` (`src/plugin.ts`), `./server`
-  (`src/server/index.ts`) and `./ui`; a Plugin with a Plugin Fake adds
-  `./fake`. The UI imports the Contract through `./api`, as another Plugin
-  would, and never imports `server/`.
+- `TodoList`'s Operations, `list`, `watch`, `add`, `setDone`, `remove` and
+  `assets`, are the Contract; `Plugin.answer` only turns the tree's
+  `Stopped`, which comes only as the server stops, into a defect.
+- Only `TodoList` reads or writes the table: it requires the table's own
+  key, `StdTableService(todosTable.logicalName)`, given as the host opened
+  it. Its Worker reads the list while it is `Opening`; every Operation waits
+  `until` it is `Open`, or fails with why once it is `Failed`.
+- `package.json` exports `./api` (`src/contract/index.ts`), `./server`
+  (`src/server/index.ts`) and `./ui`; a Plugin with services adds `./fake`.
+  The UI imports the Contract through `./api`, as another Plugin would, and
+  never imports `server/`.
 - There is no `main.ts`: `pnpm build` runs `connect-plugin build`, which
   wraps `src/server/index.ts` in `serve` and writes
   `dist/package/server.mjs`, its `icon.svg` and its `plugin.json`.
-- `Plugin.status` is its Status Line, set at any time; it is Ready once
-  `make` returns and it listens. `Plugin.cannotRun(why)` fails it.
-- `src/server/db/tests/` keeps its table safe to ship; `src/server/tests/`
-  runs the server with `listen` against a temp `PLUGIN_DATA` and a fake
-  Host API, and calls it over RPC and MCP.
+- `src/server/actor-todo-list/tests/` runs the tree on an in-memory table,
+  `Opening` included; `src/server/db/tests/` keeps its table safe to ship;
+  `src/server/tests/` runs the server with `serving` from
+  `@kestack/connect-plugin/testing/node` and calls it over RPC and MCP.
 
 ### Lay out its screens
 
@@ -154,9 +157,16 @@ export default PluginUi.define(
     live: Todos,
     View: TodosView,
     Nested: TodosNestedView,
-    replicas: [TodosReplica],
   }),
 );
+
+// src/ui/actor-todos/actor.tsx: the root gives each Instance's saved copy
+export const Todos = TodosShape.build({
+  provides: {
+    capabilities: [TodosReplica],
+    layer: () => Replicas.layer([TodosReplica]),
+  },
+});
 
 // src/ui/actor-todos/logic/shared/shape.ts: every page's definition
 export const InstancePage = Page.define({

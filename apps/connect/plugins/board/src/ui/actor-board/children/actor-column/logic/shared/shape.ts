@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Host, InstanceApi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, InstanceApi } from '@kestack/connect-plugin/ui';
 import { Card, Column } from '@kestack/connect-plugin-board/api';
 
 export const TITLES: Record<Column, string> = {
@@ -21,7 +21,7 @@ const Before = Schema.NullOr(Schema.String);
 export const ColumnShape = Actor.define('Column', {
   description:
     'One column of the board: its cards top to bottom, where a dragged card would land in it, and a new card added at its end.',
-  requires: [Host, InstanceApi],
+  requires: [ConnectUiHost, InstanceApi],
   input: Schema.Struct({ column: Column }),
   props: {
     cards: Schema.Array(Card),

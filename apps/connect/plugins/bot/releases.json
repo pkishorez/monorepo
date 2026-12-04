@@ -85,6 +85,13 @@
       "minConnect": "0.0.6",
       "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
       "mcp": false
+    },
+    {
+      "hash": "4437d278beef18b524a99f32d863d859bd295449a000fe499551fb8718c4e68b",
+      "line": "The server is a Kabuki tree whose root Operations are the Contract, and the page reaches only this Plugin's own Instances.",
+      "minConnect": "0.0.6",
+      "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
+      "mcp": false
     }
   ]
 }

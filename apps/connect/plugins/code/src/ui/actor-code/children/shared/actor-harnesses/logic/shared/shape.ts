@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost } from '@kestack/connect-plugin/ui';
 import { Harness, HarnessCard } from '@kestack/connect-plugin-code/api';
 
 export const Doing = Schema.Literals(['enabling', 'disabling', 'testing']);
@@ -25,7 +25,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const HarnessesShape = Actor.define('Harnesses', {
   description:
     'The harness cards of one code Instance’s Computer: Claude Code, Codex and Antigravity, each found and signed in, not signed in, or not installed; enabled or not, and tested with a one-line prompt.',
-  requires: [PluginLinks],
+  requires: [ConnectUiHost],
   input: Schema.Struct({ key: Schema.String }),
   props: Schema.Struct({ place: Schema.String, writable: Schema.Boolean }),
   model: {

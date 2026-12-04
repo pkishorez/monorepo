@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { Host, InstanceApi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, InstanceApi } from '@kestack/connect-plugin/ui';
 import { Note } from '@kestack/connect-plugin-notes/api';
 
 const asked = <F extends Schema.Struct.Fields>(
@@ -12,7 +12,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const NoteListShape = Actor.define('NoteList', {
   description:
     'Every note on this Computer, pinned first then newest: searched by its words, opened, or a new one made and opened.',
-  requires: [InstanceApi, Host, Navigation],
+  requires: [InstanceApi, ConnectUiHost, Navigation],
   props: Schema.Struct({ notes: Schema.Array(Note), now: Schema.Finite }),
   model: { query: Schema.String, creating: Schema.Boolean },
   data: { now: { schema: Schema.Finite, initial: 0 } },

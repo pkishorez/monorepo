@@ -11,22 +11,21 @@ import { Runtime } from '@kestack/kabuki';
 import { QueryCache } from '@kestack/kabuki/query';
 import { Kabuki, View } from '@kestack/kabuki/react';
 import { Loading, Page, Router, tanstack } from '@kestack/kabuki/routing';
-import { Replicas } from '@kestack/std-toolkit/replica';
 import {
   type HostClient,
   type PageHost,
   type PageParts,
   useHost,
 } from './page.js';
-import { hostOver } from './host.js';
+import { uiHostOver } from './host.js';
 import { InstanceApi } from './instance.js';
+import { onOneInstance } from './links.js';
 
 export interface TreeParts {
   readonly page: unknown;
   readonly live: unknown;
   readonly View: unknown;
   readonly Nested?: unknown;
-  readonly replicas?: ReadonlyArray<unknown>;
 }
 
 type Drawn = ComponentType<{ readonly instance: unknown }>;
@@ -115,7 +114,6 @@ export const tree = (
   const name = contract.name;
   const PageView = given.View as Drawn;
   const NestedView = given.Nested as Drawn | undefined;
-  const replicas = (given.replicas ?? []) as never;
   const Root = Page.define({ pages: { [name]: given.page } } as never) as any;
   const RootLive = Root.build({ pages: { [name]: given.live } });
   const routes = Router.define(Root) as any;
@@ -149,20 +147,16 @@ export const tree = (
     const found = running.get(host.host);
     if (found !== undefined) return found;
     const history = historyOver(host);
-    const account =
-      host.account === null
-        ? Layer.empty
-        : Replicas.layer(replicas).pipe(Layer.provideMerge(host.account.layer));
     const runtime = Runtime.make(RouterView.actor, {
       layer: Layer.mergeAll(
         tanstack({ history: () => history }),
         Loading.memory(routes, routes.loaders({})),
         QueryCache.layer(),
-        hostOver(host.host),
+        uiHostOver(host.host, host.account?.own ?? onOneInstance),
         host.api === null
           ? Layer.empty
           : Layer.succeed(InstanceApi, InstanceApi.of({ client: host.api })),
-        account,
+        host.account?.store ?? Layer.empty,
       ),
       input: RouterView.startAt(host.state.path),
     } as never);

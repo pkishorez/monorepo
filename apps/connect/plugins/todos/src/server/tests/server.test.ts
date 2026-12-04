@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Effect, Fiber, type Scope, Stream } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TodosApi } from '../../plugin.ts';
+import { clientAt, mcpAt, serving } from '@kestack/connect-plugin/testing/node';
+import { TodosApi } from '../../contract/index.ts';
 import server from '../index.ts';
-import { clientAt, mcpAt, serving } from './host.ts';
 
 const folders: Array<string> = [];
 afterEach(() => {

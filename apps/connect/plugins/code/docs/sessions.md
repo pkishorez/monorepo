@@ -1,18 +1,21 @@
 # Sessions
 
-How the server runs a Session (`src/server/services/sessions/`, on the
-drivers in `src/server/services/harnesses/`), and how the Plugin UI shows it.
+How the server runs a Session (Code's Session Operations in
+`src/server/actor-code/`, each turn run by a Session child of its Harness,
+on the drivers in `src/server/services/harnesses/`), and how the Plugin UI
+shows it.
 The words are in [../../../CONTEXT.md](../../../CONTEXT.md); the decisions in
 `.claude/specs/code-plugin.md`, "Sessions".
 
 ## Harnesses
 
-No harness is enabled at first. Each is checked when the server starts and
-on `CheckHarnesses`: not on the `PATH` is Missing, with an install hint;
+No harness is enabled at first. Each is a Harness child of Code, checked
+when the server opens and again on `CheckHarnesses`: not on the `PATH` is Missing, with an install hint;
 found but not signed in (Claude's `about`, Codex's `account`) is SignedOut,
 with the command to sign in; Antigravity has no cheap sign-in check, so
 found is Ready and its Test tells. Only a Ready harness may be enabled, kept
-in the Instance's data. `TestHarness` sends one line in a throwaway folder
+in the Instance's data. Only a Ready Harness runs Sessions: a turn whose
+harness is found not Ready ends `failed`, with why kept in its transcript. `TestHarness` sends one line in a throwaway folder
 in plan mode and answers the reply, or fails with why. Each harness's
 permission levels (Ask, Auto and Full access) map to its own settings in
 `src/contract/permissions.ts`; a level a harness cannot do is left out for

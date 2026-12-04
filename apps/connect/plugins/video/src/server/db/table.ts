@@ -1,5 +1,5 @@
 import { StdTable } from '@kestack/std-toolkit/db';
-import { Detail, LogLine, Video } from '../../plugin.ts';
+import { Detail, LogLine, Video } from '../../contract/index.ts';
 
 const definition = StdTable.define('video')
   .primary('pk', 'sk')

@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { Host, PluginUi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { NotesPlugin } from '@kestack/connect-plugin-notes/api';
 
 export const create = Command.make('create', {
@@ -10,7 +10,7 @@ export const create = Command.make('create', {
       const made = yield* Effect.result(api.Create({ title: '' }));
       if (made._tag === 'Success')
         return { _tag: 'CreateEnded' as const, id: made.success.id };
-      const host = yield* Host;
+      const host = yield* ConnectUiHost;
       yield* host.toast('Could not make a note', 'error');
       return { _tag: 'CreateEnded' as const, id: null };
     }),

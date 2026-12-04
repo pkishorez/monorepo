@@ -16,6 +16,7 @@
     "src/kit/tab.ts",
     "src/kit/ui.ts",
     "src/kit/testing.ts",
+    "src/kit/testing-node.ts",
     "src/kit/sandbox.ts",
     "src/kit/sandbox-react.tsx",
     "src/build/build.ts"

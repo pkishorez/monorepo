@@ -7,42 +7,18 @@ import {
   type Harness,
   MODELS,
   type Model,
-} from '../../../../plugin.ts';
+} from '../../../../contract/index.ts';
 import { Disk } from '../../disk/contract/index.ts';
 import type { Edges } from './edges.ts';
-import { Harnesses } from '../contract/index.ts';
-
-export interface Detected {
-  readonly found: Found;
-  readonly models: ReadonlyArray<Model>;
-}
-
-export const HINTS: Readonly<
-  Record<Harness, { readonly install: string; readonly signIn: string }>
-> = {
-  claude: {
-    install: 'Install Claude Code from https://claude.com/claude-code',
-    signIn: 'claude auth login',
-  },
-  codex: {
-    install: 'npm install -g @openai/codex',
-    signIn: 'codex login',
-  },
-  antigravity: {
-    install: 'Install the Antigravity CLI so that agy is on the PATH',
-    signIn: 'agy',
-  },
-};
+import { type Detected, Harnesses } from '../contract/index.ts';
 
 const ASK_WITHIN = '30 seconds';
-
-export const CHECKING: Found = { _tag: 'Checking' };
 
 const ready = (version: string | null): Found => ({ _tag: 'Ready', version });
 
 const signedOut = (harness: Harness): Found => ({
   _tag: 'SignedOut',
-  signIn: HINTS[harness].signIn,
+  signIn: Harnesses.HINTS[harness].signIn,
 });
 
 const isSignedIn = ({ account }: About) =>
@@ -106,7 +82,7 @@ export const detect = (
     const path = yield* (yield* Disk).find(Harnesses.COMMANDS[harness]);
     if (path === null)
       return {
-        found: { _tag: 'Missing', install: HINTS[harness].install },
+        found: { _tag: 'Missing', install: Harnesses.HINTS[harness].install },
         models: MODELS[harness],
       };
     return yield* ASK[harness].pipe(

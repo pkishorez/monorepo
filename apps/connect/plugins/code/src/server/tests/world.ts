@@ -1,9 +1,7 @@
-import { Effect, Layer, type Scope } from 'effect';
+import { Effect, type Scope } from 'effect';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import type { Session } from '../../plugin.ts';
-import { codeTable } from '../db/index.ts';
-import { Store, type StoreService } from '../services/store/contract/index.ts';
-import { StoreReal } from '../services/store/real/index.ts';
+import type { Session } from '../../contract/index.ts';
+import { type CodeTable, codeTable } from '../db/index.ts';
 
 export const sessionOf = (
   id: string,
@@ -28,14 +26,14 @@ export const sessionOf = (
   ...over,
 });
 
-export const withStore = <A, E>(
-  test: (store: StoreService) => Effect.Effect<A, E, Scope.Scope>,
+export const tableInMemory = () => Memory.bind(codeTable).layer;
+
+export const withTable = <A, E>(
+  test: Effect.Effect<A, E, Scope.Scope | CodeTable>,
 ) =>
   Effect.runPromise(
-    Effect.flatMap(Store, test).pipe(
-      Effect.provide(
-        StoreReal.pipe(Layer.provide(Memory.bind(codeTable).layer)),
-      ),
-      Effect.scoped,
-    ) as Effect.Effect<A, E>,
+    test.pipe(Effect.provide(tableInMemory()), Effect.scoped) as Effect.Effect<
+      A,
+      E
+    >,
   );

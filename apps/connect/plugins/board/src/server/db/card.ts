@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
-import { Column } from '../../plugin.ts';
+import { Column } from '../../contract/index.ts';
 
 export const CardRecord = EntityESchema.make('Card', 'id', {
   shelf: Schema.String,

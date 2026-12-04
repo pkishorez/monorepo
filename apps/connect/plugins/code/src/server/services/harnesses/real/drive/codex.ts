@@ -8,7 +8,7 @@ import {
   type Settings,
   type Skill,
   type SkillSource,
-} from '../../../../../plugin.ts';
+} from '../../../../../contract/index.ts';
 import type { Driver, Turn } from '../../contract/index.ts';
 import { answerOf, byMessage } from '../prompt.ts';
 import { asideText, CANNOT, why } from './driver.ts';

@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Effect, type Scope, Stream } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BotApi, WEB_ON } from '../../plugin.ts';
+import { clientAt, serving } from '@kestack/connect-plugin/testing/node';
+import { BotApi, WEB_ON } from '../../contract/index.ts';
 import { fakeServer } from '../fake.ts';
-import { clientAt, serving } from './host.ts';
 import { forever } from './world.ts';
 
 const folders: Array<string> = [];

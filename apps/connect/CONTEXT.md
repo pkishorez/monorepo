@@ -210,7 +210,7 @@ Package's hash and draws at `/plugins/<name>`, each screen a URL inside it,
 of the Account and its Instances on each as data, reaches its own Plugin API
 on any of them, and decides itself what to do with more than one: show them
 side by side, or let the User pick one. A Local Plugin's reaches only its
-own Instance. All it knows of the App comes through `useHost`; Back is the
+own Instance. All it knows of the App comes through `ConnectUiHost`; Back is the
 router's, and opening a Status Page is the move the App lends it.
 _Avoid_: frontend, plugin page, micro-frontend
 

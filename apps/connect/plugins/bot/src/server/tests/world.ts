@@ -1,9 +1,9 @@
 import { Context, Effect, Layer, Stream } from 'effect';
 import {
+  ConnectServerHost,
   type Directory,
   type DirectoryComputer,
   type DirectoryInstance,
-  PluginHost,
 } from '@kestack/connect-plugin';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 
@@ -66,28 +66,33 @@ export const DIRECTORY: Directory = {
 export const forever = (directory: Directory = DIRECTORY) =>
   Stream.concat(Stream.make(directory), Stream.never);
 
-export const memoryHost = Layer.effect(
-  PluginHost,
-  Effect.gen(function* () {
-    const scope = yield* Effect.scope;
-    const tables = new Map<string, Context.Context<never>>();
-    return PluginHost.of({
-      table: (source) =>
-        Effect.suspend(() => {
-          const known = tables.get(source.logicalName);
-          if (known !== undefined) return Effect.succeed(known as never);
-          return Effect.tap(
-            Layer.buildWithScope(Memory.bind(source).layer, scope),
-            (built) =>
-              Effect.sync(() => tables.set(source.logicalName, built as never)),
-          );
-        }),
-      status: () => Effect.void,
-      directory: forever(),
-      assets: {
-        ref: (file) => `/plugin-assets/c1/bot/default/${file}`,
-        list: Effect.succeed([]),
-      },
-    });
-  }),
-);
+export const hostWith = (directory: Stream.Stream<Directory>) =>
+  Layer.effect(
+    ConnectServerHost,
+    Effect.gen(function* () {
+      const scope = yield* Effect.scope;
+      const tables = new Map<string, Context.Context<never>>();
+      return ConnectServerHost.of({
+        table: (source) =>
+          Effect.suspend(() => {
+            const known = tables.get(source.logicalName);
+            if (known !== undefined) return Effect.succeed(known as never);
+            return Effect.tap(
+              Layer.buildWithScope(Memory.bind(source).layer, scope),
+              (built) =>
+                Effect.sync(() =>
+                  tables.set(source.logicalName, built as never),
+                ),
+            );
+          }),
+        status: () => Effect.void,
+        directory,
+        assets: {
+          ref: (file) => `/plugin-assets/c1/bot/default/${file}`,
+          list: Effect.succeed([]),
+        },
+      });
+    }),
+  );
+
+export const memoryHost = hostWith(forever());

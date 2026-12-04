@@ -1,5 +1,6 @@
 import { Context, type Effect } from 'effect';
-import type { EdgeFailed } from '../../programs/contract/index.ts';
+import type { Browser } from '../../../../contract/index.ts';
+import { type EdgeFailed, Missing } from '../../programs/contract/index.ts';
 
 export class YouTube extends Context.Service<
   YouTube,
@@ -12,8 +13,25 @@ export class YouTube extends Context.Service<
       url: string,
       out: string,
     ) => Effect.Effect<void, EdgeFailed>;
+    readonly ready: Effect.Effect<void, Missing>;
+    readonly cookies: Effect.Effect<Cookies>;
+    readonly useCookies: (
+      browser: Browser,
+    ) => Effect.Effect<string, EdgeFailed>;
   }
->()('Video/server/YouTube') {}
+>()('Video/server/YouTube') {
+  static readonly missing = new Missing({
+    message: 'yt-dlp is not installed on this computer.',
+    instruction: 'Install it with `brew install yt-dlp`, then retry.',
+    command: 'brew install yt-dlp',
+  });
+}
+
+export interface Cookies {
+  readonly configured: boolean;
+  readonly file: string | null;
+  readonly browsers: ReadonlyArray<Browser>;
+}
 
 export interface Chapter {
   readonly title: string;

@@ -1,6 +1,6 @@
 import { Context, type Effect } from 'effect';
-import type { Range } from '../../../../plugin.ts';
-import type { EdgeFailed } from '../../programs/contract/index.ts';
+import type { Range } from '../../../../contract/index.ts';
+import { type EdgeFailed, Missing } from '../../programs/contract/index.ts';
 
 export class Media extends Context.Service<
   Media,
@@ -11,10 +11,23 @@ export class Media extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<Range>, EdgeFailed>;
     readonly render: (input: RenderInput) => Effect.Effect<void, EdgeFailed>;
     readonly clip: (input: ClipInput) => Effect.Effect<void, EdgeFailed>;
+    readonly ready: (program: Program) => Effect.Effect<void, Missing>;
   }
 >()('Video/server/Media') {
   static readonly AUDIO_RATE = 16_000;
+
+  static readonly missing = (program: Program) =>
+    new Missing({
+      message: `${program} is not installed on this computer.`,
+      instruction:
+        program === 'ffmpeg'
+          ? 'Install it with `brew install ffmpeg`, then retry.'
+          : 'It comes with ffmpeg: install it with `brew install ffmpeg`, then retry.',
+      command: 'brew install ffmpeg',
+    });
 }
+
+export type Program = 'ffmpeg' | 'ffprobe';
 
 export interface Probe {
   readonly duration: number;

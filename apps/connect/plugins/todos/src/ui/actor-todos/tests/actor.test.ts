@@ -8,13 +8,12 @@ import { Memory } from '@kestack/std-toolkit/db/memory';
 import { Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import todosServer from '../../../server/index.ts';
-import { Todos, TodosReplica, TodosShape } from '../index.ts';
+import { Todos, TodosShape } from '../index.ts';
 
 const todos = {
   name: 'todos',
   page: TodosShape,
   live: Todos,
-  replicas: [TodosReplica],
 };
 
 const ada = (

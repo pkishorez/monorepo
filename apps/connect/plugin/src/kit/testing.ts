@@ -6,17 +6,16 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import { RpcClient } from 'effect/rpc';
+import type { RpcClient } from 'effect/rpc';
 import { Runtime } from '@kestack/kabuki';
 import { QueryCache } from '@kestack/kabuki/query';
 import { View } from '@kestack/kabuki/react';
 import { Loading, Page, Router } from '@kestack/kabuki/routing';
-import { Replicas } from '@kestack/std-toolkit/replica';
-import { Host } from './host.js';
+import { ConnectUiHost, type ConnectUiHostService } from './host.js';
 import {
   type InstanceAt,
-  PluginInstances,
-  PluginLinks,
+  ONE_INSTANCE_ONLY,
+  type PluginInstances,
   type UiComputer,
 } from './links.js';
 import type { PageRoute } from './ui.js';
@@ -62,15 +61,8 @@ export interface MountOptions {
   readonly protocol?: (at: InstanceAt) => Layer.Layer<RpcClient.Protocol>;
   readonly layer?: Layer.Layer<any>;
   readonly confirm?: boolean;
+  readonly host?: Partial<ConnectUiHostService>;
 }
-
-const NO_PROTOCOL = (): Layer.Layer<RpcClient.Protocol> =>
-  Layer.effect(
-    RpcClient.Protocol,
-    Effect.die(
-      'this page is mounted on one Instance: reach it with PluginUi.api',
-    ),
-  );
 
 const listed = (
   computers: ReadonlyArray<UiComputer>,
@@ -88,7 +80,6 @@ export interface MountedUi {
   readonly name: string;
   readonly page: unknown;
   readonly live: unknown;
-  readonly replicas?: ReadonlyArray<unknown>;
 }
 
 export const mount = (ui: MountedUi, options: MountOptions) =>
@@ -96,20 +87,16 @@ export const mount = (ui: MountedUi, options: MountOptions) =>
     const instances = yield* SubscriptionRef.make(
       listed(options.computers ?? []),
     );
-    const protocolOf = options.protocol ?? NO_PROTOCOL;
     const moved: Array<Moved> = [];
-    const links = Layer.succeed(
-      PluginLinks,
-      PluginLinks.of({
-        instances: () => SubscriptionRef.changes(instances),
-        protocol: (_, at) => protocolOf(at),
-        status: (plugin, at) =>
-          Effect.sync(() => void moved.push({ _tag: 'Status', plugin, at })),
-      }),
-    );
     const host = Layer.succeed(
-      Host,
-      Host.of({
+      ConnectUiHost,
+      ConnectUiHost.of({
+        instances: SubscriptionRef.changes(instances),
+        link: options.protocol ?? ONE_INSTANCE_ONLY,
+        showStatus: (at) =>
+          Effect.sync(
+            () => void moved.push({ _tag: 'Status', plugin: ui.name, at }),
+          ),
         state: Stream.never,
         toast: (text) =>
           Effect.sync(() => void moved.push({ _tag: 'Toast', text })),
@@ -122,9 +109,10 @@ export const mount = (ui: MountedUi, options: MountOptions) =>
           Effect.sync(() => void moved.push({ _tag: 'Copy', text })),
         open: (url) =>
           Effect.sync(() => void moved.push({ _tag: 'Open', url })),
+        ...options.host,
       }),
     );
-    const given = Layer.mergeAll(host, links, options.layer ?? Layer.empty);
+    const given = Layer.mergeAll(host, options.layer ?? Layer.empty);
     const atRoot = (ui.page as { readonly path?: string }).path === '/';
     const Home = Page.define({ path: '/' });
     const App = Page.define({
@@ -147,11 +135,7 @@ export const mount = (ui: MountedUi, options: MountOptions) =>
       root.actor as never,
       {
         layer: Layer.mergeAll(
-          (ui.replicas ?? []).length === 0
-            ? given
-            : Replicas.layer((ui.replicas ?? []) as never).pipe(
-                Layer.provideMerge(given),
-              ),
+          given,
           Loading.memory(routes, routes.loaders({} as never)),
           Layer.succeed(QueryCache, cache),
         ),

@@ -1,4 +1,6 @@
-import { type Duration, Effect, Layer, Ref } from 'effect';
+import { type Duration, Effect, Layer, Schema, SubscriptionRef } from 'effect';
+import { Fake } from '@kestack/kabuki/fake';
+import { EdgeFailed } from '../../programs/contract/index.ts';
 import { type HeardWord, type Progress, Speech } from '../contract/index.ts';
 
 const SCRIPT = [
@@ -63,35 +65,75 @@ const installing = (beat: Duration.Input, total: number, progress: Progress) =>
     }
   });
 
-export const fakeSpeech = (beat: Duration.Input, installed: boolean) =>
-  Layer.effect(
-    Speech,
-    Effect.gen(function* () {
-      const runtime = yield* Ref.make(installed);
-      const model = yield* Ref.make(installed);
-      let said = 0;
-      return Speech.of({
-        runtimeInstalled: Ref.get(runtime),
-        installRuntime: (progress) =>
-          Effect.andThen(
-            installing(beat, SIZES.runtime, progress),
-            Ref.set(runtime, true),
+const FakeSpeech = Schema.Struct({
+  runtime: Schema.Boolean,
+  model: Schema.Boolean,
+  offline: Schema.Boolean,
+});
+
+const OFFLINE = new EdgeFailed({
+  message: 'Could not reach the speech downloads: this computer is offline',
+});
+
+export const fakeSpeech = (beat: Duration.Input) =>
+  Fake.make({
+    name: 'video.speech',
+    state: FakeSpeech,
+    initial: { runtime: false, model: false, offline: false },
+    controls: {
+      SetOffline: Fake.control(
+        FakeSpeech,
+        Schema.Struct({ offline: Schema.Boolean }),
+        ({ offline }, state) =>
+          SubscriptionRef.update(state, (now) => ({ ...now, offline })),
+      ),
+      SetInstalled: Fake.control(
+        FakeSpeech,
+        Schema.Struct({ installed: Schema.Boolean }),
+        ({ installed }, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            runtime: installed,
+            model: installed,
+          })),
+      ),
+    },
+    layer: (state) =>
+      Layer.sync(Speech, () => {
+        let said = 0;
+        const install = (part: 'runtime' | 'model', progress: Progress) =>
+          Effect.gen(function* () {
+            if ((yield* SubscriptionRef.get(state)).offline)
+              return yield* OFFLINE;
+            yield* installing(beat, SIZES[part], progress);
+            yield* SubscriptionRef.update(state, (now) => ({
+              ...now,
+              [part]: true,
+            }));
+          });
+        return Speech.of({
+          runtimeInstalled: Effect.map(
+            SubscriptionRef.get(state),
+            ({ runtime }) => runtime,
           ),
-        modelInstalled: Ref.get(model),
-        installModel: (progress) =>
-          Effect.andThen(
-            installing(beat, SIZES.model, progress),
-            Ref.set(model, true),
+          installRuntime: (progress) => install('runtime', progress),
+          modelInstalled: Effect.map(
+            SubscriptionRef.get(state),
+            ({ model }) => model,
           ),
-        load: Effect.succeed({
-          hear: (samples) =>
-            Effect.sync(() => {
-              const words = spokenIn(samples).flatMap(({ start, end }) =>
-                wordsOver(SCRIPT[said++ % SCRIPT.length]!, start, end),
-              );
-              return { text: words.map(({ text }) => text).join(' '), words };
-            }),
-        }),
-      });
-    }),
-  );
+          installModel: (progress) => install('model', progress),
+          load: Effect.succeed({
+            hear: (samples) =>
+              Effect.sync(() => {
+                const words = spokenIn(samples).flatMap(({ start, end }) =>
+                  wordsOver(SCRIPT[said++ % SCRIPT.length]!, start, end),
+                );
+                return {
+                  text: words.map(({ text }) => text).join(' '),
+                  words,
+                };
+              }),
+          }),
+        });
+      }),
+  });

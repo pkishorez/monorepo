@@ -1,6 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect, Stream } from 'effect';
-import type { Part, WebTools } from '../../../../plugin.ts';
+import type { Part, WebTools } from '../../../../contract/index.ts';
 
 export class Agent extends Context.Service<Agent, AgentService>()(
   'Bot/server/Agent',

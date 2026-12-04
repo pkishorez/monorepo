@@ -26,7 +26,7 @@ export type {
   QueryPage,
   SingleEntity,
 } from './std-table/entity/index.js';
-export type { StdTableService } from './std-table/contract/index.js';
+export { StdTableService } from './std-table/contract/index.js';
 export {
   DatabaseError,
   type DatabaseErrorReason,

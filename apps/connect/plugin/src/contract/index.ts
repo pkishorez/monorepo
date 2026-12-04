@@ -22,7 +22,7 @@ export {
   UI_FILE,
   UI_HTML_FILE,
 } from './package.js';
-export { Plugin, PluginCannotRun, PluginHost } from './plugin.js';
+export { ConnectServerHost, Plugin, PluginCannotRun } from './plugin.js';
 export {
   InstanceName,
   InstanceStatuses,
@@ -38,10 +38,11 @@ export type { StatusTone } from './shared/index.js';
 export type { Origins } from './link/index.js';
 export type {
   AnyPluginServer,
+  ConnectServerHostService,
+  PluginAnswer,
   PluginAssets,
   PluginContract,
   PluginHandlers,
-  PluginHostService,
   PluginServer,
   PluginTableSource,
   PluginTools,

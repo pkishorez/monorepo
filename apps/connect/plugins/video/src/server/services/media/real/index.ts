@@ -70,10 +70,14 @@ export const realMedia = Layer.effect(
   Effect.gen(function* () {
     const disk = yield* Disk;
     const programs = yield* Programs;
-    const { lines } = programs;
+    const { has, lines } = programs;
     const probeAt = (file: string) =>
       probe(disk.at(file)).pipe(Effect.provideService(Programs, programs));
     return Media.of({
+      ready: (program) =>
+        Effect.flatMap(has(program, ['-version']), (found) =>
+          found ? Effect.void : Effect.fail(Media.missing(program)),
+        ),
       probe: probeAt,
       audio: ({ original, out, progress }) =>
         Effect.gen(function* () {

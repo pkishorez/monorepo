@@ -85,6 +85,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "4e44a169a7b4cc3e784b397cbee98f8e064dcc969ab74d6dc7840b1e5f80bf97",
+      "line": "The server is a Kabuki tree whose root Operations are the Contract, and the page reaches only this Plugin's own Instances.",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

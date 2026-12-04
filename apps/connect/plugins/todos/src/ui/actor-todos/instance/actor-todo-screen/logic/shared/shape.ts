@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { TodosReplica } from '../../../../logic/shared/index.ts';
 
 export const AddArgs = Schema.Struct({
@@ -16,7 +16,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const TodoScreenShape = Actor.define('TodoScreen', {
   description:
     'One Instance’s to-dos screen: its to-dos as this device saved them, and a new to-do added to it.',
-  requires: [PluginLinks, TodosReplica],
+  requires: [ConnectUiHost, TodosReplica],
   input: Schema.Struct({ key: Schema.String }),
   model: {
     key: Schema.String,

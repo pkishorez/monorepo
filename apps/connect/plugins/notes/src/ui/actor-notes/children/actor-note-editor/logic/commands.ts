@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { Host, PluginUi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { NotesPlugin } from '@kestack/connect-plugin-notes/api';
 import { titleOf } from '../../../logic/shared/index.ts';
 import { SaveArgs } from './shared/index.ts';
@@ -27,7 +27,7 @@ export const copy = Command.make('copy', {
   args: Schema.Struct({ text: Schema.String }),
   run: ({ text }) =>
     Effect.gen(function* () {
-      const host = yield* Host;
+      const host = yield* ConnectUiHost;
       yield* host.copy(text);
       yield* host.toast('Copied the note', 'success');
     }),
@@ -37,7 +37,7 @@ export const remove = Command.make('remove', {
   args: Schema.Struct({ id: Schema.String, title: Schema.String }),
   run: ({ id, title }) =>
     Effect.gen(function* () {
-      const host = yield* Host;
+      const host = yield* ConnectUiHost;
       const sure = yield* host.confirm({
         title: `Delete “${titleOf({ title })}”?`,
         body: 'It is deleted from this Computer, for every device.',

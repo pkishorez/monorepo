@@ -4,30 +4,42 @@ The habits Local Plugin: daily habits kept on one Computer, ticked off from any 
 
 ## Big picture
 
-Habits shows what a Local Plugin is when its data has more than one kind
-of row, and how a page drawn on one Instance is a Kabuki tree. Each habit
-is a name, and each day it was done is a check of its own, both in one
-std-toolkit table. Its server never decides what day it is. The page, or
-the agent calling its MCP tools, sends each day as a `YYYY-MM-DD` string in
-the user's own timezone. Streaks are worked out from those strings in
-`src/plugin.ts`, with no IO and all date math in UTC, so a change of the
-clocks never adds or loses a day, and the page and the MCP tools count a
-streak the same way.
+Habits shows what a Local Plugin is when it needs nothing from outside but
+the host's table. Its story is told twice, with the same nouns, as two
+Kabuki trees
+([ADR 0035](../../docs/adr/0035-a-plugin-tells-one-story-as-two-kabuki-trees.md)):
 
-It has the shape of every Plugin, laid out as todos in `../todos` is
-([ADR 0034](../../docs/adr/0034-a-plugin-is-a-contract-a-kabuki-server-and-a-kabuki-tree.md)):
-`src/plugin.ts` is the Contract, `src/server/` the Plugin Server in the
-Kabuki server shape, and `src/ui/` its page, a Kabuki tree. What a Local
-Plugin, its Computer registry, a Sandbox and the Sandbox API are is in
+```
+server  Habits          every habit and the days it was done; Opening, then Open or Failed
+page    Habits          every habit, from Watch, and today's date
+          HabitList       each habit's last 14 days to tick off, and a new habit
+          Habit           one habit's streaks, its twelve weeks, rename and delete
+```
+
+The server's tree is one Actor, `src/server/actor-habits/`. It reads every
+habit and every day it was done from its std-toolkit table while
+`Opening`, then holds them while `Open`, or is `Failed` with why when the
+table cannot be read, and every Operation fails with it; each change is written to the
+table first, then to the tree, so a tree started again reads back what it
+had. Its Operations are the Contract: `src/server/index.ts` starts it with
+`Runtime.scoped` over the host's table and maps each RPC and MCP tool,
+one line each, onto one of them. It has no services, so there is no
+`serve.ts` or `fake.ts`.
+
+Its server never decides what day it is. The page, or the agent calling
+its MCP tools, sends each day as a `YYYY-MM-DD` string in the user's own
+timezone. The day maths both trees run is in the Contract,
+`src/contract/index.ts`, with no IO and all date math in UTC, so a change
+of the clocks never adds or loses a day, and the page and the MCP tools
+count a streak the same way.
+
+Every change goes out on `Watch` as the whole list, oldest habit first, and
+every open page redraws from it. A tick shows on the page as soon as it is
+pressed, and turns back with an error toast if the call fails. What a
+Local Plugin, a Sandbox and the Sandbox API are is in
 [../../CONTEXT.md](../../CONTEXT.md); why it ships this way is
 [ADR 0033](../../docs/adr/0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md)
 and [ADR 0032](../../docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md).
-
-Every change goes out on `Watch` as the whole list: every habit with the
-days it was done, oldest habit first. Every open page redraws from that
-list. A tick shows on the page as soon as it is pressed, and turns back
-with an error toast if the call fails. When ticking today makes a streak a
-multiple of seven, the App shows a toast such as "7 days in a row".
 
 ## Exports
 
@@ -56,9 +68,9 @@ multiple of seven, the App shows a toast such as "7 days in a row".
 
 ### `./server`
 
-| Export    | What it does                                                                      |
-| --------- | --------------------------------------------------------------------------------- |
-| `default` | The Plugin Server: its table, API handlers and MCP tools, for `serve` or `inTab`. |
+| Export    | What it does                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | The Plugin Server: the `Habits` tree over its table, its API and MCP tools mapped onto the tree's Operations, for `serve` or `inTab`. |
 
 ### `./ui`
 
@@ -108,12 +120,16 @@ pnpm -F connect-dev plugin:add habits
 { "id": "…" }
 ```
 
-- The API and the MCP tools are one-liners onto the `Habits` service in
-  `src/server/services/habits/`; only its `real/` reads or writes the
-  table in `src/server/db/`.
+- The API and the MCP tools are one-liners onto the Operations of the
+  `Habits` tree in `src/server/actor-habits/`, which alone reads and writes
+  the table in `src/server/db/`.
 - The agent always gives the day. `list_habits` takes `today` for the same
   reason: the server has no timezone to work it out in.
 - `remove_habit` deletes the habit, then every day it was done.
+- `src/server/actor-habits/tests/` runs the tree on an in-memory table: it
+  stays `Opening` until it has read the table, is `Failed` on one it cannot
+  read, and a tree started again over the same table holds what the first
+  one wrote.
 
 ### Draw a page on one Instance
 
@@ -136,17 +152,17 @@ yield *
   );
 
 // a Command tells the User through the App
-const host = yield * Host;
+const host = yield * ConnectUiHost;
 yield * host.toast(`Could not mark “${name}”. Try again.`, 'error');
 ```
 
 - `actor-habits/` is the root page, at `/`: it reads the habits from
   `Watch` and today's date, and places `actor-habit-list/` (every habit,
   its last 14 days to tick, and a new habit added) and
-  `actor-habit-screen/` (one habit's streaks, its twelve-week grid,
+  `actor-habit/` (one habit's streaks, its twelve-week grid,
   renaming and deleting it) for the `Habit` page at `/h/:id`.
 - It reaches its API only with `PluginUi.api`, the App only through
-  `Host` (toasts and the confirm before a delete), and moves with
+  `ConnectUiHost` (toasts and the confirm before a delete), and moves with
   `Router.push`. It has no nested panel: a Sandbox draws only its page.
 - `src/ui/actor-habits/tests/` covers its logic, mounts the tree with
   `mount` and `instanceApi` over the real server in the tab, and draws the

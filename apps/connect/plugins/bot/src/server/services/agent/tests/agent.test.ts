@@ -6,10 +6,10 @@ import {
   type ClaudeService,
   type Out,
 } from '@kestack/ai-toolkit/harness/claude';
-import { PluginHost } from '@kestack/connect-plugin';
-import { WEB_ON, type WebTools } from '../../../../plugin.ts';
+import { ConnectServerHost } from '@kestack/connect-plugin';
+import { WEB_ON, type WebTools } from '../../../../contract/index.ts';
 import { DIRECTORY, memoryHost } from '../../../tests/world.ts';
-import { reachOf } from '../../mcps/real/index.ts';
+import { reachOf } from '../../../actor-bot/logic/shared/index.ts';
 import { Agent, type AgentInput } from '../contract/index.ts';
 import { agentOver } from '../real/index.ts';
 import { mayUse, optionsOf, serversOf } from '../real/options.ts';
@@ -436,7 +436,10 @@ const runs = (
       const onAgent = <A, E>(effect: Effect.Effect<A, E, Agent>) =>
         effect.pipe(
           Effect.provide(agentLayer),
-          Effect.provideService(PluginHost, Context.get(host, PluginHost)),
+          Effect.provideService(
+            ConnectServerHost,
+            Context.get(host, ConnectServerHost),
+          ),
         );
       if (restarts) {
         yield* Effect.scoped(onAgent(once));
@@ -501,7 +504,10 @@ const answersTo = (web: WebTools, tools: ReadonlyArray<string>) => {
         yield* Stream.runDrain(agent.run(inputOf(web)));
       }).pipe(
         Effect.provide(agentLayer),
-        Effect.provideService(PluginHost, Context.get(host, PluginHost)),
+        Effect.provideService(
+          ConnectServerHost,
+          Context.get(host, ConnectServerHost),
+        ),
       );
       return answers;
     }).pipe(Effect.scoped),

@@ -1,6 +1,8 @@
+import { Layer } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { PluginUi } from '@kestack/connect-plugin/ui';
+import { Replicas } from '@kestack/std-toolkit/replica';
 import { CodePlugin } from '@kestack/connect-plugin-code/api';
 import { Tails } from './capabilities/tails/contract/index.ts';
 import { tailsLayer } from './capabilities/tails/real/index.ts';
@@ -10,6 +12,8 @@ import {
 } from './children/actor-project-picker/index.ts';
 import { Sessions, SessionsView } from './children/actor-sessions/index.ts';
 import {
+  CodeDevice,
+  CodeReplica,
   CodeShape,
   init,
   isPicking,
@@ -29,7 +33,11 @@ export const Code = CodeShape.build({
   on: updates,
   workers,
   data: { instances: PluginUi.readInstances(CodePlugin) },
-  provides: { capabilities: [Tails], layer: () => tailsLayer },
+  provides: {
+    capabilities: [CodeReplica, CodeDevice, Tails],
+    layer: () =>
+      Layer.mergeAll(Replicas.layer([CodeReplica, CodeDevice]), tailsLayer),
+  },
   pages: {
     Session: SessionPageLive,
     Project: ProjectPageLive,

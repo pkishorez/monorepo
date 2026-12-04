@@ -1,7 +1,7 @@
-import { Effect, Layer, Stream } from 'effect';
+import { Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { AnyPluginServer } from '@kestack/connect-plugin';
-import { Host, instanceApi } from '@kestack/connect-plugin/ui';
+import { instanceApi } from '@kestack/connect-plugin/ui';
 import { inTab } from '@kestack/connect-plugin/tab';
 import { found, handle, mount, run } from '@kestack/connect-plugin/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
@@ -20,10 +20,8 @@ const open = (sure = true) =>
     }).pipe(Effect.orDie);
     const toasts: Array<{ readonly text: string; readonly tone: string }> = [];
     const asked: Array<string> = [];
-    const host = Layer.succeed(
-      Host,
-      Host.of({
-        state: Stream.never,
+    const mounted = yield* mount(habits, {
+      host: {
         toast: (text, tone = 'info') =>
           Effect.sync(() => void toasts.push({ text, tone })),
         confirm: ({ title }) =>
@@ -31,14 +29,9 @@ const open = (sure = true) =>
             asked.push(title);
             return sure;
           }),
-        copy: () => Effect.void,
-        open: () => Effect.void,
-      }),
-    );
-    const mounted = yield* mount(habits, {
+      },
       layer: Layer.mergeAll(
         instanceApi(HabitsPlugin, protocol),
-        host,
         MemoryStore.make(),
       ),
     });

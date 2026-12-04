@@ -6,11 +6,11 @@ import {
   clientAt,
   type InstanceAt,
   PluginInstances,
-  PluginLinks,
   PluginUnreachable,
   reachableIn,
 } from './links.js';
 import type { PluginContract, PluginTools } from '../contract/index.js';
+import { ConnectUiHost } from './host.js';
 import { apiOf } from './instance.js';
 import { define } from './page.js';
 import { tree } from './tree.js';
@@ -35,23 +35,21 @@ const instances = {
   initial: null,
 };
 
-const readInstances = (contract: AnyContract) => ({
+const readInstances = (_contract: AnyContract) => ({
   read: ({
     set,
   }: {
     readonly set: (instances: PluginInstances) => Effect.Effect<void>;
   }) =>
-    Effect.flatMap(PluginLinks, (links) =>
-      Stream.runForEach(links.instances(contract.name), set),
-    ),
+    Effect.flatMap(ConnectUiHost, (ui) => Stream.runForEach(ui.instances, set)),
 });
 
 const gate =
-  (contract: AnyContract) =>
+  (_contract: AnyContract) =>
   ({ key }: { readonly key: string }) =>
     Stream.unwrap(
-      Effect.map(PluginLinks, (links) =>
-        links.instances(contract.name).pipe(
+      Effect.map(ConnectUiHost, (ui) =>
+        ui.instances.pipe(
           Stream.map((now) => reachableIn(now, key)),
           Stream.changes,
         ),
@@ -69,9 +67,9 @@ export interface PluginRpc<Rpcs extends Rpc.Any> {
 
 const rpc = <Rpcs extends Rpc.Any, Tools extends PluginTools>(
   contract: PluginContract<Rpcs, Tools>,
-): Effect.Effect<PluginRpc<Rpcs>, never, PluginLinks> =>
-  Effect.map(PluginLinks, (links) => {
-    const at = (where: InstanceAt) => clientAt(links, contract, where);
+): Effect.Effect<PluginRpc<Rpcs>, never, ConnectUiHost> =>
+  Effect.map(ConnectUiHost, (ui) => {
+    const at = (where: InstanceAt) => clientAt(ui, contract, where);
     return {
       at,
       need: (where: InstanceAt) =>
@@ -86,19 +84,13 @@ const rpc = <Rpcs extends Rpc.Any, Tools extends PluginTools>(
   });
 
 const openStatus = Command.make('status', {
-  args: Schema.Struct({
-    plugin: Schema.String,
-    computer: Schema.String,
-    name: Schema.String,
-  }),
-  run: ({ plugin, computer, name }) =>
-    Effect.flatMap(PluginLinks, (links) =>
-      links.status(plugin, { computer, name }),
-    ),
+  args: Schema.Struct({ computer: Schema.String, name: Schema.String }),
+  run: ({ computer, name }) =>
+    Effect.flatMap(ConnectUiHost, (ui) => ui.showStatus({ computer, name })),
 });
 
-const status = (contract: AnyContract, at: InstanceAt) =>
-  openStatus({ plugin: contract.name, computer: at.computer, name: at.name });
+const status = (_contract: AnyContract, at: InstanceAt) =>
+  openStatus({ computer: at.computer, name: at.name });
 
 export const PluginUi = {
   define,
@@ -134,11 +126,16 @@ export {
   UiComputer,
   UiInstance,
 } from './links.js';
-export type { ClientOf, InstanceAt, PluginLinksService } from './links.js';
+export type {
+  ClientOf,
+  InstanceAt,
+  OwnInstances,
+  PluginLinksService,
+} from './links.js';
 
-export { Host } from './host.js';
+export { ConnectUiHost } from './host.js';
 export { InstanceApi, instanceApi } from './instance.js';
-export type { Ask, HostService } from './host.js';
+export type { Ask, ConnectUiHostService } from './host.js';
 export { HostProvider, whyOf } from './page.js';
 export type {
   AccountHost,

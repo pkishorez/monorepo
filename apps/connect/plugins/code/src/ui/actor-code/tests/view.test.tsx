@@ -19,7 +19,7 @@ import { Memory } from '@kestack/std-toolkit/db/memory';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { GestureProvider } from '@kestack/use-gesture';
 import { fakeServerWith } from '../../../server/fake.ts';
-import { CodeApi } from '../../../plugin.ts';
+import { CodeApi } from '../../../contract/index.ts';
 import codePage from '../../page.tsx';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -109,7 +109,8 @@ const seeded = Effect.gen(function* () {
   );
   yield* api.EnableHarness({ harness: 'claude' });
   const project = yield* api.OpenProject({ path: '~/code/app' });
-  for (const [at, text] of ['Fix the login form', 'Add dark mode'].entries())
+  const texts = ['Fix the login form', 'Add dark mode'];
+  for (const [at, text] of texts.entries())
     yield* Stream.runDrain(
       api.StartSession({
         id: `S${at}`,
@@ -121,6 +122,22 @@ const seeded = Effect.gen(function* () {
         attachments: [],
       }),
     );
+  yield* api.Sessions({ '>': null }).pipe(
+    Stream.scan(
+      () => new Map<string, string>(),
+      (titles, batch) => {
+        const next = new Map(titles);
+        for (const { value } of batch) next.set(value.id, value.title);
+        return next;
+      },
+    ),
+    Stream.filter(
+      (titles) =>
+        titles.size === texts.length &&
+        [...titles.values()].every((title) => !texts.includes(title)),
+    ),
+    Stream.runHead,
+  );
   return protocol;
 });
 

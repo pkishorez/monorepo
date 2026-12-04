@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Origins, PluginLinks } from '@kestack/connect-plugin/ui';
+import { Origins, ConnectUiHost } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { TodosReplica } from '../../../../../../logic/shared/index.ts';
 
@@ -33,7 +33,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const TodoListShape = Actor.define('TodoList', {
   description:
     'One Instance’s to-dos as this device saved them, kept fresh while it is reachable: mark one done or not, remove one.',
-  requires: [PluginLinks, TodosReplica],
+  requires: [ConnectUiHost, TodosReplica],
   input: Schema.Struct({ key: Schema.String }),
   props: Schema.Struct({
     writable: Schema.Boolean,

@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Page } from '@kestack/kabuki/routing';
-import { Host, InstanceApi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, InstanceApi } from '@kestack/connect-plugin/ui';
 import { Habit } from '@kestack/connect-plugin-habits/api';
 
 export const HabitArgs = Schema.Struct({
@@ -28,7 +28,7 @@ export const HabitsShape = Page.define({
   description:
     'The habits Plugin on one Computer: every habit with its last days to tick off, each habit a page under it.',
   path: '/',
-  requires: [InstanceApi, Host],
+  requires: [InstanceApi, ConnectUiHost],
   pages: { Habit: HabitPage },
   data: {
     watched: { schema: Schema.NullOr(Watched), initial: null },

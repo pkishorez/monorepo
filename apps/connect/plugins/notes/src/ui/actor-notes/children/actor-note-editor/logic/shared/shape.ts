@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { Host, InstanceApi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, InstanceApi } from '@kestack/connect-plugin/ui';
 import { Note } from '@kestack/connect-plugin-notes/api';
 
 export const Saving = Schema.Union([
@@ -34,7 +34,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const NoteEditorShape = Actor.define('NoteEditor', {
   description:
     'One note open to edit: saved a moment after each change, one save at a time, and kept until its last change is saved after it is left.',
-  requires: [InstanceApi, Host, Navigation],
+  requires: [InstanceApi, ConnectUiHost, Navigation],
   input: Schema.Struct({ id: Schema.String, note: Schema.NullOr(Note) }),
   props: Schema.Struct({ note: Schema.NullOr(Note), shown: Schema.Boolean }),
   model: {

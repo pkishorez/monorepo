@@ -14,14 +14,13 @@ import { Memory } from '@kestack/std-toolkit/db/memory';
 import { Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { fakeServer } from '../../../server/fake.ts';
-import { WEB_ON, type WebTools } from '../../../plugin.ts';
-import { Bot, BotReplica, BotShape } from '../index.ts';
+import { WEB_ON, type WebTools } from '../../../contract/index.ts';
+import { Bot, BotShape } from '../index.ts';
 
 const bot = {
   name: 'bot',
   page: BotShape,
   live: Bot,
-  replicas: [BotReplica],
 };
 
 const computer = (id: string, name: string, reachable = true): UiComputer => ({

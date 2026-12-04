@@ -1,67 +1,61 @@
-import { Context, Effect, Layer } from 'effect';
-import { Plugin, type PluginHost } from '@kestack/connect-plugin';
-import { CodeApi } from '../plugin.ts';
-import { codeTable } from './db/index.ts';
-import { Harnesses } from './services/harnesses/contract/index.ts';
-import { type Edges, HarnessesReal } from './services/harnesses/real/index.ts';
-import { Projects } from './services/projects/contract/index.ts';
-import { ProjectsReal } from './services/projects/real/index.ts';
-import { Sessions } from './services/sessions/contract/index.ts';
-import { SessionsReal } from './services/sessions/real/index.ts';
-import { Store, type StoreService } from './services/store/contract/index.ts';
-import { StoreReal } from './services/store/real/index.ts';
+import { Effect, Layer } from 'effect';
+import { type ConnectServerHost, Plugin } from '@kestack/connect-plugin';
+import { Runtime } from '@kestack/kabuki';
+import { CodeApi } from '../contract/index.ts';
+import { Code } from './actor-code/index.ts';
+import { type CodeTable, codeTable } from './db/index.ts';
+import type { Disk } from './services/disk/contract/index.ts';
+import type { Git } from './services/git/contract/index.ts';
+import type { Harnesses } from './services/harnesses/contract/index.ts';
+
+export type Services = Disk | Git | Harnesses;
 
 export const serveCode = <E>(
-  edges: Layer.Layer<Edges, E, PluginHost>,
-  seed: (store: StoreService) => Effect.Effect<void> = () => Effect.void,
+  services: Layer.Layer<Services, E, ConnectServerHost>,
+  seed: Effect.Effect<void, never, CodeTable> = Effect.void,
 ) =>
   Effect.gen(function* () {
     yield* Plugin.status('Opening its Sessions');
-    const given = yield* Layer.build(edges);
-    const table = yield* Plugin.table(codeTable);
-    const stored = yield* Layer.build(
-      StoreReal.pipe(Layer.provide(Layer.succeedContext(table))),
+    const table = Layer.succeedContext(yield* Plugin.table(codeTable));
+    const given = Layer.succeedContext(yield* Layer.build(services));
+    yield* Effect.forkScoped(Effect.provide(seed, table));
+    const runtime = yield* Runtime.scoped(Code, {
+      layer: Layer.merge(table, given),
+    });
+    const read = yield* runtime.root.until(
+      ({ state }) => state._tag !== 'Opening',
     );
-    yield* Effect.forkScoped(seed(Context.get(stored, Store)));
-    const services = yield* Layer.build(
-      SessionsReal.pipe(
-        Layer.provideMerge(ProjectsReal),
-        Layer.provideMerge(HarnessesReal),
-        Layer.provide(Layer.succeedContext(Context.merge(given, stored))),
-      ),
-    );
-    const harnesses = Context.get(services, Harnesses);
-    const projects = Context.get(services, Projects);
-    const sessions = Context.get(services, Sessions);
+    if (read.state._tag === 'Failed')
+      return yield* Plugin.cannotRun(read.state.why);
+    const code = runtime.root.operations;
     return {
       api: CodeApi.of({
-        Harnesses: () => harnesses.cards,
-        CheckHarnesses: () => harnesses.check,
-        EnableHarness: ({ harness }) => harnesses.enable(harness),
-        DisableHarness: ({ harness }) => harnesses.disable(harness),
-        TestHarness: ({ harness }) => harnesses.test(harness),
-        Skills: ({ project, harness }) => sessions.skills(project, harness),
-        Projects: ({ '>': after }) => projects.list(after),
-        ListFolder: ({ path, query }) => projects.listFolder(path, query),
-        CreateFolder: ({ parent, name }) => projects.createFolder(parent, name),
-        OpenProject: ({ path }) => projects.open(path),
-        Branches: ({ project }) => projects.branches(project),
-        Sessions: ({ '>': after }) => sessions.list(after),
-        SettledSessions: ({ before }) => sessions.settled(before),
-        Session: ({ session }) => sessions.one(session),
-        Messages: ({ session, before }) => sessions.messages(session, before),
-        LiveMessages: ({ session, after }) => sessions.live(session, after),
-        WholeMessage: ({ session, id }) => sessions.whole(session, id),
-        Settle: ({ session }) => sessions.settle(session),
-        Unsettle: ({ session }) => sessions.unsettle(session),
-        StartSession: (input) => sessions.start(input),
-        Send: (input) => sessions.send(input),
-        Stop: ({ session }) => sessions.stop(session),
-        Questions: ({ session }) => sessions.questions(session),
-        Answer: ({ session, request, reply }) =>
-          sessions.answer(session, request, reply),
-        Aside: ({ session, text }) => sessions.aside(session, text),
-        Fork: ({ session, id, at }) => sessions.fork(session, id, at),
+        Harnesses: () => Plugin.answer(code.harnesses()),
+        CheckHarnesses: () => Plugin.answer(code.checkHarnesses()),
+        EnableHarness: (args) => Plugin.answer(code.enableHarness(args)),
+        DisableHarness: (args) => Plugin.answer(code.disableHarness(args)),
+        TestHarness: (args) => Plugin.answer(code.testHarness(args)),
+        Skills: (args) => Plugin.answer(code.skills(args)),
+        Projects: ({ '>': after }) => Plugin.answer(code.projects({ after })),
+        ListFolder: (args) => Plugin.answer(code.listFolder(args)),
+        CreateFolder: (args) => Plugin.answer(code.createFolder(args)),
+        OpenProject: (args) => Plugin.answer(code.openProject(args)),
+        Branches: (args) => Plugin.answer(code.branches(args)),
+        Sessions: ({ '>': after }) => Plugin.answer(code.sessions({ after })),
+        SettledSessions: (args) => Plugin.answer(code.settledSessions(args)),
+        Session: (args) => Plugin.answer(code.session(args)),
+        Messages: (args) => Plugin.answer(code.messages(args)),
+        LiveMessages: (args) => Plugin.answer(code.liveMessages(args)),
+        WholeMessage: (args) => Plugin.answer(code.wholeMessage(args)),
+        Settle: (args) => Plugin.answer(code.settle(args)),
+        Unsettle: (args) => Plugin.answer(code.unsettle(args)),
+        StartSession: (args) => Plugin.answer(code.startSession(args)),
+        Send: (args) => Plugin.answer(code.send(args)),
+        Stop: (args) => Plugin.answer(code.stop(args)),
+        Questions: (args) => Plugin.answer(code.questions(args)),
+        Answer: (args) => Plugin.answer(code.answer(args)),
+        Aside: (args) => Plugin.answer(code.aside(args)),
+        Fork: (args) => Plugin.answer(code.fork(args)),
       }),
     };
   });

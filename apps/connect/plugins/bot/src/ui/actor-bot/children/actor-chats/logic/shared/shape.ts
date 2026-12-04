@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import type { InitialQueryBuilder } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { BotReplica } from '../../../../logic/shared/index.ts';
 
@@ -34,7 +34,7 @@ export const ListedChats = Replica.read('ListedChats', {
 export const ChatsShape = Actor.define('Chats', {
   description:
     'The chats of every bot Instance, newest first, as this device saved them, grouped by Instance, each a link to its page, the open one marked.',
-  requires: [PluginLinks, BotReplica, Navigation],
+  requires: [ConnectUiHost, BotReplica, Navigation],
   props: Schema.Struct({
     keys: Schema.Array(Schema.String),
     current: Schema.NullOr(

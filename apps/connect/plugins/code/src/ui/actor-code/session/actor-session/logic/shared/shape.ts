@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { eq } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { PluginLinks, PluginUi } from '@kestack/connect-plugin/ui';
+import { ConnectUiHost, PluginUi } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import {
   type Message,
@@ -75,7 +75,7 @@ const Failed = { why: Schema.String };
 export const SessionShape = Actor.define('Session', {
   description:
     'One Session on one code Instance: its transcript, opened at its end from the last pages kept and paged upward, following what the harness writes; the prompt that starts a turn or steers the running one, Stop, the model for the next turn, Ask aside, Fork from a turn’s end, and the Question panel while the harness asks.',
-  requires: [PluginLinks, CodeReplica, Navigation, Tails],
+  requires: [ConnectUiHost, CodeReplica, Navigation, Tails],
   input: Schema.Struct({
     ...OneSession.fields,
     sent: Schema.NullOr(Schema.String),

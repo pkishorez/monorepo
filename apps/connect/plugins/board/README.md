@@ -4,9 +4,10 @@ The board Local Plugin: a kanban board kept on one Computer, its cards moved liv
 
 ## Big picture
 
-A Local Plugin in the shape every Plugin has, as todos lays it out: its
-Contract, a Kabuki server and a Kabuki tree
-([ADR 0034](../../docs/adr/0034-a-plugin-is-a-contract-a-kabuki-server-and-a-kabuki-tree.md)).
+A Local Plugin that tells one story as two Kabuki trees with the same
+nouns, the board, its columns and its cards
+([ADR 0035](../../docs/adr/0035-a-plugin-tells-one-story-as-two-kabuki-trees.md),
+after [ADR 0034](../../docs/adr/0034-a-plugin-is-a-contract-a-kabuki-server-and-a-kabuki-tree.md)).
 It is never in the Catalog: its Package is added to one Computer's own
 registry, and the App draws its page in a Sandbox with no network of its
 own until the User trusts it. What a Local Plugin, its Computer registry, a
@@ -15,27 +16,34 @@ why it is shaped this way is
 [ADR 0033](../../docs/adr/0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md)
 and [ADR 0032](../../docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md).
 
+The server's tree is one Actor, `src/server/actor-board/`: the Board. It
+needs nothing from outside but the host's table, so it has no services, and
+`src/server/index.ts` starts it with `Runtime.scoped` over `Plugin.table`
+and maps each RPC and MCP tool, one line each, onto one of its Operations:
+`watch`, `list`, `add`, `move`, `rename` and `remove`. It is Opening until
+it has read every card from the table, so nothing is answered before it
+holds the board, then Open, or Failed with why. Each Operation writes the
+table first and then tells the Board, and `watch` streams its cards after
+each change, so every open page, on any device, shows a move as it lands.
+The table is the truth: a Board started after a restart reads it again.
+
 The board has three fixed columns, To do, Doing and Done. Each card keeps a
 rank, a number that orders it within its column. A move gives the card a
 rank halfway between its new neighbours, so it writes one card. Only when
 two neighbours are too close to fit another rank between them is the whole
 column renumbered, a step apart, in one transaction. That rule is
-`src/server/services/board/real/rank.ts`, pure and tested on its own.
-
-Its server is a Plugin Server like todos': `Plugin.server` runs it,
-`Plugin.table` keeps its cards in the Std Table in `src/server/db/`, and
-the API and the MCP tools are one line each onto the `Board` service.
-`Watch` streams every card again after each change, column by column and
-top to bottom, so every open page, on any device, shows a move as it lands.
+`src/server/actor-board/logic/operations/rank.ts`, pure and tested on its own.
 
 Its page is a Kabuki tree, made with `PluginUi.tree`
 ([a-kabuki-page.md](../../plugin/docs/a-kabuki-page.md)), opened on its one
-Instance: its Actors reach its API with `PluginUi.api(BoardPlugin)` and the
-App with `Host`. One screen at `/`: the columns side by side from `md:` up
-and stacked below it. Under a mouse a card is dragged and dropped between
-cards. Under a thumb it moves with its arrow buttons. A tap on its title
-renames it in place. A delete asks first in the App's own dialog, and a
-call that fails shows the App's toast.
+Instance: the Board, one Column per column and one Card per card. Its
+Actors reach the Board's Operations through its API with
+`PluginUi.api(BoardPlugin)` and the App with `ConnectUiHost`. One screen at
+`/`: the columns side by side from `md:` up and stacked below it. Under a
+mouse a card is dragged and dropped between cards. Under a thumb it moves
+with its arrow buttons. A tap on its title renames it in place. A delete
+asks first in the App's own dialog, and a call that fails shows the App's
+toast.
 
 ## Exports
 
@@ -47,6 +55,7 @@ call that fails shows the App's toast.
 | `BoardApi`     | The Plugin API: `Watch`, `Add`, `Move`, `Rename` and `Remove`.                     |
 | `BoardTools`   | The MCP tools: `list_cards`, `add_card`, `move_card` and `remove_card`.            |
 | `Card`         | One card: its id, title, column, rank, and when it was added and last changed.     |
+| `Listed`       | One card as `list_cards` gives it: its id, title, column and when it last changed. |
 | `Column`       | A column of the board: `todo`, `doing` or `done`.                                  |
 | `COLUMNS`      | The three columns, left to right.                                                  |
 | `CardNotFound` | The error for a card the board does not have.                                      |
@@ -55,9 +64,9 @@ call that fails shows the App's toast.
 
 ### `./server`
 
-| Export    | What it does                                                                      |
-| --------- | --------------------------------------------------------------------------------- |
-| `default` | The Plugin Server: its table, API handlers and MCP tools, for `serve` or `inTab`. |
+| Export    | What it does                                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `default` | The Plugin Server: the Board over its table, its API and MCP tools onto the Board's Operations, for `serve` or `inTab`. |
 
 ### `./ui`
 
@@ -88,8 +97,10 @@ pnpm -F @kestack/connect-cloud dev            # or fake mode: on every fake Comp
 - `connect-plugin build` bundles `src/server/index.ts` into `server.mjs`,
   and `src/ui/page.tsx` into `ui.mjs` and `ui.css` for the App's own page
   and into `ui.html`, script and styles inline, for a Sandbox.
-- `src/server/db/tests/` keeps its table safe to ship, and
-  `src/server/tests/` runs the server in a tab and calls it over RPC.
+- `src/server/db/tests/` keeps its table safe to ship,
+  `src/server/actor-board/tests/` runs the Board over a table in memory
+  through each of its States, and `src/server/tests/` runs the server in a
+  tab over RPC and on its address, as `ke-connect` does, over RPC and MCP.
 
 ### Move a card
 
@@ -131,7 +142,7 @@ export default PluginUi.define(
 
 // src/ui/actor-board/logic/commands.ts: a Command reaches its own API and the App
 const api = yield * PluginUi.api(BoardPlugin);
-const host = yield * Host;
+const host = yield * ConnectUiHost;
 const exit = yield * Effect.exit(api.Move(wanted));
 const failed = failedText(exit, 'Could not move the card.');
 if (failed !== null) yield * host.toast(failed, 'error');

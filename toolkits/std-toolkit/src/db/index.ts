@@ -2,6 +2,7 @@ export {
   DatabaseError,
   StdTable,
   SnapshotUnreadable,
+  StdTableService,
   storedTableSnapshot,
 } from './db.js';
 export type {
@@ -22,7 +23,6 @@ export type {
   SingleEntity,
   SingleEntityDefinition,
   StdTableMembers,
-  StdTableService,
   StoredSnapshotReads,
   StoredTableSnapshot,
   TableDefinition,
