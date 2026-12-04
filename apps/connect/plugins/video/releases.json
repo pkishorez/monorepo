@@ -64,6 +64,13 @@
       "minConnect": "0.0.6",
       "about": "Turns a YouTube link into a shorter video, with silences, fillers, sponsor reads and small talk cut, plus its transcripts, a summary with chapters, and each cut with its reason.",
       "mcp": true
+    },
+    {
+      "hash": "8194110b605572fd9cfe7615d83e358ff3eee6ddc9d5f943d134e1da0afb62a8",
+      "line": "The page's stylesheet leaves out classes named only in tests and server code",
+      "minConnect": "0.0.6",
+      "about": "Turns a YouTube link into a shorter video, with silences, fillers, sponsor reads and small talk cut, plus its transcripts, a summary with chapters, and each cut with its reason.",
+      "mcp": true
     }
   ]
 }

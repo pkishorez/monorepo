@@ -92,6 +92,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "703848bed522afb7733abd08f3d290cfbfb8f42592cbf9ab8fd4c22926517ad7",
+      "line": "The page's stylesheet leaves out classes named only in tests and server code",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

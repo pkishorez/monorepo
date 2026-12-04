@@ -90,6 +90,12 @@ rather than ship a second copy. A module added there whose entry file has
 code of its own, not only re-exports, is imported plainly there, never with
 `?connect-shared` ([cloud/docs/shared-modules.md](../../cloud/docs/shared-modules.md)).
 
+`ui.css` holds the Tailwind classes found in `src/`, but not in `src/server/`
+or in tests, which are never drawn. It loads after the App's stylesheet, so
+a class it carries by mistake wins: a test that looked up `.prose` once put
+Tailwind Typography's light-mode colors in the bot's `ui.css`, and its
+Markdown went dark on dark.
+
 `pnpm -F connect-dev release:plugin <name> "<what changed>"`, then
 `pnpm -F connect-dev lint`. Cut the Release last: any change to the kit
 changes `ui.html`, and so the Package's hash.

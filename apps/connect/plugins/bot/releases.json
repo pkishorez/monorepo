@@ -92,6 +92,13 @@
       "minConnect": "0.0.6",
       "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
       "mcp": false
+    },
+    {
+      "hash": "6acfc34b0afb7d6fa102eb64611d93a7a40a791dd0e72b2da4de48992dcf2a23",
+      "line": "Markdown follows dark mode: the page's stylesheet no longer carries Tailwind Typography's light defaults",
+      "minConnect": "0.0.6",
+      "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
+      "mcp": false
     }
   ]
 }

@@ -48,11 +48,21 @@ const componentCss = (tmp: string, root: string) =>
     `@reference '@kestack/web-platform/ui-deprecated/theme/global.css';`,
     `@reference '@kestack/web-platform/ui/foundations.css';`,
     `@import 'tailwindcss/utilities.css' layer(utilities) source(none);`,
-    `@source ${quoted(relative(tmp, join(root, 'src')))};`,
+    ...sources(tmp, root),
     ...notWebPlatform(tmp, root),
     ...ownStyles(tmp, root),
     '',
   ].join('\n');
+
+const NEVER_DRAWN = ['server', '**/tests', '**/*.test.ts', '**/*.test.tsx'];
+
+const sources = (tmp: string, root: string) => {
+  const src = relative(tmp, join(root, 'src'));
+  return [
+    `@source ${quoted(src)};`,
+    ...NEVER_DRAWN.map((path) => `@source not ${quoted(join(src, path))};`),
+  ];
+};
 
 const notWebPlatform = (tmp: string, root: string) => {
   const found = webPlatformOf(root);
@@ -63,7 +73,7 @@ const iframeCss = (tmp: string, root: string) =>
   [
     `@import '@kestack/web-platform/ui-deprecated/theme/global.css';`,
     `@import '@kestack/web-platform/ui/foundations.css';`,
-    `@source ${quoted(relative(tmp, join(root, 'src')))};`,
+    ...sources(tmp, root),
     ...ownStyles(tmp, root),
     'html, body, #root { height: 100%; }',
     'body { @apply bg-background text-foreground antialiased; }',

@@ -78,6 +78,13 @@
       "minConnect": "0.0.6",
       "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
       "mcp": false
+    },
+    {
+      "hash": "0594c92ac773ffda37c70b86038f31b8c04faac26434d58b6c007ef72f223ce3",
+      "line": "The page's stylesheet leaves out classes named only in tests and server code",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
     }
   ]
 }
