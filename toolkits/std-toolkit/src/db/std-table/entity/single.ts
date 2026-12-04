@@ -23,6 +23,7 @@ export const makeSingleEntity = <
   S extends AnyUnkeyedESchema,
 >(
   definition: SingleEntityDefinition<Name, S>,
+  reads: { readonly consistent?: boolean } = {},
 ): SingleEntity<Name, S> => {
   const service = StdTableService(definition.table.logicalName);
   const key = singleKey(definition.name);
@@ -50,7 +51,7 @@ export const makeSingleEntity = <
     item === null
       ? Effect.succeed(absent())
       : fromStoredSingle(definition.schema, item);
-  const read = readRaw().pipe(Effect.flatMap(decodeCurrent));
+  const read = readRaw(reads.consistent).pipe(Effect.flatMap(decodeCurrent));
 
   const put = (
     value: S['Type'],
@@ -157,14 +158,16 @@ export const makeSingleEntity = <
       const version = yield* nextUlid;
       const applied = yield* op.apply(current, version);
       const contract = (yield* service).contract;
-      yield* contract
-        .writeItem(applied.write)
-        .pipe(
-          Effect.mapError((error) =>
-            dbError('single.put', error as ContractFailure, definition.name),
-          ),
-        );
-      yield* broadcast(applied.entity as SingletonEntity<S['Type']>);
+      // Once written it is broadcast, even if interrupted in between.
+      yield* contract.writeItem(applied.write).pipe(
+        Effect.mapError((error) =>
+          dbError('single.put', error as ContractFailure, definition.name),
+        ),
+        Effect.tap(() =>
+          broadcast(applied.entity as SingletonEntity<S['Type']>),
+        ),
+        Effect.uninterruptible,
+      );
       return applied.entity as SingletonEntity<S['Type']>;
     });
 

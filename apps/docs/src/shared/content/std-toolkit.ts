@@ -318,7 +318,8 @@ const TABLE = [
           {
             slug: 'replica',
             title: 'With kabuki',
-            summary: 'Sync built from Actors, for a kabuki app.',
+            summary:
+              'A copy per Key, read through an Actor’s data, for a kabuki app.',
           },
         ],
       },

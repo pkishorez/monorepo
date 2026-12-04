@@ -5,13 +5,12 @@ import { connect as tlsConnect } from 'node:tls';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { start } from '@kestack/kabuki/start/vite';
-import { defaultClientConditions, type Plugin, type ProxyOptions } from 'vite';
 import {
-  backendsOf,
-  FAKE_AUTH,
-  isFakeAuth,
-  noFakeAuth,
-} from '../dev-auth/index.ts';
+  defaultClientConditions,
+  defaultServerConditions,
+  type Plugin,
+} from 'vite';
+import { noFake } from '../no-fake/index.ts';
 import { noPwa, pwa } from '../../pwa/vite/index.ts';
 
 /*
@@ -25,10 +24,12 @@ import { noPwa, pwa } from '../../pwa/vite/index.ts';
  * 4. Server  the Web Platform bundled for the server too, its components
  *            being ESM with CSS-only side effects; and `debug`'s browser
  *            build, as workerd throws on its Node one.
- * 5. Auth    under `vite dev`, auth-toolkit's Fake in the browser and every
- *            backend on the site's own origin, so one tunnel reaches it
- *            all; a build that carries the Fake fails.
- * 6. DevTools under `vite dev`, the one socket a Kabuki Session dials,
+ * 5. No fake a build that carries any fake fails: fake mode runs only
+ *            under `vite dev`.
+ * 6. Source   under `vite dev`, every workspace package read from its
+ *            `src` through the `@kestack/source` export condition, so
+ *            nothing is built first; a build reads their `dist`.
+ * 7. DevTools under `vite dev`, the one socket a Kabuki Session dials,
  *            `/__devtools/kabuki/connect` on the site's own origin, piped
  *            to the DevTools Server, so the same tunnel reaches it too;
  *            nothing else of DevTools is reachable there. `devtools: false`
@@ -59,62 +60,36 @@ const server: Plugin = {
   }),
 };
 
-// A proxied request is the page's own, whatever origin it came from.
-const sameOrigin = (target: string, path: string): ProxyOptions => ({
-  target,
-  changeOrigin: true,
-  secure: false,
-  ws: true,
-  rewrite: (url) => url.slice(path.length) || '/',
-  configure: (proxy) => {
-    proxy.on('proxyReq', (request) => request.removeHeader('origin'));
-    proxy.on('proxyReqWs', (request) => request.removeHeader('origin'));
-  },
-});
-
-/**
- * Under `vite dev`, unless `KESTACK_AUTH=real`: the browser resolves
- * auth-toolkit's doors to its Fake, every backend `define` names (each
- * `VITE_<NAME>_URL` but auth's) is served at `/rpc-<name>` on the site's
- * origin, and a Cloudflare tunnel's host is let in.
+/*
+ * Vite concatenates a hook's array with the one already set, and fills in
+ * its defaults only for an environment that set none, so both are kept.
+ * The package's own `exports` order decides which condition wins, and
+ * `@kestack/source` comes first in every one of them.
  */
-const devAuth: Plugin = {
-  name: '@kestack/web-platform:dev-auth',
-  apply: (_config, { command }) => isFakeAuth(command === 'serve'),
-  config: (config) => {
-    const backends = backendsOf(config.define ?? {});
-    const hosts = config.server?.allowedHosts;
+const source: Plugin = {
+  name: '@kestack/web-platform:source',
+  enforce: 'post',
+  configEnvironment: (name, options, { command }) => {
+    if (command !== 'serve') return;
+    const defaults =
+      name === 'client' ? defaultClientConditions : defaultServerConditions;
     return {
-      define: Object.fromEntries(
-        backends.map(({ key, path }) => [key, JSON.stringify(path)]),
-      ),
-      server: {
-        ...(hosts === true ? {} : { allowedHosts: ['.trycloudflare.com'] }),
-        proxy: Object.fromEntries(
-          backends.map(({ path, target }) => [
-            `^${path}(/|$)`,
-            sameOrigin(target, path),
-          ]),
-        ),
+      resolve: {
+        conditions:
+          options.resolve?.conditions === undefined
+            ? ['@kestack/source', ...defaults]
+            : ['@kestack/source'],
       },
     };
   },
-  configEnvironment: (name, config) => {
-    if (name !== 'client') return;
-    config.resolve ??= {};
-    config.resolve.conditions = [
-      ...(config.resolve.conditions ?? defaultClientConditions),
-      FAKE_AUTH,
-    ];
-  },
 };
 
-/** Where a Kabuki Session dials DevTools by default: `DEVTOOLS_PATH` in `@kestack/devtools-kabuki/session`. */
+/** Where a Kabuki Session dials DevTools by default: where `connect` from `@kestack/devtools-kabuki/app` dials with no `url`. */
 const DEVTOOLS_PATH = '/__devtools';
 
 /**
  * The one DevTools route reachable on the site: where a Kabuki Session
- * dials, `CONNECT_PATH` in `@kestack/devtools-kabuki/api`. DevTools' own
+ * dials, `CONNECT_PATH` in `@kestack/devtools-kabuki/devtools`. DevTools' own
  * API reads files and runs things, and a tunnel is public.
  */
 const CONNECT_PATH = '/kabuki/connect';
@@ -199,8 +174,8 @@ const devtools = (target: string): Plugin => ({
   },
 });
 
-/** Fails a build that carries auth-toolkit's Fake. */
-const noFake: Plugin = { ...(noFakeAuth() as Plugin), apply: 'build' };
+/** Fails a build that carries any fake. */
+const noFakes: Plugin = { ...(noFake() as Plugin), apply: 'build' };
 
 /** Every Vite plugin a kestack app needs: `plugins: [app({ name, platform: cloudflare() })]`. */
 export const app = ({
@@ -214,7 +189,7 @@ export const app = ({
   const plugins: Array<unknown> = [];
   plugins.push(tailwindcss(), react(reactOptions), start(startOptions));
   plugins.push(pwaOptions === false ? noPwa() : pwa({ ...pwaOptions, name }));
-  plugins.push(server, devAuth, noFake);
+  plugins.push(server, source, noFakes);
   if (devtoolsTarget !== false) plugins.push(devtools(devtoolsTarget));
   return plugins.flat() as Plugin[];
 };

@@ -20,7 +20,7 @@ export function Header() {
   const { route } = useRouter<Route>();
   const here = packageAt(route);
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-sm">
+    <header className="sticky top-0 z-sticky border-b border-border bg-background/90 backdrop-blur-sm">
       <div className={`${column} flex h-14 items-center gap-3`}>
         <MobileNav />
         {here ? (

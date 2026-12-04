@@ -10,7 +10,7 @@ import type {
 
 /**
  * TanStack DB row form of an entity: value fields hoisted to the top level with
- * meta nested under `_meta`, plus the runtime virtual props ($synced, $origin).
+ * meta nested under `_meta`, plus the runtime virtual props ($hasPendingWrites, $origin).
  *
  * Virtual props are added at runtime by @tanstack/db on every read, but the
  * `useLiveQuery(() => collection)` overload types `data` as the bare item type and
@@ -96,7 +96,7 @@ export const stripMeta = <TItem extends object>(
 ): TItem => {
   const {
     _meta: _ignoredMeta,
-    $synced: _ignoredSynced,
+    $hasPendingWrites: _ignoredPendingWrites,
     $origin: _ignoredOrigin,
     ...value
   } = item;

@@ -1,0 +1,49 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A scroll area is a region that scrolls inside itself, with a thin
+scrollbar drawn in the tokens in place of the browser's. Use it where a
+part of the screen holds more than fits: a list in a panel, a row of
+cards, a log.
+
+## Using it
+
+```tsx
+import { ScrollArea } from '@kestack/web-platform/ui/components/scroll-area';
+
+<ScrollArea className="h-64" role="region" aria-label="Release notes">
+  …
+</ScrollArea>;
+```
+
+Give it its size through `className`, which goes on the area. Every
+other prop goes on the viewport, the element that scrolls, so `role`,
+`aria-label` and `onScroll` mean what they would on any scroller.
+`orientation` is `vertical`, the default, `horizontal` or `both`.
+
+<Examples />
+
+ScrollArea is built on UI SDK's ScrollArea, where the browser still does
+the scrolling: the wheel, a finger, the keys and find in page all work
+as they always do. UI SDK places the scrollbars over the edges, sizes
+the thumb, and lets a press on the track page toward it. `stickToEnd`
+keeps the end in view as the content grows, like a chat, and a
+controller from `createScrollAreaController` scrolls it from anywhere.
+
+## Touch and mouse
+
+Under a mouse, a scrollbar shows while the pointer is over the area or
+it scrolls, and fades out after. On touch it shows only while a finger
+scrolls, as a phone's own does. Pass `type="always"` or `type="auto"`
+to keep it in view. A hidden scrollbar lets presses through to the
+content under it.
+
+The scroll stays inside the area: at either end it does not carry on
+and move the page.
+
+## Composing it
+
+When a part of a screen should scroll on its own, rather than the whole
+page, is on the [Composition](/web-platform/composition) page, under Display.

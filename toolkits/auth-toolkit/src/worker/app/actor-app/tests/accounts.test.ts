@@ -64,7 +64,7 @@ describe('an Account Switch in another tab', () => {
       }),
     ));
 
-  it('with this tab in view: a copy the Data cache kept for the Account before is never shown', () =>
+  it('with this tab in view: a copy the Query cache kept for the Account before is never shown', () =>
     run(
       Effect.gen(function* () {
         const tab = harness(twoAccounts());

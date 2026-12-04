@@ -15,9 +15,11 @@
     "src/db/std-table/definition/__tests__",
     "src/db/std-table/entity/__tests__",
     "src/db/std-table/key/__tests__",
+    "src/db/table-snapshot/__tests__",
     "src/eschema/__tests__",
     "src/eschema/play.ts",
     "src/eschema/tutorial",
+    "src/migrations/2026-11-stored-contract/__tests__",
     "src/replica/__tests__",
     "src/snapshot/__tests__",
     "src/snapshot/vitest/__tests__",
@@ -84,7 +86,7 @@
     ],
     "src/snapshot/snapshot/snapshot-renderer": ["src/eschema"],
     "src/snapshot/vitest": ["src/eschema/testing"],
-    "src/db/std-table/definition": ["src/eschema"],
+    "src/db/std-table/definition": ["src/db/std-table/contract", "src/eschema"],
     "src/db/std-table/key": ["src/db/std-table/contract"],
     "src/db/std-table/entity": [
       "src/db/std-table/contract",
@@ -95,17 +97,21 @@
       "src/core"
     ],
     "src/db/std-table/table": [
+      "src/core",
       "src/db/std-table/contract",
       "src/db/std-table/definition",
       "src/db/std-table/entity",
       "src/db/std-table/error",
-      "src/db/std-table/key",
+      "src/db/table-snapshot",
       "src/eschema",
-      "src/core"
+      "src/snapshot"
     ],
     "src/db/dynamodb": [
       "src/db/std-table/contract",
-      "src/db/std-table/definition"
+      "src/db/std-table/definition",
+      "src/db/std-table/table",
+      "src/db/table-snapshot",
+      "src/snapshot"
     ],
     "src/db/dynamodb/expression": ["src/db/dynamodb/attribute-value"],
     "src/db/dynamodb/item-schema": ["src/db/dynamodb/attribute-value"],
@@ -115,30 +121,44 @@
       "src/db/dynamodb/expression",
       "src/db/dynamodb/item-schema"
     ],
-    "src/db/stored-contract": ["src/snapshot"],
+    "src/db/table-snapshot": [
+      "src/db/std-table/contract",
+      "src/db/std-table/definition",
+      "src/db/std-table/entity",
+      "src/db/std-table/error",
+      "src/db/std-table/key",
+      "src/snapshot",
+      "src/core"
+    ],
     "src/db/idb": [
       "src/db/std-table/contract",
       "src/db/std-table/definition",
-      "src/db/stored-contract",
+      "src/db/std-table/table",
+      "src/db/table-snapshot",
+      "src/migrations",
       "src/snapshot"
     ],
     "src/db/idb/database": ["src/db/idb/upgrade"],
     "src/db/idb/table": ["src/db/idb/database", "src/db/idb/item-schema"],
     "src/db/memory": [
       "src/db/std-table/contract",
-      "src/db/std-table/definition"
+      "src/db/std-table/definition",
+      "src/db/std-table/table"
     ],
     "src/db/sqlite": [
       "src/db/std-table/contract",
       "src/db/std-table/definition",
-      "src/db/stored-contract",
+      "src/db/std-table/table",
+      "src/db/table-snapshot",
       "src/snapshot"
     ],
     "src/db/sqlite/database": ["src/db/sqlite/item-schema"],
     "src/db/sqlite/drivers": ["src/db/sqlite/database"],
     "src/db/sqlite/setup": [
       "src/db/sqlite/database",
-      "src/db/sqlite/statement"
+      "src/db/sqlite/statement",
+      "src/db/sqlite/table",
+      "src/migrations"
     ],
     "src/db/sqlite/statement": ["src/db/sqlite/item-schema"],
     "src/db/sqlite/table": [
@@ -146,13 +166,29 @@
       "src/db/sqlite/item-schema",
       "src/db/sqlite/statement"
     ],
-    "src/alchemy/deploy-guard": ["src/db/stored-contract", "src/snapshot"],
-    "src/alchemy/d1": [
-      "src/alchemy/deploy-guard",
-      "src/db/sqlite",
+    "src/migrations": ["src/db/std-table/contract"],
+    "src/migrations/2026-11-stored-contract": [
+      "src/db/table-snapshot",
       "src/snapshot"
     ],
-    "src/alchemy/dynamodb": ["src/alchemy/deploy-guard", "src/db"],
+    "src/migrations/alchemy": [
+      "src/migrations/2026-11-stored-contract/alchemy"
+    ],
+    "src/alchemy": ["src/migrations/alchemy"],
+    "src/alchemy/d1": [
+      "src/alchemy/collection",
+      "src/db/sqlite",
+      "src/db/std-table/table",
+      "src/snapshot"
+    ],
+    "src/alchemy/dynamodb": [
+      "src/alchemy/collection",
+      "src/db/dynamodb",
+      "src/db/std-table/contract",
+      "src/db/std-table/table",
+      "src/db/table-snapshot",
+      "src/snapshot"
+    ],
     "src/sync/domain/collection-item": ["src/eschema", "src/core"],
     "src/sync/domain/stored-entity": ["src/db", "src/eschema"],
     "src/sync/store": ["src/sync/domain/stored-entity"],
@@ -190,19 +226,30 @@
     "src/eschema/domain/schema-model": ["src/core"],
     "src/sync/domain/entity-validation": ["src/core"],
     "src/sync/strategy": ["src/core"],
-    "src/replica/shape": ["src/eschema", "src/core"],
-    "src/replica/store/contract": [
+    "src/replica/shared/define": ["src/eschema", "src/core"],
+    "src/replica/shared/store": [
       "src/db",
-      "src/eschema",
       "src/core",
-      "src/replica/shape"
+      "src/replica/shared/define"
     ],
-    "src/replica/store/idb": ["src/db/idb", "src/replica/store/contract"],
-    "src/replica/store/memory": ["src/db/memory", "src/replica/store/contract"],
-    "src/replica/replicas": ["src/replica/shape", "src/replica/store/contract"],
-    "src/replica/replicas/instance": ["src/core", "src/eschema", "src/db"],
-    "src/replica/query": ["src/replica/replicas"],
-    "src/replica/action": ["src/replica/shape", "src/replica/replicas"]
+    "src/replica/store/idb": [
+      "src/db/idb",
+      "src/core",
+      "src/replica/shared/store"
+    ],
+    "src/replica/store/memory": [
+      "src/db",
+      "src/core",
+      "src/replica/shared/store"
+    ],
+    "src/replica/engine": [
+      "src/replica/shared/define",
+      "src/replica/shared/store"
+    ],
+    "src/replica/engine/shared/instance/sync": ["src/core", "src/eschema"],
+    "src/replica/engine/shared/instance": ["src/core", "src/db", "src/eschema"],
+    "src/replica/engine/read": ["src/replica/engine/shared/instance"],
+    "src/replica/shared/strategy": ["src/core", "src/replica/shared/define"]
   },
   "exceptions": [
     {

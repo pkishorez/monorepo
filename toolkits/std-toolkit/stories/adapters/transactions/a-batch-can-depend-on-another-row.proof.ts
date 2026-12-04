@@ -12,7 +12,7 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const board = table
   .entity(Board)
   .primary({ pk: ['boardId'] })
@@ -21,16 +21,17 @@ const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { boards: board, tasks: task });
 
 // Add a task only if its board exists and is not archived.
 const addTo = (boardId: string, taskId: string) =>
   Effect.gen(function* () {
-    const boardIsOpen = yield* board.getAndCheckOp(
+    const boardIsOpen = yield* App.boards.getAndCheckOp(
       { boardId },
       (current) => !current.archived,
     );
-    const add = yield* task.insertOp({ taskId, boardId, title: 'New' });
-    return yield* table.transact([boardIsOpen, add]).pipe(
+    const add = yield* App.tasks.insertOp({ taskId, boardId, title: 'New' });
+    return yield* App.transact([boardIsOpen, add]).pipe(
       Effect.match({
         onFailure: (error) =>
           error.reason._tag === 'TransactFailed'
@@ -47,10 +48,10 @@ export default Proof.make({
   description:
     'getAndCheckOp reads the board at commit time and applies the invariant; the check writes nothing and yields null in the result.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
+    const db = Memory.bind(App);
     const boards = yield* Effect.all([
-      board.insert({ boardId: 'work', archived: false }),
-      board.insert({ boardId: 'old', archived: true }),
+      App.boards.insert({ boardId: 'work', archived: false }),
+      App.boards.insert({ boardId: 'old', archived: true }),
     ]).pipe(Effect.provide(db.layer));
     yield* Proof.assert(
       'one open and one archived board exist; "gone" was never created',
@@ -65,9 +66,9 @@ export default Proof.make({
       const archived = yield* addTo('old', 't2');
       const missing = yield* addTo('gone', 't3');
       const stored = yield* Effect.all([
-        task.get({ boardId: 'work', taskId: 't1' }),
-        task.get({ boardId: 'old', taskId: 't2' }),
-        task.get({ boardId: 'gone', taskId: 't3' }),
+        App.tasks.get({ boardId: 'work', taskId: 't1' }),
+        App.tasks.get({ boardId: 'old', taskId: 't2' }),
+        App.tasks.get({ boardId: 'gone', taskId: 't3' }),
       ]);
       return {
         open,

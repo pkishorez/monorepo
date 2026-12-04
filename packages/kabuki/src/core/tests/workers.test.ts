@@ -22,6 +22,7 @@ import {
   scoped,
   seek,
   send,
+  tagOf,
 } from './fixtures.ts';
 
 /* Workers: work that runs for exactly as long as its Condition holds. */
@@ -37,7 +38,7 @@ describe('Workers', () => {
         const app = yield* scoped(Timer);
         expect(app.root.workers).toEqual([]);
         send(app, 'Timer', { _tag: 'Stream' });
-        expect(app.root.workers).toEqual([
+        expect(app.root.workers).toMatchObject([
           { name: 'stream', key: '', status: 'running' },
         ]);
         yield* TestClock.adjust('30 millis');
@@ -92,7 +93,7 @@ describe('Workers', () => {
         send(app, 'Once', { _tag: 'On' });
         yield* settle;
         expect(app.snapshot.root.model).toEqual({ on: true, runs: 1 });
-        expect(app.root.workers).toEqual([
+        expect(app.root.workers).toMatchObject([
           { name: 'once', key: '', status: 'finished' },
         ]);
         send(app, 'Once', { _tag: 'Off' });
@@ -111,9 +112,10 @@ describe('Workers', () => {
         });
         const app = yield* scoped(Broken);
         yield* settle;
-        expect(app.root.workers).toEqual([
+        expect(app.root.workers).toMatchObject([
           { name: 'boom', key: '', status: 'failed' },
         ]);
+        expect(app.root.workers[0]!.failure).toContain('boom');
         expect(String(errors.mock.calls[0]?.[0])).toContain('boom');
       }),
     ));
@@ -132,7 +134,7 @@ describe('Workers', () => {
         yield* TestClock.adjust('399 millis');
         expect(tags(app)).toEqual(['Set']);
         yield* TestClock.adjust('1 millis');
-        expect(line(app).map((e) => [e.message._tag, e.at])).toEqual([
+        expect(line(app).map((e) => [tagOf(e), e.at])).toEqual([
           ['Set', 0],
           ['Rang', 1000],
         ]);
@@ -140,7 +142,7 @@ describe('Workers', () => {
         yield* fork(app, 0);
         expect(app.now()).toBe(0);
         yield* TestClock.adjust('1 second');
-        expect(line(app).map((e) => [e.message._tag, e.at])).toEqual([
+        expect(line(app).map((e) => [tagOf(e), e.at])).toEqual([
           ['Set', 0],
           ['Rang', 1000],
         ]);
@@ -155,7 +157,7 @@ describe('Workers', () => {
         const app = yield* scoped(Once);
         send(app, 'Once', { _tag: 'On' });
         yield* settle;
-        expect(line(app).map((e) => e.message._tag)).toEqual(['On', 'Ran']);
+        expect(line(app).map((e) => tagOf(e))).toEqual(['On', 'Ran']);
         expect(error).toHaveBeenCalledTimes(1);
         expect(error.mock.calls[0]![0]).toMatch(
           /Worker once of Once sent a Message after it stopped/,

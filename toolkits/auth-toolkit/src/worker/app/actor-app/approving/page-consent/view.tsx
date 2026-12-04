@@ -8,7 +8,7 @@ import { AccountPicker, PickerPlaceholder } from '../account-picker.tsx';
 import { TaskHeading, TaskHeadingPlaceholder } from '../../frame/heading.tsx';
 import { Frame } from '../../frame/frame.tsx';
 import { useRoot } from '../../root.ts';
-import { Unready } from '../../frame/unready.tsx';
+import { Unready, useWaited } from '../../frame/unready.tsx';
 
 /*
  * The Consent Screen: "{Client} wants to use your {App} account", what it
@@ -51,14 +51,16 @@ function ConsentPlaceholder() {
 }
 
 export const ConsentView = View.make(ConsentLive, (self) => {
-  const { props, model, send } = self;
-  if (props.status._tag !== 'Ready')
+  const { model, send } = self;
+  const { loader } = self.data;
+  const waited = useWaited(loader);
+  if (loader.value._tag !== 'Success')
     return (
-      <Unready status={props.status}>
+      <Unready result={loader.value}>
         <ConsentPlaceholder />
       </Unready>
     );
-  const { data, waited } = props.status;
+  const data = loader.value.value;
   const { brand, request } = data;
 
   const body = (() => {

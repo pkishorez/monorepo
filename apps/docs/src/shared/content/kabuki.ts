@@ -1,6 +1,6 @@
 /*
  * kabuki's table of contents: every docs page, in the order the sidebar
- * shows it. First how to start; then kabuki's four Parts, each read in
+ * shows it. First how to start; then kabuki's five Parts, each read in
  * turn and each using only the ones before it; last the demos. A section
  * holds its pages in groups, at most three to a group. A page's slug is
  * its URL under /kabuki, unique across sections, so a page can move
@@ -21,7 +21,7 @@ const TABLE = [
             slug: 'introduction',
             title: 'Introduction',
             summary:
-              'kabuki in one loop, its four parts, and React’s words for it.',
+              'kabuki in one loop, its five parts, and React’s words for it.',
           },
           {
             slug: 'quick-start',
@@ -89,6 +89,22 @@ const TABLE = [
           },
         ],
       },
+      {
+        title: 'From outside',
+        docs: [
+          {
+            slug: 'outside-data',
+            title: 'Data',
+            summary: 'Values an Actor reads from outside, with no Messages.',
+          },
+          {
+            slug: 'operations',
+            title: 'Operations',
+            summary:
+              'How outside code asks an Actor to do something, and gets an answer.',
+          },
+        ],
+      },
     ],
   },
   {
@@ -106,6 +122,26 @@ const TABLE = [
             slug: 'app',
             title: 'App',
             summary: 'The whole tree as one React component, at any Step.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'query',
+    path: '@kestack/kabuki/query',
+    groups: [
+      {
+        docs: [
+          {
+            slug: 'queries',
+            title: 'Queries',
+            summary: 'A server’s answers, cached and shared by every reader.',
+          },
+          {
+            slug: 'mutations',
+            title: 'Mutations',
+            summary: 'One write, shown at once, and the answers it outdates.',
           },
         ],
       },

@@ -49,17 +49,18 @@ export default Proof.browser({
   description:
     'Tasks sync per board through a Window on `boardId`: the Work board reads only Work tasks from the backend (an IndexedDB StdTable in the page holding two boards). Switching to Home opens a Window for Home, which then loads, and the screen shows only Home tasks.',
   page: (root) => {
-    const table = StdTable.make('board').primary('pk', 'sk').build();
+    const table = StdTable.define('board').primary('pk', 'sk').build();
     const tasks = table
       .entity(Task)
       .primary({ pk: ['boardId'] })
       .build();
-    const backend = IDB.make(table, {
+    const App = StdTable.make(table, { tasks });
+    const backend = IDB.bind(App, {
       mode: 'disposable',
       database: IDB.database({ databaseName: 'backend' }),
     });
     const onBoard = (boardId: string, after: Entity<Task> | null) =>
-      tasks
+      App.tasks
         .query('primary', { pk: { boardId }, '>=': null }, { limit: 500 })
         .pipe(
           Effect.map((page) =>
@@ -129,12 +130,10 @@ export default Proof.browser({
     const Board = () => {
       useTick();
       const [board, setBoard] = useState<string>('work');
-      const { data } = useLiveQuery(
-        (q) =>
-          q
-            .from({ task: collection })
-            .where(({ task }) => eq(task.boardId, board)),
-        [board],
+      const { data } = useLiveQuery((q) =>
+        q
+          .from({ task: collection })
+          .where(({ task }) => eq(task.boardId, board)),
       );
       const rows = [...data].sort((a, b) => a.position - b.position);
       return (
@@ -197,7 +196,9 @@ export default Proof.browser({
           { taskId: 'laundry', boardId: 'home', title: 'Do the laundry' },
         ],
         (task, position) =>
-          tasks.insert({ ...task, done: false, position }).pipe(Effect.ignore),
+          App.tasks
+            .insert({ ...task, done: false, position })
+            .pipe(Effect.ignore),
       ).pipe(Effect.provide(backend.layer)),
     ).then(() => reactRoot.render(<Board />));
     return () => {

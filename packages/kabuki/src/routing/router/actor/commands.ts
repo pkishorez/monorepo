@@ -1,0 +1,37 @@
+import { Effect, Option, Schema } from 'effect';
+import { Command } from '../../../core/actor/index.ts';
+import { Adapter } from '../adapter/index.ts';
+
+/*
+ * The Router's Commands: what it asks of the URL, through the Adapter
+ * if the Layer has one.
+ */
+
+/** Through the Adapter, if the Layer has one: in memory, nothing. */
+const adapter = (use: (adapter: typeof Adapter.Service) => void) =>
+  Effect.serviceOption(Adapter).pipe(
+    Effect.map(Option.map(use)),
+    Effect.asVoid,
+  );
+
+export const write = Command.make('write the URL', {
+  args: Schema.Struct({
+    url: Schema.String,
+    key: Schema.String,
+    replace: Schema.Boolean,
+  }),
+  run: ({ url, key, replace }) =>
+    adapter((at) => (replace ? at.replace(url, key) : at.push(url, key))),
+});
+export const go = Command.make('go', {
+  args: Schema.Struct({ by: Schema.Number }),
+  run: ({ by }) => adapter((at) => at.go(by)),
+});
+export const leave = Command.make('leave', {
+  args: Schema.Struct({
+    url: Schema.String,
+    replace: Schema.optionalKey(Schema.Boolean),
+  }),
+  run: ({ url, replace }) =>
+    adapter((at) => at.leave(url, replace ? { replace } : undefined)),
+});

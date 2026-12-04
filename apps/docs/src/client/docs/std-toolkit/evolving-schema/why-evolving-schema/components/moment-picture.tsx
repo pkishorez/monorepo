@@ -58,7 +58,7 @@ function Card({
 }: {
   readonly label: string;
   readonly version: string;
-  readonly flash?: number;
+  readonly flash?: number | undefined;
   readonly warn?: boolean;
 }) {
   return (

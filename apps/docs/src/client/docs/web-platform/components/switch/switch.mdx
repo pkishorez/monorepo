@@ -1,0 +1,47 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { States } from './components/states.tsx';
+
+<ThemeSwitch />
+
+A switch turns a setting on or off, and the setting applies at once.
+
+## Using it
+
+```tsx
+import { Switch } from '@kestack/web-platform/ui/components/switch';
+
+<label className="flex items-center justify-between gap-3">
+  Wi-Fi
+  <Switch checked={wifi} onCheckedChange={setWifi} />
+</label>;
+```
+
+Wrap the switch and its text in a label, so a tap on the text toggles it
+too. The label names the setting and stays the same whether it is on or
+off.
+
+Use a switch when a change applies the moment it happens, with no Save
+button. When the choice waits for a form to be sent, use a
+[Checkbox](/web-platform/checkbox). When one of a few options must be
+picked, use a [Radio group](/web-platform/radio-group).
+
+## States
+
+Switch is built on UI SDK's Switch, which handles the behavior: on and
+off, the form, the label and what screen readers hear. This page shows
+how each state looks.
+
+<States />
+
+## Touch and mouse
+
+The track is 44 by 24px under a thumb and 36 by 20px under a mouse. On
+touch, an invisible band across it makes the target 44px tall. The thumb
+and the track's color change together in 200ms on ease-out, which starts
+fast, so tapping it again mid-way turns it around at once. With reduced
+motion on, the thumb jumps straight across.
+
+## Composing it
+
+How switches sit beside their labels in a list of settings is on the
+[Composition](/web-platform/composition) page, under Choices.

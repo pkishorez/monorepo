@@ -30,7 +30,7 @@ const DoorView = View.make(DoorLive, ({ _tag, model, send, root }) => {
         {ACTIONS.map(({ message, label }) => (
           <Button
             key={message}
-            variant="outline"
+            variant="secondary"
             onClick={() => send({ _tag: message })}
           >
             {label}

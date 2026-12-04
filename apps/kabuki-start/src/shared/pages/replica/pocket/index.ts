@@ -4,4 +4,5 @@ export {
   PocketSection,
   watchedBy,
 } from './pocket.ts';
-export { Entries, Wallets } from './queries.ts';
+export { rowsOf, syncOf } from './reads.ts';
+export type { EntryRow, Rows, Sync, WalletRow } from './reads.ts';

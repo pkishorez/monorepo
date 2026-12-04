@@ -1,0 +1,72 @@
+@import '@kestack/web-platform/ui-deprecated/theme/global.css';
+@import '@kestack/web-platform/ui/fonts.css';
+@import '@kestack/web-platform/ui/foundations.css';
+@import '@kestack/devtools-kabuki/inspector/sources.css';
+
+:root {
+  --status-ready: oklch(0.6 0.15 150);
+  --status-busy: oklch(0.65 0.13 70);
+  --status-failed: oklch(0.577 0.245 27.3);
+  --status-idle: oklch(0.708 0 0);
+  --failed-foreground: oklch(0.52 0.2 27);
+  --failed-surface: oklch(0.975 0.015 27);
+  --failed-border: oklch(0.9 0.05 27);
+  --stale-surface: oklch(0.97 0.012 85);
+  --stale-foreground: oklch(0.45 0.05 75);
+  --underlay-dim: 0.1;
+  --drawer-dim: 0.45;
+
+  @variant dark {
+    --status-ready: oklch(0.74 0.15 150);
+    --status-busy: oklch(0.8 0.13 75);
+    --status-failed: oklch(0.704 0.191 22.2);
+    --status-idle: oklch(0.556 0 0);
+    --failed-foreground: oklch(0.76 0.12 22);
+    --failed-surface: oklch(0.21 0.035 25);
+    --failed-border: oklch(0.33 0.07 25);
+    --stale-surface: oklch(0.21 0.02 80);
+    --stale-foreground: oklch(0.82 0.06 80);
+    --underlay-dim: 0.35;
+    --drawer-dim: 0.55;
+  }
+}
+
+@theme inline {
+  --color-status-ready: var(--status-ready);
+  --color-status-busy: var(--status-busy);
+  --color-status-failed: var(--status-failed);
+  --color-status-idle: var(--status-idle);
+  --color-failed-foreground: var(--failed-foreground);
+  --color-failed-surface: var(--failed-surface);
+  --color-failed-border: var(--failed-border);
+  --color-stale-surface: var(--stale-surface);
+  --color-stale-foreground: var(--stale-foreground);
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-synthesis: none;
+    overflow: hidden;
+  }
+  button,
+  [role='button'],
+  a,
+  label,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+  }
+  button,
+  [role='button'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}

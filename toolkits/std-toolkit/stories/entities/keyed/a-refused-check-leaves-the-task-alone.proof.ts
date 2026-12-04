@@ -10,11 +10,12 @@ const Task = EntityESchema.make('Task', 'taskId', {
   status: Schema.Literals(['open', 'done']),
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 const key = { boardId: 'work', taskId: 't1' };
 
@@ -23,8 +24,8 @@ export default Proof.make({
   description:
     'A `check` judges the value read at write time; a refusal fails with CheckRefused and the stored task keeps its update stamp.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const done = yield* task
+    const db = Memory.bind(App);
+    const done = yield* App.tasks
       .insert({ ...key, title: 'Write the plan', status: 'done' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -36,7 +37,7 @@ export default Proof.make({
   act: ({ db }) =>
     Effect.gen(function* () {
       // Renaming is only allowed while the task is open.
-      const reason = yield* task
+      const reason = yield* App.tasks
         .getAndUpdate(
           key,
           { title: 'Renamed' },
@@ -48,7 +49,7 @@ export default Proof.make({
             onSuccess: () => 'written',
           }),
         );
-      const stored = yield* task.get(key);
+      const stored = yield* App.tasks.get(key);
       return { reason, stored };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ reason, stored }, { done }) =>

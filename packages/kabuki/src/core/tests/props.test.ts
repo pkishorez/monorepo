@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Actor, History, Snapshot } from '../index.ts';
 import type { Address, Runtime } from '../index.ts';
 import type { Entry, Instance } from '../types.ts';
-import { historyOf, line, scoped, send } from './fixtures.ts';
+import { historyOf, line, scoped, send, tagOf } from './fixtures.ts';
 
 // A list whose rows are handed whether they are selected --------------------------
 
@@ -125,7 +125,7 @@ describe('Props', () => {
         expect(at(app, row('a'))).not.toBe(a);
         expect(at(app, row('b'))).not.toBe(b);
         // Only the parent's Message is in the History.
-        expect(line(app).map((entry) => entry.message._tag)).toEqual([
+        expect(line(app).map((entry) => tagOf(entry))).toEqual([
           'Retitled',
           'Selected',
         ]);

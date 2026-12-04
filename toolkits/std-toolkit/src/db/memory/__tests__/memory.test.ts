@@ -5,7 +5,10 @@ import { StdTableService } from '../../std-table/contract/index.js';
 import { StdTable } from '../../std-table/table/index.js';
 import { Memory } from '../index.js';
 
-const table = StdTable.make('memory-binding').primary('pk', 'sk').build();
+const table = StdTable.make(
+  StdTable.define('memory-binding').primary('pk', 'sk').build(),
+  {},
+);
 const key = { pk: 'items', sk: 'one' };
 const item = (value: string): StoredItem => ({
   ...key,
@@ -26,7 +29,7 @@ const read = Effect.flatMap(
 
 describe('Memory adapter table', () => {
   it('keeps state when its layer is provided more than once', async () => {
-    const memory = Memory.make(table);
+    const memory = Memory.bind(table);
 
     await Effect.runPromise(write('first').pipe(Effect.provide(memory.layer)));
     const stored = await Effect.runPromise(
@@ -36,9 +39,9 @@ describe('Memory adapter table', () => {
     expect(stored?.meta._u).toBe('first');
   });
 
-  it('isolates state between Memory.make calls', async () => {
-    const first = Memory.make(table);
-    const second = Memory.make(table);
+  it('isolates state between Memory.bind calls', async () => {
+    const first = Memory.bind(table);
+    const second = Memory.bind(table);
 
     await Effect.runPromise(write('first').pipe(Effect.provide(first.layer)));
 
@@ -52,8 +55,8 @@ describe('Memory adapter table', () => {
   });
 
   it('uses a nested layer only inside the nested scope', async () => {
-    const outer = Memory.make(table);
-    const inner = Memory.make(table);
+    const outer = Memory.bind(table);
+    const inner = Memory.bind(table);
     await Effect.runPromise(write('outer').pipe(Effect.provide(outer.layer)));
     await Effect.runPromise(write('inner').pipe(Effect.provide(inner.layer)));
 
@@ -70,7 +73,7 @@ describe('Memory adapter table', () => {
   });
 
   it('copies values at the write and read boundaries', async () => {
-    const memory = Memory.make(table);
+    const memory = Memory.bind(table);
     const original = item('original') as {
       data: { nested: { value: string } };
     } & StoredItem;

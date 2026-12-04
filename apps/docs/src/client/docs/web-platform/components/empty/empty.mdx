@@ -1,0 +1,57 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Inbox } from './components/inbox.tsx';
+
+<ThemeSwitch />
+
+Empty is what a place shows when it has nothing in it yet: what is
+missing, and how to fill it.
+
+## Using it
+
+```tsx
+import {
+  Empty,
+  EmptyActions,
+  EmptyDescription,
+  EmptyIcon,
+  EmptyTitle,
+} from '@kestack/web-platform/ui/components/empty';
+
+<Empty>
+  <EmptyIcon>
+    <InboxIcon />
+  </EmptyIcon>
+  <EmptyTitle>No messages yet</EmptyTitle>
+  <EmptyDescription>
+    Messages you send and receive show up here.
+  </EmptyDescription>
+  <EmptyActions>
+    <Button variant="secondary">Import contacts</Button>
+    <Button>New message</Button>
+  </EmptyActions>
+</Empty>;
+```
+
+Every part but the title is optional. The title is in `lede`, so it
+leads the description below it, which is in `body` and stops near 65
+characters a line. The icon sits in a soft circle and screen readers skip
+it. On a narrow screen the buttons stack full width, the primary one last
+and nearest the thumb; where there is room they sit in a row.
+
+## Try it
+
+<Inbox />
+
+## When to use it
+
+Use it where a list, a page or a panel has nothing to show yet, or a
+search found nothing. Say what is missing in the title, "No messages
+yet", and what to do about it in the description. While the content is
+still loading, show a [skeleton](/web-platform/skeleton) instead: empty
+means there is nothing, not that it hasn't arrived.
+
+## Composing it
+
+Empty takes the place of what it stands for, and whatever holds it gives
+it its size and border. How its buttons sit together is on the
+[Composition](/web-platform/composition) page, under Button.

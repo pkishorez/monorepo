@@ -40,7 +40,7 @@ function Table({
   /** What it says once the change reaches it, and whether that is a refusal. */
   readonly answer: { readonly text: string; readonly bad: boolean };
   readonly answered: boolean;
-  readonly flash?: number;
+  readonly flash?: number | undefined;
 }) {
   return (
     <div className="min-w-0">

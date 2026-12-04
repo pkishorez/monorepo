@@ -75,8 +75,7 @@ export function SnakeRecord() {
                   Go back, and play on as a new Branch.
                 </p>
                 <Button
-                  variant="outline"
-                  size="lg"
+                  variant="secondary"
                   onClick={() => rewind(runtime, 3000)}
                 >
                   <HistoryIcon />

@@ -5,10 +5,10 @@ export {
   AuthWorkerRejected,
   AuthWorkerUnavailable,
   DeviceLoginFailed,
-  TestSignInRefused,
-  TestSignInUnsupported,
-  type Account,
-  type AccountsError,
-  type AccountsLayer,
-  type SignInOptions,
+} from './accounts.js';
+export type {
+  Account,
+  AccountsError,
+  AccountsLayer,
+  SignInOptions,
 } from './accounts.js';

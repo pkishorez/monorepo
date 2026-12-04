@@ -6,7 +6,10 @@
     "noEmit": false,
     "rootDir": "./src",
     "outDir": "./dist",
-    "rewriteRelativeImportExtensions": true
+    "rewriteRelativeImportExtensions": true,
+    "customConditions": [],
+    "module": "nodenext",
+    "moduleResolution": "nodenext"
   },
   "include": ["src/**/*"],
   "exclude": ["src/**/*.test.ts", "src/integration-tests"]

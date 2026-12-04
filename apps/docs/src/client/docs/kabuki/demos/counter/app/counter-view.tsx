@@ -8,8 +8,8 @@ export const CounterView = View.make(CounterLive, ({ model, send, root }) => (
   <div {...root} className="flex flex-col items-center gap-6">
     <div className="flex items-center gap-5">
       <Button
-        variant="outline"
-        size="icon-lg"
+        variant="secondary"
+        size="icon"
         aria-label="Decrement"
         onClick={() => send({ _tag: 'Decremented' })}
       >
@@ -19,8 +19,8 @@ export const CounterView = View.make(CounterLive, ({ model, send, root }) => (
         {model.count}
       </output>
       <Button
-        variant="outline"
-        size="icon-lg"
+        variant="secondary"
+        size="icon"
         aria-label="Increment"
         onClick={() => send({ _tag: 'Incremented' })}
       >
@@ -29,7 +29,6 @@ export const CounterView = View.make(CounterLive, ({ model, send, root }) => (
     </div>
     <Button
       variant="ghost"
-      size="sm"
       disabled={model.count === 0}
       onClick={() => send({ _tag: 'Reset' })}
     >

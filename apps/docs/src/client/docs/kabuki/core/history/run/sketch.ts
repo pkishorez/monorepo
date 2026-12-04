@@ -25,12 +25,16 @@ export const program = Effect.gen(function* () {
   yield* Console.log('now', seen(sketch));
   yield* Console.log(
     'kept',
-    History.entries(history).map((entry) => entry.message),
+    History.entries(history).map((entry) =>
+      'message' in entry ? entry.message : entry.data,
+    ),
   );
 
   // The Snapshot right after the first entry: the History plays the
   // Messages up to it again. A look only: the app stays where it is.
   const [first] = History.entries(history);
+  if (first === undefined)
+    return yield* Effect.die(new Error('no entry was kept'));
   const past = History.snapshot(SketchLive, history, first.id);
   yield* Console.log('after the first', seen(past.root));
 
@@ -47,7 +51,9 @@ export const program = Effect.gen(function* () {
   yield* Console.log('painted', seen(sketch));
   yield* Console.log(
     'what follows it',
-    History.children(history, first.id).map((entry) => entry.message),
+    History.children(history, first.id).map((entry) =>
+      'message' in entry ? entry.message : entry.data,
+    ),
   );
 
   // Saved, the History is plain JSON: its start, every entry, and its Head.

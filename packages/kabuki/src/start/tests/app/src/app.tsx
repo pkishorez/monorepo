@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from '../../../../react/index.ts';
 import { Start } from '../../../app/index.ts';
-import type { Status } from '../../../../routing/page/index.ts';
+import type { LoaderEntry } from '../../../../routing/types.ts';
 import Document from './document.tsx';
 import {
   AccountActivityLive,
@@ -31,20 +31,27 @@ function Stamp() {
   );
 }
 
-/** A page's data, or what it says while there is none. */
-const loaded = <D,>(status: Status<D>, ready: (data: D) => ReactNode) => {
-  switch (status._tag) {
-    case 'Loading':
+/** A page's Loader's answer, or what it says while there is none. */
+const loaded = <D,>(entry: LoaderEntry<D>, ready: (data: D) => ReactNode) => {
+  const result = entry.value;
+  switch (result._tag) {
+    case 'Pending':
       return <p>loading…</p>;
-    case 'Failed':
-      return <p>{status.notFound ? 'not found' : `broke: ${status.reason}`}</p>;
-    case 'Ready':
-      return ready(status.data);
+    case 'Failure':
+      return (
+        <p>
+          {result.error.notFound
+            ? 'not found'
+            : `broke: ${result.error.reason}`}
+        </p>
+      );
+    case 'Success':
+      return ready(result.value);
   }
 };
 
-const PostView = View.make(BlogPostLive, ({ props }) =>
-  loaded(props.status, (post) => (
+const PostView = View.make(BlogPostLive, ({ data }) =>
+  loaded(data.loader, (post) => (
     <article>
       <h1>{post.title}</h1>
       <p>{post.body}</p>
@@ -53,7 +60,7 @@ const PostView = View.make(BlogPostLive, ({ props }) =>
 );
 const BlogView = View.make(BlogLive, (self) => (
   <section>
-    {loaded(self.props.status, (list) => (
+    {loaded(self.data.loader, (list) => (
       <p>{list.length} posts</p>
     ))}
     {self.children.Post ? (
@@ -64,15 +71,15 @@ const BlogView = View.make(BlogLive, (self) => (
   </section>
 ));
 
-const SettingsView = View.make(SettingsLive, ({ props }) =>
-  loaded(props.status, (prefs) => <p>theme {prefs.theme}</p>),
+const SettingsView = View.make(SettingsLive, ({ data }) =>
+  loaded(data.loader, (prefs) => <p>theme {prefs.theme}</p>),
 );
-const ActivityView = View.make(AccountActivityLive, ({ props }) =>
-  loaded(props.status, (activity) => <p>{activity.events} events</p>),
+const ActivityView = View.make(AccountActivityLive, ({ data }) =>
+  loaded(data.loader, (activity) => <p>{activity.events} events</p>),
 );
 const AccountView = View.make(AccountLive, (self) => (
   <section>
-    {loaded(self.props.status, (viewer) => (
+    {loaded(self.data.loader, (viewer) => (
       <p>signed in as {viewer.name}</p>
     ))}
     <div id="account-outlet">
@@ -93,8 +100,8 @@ const HomeView = View.make(HomeLive, () => (
     <Stamp />
   </>
 ));
-const DashboardView = View.make(DashboardLive, ({ props }) =>
-  loaded(props.status, (stats) => <p>{stats.visits} visits</p>),
+const DashboardView = View.make(DashboardLive, ({ data }) =>
+  loaded(data.loader, (stats) => <p>{stats.visits} visits</p>),
 );
 const LabView = View.lazy(LabLive, () => import('./lab.tsx'), {
   id: 'src/lab.tsx',

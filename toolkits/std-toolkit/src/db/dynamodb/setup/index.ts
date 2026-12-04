@@ -1,6 +1,11 @@
 export {
   DynamoDBNativeError,
+  describeDynamoTable,
   ensureDynamoTable,
   getTableDefinition,
-  type DynamoTableTopology,
+} from './setup.js';
+export type {
+  DynamoIndexKeys,
+  DynamoTableKeys,
+  DynamoTableTopology,
 } from './setup.js';

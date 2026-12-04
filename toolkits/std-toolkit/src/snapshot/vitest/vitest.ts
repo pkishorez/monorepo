@@ -48,7 +48,7 @@ const serialize = (snapshot: TableSnapshot): Promise<string> =>
  * migration that changes one strands the row at a key it no longer derives.
  */
 const upgradeRoots = (table: TableSource): readonly UpgradeRoot[] =>
-  table.registeredEntities.map((entity) =>
+  table.entities.map((entity) =>
     entity.kind === 'keyed'
       ? { schema: entity.schema, unchanged: [...entity.primary.pk] }
       : { schema: entity.schema },
@@ -84,7 +84,7 @@ const refusals = (
             '',
             TableSnapshot.renderChanges(blocked),
             '',
-            'Running vitest with -u does not accept a breaking change, and nothing else does: setup and the deploy guard refuse it too. A stored version is frozen once shipped: undo the edit and add the change as a new version instead, or move the data to a new physical table name.',
+            'Running vitest with -u does not accept a breaking change, and nothing else does: the check against the snapshot each table keeps refuses it too, at deploy or at setup. A stored version is frozen once shipped: undo the edit and add the change as a new version instead, or move the data to a new physical table name.',
           ].join('\n'),
         ]),
   ];
@@ -107,9 +107,11 @@ export async function expectTableShippable(
   file: string,
   options: ShippableOptions = {},
 ): Promise<void> {
-  if (table.registeredEntities.length === 0) {
+  // A StdTable holds its own snapshot as entities named `__…` (ADR 0020);
+  // only the app's count.
+  if (table.entities.every(({ name }) => name.startsWith('__'))) {
     throw new Error(
-      `Table "${table.logicalName}" has no registered entities; import the modules that define them before checking it.`,
+      `Table "${table.logicalName}" has no entities; pass them to StdTable.make.`,
     );
   }
   const state = expect.getState();

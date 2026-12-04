@@ -13,6 +13,7 @@ import {
   stop,
   to,
   scoped,
+  tagOf,
 } from './fixtures.ts';
 
 /*
@@ -200,7 +201,7 @@ describe('an Instance reached from outside', () => {
         const running = yield* scoped(Board);
         yield* settle;
         const row = running.root.children.rows[0]!;
-        expect(row.workers).toEqual([
+        expect(row.workers).toMatchObject([
           { name: 'sync', key: '', status: 'running' },
         ]);
       }),
@@ -259,7 +260,7 @@ describe('an Instance reached from outside', () => {
           _tag: 'Failed',
           reason: 'offline',
         });
-        expect(row.workers).toEqual([
+        expect(row.workers).toMatchObject([
           { name: 'sync', key: '', status: 'running' },
         ]);
       }),
@@ -313,7 +314,7 @@ describe('an Instance reached from outside', () => {
           yield* Effect.promise(() => running.follow(on, { restart: true }));
           expect(sent).toEqual(['refused']);
           expect(running.root.model).toEqual({ on: true, count: 0 });
-          expect(line(running).map((e) => e.message._tag)).toEqual([
+          expect(line(running).map((e) => tagOf(e))).toEqual([
             'Switched',
             'Switched',
           ]);
@@ -327,7 +328,7 @@ describe('an Instance reached from outside', () => {
           yield* Effect.promise(() => running.follow(on));
           expect(sent).toEqual(['queued']);
           expect(running.root.model).toEqual({ on: true, count: 1 });
-          expect(line(running).map((e) => e.message._tag)).toEqual([
+          expect(line(running).map((e) => tagOf(e))).toEqual([
             'Switched',
             'Switched',
             'Bumped',
@@ -375,7 +376,7 @@ describe('an Instance reached from outside', () => {
         expect(board.stopped).toBe(false);
         expect(board.model.ids).toEqual(['a', 'b']);
         expect(board.children.rows[0]!.address).toBe('Board/rows[a]#1');
-        expect(board.children.rows[0]!.workers).toEqual([
+        expect(board.children.rows[0]!.workers).toMatchObject([
           { name: 'sync', key: '', status: 'running' },
         ]);
         expect(board.send({ _tag: 'Removed', id: 'b' })).toBe('handled');

@@ -20,8 +20,14 @@ import { EntityESchema, ESchema } from '../../../eschema/index.js';
 import { encodeCompositeKey } from '../key/index.js';
 import { StdTable } from '../table/index.js';
 import { StdTableService } from '../contract/index.js';
+import { SnapshotEntities } from '../definition/index.js';
+import { TableSnapshot } from '../../../snapshot/index.js';
+import {
+  checkTableSnapshot,
+  readStoredSnapshot,
+} from '../../table-snapshot/index.js';
 
-export const conformanceTable = StdTable.make('portable-conformance')
+const definition = StdTable.define('portable-conformance')
   .primary('pk', 'sk')
   .lsi('LSI1', 'LSI1SK')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
@@ -33,7 +39,7 @@ const itemSchema = EntityESchema.make('Item', 'itemId', {
   value: Schema.Finite,
 }).build();
 
-const item = conformanceTable
+const itemDefinition = definition
   .entity(itemSchema)
   .primary({ pk: ['category'] })
   .index('LSI1', 'byValue', { sk: ['label'] })
@@ -45,7 +51,7 @@ const otherItemSchema = EntityESchema.make('OtherItem', 'itemId', {
   label: Schema.String,
 }).build();
 
-const otherItem = conformanceTable
+const otherItemDefinition = definition
   .entity(otherItemSchema)
   .primary({ pk: ['category'] })
   .build();
@@ -56,7 +62,7 @@ const compoundItemSchema = EntityESchema.make('CompoundItem', 'itemId', {
   label: Schema.NullOr(Schema.String),
 }).build();
 
-const compoundItem = conformanceTable
+const compoundItemDefinition = definition
   .entity(compoundItemSchema)
   .primary({ pk: ['category'] })
   .index('GSI1', 'bySegment', {
@@ -70,7 +76,7 @@ const configSchema = ESchema.make('Config', {
   count: Schema.Finite,
 }).build();
 
-const config = conformanceTable
+const configDefinition = definition
   .singleEntity(configSchema)
   .default({ theme: 'light', count: 0 });
 
@@ -84,7 +90,7 @@ const migratedSchema = EntityESchema.make('MigratedItem', 'itemId', {
   }))
   .build();
 
-const migratedItem = conformanceTable
+const migratedItemDefinition = definition
   .entity(migratedSchema)
   .primary({ pk: ['category'] })
   .build();
@@ -103,7 +109,7 @@ const docSchema = EntityESchema.make('Doc', 'docId', {
   ]),
 }).build();
 
-const doc = conformanceTable
+const docDefinition = definition
   .entity(docSchema)
   .primary({ pk: ['board.id'] })
   .index('LSI1', 'byRank', { sk: ['rank'] })
@@ -139,7 +145,7 @@ const richSchema = EntityESchema.make('Rich', 'richId', {
   }))
   .build();
 
-const rich = conformanceTable
+const richDefinition = definition
   .entity(richSchema)
   .primary({ pk: ['category'] })
   .index('GSI1', 'byEventKind', { pk: ['event.kind'], sk: ['rank'] })
@@ -161,6 +167,19 @@ const richValue = (richId: string, rank: number): typeof richSchema.Type => ({
   event: { kind: 'due', at: new Date('2026-04-01T00:00:00.000Z') },
   rank,
 });
+
+export const conformanceTable = StdTable.make(definition, {
+  item: itemDefinition,
+  otherItem: otherItemDefinition,
+  compoundItem: compoundItemDefinition,
+  config: configDefinition,
+  migratedItem: migratedItemDefinition,
+  doc: docDefinition,
+  rich: richDefinition,
+});
+
+const { item, otherItem, compoundItem, config, migratedItem, doc, rich } =
+  conformanceTable;
 
 export interface PortableConformanceAdapter {
   readonly name: string;
@@ -1059,7 +1078,9 @@ export const runConformanceSuite = (
           });
           expect(
             yield* item.dangerouslyRemoveAllItems('I KNOW WHAT I AM DOING'),
-          ).toEqual({ itemsDeleted: 1 });
+          ).toEqual({
+            itemsDeleted: 1,
+          });
           expect(
             yield* item.get({ itemId: 'remove', category: 'a' }),
           ).toBeNull();
@@ -1074,6 +1095,88 @@ export const runConformanceSuite = (
           expect(
             yield* otherItem.get({ itemId: 'keep', category: 'a' }),
           ).toBeNull();
+        }),
+      );
+    });
+
+    it('records its snapshot as internal entities that scans and table-wide removal skip', async () => {
+      await run(
+        Effect.gen(function* () {
+          const { contract } = yield* StdTableService(
+            conformanceTable.logicalName,
+          );
+          // An adapter whose setup recorded the snapshot already starts over.
+          for (const entity of Object.values(SnapshotEntities))
+            yield* contract.hardDeleteEntityItems(entity.name);
+          const check = checkTableSnapshot({
+            contract,
+            snapshot: TableSnapshot.capture(conformanceTable),
+            mode: 'persistent',
+            wipe: () => Effect.die('a persistent table is never wiped'),
+          });
+          expect(yield* check).toEqual({ kind: 'first', adopted: false });
+          const stored = yield* readStoredSnapshot(contract);
+          expect(stored.snapshot?.meta._e).toBe('__snapshot');
+          expect(stored.entities.map(({ meta }) => meta._e)).toContain(
+            '__snapshot_entity',
+          );
+          expect(stored.versions.length).toBeGreaterThan(0);
+
+          yield* otherItem.insert({
+            itemId: 'row',
+            category: 'a',
+            label: 'row',
+          });
+          const scanned = Array.from(
+            yield* Stream.runCollect(conformanceTable.scan()),
+          );
+          expect(scanned.map(({ meta }) => meta._e)).toEqual(['OtherItem']);
+          expect(
+            yield* conformanceTable.dangerouslyRemoveAllItems(
+              'I KNOW WHAT I AM DOING',
+            ),
+          ).toEqual({ itemsDeleted: 1 });
+          expect(yield* readStoredSnapshot(contract)).toEqual(stored);
+          expect(yield* check).toEqual({ kind: 'unchanged' });
+        }),
+      );
+    });
+
+    it('takes an unchanged table on one read of __snapshot', async () => {
+      await run(
+        Effect.gen(function* () {
+          const { contract } = yield* StdTableService(
+            conformanceTable.logicalName,
+          );
+          for (const entity of Object.values(SnapshotEntities))
+            yield* contract.hardDeleteEntityItems(entity.name);
+          const reads = { getItem: 0, queryItems: 0, scanItems: 0 };
+          const counted: typeof contract = {
+            ...contract,
+            getItem: (key, options) => {
+              reads.getItem++;
+              return contract.getItem(key, options);
+            },
+            queryItems: (query) => {
+              reads.queryItems++;
+              return contract.queryItems(query);
+            },
+            scanItems: (scan) => {
+              reads.scanItems++;
+              return contract.scanItems(scan);
+            },
+          };
+          const check = checkTableSnapshot({
+            contract: counted,
+            snapshot: TableSnapshot.capture(conformanceTable),
+            mode: 'persistent',
+            wipe: () => Effect.die('a persistent table is never wiped'),
+          });
+          expect(yield* check).toEqual({ kind: 'first', adopted: false });
+          expect(reads.queryItems).toBeGreaterThan(0);
+          reads.getItem = reads.queryItems = reads.scanItems = 0;
+          expect(yield* check).toEqual({ kind: 'unchanged' });
+          expect(reads).toEqual({ getItem: 1, queryItems: 0, scanItems: 0 });
         }),
       );
     });
@@ -1327,6 +1430,362 @@ export const runConformanceSuite = (
           expect(second.hasMore).toBe(false);
         }),
       );
+    });
+
+    describe('put stores another system’s Entity as it is', () => {
+      // Update keys from the other system, all newer than this suite's local ones.
+      const u = (n: number) => `01K${String(n).padStart(23, '0')}`;
+      const foreign = (
+        value: object,
+        _u: string,
+        options: { _d?: boolean; _e?: string; _v?: string } = {},
+      ): Entity<unknown> => ({
+        value,
+        meta: {
+          _e: options._e ?? 'Item',
+          _v: options._v ?? 'v1',
+          _u,
+          _d: options._d ?? false,
+        },
+      });
+      const recording = () => {
+        const broadcasts: Entity<object>[] = [];
+        const layer = Layer.merge(
+          adapter.makeLayer(),
+          Layer.succeed(Broadcaster, {
+            broadcast: (entities) => broadcasts.push(...entities),
+            changes: Stream.empty,
+          }),
+        );
+        return {
+          broadcasts,
+          run: <A, E>(
+            effect: Effect.Effect<
+              A,
+              E,
+              StdTableService<typeof conformanceTable.logicalName>
+            >,
+          ) =>
+            Effect.runPromise(
+              effect.pipe(
+                Effect.provide(layer),
+                Effect.provideService(Ulid, deterministicUlid),
+              ),
+            ),
+        };
+      };
+
+      it('inserts, replaces when newer, skips when not, and keeps the given _u', async () => {
+        const { broadcasts, run } = recording();
+        await run(
+          Effect.gen(function* () {
+            const key = { itemId: 'put', category: 'p' };
+            const first = yield* item.put(
+              foreign({ ...key, label: 'first', value: 1 }, u(2)),
+            );
+            expect(first).toEqual({
+              status: 'written',
+              entity: {
+                value: { ...key, label: 'first', value: 1 },
+                meta: { _e: 'Item', _v: 'v1', _u: u(2), _d: false },
+              },
+            });
+            expect((yield* item.get(key))?.meta._u).toBe(u(2));
+            expect(broadcasts.map(({ meta }) => meta._u)).toEqual([u(2)]);
+
+            for (const notNewer of [u(1), u(2)]) {
+              const skipped = yield* item.put(
+                foreign({ ...key, label: 'stale', value: 9 }, notNewer),
+              );
+              expect(skipped.status).toBe('skipped');
+              expect(skipped.entity.meta._u).toBe(notNewer);
+            }
+            expect((yield* item.get(key))?.value.label).toBe('first');
+            expect(broadcasts).toHaveLength(1);
+
+            const replaced = yield* item.put(
+              foreign({ ...key, label: 'second', value: 2 }, u(3)),
+            );
+            expect(replaced.status).toBe('written');
+            expect(yield* item.get(key)).toEqual({
+              value: { ...key, label: 'second', value: 2 },
+              meta: { _e: 'Item', _v: 'v1', _u: u(3), _d: false },
+            });
+            expect(broadcasts.map(({ meta }) => meta._u)).toEqual([u(2), u(3)]);
+
+            // Index keys come from the value, as for any other write.
+            const byLabel = yield* item.query('byLabel', {
+              pk: { category: 'p' },
+              '=': { label: 'second' },
+            });
+            expect(byLabel.items.map(({ meta }) => meta._u)).toEqual([u(3)]);
+            const byValue = yield* item.query('byValue', {
+              pk: { category: 'p' },
+              '>=': { label: 'first' },
+            });
+            expect(byValue.items.map(({ value }) => value.label)).toEqual([
+              'second',
+            ]);
+          }),
+        );
+      });
+
+      it('stores a tombstone as a tombstone', async () => {
+        const { broadcasts, run } = recording();
+        await run(
+          Effect.gen(function* () {
+            const key = { itemId: 'gone', category: 'p' };
+            yield* item.put(foreign({ ...key, label: 'gone', value: 1 }, u(1)));
+            const deleted = yield* item.put(
+              foreign({ ...key, label: 'gone', value: 1 }, u(2), { _d: true }),
+            );
+            expect(deleted.status).toBe('written');
+            expect((yield* item.get(key))?.meta).toMatchObject({
+              _u: u(2),
+              _d: true,
+            });
+            expect(yield* item.get(key, { excludeDeleted: true })).toBeNull();
+            const visible = yield* item.query(
+              'byLabel',
+              { pk: { category: 'p' }, '=': { label: 'gone' } },
+              { excludeDeleted: true },
+            );
+            expect(visible.items).toEqual([]);
+            expect(broadcasts.at(-1)?.meta).toMatchObject({
+              _u: u(2),
+              _d: true,
+            });
+
+            // A tombstone never seen before is stored as one too.
+            const unseen = yield* item.put(
+              foreign(
+                { itemId: 'unseen', category: 'p', label: 'unseen', value: 1 },
+                u(3),
+                {
+                  _d: true,
+                },
+              ),
+            );
+            expect(unseen.status).toBe('written');
+            expect(
+              (yield* item.get({ itemId: 'unseen', category: 'p' }))?.meta._d,
+            ).toBe(true);
+          }),
+        );
+      });
+
+      it('migrates an older version, and refuses a newer or invalid one', async () => {
+        const { broadcasts, run } = recording();
+        await run(
+          Effect.gen(function* () {
+            const key = { itemId: 'old', category: 'm' };
+            const migrated = yield* migratedItem.put(
+              foreign({ ...key, label: 'old' }, u(1), { _e: 'MigratedItem' }),
+            );
+            expect(migrated.entity).toEqual({
+              value: { ...key, label: 'old', note: 'migrated' },
+              meta: { _e: 'MigratedItem', _v: 'v2', _u: u(1), _d: false },
+            });
+            const contract = (yield* StdTableService(
+              conformanceTable.logicalName,
+            )).contract;
+            const stored = yield* contract.getItem({
+              pk: encodeCompositeKey(['MigratedItem', 'm']),
+              sk: encodeCompositeKey(['old']),
+            });
+            expect(stored?.data).toMatchObject({ _v: 'v2', note: 'migrated' });
+            expect(stored?.meta._u).toBe(u(1));
+            broadcasts.length = 0;
+
+            const newer = yield* migratedItem
+              .put(
+                foreign({ ...key, label: 'future' }, u(2), {
+                  _e: 'MigratedItem',
+                  _v: 'v3',
+                }),
+              )
+              .pipe(Effect.result);
+            expect(newer).toMatchObject({
+              _tag: 'Failure',
+              failure: {
+                reason: {
+                  _tag: 'NewerVersion',
+                  entity: 'MigratedItem',
+                  version: 'v3',
+                  latestVersion: 'v2',
+                },
+              },
+            });
+
+            const invalid = yield* item
+              .put(
+                foreign(
+                  { itemId: 'bad', category: 'm', label: 'bad', value: 'x' },
+                  u(2),
+                ),
+              )
+              .pipe(Effect.result);
+            expect(invalid).toMatchObject({
+              _tag: 'Failure',
+              failure: { reason: { _tag: 'DecodeFailed' } },
+            });
+
+            const otherKind = yield* item
+              .put(
+                foreign(
+                  { itemId: 'bad', category: 'm', label: 'bad', value: 1 },
+                  u(2),
+                  {
+                    _e: 'OtherItem',
+                  },
+                ),
+              )
+              .pipe(Effect.result);
+            expect(otherKind).toMatchObject({
+              _tag: 'Failure',
+              failure: { reason: { _tag: 'DecodeFailed' } },
+            });
+
+            expect((yield* migratedItem.get(key))?.meta._u).toBe(u(1));
+            expect(
+              yield* item.get({ itemId: 'bad', category: 'm' }),
+            ).toBeNull();
+            expect(broadcasts).toEqual([]);
+          }),
+        );
+      });
+
+      it('puts inside transact beside another op, and yields null when not newer', async () => {
+        const { broadcasts, run } = recording();
+        await run(
+          Effect.gen(function* () {
+            const key = { itemId: 'row', category: 't' };
+            const cursor = { itemId: 'cursor', category: 't' };
+            const [written, inserted] = yield* conformanceTable.transact([
+              yield* item.putOp(
+                foreign({ ...key, label: 'one', value: 1 }, u(5)),
+              ),
+              yield* otherItem.insertOp({ ...cursor, label: 'page-1' }),
+            ]);
+            expect(written?.meta).toEqual({
+              _e: 'Item',
+              _v: 'v1',
+              _u: u(5),
+              _d: false,
+            });
+            expect(inserted.value.label).toBe('page-1');
+            expect(broadcasts).toHaveLength(2);
+
+            const [skipped, moved] = yield* conformanceTable.transact([
+              yield* item.putOp(
+                foreign({ ...key, label: 'older', value: 2 }, u(4)),
+              ),
+              yield* otherItem.getAndUpdateOp(cursor, { label: 'page-2' }),
+            ]);
+            expect(skipped).toBeNull();
+            expect(moved.value.label).toBe('page-2');
+            expect(broadcasts).toHaveLength(3);
+            expect((yield* item.get(key))?.value.label).toBe('one');
+
+            const [replaced] = yield* conformanceTable.transact([
+              yield* item.putOp(
+                foreign({ ...key, label: 'newer', value: 3 }, u(6), {
+                  _d: true,
+                }),
+              ),
+            ]);
+            expect(replaced?.meta).toMatchObject({ _u: u(6), _d: true });
+            expect((yield* item.get(key))?.meta).toMatchObject({
+              _u: u(6),
+              _d: true,
+            });
+            expect(broadcasts).toHaveLength(4);
+          }),
+        );
+      });
+
+      // Its 150 writes through an emulated database (D1) can pass 5 s.
+      it('puts a batch: newest wins inside it and against the table', async () => {
+        const { broadcasts, run } = recording();
+        await run(
+          Effect.gen(function* () {
+            const row = (itemId: string, label = itemId) => ({
+              itemId,
+              category: 'b',
+              label,
+              value: 1,
+            });
+            yield* item.put(foreign(row('b1'), u(5)));
+            broadcasts.length = 0;
+
+            const results = yield* item.put([
+              foreign(row('b1', 'older'), u(4)),
+              foreign(row('b2', 'first'), u(1)),
+              foreign(row('b2', 'second'), u(2)),
+              foreign(row('b3'), u(3), { _d: true }),
+            ]);
+            expect(results.map(({ status }) => status)).toEqual([
+              'skipped',
+              'skipped',
+              'written',
+              'written',
+            ]);
+            expect(results.map(({ entity }) => entity.meta._u)).toEqual([
+              u(4),
+              u(1),
+              u(2),
+              u(3),
+            ]);
+            expect(broadcasts.map(({ meta }) => meta._u)).toEqual([u(2), u(3)]);
+            expect(
+              (yield* item.get({ itemId: 'b1', category: 'b' }))?.value.label,
+            ).toBe('b1');
+            expect(
+              (yield* item.get({ itemId: 'b2', category: 'b' }))?.value.label,
+            ).toBe('second');
+            expect(
+              (yield* item.get({ itemId: 'b3', category: 'b' }))?.meta._d,
+            ).toBe(true);
+
+            expect(yield* item.put([])).toEqual([]);
+
+            // More than one transaction's worth is written in chunks.
+            const many = yield* item.put(
+              Array.from({ length: 150 }, (_, index) =>
+                foreign(
+                  {
+                    itemId: `m${String(index).padStart(3, '0')}`,
+                    category: 'many',
+                    label: 'many',
+                    value: index,
+                  },
+                  u(10),
+                ),
+              ),
+            );
+            expect(many.every(({ status }) => status === 'written')).toBe(true);
+            const page = yield* item.query(
+              'primary',
+              { pk: { category: 'many' }, '>=': null },
+              { limit: 200 },
+            );
+            expect(page.items).toHaveLength(150);
+
+            // One Entity this code cannot read fails the batch before any write.
+            const refused = yield* item
+              .put([
+                foreign(row('c1'), u(1)),
+                foreign(row('c2'), u(1), { _v: 'v9' }),
+              ])
+              .pipe(Effect.result);
+            expect(refused).toMatchObject({
+              _tag: 'Failure',
+              failure: { reason: { _tag: 'NewerVersion' } },
+            });
+            expect(yield* item.get({ itemId: 'c1', category: 'b' })).toBeNull();
+          }),
+        );
+      }, 30_000);
     });
   });
 

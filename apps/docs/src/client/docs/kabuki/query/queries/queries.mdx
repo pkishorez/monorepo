@@ -1,0 +1,136 @@
+Most values an app reads from outside are a server's answers: a task, a
+search, the weather. Read with [Data](/kabuki/outside-data) alone, every
+Actor asks again, nothing is shared, nothing is kept when a screen closes,
+and nothing knows a save made an answer old.
+
+TanStack Query solved this for React. `@kestack/kabuki/query` is the same
+idea, built on `data`.
+
+## A Query is one named read
+
+`Query.make` takes a name, the Schemas of its args, its answer and its
+error, and the Effect that answers it.
+
+```ts
+export const GetWeather = Query.make('GetWeather', {
+  args: Schema.Struct({ city: Schema.String }),
+  success: Weather,
+  error: WeatherError, // optional
+  run: ({ city }) => WeatherApi.get(city),
+  staleTime: 60_000, // 0 unless it says
+  tags: ({ city }) => [`weather:${city}`], // optional
+});
+```
+
+- `staleTime` is how long an answer stays fresh.
+- `gcTime` is how long an answer no one reads is kept: 5 minutes unless it
+  says.
+- `tags` name its keys, so a reload or a save can name them back.
+- `placeholder` is what a key shows before its first answer.
+- `persist` keeps every answer in the cache's store.
+
+## An Actor reads it as data
+
+A Query is a `data` entry you don't write yourself. The Shape names it
+with `GetWeather.result`, and the Build follows it with
+`GetWeather.follow`, its args worked out from what the Instance holds:
+
+```ts
+// Shape
+requires: [QueryCache],
+data: { weather: GetWeather.result },
+
+// Build
+data: { weather: GetWeather.follow(({ props }) => ({ city: props.city })) },
+```
+
+## Draw its result
+
+`data.weather.value` is a **Query result**, one of three cases:
+
+```tsx
+const WeatherView = View.make(WeatherLive, ({ data }) => {
+  const weather = data.weather.value;
+  switch (weather._tag) {
+    case 'Pending':
+      return <Spinner />;
+    case 'Failure':
+      return (
+        <p>
+          {weather.error._tag === 'QueryDefect'
+            ? weather.error.message
+            : weather.error.reason}
+        </p>
+      );
+    case 'Success':
+      return <p>{weather.value.temp}°</p>;
+  }
+});
+```
+
+- `Pending`: no answer yet.
+- `Failure`: here's `error`, and `value`, the last answer if there was
+  one. `fetching` is true while it tries again. A `run` that dies, throws
+  or rejects fails too: its `error` is a `QueryDefect`, with a `message`.
+- `Success`: here's `value`. `fetching` is true while it loads again
+  behind it, `stale` once it is past its Stale time, and `at` is when it
+  arrived.
+
+A new city with no answer yet never goes back to `Pending`. The entry is
+`changing`, the last city's weather still shown, until the answer comes.
+That's TanStack's `keepPreviousData`, for free.
+
+## The Query cache
+
+The **Query cache** is a Capability, given once in the app's Layer. Under
+start, the browser has one, and you write nothing.
+
+```ts
+layer: QueryCache.layer({ maxEntries: 50 }),
+```
+
+It keeps one entry per Query and args:
+
+- **It shares.** Every reader of one key shares one entry, and one fetch
+  at a time.
+- **It knows what is fresh.** A copy within its Stale time is shown, and
+  nothing loads. An older one is shown, `stale`, and loaded again behind
+  it.
+- **It forgets.** A key no one reads goes after its `gcTime`, and the least
+  recently used past `maxEntries`, never one being read, loading, or
+  prefetched and not read yet. With `maxEntries: 0`, a key goes as its
+  last reader leaves.
+- **It keeps, if asked.** A Query with `persist` writes each answer to
+  the `store`, `QueryStore.indexedDb(name)` in the browser, and the cache
+  reads them back when it starts.
+
+The answers live outside the Snapshot. Time travel needs none of them: the
+Data entries keep every value an Instance was set.
+
+## Steer it from an Update
+
+An Update steers the cache with Commands. None ends with a Message.
+
+```ts
+Refresh: (_, { model }) => ({ command: GetWeather.reload({ city: model.city }) }),
+SignedOut: () => ({ command: QueryCache.clear() }),
+```
+
+- `GetWeather.reload(args)` loads a key again, fresh or not.
+- `GetWeather.prefetch(args)` loads it only if it has no fresh answer.
+- `GetWeather.set(args, value)` sets its answer, as if it just arrived.
+- `QueryCache.reload({ tags })` loads every key the tags name again.
+- `QueryCache.clear()` drops every answer, so one person's never shows
+  for the next: every key being read goes back to `Pending` until its new
+  answer comes.
+
+Each is an Effect too, `GetWeather.reloadEffect(args)` and the like, for
+Workers and Commands of your own.
+
+<Callout title="Remember">
+  A Query is one named, cached read. An Actor reads it as `data`, the Query
+  cache shares and keeps its answers, and Commands steer it.
+</Callout>
+
+Reading is half of it. Next, how a save changes what's read:
+[Mutations](/kabuki/mutations).

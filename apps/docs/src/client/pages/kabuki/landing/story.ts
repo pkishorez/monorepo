@@ -94,5 +94,5 @@ export const PRIOR_ART = {
 export const ENDING = {
   label: 'start here',
   title: 'Start building.',
-  pitch: 'Four parts, read in order. Or jump straight in.',
+  pitch: 'Five parts, read in order. Or jump straight in.',
 } as const;

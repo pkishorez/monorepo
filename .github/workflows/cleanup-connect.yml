@@ -1,5 +1,8 @@
 name: 🧹 cleanup:connect
 
+# Removes a pull request's Connect preview when it closes: its Worker, its
+# database and the R2 bucket of its Cloud registry.
+
 on:
   pull_request:
     types: [closed]
@@ -7,7 +10,6 @@ on:
     paths-ignore:
       - '.changeset/**'
       - '**/CHANGELOG.md'
-      - '**/package.json'
   workflow_dispatch:
     inputs:
       pr:
@@ -58,20 +60,16 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter @kestack/connect...
+        run: pnpm install --frozen-lockfile --filter connect-dev...
 
+      # alchemy reads the Stack, which reads each Plugin's built Package.
       - name: Build
-        run: pnpm --filter '@kestack/connect^...' run build
-
-      # alchemy.run.ts reads the code Plugin's build for every Stage with a
-      # domain, a pull request's prN included, so a destroy needs it too.
-      - name: Build the code Plugin
-        run: pnpm --filter @kestack/connect build:plugin
+        run: pnpm --filter 'connect-dev^...' run build && pnpm -F connect-dev check:plugins
 
       - name: Look for the stage
         id: lookup
         run: |
-          if ! stages=$(pnpm -C apps/connect exec alchemy state list Connect 2>&1); then
+          if ! stages=$(pnpm -C apps/connect/cloud exec alchemy state list Connect 2>&1); then
             echo "::warning::Could not list stages for the Connect stack — attempting destroy anyway."
             echo "$stages"
             echo "exists=true" >> "$GITHUB_OUTPUT"
@@ -86,17 +84,17 @@ jobs:
         id: destroy
         if: steps.lookup.outputs.exists == 'true'
         continue-on-error: true
-        run: pnpm -C apps/connect exec alchemy destroy --stage "$STAGE" --yes
+        run: pnpm -C apps/connect/cloud exec alchemy destroy --stage "$STAGE" --yes
 
       - name: State tree
         if: steps.lookup.outputs.exists == 'true'
-        run: pnpm -C apps/connect exec alchemy state list --recursive || true
+        run: pnpm -C apps/connect/cloud exec alchemy state list --recursive || true
 
       - name: Force-clear orphaned state on destroy failure
         if: steps.destroy.outcome == 'failure'
         run: |
           echo "::warning::alchemy destroy failed for stage '$STAGE' — force-clearing alchemy state so the stage does not linger. Some cloud resources may need manual cleanup."
-          pnpm -C apps/connect exec alchemy state delete "Connect/$STAGE" --recursive
+          pnpm -C apps/connect/cloud exec alchemy state delete "Connect/$STAGE" --recursive
 
       - name: Remove preview label
         if: steps.destroy.outcome != 'failure'
@@ -123,5 +121,5 @@ jobs:
             echo ""
             echo "| App | Status |"
             echo "| --- | --- |"
-            echo "| Cloud Connect | $status |"
+            echo "| connect | $status |"
           } >> "$GITHUB_STEP_SUMMARY"

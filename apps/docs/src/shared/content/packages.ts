@@ -1,6 +1,7 @@
 import type { Contents } from './contents.ts';
 import { KABUKI_CONTENTS } from './kabuki.ts';
 import { STD_TOOLKIT_CONTENTS } from './std-toolkit.ts';
+import { WEB_PLATFORM_CONTENTS } from './web-platform.ts';
 
 /*
  * Every package the site documents, each with its one-sentence pitch and
@@ -23,7 +24,7 @@ export const SHELVES: ReadonlyArray<{
 ];
 
 export type Package = {
-  readonly id: 'kabuki' | 'std-toolkit';
+  readonly id: 'kabuki' | 'std-toolkit' | 'web-platform';
   readonly shelf: Shelf;
   readonly name: string;
   /** One word for what it is. */
@@ -52,6 +53,15 @@ export const PACKAGES: ReadonlyArray<Package> = [
     pitch: 'Sync engine built for single-table design.',
     code: 'toolkits/std-toolkit',
     contents: STD_TOOLKIT_CONTENTS,
+  },
+  {
+    id: 'web-platform',
+    shelf: 'library',
+    name: 'web-platform',
+    kind: 'ui',
+    pitch: 'Every screen, built from a few primitives.',
+    code: 'platforms/web-platform',
+    contents: WEB_PLATFORM_CONTENTS,
   },
 ];
 

@@ -63,9 +63,11 @@ page, so each page adds to what the last one built.
 - **Settings**, an `ESchema` named `'Settings'`, saved as a single entity,
   with `theme`. Its theme, as a `ValueESchema`: free text in v1, then
   `'light' | 'dark'` in v2.
-- The table is `StdTable.make('board').primary('pk', 'sk').build()`. Task is
-  bound with `.primary({ pk: ['boardId'] })`. The board people use is
-  `'work'`.
+- The table is `StdTable.define('board').primary('pk', 'sk').build()`. Task
+  is defined on it with `.primary({ pk: ['boardId'] })`, then the page makes
+  it: `const board = StdTable.make(table, { tasks })`, and every call reads
+  `board.tasks.insert(…)`. An adapter binds `board`: `Memory.bind(board)`.
+  The board people use is `'work'`.
 - Example titles: 'Plan the week', 'Water the plants', 'Call home'.
 
 A page shows only the versions it needs.

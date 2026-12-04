@@ -11,24 +11,25 @@ const Counter = ESchema.make('Counter', {
   saves: Schema.Finite,
 }).build();
 
-const table = StdTable.make('app').primary('pk', 'sk').build();
+const table = StdTable.define('app').primary('pk', 'sk').build();
 const settings = table.singleEntity(Settings).default({ theme: 'light' });
 const counter = table.singleEntity(Counter).default({ saves: 0 });
+const App = StdTable.make(table, { settings, counter });
 
 export default Proof.make({
   title: 'A batch guarded by settings someone else changed does not commit',
   description:
     '`unchangedOp` asserts the record still has the stamp that was read; if another write landed, the whole batch fails as stale.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const counted = yield* counter
+    const db = Memory.bind(App);
+    const counted = yield* App.counter
       .put({ saves: 0 })
       .pipe(Effect.provide(db.layer));
-    const seen = yield* settings
+    const seen = yield* App.settings
       .put({ theme: 'dark' })
       .pipe(Effect.provide(db.layer));
     // Someone else changes the settings after we read them.
-    const theirs = yield* settings
+    const theirs = yield* App.settings
       .put({ theme: 'light' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -39,11 +40,11 @@ export default Proof.make({
   }),
   act: ({ db, seen }) =>
     Effect.gen(function* () {
-      const guard = yield* settings.unchangedOp(seen);
-      const bump = yield* counter.getAndUpdateOp((current) => ({
+      const guard = yield* App.settings.unchangedOp(seen);
+      const bump = yield* App.counter.getAndUpdateOp((current) => ({
         saves: current.saves + 1,
       }));
-      const failure = yield* table.transact([guard, bump]).pipe(
+      const failure = yield* App.transact([guard, bump]).pipe(
         Effect.match({
           onFailure: (error) =>
             error.reason._tag === 'TransactFailed'
@@ -52,7 +53,7 @@ export default Proof.make({
           onSuccess: () => null,
         }),
       );
-      const count = yield* counter.get();
+      const count = yield* App.counter.get();
       return { statuses: failure, count };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ statuses, count }, { counted }) =>

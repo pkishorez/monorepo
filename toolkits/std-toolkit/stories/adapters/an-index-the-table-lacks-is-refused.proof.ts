@@ -25,7 +25,7 @@ export default Proof.make({
   description:
     'An access pattern must name a slot the table has, and every key path must end at a string or number.',
   prepare: Effect.gen(function* () {
-    const table = StdTable.make('board')
+    const table = StdTable.define('board')
       .primary('pk', 'sk')
       .lsi('LSI1', 'LSI1SK')
       .build();
@@ -45,21 +45,21 @@ export default Proof.make({
   act: () =>
     Effect.all({
       missingSlot: refusal(() => {
-        const table = StdTable.make('board').primary('pk', 'sk').build();
+        const table = StdTable.define('board').primary('pk', 'sk').build();
         // The cast stands in for a placement written against an older table definition.
         return (table.entity(Task).primary({ pk: ['boardId'] }) as any)
           .index('GSI9', 'byTitle', { pk: ['title'] })
           .build();
       }),
       arrayKeyPath: refusal(() => {
-        const table = StdTable.make('board').primary('pk', 'sk').build();
+        const table = StdTable.define('board').primary('pk', 'sk').build();
         return table
           .entity(Task)
           .primary({ pk: ['tags' as 'boardId'] })
           .build();
       }),
       entityTwice: refusal(() => {
-        const table = StdTable.make('board').primary('pk', 'sk').build();
+        const table = StdTable.define('board').primary('pk', 'sk').build();
         table
           .entity(Task)
           .primary({ pk: ['boardId'] })

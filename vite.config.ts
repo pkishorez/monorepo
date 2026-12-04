@@ -1,7 +1,19 @@
 import { defineConfig } from 'vite-plus';
+import { rules as monoverseRules } from './devtools/monoverse/src/oxlint/index.ts';
 
 export default defineConfig({
   lint: {
+    jsPlugins: [
+      {
+        name: 'monoverse',
+        specifier: './devtools/monoverse/src/oxlint/index.ts',
+      },
+    ],
+    options: { reportUnusedDisableDirectives: 'warn' },
+    rules: {
+      'monoverse/no-star': 'error',
+      'monoverse/values-before-types': 'error',
+    },
     ignorePatterns: [
       '.claude/worktrees/**',
       'dist/**',
@@ -9,9 +21,20 @@ export default defineConfig({
       '**/std-toolkit/db-dynamodb/src/generated/**',
       '**/__tests__/fixtures/**',
       '**/test/fixtures/**',
-      'platforms/web-platform/src/ui/components/primitives/*.tsx',
+      '**/tests/fixtures/**',
+      'platforms/web-platform/src/ui-deprecated/components/primitives/*.tsx',
     ],
     overrides: [
+      {
+        files: [
+          'devtools/devtools/**',
+          'devtools/monoverse/**',
+          'devtools/devtools-kabuki/**',
+          'toolkits/ai-toolkit/**',
+          'apps/connect/**',
+        ],
+        rules: monoverseRules,
+      },
       {
         // Kabuki apps keep state in Nodes and motion in the Frame. A
         // useEffect there needs a disable comment that says why.
@@ -51,7 +74,7 @@ export default defineConfig({
       '**/std-toolkit/db-dynamodb/src/generated/**',
       '**/__tests__/fixtures/**',
       '**/test/fixtures/**',
-      'platforms/web-platform/src/ui/components/primitives/*.tsx',
+      'platforms/web-platform/src/ui-deprecated/components/primitives/*.tsx',
       '**/package.json',
       'devtools/laymos/schema.json',
     ],

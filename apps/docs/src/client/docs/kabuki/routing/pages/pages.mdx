@@ -17,7 +17,7 @@ optional.
 export const Product = Page.define({
   path: '/:id',
   params: { id: Schema.FiniteFromString },
-  data: Item,
+  loader: Item,
   render: 'dynamic',
   staleTime: 10_000,
   metadata: ({ id }, item) => ({ title: item?.name ?? `Product ${id}` }),
@@ -27,7 +27,7 @@ export const Product = Page.define({
 
 - `path` is where it sits, and `params` reads each `:param` with a Schema.
   The URL holds the text `'2'`; the Page gets the number `2`.
-- `data` is the Schema of what its **Loader** loads. `staleTime` says how
+- `loader` is the Schema of what its **Loader** loads. `staleTime` says how
   long a copy stays fresh. Both are on the [Data](/kabuki/data) page.
 - `render` is its **Render Mode**: when its data is first known. An app
   starts static, at the build, for everyone. A page says `dynamic`, on the
@@ -63,8 +63,10 @@ A Page takes no Input, because it exists before its data does. Instead it
 is handed Props:
 
 - `params` and `query`: its own, typed from its Schemas;
-- `status`: where its data is, loading, failed or ready, if it has `data`;
 - `route`: where it sits, and the Route one level down.
+
+A Page with a `loader` reads what it loaded as `data.loader`, beside its
+Props, as on the [Data](/kabuki/data) page.
 
 ## Pages under a page
 
@@ -74,7 +76,7 @@ names their Builds, under the same keys.
 ```ts
 export const Products = Page.define({
   path: '/products',
-  data: Schema.Struct({ items: Schema.Array(Item) }),
+  loader: Schema.Struct({ items: Schema.Array(Item) }),
   pages: { Product },
 });
 
@@ -108,7 +110,7 @@ const ProductsView = View.make(ProductsLive, ({ children, root }) => (
 
 ## The router, read down from the root
 
-At the top sits the root Page: no path, no data, every Page under it.
+At the top sits the root Page: no path, no Loader, every Page under it.
 `Router.define` reads the app's **router** down from it.
 
 ```ts

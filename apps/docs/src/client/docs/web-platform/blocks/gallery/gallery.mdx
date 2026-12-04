@@ -1,0 +1,114 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import {
+  Cards,
+  FromAButton,
+  Photos,
+  ScrolledList,
+} from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A gallery opens things on the page over it, one at a time, to look at
+closely. Press an item and it flies out of its place into the middle of
+the screen; close it and it flies back. An item can be anything: a
+photo, a card, a chart.
+
+## Using it
+
+```tsx
+import { Gallery, GalleryItem } from '@kestack/web-platform/ui/blocks/gallery';
+
+<Gallery>
+  <GalleryItem caption="The river">
+    <img src="/river.jpg" alt="The river" />
+  </GalleryItem>
+
+  <GalleryItem view={<img src="/canyon-large.jpg" alt="" />}>
+    <img src="/canyon-small.jpg" alt="The canyon" className="object-cover" />
+  </GalleryItem>
+
+  <GalleryItem>
+    <Card />
+  </GalleryItem>
+</Gallery>;
+```
+
+The gallery's items are its `GalleryItem`s, in page order, wherever they
+sit inside it. Each is drawn on the page as its children, and in the
+gallery as its `view` when it has one, or as the same children again.
+`caption` shows under it in the gallery.
+
+## Photos
+
+The squares are cropped photos. Open one, and its crop opens out to the
+whole photo as it grows; close it, and the crop closes again as it
+lands.
+
+<Photos />
+
+## Cards
+
+Anything that isn't a picture is laid out in the gallery at the size it
+has on the page, so it wraps and reads exactly as it does there, then
+scaled up to fit. Zoom in on the small print.
+
+<Cards />
+
+## A list that scrolls
+
+Open the first photo and move to the last, with a swipe or the arrow
+keys. The list scrolls behind the gallery as you go, so whichever photo
+you close on flies back into its place.
+
+<ScrolledList />
+
+## Opened from a button
+
+`index` and `onIndexChange` open, move and close the gallery from the
+app. The button opens it on the first item; the strip scrolls sideways
+to whichever one it closes on.
+
+<FromAButton />
+
+## Touch
+
+- **Tap** shows or hides the controls: Reset and Close at the top, the
+  caption and the count at the bottom. They also hide on their own
+  after three seconds.
+- **Pinch** zooms about your fingers. **Twist** with two fingers turns
+  the item, snapping to the nearest quarter turn when you let go.
+- **Double tap** zooms in on that spot, or back out.
+- **Drag**, zoomed in, pans, carrying on as you let go. Past the edge,
+  the next item comes in.
+- **Swipe sideways** goes to the next or the previous item. A light
+  flick is enough; a slow drag goes once it is headed past a quarter of
+  the way, and stays if you pull it back.
+- **Drag down** lifts the item off: it follows your finger anywhere,
+  shrinking and fading the page in as it goes down. Let go a little
+  below where you took it, or flick it down, and it closes, flying home;
+  let go above, and it springs back.
+
+## Mouse and keys
+
+- **Scroll** zooms about the pointer, as does a trackpad pinch.
+- **Drag**, zoomed in, pans.
+- **Click** shows or hides the controls; moving the mouse shows them.
+- **← and →**, or the arrows at the sides, go to the item before or
+  after. **Escape** closes.
+
+## How it behaves
+
+Closing always flies the item home: from Close, Escape, a drag or Back,
+and from wherever it was zoomed, moved or turned. If its place has
+scrolled out of view, the page and any list holding it scroll first,
+out of sight behind the gallery. An item with no place in view to fly
+to, and every item under reduced motion, fades instead.
+
+While the gallery shows an item, the item's place on the page stays
+empty, so what flies out and back reads as the item itself.
+
+In the gallery an item is a picture of itself: what it holds takes no
+presses and no focus. It is UI SDK's Dialog underneath: the page is
+inert and does not scroll behind it, focus stays inside it and goes
+back to the item it closed on, and screen readers hear which item it
+shows.

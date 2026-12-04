@@ -18,16 +18,18 @@ const Task = EntityESchema.make('Task', 'taskId', {
   }))
   .build();
 
-const lastRelease = StdTable.make('board').primary('pk', 'sk').build();
+const lastRelease = StdTable.define('board').primary('pk', 'sk').build();
 const oldTask = lastRelease
   .entity(TaskV1)
   .primary({ pk: ['boardId'] })
   .build();
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const LastRelease = StdTable.make(lastRelease, { tasks: oldTask });
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 const key = { boardId: 'work', taskId: 't1' };
 
@@ -37,11 +39,11 @@ export default Proof.make({
     'An update merges into the migrated value and writes the whole row back in the latest encoded form.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    yield* oldTask
+    const db = Memory.bind(App);
+    yield* LastRelease.tasks
       .insert({ ...key, title: 'Plan' })
       .pipe(Effect.provide(db.layer));
-    const [stored] = yield* Stream.runCollect(table.scan()).pipe(
+    const [stored] = yield* Stream.runCollect(App.scan()).pipe(
       Effect.provide(db.layer),
     );
     yield* Proof.assert('the row is stored at v1', stored?.data._v === 'v1');
@@ -49,8 +51,8 @@ export default Proof.make({
   }),
   act: ({ db }) =>
     Effect.gen(function* () {
-      const updated = yield* task.getAndUpdate(key, { title: 'Plan it' });
-      const [storedAfter] = yield* Stream.runCollect(table.scan());
+      const updated = yield* App.tasks.getAndUpdate(key, { title: 'Plan it' });
+      const [storedAfter] = yield* Stream.runCollect(App.scan());
       return { updated, storedAfter };
     }).pipe(Effect.provide(db.layer)),
   verify: ({ updated, storedAfter }) =>

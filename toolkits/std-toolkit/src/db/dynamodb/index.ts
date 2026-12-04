@@ -1,7 +1,9 @@
-export {
-  DynamoDB,
-  DynamoDBNativeError,
-  type DynamoDBConfig,
-  type DynamoDBTable,
-  type DynamoTableTopology,
+export { DynamoDB, DynamoDBNativeError } from './dynamodb.js';
+export type {
+  DynamoDBBindConfig,
+  DynamoDBBinding,
+  DynamoDBConfig,
+  DynamoIndexKeys,
+  DynamoTableKeys,
+  DynamoTableTopology,
 } from './dynamodb.js';

@@ -1,0 +1,77 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Sizes, Stale, Tones } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A status dot shows a live state as a small dot: ready, getting there,
+failed, or stopped. It always sits beside words that say the same thing,
+because it is hidden from screen readers and color alone never carries
+the meaning.
+
+## Using it
+
+```tsx
+import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
+
+<span className="flex items-center gap-2">
+  <StatusDot tone="ready" />
+  Online
+</span>;
+```
+
+`tone` is the state. `size="large"` is for a status card or a bar.
+`stale` is for a state you last knew but can't check now. `className`
+is added last, so it wins over the dot's own classes.
+
+## Tones
+
+Ready, busy and failed are filled dots. Idle is a hollow ring, for
+stopped, offline or unknown. A busy dot breathes, fading down and back
+every 1.6 seconds. That is its only animation.
+
+<Tones />
+
+`STATUS_TONES` lists the four in order, for a legend or a picker.
+
+## The app's colors
+
+A dot draws in the app's colors, not its own. Each tone reads a CSS
+variable, and falls back to a neutral when the app sets none:
+
+| Tone     | Variable          | Without it                      |
+| -------- | ----------------- | ------------------------------- |
+| `ready`  | `--status-ready`  | `--foreground`                  |
+| `busy`   | `--status-busy`   | `--muted-foreground`            |
+| `failed` | `--status-failed` | `--destructive`                 |
+| `idle`   | `--status-idle`   | `--muted-foreground`, as a ring |
+
+```css
+:root {
+  --status-ready: oklch(0.6 0.15 150);
+  --status-busy: oklch(0.65 0.13 70);
+  @variant dark {
+    --status-ready: oklch(0.74 0.15 150);
+    --status-busy: oklch(0.8 0.13 75);
+  }
+}
+```
+
+The colored examples on this page use Connect's colors.
+
+## Sizes
+
+<Sizes />
+
+## Stale
+
+When the app can't reach what it is reporting on, the dot still shows
+the last state it knew, faded to 45% and held still. Turn the phone
+offline: every dot fades, the busy one stops breathing, and the words
+beside them switch to when each was last seen.
+
+<Stale />
+
+## Motion
+
+A busy dot holds still under reduced motion. It also holds still when
+stale, since it is no longer live.

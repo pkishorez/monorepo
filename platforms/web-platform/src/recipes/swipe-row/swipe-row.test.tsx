@@ -3,7 +3,7 @@ import { MotionGlobalConfig } from 'motion/react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GestureProvider, GestureZone } from '../../ui/input/index.ts';
+import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { SwipeRow, type SwipeRowProps } from './swipe-row.tsx';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

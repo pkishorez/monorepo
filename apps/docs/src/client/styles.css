@@ -1,5 +1,13 @@
-@import '@kestack/web-platform/ui/theme/global.css';
-@import '@kestack/web-platform/ui/theme/font-inter.css';
+/*
+ * The site is drawn in the new UI: its fonts and its foundations, with
+ * the theme on `<html>`. The deprecated UI's stylesheet comes first, for
+ * Tailwind and for the Kabuki inspector and the devtools dock, which the
+ * demos embed and which are still drawn in it; it goes once they move.
+ * The foundations come after it, so their tokens and their `dark:` win.
+ */
+@import '@kestack/web-platform/ui-deprecated/theme/global.css';
+@import '@kestack/web-platform/ui/fonts.css';
+@import '@kestack/web-platform/ui/foundations.css';
 @import '@kestack/devtools-kabuki/inspector/sources.css';
 
 /*
@@ -16,19 +24,27 @@
   --field-grain: 0;
   /* Behind the words pinned to a shape: the lamp's light, so they sit in it. */
   --field-label: color-mix(in oklab, var(--field-light) 85%, transparent);
-}
 
-.dark {
-  --field-label: color-mix(in oklab, var(--background) 80%, transparent);
-  --field-accent: rgb(255 120 82);
-  --field-grid: oklch(1 0 0 / 0.06);
-  --field-light: oklch(1 0 0 / 0.025);
-  --field-grain: 0;
+  @variant dark {
+    --field-label: color-mix(in oklab, var(--background) 80%, transparent);
+    --field-accent: rgb(255 120 82);
+    --field-grid: oklch(1 0 0 / 0.06);
+    --field-light: oklch(1 0 0 / 0.025);
+    --field-grain: 0;
+  }
 }
 
 @layer base {
   body {
     @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  /*
+   * A page with a theme switch pinned under the header (web-platform's
+   * tokens) scrolls a heading it jumps to below both, not under them.
+   */
+  html:has([data-sticky-theme-switch]) {
+    scroll-padding-top: 5rem;
   }
 }
 
@@ -45,7 +61,9 @@
       transparent
     ) !important;
   }
-  .dark .shiki span {
-    color: var(--shiki-dark) !important;
+  .shiki span {
+    @variant dark {
+      color: var(--shiki-dark) !important;
+    }
   }
 }

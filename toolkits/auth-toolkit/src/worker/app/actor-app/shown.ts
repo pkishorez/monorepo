@@ -1,12 +1,11 @@
 import { Effect, Queue, Stream } from 'effect';
 import { Navigation } from '@kestack/kabuki/routing';
+import type { LoaderEntry } from '@kestack/kabuki/routing/types';
 import { Api, type Accounts } from '../api/index.ts';
 
-/** A page's data, when its status is Ready. */
-export const readyData = <D>(status: {
-  readonly _tag: string;
-  readonly data?: D;
-}): D | undefined => (status._tag === 'Ready' ? status.data : undefined);
+/** A page's data, once its Loader answered. */
+export const readyData = <D>(loader: LoaderEntry<D>): D | undefined =>
+  loader.value._tag === 'Success' ? loader.value.value : undefined;
 
 const same = (
   shown: Accounts,
@@ -25,7 +24,7 @@ const same = (
  * A page's Worker: each time the page is shown again, as after another tab
  * switched or signed out, who is signed in here is held against the
  * Accounts the page was drawn with; when they differ, its data is no one's
- * any more and is loaded anew, which drops every copy the Data cache kept.
+ * any more and is loaded anew, which drops every copy the Query cache kept.
  * A page shown again while its data is still on its way is checked once it
  * arrives: that data may have been read for the Account before. `drawn` is
  * the Accounts the page is drawn with, each time its data changes.
@@ -55,16 +54,13 @@ export const followAccounts = (drawn: Stream.Stream<Accounts | undefined>) =>
 /** `followAccounts` for a page whose data carries the Accounts, as every page's does. */
 export const followPageAccounts = <
   S extends {
-    readonly props: {
-      readonly status: {
-        readonly _tag: string;
-        readonly data?: { readonly accounts: Accounts };
-      };
+    readonly data: {
+      readonly loader: LoaderEntry<{ readonly accounts: Accounts }>;
     };
   },
 >(self: {
   readonly changes: Stream.Stream<S>;
 }) =>
   followAccounts(
-    Stream.map(self.changes, ({ props }) => readyData(props.status)?.accounts),
+    Stream.map(self.changes, ({ data }) => readyData(data.loader)?.accounts),
   );

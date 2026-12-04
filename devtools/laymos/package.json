@@ -11,31 +11,37 @@
   "type": "module",
   "exports": {
     ".": {
+      "@kestack/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
     "./architecture-analysis-schema": {
+      "@kestack/source": "./src/architecture-analysis-schema/index.ts",
       "types": "./dist/architecture-analysis-schema/index.d.ts",
       "import": "./dist/architecture-analysis-schema/index.js",
       "default": "./dist/architecture-analysis-schema/index.js"
     },
     "./change-set-schema": {
+      "@kestack/source": "./src/change-set-schema/index.ts",
       "types": "./dist/change-set-schema/index.d.ts",
       "import": "./dist/change-set-schema/index.js",
       "default": "./dist/change-set-schema/index.js"
     },
     "./story": {
+      "@kestack/source": "./src/story/index.ts",
       "types": "./dist/story/index.d.ts",
       "import": "./dist/story/index.js",
       "default": "./dist/story/index.js"
     },
     "./story/schema": {
+      "@kestack/source": "./src/story/schema/index.ts",
       "types": "./dist/story/schema/index.d.ts",
       "import": "./dist/story/schema/index.js",
       "default": "./dist/story/schema/index.js"
     },
     "./skills-command": {
+      "@kestack/source": "./src/skills-command/index.ts",
       "types": "./dist/skills-command/index.d.ts",
       "import": "./dist/skills-command/index.js",
       "default": "./dist/skills-command/index.js"
@@ -80,7 +86,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "effect": "^4.0.0",
+    "effect": "^4.1.5",
     "playwright-core": "^1.64.1",
     "vite": "^8.0.0"
   },

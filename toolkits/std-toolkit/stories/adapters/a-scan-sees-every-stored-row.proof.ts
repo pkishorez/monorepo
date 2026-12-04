@@ -13,7 +13,7 @@ const Task = EntityESchema.make('Task', 'taskId', {
 }).build();
 const Settings = ESchema.make('Settings', { theme: Schema.String }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const board = table
   .entity(Board)
   .primary({ pk: ['boardId'] })
@@ -23,25 +23,30 @@ const task = table
   .primary({ pk: ['boardId'] })
   .build();
 const settings = table.singleEntity(Settings).default({ theme: 'light' });
+const App = StdTable.make(table, { boards: board, tasks: task, settings });
 
 export default Proof.make({
   title: 'A scan sees every stored row of every entity, deleted ones included',
   description:
-    'table.scan() streams raw stored items in their encoded form, the way the table holds them.',
+    'App.scan() streams raw stored items in their encoded form, the way the table holds them.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
+    const db = Memory.bind(App);
     const deleted = yield* Effect.gen(function* () {
-      yield* board.insert({ boardId: 'work', name: 'Work' });
-      yield* task.insert({ taskId: 't1', boardId: 'work', title: 'Plan' });
-      yield* task.insert({ taskId: 't2', boardId: 'work', title: 'Review' });
-      yield* settings.put({ theme: 'dark' });
-      return yield* task.delete({ boardId: 'work', taskId: 't2' });
+      yield* App.boards.insert({ boardId: 'work', name: 'Work' });
+      yield* App.tasks.insert({ taskId: 't1', boardId: 'work', title: 'Plan' });
+      yield* App.tasks.insert({
+        taskId: 't2',
+        boardId: 'work',
+        title: 'Review',
+      });
+      yield* App.settings.put({ theme: 'dark' });
+      return yield* App.tasks.delete({ boardId: 'work', taskId: 't2' });
     }).pipe(Effect.provide(db.layer));
     yield* Proof.assert('t2 was deleted', deleted.meta._d === true);
     return { db, deleted };
   }),
   act: ({ db }) =>
-    Stream.runCollect(table.scan()).pipe(
+    Stream.runCollect(App.scan()).pipe(
       Effect.map((rows) => ({ rows })),
       Effect.provide(db.layer),
     ),

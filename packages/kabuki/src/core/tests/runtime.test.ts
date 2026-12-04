@@ -24,6 +24,7 @@ import {
   scoped,
   seek,
   send,
+  tagOf,
 } from './fixtures.ts';
 
 /*
@@ -300,7 +301,7 @@ describe('the mailbox', () => {
 
         // The next queue is told alone: no entry is told twice.
         app.root.send({ _tag: 'Off' });
-        expect(told.map((batch) => batch.map((e) => e.message._tag))).toEqual([
+        expect(told.map((batch) => batch.map((e) => tagOf(e)))).toEqual([
           ['On', 'Echoed'],
           ['Off'],
         ]);
@@ -504,7 +505,7 @@ describe('made from a Snapshot', () => {
           { name: 'stream', status: 'running' },
         ]);
         yield* TestClock.adjust('20 millis');
-        expect(line(app).map((e) => [e.message._tag, e.at])).toEqual([
+        expect(line(app).map((e) => [tagOf(e), e.at])).toEqual([
           ['Chunk', 50],
           ['Chunk', 60],
         ]);
@@ -551,12 +552,12 @@ describe('following a Snapshot', () => {
           'alarm started',
           'heating stopped',
         ]);
-        expect(app.root.workers).toEqual([
+        expect(app.root.workers).toMatchObject([
           { name: 'power', key: '', status: 'running' },
           { name: 'alarm', key: '', status: 'running' },
         ]);
         expect(app.at(to(app, 'House/guest#1'))).toBeUndefined();
-        expect(app.at(to(app, 'House/porch#1'))?.workers).toEqual([
+        expect(app.at(to(app, 'House/porch#1'))?.workers).toMatchObject([
           { name: 'glow', key: '', status: 'running' },
         ]);
 

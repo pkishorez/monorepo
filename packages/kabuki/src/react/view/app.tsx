@@ -256,6 +256,7 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
         ? (seeking?.snapshot ?? runtime?.snapshot ?? draw.first?.snapshot)
         : draw.first?.snapshot;
     draw.drawn = makeDrawn(
+      actor.definition,
       now,
       () => draw.first?.snapshot,
       (address, message) => {

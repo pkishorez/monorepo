@@ -76,7 +76,7 @@ the page is first drawn. There are three, each later than the one before:
 export const Feed = Page.define({
   path: '/feed',
   render: 'dynamic', // or 'client'; static unless a page says
-  data: FeedData,
+  loader: FeedData,
 });
 ```
 
@@ -148,8 +148,9 @@ Router moves to a page that needs data, the browser asks Start for it.
 Every place asked for at the same moment goes in one request, and each one
 comes back as soon as its own Loader is done.
 
-The data the server drew the first page with is kept in the Data cache
-too. So Back to the first page shows it at once, without asking again.
+The data the server drew the first page with fills the browser's Query
+cache before the app starts. So hydrating loads nothing, and Back to the
+first page shows it at once, without asking again.
 
 ## Metadata
 

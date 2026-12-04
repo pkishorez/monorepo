@@ -32,7 +32,6 @@ export const TodoView = View.make(TodoLive, ({ model, props, send, root }) => {
           onChange={(event) => setDraft(event.target.value)}
           onBlur={save}
           onKeyDown={(event) => event.key === 'Escape' && setDraft(null)}
-          className="h-9"
         />
       </form>
     );

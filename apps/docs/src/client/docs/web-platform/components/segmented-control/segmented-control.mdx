@@ -1,0 +1,90 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+import { Held } from './components/held.tsx';
+import { Options } from './components/options.tsx';
+import { States } from './components/states.tsx';
+
+<ThemeSwitch />
+
+A segmented control picks one of a few short options, all in view, and
+the choice applies at once: a view, a level, a mode. The checked option
+sits on a pill that slides to it.
+
+## Using it
+
+```tsx
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@kestack/web-platform/ui/components/segmented-control';
+
+<SegmentedControl aria-label="Effort" value={effort} onValueChange={setEffort}>
+  <SegmentedControlItem value="low">Low</SegmentedControlItem>
+  <SegmentedControlItem value="medium">Medium</SegmentedControlItem>
+  <SegmentedControlItem value="high">High</SegmentedControlItem>
+</SegmentedControl>;
+```
+
+Name it with `aria-label`, or put it in a [Field](/web-platform/field)
+whose label names it. It draws the pill itself: an app gives only the
+options.
+
+It is a radio group drawn as a row: one tab stop, and the arrow keys
+move between the options. `loop` lets them wrap from the last to the
+first. For many options, or long ones, use a
+[Select](/web-platform/select); for options that wait for a form, a
+[Radio group](/web-platform/radio-group).
+
+## Parts
+
+- **`SegmentedControl`** is the track: it holds the value, and adds the
+  pill.
+- **`SegmentedControlItem`** is one option: its `value`, and a word, an
+  icon, or both.
+
+## Sizes
+
+`default` is as tall as a field beside it. `size="sm"` is for a small
+setting under something larger, as in a popover.
+
+<Examples />
+
+## Options
+
+An option's words never wrap, so keep each to a word or two. An icon alone needs an `aria-label`, as an icon button does.
+
+<Options />
+
+## States
+
+`disabled` on an option skips it. `disabled` on the control fades all of
+it and leaves it out of a form. `readOnly` keeps it as it looks and in
+the tab order, but stops changes.
+
+<States />
+
+## Held by the app
+
+`value` and `onValueChange` let the app hold which option is checked.
+`createSegmentedControlController()` gives a controller that checks one
+from anywhere, as a press would. In a form, `name` submits the value
+and `required` blocks sending until one is checked.
+
+<Held />
+
+## Touch and mouse
+
+`default` options are 40px under a thumb and 32px under a mouse, so the
+whole control is a field's height, 44px and 36px. `sm` options are 28px
+everywhere, each with a band that makes its target 44px tall on touch.
+
+## Motion
+
+The pill slides to the checked option in 200ms on the ease-out curve,
+moving and changing width only. It is placed at once the first time,
+and under reduced motion.
+
+## Composing it
+
+When to pick it over a radio group or a Select is on the
+[Composition](/web-platform/composition) page, under Choices.

@@ -4,8 +4,6 @@ import { DatabaseError, type StdTableService } from '../../db/index.js';
 import { ESchemaError, type AnyEntityESchema } from '../../eschema/index.js';
 import { isEntity } from '../domain/entity-validation/index.js';
 import {
-  storedReplicaCursorEntity,
-  storedReplicaEntity,
   syncStore,
   type SYNC_STORE_TABLE,
   type StoredReplicaValue,
@@ -121,13 +119,13 @@ export const makeSyncReplica = <S extends AnyEntityESchema>(args: {
         seq = nextSequence(seq);
         ops.push(
           row.observedSeq === null
-            ? yield* storedReplicaEntity.insertOp({
+            ? yield* syncStore.replicas.insertOp({
                 collection,
                 key: row.id,
                 seq,
                 entity: row.encoded,
               })
-            : yield* storedReplicaEntity.getAndUpdateOp(
+            : yield* syncStore.replicas.getAndUpdateOp(
                 { collection, key: row.id },
                 { seq, entity: row.encoded },
                 { check: (stored) => stored.seq === row.observedSeq },
@@ -137,11 +135,11 @@ export const makeSyncReplica = <S extends AnyEntityESchema>(args: {
       if (seq !== observed)
         ops.push(
           observed === null
-            ? yield* storedReplicaCursorEntity.insertOp({
+            ? yield* syncStore.replicaCursors.insertOp({
                 ...cursorKey,
                 position: seq!,
               })
-            : yield* storedReplicaCursorEntity.getAndUpdateOp(
+            : yield* syncStore.replicaCursors.getAndUpdateOp(
                 cursorKey,
                 { position: seq! },
                 { check: (latest) => latest.position === observed },
@@ -166,13 +164,13 @@ export const makeSyncReplica = <S extends AnyEntityESchema>(args: {
   > =>
     Effect.gen(function* () {
       const cursor = yield* store.provide(
-        storedReplicaCursorEntity.get({ collection, key: CURSOR_KEY }),
+        syncStore.replicaCursors.get({ collection, key: CURSOR_KEY }),
       );
       const current = yield* store.provide(
         Effect.forEach(
           candidates,
           (candidate) =>
-            storedReplicaEntity.get({ collection, key: candidate.id }),
+            syncStore.replicas.get({ collection, key: candidate.id }),
           { concurrency: REPLICA_READ_CONCURRENCY },
         ),
       );
@@ -261,7 +259,7 @@ export const makeSyncReplica = <S extends AnyEntityESchema>(args: {
         while (true) {
           const page = yield* store
             .provide(
-              storedReplicaEntity.query(
+              syncStore.replicas.query(
                 'bySequence',
                 position === null
                   ? { pk: { collection }, '>': null }

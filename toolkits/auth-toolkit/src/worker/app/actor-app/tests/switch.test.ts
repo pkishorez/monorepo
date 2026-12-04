@@ -32,12 +32,12 @@ const root = (app: Runtime) =>
     readonly toasts: ReadonlyArray<{ readonly text: string }>;
   };
 
-const homeStatus = (app: Runtime) =>
+const homeResult = (app: Runtime) =>
   (
-    find(app, 'Home')?.props as
-      | { readonly status: { readonly _tag: string } }
+    find(app, 'Home')?.data as
+      | { readonly loader: { readonly value: { readonly _tag: string } } }
       | undefined
-  )?.status._tag;
+  )?.loader.value._tag;
 
 const choose = (app: Runtime, userId: string) =>
   sendTo(app, 'App', {
@@ -65,11 +65,11 @@ describe('an Account Switch from the Account menu', () => {
         yield* wait(600);
         // Confirmed, the new data still on its way: Ada's page stays.
         expect(root(app).switching?.step).toBe('confirmed');
-        expect(homeStatus(app)).toBe('Ready');
+        expect(homeResult(app)).toBe('Success');
         expect(shownData(app, 'Home')?.accounts.active).toBe('ada');
         load();
         yield* wait(50);
-        expect(homeStatus(app)).toBe('Ready');
+        expect(homeResult(app)).toBe('Success');
         expect(shownData(app, 'Home')?.accounts.active).toBe('grace');
         expect(root(app).switching).toBeNull();
         expect(root(app).busy).toBeNull();

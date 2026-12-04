@@ -103,8 +103,11 @@ describe('Encoding refuses what JSON cannot hold', () => {
     const Note = EntityESchema.make('Note', 'noteId', {
       body: ESchema.fromType<{} | null>(),
     }).build();
-    const table = StdTable.make('portable-notes').primary('pk', 'sk').build();
-    const notes = table.entity(Note).primary().build();
+    const table = StdTable.define('portable-notes').primary('pk', 'sk').build();
+    const App = StdTable.make(table, {
+      notes: table.entity(Note).primary().build(),
+    });
+    const { notes } = App;
     return Effect.gen(function* () {
       const error = yield* notes
         .insert({ noteId: 'n1', body: { score: NaN } })
@@ -118,6 +121,6 @@ describe('Encoding refuses what JSON cannot hold', () => {
       expect((yield* notes.get({ noteId: 'n1' }))?.value.body).toEqual({
         score: 1,
       });
-    }).pipe(Effect.provide(Memory.make(table).layer));
+    }).pipe(Effect.provide(Memory.bind(App).layer));
   });
 });

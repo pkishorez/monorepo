@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0017 (one package for the web)
+---
+
 # A platform-free core, and the web on top of it
 
 Native Ledger on Expo is gone (the monorepo's [ADR 0007](../../../../docs/adr/0007-web-is-the-only-platform.md)); the core stays platform-free, but is no longer held worklet-safe.

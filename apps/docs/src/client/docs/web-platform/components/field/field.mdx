@@ -1,0 +1,62 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Form } from './components/form.tsx';
+import { States } from './components/states.tsx';
+
+<ThemeSwitch />
+
+A field holds a control with its label, a description and any error,
+and ties them together, so a screen reader reads them as one.
+
+## Using it
+
+```tsx
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@kestack/web-platform/ui/components/field';
+import { Input } from '@kestack/web-platform/ui/components/input';
+
+<Field name="username">
+  <FieldLabel>Username</FieldLabel>
+  <Input autoComplete="username" required />
+  <FieldDescription>Shown on your public profile.</FieldDescription>
+  <FieldError match="valueMissing">Choose a username.</FieldError>
+</Field>;
+```
+
+Errors show once a submit finds the value wrong, and update as it is
+fixed. For an error your code decides, such as one from the server,
+pass `invalid` to the field. Group related fields in a `FieldSet` with a
+`FieldLegend`, and stack them in a `FieldGroup`.
+
+To name a control outside a field, such as a checkbox and its text, use
+`Label`. Point it at the control with `htmlFor`, or wrap the control in
+it.
+
+## States
+
+Field is built on UI SDK's Field, which handles the behavior: the ids
+that tie the parts together, when errors show, and disabling. This page
+shows how each state looks.
+
+<States />
+
+## In a form
+
+Press Send invite with the fields empty, then fix them.
+
+<Form />
+
+## Touch and mouse
+
+A field's parts sit 8px apart, and fields in a group 16px apart, under a
+thumb and a mouse alike. The control inside sizes itself: an input is
+44px under a thumb and 36px under a mouse. A press on the label focuses
+the control, so the label is part of the target.
+
+## Composing it
+
+How fields stack in a form, and how far apart, is on the
+[Composition](/web-platform/composition) page, under Fields.

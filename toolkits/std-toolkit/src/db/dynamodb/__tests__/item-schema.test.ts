@@ -5,7 +5,7 @@ import type { StoredItem } from '../../std-table/contract/index.js';
 import { unmarshall } from '../attribute-value/index.js';
 import { itemSchema } from '../item-schema/index.js';
 
-const table = StdTable.make('people')
+const table = StdTable.define('people')
   .primary('PK', 'SK')
   .gsi('byEmail', 'GSI1PK', 'GSI1SK')
   .build();

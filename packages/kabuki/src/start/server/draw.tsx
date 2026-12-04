@@ -5,10 +5,10 @@ import { History } from '../../core/history/index.ts';
 import { Snapshot } from '../../core/snapshot/index.ts';
 import type { SavedHistory } from '../../core/history/index.ts';
 import type { AnyActor } from '../../core/actor/index.ts';
-import { View } from '../../react/index.ts';
+import { View } from '../../react/view/index.ts';
 import type { LazyView } from '../../react/view/index.ts';
-import type { Known } from '../../routing/page/status/index.ts';
 import { tagsOf } from '../../routing/route/index.ts';
+import type { Served } from '../../routing/router/index.ts';
 import {
   NOT_HERE,
   NotHere,
@@ -22,12 +22,13 @@ import type {
   Drawn,
   Page,
   ServedApp,
+  Serving,
 } from '../app/protocol/index.ts';
 
 /*
- * Drawing one URL, purely: the Router's init at its Route with what the
- * Loaders gave each place, as a Snapshot, saved as a History that starts
- * from it; the Document drawn
+ * Drawing one URL, purely: the Router's init at its Route, each page's
+ * `data.loader` set from what its Loader gave, as a Snapshot, saved as a
+ * History that starts from it; the Document drawn
  * around the App drawn from it, every lazy View resolved; then the files of
  * the lazy Views it drew added to the head, each marked with its id so the
  * browser preloads it before it hydrates.
@@ -42,17 +43,17 @@ type DrawnApp = ComponentType<{
   readonly onLazyView?: (view: LazyView<AnyActor>) => void;
 }>;
 
-/** What one drawing starts from: the Route and what its server-drawn places start from, by dotted name. */
+/** What one drawing starts from: the Route, and what the Loaders of its server-drawn pages came to, by dotted name. */
 export interface At {
   readonly route: unknown;
-  readonly known?: Readonly<Record<string, Known>>;
+  readonly served?: Readonly<Record<string, Served>>;
 }
 
-/** The data among what places start from, by dotted name: what the Metadata is worked out from. */
-const dataOf = (known: Readonly<Record<string, Known>> = {}) =>
+/** The data among what the Loaders came to, by dotted name: what the Metadata is worked out from. */
+const dataOf = (served: Readonly<Record<string, Served>> = {}) =>
   Object.fromEntries(
-    Object.entries(known).flatMap(([name, each]) =>
-      each._tag === 'Ready' ? [[name, each.data]] : [],
+    Object.entries(served).flatMap(([name, { outcome }]) =>
+      outcome._tag === 'Loaded' ? [[name, outcome.data]] : [],
     ),
   );
 
@@ -88,14 +89,15 @@ const lazyTags = (build: Build, ids: Iterable<string>): string => {
 };
 
 /** The script that puts the page's scroll back before the app hydrates, where the Router restores it. */
-const scrollOf = (app: ServedApp, route: unknown) => {
-  const scroll = app.restoreScroll?.(route);
+const scrollOf = (serving: Serving, route: unknown) => {
+  const scroll = serving.restoreScroll(route);
   return scroll ? { scroll } : {};
 };
 
 /** Draws the app's pages, and its App Shell. */
 export const drawer = (
   app: ServedApp,
+  serving: Serving,
   Document: DocumentType,
   build: Build,
   loading: ReactNode = null,
@@ -137,17 +139,18 @@ export const drawer = (
   return {
     /** The app at a Route as a whole HTML page; throws if anything in it fails to draw. */
     page: async (at: At): Promise<string> => {
+      const started = Snapshot.init(app.actor, { route: at.route });
       const saved = History.save(
         app.actor,
-        History.init(Snapshot.init(app.actor, at)),
+        History.init(serving.fill(started, at.served ?? {})),
       );
-      const metadata = app.routes.metadata(at.route, dataOf(at.known));
+      const metadata = serving.routes.metadata(at.route, dataOf(at.served));
       const page: Page = {
         entry: build.entry,
         head: build.head,
         saved,
         drawn: { at: Date.now(), build: build.id },
-        ...scrollOf(app, at.route),
+        ...scrollOf(serving, at.route),
         ...(build.data !== undefined && { data: build.data }),
       };
       const views = new Set<string>();
@@ -173,7 +176,7 @@ export const drawer = (
         drawn: { at: Date.now(), build: build.id },
         ...(build.data !== undefined && { data: build.data }),
       };
-      const metadata = app.routes.rootMetadata;
+      const metadata = serving.routes.rootMetadata;
       return html(
         {
           ...serialize(page),

@@ -1,115 +1,399 @@
 # Connect
 
-How a computer gets connected to the cloud so its User can reach it from anywhere. Code is one UI on it; later ones reach the same Connections.
+Connect lets one person reach their own Computers from any of their devices,
+and use the Plugins those Computers run. It has two parts: `ke-connect` on
+each Computer, and Connect Cloud, which holds the App and the Cloud API. Each
+part's own words are in [cli/CONTEXT.md](cli/CONTEXT.md) and
+[cloud/CONTEXT.md](cloud/CONTEXT.md); decisions are in [docs/adr/](docs/adr/).
 
 ## Language
 
-**Connect**:
-How a computer is connected to the cloud so that its User can reach it from outside: the program run on the computer and the cloud part it signs in to, together. It runs until stopped. In development every branch has a Connect of its own, with its own Connections, which every App run on that branch shares.
-_Avoid_: daemon (for now: it is not a background service), agent, server
+### The parts
 
-**Cloud Connect**:
-The cloud part of Connect: where a Connection signs in and sends its Heartbeats, what keeps each User's Connections, what decides the latest Release of each Plugin, and where the Shelf is read from. A UI asks it for the Connections and then talks to each Connection itself.
-_Avoid_: Connect Cloud, Connect Service, Connections Backend, registry
+**Computer**:
+A machine the User has set up `ke-connect` on, so it can be reached from
+anywhere; the App lists it by name, such as Ada-MacBook. A second `ke-connect`
+on the same machine, as a developer runs one, is another Computer.
+_Avoid_: Connection (in this sense), host, server, machine, device
+
+**ke-connect**:
+The program that makes a machine a Computer: it signs in, opens the tunnel,
+reports to Connect Cloud and runs the Computer's Instances. Toward its
+Plugins it is only a broker: it passes each call to the right Instance and
+knows nothing of their data.
+_Avoid_: CLI (in prose), daemon, agent, Connect server
+
+**Connect Cloud**:
+Everything at `connect.kishore.app`: the App and the Cloud API, shipped as
+one. It knows the User's Computers, how to reach each, and which Plugins they
+run.
+_Avoid_: backend, control plane, Connect site, server
 
 **App**:
-One UI on Connect, such as Code, reaching the Connections Cloud Connect lists.
-_Avoid_: client, frontend, product
+The part of Connect Cloud the User opens on any device, the Computer itself
+included, to reach their Computers and use their Plugins. A Kabuki Start app
+on the Web Platform, served by Connect Cloud's Worker. It asks the Cloud API
+for a Computer's Address, then talks to that Computer directly. It is built
+in levels, each inside the one before: the Device, the Account, then
+Plugins, the screens the User comes for, with Computers beside them for
+setting up and checking on.
+_Avoid_: Connect App, client, portal, dashboard, frontend
 
-**Plugin**:
-A program a Connection runs beside itself and keeps at the Release Cloud Connect names latest, or, while Cloud Connect cannot be reached, the one it last named, serving one RPC group. An App calls it at the Release it was built with, `<tunnel>/<name>/<sha256>/rpc`; a Connection running another closes the socket with 4409, naming the one it runs. `code` is the first.
-_Avoid_: App Group, module, feature
+**Device**:
+The browser on one phone or computer the App is open in: what holds
+everything else, and what is set for it alone, such as its theme.
+_Avoid_: client, browser (in prose), session
 
-**Release**:
-One build of a Plugin, named by the sha256 of its file, with one line on what changed. Every change to the file is a new Release. Which `ke-connect` may run it is not the Release's to say: that is the Minimum Connect.
-_Avoid_: version (a Plugin has no version number), build (one that may not be a Release yet), deploy
+**Account**:
+Who is signed in to the App on a Device, out of the accounts signed in
+there, and everything of theirs the App knows: their Computers and which
+Plugins each runs. Switching to another account starts all of it again.
+_Avoid_: user (in this sense), profile, workspace
 
-**Release Log**:
-Every Release of one Plugin in order, the latest last, kept in git as `src/plugins/<name>/releases.json`. `pnpm release:plugin <name> "<what changed>"` appends one; a deployed Stage names the latest, and refuses to deploy a build that is not it.
-_Avoid_: changelog (the package's, for people), manifest, versions file
+**Cloud API**:
+The part of Connect Cloud that answers under `/rpc`: the Heartbeat at
+`/rpc/heartbeat`, which only `ke-connect` calls, and the App's calls at
+`/rpc/app`.
+_Avoid_: API (alone, it means a Computer API or a Plugin API too), backend, server
 
-**Shelf**:
-Where each Release's file is kept, as `<name>/<sha256>.mjs`, never changed once put there. Deployed, it is an R2 bucket that Cloud Connect serves at `/plugins/`; under `alchemy dev`, a folder on the computer, read as a `file:` URL.
-_Avoid_: registry, store (the code Plugin's records), CDN, bucket (only one kind of Shelf)
-
-**Minimum Connect**:
-The oldest `ke-connect` Cloud Connect lets run its Plugins, one for all of them, which a person raises on purpose as `minConnect` in `package.json`. A Connection below it is Outdated: it reports once, so its User sees the version it runs, then stops, and an App says to update `ke-connect`.
-_Avoid_: latest version (a newer `ke-connect` is no reason to update), required version, compatibility range
-
-**Plugin State**:
-Where one of a Connection's Plugins stands, as its Heartbeat reports it: Downloading its file, Starting, Running, or Crashed with its last lines and when it is tried again.
-_Avoid_: status (a Plugin's own answer about itself), health
-
-**Updating**:
-A Plugin is Updating while its new Release downloads and starts; the tunnel stays up.
-_Avoid_: upgrading, deploying, restarting
-
-**Project**:
-A folder on a Connection that Sessions run in. It knows whether its folder is there, present or missing, as its Connection last found it: the Connection looks as it starts, every minute, and at once when a Turn fails or its Skills cannot be listed, and writes it only when that changes, back to present when the folder returns. A Project is never managed: it is listed by when its Sessions were last active, and only one whose folder is missing can be removed, its Sessions with it; the folder stays as it is. Git is optional: a folder that is not a git repository is a Project as any other.
-_Avoid_: workspace, repo
-
-**Connection**:
-One running Connect on a computer, signed in as one User to one Cloud Connect, with its own tunnel, folders and Plugins. A computer can run several Connections, each by a name of its own there, and each name runs once. It keeps the same id across restarts. One that signed in before starts while Cloud Connect cannot be reached, and reports once it can.
-_Avoid_: machine, server, host, device, instance
-
-**Computer Name**:
-The name a Connection gives itself and reports on every Heartbeat: its computer's host name, with the name it was served as unless that is `main`, as in `Ada-MacBook (work)`. An App shows it only beside the Display Name, so two Connections given the same Display Name can be told apart.
-_Avoid_: machine name, hostname (only part of it), device name
-
-**Display Name**:
-The name a User gives a Connection in an App, kept by Cloud Connect, never by the Connection, so a Heartbeat never changes it and a Connection out of reach can be renamed. Every App names a Connection by it, else by its Computer Name. Two Connections may share one.
-_Avoid_: label, alias, nickname, custom name
+**Computer API**:
+The Effect RPC `ke-connect` itself serves at `/rpc` on a Computer's tunnel,
+behind the Key, for the App to talk to the Computer rather than to one of its
+Instances: Report Now, every Instance's Status as it changes, one Instance's
+log, restarting one Instance, and the Computer's name. Never `stop`, which only the
+control socket on the Computer itself answers.
+_Avoid_: control socket (that is local only), Connect API, tunnel API
 
 **Link**:
-The socket from an App to one Connection, and how it stands: linking, linked or relinking.
-_Avoid_: connection (the Connection itself)
+An open line from a caller, a Plugin UI or another Plugin, to one Instance
+on one Computer, at `/plugins/<plugin>/<instance>/<sha256>/rpc` or `/mcp` on
+its tunnel, made by the caller from a Directory URL and Key. The sha256 is
+the Release the caller was built for; an Instance running another does not
+answer it.
+_Avoid_: connection, session, socket
 
-**Connection Key**:
-The secret a Connection asks of anyone who connects to it. It is made once and never changes; whoever holds it can reach the Connection.
-_Avoid_: token (that proves a Sign-in), password, API key
+**Account Settings**:
+What the User sets once, kept in Connect Cloud: their Computers, the
+Instances each runs, and which of each one's own Plugins are Trusted.
+Instances are added and deleted, and Plugins trusted, only in the App.
+_Avoid_: global settings, preferences
 
-**Heartbeat**:
-A Connection's regular report of how it stands, carrying two signals: that it is running, shown by when it last reported, and whether it could reach itself at its public address; and the Plugin State of each of its Plugins. A Connection that stops reporting is down; one that reports but cannot reach itself is up with its tunnel broken. Cloud Connect answers each with the latest Release of each Plugin to run, and the Minimum Connect.
-_Avoid_: poll, ping, health check (the route it calls, not the concept)
+**Computer Settings**:
+What is set for one Computer, kept on that Computer by `ke-connect`: its
+name. It never passes through Connect Cloud.
+_Avoid_: local settings, device settings
 
-**Last Seen**:
-When a Connection last sent a Heartbeat. The only way to tell a Connection that stopped from one that is running.
-_Avoid_: last active, updated at, online
+**User**:
+The one person a Computer belongs to: only they, signed in, reach it.
+_Avoid_: owner, member, customer
 
-### The code Plugin
+### Plugins
+
+**Plugin**:
+One piece of functionality a Computer offers: a Plugin Server and,
+optionally, a Plugin UI. An official one is ours, in the Catalog, and runs
+on any Computer of the Account; a Local Plugin is one Computer's own. Each
+ships as a Package. Ours are one package each,
+`apps/connect/plugins/<name>/`, with the doors `api` and `server`, `ui`
+when it has a page, and `fake` when it has Edges, and, when official, its
+Release Log.
+_Avoid_: app, module, extension, integration
+
+**Plugin Contract**:
+What a Plugin is, running nothing, so its UI, its Server, its Fake and other
+Plugins may all import it: its name and what it is about, its Plugin API,
+and its Plugin MCP's tools if it has any.
+_Avoid_: Plugin Definition (a Definition is Kabuki's Shape and Build), manifest, spec
+
+**Plugin Server**:
+A Plugin's running side: a server on the address `ke-connect` gives it,
+exposing the Plugin's API, its MCP, or both, as much of each as the Plugin
+chooses, and its Plugin Assets, and keeping its data in the folder it is
+given. It knows five things, `PLUGIN_LISTEN`, `PLUGIN_DATA`,
+`PLUGIN_ASSETS`, `CONNECT_URL` and `CONNECT_TOKEN`, and nothing of whether
+it runs as a process or in Docker. Shipped as `server.mjs` in its
+Package; one Plugin Server runs per Instance.
+_Avoid_: engine, backend, daemon, Computer side, Plugin (alone, for the process)
+
+**Plugin Assets**:
+The files an Instance keeps in the `assets` folder inside its data folder,
+served to anyone with the URL: no Key, any origin, typed by their name, with
+byte ranges so a video seeks. Public by design, so nothing sensitive goes
+there. A Plugin names one by its Asset Ref, never by a URL.
+_Avoid_: static files, uploads, public folder, media
+
+**Asset Ref**:
+The path that names one Plugin Asset for good,
+`/plugin-assets/<computer id>/<plugin>/<instance>/<file>`. It never names
+the tunnel, so an API, an MCP or saved data keep it as it is, and it stays
+true across restarts; the App puts the Computer's tunnel URL in front only
+to draw it, with `resolveAsset`, and draws nothing while the Computer cannot
+be reached.
+_Avoid_: asset URL (that is the ref with the tunnel in front), asset path, link
+
+**Instance**:
+One Plugin running on one Computer under a name, with its own Runner, data
+folder and Status. Enabling a Plugin adds its Instance `default`; the User
+adds more, stops, starts and deletes them, only in the App. A name is
+unique within its Plugin on its Computer. Deleting an Instance keeps its
+data, so adding one of the same name again finds it.
+_Avoid_: copy, replica, deployment, Enabled Plugin
+
+**Runner**:
+How `ke-connect` starts an Instance, as the User picks for it: Process,
+`node` on the Computer, or Docker, a container thrown away when it stops,
+with the Instance's data folder mounted in. An Instance on Docker where
+Docker is not available is Failed, never run as a process instead.
+_Avoid_: driver, executor, backend, sandbox
+
+**Plugin Status**:
+Where one Instance is, as `ke-connect` reports it: Preparing, getting its
+Release and its Runner ready; Starting, with the last line the Plugin Server
+set; Ready, once it listens, with the line and kind it sets after that;
+Failed, with why and its log, whether the Plugin Server said it cannot run,
+its process or container ended, or it was not ready within a minute; or
+Stopped by the User. The lifecycle is `ke-connect`'s; the line is the
+Plugin's, any text it likes, with a kind, success, warning or danger, that
+colours a Ready Instance's dot. Failed, it stays stopped until the User
+restarts it from the App or a new Release arrives; an Instance never brings
+down `ke-connect` or another Instance. Its latest travels in the Heartbeat,
+so every Directory entry carries it. Its log is apart, for the Status Page.
+_Avoid_: health, state, readiness, Running, Crashed
+
+**Plugin API**:
+The Effect RPC a Plugin Server exposes, declared in its Plugin Contract,
+called by its Plugin UI over a Link and by another Plugin that imports the
+Contract.
+_Avoid_: backend, endpoint
+
+**Plugin MCP**:
+The MCP a Plugin Server exposes for agents. For now only an agent Connect
+itself runs, such as `code`'s or `bot`'s, may call it.
+_Avoid_: tools server, agent API
+
+**Status Line**:
+What a Plugin Server says it is doing, at any time, with
+`Plugin.status(text, kind)`: "Opening its to-dos", "Downloading 40%",
+"GitHub is down". Its kind, success unless said, colours the dot once the
+Instance is Ready: green, amber or red. Becoming Ready clears a success
+line set while starting; a warning or danger stays.
+_Avoid_: progress, health, message
+
+**Directory**:
+Every Computer of the User, with its tunnel URL and Key and whether it can be
+reached now, and each one's Instances at their Release, with their Status and
+the URL of each one's API and MCP. A Plugin Server asks for it through the
+Host API and gets it again whenever it changes; this Computer is in it too,
+marked as itself.
+_Avoid_: context, catalog, world
+
+**Host API**:
+What `ke-connect` serves its Plugin Servers, over HTTP at `CONNECT_URL`,
+knowing each caller by its `CONNECT_TOKEN`: `SetStatus`, how the Instance
+is, and `Directory`, a stream. The only way a Plugin learns anything outside
+itself, or tells `ke-connect` anything; a Plugin that needs no Directory,
+such as `todos`, only sets its Status.
+_Avoid_: Connect API, Computer API (that is the App's), control socket
+
+**Plugin Fake**:
+A Fake a Plugin brings, in its `fake` door, for one Edge of its Plugin Server
+such as its disk or a process it runs. In fake mode the real Plugin Server,
+its API and its MCP run in the tab on these; no `ke-connect` runs. A Plugin
+API or MCP is never faked whole.
+_Avoid_: mock plugin, fake Computer, fake Plugin Server, stub
+
+**Plugin UI**:
+A Plugin's own screens: its page, `ui.mjs` and `ui.css` for component mode
+and `ui.html` for iframe mode, in its Package, which PluginHost loads by the
+Package's hash and draws at `/plugins/<name>`, each screen a URL inside it,
+`?at=<path>`. A Plugin may have none. An official one reads every Computer
+of the Account and its Instances on each as data, reaches its own Plugin API
+on any of them, and decides itself what to do with more than one: show them
+side by side, or let the User pick one. A Local Plugin's reaches only its
+own Instance. All it knows of the App comes through `ConnectUiHost`; Back is the
+router's, and opening a Status Page is the move the App lends it.
+_Avoid_: frontend, plugin page, micro-frontend
+
+**Package**:
+A Plugin as it ships: `plugin.json` and the files it names by sha256,
+`server.mjs`, and `ui.mjs`, `ui.css` and `ui.html` when it has a page,
+built by `connect-plugin build`. Named by the sha256 of its `plugin.json`,
+its hash, so one hash names every file, and each file is checked against
+its sha256 wherever it is read
+([ADR 0033](docs/adr/0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md)).
+_Avoid_: bundle, release file, build, artifact
+
+**Cloud registry**:
+Every official Plugin's Package, kept by Connect Cloud in R2 and served to
+anyone: the Registry API at `/registry/rpc`, a stream of Listings, and each
+file at `/registry/packages/<hash>/<file>`. Each deploy publishes every
+official Plugin's latest Release and keeps only its latest and previous.
+_Avoid_: CDN, store, bucket (that is where it is kept)
+
+**Computer registry**:
+One Computer's own Packages, `registry/<name>/` in its folder, answering
+the same Registry API as the Cloud registry on that Computer's tunnel,
+behind the Key. The App reaches it directly; it is never reported to
+Connect Cloud. `ke-connect plugin add`, which takes a folder or the URL of
+a `plugin.json`, is how a Plugin gets there, from anywhere.
+_Avoid_: custom folder, local registry
+
+**Local Plugin**:
+A Plugin in one Computer's registry rather than the Catalog, such as one a
+User makes for themselves. `ke-connect` runs it as `<name>/default` and
+reports nothing of it; a name an official Plugin has is refused. The App
+lists it in the rail from that Computer's registry, at
+`/plugins/<name>?on=<computer>`, and draws it in iframe mode until the User
+trusts it.
+_Avoid_: Custom Plugin, third-party plugin, user plugin, extension
+
+**PluginHost**:
+Where the App draws every Plugin's page, and where the App's Kabuki tree
+ends: an official Plugin's from the Cloud registry, over every Computer; a
+Local Plugin's from its Computer registry. It mounts a page in component
+mode or iframe mode as its trust allows. The page draws everything below it,
+its own Kabuki tree included, which is not in the App's DevTools.
+_Avoid_: plugin frame, loader, micro-frontend host
+
+**Component mode**:
+A page drawn in the App's own page: `ui.mjs` imported from a `blob:` URL,
+with React, Kabuki, Effect and the rest of the shared modules lent by the
+App, so there is one of each, and `ui.css` added beside it. Every official
+Plugin's and every Trusted one's. Its page can reach all the App can.
+_Avoid_: native mode, inline, built-in
+
+**Iframe mode**:
+A page drawn as its `ui.html` in a Sandbox: every Local Plugin's until the
+User trusts it.
+_Avoid_: embed, frame mode
+
+**Sandbox**:
+The iframe the App draws a page in, in iframe mode: an opaque origin with no
+storage, no network but the App, and no way to reach the App's page. It
+reaches the App only through the Sandbox API and its own Plugin API, each an
+Effect RPC over a `MessagePort`
+([ADR 0032](docs/adr/0032-a-custom-plugin-runs-in-a-sandbox.md)).
+_Avoid_: frame (the App Shell's word), webview, embed
+
+**Trusted**:
+A Local Plugin the User lets the App draw in component mode, as it draws an
+official one, instead of a Sandbox: its page can then reach all the App
+can. Kept in Account Settings by Computer and Plugin name, and set only in
+the App with the Cloud API's `Trust`; a Computer can never say its own
+Plugin is Trusted.
+_Avoid_: allowed, verified, safe
+
+**Sandbox API**:
+What the App serves a Plugin's page, in a Sandbox or in its own page: where
+the page is and the theme, as a stream, and navigating, a toast, a question
+in the App's own dialog, copying and opening a web address. In a Sandbox its
+other port is relayed, unread, to the Plugin's own server.
+_Avoid_: host API (that is `ke-connect`'s to a Plugin Server), bridge, postMessage API
+
+**Status Page**:
+The page the App draws the same way for every Instance, at
+`/computers/<id>/plugins/<plugin>/<instance>`: whether it runs, crashed or is
+missing something, its log, restart, and stop, start or delete, all but
+the last three over the Computer API.
+All a Plugin with no Plugin UI shows; one with a Plugin UI is opened from
+it at its root page.
+_Avoid_: fallback page, admin page
+
+**Independent Plugins**:
+Each Instance knows only its own data; Connect never copies one Instance's
+data to another, on the same Computer or another. A Plugin UI that shows
+several Instances asks each one and joins the answers itself.
+_Avoid_: replicated, synced, shared plugin
+
+**Catalog**:
+Every official Plugin Connect Cloud offers, each at its latest Release, read
+from its Release Log; their Packages are in the Cloud registry.
+_Avoid_: store, marketplace
+
+**Release Log**:
+A Plugin's `releases.json`, kept in git, in the shape the `ReleaseLog`
+Schema defines: the Plugin's name and whether it is enabled by default, then
+each of its Releases in order, the latest last, each with its sha256, one
+line on what changed, its `minConnect`, what the Plugin is about and whether
+it has an MCP. Only `pnpm release:plugin <name> "<line>"` adds to it, and CI
+refuses a Package whose build is not its latest.
+_Avoid_: releases list, changelog, manifest
+
+**Release**:
+One build of an official Plugin, its Package, named by the sha256 of its
+`plugin.json`, which each Computer with an Instance of the Plugin fetches
+from the Cloud registry and runs at once, unless its `ke-connect` is
+older than the Release's `minConnect`. The App opens a Plugin only on an Instance running
+its latest Release, so an Instance behind shows as updating until its next
+Heartbeat.
+_Avoid_: version, bundle, release file
+
+### bot
+
+**Bot**:
+The Plugin for automations: chatting with Claude Code on one of the User's
+Computers, which may use the web (search, and reading pages) and the Plugin
+MCPs the User picks for each Chat, on any of their Computers, and later
+running on a schedule. Not for coding in a folder; that is Code. Its Plugin
+UI lists the Chats of every Instance of it.
+_Avoid_: KE Bot, assistant, agent (that is Claude Code), chatbot
+
+**Chat**:
+One conversation with Claude Code in `bot`, kept by the Instance it runs on,
+with whether it may use the web, the Instances whose MCPs it may use, its
+title and its last activity.
+Kept in the Instance's data folder with its Messages, so it survives a
+restart; the User renames and deletes it.
+_Avoid_: thread, conversation, session, Claude session (that is Claude Code's own id)
+
+### code
+
+**Code**:
+The Plugin for real coding work: running a Coding Harness in a Project on
+one of the User's Computers, as Sessions. Its Plugin UI lists the Sessions
+of every Instance of it. The successor of the Code app.
+_Avoid_: KE Code, Code app (the one it replaces), IDE, bot (that is for automations)
+
+**Project**:
+A folder on one Computer that the User opened in Code, and every Session
+started in it, in its main folder or in one of its worktrees.
+_Avoid_: repo, workspace, folder (alone)
 
 **Session**:
-One Agent kept on a Connection, in one of its Projects and, when that Project is a git repository, in one of its Worktrees, chosen when it starts and kept: its Messages, its Title, and whether it is Settled. A Fork of a Session is listed as a Session of its own, not under the original, runs in the original's Worktree, and reads what came before its Fork Point from the original rather than copying it.
-_Avoid_: thread, chat, Agent (what a Session keeps), conversation
+One piece of coding work in `code`: a Coding Harness running in a Project,
+on the main folder or a worktree, with its Raw Records, model, title and
+whether it is Settled. Kept by the Instance it runs on.
+_Avoid_: chat (that is Bot's), thread, conversation, Session (the Web Platform's, per Account)
 
-**Worktree**:
-One working copy of a Project's git repository, on one branch: the main worktree, which holds the Project's own folder, or a linked one the Connection makes in kestack's own data folder, outside any one Connection's, so forgetting a Connection never deletes one. A Project's folder may be the repository's top or a folder inside it, as a package of a monorepo; its Sessions run in the same folder of whichever Worktree they are in. A Project whose folder is not in a git repository has none, and its Sessions run in its folder.
-_Avoid_: checkout, workspace, environment
+**Fork**:
+A Session started from another at one of its turns, sharing everything
+before it without copying it, and going its own way after.
+_Avoid_: branch (that is git's), copy, clone
 
-**Default Account**:
-The Harness Account a Connection has for each Coding Harness it runs, even before the user sets it: the harness from PATH, on its own config folder, its id the harness's name. With no folder set, it runs in Connect's environment, so the folder it really uses is `CLAUDE_CONFIG_DIR` or `CODEX_HOME` when Connect was started with one, else `~/.claude` or `~/.codex`, and it is shown as that. It can be changed but never removed. Every other Harness Account is one the user added, such as a work login; a Session runs as one account, chosen when it starts, and keeps it.
-_Avoid_: main account, primary login
+**Aside**:
+A side question the User asks while a Session works, answered from what
+the Session knows so far, kept in its transcript and marked as unseen by
+the Coding Harness: it never changes what the Session does next.
+_Avoid_: Btw (the old mode it replaces), side chat, note
 
-**Session Status**:
-How a Session stands: idle, running, or how its last Turn ended if not done: cancelled, failed, or interrupted.
-_Avoid_: streaming flag
+**Coding Harness**:
+An agent program on a Computer that Code drives through ai-toolkit: Claude
+Code, Codex or Antigravity. None is enabled until the User enables it on
+that Computer; the model picker offers only enabled ones.
+_Avoid_: agent (alone), provider, model (that is what a harness runs), backend
+
+**Raw Record**:
+One record exactly as a Coding Harness gave it, kept in the Instance's
+SQLite, never changed. The truth of a Session; nothing a harness said is
+lost.
+_Avoid_: event, log, transcript, message (that is its projection)
+
+**Projection**:
+The Messages the UI draws, made from a Session's Raw Records each time they
+are read, by the projector of the harness that wrote them. Never stored.
+_Avoid_: view model, transcript, cache
 
 **Settled**:
-A Session the user is done with: kept, but out of the way. Settling never stops a running Turn; sending the Session a message un-settles it.
-_Avoid_: archived, done, hidden, closed
-
-**Interrupted**:
-A Turn cut off because its Connection stopped while it ran, found at the next start.
-_Avoid_: cancelled, failed
-
-**Title**:
-A short name for a Session, written from its user messages; it can be regenerated at any time.
-_Avoid_: name, label
-
-**Bootstrap Sweep**:
-The startup step that finds Turns the last run of the Connection left running, ends them Interrupted, and Resumes each once.
-_Avoid_: recovery, orphan reaper
-
-**Resumed**:
-A Turn the Connection started on its own to continue one a stop cut off. A Resumed Turn that is cut off again is not Resumed again.
-_Avoid_: retried, restarted, replayed
+A Session put away as finished, out of the list of active ones but kept
+whole; sending to it again un-settles it.
+_Avoid_: archived, closed, done, deleted

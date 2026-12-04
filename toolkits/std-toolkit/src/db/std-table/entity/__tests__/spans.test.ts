@@ -4,7 +4,7 @@ import { EntityESchema, ESchema } from '../../../../eschema/index.js';
 import { Memory } from '../../../memory/index.js';
 import { StdTable } from '../../table/index.js';
 
-const table = StdTable.make('spans-test')
+const table = StdTable.define('spans-test')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
@@ -14,7 +14,7 @@ const taskSchema = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const task = table
+const taskDefinition = table
   .entity(taskSchema)
   .primary({ pk: ['board'] })
   .index('GSI1', 'byBoard', { pk: ['board'], sk: ['title'] })
@@ -24,7 +24,15 @@ const settingsSchema = ESchema.make('Settings', {
   theme: Schema.String,
 }).build();
 
-const settings = table.singleEntity(settingsSchema).default({ theme: 'light' });
+const settingsDefinition = table
+  .singleEntity(settingsSchema)
+  .default({ theme: 'light' });
+
+const board = StdTable.make(table, {
+  tasks: taskDefinition,
+  settings: settingsDefinition,
+});
+const { tasks: task, settings } = board;
 
 const recording = () => {
   const spans: Tracer.NativeSpan[] = [];
@@ -49,7 +57,7 @@ const attributesOf = (span: Tracer.NativeSpan) =>
 describe('StdTable spans', () => {
   it('records insert and getAndUpdate on a keyed entity', async () => {
     const { spans, tracer } = recording();
-    const layer = Memory.make(table).layer;
+    const layer = Memory.bind(board).layer;
 
     await run(
       Effect.gen(function* () {
@@ -78,7 +86,7 @@ describe('StdTable spans', () => {
 
   it('records every keyed entity operation with its key fields', async () => {
     const { spans, tracer } = recording();
-    const layer = Memory.make(table).layer;
+    const layer = Memory.bind(board).layer;
     const key = { taskId: 't1', board: 'b1' };
 
     await run(
@@ -113,7 +121,7 @@ describe('StdTable spans', () => {
 
   it('records single entity operations', async () => {
     const { spans, tracer } = recording();
-    const layer = Memory.make(table).layer;
+    const layer = Memory.bind(board).layer;
 
     await run(
       Effect.gen(function* () {
@@ -138,7 +146,7 @@ describe('StdTable spans', () => {
 
   it('records table operations', async () => {
     const { spans, tracer } = recording();
-    const layer = Memory.make(table).layer;
+    const layer = Memory.bind(board).layer;
 
     await run(
       Effect.gen(function* () {
@@ -147,9 +155,9 @@ describe('StdTable spans', () => {
           board: 'b1',
           title: 'first',
         });
-        yield* table.transact([op]);
-        yield* Stream.runCollect(table.scan());
-        yield* Stream.runDrain(table.subscribe());
+        yield* board.transact([op]);
+        yield* Stream.runCollect(board.scan());
+        yield* Stream.runDrain(board.subscribe());
       }).pipe(Effect.provide(layer)),
       tracer,
     );

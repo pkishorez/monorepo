@@ -6,3 +6,4 @@
 export type { Heading, Page } from './page.ts';
 export { KABUKI } from './kabuki/kabuki.ts';
 export { STD_TOOLKIT } from './std-toolkit/std-toolkit.ts';
+export { WEB_PLATFORM } from './web-platform/web-platform.ts';

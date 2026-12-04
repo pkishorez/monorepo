@@ -33,11 +33,7 @@ export const CountersView = View.make(
     >
       <div className="flex items-center justify-between gap-3 border-b border-border py-2 pr-2 pl-4">
         <Total counters={children.counters} />
-        <Button
-          variant="outline"
-          size="lg"
-          onClick={() => send({ _tag: 'Added' })}
-        >
+        <Button variant="secondary" onClick={() => send({ _tag: 'Added' })}>
           <PlusIcon />
           Add a counter
         </Button>
@@ -51,7 +47,7 @@ export const CountersView = View.make(
             <CounterView instance={counter} />
             <Button
               variant="ghost"
-              size="icon-lg"
+              size="icon"
               aria-label={`Remove counter ${index + 1}`}
               className="text-muted-foreground"
               onClick={() => send({ _tag: 'Removed', id: counter.key })}

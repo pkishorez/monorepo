@@ -23,97 +23,144 @@
     "LICENSE"
   ],
   "imports": {
-    "#components/*": "./src/ui/components/primitives/*.tsx",
-    "#kit/shadow-dom": "./src/ui/components/primitives/kit/shadow-dom.tsx",
-    "#kit/*": "./src/ui/components/primitives/kit/*.ts",
-    "#hooks/*": "./src/ui/components/primitives/hooks/*.ts"
+    "#components/*": "./src/ui-deprecated/components/primitives/*.tsx",
+    "#kit/shadow-dom": "./src/ui-deprecated/components/primitives/kit/shadow-dom.tsx",
+    "#kit/*": "./src/ui-deprecated/components/primitives/kit/*.ts",
+    "#hooks/*": "./src/ui-deprecated/components/primitives/hooks/*.ts"
   },
   "exports": {
-    "./ui/theme": {
-      "types": "./dist/ui/theme/index.d.ts",
-      "default": "./dist/ui/theme/index.js"
+    "./ui-deprecated/theme": {
+      "@kestack/source": "./src/ui-deprecated/theme/index.ts",
+      "types": "./dist/ui-deprecated/theme/index.d.ts",
+      "default": "./dist/ui-deprecated/theme/index.js"
     },
-    "./ui/theme/*.css": "./dist/ui/theme/css/*.css",
-    "./ui/components/utils": {
-      "types": "./dist/ui/components/primitives/kit/class-names.d.ts",
-      "default": "./dist/ui/components/primitives/kit/class-names.js"
+    "./ui-deprecated/theme/*.css": "./src/ui-deprecated/theme/css/*.css",
+    "./ui-deprecated/components/utils": {
+      "@kestack/source": "./src/ui-deprecated/components/primitives/kit/class-names.ts",
+      "types": "./dist/ui-deprecated/components/primitives/kit/class-names.d.ts",
+      "default": "./dist/ui-deprecated/components/primitives/kit/class-names.js"
     },
-    "./ui/components/scroll-styles": {
-      "types": "./dist/ui/components/primitives/kit/scroll-styles.d.ts",
-      "default": "./dist/ui/components/primitives/kit/scroll-styles.js"
+    "./ui-deprecated/components/scroll-styles": {
+      "@kestack/source": "./src/ui-deprecated/components/primitives/kit/scroll-styles.ts",
+      "types": "./dist/ui-deprecated/components/primitives/kit/scroll-styles.d.ts",
+      "default": "./dist/ui-deprecated/components/primitives/kit/scroll-styles.js"
     },
-    "./ui/components/shadow-dom": {
-      "types": "./dist/ui/components/primitives/kit/shadow-dom.d.ts",
-      "default": "./dist/ui/components/primitives/kit/shadow-dom.js"
+    "./ui-deprecated/components/shadow-dom": {
+      "@kestack/source": "./src/ui-deprecated/components/primitives/kit/shadow-dom.tsx",
+      "types": "./dist/ui-deprecated/components/primitives/kit/shadow-dom.d.ts",
+      "default": "./dist/ui-deprecated/components/primitives/kit/shadow-dom.js"
     },
-    "./ui/components/hooks/*": {
-      "types": "./dist/ui/components/primitives/hooks/*.d.ts",
-      "default": "./dist/ui/components/primitives/hooks/*.js"
+    "./ui-deprecated/components/hooks/*": {
+      "@kestack/source": "./src/ui-deprecated/components/primitives/hooks/*.ts",
+      "types": "./dist/ui-deprecated/components/primitives/hooks/*.d.ts",
+      "default": "./dist/ui-deprecated/components/primitives/hooks/*.js"
     },
+    "./ui-deprecated/components/*": {
+      "@kestack/source": "./src/ui-deprecated/components/primitives/*.tsx",
+      "types": "./dist/ui-deprecated/components/primitives/*.d.ts",
+      "default": "./dist/ui-deprecated/components/primitives/*.js"
+    },
+    "./ui-deprecated/viewers/*": {
+      "@kestack/source": "./src/ui-deprecated/components/viewers/*/index.ts",
+      "types": "./dist/ui-deprecated/components/viewers/*/index.d.ts",
+      "default": "./dist/ui-deprecated/components/viewers/*/index.js"
+    },
+    "./ui-deprecated/input": {
+      "@kestack/source": "./src/ui-deprecated/input/index.ts",
+      "types": "./dist/ui-deprecated/input/index.d.ts",
+      "default": "./dist/ui-deprecated/input/index.js"
+    },
+    "./ui/foundations": {
+      "@kestack/source": "./src/ui/foundations/index.ts",
+      "types": "./dist/ui/foundations/index.d.ts",
+      "default": "./dist/ui/foundations/index.js"
+    },
+    "./ui/foundations.css": "./src/ui/foundations/foundations.css",
+    "./ui/fonts.css": "./src/ui/fonts.css",
+    "./ui/styles.css": "./src/ui/styles.css",
+    "./ui/composition.md": "./src/ui/composition.md",
     "./ui/components/*": {
-      "types": "./dist/ui/components/primitives/*.d.ts",
-      "default": "./dist/ui/components/primitives/*.js"
+      "@kestack/source": "./src/ui/components/*/index.ts",
+      "types": "./dist/ui/components/*/index.d.ts",
+      "default": "./dist/ui/components/*/index.js"
     },
-    "./ui/viewers/*": {
-      "types": "./dist/ui/components/viewers/*/index.d.ts",
-      "default": "./dist/ui/components/viewers/*/index.js"
-    },
-    "./ui/input": {
-      "types": "./dist/ui/input/index.d.ts",
-      "default": "./dist/ui/input/index.js"
+    "./ui/blocks/*": {
+      "@kestack/source": "./src/ui/blocks/*/index.ts",
+      "types": "./dist/ui/blocks/*/index.d.ts",
+      "default": "./dist/ui/blocks/*/index.js"
     },
     "./pwa": {
+      "@kestack/source": "./src/pwa/page/index.ts",
       "types": "./dist/pwa/page/index.d.ts",
       "default": "./dist/pwa/page/index.js"
     },
     "./pwa/splash": {
+      "@kestack/source": "./src/pwa/page/head/splash/index.ts",
       "types": "./dist/pwa/page/head/splash/index.d.ts",
       "default": "./dist/pwa/page/head/splash/index.js"
     },
     "./pwa/vite": {
+      "@kestack/source": "./src/pwa/vite/index.ts",
       "types": "./dist/pwa/vite/index.d.ts",
       "default": "./dist/pwa/vite/index.js"
     },
     "./pwa/worker": {
+      "@kestack/source": "./src/pwa/worker/index.ts",
       "types": "./dist/pwa/worker/index.d.ts",
       "default": "./dist/pwa/worker/index.js"
     },
+    "./pwa/fake": {
+      "@kestack/source": "./src/pwa/fake/index.ts",
+      "types": "./dist/pwa/fake/index.d.ts",
+      "default": "./dist/pwa/fake/index.js"
+    },
     "./recipes/*": {
+      "@kestack/source": "./src/recipes/*/index.ts",
       "types": "./dist/recipes/*/index.d.ts",
       "default": "./dist/recipes/*/index.js"
     },
     "./app/document": {
+      "@kestack/source": "./src/app/document/index.ts",
       "types": "./dist/app/document/index.d.ts",
       "default": "./dist/app/document/index.js"
     },
     "./app/vite": {
+      "@kestack/source": "./src/app/vite/index.ts",
       "types": "./dist/app/vite/index.d.ts",
       "default": "./dist/app/vite/index.js"
     },
     "./app/alchemy": {
+      "@kestack/source": "./src/app/alchemy/index.ts",
       "types": "./dist/app/alchemy/index.d.ts",
       "default": "./dist/app/alchemy/index.js"
     }
   },
   "scripts": {
     "addcomp": "./scripts/addcomp.sh",
-    "build": "vp pack && cp -R src/ui/theme/css dist/ui/theme/",
+    "generate": "node scripts/generate-css.ts",
+    "build": "pnpm generate && vp pack && cp -R src/ui-deprecated/theme/css dist/ui-deprecated/theme/",
     "dev": "cosmos",
     "fmt": "vp fmt",
-    "lint": "vp check && tsc --noEmit && pnpm lint:laymos",
-    "lint:laymos": "laymos lint",
-    "test": "vitest run",
-    "stories": "laymos stories"
+    "lint": "vp check && tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
+    "@codemirror/commands": "catalog:",
     "@codemirror/lang-json": "catalog:",
+    "@codemirror/language": "catalog:",
+    "@codemirror/language-data": "catalog:",
+    "@codemirror/state": "catalog:",
+    "@codemirror/view": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@fontsource-variable/jetbrains-mono": "catalog:",
+    "@lezer/highlight": "catalog:",
     "@shadcn/react": "catalog:",
     "@shikijs/langs": "catalog:",
     "@shikijs/themes": "catalog:",
     "@tailwindcss/typography": "catalog:",
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/react": "catalog:",
     "@uiw/codemirror-theme-xcode": "catalog:",
     "@uiw/react-codemirror": "catalog:",
     "@uiw/react-json-view": "catalog:",
@@ -142,6 +189,7 @@
     "@cloudflare/workers-types": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/use-keys": "workspace:*",
     "@tailwindcss/vite": "catalog:",
@@ -164,12 +212,13 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.84",
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/use-keys": "workspace:*",
-    "effect": "^4.0.0",
+    "effect": "^4.1.5",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
     "laymos": "workspace:*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -177,7 +226,7 @@
     "vite": "^8.0.0",
     "@tailwindcss/vite": "4.3.3",
     "@vitejs/plugin-react": "6.1.2",
-    "alchemy": "2.0.0-beta.84"
+    "alchemy": "2.0.0-beta.87"
   },
   "peerDependenciesMeta": {
     "@alchemy.run/cloudflare": {
@@ -190,6 +239,9 @@
       "optional": true
     },
     "@kestack/kabuki": {
+      "optional": true
+    },
+    "@kestack/std-toolkit": {
       "optional": true
     },
     "laymos": {

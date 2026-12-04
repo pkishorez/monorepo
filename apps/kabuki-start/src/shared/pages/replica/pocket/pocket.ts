@@ -1,34 +1,14 @@
 import { Effect, Schema } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
-import { Replicas } from '@kestack/std-toolkit/replica';
 import { PocketRpc } from '../../../../apis/pocket/index.ts';
 import {
   CreateWallet,
   DeleteEntry,
+  Pocket,
   Post,
   Transfer,
 } from '../../../../replicas/pocket/index.ts';
-import { Entries, Wallets } from './queries.ts';
-
-/*
- * A Pocket: one Account's wallets and entries, and, while that Account is
- * the active one, the one-click writes. The Account comes as Props from
- * the page, so showing another moves the Queries to its Instance; every
- * write is an Action whose args name the Account it was asked for, so one
- * asked before a switch lands there, or fails.
- *
- * 1. Ask     a write runs at once, its Optimistic Changes showing before
- *            the Backend answers, however many are under way.
- * 2. End     an Action ends with a Message carrying the args it was asked
- *            with, so its id says which write ended. A refusal is kept
- *            beside where it was asked, for the Account it was for.
- * 3. Watch   a wallet watched opens its Window: its entries sync, and the
- *            Entries Query shows them. Unwatched, the Window is let go and
- *            closes after the GC Time; what it stored stays.
- * 4. Elsewhere  a deposit made straight at the Worker, as another device
- *            would, never Confirmed here: its entry arrives only through
- *            its wallet's Window, while it runs.
- */
+import { Entries, Wallets } from './reads.ts';
 
 const Write = Schema.TaggedUnion({
   CreateWallet: {
@@ -56,7 +36,6 @@ const Write = Schema.TaggedUnion({
 
 type Write = typeof Write.Type;
 
-/** Where a refusal shows: a wallet's id, `new` for adding one, `activity` for a delete. */
 const atOf = (write: Write) =>
   write._tag === 'Post'
     ? write.walletId
@@ -78,20 +57,17 @@ const Watched = Schema.Struct({
 });
 
 const Model = Schema.Struct({
-  /** Asked and not ended. */
   writes: Schema.Array(Write),
   refused: Schema.Array(Refused),
-  /** The wallets whose entries sync, by Account. */
   watching: Schema.Array(Watched),
 });
 
 type Model = typeof Model.Type;
 
 export const PocketSection = Actor.define('Pocket', {
-  requires: [Replicas, PocketRpc],
+  requires: [Pocket, PocketRpc],
   props: Schema.Struct({
     account: Schema.String,
-    /** Only the active Account's Pocket writes: the cookie is its. */
     writable: Schema.Boolean,
   }),
   model: Model,
@@ -107,14 +83,12 @@ export const PocketSection = Actor.define('Pocket', {
     Remove: { id: Schema.String },
     Watch: { wallet: Schema.String },
     Elsewhere: { id: Schema.String, wallet: Schema.String },
-    CreateWallet: CreateWallet.result,
-    Post: Post.result,
-    Transfer: Transfer.result,
-    DeleteEntry: DeleteEntry.result,
+    Ended: { write: Write, failed: Schema.NullOr(Schema.String) },
   }),
+  data: { wallets: Wallets.result, entries: Entries.result },
 });
 
-const commandOf = (write: Write) => {
+const mutationOf = (write: Write) => {
   switch (write._tag) {
     case 'CreateWallet': {
       const { _tag, ...args } = write;
@@ -135,7 +109,34 @@ const commandOf = (write: Write) => {
   }
 };
 
-// 4. Elsewhere
+const reasonOf = (error: { readonly _tag: string }) => {
+  switch (error._tag) {
+    case 'Overdraft':
+      return 'Not enough money';
+    case 'NotFound':
+      return 'Already deleted elsewhere';
+    case 'Invalid':
+      return (error as { readonly _tag: string; readonly reason: string })
+        .reason;
+    case 'AccountChanged':
+      return 'The account changed first';
+    case 'Unauthenticated':
+      return 'Signed out first';
+    default:
+      return `Not saved: ${error._tag}`;
+  }
+};
+
+const save = Command.make('Save', {
+  args: Write,
+  run: (write) =>
+    mutationOf(write).pipe(
+      Effect.as(null),
+      Effect.catch((error) => Effect.succeed(reasonOf(error))),
+      Effect.map((failed) => ({ _tag: 'Ended' as const, write, failed })),
+    ),
+});
+
 const depositElsewhere = Command.make('DepositElsewhere', {
   args: Schema.Struct({
     account: Schema.String,
@@ -161,25 +162,18 @@ const depositElsewhere = Command.make('DepositElsewhere', {
 const sameSpot = (write: Write) => (refusal: typeof Refused.Type) =>
   refusal.account === write.account && refusal.at === atOf(write);
 
-// 1. Ask
 const ask = (model: Model, write: Write) => ({
   model: {
     ...model,
     writes: [...model.writes, write],
     refused: model.refused.filter((each) => !sameSpot(write)(each)),
   },
-  command: commandOf(write),
+  command: save(write),
 });
 
-// 2. End
-const end = (
-  model: Model,
-  action: Write['_tag'],
-  id: string,
-  failed: string | null,
-) => {
+const end = (model: Model, write: Write, failed: string | null) => {
   const done = model.writes.find(
-    (each) => each._tag === action && each.id === id,
+    (each) => each._tag === write._tag && each.id === write.id,
   );
   if (done === undefined) return { model };
   return {
@@ -197,8 +191,6 @@ const end = (
   };
 };
 
-// 3. Watch
-/** The wallets `account` watches. */
 export const watchedBy = (model: Model, account: string) =>
   model.watching
     .filter((each) => each.account === account)
@@ -215,7 +207,6 @@ const watch = (model: Model, account: string, wallet: string): Model => {
   };
 };
 
-/** The first name `Wallet n` none of `names` has. */
 export const nextWalletName = (names: ReadonlyArray<string>) => {
   let n = 1;
   while (names.includes(`Wallet ${n}`)) n++;
@@ -224,17 +215,12 @@ export const nextWalletName = (names: ReadonlyArray<string>) => {
 
 export const PocketLive = PocketSection.build({
   init: () => ({ model: { writes: [], refused: [], watching: [] } }),
-  children: {
-    wallets: Actor.child(Wallets, {
-      props: ({ props }) => ({ account: props.account }),
-    }),
-    entries: Actor.child(Entries, {
-      while: ({ model, props }) => watchedBy(model, props.account).length > 0,
-      props: ({ model, props }) => ({
-        account: props.account,
-        wallets: watchedBy(model, props.account),
-      }),
-    }),
+  data: {
+    wallets: Wallets.follow(({ props }) => ({ account: props.account })),
+    entries: Entries.follow(({ model, props }) => ({
+      account: props.account,
+      wallets: watchedBy(model, props.account),
+    })),
   },
   on: {
     AddWallet: ({ id, name }, { model, props }) =>
@@ -281,12 +267,6 @@ export const PocketLive = PocketSection.build({
             }),
           }
         : {},
-    CreateWallet: ({ args, failed }, { model }) =>
-      end(model, 'CreateWallet', args.id, failed),
-    Post: ({ args, failed }, { model }) => end(model, 'Post', args.id, failed),
-    Transfer: ({ args, failed }, { model }) =>
-      end(model, 'Transfer', args.id, failed),
-    DeleteEntry: ({ args, failed }, { model }) =>
-      end(model, 'DeleteEntry', args.id, failed),
+    Ended: ({ write, failed }, { model }) => end(model, write, failed),
   },
 });

@@ -4,7 +4,7 @@ import { DynamoDB } from '../index.js';
 
 describe('DynamoDB table definition', () => {
   it('projects portable topology without physical configuration', () => {
-    const table = StdTable.make('people')
+    const table = StdTable.define('people')
       .primary('pk', 'sk')
       .lsi('LSI1', 'LSI1SK')
       .gsi('GSI1', 'GSI1PK', 'GSI1SK')

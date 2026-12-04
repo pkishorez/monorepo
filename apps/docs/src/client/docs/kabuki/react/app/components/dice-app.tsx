@@ -47,7 +47,7 @@ const DiceView = View.make(DiceLive, ({ _tag, model, send, root }) => {
         ))}
       </div>
       {_tag === 'Rolling' ? (
-        <Button variant="outline" onClick={() => send({ _tag: 'Held' })}>
+        <Button variant="secondary" onClick={() => send({ _tag: 'Held' })}>
           Hold
         </Button>
       ) : (
@@ -86,7 +86,6 @@ function RuntimeBar() {
           : `Step ${step(seeking.entry)} of ${line.length}, read only`}
       </span>
       <Button
-        size="sm"
         variant="ghost"
         onClick={() => (runtime.running ? app.stop() : app.start())}
       >

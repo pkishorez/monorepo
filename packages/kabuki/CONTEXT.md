@@ -7,7 +7,7 @@ An app is one tree of Actors that lives outside React. Each Actor is a small sta
 ### The package
 
 **Part**:
-One of the four pieces kabuki is learned and taken in, each its own subpath using only the ones below it: core, the Actors and how they run; react, drawing them; routing, giving them a place in the URL; start, serving them as one app. An app takes as many as it needs, from the bottom up.
+One of the five pieces kabuki is learned and taken in, each its own subpath using only the ones below it: core, the Actors and how they run; query, the reads from outside they share and keep, in the Query cache; react, drawing them; routing, giving them a place in the URL; start, serving them as one app. Query and react each use core alone. An app takes as many as it needs, from the bottom up. Beside them, fake, at `@kestack/kabuki/fake`, is no Part: it uses none of them, and fakes the services an app uses.
 _Avoid_: layer (that is Effect's Layer), module, package (kabuki is one), door (a Part has several)
 
 ### The tree
@@ -17,11 +17,11 @@ One piece of the app: its Model and States, the Input and Props it takes, the Me
 _Avoid_: Node, component, machine
 
 **Shape**:
-What an Actor is, as `Actor.define` gives it: its name, its Schemas, what it Emits, the Queries it answers and its Requires, which fix every type. It is the Actor's whole surface: what it holds, hears, tells its parent and answers. Each Schema is written whole, or as what it is made of: a struct as its fields, a tagged union as its cases by tag. It runs nothing and imports only other Shapes, so anything may import it. It builds its Actor itself: `Counter.build({ … })`. Named after the Actor: `Counter`.
+What an Actor is, as `Actor.define` gives it: its name, what it is about, its Schemas, what it Emits, the Operations it answers, its data entries and its Requires, which fix every type. It is the Actor's whole surface: what it holds, hears, tells its parent and answers. Each Schema is written whole, or as what it is made of: a struct as its fields, a tagged union as its cases by tag, each its fields or a struct of them, which may be described. It runs nothing and imports only other Shapes, so anything may import it. It builds its Actor itself: `Counter.build({ … })`. Named after the Actor: `Counter`.
 _Avoid_: definition (that is the Shape and the Build together), spec, schema (on its own), type
 
 **Build**:
-How a defined Actor behaves, made by its Shape's `build`: its init, its Updates, its Children, Workers and Provides, and its answers to its Queries, written at the top, for as long as the Instance lives, or under `states`, in a State's block, for as long as that State lasts. It is what runs, what a parent Invokes and what a View draws. Named after the Actor with `Live`: `CounterLive`, beside its Shape.
+How a defined Actor behaves, made by its Shape's `build`: its init, its Updates, its Children, Workers and Provides, written at the top, for as long as the Instance lives, or under `states`, in a State's block, for as long as that State lasts; and at the top alone its answers to its Operations, and, under `data`, how it reads each data entry its Shape declares, every one and no other. It is what runs, what a parent Invokes and what a View draws. Named after the Actor with `Live`: `CounterLive`, beside its Shape.
 _Avoid_: implementation, instance (an Instance is a running Build)
 
 **Definition**:
@@ -29,11 +29,11 @@ An Actor's Shape and its Build together, as one plain tree: each Child's place i
 _Avoid_: engine form, compiled, spec
 
 **Blueprint**:
-What an Actor is and does, made from its Definition, with nothing running: its name, its Requires and its Schemas, and for each level, the top and each of its States, the Messages it has an Update for, its Workers and their Conditions, its Children with theirs, its Queries and the Capabilities it Provides. Each State's level also holds the Schema of the data that State carries, and its States are exactly its levels besides the top. A Child's place in it holds that Child's own Blueprint, so the root's Blueprint reaches the whole tree an app can grow. A Runtime runs the Definition; every tool that describes an Actor reads the Blueprint, never the Definition.
+What an Actor is and does, made from its Definition, with nothing running: its name, what it is about as its Shape describes it, its Requires and its Schemas, each Message's with the description it is annotated with, and for each level, the top and each of its States, the Messages it has an Update for, its Workers and their Conditions, its Children with theirs, its Operations and the Capabilities it Provides; and at the top, its data entries, each with its Schema. Each State's level also holds the Schema of the data that State carries, and its States are exactly its levels besides the top. A Child's place in it holds that Child's own Blueprint, so the root's Blueprint reaches the whole tree an app can grow. A Runtime runs the Definition; every tool that describes an Actor reads the Blueprint, never the Definition.
 _Avoid_: definition (that is how the engine holds the Actor), compiled, schema, spec
 
 **Instance**:
-One running Actor in the tree: its Address, its current Model, State and Props, and its Children. Called an "actor instance" where "Instance" alone is unclear. Views draw an Instance; Messages are sent to one. In a Snapshot it is plain data, and its State's tag is repeated at its top, so a check on it tells which State it is in and which Children that State holds. Code outside the tree reaches the root Instance through its Runtime, typed by its Actor and always live, and from it any Instance below, or any one straight at its Address, which is the same Instance: it reads their data and their Workers, Sends to them, asks their Queries and waits `until` their data passes a test, and changes nothing else. An Instance that is gone from the Runtime's Snapshot reads as it was when last read, and nothing Sent to it arrives.
+One running Actor in the tree: its Address, its current Model, State and Props, the data it keeps, and its Children. Called an "actor instance" where "Instance" alone is unclear. Views draw an Instance; Messages are sent to one. In a Snapshot it is plain data, and its State's tag is repeated at its top, so a check on it tells which State it is in and which Children that State holds. Code outside the tree reaches the root Instance through its Runtime, typed by its Actor and always live, and from it any Instance below, or any one straight at its Address, which is the same Instance: it reads their data and their Workers, Sends to them, asks their Operations, tries a Message to learn what it would do, and waits `until` their data passes a test, and changes nothing else. A try is worked out from the Snapshot alone, as Replay plays a Message: nothing is Sent and nothing runs, and it says the Instance is not found, the Message is refused and why, no rule handles it in this State, it changes nothing, or the Snapshot after it, the Model fields it changes, the Commands it asks for and what it Emits. An Instance that is gone from the Runtime's Snapshot reads as it was when last read, and nothing Sent to it arrives.
 _Avoid_: ref, process, live node, store
 
 **Address**:
@@ -53,10 +53,14 @@ What a parent does to its Children: the State and each Child's Condition say whi
 _Avoid_: spawn, create, mount
 
 **Snapshot**:
-The whole app as one plain value: every Instance, with its Address, its Actor's name, its State, its Model, its Props and its Children, and the app's Time. The only truth about the app's data. Init makes the first one from the root's Input, and one History entry after a Snapshot gives the next, purely: nothing runs. It holds data only: which Workers should run and which Children exist follow from it and the Definition, and how each Worker is doing is known only to the Runtime. Saved, every value in it is its Schema's encoded side, so that side must be JSON-safe; loaded, it is checked against the code as it is now, and one that no longer fits is refused. A Runtime is made from one, and a History starts from one.
+The whole app as one plain value: every Instance, with its Address, its Actor's name, its State, its Model, its Props, its data and its Children, and the app's Time. Of its data it keeps, per entry a value was set for, only the last value and the key it was set for; each entry's status is worked out from them, never kept. The only truth about the app's data. Init makes the first one from the root's Input, and one History entry after a Snapshot gives the next, purely: nothing runs. It holds data only: which Workers and reads should run and which Children exist follow from it and the Definition, and how each is doing is known only to the Runtime. Saved, every value in it is its Schema's encoded side, so that side must be JSON-safe; loaded, it is checked against the code as it is now, and one that no longer fits, or saved before Instances kept data, is refused. A Runtime is made from one, and a History starts from one.
 _Avoid_: store, app state, actor system
 
 ### Data and change
+
+**Held**:
+What an Instance holds at one moment, as its own code reads it: its Model, its State, its Props and its data, each data entry worked out as its status and value. What an Update is given beside its Message, what a Worker's or a Child's Condition, an Operation, `self.get`, `until`, `try` and a View read, and what a selector takes, typed from a Shape as `InstanceOf`. A data entry's `args` read all of it but the data.
+_Avoid_: data (that is the field of reads), scope, snapshot (that is the whole app), context
 
 **Model**:
 The data an Actor keeps in every State. Always a struct and serializable, described with Schema. An Update gives only the fields that change. Every new Model, from init or an Update, is checked against its Schema, as is every State and Input; one that does not match changes nothing.
@@ -67,8 +71,12 @@ The data a parent hands a Child for as long as it lives, worked out from the par
 _Avoid_: context (Effect's word), controlled input, parameters
 
 **State**:
-Which one of an Actor's exclusive situations it is in, with the data that only exists in that situation. An Actor without States has exactly one. An Actor's Model and State together are all of its data.
+Which one of an Actor's exclusive situations it is in, with the data that only exists in that situation. An Actor without States has exactly one. An Actor's Model and State together are all of the data it owns; its data entries hold what it reads from outside.
 _Avoid_: status, mode, phase
+
+**Data**:
+What an Actor reads from outside and does not own, beside its Model, State and Props: whether the browser is online, a row a server holds. Its Shape declares each entry under `data`, by name: the Schema of its value, and the value it holds before any is set, its `initial`, `null` unless given. Its Build says how to read each one: `args`, worked out from the Instance's Model, State and Props, never its data, and `read`, a scoped Effect handed the args and `set`. A one-shot read calls `set` once; one that follows a value calls it each time the value changes. An entry is read as `{ status, value }`, a `DataEntry`, worked out from what the Snapshot keeps and the key its args give now, their canonical JSON: `initial`, holding its `initial`, until a value is set; `ready`, holding the value set for that key; `changing`, holding the value set for another key, once the args change, so a View can dim or hide it. Each read is a Worker the Runtime owns, one per entry, for its key: a key that changes closes the old read and starts one for the new key, and a value set by a read that has stopped is dropped. Reading never runs in an Update, and nothing reads on a server. What a value set is in the History is a Data entry, not a Message.
+_Avoid_: resource, fetch, loader (that is a Page's), query (that is outside code asking)
 
 **Transition**:
 An Update that ends in a different State than it started in. Leaving a State stops its Workers and its Children; entering one Invokes its Children and starts its Workers. Staying in the same State with new data is not a Transition, though keyed Children still follow the Model.
@@ -79,11 +87,15 @@ A fact that happened, addressed to one Instance: a click, a timer tick, a Comman
 _Avoid_: event (XState's word; Kabuki uses Elm's names), action
 
 **History entry**:
-One Message as it is played: the Message, the Address it is sent to, its Source and its Time. What a Send makes, what gives the next Snapshot, and what a Runtime tells whoever subscribes. Kept in a History, it also has a number and the entry before it.
+One Message as it is played, or one Data entry: for a Message, the Message, the Address it is sent to, its Source and its Time. What a Send or a read's `set` makes, what gives the next Snapshot, and what a Runtime tells whoever subscribes. Kept in a History, it also has a number and the entry before it.
 _Avoid_: envelope, event, packet, entry (on its own: the Router's Entry is another thing)
 
+**Data entry**:
+The History entry a data entry's read makes when it sets a value: the Address it is for, the entry's name, the key it was read for and the value, as its Schema encodes it when saved, its Source the read, and its Time. Playing it keeps the value and the key and runs no Update, so it Emits nothing and is a Chain of its own. A value equal to the one kept for the same key, by its encoded JSON, makes none, so a read answering the same thing twice adds nothing. A value its Schema refuses is a defect in the read and makes none. Replay and Seek give every value from it, and run no read.
+_Avoid_: data message, set message, update (that is the rule)
+
 **Source**:
-Who Sent a Message: the Instance, and what in it Sent: its View, a Command by its name, a Worker by its name and key, or what it Provides. The same Instance the Message goes to, except for a Message a Capability's function Sends to its Provider, which comes from the Instance whose Command or Worker called it, and an Emit, which comes from the Child that Emitted it, named by the tag of what it Emitted. A Message Sent from outside the tree, by a test, a tool or the server the app runs on, comes from outside, not from an Instance, named by whoever Sent it if it says. Kept with the History entry to show who talked to whom; Replay never reads it.
+Who Sent a Message, or set a value: the Instance, and what in it did: its View, a Command by its name, a Worker by its name and key, what it Provides, or a data entry's read by the entry's name, the Source of every Data entry. The same Instance the Message goes to, except for a Message a Capability's function Sends to its Provider, which comes from the Instance whose Command or Worker called it, and an Emit, which comes from the Child that Emitted it, named by the tag of what it Emitted. A Message Sent from outside the tree, by a test, a tool or the server the app runs on, comes from outside, not from an Instance, named by whoever Sent it if it says. Kept with the History entry to show who talked to whom; Replay never reads it.
 _Avoid_: sender, origin, caller
 
 **Time**:
@@ -91,15 +103,19 @@ When a Message arrived, in milliseconds: from 0 at init, carried on from the Sna
 _Avoid_: timestamp, now, clock (on its own), date
 
 **Update**:
-The pure rule that takes the current Model, State and Props, a Message and its Time and returns the fields of the Model that change, the next State, the Commands it asks for and what it Emits. It never sees Capabilities, so Replay can run it with nothing else. Written under `on`, at the top or in a State's block; the State's rule wins over the top one, and a Message with no rule in either is ignored. A Message with no rule anywhere, at the top or in any State, is always ignored, and making its Actor warns of it. The only thing that changes the Model, so whatever is running is readable from it.
+The pure rule that takes what the Instance holds now, its Model, State, Props and data, a Message and its Time, and returns the fields of the Model that change, the next State, the Commands it asks for and what it Emits. It never sees Capabilities, so Replay can run it with nothing else. Written under `on`, at the top or in a State's block; the State's rule wins over the top one, and a Message with no rule in either is ignored. A Message with no rule anywhere, at the top or in any State, is always ignored, and making its Actor warns of it. The only thing that changes the Model, so whatever is running is readable from it.
 _Avoid_: reducer, handler
 
 **Emit**:
-What a Child tells its parent: a tagged value its Update returns under `emit`, checked against the `emits` its Shape names. The parent's slot for the Child turns each one into one of the parent's own Messages, given the Child's key, and the Runtime Sends it to the parent right after; it is in the History as its own entry, its Source the Child. One the slot does not turn is not heard, so a Child fits any parent. Between a parent and its own Child; what any Actor further down may need is a Capability.
+What a Child tells its parent: a tagged value its Update returns under `emit`, checked against the `emits` its Shape names. The parent's slot for the Child turns each one into one of the parent's own Messages, given the Child's key, and the Runtime Sends it to the parent right after, played before any Message already waiting; it is in the History as its own entry, its Source the Child. One the slot does not turn is not heard, so a Child fits any parent. Between a parent and its own Child; what any Actor further down may need is a Capability.
 _Avoid_: output, event, callback
 
+**Chain**:
+One Message and the Emits it set off, played together: an entry whose Source is not an Emit, and every Emit entry right after it, the Child's before its parent's, depth first. Read from the History's order alone; nothing about it is kept. A Command's answer, a Worker's Send, a View's and one from outside each start their own.
+_Avoid_: cascade, causal chain, trace, flow
+
 **History**:
-What happened to an app, kept beside it by whoever wants it: the Snapshot it starts from, a tree of History entries after it, one per Message, each pointing to the entry before it, and the Head the next one grows from. A Runtime knows no History: it tells whoever subscribes the entries it played, which are added to one, and a Snapshot read from a History is one a Runtime can follow. What came of a Message is worked out from the Snapshots before and after it. Replay needs only the start and the Messages on the way to an entry. Its entries are a plain list, so one Instance's are a filter by the Address they were sent to. Saved and given back, it is where an app carries on from, on a server, at build time, after a reload, or after its code changed. Keeps as much as its Window says.
+What happened to an app, kept beside it by whoever wants it: the Snapshot it starts from, a tree of History entries after it, one per Message or value a read set, each pointing to the entry before it, and the Head the next one grows from. A Runtime knows no History: it tells whoever subscribes the entries it played, which are added to one, and a Snapshot read from a History is one a Runtime can follow. What came of a Message is worked out from the Snapshots before and after it. Replay needs only the start and the entries on the way to an entry. Its entries are a plain list, so one Instance's are a filter by the Address they were sent to. Saved and given back, it is where an app carries on from, on a server, at build time, after a reload, or after its code changed. Keeps as much as its Window says.
 _Avoid_: log, journal, event store
 
 **Window**:
@@ -119,12 +135,16 @@ One line of entries from the History's start to an entry nothing has followed ye
 _Avoid_: fork (as a noun for the line), timeline, run, session
 
 **Replay**:
-Rebuilding the app right after one History entry from the History's start and the Messages alone: each Message with its Time through Update, handed to the Instance at its Address. A Message for an Instance that is gone is dropped, as it was when it was Sent; Replay never Invokes an Instance the Messages did not. Props are worked out again from each parent. A Message that no longer fits its Actor's Schema is warned of and skipped. No Capabilities, Workers or Commands run.
+Rebuilding the app right after one History entry from the History's start and the entries alone: each Message with its Time through Update, handed to the Instance at its Address, and each Data entry's value kept with its key. A Message for an Instance that is gone is dropped, as it was when it was Sent; Replay never Invokes an Instance the Messages did not. Props are worked out again from each parent. A Message that no longer fits its Actor's Schema is warned of and skipped. No Capabilities, Workers, reads or Commands run.
 _Avoid_: rehydrate, rebuild, preview
 
 **Step**:
 The app right after one History entry, or at the History's start: its Time and its Snapshot, and nothing else. What a Seek draws. Nothing between two Messages is a Step.
 _Avoid_: index, tick, position, replay (the way a Step is made)
+
+**Change**:
+What changed between two Snapshots, per Address: an Instance added or removed, with its data; its State before and after; each Model and Props field before and after; each data entry whose status or value differs, before and after, as it is read; and the Workers its data now asks for or no longer does. Worked out by comparing them, skipping what is the same object in both, so one Message's Change, its Snapshot before and after, is cheap. Never kept: a Message and the Snapshot before it always give the same one.
+_Avoid_: diff, patch, delta, effect
 
 **Seek**:
 Looking at any History entry, on any Branch, as a Step, while the Runtime stays where it is: running, or stopped. Nothing runs and nothing can be Sent to what it shows. Which entries a Seek can go to next is the History's to say: the one before, the ones that follow, and the last entry of every Branch.
@@ -145,20 +165,28 @@ An errand an Update asks for: made once, outside any Update, as a name, the Sche
 _Avoid_: effect, side effect, task, invoke, cancel (there is none)
 
 **Worker**:
-Work that runs for exactly as long as its Condition holds: a socket, a timer, an upload, a multi-step process. A named, scoped Effect that Sends its Instance any number of Messages and reads its current Model and State; it gets Capabilities from Effect. It must be able to start from the Model alone, because it starts again whenever its Condition holds anew. One Worker runs per key its Condition names.
+Work that runs for exactly as long as its Condition holds: a socket, a timer, an upload, a multi-step process. A named, scoped Effect that Sends its Instance any number of Messages and reads what it holds now, its Model, State, Props and data; it gets Capabilities from Effect. Each data entry's read is a Worker too, written for it and owned by the Runtime, which sets a value rather than Sending. It must be able to start from the Model alone, because it starts again whenever its Condition holds anew. One Worker runs per key its Condition names.
 _Avoid_: lifetime, subscription, activity, process, job, Web Worker
 
 **Condition**:
-What a Worker is owned by, read from its Instance's own Model, State and Props whenever they change: the Instance, or the State it is written in, and within it always, a yes or no, or a list of keys. When a key appears its Worker starts; when it goes, the Worker's Scope closes and its finalizers run. Nothing stops a Worker but its Condition, so stopping work is changing the Model.
+What a Worker is owned by, read from what its Instance holds, its Model, State, Props and data, whenever it changes: the Instance, or the State it is written in, and within it always, a yes or no, or a list of keys. When a key appears its Worker starts; when it goes, the Worker's Scope closes and its finalizers run. Nothing stops a Worker but its Condition, so stopping work is changing the Model.
 _Avoid_: trigger, guard, dependency, cancel, handle
 
 **Finalizer**:
 What a Worker does as its Scope closes, whether it finished or its Condition stopped: close the outside world. It never Sends; the Update that changed the Condition already recorded why, with its Time.
 _Avoid_: cleanup hook, teardown, on exit
 
-**Query**:
-A question an Instance answers from what it holds and what its Services know, without changing the Actor: declared in its Shape with what it is asked with and what it answers, each a Schema, and answered by a function in its Build, at the top or in a State, given its Instance's Model, State and Props and the Capabilities the Actor Requires, and returning an Effect with the answer or a typed failure. It never Sends; it may ask the outside world to answer. Written in a State, it exists only while that State lasts. Asked only from outside the tree, through a live Instance; a Parent, a View and a descendant never ask. Never in the History and never replayed; its args and its answer are checked against their Schemas. Asked of an Instance that has stopped, it fails rather than answers. When outside code needs work done and then a change, it asks a Query, then Sends.
-_Avoid_: ask, probe, inquiry, request, RPC, call, getter
+**Work report**:
+What the running app's work is doing now, read from its Runtime alone: each Worker, and each read by its data entry's name and key, waiting for the Capabilities above it, running, finished or failed, with its failure and the Time it started; each Command still running; each Provide building, built or failed; and the latest failures, kept after their Instance stops. Never in a Snapshot or a History, so a past Step has none.
+_Avoid_: status, health, runtime state, diagnostics
+
+**Settled**:
+No Command running, no Provide building and no Worker or read waiting: the app has done what it was asked, though a Worker may Send, or a read set a value, again at any time. What a tool waits for after a Send; an empty Mailbox is not it, since the Mailbox drains before a Send returns.
+_Avoid_: idle, quiet, done
+
+**Operation**:
+A request outside code makes of an Instance, and the response it gets: the Actor's contract with the world outside it. Declared in its Shape with what it is asked with, what it answers, one `result` or a `stream` of values, and, if named, its `error`, each a Schema; answered by a function at the top of its Build, never in a State, returning an Effect, or a Stream for one that streams. It reads its Instance and the Capabilities the Actor Requires, Sends its Instance Messages, learning what became of each, and waits `until` what the Instance holds passes a test. It changes the Instance only through those Messages, which the History keeps as Sent by it; its answer is never in the History. It is askable in every State, and runs until it answers, its asker stops waiting, or the Instance stops. Asked only from outside the tree, through a live Instance; a Parent, a View and a descendant never ask. Its args, its answer, each value of its stream and its failure are checked against their Schemas. Asked of an Instance that has stopped, or while the Runtime is stopped, it fails with `Stopped`.
+_Avoid_: query (for this, since a Query is a cached read), ask, probe, request handler, RPC, call, method
 
 ### Capabilities
 
@@ -178,6 +206,24 @@ _Avoid_: exposes, exports
 The implementation behind a Capability that wraps an outside thing: a table, an agent process, a socket, a client. Kept by the Actor whose Provides or Workers use it. A Capability that is a projection of its Provider's own Model and State has no Service.
 _Avoid_: adapter, client (as a kind), capability (for this)
 
+### Queries
+
+**Query (cached read)**:
+One named, cached read from outside, as `Query.make` makes it at `@kestack/kabuki/query`: its name, the Schemas of its args, its success and its error, the Effect that answers it, and how long an answer stays fresh and is kept. An Actor reads it through `data`: its Shape names the entry with `result`, whose `initial` is `Pending`, or its placeholder when that needs no args, and its Build follows it with `follow`, its args worked out from what the Instance holds. Its answer is a QueryResult, shared through the Query cache. Core's own door for outside code, which was a Query too, is an Operation.
+_Avoid_: loader (that is a Page's), fetch, resource, request
+
+**QueryResult**:
+What a reader of a Query is set, TanStack Query's status and fetch status in one union: `Pending`, no value yet, a `data` entry's `initial`, and set only after the Query cache is cleared; `Success`, its value, when it arrived, and whether it is loading again behind it, a placeholder or stale; `Failure`, its typed error or a `QueryDefect`, the last answer if any, whether it is trying again, and how many tries in a row failed. A defect in `run`, a die, a throw or a rejected promise, is a Failure too, its error a `QueryDefect` with its message, and reported besides; a page's Query turns one into its own failure, so a page never sees a `QueryDefect`. It has a Schema, from its Query's, so a Snapshot keeps it.
+_Avoid_: status, state (that is an Actor's), loading
+
+**Query cache**:
+Every Query's answers, one entry per Query and key, its name and the canonical JSON of its encoded args, kept in the browser outside the Snapshot: a Capability, `QueryCache`, provided once. Every reader of a key shares its entry and one fetch at a time; a copy younger than its `staleTime` is shown and not fetched, an older one shown stale and fetched behind it. A key no one reads is dropped its `gcTime` after its last reader goes, and the least recently used past `maxEntries`, never one being read, fetched, seeded or prefetched and not read yet; with `maxEntries` 0, nothing no one reads is kept, a key going as its last reader leaves. A Query with `persist` keeps its answers in a store, read back when the cache starts. In a page a server drew, it is filled from each Page's `data.loader` before the first read starts, its answer as arrived when the server's Loader answered, or its failure: fresh for the reads that start as the page hydrates, whatever its Stale time, so hydrating fetches nothing. Commands steer it, each ending with no Message and each also an Effect: reload, prefetch or set a key, reload every key some tags name, and clear it all, as a sign-out does, every reader of a key set `Pending` until its new answer lands. A patch, a function, is no Command's args: a Mutation lays it, or an Effect applies it.
+_Avoid_: Data cache (the Router's, before a Loader was a Query), store, query client
+
+**Mutation**:
+One write, as `Mutation.make` makes it: a function from its args to an Effect, run inside a Command, a Worker or another Effect, so an Actor learns nothing new. Run, it lays its optimistic patches over the Query cache at once, its own layer, so every reader of those keys shows them; on success it reloads the keys its tags name and takes its patches off as the answers land; on a failure or an interruption it takes them off at once. Whether it is running is its Actor's State, so the History shows it.
+_Avoid_: action, command (that is an errand an Update asks for), write request
+
 ### Routing
 
 **Route**:
@@ -189,35 +235,35 @@ The app's `router`: every Route of the app, read down from the root Page's Shape
 _Avoid_: route table, route map, Routes (its old name)
 
 **Page**:
-An Actor with a place in the URL, with its own Model, States, Messages, Children and Workers. Its Shape says where it is, what it loads and the Shapes of the Pages under it; its Build says how it behaves and names the Build of each Page under it. One Actor: nothing is written around it. It takes no Input: it exists before its data, and is handed its params, its query and its data's Status as Props. The Pages under it are its Children, there while the URL names them.
+An Actor with a place in the URL, with its own Model, States, Messages, Children, Workers and data. Its Shape says where it is, the Schema of what its Loader gives as `loader`, the tags that answer names, and the Shapes of the Pages under it; its Build says how it behaves and names the Build of each Page under it. One Actor: nothing is written around it. It takes no Input: it exists before its data, and is handed its params and its query as Props. Its Loader's answer is its `data.loader`, its Query's result, which Kabuki reads for it, so its own `data` may not name `loader`; a Page with no Loader has none. Its Loader as a Query is `TaskPage.query`, made when its router is made, for any Actor to read, reload or patch, and for a Mutation to name. The Pages under it are its Children, there while the URL names them.
 _Avoid_: route component, screen, view (a Page's View is a View)
 
 **Place**:
-Where a Page sits in the Router definition, named by its keys from the root, dotted: `Blog.Post`. The Router holds the data of each place on screen under that name. Not an Actor: there is no Actor around a Page.
+Where a Page sits in the Router definition, named by its keys from the root, dotted: `Blog.Post`. Its Page's Query is named after it, and its Loader is written under it. Not an Actor: there is no Actor around a Page.
 _Avoid_: route actor, wrapper, loader actor
 
 **Status**:
-Where a Page's data is: loading, failed, or ready with it, refreshing while it loads again behind what is shown, and when it goes stale. Ready also says whether the data waited: it took the place of a loading screen the Page drew, so a View may fade it in then alone; data that came while its Move was held, from a copy, or behind data shown did not wait. The Router hands it down to each Page as a Prop; a Page draws all three itself.
-_Avoid_: loading state, pending, async state
+Gone: what a Page's data was, loading, failed or ready, handed down by the Router as a Prop. A Page reads its `data.loader` now, a QueryResult whose `Pending`, `Failure` and `Success` say what Status did, and whose `fetching`, `stale` and `at` say what its `refreshing` and `info` did.
+_Avoid_: status (for a Page's data: say its `data.loader`), loading state
 
 **Router**:
-The one Actor routing adds, above the root Page, made from the Router definition: it holds the app's history, as entries and where it is in them, holds a Move up to its delay, 150 ms unless said, while the Pages it brings load, and is sent every Move. A Page that is still loading when the Move lands shows it, and its loading screen stays at least the Router's minimum, 300 ms unless said, so it never flashes. Both are timed by its Workers and land as Messages, so a Replay draws them the same. It holds the data of every place on screen and loads it, and hands each Page its own as its Status, down through the Pages above it. The only thing in an app that knows about URLs.
+The one Actor routing adds, above the root Page, made from the Router definition: it holds the app's history, as entries and where it is in them, holds a Move up to its delay, 150 ms unless said, while the Query cache loads the Pages it brings, and is sent every Move. A Page that is still loading when the Move lands shows it until its answer comes. The delay is timed by its Workers and lands as a Message, so a Replay draws it the same. It holds no data: each Page reads its own `data.loader`. It follows a Redirect a Page's Loader answers, during a Move or behind a Page on screen, which the Page never sees. It needs the Query cache in the browser, which Start provides. The only thing in an app that knows about URLs.
 _Avoid_: navigator, history (Kabuki's History is another thing), router (the Router definition)
 
 **Data cache**:
-The last data each place loaded, one copy per place and params, newest first, kept in the browser outside the Snapshot. A Move to a Page with a copy, Back, a link, or a Preload, shows it at once; a dynamic or client Page loads it again behind it once the copy is older than its Stale time. It holds a fixed number of copies, the least recently used dropped first, and never drops one for its age. The data a server drew the page with is kept in it too, as arrived when the server loaded it. Data reaches the app only in the Messages that bring it.
-_Avoid_: back cache, query cache, store
+Gone: the Router's own copies of the data each place loaded. A Page's Loader is a Query, and its answers are kept in the Query cache like any Query's: one cache, one Stale time, one way to reload.
+_Avoid_: data cache (say the Query cache), back cache
 
 **Stale time**:
-How long a copy in the Data cache stays fresh after it arrives, said on a dynamic or client Page and inherited by the Pages under it, the Router's unless said, none unless the Router says. A fresh copy is shown and not loaded again, by a Move or a Preload alike; an older one is shown and loaded again behind it. A static Page's copy is fresh until the next deploy, and a Reload ignores it.
+How long a Page's Loader's answer stays fresh in the Query cache after it arrives, its Query's `staleTime`, said on a dynamic or client Page and inherited by the Pages under it, the Router's unless said, none unless the Router says. A fresh answer is used and not loaded again, by a Move or a Preload alike, and what a server drew is fresh as its page hydrates, then counts from when it arrived; an older one is shown, stale, and loaded again behind it; an answer that landed within the Router's delay, as the one a Move waited for, is not loaded again as its Page starts reading it. A static Page's answer is fresh until the next deploy, and a Reload ignores it.
 _Avoid_: max age, freshness, cache time, GC time
 
 **Preload**:
-A Message asking the Router to warm the Data cache, and load the code of the lazy Views, for a Route the app may move to: from a link on hover or once in view, or from an Update. Nothing comes back.
+A Message asking the Router to prefetch the Query of every Page with a Loader on a Route the app may move to, and load the code of their lazy Views: from a link on hover or once in view, or from an Update. Nothing comes back.
 _Avoid_: prefetch
 
 **Reload**:
-Loading every Page on screen again, its data shown meanwhile, and dropping every other copy in the Data cache: after a save, or to retry a Page that failed. The Pages, their Models and States, stay. A Reload anew is for when what the data belongs to changed, as the signed-in account: the data shown is no one's any more, so it is never loaded behind, and every copy goes. The Router holds it as it holds a Move, the data shown until its delay at most, then each Page shows it is loading; a Move made meanwhile loads that data anew too.
+Loading the Query of every Page on screen again, its data shown meanwhile: after a save, or to retry a Page that failed. The Pages, their Models and States, stay. A Mutation that names a Page's tags does the same for the Pages it names. A Reload anew is for when what the data belongs to changed, as the signed-in account: the data shown is no one's any more, so the Query cache is cleared. The Router holds it as it holds a Move, the data shown until its delay at most, then each Page with a Loader is made again and shows it is loading; one whose new answer came in time stays, showing it. A Move made meanwhile loads that data anew too.
 _Avoid_: refresh (a browser's), invalidate, revalidate
 
 **Navigation**:
@@ -253,7 +299,7 @@ What a place says about itself to the browser and to search: its title, descript
 _Avoid_: head (the History's Head is another thing), meta, SEO, document
 
 **Loader**:
-How a place gets its data: one server function per Page that declares data, written with the options of its Render Mode. A static place's is given its path params alone, and one whose path names params lists its Paths too; a dynamic or client place's is given its query and the request as well. A Page that declares data and has no Loader is a type error. Loaders never wait on one another: a Page and the Pages under it load side by side. A Loader that fails says the place is not found, or Redirects; one that breaks fails its Page alone. Only Pages load: a part of a Page starts from its defaults or Props.
+How a place gets its data: one server function per Page that declares a `loader`, written with the options of its Render Mode. A static place's is given its path params alone, and one whose path names params lists its Paths too; a dynamic or client place's is given its query and the request as well. A Page that declares a `loader` and has no Loader is a type error. In the browser it is the Page's Query, `TaskPage.query`: asked with the same params, it asks the server's Loader, through the Loader RPC or the Static Data, and its answer is the Page's `data.loader`. On a server, or at the build, Start runs it before it draws and sets `data.loader`, so the Page is first drawn ready. Loaders never wait on one another: a Page and the Pages under it load side by side. A Loader that fails says the place is not found, a `PageFailure` its Page draws, or Redirects, which the Router follows; one that breaks fails its Page alone. Only a Page's Loader runs on a server: any other read is an Actor's `data`, read in the browser.
 _Avoid_: fetcher, data function, middleware
 
 **Paths**:
@@ -271,7 +317,7 @@ _Avoid_: data file, payload, the Data, static props
 ### Drawing
 
 **View**:
-How one Build is drawn: a React component that reads the Model, State, Props and current Children of one Instance, and can only Send. A parent's View hands it nothing but where to draw. A parent's View can also read its own Children's Model, State and Props, to draw them, but never Send to them. One function draws every State, so a Transition keeps the DOM, and an Instance that has stopped is drawn with its last data while it leaves the page. It never sees Capabilities, so it draws a Replay exactly like the live app. Kept apart from the Actor, so the same Actor can be drawn more than one way or not at all.
+How one Build is drawn: a React component that reads the Model, State, Props, data and current Children of one Instance, and can only Send. A parent's View hands it nothing but where to draw. A parent's View can also read its own Children's Model, State, Props and data, to draw them, but never Send to them. One function draws every State, so a Transition keeps the DOM, and an Instance that has stopped is drawn with its last data while it leaves the page. It never sees Capabilities, so it draws a Replay exactly like the live app. Kept apart from the Actor, so the same Actor can be drawn more than one way or not at all.
 _Avoid_: render, template, component (on its own)
 
 **Send**:
@@ -283,11 +329,11 @@ What the Runtime gives the Instances it runs: a way to Send to any Instance, the
 _Avoid_: self, context, environment
 
 **Runtime**:
-A Snapshot kept alive: what an app runs as, one per app. It holds the Snapshot and no other data, and runs the work that Snapshot asks for. It runs from the moment it is made, from a Snapshot or from the root's Input: every Message Sent gives the next Snapshot and is played at once, its Commands run, and the Workers and Provides the Snapshot asks for run. Handed a Snapshot, it Follows it. Stopped, all of that stops and a Send is refused; started again, the work starts from the Snapshot's data and no past Command runs. Made stopped, it runs nothing until it starts. It keeps no History: it tells whoever subscribes the entries it played. In a browser it is made when the app is first mounted and let go when the last drawing goes; on a server it can run with no drawing at all, for as long as the process lives.
+A Snapshot kept alive: what an app runs as, one per app. It holds the Snapshot and no other data, and runs the work that Snapshot asks for. It runs from the moment it is made, from a Snapshot or from the root's Input: every Message Sent gives the next Snapshot and is played at once, its Commands run, and the Workers, reads and Provides the Snapshot asks for run. Handed a Snapshot, it Follows it. Stopped, all of that stops and a Send is refused; started again, the work starts from the Snapshot's data and no past Command runs. Made stopped, it runs nothing until it starts. It keeps no History: it tells whoever subscribes the entries it played. In a browser it is made when the app is first mounted and let go when the last drawing goes; on a server it can run with no drawing at all, for as long as the process lives.
 _Avoid_: store, engine, interpreter, actor system, live, preview
 
 **Follow**:
-What a Runtime does with each new Snapshot, the one a Message gave or one handed to it: every live Instance is told its part of it, from the root down, and changes only what differs. An Instance whose part is the same as before is skipped with everything below it; new data reaches its code and starts and stops its Workers by their Conditions; a new State ends what the old one held and starts what the new one holds; a Child that is gone stops, and a new one starts. Work both Snapshots ask for is not touched. Asked to restart, all work stops and starts again from the Snapshot. A Snapshot handed in runs no Command.
+What a Runtime does with each new Snapshot, the one a Message gave or one handed to it: every live Instance is told its part of it, from the root down, and changes only what differs. An Instance whose part is the same as before is skipped with everything below it; new data reaches its code and starts and stops its Workers by their Conditions, and a read whose key changed starts again for the new one; a new State ends what the old one held and starts what the new one holds; a Child that is gone stops, and a new one starts. Work both Snapshots ask for is not touched. Asked to restart, all work stops and starts again from the Snapshot. A Snapshot handed in runs no Command.
 _Avoid_: reconcile, sync, restore, jump
 
 **App**:
@@ -301,7 +347,7 @@ _Avoid_: plugin, hook, extension
 ### Serving
 
 **Start**:
-What makes an app's first drawing: for a URL, it reads the Route, takes each place's data from its Loader, starts every page from it and draws the result in the Document, with the Snapshot beside it, so the browser carries on from it. A static Page it draws at the build, with its Static Data kept beside it; any other, on the server, at the request. Never runs a Runtime: what it draws is pure. Serves the Loaders to the browser for every move after.
+What makes an app's first drawing: for a URL, it reads the Route, runs each place's Loader, sets each Page's `data.loader` from its answer and draws the result in the Document, with the Snapshot beside it, so the browser carries on from it, its Query cache filled from those answers. Nothing else reads on a server. A static Page it draws at the build, with its Static Data kept beside it; any other, on the server, at the request. Never runs a Runtime: what it draws is pure. Serves the Loaders to the browser for every move after.
 _Avoid_: framework, server, SSR
 
 **Document**:
@@ -319,7 +365,7 @@ _Avoid_: sitemap, route manifest, page list
 ### Seeing the app
 
 **Timeline**:
-The Inspector's bar for picking the Step shown: every Step on the Branch in view, in order. With Travel the app on, as it is at first, picking a Step Time Travels the app too, and a Fork carries on from it on a new Branch; off, only the Inspector looks back while the app runs on. Going to the Head shows it again.
+The Inspector's bar for picking the Step shown: every Step on the Branch in view, in order. Picking a Step Time Travels the app, Now goes back to the Head, and a Fork carries on from the Step shown on a new Branch.
 _Avoid_: history, message list, scrubber
 
 **Branch in view**:
@@ -327,9 +373,15 @@ The one Branch the Timeline and the Inspector walk, from the History's start to 
 _Avoid_: selected branch, active branch
 
 **Inspector**:
-The one way to look inside the app: the Snapshot at the Step shown, every Instance a card on a canvas to pan and zoom, joined to its parent by a line that says its Condition, with the Timeline under it. A card opens to its States, Workers, the Messages it handles, its Children, Model, Props and Capabilities, and as many open at once as the reader likes. The Step is compared with the one before it: what it added, changed or took away is marked where it is and on the card that holds it, and the card its Message was for names the Message. A Capability picked shows who provides it and every card that uses it. Laid out by its own width, the same full screen, in a side panel or on a phone; a Story can be told on it.
+The one way to look inside the app, in DevTools or beside the app in its page. Running: the Snapshot at the Step shown, every Instance a card on a canvas to pan and zoom, joined to its parent by a line that says its Condition, with the Timeline under it. A card opens to its State, Model, Props and Workers, and its Actions, every Message its Actor takes now, to Send to the app; as many open at once as the reader likes. The Step is compared with the one before it: what it started or changed is marked on its card, and the card its Message was for opens. Blueprint: every Actor the root can grow, running or not. World, while the app has a FakeWorld: each Fake's state and its controls, to run. Laid out by its own width, the same full screen, in a side panel or on a phone. Defined in the [DevTools Kabuki context](../../devtools/devtools-kabuki/CONTEXT.md).
 _Avoid_: devtools (the repo's DevTools is another thing), debugger, panel, stage
 
-**Story**:
-An answer told on the Inspector, one Scene at a time, as data an agent writes: each Scene names a moment of the History, the card it is about and one part of it, and says one thing about it, and the Inspector lights that part and dims the rest. It plays on the app's own History, or on a saved one it carries, the same every time.
-_Avoid_: tour, walkthrough, scene list
+### Faking
+
+**Fake**:
+One service pretended in a browser, in plain Effect, as `Fake.make` makes it: its name, its state, the facts it knows, as a Schema, with where it starts, its controls, and its Layer, the service the app uses, built over the state and watching it. Each control is one thing a person or an agent may do to it: the Schema of its payload, and what it does to the state, or the reason, a person can read, why it cannot. A description: it holds no state, and knows no Actor, DevTools or RPC.
+_Avoid_: mock, stub, Actor (a Fake runs none), edge
+
+**FakeWorld**:
+An app's Fakes together, each named once, as `FakeWorld.make` makes them: one Layer of every Fake's service, every Fake as it is now as a Stream, and one way to run a control by its Fake's name and its own, its payload decoded by its Schema, saying `'done'` or why not. It keeps nothing: each build of its Layer starts every Fake from its `initial`, or from where `start` says, in that build's Scope, and the world ends as the Scope closes. Built twice, each build is a world of its own, and what is shown and controlled is the latest one still open.
+_Avoid_: fake mode, sandbox, environment, saved world

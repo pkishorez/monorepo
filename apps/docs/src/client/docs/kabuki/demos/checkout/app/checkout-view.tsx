@@ -36,8 +36,7 @@ export const CheckoutView = View.make(
                 : `Your paperback ships to ${model.address}.`}
             </p>
             <Button
-              variant="outline"
-              size="lg"
+              variant="secondary"
               className="mt-3"
               onClick={() => send({ _tag: 'StartedOver' })}
             >

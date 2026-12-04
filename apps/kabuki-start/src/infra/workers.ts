@@ -27,12 +27,13 @@ const api = <const Id extends string>(id: Id, name: string, port: number) =>
     id,
     Effect.gen(function* () {
       const at = yield* where;
+      const domain = at.domain(name);
       return {
         main: `./src/apis/${name}/worker.server.ts`,
         ...backend(at),
         compatibility: { date: '2025-07-04', flags: ['nodejs_compat'] },
-        domain: at.domain(name),
-        dev: at.dev ? { port, strictPort: true } : undefined,
+        ...(domain === undefined ? {} : { domain }),
+        ...(at.dev ? { dev: { port, strictPort: true } } : {}),
         env: { AUTH_URL: at.auth, SITE_ORIGIN: at.url() ?? '' },
       };
     }),
@@ -53,6 +54,7 @@ export const PocketWorker = Cloudflare.Worker(
   'Pocket',
   Effect.gen(function* () {
     const at = yield* where;
+    const domain = at.domain('pocket');
     const database = yield* PocketDatabase;
     const table = yield* D1.table('PocketTableV2', {
       table: pocketTable,
@@ -63,8 +65,8 @@ export const PocketWorker = Cloudflare.Worker(
       main: './src/apis/pocket/worker.server.ts',
       ...backend(at),
       compatibility: { date: '2025-07-04', flags: ['nodejs_compat'] },
-      domain: at.domain('pocket'),
-      dev: at.dev ? { port: 4583, strictPort: true } : undefined,
+      ...(domain === undefined ? {} : { domain }),
+      ...(at.dev ? { dev: { port: 4583, strictPort: true } } : {}),
       env: {
         AUTH_URL: at.auth,
         SITE_ORIGIN: at.url() ?? '',

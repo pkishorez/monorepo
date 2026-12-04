@@ -6,8 +6,9 @@
     "noEmit": false,
     "rootDir": "./src",
     "outDir": "./dist",
-    "rewriteRelativeImportExtensions": true
+    "rewriteRelativeImportExtensions": true,
+    "customConditions": []
   },
   "include": ["src/**/*"],
-  "exclude": ["src/**/*.test.ts", "src/**/tests/**"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/tests/**"]
 }

@@ -59,12 +59,13 @@ export default Proof.browser({
     'Two Tabs share one local copy in IndexedDB. Tab 1 reads the backend; Tab 2 never reads it, yet each Tab shows the task the other added.',
   critical: true,
   page: (root) => {
-    const table = StdTable.make('board').primary('pk', 'sk').build();
+    const table = StdTable.define('board').primary('pk', 'sk').build();
     const tasks = table
       .entity(Task)
       .primary({ pk: ['boardId'] })
       .build();
-    const backend = IDB.make(table, {
+    const App = StdTable.make(table, { tasks });
+    const backend = IDB.bind(App, {
       mode: 'disposable',
       database: IDB.database({ databaseName: 'backend' }),
     });
@@ -77,7 +78,7 @@ export default Proof.browser({
       ),
     );
     const onBoard = (after: Entity<Task> | null) =>
-      tasks
+      App.tasks
         .query(
           'primary',
           { pk: { boardId: 'work' }, '>=': null },
@@ -125,13 +126,15 @@ export default Proof.browser({
       },
       onInsert: (items) =>
         network.pipe(
-          Effect.andThen(Effect.forEach(items, (item) => tasks.insert(item))),
+          Effect.andThen(
+            Effect.forEach(items, (item) => App.tasks.insert(item)),
+          ),
           Effect.provide(backend.layer),
         ),
       onUpdate: ({ current, updates }) =>
         network.pipe(
           Effect.andThen(
-            tasks.getAndUpdate(
+            App.tasks.getAndUpdate(
               { taskId: current.taskId, boardId: current.boardId },
               updates,
             ),
@@ -230,13 +233,15 @@ export default Proof.browser({
                 event.preventDefault();
                 if (title.trim() === '') return;
                 void report(
-                  collection.insert({
-                    taskId: crypto.randomUUID(),
-                    boardId: 'work',
-                    title,
-                    done: false,
-                    position: Date.now(),
-                  }).isPersisted.promise,
+                  collection
+                    .insert({
+                      taskId: crypto.randomUUID(),
+                      boardId: 'work',
+                      title,
+                      done: false,
+                      position: Date.now(),
+                    })
+                    .when('settled'),
                 );
                 setTitle('');
               }}
@@ -265,9 +270,11 @@ export default Proof.browser({
                       aria-label={`Toggle ${row.title}`}
                       onClick={() =>
                         void report(
-                          collection.update(row.taskId, (draft) => {
-                            draft.done = !draft.done;
-                          }).isPersisted.promise,
+                          collection
+                            .update(row.taskId, (draft) => {
+                              draft.done = !draft.done;
+                            })
+                            .when('settled'),
                         )
                       }
                     >
@@ -276,9 +283,9 @@ export default Proof.browser({
                     <span className="title">{row.title}</span>
                     <span
                       data-testid="sync"
-                      className={`badge ${row.$synced === false ? 'saving' : 'saved'}`}
+                      className={`badge ${row.$hasPendingWrites === true ? 'saving' : 'saved'}`}
                     >
-                      {row.$synced === false ? 'Saving…' : 'Saved'}
+                      {row.$hasPendingWrites === true ? 'Saving…' : 'Saved'}
                     </span>
                   </li>
                 ))}

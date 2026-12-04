@@ -28,7 +28,7 @@ export interface Root {
 /**
  * What a View draws one Instance from, narrowed by its current State: `_tag`
  * repeats the State's tag at the top so a `switch` on it narrows `state` and
- * `children` together.
+ * `children` together. Its data is each entry as its status and value.
  */
 export type ViewProps<A> = {
   [T in Types<A>['state']['_tag']]: {
@@ -38,6 +38,8 @@ export type ViewProps<A> = {
     readonly state: Only<Types<A>['state'], T>;
     /** What its parent hands it now. */
     readonly props: Types<A>['props'];
+    /** Each data entry, as its status and value. */
+    readonly data: Types<A>['data'];
     readonly children: {
       readonly [K in keyof KidsIn<A, T>]: ChildAs<
         KidsIn<A, T>[K],
@@ -91,7 +93,7 @@ export type ViewOf<A> = ((props: {
 
 /**
  * How one Actor is drawn: one function of its Instance. The result re-renders
- * only when its own Instance's Model, State, Props or set of Children changes,
+ * only when its own Instance's Model, State, Props, data or set of Children changes,
  * or the parent hands it a new `ref` or `style`, never because a descendant
  * did. A new Instance in the same place, as a Child with a new key, is drawn
  * afresh: no React state carries over from the one before.

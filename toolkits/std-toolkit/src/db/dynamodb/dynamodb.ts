@@ -1,9 +1,18 @@
 import { Effect, Layer } from 'effect';
+import type { TableSource as SnapshotSource } from '../../snapshot/index.js';
 import type { TableDefinition } from '../std-table/definition/index.js';
 import {
   contractLayer,
+  type ContractFailure,
   type StdTableService,
 } from '../std-table/contract/index.js';
+import { assertEntitiesComplete } from '../std-table/table/index.js';
+import {
+  captureTable,
+  checkTableSnapshot,
+  SetupRefused,
+  type TableMode,
+} from '../table-snapshot/index.js';
 import {
   makeDynamoDBClient,
   type DynamoDBCredentialsInput,
@@ -11,8 +20,11 @@ import {
 import { makeTableContract } from './table/index.js';
 import {
   DynamoDBNativeError,
+  describeDynamoTable,
   ensureDynamoTable,
   getTableDefinition,
+  type DynamoIndexKeys,
+  type DynamoTableKeys,
 } from './setup/index.js';
 
 export interface DynamoDBConfig {
@@ -27,25 +39,101 @@ type DynamoTable<Name extends string = string> = Pick<
   'logicalName' | 'primary' | 'localSecondaryIndexes' | 'globalSecondaryIndexes'
 >;
 
-export interface DynamoDBTable<Name extends string = string> {
-  readonly tableName: string;
-  readonly layer: Layer.Layer<StdTableService<Name>>;
+/** What binding a StdTable to one DynamoDB table needs. */
+export interface DynamoDBBindConfig extends DynamoDBConfig {
+  /** Required: whether this table's data must survive every schema change. */
+  readonly mode: TableMode;
 }
 
-/** Realizes a StdTable on one DynamoDB table. Providing the layer never touches the table. */
-const make = <Name extends string>(
+export interface DynamoDBBinding<Name extends string = string> {
+  readonly tableName: string;
+  /** Reads and writes the table. Providing it never touches the table's schema. */
+  readonly layer: Layer.Layer<StdTableService<Name>>;
+  /**
+   * Creates the table when it is missing and waits until it is active,
+   * refuses one whose keys differ from the code's, then checks the snapshot
+   * the table keeps in its own internal entities (ADR 0020) and records the
+   * code's. A DynamoDB table is never wiped or re-keyed here: deployed tables
+   * evolve through `DynamoDB.table` in `@kestack/std-toolkit/alchemy`.
+   */
+  readonly setup: Effect.Effect<
+    void,
+    DynamoDBNativeError | SetupRefused | ContractFailure
+  >;
+}
+
+/** The layer for any source with the table's topology. */
+const dynamoDBLayer = <Name extends string>(
   table: DynamoTable<Name>,
   config: DynamoDBConfig,
-): DynamoDBTable<Name> => {
-  const client = makeDynamoDBClient(config);
-  return {
-    tableName: config.tableName,
-    layer: contractLayer(
-      table.logicalName,
-      makeTableContract(client, table, config.tableName),
-    ),
-  };
-};
+): Layer.Layer<StdTableService<Name>> =>
+  contractLayer(
+    table.logicalName,
+    makeTableContract(makeDynamoDBClient(config), table, config.tableName),
+  );
+
+const sameIndexes = (
+  live: readonly DynamoIndexKeys[],
+  code: Readonly<Record<string, { readonly pk: string; readonly sk: string }>>,
+): boolean =>
+  live.length === Object.keys(code).length &&
+  live.every(
+    (index) =>
+      code[index.name]?.pk === index.pk && code[index.name]?.sk === index.sk,
+  );
+
+const sameKeys = (live: DynamoTableKeys, table: DynamoTable): boolean =>
+  live.primary.pk === table.primary.pk &&
+  live.primary.sk === table.primary.sk &&
+  sameIndexes(live.localSecondaryIndexes, table.localSecondaryIndexes) &&
+  sameIndexes(live.globalSecondaryIndexes, table.globalSecondaryIndexes);
+
+const setUpTable = (
+  table: DynamoTable & SnapshotSource,
+  config: DynamoDBBindConfig,
+) =>
+  Effect.gen(function* () {
+    assertEntitiesComplete(table);
+    const client = makeDynamoDBClient(config);
+    yield* ensureDynamoTable(client, table, config.tableName);
+    const live = yield* describeDynamoTable(client, config.tableName);
+    if (live !== undefined && !sameKeys(live, table))
+      return yield* Effect.fail(
+        new SetupRefused(table.logicalName, 'keys-differ'),
+      );
+    // The internal entities have no secondary keys, so the check reads and
+    // writes through the primary key alone.
+    yield* checkTableSnapshot({
+      contract: makeTableContract(
+        client,
+        {
+          primary: table.primary,
+          localSecondaryIndexes: {},
+          globalSecondaryIndexes: {},
+        },
+        config.tableName,
+      ),
+      snapshot: captureTable(table),
+      mode: config.mode,
+      localIndexOrder: Object.keys(table.localSecondaryIndexes),
+      // A DynamoDB table is never wiped, so rows found with no snapshot are
+      // kept under the code's, as the Alchemy deploy does.
+      hasRows: Effect.succeed(false),
+      backfill: 'keep',
+      wipe: () =>
+        Effect.fail(new SetupRefused(table.logicalName, 'replaces-table')),
+    });
+  });
+
+/** Binds a StdTable to one DynamoDB table. Nothing connects until it is used. */
+const bind = <Name extends string>(
+  table: DynamoTable<Name> & SnapshotSource,
+  config: DynamoDBBindConfig,
+): DynamoDBBinding<Name> => ({
+  tableName: config.tableName,
+  layer: dynamoDBLayer(table, config),
+  setup: Effect.suspend(() => setUpTable(table, config)),
+});
 
 /**
  * Adapter-native: creates the table with its full topology when it is
@@ -71,14 +159,26 @@ const deleteTable = (
       ),
     );
 
+/**
+ * Adapter-native: the keys the physical table has, read from DynamoDB itself;
+ * `undefined` when it does not exist.
+ */
+const describeTable = (
+  config: DynamoDBConfig,
+): Effect.Effect<DynamoTableKeys | undefined, DynamoDBNativeError> =>
+  describeDynamoTable(makeDynamoDBClient(config), config.tableName);
+
 export const DynamoDB = {
-  make,
+  bind,
   createTable,
   deleteTable,
+  describeTable,
   getTableDefinition,
 } as const;
 
 export {
   DynamoDBNativeError,
+  type DynamoIndexKeys,
+  type DynamoTableKeys,
   type DynamoTableTopology,
 } from './setup/index.js';

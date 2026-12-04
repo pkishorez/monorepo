@@ -5,7 +5,11 @@
     "declarationMap": true,
     "noEmit": false,
     "rootDir": "src",
-    "outDir": "dist"
+    "outDir": "dist",
+    "allowImportingTsExtensions": false,
+    "customConditions": [],
+    "module": "nodenext",
+    "moduleResolution": "nodenext"
   },
   "include": ["src/**/*"],
   "exclude": ["src/**/*.test.ts", "src/**/fixtures/**"]

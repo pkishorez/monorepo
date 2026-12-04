@@ -1,0 +1,69 @@
+{
+  "name": "@kestack/connect",
+  "version": "0.0.6",
+  "minConnect": "0.0.7",
+  "description": "Connects a computer to the cloud so its User reaches it from anywhere: ke-connect signs in, opens a Cloudflare tunnel, reports its Heartbeat and runs the Instances Connect Cloud lists for it and the Local Plugins in its own registry",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/cli"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "ke-connect": "bin/ke-connect.mjs"
+  },
+  "exports": {
+    "./computer": {
+      "@kestack/source": "./src/server/rpc/computer/contract/index.ts",
+      "types": "./dist/server/rpc/computer/contract/index.d.ts",
+      "default": "./dist/server/rpc/computer/contract/index.js"
+    },
+    "./heartbeat": {
+      "@kestack/source": "./src/server/rpc/heartbeat/contract/index.ts",
+      "types": "./dist/server/rpc/heartbeat/contract/index.d.ts",
+      "default": "./dist/server/rpc/heartbeat/contract/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.types.json",
+    "dev": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/dev.ts",
+    "dev:cli": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/dev-real.ts",
+    "dev:real": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' KE_CONNECT_CLOUD=$(portless get connect.kishore) KE_PLUGIN_SOURCES=$(cd ../plugins && pwd) KE_DEVTOOLS=${KE_DEVTOOLS:-http://127.0.0.1:14400} tsx src/dev-real.ts serve ${KE_CONNECT_NAME:-dev}",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/connect-plugin": "workspace:*",
+    "@kestack/connect-registry": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "cloudflared": "catalog:",
+    "effect": "catalog:",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "@kestack/devtools-kabuki": "workspace:*"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ]
+}

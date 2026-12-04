@@ -40,7 +40,7 @@ export const formedOf = (blend: number): readonly [number, number] => [
 
 type Span = {
   readonly el: HTMLSpanElement;
-  readonly dot?: HTMLSpanElement;
+  readonly dot?: HTMLSpanElement | undefined;
   text: string;
   kind: string;
   lit: boolean;
@@ -60,7 +60,7 @@ export type LabelFrame = {
   readonly aspect: number;
   readonly distance: number;
   /** On a small screen, the room the shape has; else none. */
-  readonly room?: { readonly top: number; readonly bottom: number };
+  readonly room?: { readonly top: number; readonly bottom: number } | undefined;
 };
 
 export function labelLayer(parent: HTMLElement, debug: boolean) {

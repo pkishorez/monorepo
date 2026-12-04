@@ -3,6 +3,7 @@ import type { Scope } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Loading, Router } from '@kestack/kabuki/routing';
+import { QueryCache } from '@kestack/kabuki/query';
 import type { Instance } from '@kestack/kabuki/types';
 import {
   type Account,
@@ -10,7 +11,8 @@ import {
   AccountsState,
 } from '@kestack/auth-toolkit/client';
 import type { Entity } from '@kestack/std-toolkit/core';
-import { Store } from '@kestack/std-toolkit/replica/memory';
+import { Store as ReplicaStore } from '@kestack/std-toolkit/replica';
+import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { describe, expect, it, vi } from 'vitest';
 import { HelloHttp } from '../../../apis/hello-http/index.ts';
 import { HelloRpc } from '../../../apis/hello-rpc/index.ts';
@@ -21,15 +23,23 @@ import {
   transferEntryIds,
   type Wallet,
 } from '../../../apis/pocket/index.ts';
-import { nextWalletName, Pages, router } from '../index.ts';
+import { Pocket } from '../../../replicas/pocket/index.ts';
+import {
+  Forecasts,
+  nextWalletName,
+  Pages,
+  router,
+  syncOf,
+  watchedBy,
+} from '../index.ts';
 
 /*
  * The Replica page with two signed-in Accounts, over a Pocket Worker kept
  * in memory that logs every call and which Account it was for. The Pocket
  * shown follows the active Account; picking another reads it from the
- * device without fetching it; the page shows each Instance, and one
- * nothing reads stopping. A wallet watched opens its Window, which fetches
- * its entries alone, and closes once it has gone unwatched for 8 seconds.
+ * device without fetching it. A wallet watched opens its Window, which
+ * fetches its entries alone, and stops once it has gone unwatched for its
+ * GC Time.
  */
 
 const ada: Account = {
@@ -37,14 +47,12 @@ const ada: Account = {
   email: 'ada@x.com',
   name: 'Ada',
   image: null,
-  test: false,
 };
 const bob: Account = {
   id: 'bob',
   email: 'bob@x.com',
   name: 'Bob',
   image: null,
-  test: false,
 };
 
 /** `Accounts` with Ada active and Bob signed in; a switch lands at once. */
@@ -280,21 +288,25 @@ const fakeWorker = () => {
 const workers = Layer.mergeAll(
   Layer.succeed(HelloHttp, {} as HelloHttp['Service']),
   Layer.succeed(HelloRpc, {} as HelloRpc['Service']),
+  Forecasts.layer,
 );
 
 const Root = Router.view(
   router,
   View.make(Pages.AppLive, () => null),
 );
-const loading = Loading.memory(
-  router,
-  router.loaders({
-    Static: () => Effect.succeed({ at: 0 }),
-    'Static.Dynamic': () => Effect.succeed({ at: 0 }),
-    'Static.Dynamic.Client': () => Effect.succeed({ at: 0 }),
-    Items: () => Effect.succeed({ items: [] }),
-    'Items.Item': ({ id }) => Effect.succeed({ id, name: 'Item', at: 0 }),
-  }),
+const loading = Layer.mergeAll(
+  Loading.memory(
+    router,
+    router.loaders({
+      Static: () => Effect.succeed({ at: 0 }),
+      'Static.Dynamic': () => Effect.succeed({ at: 0 }),
+      'Static.Dynamic.Client': () => Effect.succeed({ at: 0 }),
+      Items: () => Effect.succeed({ items: [] }),
+      'Items.Item': ({ id }) => Effect.succeed({ id, name: 'Item', at: 0 }),
+    }),
+  ),
+  QueryCache.layer(),
 );
 
 const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>
@@ -312,74 +324,46 @@ const all = (app: Runtime, actor: string) =>
   walk(app.snapshot.root).filter((each) => each.actor === actor);
 const find = (app: Runtime, actor: string) => all(app, actor)[0];
 
-type Rows = {
-  readonly keys: ReadonlyArray<string>;
-  readonly rows: ReadonlyArray<{
-    readonly row: {
+type Read = {
+  readonly status: 'initial' | 'changing' | 'ready';
+  readonly value: {
+    readonly _tag: string;
+    readonly value?: ReadonlyArray<{
       readonly id: string;
-      readonly balance?: number;
       readonly name?: string;
-    };
-  }>;
+      readonly balance?: number;
+      readonly userId: string;
+    }> | null;
+  };
 };
-/** The rows of the `Wallets` Query under `parent`. */
-const walletsUnder = (app: Runtime, parent: string) => {
-  const query = all(app, 'Wallets').find((each) =>
-    each.address.includes(parent),
-  );
-  return query?.model as Rows | undefined;
-};
-const names = (rows: Rows | undefined) =>
-  (rows?.rows ?? []).map(({ row }) => row.name).sort();
-/** Each running Instance, as Replicas holds it, with its role and Gate from its own State and Model. */
-const instances = (app: Runtime) =>
-  (
-    find(app, 'Replicas')!.model as {
-      readonly instances: ReadonlyArray<{
-        readonly key: string;
-        readonly holders: ReadonlyArray<string>;
-        readonly gcAt: number | null;
-      }>;
-    }
-  ).instances.map((running) => {
-    const own = all(app, 'pocket').find(
-      (each) => (each.model as { readonly key: string }).key === running.key,
-    );
-    return {
-      ...running,
-      role: own?.state._tag === 'Leading' ? 'leading' : 'following',
-      gate: (own?.model as { readonly gate: boolean } | undefined)?.gate,
-    };
-  });
 
-type Window = {
-  readonly value: string;
-  readonly users: number;
-  readonly here: boolean;
-  readonly gcAt: number | null;
-  readonly status: string;
-};
-/** The Windows of `account`'s entries, as its Instance's Model has them. */
-const windows = (app: Runtime, account = 'ada') =>
-  (
-    all(app, 'pocket').find(
-      (each) => (each.model as { readonly key: string }).key === account,
-    )?.model as
-      | {
-          readonly collections: ReadonlyArray<{
-            readonly collection: string;
-            readonly windows: ReadonlyArray<Window>;
-          }>;
-        }
-      | undefined
-  )?.collections.find(({ collection }) => collection === 'entries')?.windows ??
-  [];
-/** The ids of the entries the Activity shows, if it is placed. */
+const pocket = (app: Runtime) => find(app, 'Pocket')!;
+/** The Pocket's live data entries, as its View reads them. */
+const data = (app: Runtime) =>
+  app.at(pocket(app).address)?.data as unknown as
+    | { readonly wallets: Read; readonly entries: Read }
+    | undefined;
+const rows = (read: Read | undefined) =>
+  read?.status === 'ready' ? (read.value.value ?? []) : [];
+const names = (app: Runtime) =>
+  rows(data(app)?.wallets)
+    .map(({ name }) => name)
+    .sort();
+const balances = (app: Runtime) =>
+  Object.fromEntries(
+    rows(data(app)?.wallets).map(({ id, balance }) => [id, balance]),
+  );
+/** The ids of the entries the Activity shows, while a wallet is watched. */
 const shownEntries = (app: Runtime) => {
-  const query = find(app, 'Entries');
-  return query === undefined
+  const { model, props } = pocket(app) as unknown as {
+    readonly model: Parameters<typeof watchedBy>[0];
+    readonly props: { readonly account: string };
+  };
+  return watchedBy(model, props.account).length === 0
     ? undefined
-    : (query.model as Rows).rows.map(({ row }) => row.id).sort();
+    : rows(data(app)?.entries)
+        .map(({ id }) => id)
+        .sort();
 };
 
 const opened = (path = '/replica') =>
@@ -391,6 +375,7 @@ const opened = (path = '/replica') =>
     worker.entry('ada', 'c1', 'cash');
     worker.entry('ada', 'b1', 'bank');
     const accounts = yield* fakeAccounts;
+    const store = MemoryStore.make();
     const app = yield* Runtime.scoped(Root.actor, {
       input: Root.startAt(path),
       layer: Layer.mergeAll(
@@ -398,10 +383,10 @@ const opened = (path = '/replica') =>
         accounts.layer,
         workers,
         worker.layer,
-        Store.memory(),
+        store,
       ),
     });
-    return { app, worker, signOut: accounts.signOut };
+    return { app, worker, store, signOut: accounts.signOut };
   });
 
 const switchTo = (app: Runtime, id: string) =>
@@ -409,81 +394,61 @@ const switchTo = (app: Runtime, id: string) =>
     _tag: 'SwitchTo',
     id,
   } as never);
-const pocket = (app: Runtime) => find(app, 'Pocket')!;
 const ask = (app: Runtime, message: object) =>
   app.at(pocket(app).address)?.send(message as never);
 const show = (app: Runtime, account: string) =>
   app
     .at(find(app, 'Replica')!.address)
     ?.send({ _tag: 'Show', account } as never);
-const balances = (app: Runtime) =>
-  Object.fromEntries(
-    (walletsUnder(app, 'pocket')?.rows ?? []).map(({ row }) => [
-      row.id,
-      row.balance,
-    ]),
-  );
 const callsFor = (
   worker: { calls: ReadonlyArray<{ account: string }> },
   account: string,
 ) => worker.calls.filter((each) => each.account === account).length;
+const windowCalls = (worker: { calls: ReadonlyArray<{ call: string }> }) =>
+  worker.calls.filter(({ call }) => call.startsWith('WalletEntries')).length;
+const syncOfWallets = (app: Runtime) =>
+  syncOf(
+    data(app)!.wallets as never,
+    (pocket(app).props as { readonly writable: boolean }).writable,
+  )._tag;
 
 /** Opens the page with Bob's Pocket kept on the device: he was active once. */
 const keptBoth = Effect.gen(function* () {
   const opened_ = yield* opened();
   const { app } = opened_;
-  yield* eventually(() =>
-    expect(names(walletsUnder(app, 'pocket'))).toEqual([
-      'Ada bank',
-      'Ada cash',
-    ]),
-  );
+  yield* eventually(() => expect(names(app)).toEqual(['Ada bank', 'Ada cash']));
   switchTo(app, 'bob');
-  yield* eventually(() =>
-    expect(names(walletsUnder(app, 'pocket'))).toEqual(['Bob jar']),
-  );
+  yield* eventually(() => expect(names(app)).toEqual(['Bob jar']));
   switchTo(app, 'ada');
-  yield* eventually(() =>
-    expect(names(walletsUnder(app, 'pocket'))).toEqual([
-      'Ada bank',
-      'Ada cash',
-    ]),
-  );
+  yield* eventually(() => expect(names(app)).toEqual(['Ada bank', 'Ada cash']));
   return opened_;
 });
 
 describe('the Replica page', () => {
-  it("shows the active Account's Pocket, and moves to the next Account's on a switch, old rows gone first", () =>
+  it("shows the active Account's Pocket, and moves to the next Account's on a switch, never showing the last one's rows as its own", () =>
     run(
       Effect.gen(function* () {
         const { app, worker } = yield* opened();
         yield* eventually(() =>
-          expect(names(walletsUnder(app, 'pocket'))).toEqual([
-            'Ada bank',
-            'Ada cash',
-          ]),
+          expect(names(app)).toEqual(['Ada bank', 'Ada cash']),
         );
-        expect(walletsUnder(app, 'pocket')?.keys).toEqual(['pocket·ada']);
+        expect(syncOfWallets(app)).toBe('UpToDate');
 
-        // Every model the Query has from the switch on: never Ada's rows with Bob's key.
-        const seen: Array<Rows> = [];
+        // Every wallets entry the Pocket has from the switch on.
+        const seen: Array<{ readonly account: string; readonly read: Read }> =
+          [];
         const unsubscribe = app.subscribe(() => {
-          const now = walletsUnder(app, 'pocket');
-          if (now) seen.push(now);
+          const read = data(app)?.wallets;
+          const { account } = pocket(app).props as { account: string };
+          if (read) seen.push({ account, read });
         });
         switchTo(app, 'bob');
-        yield* eventually(() =>
-          expect(names(walletsUnder(app, 'pocket'))).toEqual(['Bob jar']),
-        );
+        yield* eventually(() => expect(names(app)).toEqual(['Bob jar']));
         unsubscribe();
-        const bobs = seen.filter((model) => model.keys.includes('pocket·bob'));
+        const bobs = seen.filter(({ account }) => account === 'bob');
         expect(bobs.length).toBeGreaterThan(0);
-        for (const model of bobs)
-          expect(names(model).some((name) => name?.startsWith('Ada'))).toBe(
-            false,
-          );
-        // In between, the rows were cleared, not carried over.
-        expect(seen.some((model) => model.rows.length === 0)).toBe(true);
+        for (const { read } of bobs)
+          for (const row of rows(read)) expect(row.userId).toBe('bob');
         expect(worker.calls).toContainEqual({
           call: 'Wallets',
           account: 'bob',
@@ -495,19 +460,13 @@ describe('the Replica page', () => {
     run(
       Effect.gen(function* () {
         const { app, worker } = yield* opened();
-        yield* eventually(() =>
-          expect(names(walletsUnder(app, 'pocket'))).toHaveLength(2),
-        );
+        yield* eventually(() => expect(names(app)).toHaveLength(2));
         for (const id of ['w1', 'w2']) {
-          const name = nextWalletName(
-            names(walletsUnder(app, 'pocket')) as string[],
-          );
+          const name = nextWalletName(names(app) as string[]);
           ask(app, { _tag: 'AddWallet', id, name });
-          yield* eventually(() =>
-            expect(names(walletsUnder(app, 'pocket'))).toContain(name),
-          );
+          yield* eventually(() => expect(names(app)).toContain(name));
         }
-        expect(names(walletsUnder(app, 'pocket'))).toEqual([
+        expect(names(app)).toEqual([
           'Ada bank',
           'Ada cash',
           'Wallet 1',
@@ -572,6 +531,35 @@ describe('the Replica page', () => {
       }),
     ));
 
+  it('an entry not saved yet shows as pending until the Worker keeps it', () =>
+    run(
+      Effect.gen(function* () {
+        const { app, worker } = yield* opened();
+        yield* eventually(() =>
+          expect(balances(app)).toEqual({ cash: 1000, bank: 0 }),
+        );
+        ask(app, { _tag: 'Watch', wallet: 'bank' });
+        yield* eventually(() => expect(shownEntries(app)).toEqual(['b1']));
+        const answer = yield* worker.holdPosts;
+        ask(app, { _tag: 'Change', id: 'p1', wallet: 'bank', amount: 1000 });
+        const pending = () =>
+          Object.fromEntries(
+            rows(data(app)?.entries).map((row) => [
+              row.id,
+              (row as { readonly $hasPendingWrites?: boolean })
+                .$hasPendingWrites,
+            ]),
+          );
+        yield* eventually(() =>
+          expect(pending()).toEqual({ b1: false, p1: true }),
+        );
+        yield* answer;
+        yield* eventually(() =>
+          expect(pending()).toEqual({ b1: false, p1: false }),
+        );
+      }),
+    ));
+
   it('an overdraft shows at once, then rolls back with its reason beside its own wallet', () =>
     run(
       Effect.gen(function* () {
@@ -594,7 +582,9 @@ describe('the Replica page', () => {
         );
         unsubscribe();
         expect(seen.some((each) => each.bank === -500)).toBe(true);
-        expect(balances(app)).toEqual({ cash: 500, bank: 0 });
+        yield* eventually(() =>
+          expect(balances(app)).toEqual({ cash: 500, bank: 0 }),
+        );
 
         // Moving from the bank is refused beside the bank; a deposit there clears it.
         ask(app, {
@@ -614,73 +604,41 @@ describe('the Replica page', () => {
         yield* eventually(() =>
           expect(pocket(app).model).toMatchObject({ writes: [], refused: [] }),
         );
-        expect(balances(app)).toEqual({ cash: 500, bank: 1000 });
+        yield* eventually(() =>
+          expect(balances(app)).toEqual({ cash: 500, bank: 1000 }),
+        );
       }),
     ));
 
-  it(
-    'another Account is read from the device without fetching, and once left its Instance counts down and stops',
-    () =>
-      run(
-        Effect.gen(function* () {
-          const { app, worker } = yield* keptBoth;
-          yield* eventually(
-            () =>
-              expect(instances(app).map((each) => each.key)).toEqual(['ada']),
-            10_000,
-          );
+  it('another Account is read from the device without fetching, and kept there beside the active one', () =>
+    run(
+      Effect.gen(function* () {
+        const { app, worker, store } = yield* keptBoth;
 
-          show(app, 'bob');
-          yield* eventually(() =>
-            expect(names(walletsUnder(app, 'pocket'))).toEqual(['Bob jar']),
-          );
-          expect(pocket(app).props).toEqual({
-            account: 'bob',
-            writable: false,
-          });
-          const fetched = callsFor(worker, 'bob');
-          yield* eventually(() =>
-            expect(
-              instances(app).find((each) => each.key === 'bob'),
-            ).toMatchObject({
-              gate: false,
-              gcAt: null,
-            }),
-          );
-          expect(
-            instances(app).find((each) => each.key === 'ada'),
-          ).toMatchObject({
-            gate: true,
-            role: 'leading',
-          });
-          // Read-only: a write asked here is not made.
-          ask(app, { _tag: 'Change', id: 'r1', wallet: 'jar', amount: 1000 });
-          yield* Effect.sleep('2500 millis');
-          expect(callsFor(worker, 'bob')).toBe(fetched);
-          expect(pocket(app).model).toMatchObject({ writes: [] });
+        show(app, 'bob');
+        yield* eventually(() => expect(names(app)).toEqual(['Bob jar']));
+        expect(pocket(app).props).toEqual({ account: 'bob', writable: false });
+        expect(syncOfWallets(app)).toBe('Local');
+        const fetched = callsFor(worker, 'bob');
+        // Read-only: a write asked here is not made.
+        ask(app, { _tag: 'Change', id: 'r1', wallet: 'jar', amount: 1000 });
+        yield* Effect.sleep('2500 millis');
+        expect(callsFor(worker, 'bob')).toBe(fetched);
+        expect(pocket(app).model).toMatchObject({ writes: [] });
 
-          show(app, 'ada');
-          yield* eventually(() =>
-            expect(names(walletsUnder(app, 'pocket'))).toEqual([
-              'Ada bank',
-              'Ada cash',
-            ]),
-          );
-          expect(pocket(app).props).toEqual({ account: 'ada', writable: true });
-          yield* eventually(() => {
-            const stopping = instances(app).find((each) => each.key === 'bob');
-            expect(stopping?.holders).toEqual([]);
-            expect(stopping?.gcAt).toBeGreaterThan(Date.now());
-          });
-          yield* eventually(
-            () =>
-              expect(instances(app).map((each) => each.key)).toEqual(['ada']),
-            10_000,
-          );
-        }),
-      ),
-    35_000,
-  );
+        show(app, 'ada');
+        yield* eventually(() =>
+          expect(names(app)).toEqual(['Ada bank', 'Ada cash']),
+        );
+        expect(pocket(app).props).toEqual({ account: 'ada', writable: true });
+        yield* eventually(() => expect(syncOfWallets(app)).toBe('UpToDate'));
+        const kept = yield* Effect.flatMap(
+          ReplicaStore,
+          (each) => each.list,
+        ).pipe(Effect.provide(store), Effect.orDie);
+        expect(kept.map(({ key }) => key).sort()).toEqual(['ada', 'bob']);
+      }),
+    ));
 
   it('a pick holds through a switch, and falls back to the active Account once it signs out', () =>
     run(
@@ -718,16 +676,13 @@ describe('the Replica page', () => {
           expect(pocket(app).props).toEqual({ account: 'ada', writable: true }),
         );
         yield* eventually(() =>
-          expect(names(walletsUnder(app, 'pocket'))).toEqual([
-            'Ada bank',
-            'Ada cash',
-          ]),
+          expect(names(app)).toEqual(['Ada bank', 'Ada cash']),
         );
       }),
     ));
 
   it(
-    'watching a wallet opens its Window, which fetches its entries alone; unwatched, it counts down and closes, its rows kept',
+    'watching a wallet opens its Window, which fetches its entries alone; unwatched, it runs on for its GC Time, then stops, its rows kept',
     () =>
       run(
         Effect.gen(function* () {
@@ -735,19 +690,12 @@ describe('the Replica page', () => {
           yield* eventually(() =>
             expect(balances(app)).toEqual({ cash: 1000, bank: 0 }),
           );
-          // Nothing watched: no Activity, no Window, no entries fetched.
+          // Nothing watched: no Activity, no entries fetched or read.
           expect(shownEntries(app)).toBeUndefined();
-          expect(windows(app)).toEqual([]);
+          expect(windowCalls(worker)).toBe(0);
+          expect(Pocket.at('ada').entries.size).toBe(0);
 
           ask(app, { _tag: 'Watch', wallet: 'cash' });
-          yield* eventually(() =>
-            expect(windows(app)).toMatchObject([
-              { value: 'cash', users: 1, here: true, gcAt: null },
-            ]),
-          );
-          yield* eventually(() =>
-            expect(windows(app)[0]?.status).toBe('running'),
-          );
           yield* eventually(() => expect(shownEntries(app)).toEqual(['c1']));
           expect(worker.calls).toContainEqual({
             call: 'WalletEntries cash',
@@ -763,68 +711,53 @@ describe('the Replica page', () => {
             expect(shownEntries(app)).toEqual(['c1', 'c2']),
           );
 
-          // Unwatched: let go, counting down; watched again in time, kept.
+          // Unwatched: no Activity, but the Window runs on for a while.
           ask(app, { _tag: 'Watch', wallet: 'cash' });
-          yield* eventually(() => {
-            expect(shownEntries(app)).toBeUndefined();
-            expect(windows(app)[0]?.users).toBe(0);
-            expect(windows(app)[0]?.gcAt).toBeGreaterThan(Date.now());
-          });
-          ask(app, { _tag: 'Watch', wallet: 'cash' });
-          yield* eventually(() =>
-            expect(windows(app)).toMatchObject([
-              { value: 'cash', users: 1, gcAt: null, status: 'running' },
-            ]),
-          );
+          expect(shownEntries(app)).toBeUndefined();
+          const unwatched = windowCalls(worker);
+          yield* Effect.sleep('5 seconds');
+          expect(windowCalls(worker)).toBeGreaterThan(unwatched);
 
-          // Let go for good: it closes after 8 seconds, and fetches no more.
-          ask(app, { _tag: 'Watch', wallet: 'cash' });
-          yield* eventually(() => expect(windows(app)).toEqual([]), 10_000);
+          // Then it stops, and fetches no more.
+          let before = -1;
+          while (before !== windowCalls(worker)) {
+            before = windowCalls(worker);
+            yield* Effect.sleep('2500 millis');
+          }
           worker.entry('ada', 'c3', 'cash');
-          const fetched = worker.calls.length;
           yield* Effect.sleep('2500 millis');
-          expect(
-            worker.calls
-              .slice(fetched)
-              .some(({ call }) => call.startsWith('WalletEntries')),
-          ).toBe(false);
-          // Watched again, it shows what it stored at once, then catches up.
+          expect(windowCalls(worker)).toBe(before);
+
+          // Watched again, it shows what it stored, then catches up.
           ask(app, { _tag: 'Watch', wallet: 'cash' });
           yield* eventually(() =>
             expect(shownEntries(app)).toEqual(['c1', 'c2', 'c3']),
           );
         }),
       ),
-    30_000,
+    60_000,
   );
 
   it('watching several wallets opens one Window each, and unwatching one lets go of it alone', () =>
     run(
       Effect.gen(function* () {
-        const { app } = yield* opened();
+        const { app, worker } = yield* opened();
         yield* eventually(() =>
           expect(balances(app)).toEqual({ cash: 1000, bank: 0 }),
         );
         ask(app, { _tag: 'Watch', wallet: 'cash' });
         ask(app, { _tag: 'Watch', wallet: 'bank' });
-        yield* eventually(() => {
-          expect(
-            windows(app).map(({ value, users }) => ({ value, users })),
-          ).toEqual([
-            { value: 'cash', users: 1 },
-            { value: 'bank', users: 1 },
-          ]);
-          expect(shownEntries(app)).toEqual(['b1', 'c1']);
-        });
+        yield* eventually(() =>
+          expect(shownEntries(app)).toEqual(['b1', 'c1']),
+        );
+        for (const wallet of ['cash', 'bank'])
+          expect(worker.calls).toContainEqual({
+            call: `WalletEntries ${wallet}`,
+            account: 'ada',
+          });
 
         ask(app, { _tag: 'Watch', wallet: 'bank' });
-        yield* eventually(() => {
-          expect(shownEntries(app)).toEqual(['c1']);
-          expect(windows(app)).toMatchObject([
-            { value: 'cash', users: 1, gcAt: null },
-            { value: 'bank', users: 0, gcAt: expect.any(Number) },
-          ]);
-        });
+        yield* eventually(() => expect(shownEntries(app)).toEqual(['c1']));
       }),
     ));
 });

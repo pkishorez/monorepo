@@ -287,12 +287,12 @@ export interface TableDefinition<
   singleEntity<TSchema extends AnyUnkeyedESchema>(
     schema: TSchema,
   ): SingleEntityBuilder<Name, TSchema>;
-  /** Every entity registered so far, in registration order. Snapshot capture reads this. */
-  readonly registeredEntities: readonly (
-    | KeyedEntityDefinition
-    | SingleEntityDefinition
-  )[];
 }
+
+/** Any entity built on a table named `TableName`. */
+export type EntityDefinitionOf<TableName extends string = string> =
+  | KeyedEntityDefinition<TableName>
+  | SingleEntityDefinition<TableName>;
 
 export interface TableTopologyBuilder<
   Name extends string,
@@ -337,7 +337,7 @@ export interface TableBuilder<Name extends string> {
 type NonEmpty<Name extends string> = Name extends '' ? never : Name;
 
 export const Table = {
-  make<const Name extends string>(
+  define<const Name extends string>(
     logicalName: NonEmpty<Name>,
   ): TableBuilder<Name> {
     return makeTableBuilder(logicalName);

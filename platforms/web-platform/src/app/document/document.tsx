@@ -2,8 +2,8 @@ import type { ComponentType, ReactNode } from 'react';
 import { Start } from '@kestack/kabuki/start';
 import type { DocumentProps } from '@kestack/kabuki/start/types';
 import { Pwa, PwaHead, type PwaPrompts } from '../../pwa/page/index.ts';
-import { DEVICE_SCRIPT } from '../../ui/input/device/index.ts';
-import { FontPreload, type createTheme } from '../../ui/theme/index.ts';
+import { DEVICE_SCRIPT } from '../../ui-deprecated/input/device/index.ts';
+import { FontPreload } from '../../ui-deprecated/theme/index.ts';
 
 // Drawn under the notch and home bar, which the App Shell pads for; the
 // on-screen keyboard shrinks the page rather than covering it; and never
@@ -21,7 +21,7 @@ const NO_ZOOM_SCRIPT = `for(const t of['gesturestart','gesturechange'])addEventL
  *
  * 1. Font    Inter preloaded, with a fallback sized to match it, so text
  *            never moves when Inter arrives; see `theme/font.tsx`.
- * 2. Theme   the Theme's script, which sets light or dark on `<html>`
+ * 2. Theme   the Theme's script, which puts the kept theme on `<html>`
  *            before the body paints, and which React is told to expect.
  * 3. Device  the script that marks `<html>` with `data-keyboard` and
  *            `data-touch`, for the `keyboard:` and `touch:` variants.
@@ -38,8 +38,11 @@ const NO_ZOOM_SCRIPT = `for(const t of['gesturestart','gesturechange'])addEventL
  */
 
 export interface DocumentOptions {
-  /** The app's Theme, from `createTheme`. */
-  readonly theme: ReturnType<typeof createTheme>;
+  /**
+   * The app's Theme, from `createTheme` in `ui/foundations`, or the
+   * deprecated UI's for an app not yet moved: only its `Script` is used.
+   */
+  readonly theme: { readonly Script: ComponentType };
   /** More for the head, after the Web Platform's, such as the favicon. */
   readonly head?: ReactNode;
   /** Default: `en`. */

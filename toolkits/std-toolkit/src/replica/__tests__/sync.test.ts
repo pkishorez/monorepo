@@ -1,208 +1,272 @@
 import { Effect, Layer } from 'effect';
-import { OnOutdated } from '../index.js';
+import { ulid } from 'ulidx';
 import { describe, expect, it } from 'vitest';
-import { Store } from '../store/memory/index.js';
+import { Ulid } from '../../core/index.js';
+import { OnOutdated } from '../index.js';
+import { MemoryStore } from '../store/memory/index.js';
 import {
-  Wallet,
   balances,
+  Entry,
   eventually,
-  makeWorld,
-  messagesAt,
-  read,
+  faulty,
+  idsOf,
+  makeBackend,
+  makeTab,
   run,
-  seed,
   start,
-  stored,
-  type QueryModel,
-  pageOf,
+  statusesOf,
+  wallet,
+  Wallet,
 } from './fixtures.js';
 
-const wallet = (id: string, account: string, balance: number) => ({
-  id,
-  account,
-  name: id,
-  balance,
-});
+/*
+ * Sync: a Strategy reads the Backend while a Read has its scope open, each
+ * yield is `put` into the Store with the scope's cursor, and the Read shows
+ * what was kept.
+ */
 
-describe('Gate', () => {
-  it('keeps a closed Instance readable and fetches nothing until it opens', () =>
+const visit = (
+  backend: ReturnType<typeof makeBackend>,
+  store: ReturnType<typeof MemoryStore.make>,
+  until: (page: Effect.Success<ReturnType<typeof start>>) => void,
+) =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const page = yield* start(makeTab(backend), store);
+      yield* eventually(() => until(page));
+    }),
+  );
+
+describe('sync', () => {
+  it('resumes from its saved cursor after a restart', () =>
     run(
       Effect.gen(function* () {
-        const world = makeWorld({ gate: false });
-        const store = Store.memory();
-        const kept = world.backend.put(Wallet, wallet('w1', 'a', 100));
-        yield* seed(store, 'pocket·a', 'wallets', [{ id: 'w1', entity: kept }]);
-        world.backend.put(Wallet, wallet('w2', 'a', 5));
-
-        const app = yield* start(world, store);
-        const seen = read(app);
-        yield* eventually(() =>
-          expect(balances(seen.mine())).toEqual({ w1: 100 }),
+        const backend = makeBackend();
+        const store = MemoryStore.make();
+        const first = backend.put(Wallet, wallet('w1', 'a', 100));
+        yield* visit(backend, store, (page) =>
+          expect(balances(page.wallets())).toEqual({ w1: 100 }),
         );
-        yield* Effect.sleep('80 millis');
-        expect(world.backend.reads).toEqual([]);
-        expect(seen.instance('a')).toMatchObject({
-          role: 'leading',
-          gate: false,
-        });
-
-        yield* world.setGate(true);
-        yield* eventually(() =>
-          expect(balances(seen.mine())).toEqual({ w1: 100, w2: 5 }),
+        backend.reads.length = 0;
+        backend.put(Wallet, wallet('w2', 'a', 5));
+        yield* visit(backend, store, (page) =>
+          expect(balances(page.wallets())).toEqual({ w1: 100, w2: 5 }),
         );
-        expect(world.backend.reads.length).toBeGreaterThan(0);
-        expect(messagesAt(app, 'Root/replicas#1/pocket[a]')).toContainEqual({
-          _tag: 'Gated',
-          open: true,
-        });
-      }),
-    ));
-});
-
-describe('Query', () => {
-  it('clears the old rows before the new ones show when its Props pick another Instance', () =>
-    run(
-      Effect.gen(function* () {
-        const world = makeWorld();
-        world.backend.put(Wallet, wallet('w1', 'a', 100));
-        world.backend.put(Wallet, wallet('w3', 'c', 30));
-        const app = yield* start(world, Store.memory());
-        const seen = read(app);
-        yield* eventually(() =>
-          expect(balances(seen.mine())).toEqual({ w1: 100 }),
+        const wallets = backend.reads.filter(
+          (each) => each.entity === 'Wallet',
         );
-
-        const shown: Array<QueryModel | undefined> = [];
-        const stop = app.subscribe(() => shown.push(seen.mine()));
-        app.at(pageOf(app))?.send({ _tag: 'Switched', mine: 'c' });
-        yield* eventually(() =>
-          expect(balances(seen.mine())).toEqual({ w3: 30 }),
-        );
-        stop();
-
-        const accounts = shown.map((model) =>
-          [...new Set(model?.rows.map(({ row }) => row.account))].join(),
-        );
-        expect(accounts).not.toContain('a,c');
-        const cleared = accounts.indexOf('');
-        expect(cleared).toBeGreaterThan(-1);
-        expect(accounts.slice(cleared).every((each) => each !== 'a')).toBe(
-          true,
-        );
-        expect(seen.mine()?.keys).toEqual(['pocket·c']);
-
-        // Each Instance keeps its Key: `a` runs out its GC Time, `c` is another Instance.
-        expect(seen.instance('a')).toMatchObject({ holders: [] });
-        expect(seen.instance('a')?.gcAt).toEqual(expect.any(Number));
-        expect(seen.instance('c')?.holders).toEqual(['Root/page#1/mine#1']);
+        expect(wallets[0]?.after).toBe(first.meta._u);
       }),
     ));
 
-  it('sends each change as only the rows it added, updated and removed', () =>
+  it('marks a scope synced on an empty first answer', () =>
     run(
       Effect.gen(function* () {
-        const world = makeWorld();
-        world.backend.put(Wallet, wallet('w1', 'a', 100));
-        world.backend.put(Wallet, wallet('w2', 'a', 50));
-        const app = yield* start(world, Store.memory());
-        const seen = read(app);
+        const backend = makeBackend();
+        const tab = makeTab(backend);
+        const page = yield* start(tab, MemoryStore.make());
+        page.send({ _tag: 'Picked', walletId: 'w9' });
         yield* eventually(() =>
-          expect(balances(seen.mine())).toEqual({ w1: 100, w2: 50 }),
-        );
-
-        world.backend.put(Wallet, wallet('w2', 'a', 70));
-        yield* eventually(() =>
-          expect(balances(seen.mine())).toEqual({ w1: 100, w2: 70 }),
-        );
-        const changes = messagesAt(app, 'Root/page#1/mine').filter(
-          ({ _tag }) => _tag === 'Changed',
-        );
-        expect(changes).toHaveLength(1);
-        expect(changes[0]).toMatchObject({
-          added: [],
-          removed: [],
-          updated: [{ id: 'w2', row: { balance: 70 } }],
-        });
-      }),
-    ));
-});
-
-describe('Entities', () => {
-  it('ignores an Entity newer than the app knows, advancing neither data nor cursor, and tells the app', () =>
-    run(
-      Effect.gen(function* () {
-        const world = makeWorld();
-        const store = Store.memory();
-        const first = world.backend.put(Wallet, wallet('w1', 'a', 100));
-        let told = 0;
-        const app = yield* start(
-          world,
-          Layer.merge(
-            store,
-            Layer.succeed(
-              OnOutdated,
-              Effect.sync(() => {
-                told += 1;
-              }),
-            ),
-          ),
-        );
-        const seen = read(app);
-        yield* eventually(() =>
-          expect(balances(seen.mine())).toEqual({ w1: 100 }),
-        );
-
-        world.backend.put(Wallet, wallet('w2', 'a', 1), { version: 'v9' });
-        yield* eventually(() =>
-          expect(messagesAt(app, 'Root/replicas#1/pocket[a]')).toContainEqual({
-            _tag: 'Outdated',
-            collection: 'wallets',
-            window: null,
+          expect(page.entries().value).toMatchObject({
+            _tag: 'Success',
+            value: [],
+            stale: false,
           }),
         );
-        yield* eventually(() => expect(told).toBe(1));
-        // It stops reading that Collection until a reload.
-        const reads = world.backend.reads.filter(
-          (each) => each.entity === 'Wallet' && each.key === 'a',
-        ).length;
-        yield* Effect.sleep('80 millis');
-        expect(
-          world.backend.reads.filter(
-            (each) => each.entity === 'Wallet' && each.key === 'a',
-          ),
-        ).toHaveLength(reads);
-        expect(balances(seen.mine())).toEqual({ w1: 100 });
-
-        const { records, cursor } = yield* stored(store, 'pocket·a', 'wallets');
-        expect(records).toEqual([first]);
-        expect(cursor).toEqual({
-          strategy: 'old-to-new',
-          state: { cursor: first },
-        });
       }),
     ));
 
-  it('keeps a tombstone in the Store and takes its row away', () =>
+  it('keeps the newer `_u`: an older Entity changes nothing, a tombstone takes the row away', () =>
     run(
       Effect.gen(function* () {
-        const world = makeWorld();
-        const store = Store.memory();
-        world.backend.put(Wallet, wallet('w1', 'a', 100));
-        world.backend.put(Wallet, wallet('w2', 'a', 50));
-        const app = yield* start(world, store);
-        const seen = read(app);
+        const backend = makeBackend();
+        backend.put(Wallet, wallet('w1', 'a', 100), { u: '0000000010' });
+        backend.put(Wallet, wallet('w2', 'a', 50), { u: '0000000011' });
+        const tab = makeTab(backend);
+        const page = yield* start(tab, MemoryStore.make());
         yield* eventually(() =>
-          expect(balances(seen.mine())).toEqual({ w1: 100, w2: 50 }),
+          expect(balances(page.wallets())).toEqual({ w1: 100, w2: 50 }),
         );
-
-        const tombstone = world.backend.put(Wallet, wallet('w1', 'a', 100), {
+        // Older than what is kept: skipped. Newer: kept.
+        backend.put(Wallet, wallet('w1', 'a', 1), { u: '0000000012' });
+        backend.put(Wallet, wallet('w1', 'a', 999), { u: '0000000005' });
+        yield* eventually(() =>
+          expect(balances(page.wallets())).toEqual({ w1: 1, w2: 50 }),
+        );
+        yield* Effect.sleep('80 millis');
+        expect(balances(page.wallets())).toEqual({ w1: 1, w2: 50 });
+        backend.put(Wallet, wallet('w2', 'a', 50), {
           deleted: true,
+          u: '0000000013',
         });
         yield* eventually(() =>
-          expect(balances(seen.mine())).toEqual({ w2: 50 }),
+          expect(balances(page.wallets())).toEqual({ w1: 1 }),
         );
-        const { records } = yield* stored(store, 'pocket·a', 'wallets');
-        expect(records).toContainEqual(tombstone);
+        expect(tab.Pocket.at('a').wallets.has('w2')).toBe(false);
+      }),
+    ));
+
+  it('leaves out an Entity newer than the app knows, keeps its cursor before it, and tells the app', () =>
+    run(
+      Effect.gen(function* () {
+        const backend = makeBackend();
+        const store = MemoryStore.make();
+        const first = backend.put(Wallet, wallet('w1', 'a', 100));
+        let told = 0;
+        const tab = makeTab(backend);
+        const page = yield* start(
+          tab,
+          store,
+          Layer.succeed(
+            OnOutdated,
+            Effect.sync(() => {
+              told += 1;
+            }),
+          ),
+        );
+        yield* eventually(() =>
+          expect(balances(page.wallets())).toEqual({ w1: 100 }),
+        );
+        backend.put(Wallet, wallet('w2', 'a', 1), { version: 'v9' });
+        backend.put(Wallet, wallet('w3', 'a', 3));
+        yield* eventually(() => expect(told).toBe(1));
+        // It stops reading that scope until a reload.
+        const count = () =>
+          backend.reads.filter((each) => each.entity === 'Wallet').length;
+        const reads = count();
+        yield* Effect.sleep('80 millis');
+        expect(count()).toBe(reads);
+        // What it could read is kept; the cursor never passes the newer one.
+        yield* eventually(() =>
+          expect(balances(page.wallets())).toEqual({ w1: 100, w3: 3 }),
+        );
+        backend.reads.length = 0;
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            yield* start(makeTab(backend), store);
+            yield* eventually(() =>
+              expect(
+                backend.reads.find((each) => each.entity === 'Wallet')?.after,
+              ).toBe(first.meta._u),
+            );
+          }),
+        );
+      }),
+    ));
+
+  it('shows a failing Strategy as a Failure with the rows kept, then recovers', () =>
+    run(
+      Effect.gen(function* () {
+        const backend = makeBackend();
+        const store = MemoryStore.make();
+        backend.put(Wallet, wallet('w1', 'a', 100));
+        yield* visit(backend, store, (page) =>
+          expect(balances(page.wallets())).toEqual({ w1: 100 }),
+        );
+        backend.fail('The Backend is down');
+        const page = yield* start(makeTab(backend), store);
+        yield* eventually(() =>
+          expect(page.wallets().value).toMatchObject({
+            _tag: 'Failure',
+            error: { _tag: 'ReplicaFailure', message: 'The Backend is down' },
+            fetching: true,
+            failures: 1,
+          }),
+        );
+        expect(balances(page.wallets())).toEqual({ w1: 100 });
+        backend.fail(null);
+        backend.put(Wallet, wallet('w2', 'a', 5));
+        yield* eventually(
+          () =>
+            expect(page.wallets().value).toMatchObject({
+              _tag: 'Success',
+              stale: false,
+            }),
+          5000,
+        );
+        expect(balances(page.wallets())).toEqual({ w1: 100, w2: 5 });
+      }),
+    ));
+
+  it('fetches only while the Gate is open', () =>
+    run(
+      Effect.gen(function* () {
+        const backend = makeBackend();
+        backend.put(Entry, {
+          id: 'e1',
+          account: 'a',
+          walletId: 'w1',
+          amount: 1,
+          date: 1,
+        });
+        const tab = makeTab(backend, { gate: false });
+        const page = yield* start(tab, MemoryStore.make());
+        yield* Effect.sleep('80 millis');
+        expect(backend.reads).toEqual([]);
+        yield* tab.setGate(true);
+        yield* eventually(() => expect(idsOf(page.entries())).toEqual(['e1']));
+        yield* tab.setGate(false);
+        yield* Effect.sleep('100 millis');
+        const reads = backend.reads.length;
+        yield* Effect.sleep('80 millis');
+        expect(backend.reads.length).toBe(reads);
+      }),
+    ));
+
+  it('tries a write again when another writer moved an item first, and shows no Failure', () =>
+    run(
+      Effect.gen(function* () {
+        const backend = makeBackend();
+        backend.put(Wallet, wallet('w1', 'a', 100));
+        const { layer, faults } = faulty(MemoryStore.make());
+        faults.loseRaces = 1;
+        const page = yield* start(makeTab(backend), layer);
+        const wallets = statusesOf(page, 'wallets');
+        const entries = statusesOf(page, 'entries');
+        // Before a failed Strategy would try again.
+        yield* eventually(
+          () =>
+            expect(page.wallets().value).toMatchObject({
+              _tag: 'Success',
+              stale: false,
+            }),
+          800,
+        );
+        expect(faults.loseRaces).toBe(0);
+        expect(balances(page.wallets())).toEqual({ w1: 100 });
+        yield* Effect.sleep('40 millis');
+        expect([...wallets, ...entries]).not.toContain('Failure');
+      }),
+    ));
+
+  it("writes a scope's cursor though the clock went back since the last visit", () =>
+    run(
+      Effect.gen(function* () {
+        const backend = makeBackend();
+        const store = MemoryStore.make();
+        backend.put(Wallet, wallet('w1', 'a', 100));
+        // The first visit runs on a clock a day ahead.
+        const ahead = Layer.succeed(Ulid, () => ulid(Date.now() + 86_400_000));
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const page = yield* start(makeTab(backend), store, ahead);
+            yield* eventually(() =>
+              expect(page.wallets().value).toMatchObject({
+                _tag: 'Success',
+                stale: false,
+              }),
+            );
+          }),
+        );
+        backend.put(Wallet, wallet('w2', 'a', 5));
+        const page = yield* start(makeTab(backend), store);
+        yield* eventually(() =>
+          expect(page.wallets().value).toMatchObject({
+            _tag: 'Success',
+            stale: false,
+          }),
+        );
+        expect(balances(page.wallets())).toEqual({ w1: 100, w2: 5 });
       }),
     ));
 });

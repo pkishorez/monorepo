@@ -1,0 +1,37 @@
+import { Layer } from 'effect';
+import { latestOf, type ReleaseLog } from '@kestack/connect-plugin/release-log';
+import {
+  Catalog,
+  type CatalogEntries,
+  type CatalogEntry,
+} from '../contract/index.js';
+import { added, instancesOn, pluginsOf, ran, removed } from './instances.js';
+
+export const catalogEntryOf = (
+  log: ReleaseLog,
+  origin: string,
+): CatalogEntry => {
+  const { hash, minConnect, about, mcp } = latestOf(log);
+  return {
+    hash,
+    url: origin.replace(/\/+$/, ''),
+    minConnect,
+    enabledByDefault: log.enabledByDefault,
+    about,
+    mcp,
+  };
+};
+
+export const catalogLayer = (options: { readonly catalog: CatalogEntries }) => {
+  const { catalog } = options;
+  return Layer.succeed(
+    Catalog,
+    Catalog.of({
+      plugins: pluginsOf(catalog),
+      instancesOn: (kept) => instancesOn(catalog, kept),
+      add: (kept, instance) => added(catalog, kept, instance),
+      remove: (kept, at) => removed(catalog, kept, at),
+      run: (kept, at, running) => ran(catalog, kept, at, running),
+    }),
+  );
+};

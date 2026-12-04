@@ -1,0 +1,66 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A menu runs an action from a list, and keeps no value: it closes, and
+the action happens. To pick a value that stays shown, use a
+[Select](/web-platform/select).
+
+## Using it
+
+```tsx
+import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from '@kestack/web-platform/ui/components/menu';
+
+<Menu onAction={run}>
+  <MenuTrigger render={<Button variant="secondary" />}>Actions</MenuTrigger>
+  <MenuContent>
+    <MenuItem value="rename">Rename</MenuItem>
+    <MenuItem value="duplicate" shortcut="mod+d">
+      Duplicate
+    </MenuItem>
+    <MenuSeparator />
+    <MenuItem value="delete" destructive>
+      Delete
+    </MenuItem>
+  </MenuContent>
+</Menu>;
+```
+
+The trigger draws nothing of its own: render it as a Button, in the
+variant and size its place needs. `onAction` gets the item's `value`.
+Return its Promise, and the item shows it is pending until it settles.
+
+<Examples />
+
+Menu is built on UI SDK's Menu, which handles the behavior: the keys,
+typing to find an item, submenus a pointer can reach on a diagonal, and
+what screen readers hear. A `MenuCheckboxItem` turns a setting on and
+off, a `MenuRadioItem` in a `MenuRadioGroup` picks one of a few, and
+`MenuSub` holds a `MenuSubTrigger` and its `MenuSubContent`. Those keep
+the menu open while they change; an action closes it.
+
+## Touch and mouse
+
+The menu opens beside its trigger on every screen. Items are 44px tall
+under a thumb and 32px under a mouse (`min-h-item`), their text 16px and
+14px (`text-control`). The highlighted item takes a faint wash, 5% of
+the text color, with no change of text color. Like Select, it never opens
+as a sheet, for the same reasons. Like Select, it holds the page still
+while open, and keeps focus in the menu until it closes. Pass
+`modal={false}` to let the page scroll.
+
+Shortcut hints show only under a mouse or a trackpad, where a keyboard
+is likely. They are hints: the app handles the keys.
+
+## Composing it
+
+How a menu's trigger sits among other buttons, and how its actions are
+named, is on the [Composition](/web-platform/composition) page, under Menu.

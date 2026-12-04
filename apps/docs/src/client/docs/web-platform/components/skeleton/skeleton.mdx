@@ -1,0 +1,39 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Loading } from './components/loading.tsx';
+
+<ThemeSwitch />
+
+A skeleton is a muted block in the shape of content that is still
+loading, so the page keeps its layout until the content lands.
+
+## Using it
+
+```tsx
+import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+
+<Skeleton className="size-10 rounded-full" />;
+<Skeleton className="h-4 w-48" />;
+```
+
+A skeleton has no size of its own: give it the size of what it stands
+for through `className`. Screen readers skip it, so mark what holds it
+with `aria-busy` while it loads.
+
+## Try it
+
+<Loading />
+
+A skeleton pulses gently. Where someone has asked for less motion, it
+holds still.
+
+## When to use it
+
+Use a skeleton when you know the shape of what is coming, such as a list
+of rows or a card. When you don't, or when the wait is for an action like
+a save, use a [spinner](/web-platform/spinner). Draw the same number of
+rows you expect, at the sizes they will have, so nothing jumps.
+
+## Composing it
+
+When to use it, and how it is read out, is on the
+[Composition](/web-platform/composition) page, under Feedback.

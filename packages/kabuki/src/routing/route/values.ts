@@ -1,16 +1,15 @@
 import { Schema } from 'effect';
-import { dotted } from './node.ts';
 import type { AnyNode, Children, Codec, Fields, Value } from './node.ts';
 
 /*
  * A Route's values: the Schema of each level, the key of a node's params,
- * the own params and query of a value, and every place's data Schema.
+ * and the own params and query of a value.
  */
 
 /** The Schema of the fields a node's value holds besides its tag. */
 const fieldsOf = (node: AnyNode): Fields => ({
   ...node.params,
-  ...node.query,
+  ...node.search,
   ...(Object.keys(node.children).length > 0
     ? { page: Schema.optionalKey(levelSchema(node.children, false)) }
     : {}),
@@ -32,18 +31,6 @@ export const levelSchema = (
   if (!root) cache.set(children, schema);
   return schema;
 };
-
-/** Every place with data, by dotted name, with its data's Schema. */
-export const dataSchemas = (
-  children: Children,
-  at: ReadonlyArray<string> = [],
-): ReadonlyArray<readonly [string, Codec<unknown>]> =>
-  Object.entries(children).flatMap(([tag, node]) => [
-    ...(node.input
-      ? [[dotted([...at, tag]), node.input as Codec<unknown>] as const]
-      : []),
-    ...dataSchemas(node.children, [...at, tag]),
-  ]);
 
 /** The fields of a value that `fields` names. */
 export const pick = (

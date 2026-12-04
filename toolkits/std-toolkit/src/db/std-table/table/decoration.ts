@@ -1,39 +1,31 @@
 import { Effect, Stream } from 'effect';
-import {
-  nextUlid,
-  type ChangeNotice,
-  type Entity,
-  type SingletonEntity,
-} from '../../../core/index.js';
-import type {
-  AnyEntityESchema,
-  AnyUnkeyedESchema,
-  ESchemaType,
-} from '../../../eschema/index.js';
+import type { ChangeNotice } from '../../../core/index.js';
+import type { AnyEntityESchema } from '../../../eschema/index.js';
+import type { TableSnapshot, TableSource } from '../../../snapshot/index.js';
+import { captureTable } from '../../table-snapshot/index.js';
 import {
   DatabaseError,
-  DuplicateTransactionTarget,
   EntityNotFound,
-  ForeignTransactionItem,
   PrimaryKeyDrift,
   ReindexConflict,
-  TransactFailed,
-  type TransactOutcomeStatus,
-  TransactionTooLarge,
 } from '../error/index.js';
 import {
   ConditionFailure,
+  isInternalEntity,
   StdTableService,
   type ContractFailure,
   type StoredItem,
-  type TransactItem,
 } from '../contract/index.js';
-import type {
-  KeyedEntityDefinition,
-  TableDefinition as DefinitionTableDefinition,
+import {
+  definedEntities,
+  internalEntities,
+  SnapshotEntities,
+  type EntityDefinitionOf,
+  type KeyedEntityDefinition,
+  type SingleEntityDefinition,
+  type TableDefinition,
 } from '../definition/index.js';
 import {
-  broadcast,
   changesOrEmpty,
   dbError,
   failReason,
@@ -42,31 +34,17 @@ import {
   makeStoredItem,
   makeKeyedEntity,
   makeSingleEntity,
+  transactOps,
   type AnyTransactOp,
 } from '../entity/index.js';
 import { scanStream } from './scan.js';
-import type { ScanOptions, StdTable } from './table.js';
-
-type AnyEntity = Entity<object> | SingletonEntity<object>;
-
-interface AnyEntityBuilder {
-  index(
-    slot: string,
-    name: string,
-    derivation: {
-      readonly pk?: readonly string[];
-      readonly sk?: readonly string[];
-    },
-  ): AnyEntityBuilder;
-  build(): KeyedEntityDefinition<
-    string,
-    AnyEntityESchema,
-    readonly string[],
-    readonly [string]
-  >;
-}
-
-const READ_CONCURRENCY = 12;
+import type {
+  EntityRecord,
+  ReservedName,
+  ScanOptions,
+  StdTableMembers,
+  StoredSnapshotReads,
+} from './table.js';
 
 const sameKeys = (
   left: Readonly<Record<string, string>>,
@@ -79,172 +57,186 @@ const sameKeys = (
   );
 };
 
-/** A database-evaluated condition kind, as the status the caller acts on. */
-const conditionStatus = (detail: string | undefined): TransactOutcomeStatus =>
-  detail === 'updated' ? 'stale' : 'missing';
-
-const transactFailed = (
-  ops: readonly AnyTransactOp<string>[],
-  failure: ContractFailure,
-) => {
-  if (!(failure instanceof ConditionFailure))
-    return dbError('transact', failure);
-  return new DatabaseError({
-    reason: new TransactFailed({
-      operations: ops.map((op, index) => {
-        const outcome = failure.outcomes?.[index];
-        return {
-          status:
-            outcome === undefined || outcome.status === 'not-evaluated'
-              ? ('not-evaluated' as const)
-              : outcome.status === 'passed'
-                ? ('passed' as const)
-                : conditionStatus(outcome.detail),
-          ...(outcome?.detail === undefined ? {} : { detail: outcome.detail }),
-          op,
-        };
-      }),
+/**
+ * The internal entities' surfaces with only their reads kept, so nothing an
+ * app holds can write them: only setup does, through the contract.
+ */
+const storedSnapshotReads = <Name extends string>(
+  internal: readonly EntityDefinitionOf[],
+): StoredSnapshotReads<Name> => {
+  const registered = (name: string) =>
+    internal.find((entity) => entity.name === name);
+  const consistent = { consistent: true };
+  const snapshot = makeSingleEntity(
+    registered(SnapshotEntities.snapshot.name) as SingleEntityDefinition,
+    consistent,
+  );
+  const keyed = (name: string) => {
+    const { schema, get, query } = makeKeyedEntity(
+      registered(name) as KeyedEntityDefinition<
+        Name,
+        AnyEntityESchema,
+        readonly string[],
+        readonly [string]
+      >,
+      consistent,
+    );
+    return Object.freeze({ name, schema, get, query });
+  };
+  return Object.freeze({
+    snapshot: Object.freeze({
+      name: snapshot.name,
+      schema: snapshot.schema,
+      get: snapshot.get,
     }),
-  });
+    entity: keyed(SnapshotEntities.entity.name),
+    version: keyed(SnapshotEntities.version.name),
+  }) as unknown as StoredSnapshotReads<Name>;
 };
 
-/** An op refusing before submission: nothing was submitted, so no other op's condition was checked. */
-const refusedAt = (
-  ops: readonly AnyTransactOp<string>[],
-  index: number,
-  reason: DatabaseError['reason'],
-) => {
-  const status: TransactOutcomeStatus =
-    reason._tag === 'CheckRefused' ? 'refused' : 'missing';
-  return new DatabaseError({
-    reason: new TransactFailed({
-      operations: ops.map((op, position) => ({
-        status: position === index ? status : ('not-evaluated' as const),
-        ...(position === index ? { detail: reason._tag } : {}),
-        op,
-      })),
-    }),
-  });
+// A record, so the compiler requires every StdTable member name here.
+const RESERVED: Readonly<Record<ReservedName, true>> = {
+  logicalName: true,
+  primary: true,
+  localSecondaryIndexes: true,
+  globalSecondaryIndexes: true,
+  entities: true,
+  snapshot: true,
+  storedSnapshot: true,
+  transact: true,
+  dangerouslyRemoveAllItems: true,
+  subscribe: true,
+  scan: true,
+  drift: true,
+  reindex: true,
 };
 
-const REFUSAL_TAGS = new Set([
-  'CheckRefused',
-  'NoItemToUpdate',
-  'NoItemToCheck',
-  'ItemAlreadyExists',
-]);
+const isEntityDefinition = (value: unknown): value is EntityDefinitionOf =>
+  typeof value === 'object' &&
+  value !== null &&
+  ((value as { kind?: unknown }).kind === 'keyed' ||
+    (value as { kind?: unknown }).kind === 'single');
 
-const decorateEntityBuilder = (
-  builder: AnyEntityBuilder,
-): AnyEntityBuilder => ({
-  index(slot, name, derivation) {
-    return decorateEntityBuilder(builder.index(slot, name, derivation));
-  },
-  build() {
-    return makeKeyedEntity(builder.build());
-  },
-});
+/**
+ * The record's entities, checked against the table they are made into
+ * (ADR 0009): each was defined on this very definition, none appears twice,
+ * and none defined on it is left out.
+ */
+const checkedEntities = (
+  definition: TableDefinition,
+  entities: EntityRecord,
+): readonly EntityDefinitionOf[] => {
+  const table = definition.logicalName;
+  const seen = new Map<string, string>();
+  const checked: EntityDefinitionOf[] = [];
+  for (const [key, entity] of Object.entries(entities)) {
+    if (Object.hasOwn(RESERVED, key))
+      throw new Error(
+        `StdTable "${table}": "${key}" is reserved by StdTable; key the entity by another name`,
+      );
+    if (!isEntityDefinition(entity))
+      throw new Error(
+        `StdTable "${table}": "${key}" is not an entity; build it with table.entity(…).build() or table.singleEntity(…).default(…)`,
+      );
+    if (entity.table !== definition)
+      throw new Error(
+        `StdTable "${table}": entity "${entity.name}" (key "${key}") was defined on ${
+          entity.table.logicalName === table
+            ? 'another definition of this table'
+            : `table "${entity.table.logicalName}"`
+        }`,
+      );
+    const taken = seen.get(entity.name);
+    if (taken !== undefined)
+      throw new Error(
+        `StdTable "${table}": entity "${entity.name}" is under both "${taken}" and "${key}"`,
+      );
+    seen.set(entity.name, key);
+    checked.push(entity);
+  }
+  return checked;
+};
 
-export const decorateTable = <Name extends string>(
-  definition: DefinitionTableDefinition<Name>,
-): StdTable<Name> => {
+const missingEntities = (
+  definition: TableDefinition,
+  entities: readonly EntityDefinitionOf[],
+): readonly string[] =>
+  definedEntities(definition)
+    .filter((defined) => !entities.includes(defined))
+    .map(({ name }) => name);
+
+const missingMessage = (table: string, missing: readonly string[]) =>
+  `StdTable "${table}": ${missing.map((name) => `"${name}"`).join(', ')} ${
+    missing.length === 1 ? 'is' : 'are'
+  } defined on the table but not passed to StdTable.make`;
+
+/**
+ * Throws unless the StdTable holds every entity defined on its table. Setup
+ * runs it again, since an entity can be defined after `make` ran. It finds
+ * the table definition through the entities themselves, so a copy of a
+ * StdTable is checked too.
+ */
+export const assertEntitiesComplete = (table: {
+  readonly entities?: readonly object[];
+}): void => {
+  const entities = (table.entities ?? []) as readonly EntityDefinitionOf[];
+  // A topology-only source, as some adapter-native setups pass, has no
+  // entities to check.
+  const definition = entities[0]?.table;
+  if (definition === undefined) return;
+  const missing = missingEntities(definition, entities);
+  if (missing.length > 0)
+    throw new Error(missingMessage(definition.logicalName, missing));
+};
+
+export const makeStdTable = <Name extends string>(
+  definition: TableDefinition<Name>,
+  record: EntityRecord<Name>,
+): StdTableMembers<Name> => {
+  const appEntities = checkedEntities(definition, record);
+  const missing = missingEntities(definition, appEntities);
+  if (missing.length > 0)
+    throw new Error(missingMessage(definition.logicalName, missing));
+  const internal = internalEntities(definition) as EntityDefinitionOf[];
+  const entities = Object.freeze([...internal, ...appEntities]);
   const attributes = { entity: definition.logicalName };
-  const table = {
-    ...definition,
-    entity<S extends AnyEntityESchema>(schema: S) {
-      const builder = definition.entity(schema);
-      return {
-        primary(derivation?: { pk: readonly string[] }) {
-          const inner = builder.primary(derivation as never);
-          return decorateEntityBuilder(inner as unknown as AnyEntityBuilder);
-        },
-      };
+  const surfaces = Object.fromEntries(
+    Object.entries(record).map(([key, entity]) => [
+      key,
+      entity.kind === 'keyed'
+        ? makeKeyedEntity(
+            entity as KeyedEntityDefinition<
+              Name,
+              AnyEntityESchema,
+              readonly string[],
+              readonly [string]
+            >,
+          )
+        : makeSingleEntity(entity as SingleEntityDefinition<Name>),
+    ]),
+  );
+  const table: Record<string, unknown> = {
+    ...surfaces,
+    logicalName: definition.logicalName,
+    primary: definition.primary,
+    localSecondaryIndexes: definition.localSecondaryIndexes,
+    globalSecondaryIndexes: definition.globalSecondaryIndexes,
+    entities,
+    get snapshot(): TableSnapshot {
+      return captureTable(table as unknown as TableSource);
     },
-    singleEntity<S extends AnyUnkeyedESchema>(schema: S) {
-      const builder = definition.singleEntity(schema);
-      return {
-        default(value: ESchemaType<S>) {
-          return makeSingleEntity(builder.default(value));
-        },
-      };
-    },
+    storedSnapshot: storedSnapshotReads<Name>(internal),
     transact(ops: readonly AnyTransactOp<Name>[]) {
-      return Effect.gen(function* () {
-        if (ops.length === 0) return [] as never;
-        if (ops.length > 100)
-          return yield* failReason(
-            new TransactionTooLarge({ count: ops.length, maximum: 100 }),
-          );
-        const targets = new Set<string>();
-        for (const op of ops) {
-          if (op.tableName !== definition.logicalName)
-            return yield* failReason(
-              new ForeignTransactionItem({
-                expectedTable: definition.logicalName,
-                actualTable: op.tableName,
-              }),
-            );
-          if (targets.has(op.target))
-            return yield* failReason(
-              new DuplicateTransactionTarget({ target: op.target }),
-            );
-          targets.add(op.target);
-        }
-        const contract = (yield* StdTableService(definition.logicalName))
-          .contract;
-        const current = yield* Effect.forEach(
-          ops,
-          (op) =>
-            op.readsCurrent
-              ? contract
-                  .getItem(op.key, { consistent: true })
-                  .pipe(
-                    Effect.mapError((error) =>
-                      dbError('transact', error as ContractFailure),
-                    ),
-                  )
-              : Effect.succeed(null),
-          { concurrency: READ_CONCURRENCY },
-        );
-        const version = yield* nextUlid;
-        const applied = [];
-        for (let index = 0; index < ops.length; index++) {
-          const op = ops[index] as AnyTransactOp<Name>;
-          const result = yield* (
-            op.apply(current[index] ?? null, version) as Effect.Effect<
-              {
-                readonly write: TransactItem;
-                readonly entity: AnyEntity | null;
-              },
-              DatabaseError
-            >
-          ).pipe(Effect.result);
-          if (result._tag === 'Failure') {
-            if (!REFUSAL_TAGS.has(result.failure.reason._tag))
-              return yield* Effect.fail(result.failure);
-            return yield* Effect.fail(
-              refusedAt(ops, index, result.failure.reason),
-            );
-          }
-          applied.push(result.success);
-        }
-        // One write per op, in order, so a positional outcome report lines up.
-        yield* contract
-          .transactWriteItems(applied.map(({ write }) => write))
-          .pipe(
-            Effect.mapError((error) =>
-              transactFailed(ops, error as ContractFailure),
-            ),
-          );
-        for (const item of applied)
-          if (item.entity !== null) yield* broadcast(item.entity);
-        return applied.map(({ entity }) => entity) as never;
-      }).pipe(Effect.withSpan('StdTable.transact', { attributes }));
+      return transactOps(definition.logicalName, ops).pipe(
+        Effect.withSpan('StdTable.transact', { attributes }),
+      );
     },
     // Table-wide: every entity broadcasting through this Broadcaster, not
     // just this table's — Entity Meta carries no table identity to filter by.
+    // The internal entities describe a table, not its rows, so it skips them.
     subscribe: (): Stream.Stream<ChangeNotice> =>
       changesOrEmpty().pipe(
+        Stream.filter((notice) => !isInternalEntity(notice.meta._e)),
         Stream.withSpan('StdTable.subscribe', { attributes }),
       ),
     dangerouslyRemoveAllItems(_confirmation: 'I KNOW WHAT I AM DOING') {
@@ -274,9 +266,10 @@ export const decorateTable = <Name extends string>(
     },
     drift(item: StoredItem) {
       return Effect.gen(function* () {
-        const found = definition.registeredEntities.find(
-          (candidate) => candidate.name === item.meta._e,
-        );
+        // Only setup writes the internal entities, so they are not found here.
+        const found = isInternalEntity(item.meta._e)
+          ? undefined
+          : appEntities.find((candidate) => candidate.name === item.meta._e);
         if (found === undefined)
           return yield* failReason(
             new EntityNotFound({ entity: item.meta._e }),
@@ -312,6 +305,10 @@ export const decorateTable = <Name extends string>(
     },
     reindex(currentForm: StoredItem) {
       return Effect.gen(function* () {
+        if (isInternalEntity(currentForm.meta._e))
+          return yield* failReason(
+            new EntityNotFound({ entity: currentForm.meta._e }),
+          );
         const contract = (yield* StdTableService(definition.logicalName))
           .contract;
         yield* contract
@@ -334,5 +331,5 @@ export const decorateTable = <Name extends string>(
       });
     },
   };
-  return table as unknown as StdTable<Name>;
+  return table as unknown as StdTableMembers<Name>;
 };

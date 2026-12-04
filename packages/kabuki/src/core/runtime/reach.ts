@@ -3,19 +3,26 @@ import type {
   ActorDefinition,
   ActorOf,
   AnyActor,
+  AnyHeld,
   ChildAs,
   KidsIn,
   Only,
-  QueriesIn,
-  QueryAs,
+  OperationsIn,
+  OperationAs,
   Tagged,
   Types,
 } from '../actor/index.ts';
-import { Stopped } from './live/index.ts';
-import type { WorkerStatus } from './live/index.ts';
+import { Stopped, later, stopped as refused } from './live/index.ts';
+import type { Answering, WorkerStatus } from './live/index.ts';
 import type { Sent } from './mailbox.ts';
-import { instanceAt, isMany, pathTo } from '../snapshot/index.ts';
-import type { Address, From, Instance } from '../snapshot/index.ts';
+import {
+  heldOf,
+  instanceAt,
+  isMany,
+  pathTo,
+  tryMessage,
+} from '../snapshot/index.ts';
+import type { Address, From, Instance, Tried } from '../snapshot/index.ts';
 
 /*
  * Reaching the app from outside its tree: the root Instance, typed by its
@@ -23,10 +30,12 @@ import type { Address, From, Instance } from '../snapshot/index.ts';
  * straight at its Address, which reach the same Instance. Each one holds
  * only its Address and its Actor, and reads the rest from the Runtime's
  * Snapshot whenever it is read, so it is always live. One that has stopped
- * reads what it held when last read. While the Runtime runs, it can Send,
- * from outside unless said otherwise, and ask the Queries its Actor answers
+ * reads what it held when last read, its data worked out from that. While
+ * the Runtime runs, it can Send,
+ * from outside unless said otherwise, and ask the Operations its Actor answers
  * in its current State; it can wait `until` its data passes a test, and
- * change nothing else.
+ * `try` a Message, which says what it would do from the Snapshot alone,
+ * and change nothing else.
  */
 
 /**
@@ -49,6 +58,8 @@ type Typed<A> = {
     readonly state: Only<Types<A>['state'], T>;
     /** What its parent hands it now. */
     readonly props: Types<A>['props'];
+    /** Each data entry, as its status and value now. */
+    readonly data: Types<A>['data'];
     readonly children: {
       readonly [K in keyof KidsIn<A, T>]: ChildAs<
         KidsIn<A, T>[K],
@@ -58,13 +69,13 @@ type Typed<A> = {
     /** What its Workers are doing now. Empty once it has stopped. */
     readonly workers: ReadonlyArray<WorkerStatus>;
     /**
-     * The Queries it answers now: the ones written at its top, and the ones
-     * of the State `_tag` narrows it to. Each fails with `Stopped` once it
-     * has stopped or left that State, or while the Runtime is stopped.
+     * The Operations it answers, in every State. Each answers with an
+     * Effect, or a Stream for one declared with `stream`, and fails with
+     * `Stopped` once it has stopped, or while the Runtime is stopped.
      */
-    readonly queries: {
-      readonly [K in keyof QueriesIn<A, T>]: QueryAs<
-        QueriesIn<A, T>[K],
+    readonly operations: {
+      readonly [K in keyof OperationsIn<A>]: OperationAs<
+        OperationsIn<A>[K],
         Stopped
       >;
     };
@@ -78,6 +89,15 @@ type Typed<A> = {
      * the Message does not match its Schema.
      */
     send(message: Types<A>['message'], from?: From): Sent;
+    /**
+     * What a Message would do if it were Sent now, worked out from the
+     * Snapshot alone: nothing is Sent and nothing runs. `InstanceNotFound`
+     * once it is gone from the tree or the Runtime was let go; `Refused`,
+     * with the reason, when the Message does not match its Schema or its
+     * Update gives what its Schemas refuse; `Unhandled` with no rule for it
+     * in this State; `NoChange`; or the `Changes` it makes.
+     */
+    try(message: Types<A>['message']): Tried<Types<A>['model']>;
     /**
      * Wait until its data passes `test`, read now and after every Message:
      * the Instance, narrowed as the test narrows it, or `Stopped` once it
@@ -101,13 +121,13 @@ interface Untyped {
   readonly model: unknown;
   readonly state: Tagged;
   readonly props: unknown;
+  readonly data: AnyHeld['data'];
   readonly children: Readonly<Record<string, Untyped | ReadonlyArray<Untyped>>>;
   readonly workers: ReadonlyArray<WorkerStatus>;
-  readonly queries: Readonly<
-    Record<string, (args?: unknown) => Effect.Effect<unknown, unknown>>
-  >;
+  readonly operations: Readonly<Record<string, (args?: unknown) => Answering>>;
   readonly stopped: boolean;
   send(message: Tagged, from?: From): Sent;
+  try(message: Tagged): Tried;
   until(test: (instance: Untyped) => boolean): Effect.Effect<Untyped, Stopped>;
 }
 
@@ -115,6 +135,8 @@ interface Untyped {
 export interface Reachable {
   /** The root Instance now. */
   readonly root: () => Instance;
+  /** The app's Time now: what a Message Sent now would be stamped with. */
+  readonly now: () => number;
   /** Whether the Runtime has been let go. */
   readonly gone: () => boolean;
   readonly send: (address: Address, message: Tagged, from: From) => Sent;
@@ -123,11 +145,12 @@ export interface Reachable {
   /** Calls `listener` right after each Message is handled, while the Mailbox drains. */
   readonly observe: (listener: () => void) => () => void;
   readonly workers: (address: Address) => ReadonlyArray<WorkerStatus>;
-  readonly query: (
+  readonly operation: (
     address: Address,
     name: string,
     args: unknown,
-  ) => Effect.Effect<unknown, unknown>;
+    stream: boolean,
+  ) => Answering;
 }
 
 /** The Instance at an Address, live; none if it is not in the tree now. */
@@ -137,13 +160,14 @@ export const reach = (
   address: Address,
 ): Untyped | undefined => {
   const found = pathTo(root, app.root(), address)?.at(-1);
-  return found && live(app, found.definition, found.instance);
+  return found && live(app, root, found.definition, found.instance);
 };
 
 const OUTSIDE: From = { kind: 'outside' };
 
 const live = (
   app: Reachable,
+  root: ActorDefinition,
   definition: ActorDefinition,
   first: Instance,
 ): Untyped => {
@@ -168,13 +192,16 @@ const live = (
     get props() {
       return now().props;
     },
+    get data() {
+      return heldOf(definition, now()).data;
+    },
     get children() {
       const { state, children } = now();
       const slots = definition.children[state._tag] ?? {};
       return Object.fromEntries(
         Object.entries(children).map(([slot, held]) => {
           const child = (instance: Instance) =>
-            live(app, slots[slot]!.definition, instance);
+            live(app, root, slots[slot]!.definition, instance);
           return [slot, isMany(held) ? held.map(child) : child(held)];
         }),
       );
@@ -182,22 +209,17 @@ const live = (
     get workers() {
       return stopped() ? [] : app.workers(address);
     },
-    get queries() {
-      const tag = now().state._tag;
+    get operations() {
       return Object.fromEntries(
-        Object.entries(definition.queries)
-          .filter(
-            ([, query]) => query.state === undefined || query.state === tag,
-          )
-          .map(([name]) => [
-            name,
-            (args?: unknown) =>
-              Effect.suspend(() =>
-                stopped()
-                  ? Effect.fail(new Stopped({ instance: address, query: name }))
-                  : app.query(address, name, args),
-              ),
-          ]),
+        Object.entries(definition.operations).map(([name, { stream }]) => [
+          name,
+          (args?: unknown) =>
+            later(stream, () =>
+              stopped()
+                ? refused(stream, address, name)
+                : app.operation(address, name, args, stream),
+            ),
+        ]),
       );
     },
     get stopped() {
@@ -214,6 +236,11 @@ const live = (
         return 'refused';
       }
       return app.send(address, message, from);
+    },
+    try: (message: Tagged) => {
+      if (app.gone()) return { _tag: 'InstanceNotFound' };
+      const at = app.now();
+      return tryMessage(root, { root: app.root(), at }, address, message, at);
     },
     until: (test) =>
       Effect.callback<Untyped, Stopped>((resume) => {

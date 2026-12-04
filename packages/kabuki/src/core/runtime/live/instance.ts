@@ -4,14 +4,21 @@ import type {
   ProvideDefinition,
   SlotDefinition,
 } from '../../actor/index.ts';
-import { isMany } from '../../snapshot/index.ts';
+import { heldOf, isMany } from '../../snapshot/index.ts';
 import type { Address, Instance } from '../../snapshot/index.ts';
 import { runCommands } from './errand.ts';
-import { Asked, ask, Stopped } from './query.ts';
-import { dataOf, forkIn, makeOwn } from './host.ts';
+import { Asked, ask, later, stopped } from './operation.ts';
+import type { Answering } from './operation.ts';
+import { forkIn, makeOwn } from './host.ts';
 import type { Host, Own, Services } from './host.ts';
+import { makeReads } from './reads.ts';
 import { makeWorkers } from './worker.ts';
-import type { WorkerStatus } from './worker.ts';
+import type {
+  CommandStatus,
+  InstanceWork,
+  ProvideStatus,
+  WorkerStatus,
+} from './work.ts';
 
 /*
  * A live Instance: one Instance of the Snapshot, made real in Effect. It
@@ -21,6 +28,7 @@ import type { WorkerStatus } from './worker.ts';
  *   Instance scope            lives as long as the Instance
  *   ├── its data              what its code reads as Self
  *   ├── its Provides
+ *   ├── its reads             one per data entry, for the key its args give
  *   ├── its Workers           each for as long as its Condition holds
  *   ├── Children written at the top
  *   └── State scope           lives as long as the current State
@@ -28,18 +36,23 @@ import type { WorkerStatus } from './worker.ts';
  *       └── Children written in that State
  *
  * 1. Start   open its Scope inside its parent's, then its data, its
- *            Provides, its Workers, its top Children and its State.
+ *            Provides, its reads, its Workers, its top Children and its
+ *            State.
  * 2. Follow  its next node. The same object: nothing to do, here or below.
  *            A new State: close the old State's Scope and open the new
  *            one. New data: hand it to Self, and start and stop Workers by
- *            their Conditions. Children: stop the ones gone, start the new
- *            ones, and have the rest follow theirs.
+ *            their Conditions. A new Model, State or Props: start a read for
+ *            each entry whose key changed, closing the one before.
+ *            Children: stop the ones gone, start the new ones, and have the
+ *            rest follow theirs.
  * 3. Stop    close its Scope: everything in it ends, Children first.
  *
- * Asked a Query, it answers from where it is now, and cancels every Query
- * being answered at a level when that level ends: a State's when it is
- * left, the Instance's when it stops. A level that ends cancels the Queries
- * of every Instance below it too, before any Scope closes.
+ * Asked what it is doing, it says, for itself and every Instance below it:
+ * its Workers, the Commands still running and its Provides.
+ *
+ * Asked an Operation, it answers it, and cancels every Operation it is
+ * answering when it stops, and those of every Instance below it, before
+ * any Scope closes.
  */
 
 /** The whole tree, alive: what the Runtime starts, tells every Snapshot after, and stops. */
@@ -52,17 +65,22 @@ export interface LiveTree {
     commands: ReadonlyArray<unknown>,
   ) => void;
   readonly workers: (address: Address) => ReadonlyArray<WorkerStatus>;
-  /** Ask one of an Instance's Queries by name; `Stopped` for an Instance that is gone or a Query not askable now. */
-  readonly query: (
+  /** What every live Instance is doing, by Address. */
+  readonly work: () => Readonly<Record<string, InstanceWork>>;
+  /** Ask one of an Instance's Operations by name, a Stream if `stream`; `Stopped` for an Instance that is gone. */
+  readonly operation: (
     address: Address,
     name: string,
     args: unknown,
-  ) => Effect.Effect<unknown, unknown>;
+    stream: boolean,
+  ) => Answering;
   readonly stop: () => Effect.Effect<void>;
 }
 
 /** What an Instance's own code reads; a change to any of it reaches its Self and its Workers. */
-const DATA = ['model', 'state', 'props'] as const;
+const HELD = ['model', 'state', 'props', 'data'] as const;
+/** What a data entry's args read; a change to any of it may change the key a read is for. */
+const OWN = ['model', 'state', 'props'] as const;
 
 /** Where Children hang: the Scope they live in and the Capabilities they get. */
 interface Place {
@@ -70,17 +88,19 @@ interface Place {
   readonly services: Services;
 }
 
+/** Each live Instance's work, gathered by Address. */
+type Gathered = Record<string, InstanceWork>;
+
 /** One live Instance, as its parent holds it. */
 interface Live {
   readonly follow: (next: Instance) => void;
   readonly find: (address: string) => Live | undefined;
   readonly command: (commands: ReadonlyArray<unknown>) => void;
   readonly workers: () => ReadonlyArray<WorkerStatus>;
-  readonly query: (
-    name: string,
-    args: unknown,
-  ) => Effect.Effect<unknown, unknown>;
-  /** Cancels every Query being answered here and anywhere below. */
+  /** Adds what it and every Instance below it are doing. */
+  readonly work: (into: Gathered) => void;
+  readonly operation: (name: string, args: unknown) => Answering;
+  /** Cancels every Operation being answered here and anywhere below. */
   readonly cancel: () => void;
   readonly stop: () => Effect.Effect<void>;
 }
@@ -92,11 +112,14 @@ const start = (
   instance: Instance,
   parent: Place,
 ): Live => {
-  const own = makeOwn(instance, host, parent.services);
+  const own = makeOwn(definition, instance, host, parent.services);
   const inside = open(host, parent, definition.provides, own);
+  const commands = new Set<CommandStatus>();
   const asked = new Asked();
+  const reads = makeReads(definition.data, own, inside.scope);
+  reads.sync(instance);
   const workers = makeWorkers(definition.workers, own, inside.scope);
-  workers.sync(dataOf(instance));
+  workers.sync(heldOf(definition, instance));
   const top = startChildren(
     host,
     slotsAt(definition, instance, 'top'),
@@ -111,21 +134,18 @@ const start = (
       inside,
       definition.stateProvides[instance.state._tag],
       own,
+      instance.state._tag,
     );
-    const asked = new Asked();
     const children = startChildren(
       host,
       slotsAt(definition, instance, 'state'),
       instance,
       place,
     );
-    const cancel = () => {
-      asked.cancel();
-      children.cancel();
-    };
+    const cancel = () => children.cancel();
     return {
       children,
-      asked,
+      provides: place.provides,
       cancel,
       leave: () => {
         cancel();
@@ -143,9 +163,10 @@ const start = (
     current = next;
     const entered = before.state._tag !== next.state._tag;
     if (entered) state.leave();
-    if (DATA.some((field) => before[field] !== next[field])) {
+    if (HELD.some((field) => before[field] !== next[field])) {
       own.set(next);
-      workers.sync(dataOf(next));
+      if (OWN.some((field) => before[field] !== next[field])) reads.sync(next);
+      workers.sync(heldOf(definition, next));
     }
     if (entered) state = enter(next);
     else state.children.follow(next);
@@ -158,20 +179,30 @@ const start = (
       address === instance.address
         ? live
         : (top.find(address) ?? state.children.find(address)),
-    command: (commands) => runCommands(commands, own, inside.scope),
+    command: (asked) => runCommands(asked, own, inside.scope, commands),
     workers: workers.statuses,
-    query: (name, args) =>
-      Effect.suspend(() => {
-        const query = definition.queries[name];
-        if (!query)
-          return Effect.die(
-            new Error(
-              `[@kestack/kabuki] ${definition.name} has no Query "${name}"`,
-            ),
-          );
-        const at = query.state === undefined ? [asked] : [asked, state.asked];
-        return ask(own, query, name, args, current.state, at);
-      }),
+    work: (into) => {
+      into[instance.address] = {
+        workers: workers.statuses(),
+        reads: reads.statuses(),
+        commands: [...commands],
+        provides: [inside.provides, state.provides].flatMap((provides) =>
+          provides ? [provides()] : [],
+        ),
+      };
+      top.work(into);
+      state.children.work(into);
+    },
+    operation: (name, args) => {
+      const operation = definition.operations[name];
+      if (!operation)
+        return Effect.die(
+          new Error(
+            `[@kestack/kabuki] ${definition.name} has no Operation "${name}"`,
+          ),
+        );
+      return ask(own, operation, name, args, asked);
+    },
     cancel: () => {
       asked.cancel();
       top.cancel();
@@ -190,17 +221,25 @@ const start = (
 /**
  * A Scope inside `outer`, and the Capabilities below it: the ones from
  * above, with the ones Provided there over them. Only the Capabilities
- * the level names reach below, whatever else its Layer builds.
+ * the level names reach below, whatever else its Layer builds. With a
+ * Provide, how its building goes; one that fails leaves what waits below
+ * it waiting.
  */
 const open = (
   host: Host,
   outer: Place,
   provide: ProvideDefinition | undefined,
   own: Own,
-): Place & { readonly scope: Scope.Closeable } => {
+  state?: string,
+): Place & {
+  readonly scope: Scope.Closeable;
+  readonly provides?: () => ProvideStatus;
+} => {
   const scope = Scope.forkUnsafe(outer.scope);
   if (!provide) return { scope, services: outer.services };
   const services = Deferred.makeUnsafe<Context.Context<never>>();
+  const at = state === undefined ? {} : { state };
+  let status: ProvideStatus = { ...at, status: 'building' };
   forkIn(
     host,
     scope,
@@ -218,9 +257,22 @@ const open = (
         ),
       ),
       Effect.flatMap((below) => Deferred.succeed(services, below)),
+      Effect.tap(() =>
+        Effect.sync(() => void (status = { ...at, status: 'built' })),
+      ),
     ),
+    (failure) => {
+      status = { ...at, status: 'failed', failure };
+      host.failed({
+        address: own.address,
+        kind: 'provides',
+        name: state ?? '',
+        failure,
+        at: host.now(),
+      });
+    },
   );
-  return { scope, services };
+  return { scope, services, provides: () => status };
 };
 
 /**
@@ -286,6 +338,7 @@ const startChildren = (
         ?.find(address);
     },
     cancel: () => alive.forEach((kid) => kid.cancel()),
+    work: (into: Gathered) => alive.forEach((kid) => kid.work(into)),
   };
 };
 
@@ -324,11 +377,17 @@ const startTree = (
       if (commands.length > 0) live.find(address)?.command(commands);
     },
     workers: (address) => live.find(address)?.workers() ?? [],
-    query: (address, name, args) =>
-      Effect.suspend(
+    work: () => {
+      const into: Gathered = {};
+      live.work(into);
+      return into;
+    },
+    operation: (address, name, args, stream) =>
+      later(
+        stream,
         () =>
-          live.find(address)?.query(name, args) ??
-          Effect.fail(new Stopped({ instance: address, query: name })),
+          live.find(address)?.operation(name, args) ??
+          stopped(stream, address, name),
       ),
     stop: live.stop,
   };

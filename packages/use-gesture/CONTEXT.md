@@ -1,10 +1,10 @@
 # Use Gesture
 
-Touch gestures: every finger of a touch, read in nested areas that own touch, and the meanings built on top of it. The core is platform-free; the web is one platform on it.
+Touch gestures for React on the web: every finger of a touch, read in nested areas that own touch, and the meanings built on top of it.
 
 ## Language
 
-### Core
+### Gestures
 
 **Gesture Provider**:
 The one place that follows every finger for the Gesture Zones inside it and runs the one Gesture under way. An app usually has one at its root; separate sections may each have their own, each with its own Gesture. One inside another adds nothing: its zones belong to the outer one, so nested screens, such as an app shell inside an app shell, share one Gesture.
@@ -31,7 +31,7 @@ The way a touch first moves — up, down, left or right, whichever it moved most
 _Avoid_: axis (two Directions), angle
 
 **Gesture**:
-One continuous touch, from the first finger landing in a Gesture Zone to the last one lifting. A pen counts as a finger; a mouse never makes a Gesture, so its drags select and click as they would outside a zone. Every finger that lands in between, wherever it lands, is one of its Pointers; a Gesture Provider runs one Gesture at a time. The core never classifies it: it reports only its Pointers, and what it means — a pan, a pinch, a two-finger swipe, one finger holding while another moves — is decided by a Recognizer or by the app that reads it. Whether its release also clicks what is under it is the browser's call, unless the app prevents its click.
+One continuous touch, from the first finger landing in a Gesture Zone to the last one lifting. A pen counts as a finger; a mouse never makes a Gesture, so its drags select and click as they would outside a zone. Every finger that lands in between, wherever it lands, is one of its Pointers; a Gesture Provider runs one Gesture at a time. `useGesture` never classifies it: it reports only its Pointers, and what it means — a pan, a pinch, a two-finger swipe, one finger holding while another moves — is decided by a Recognizer or by the app that reads it. Whether its release also clicks what is under it is the browser's call, unless the app prevents its click.
 _Avoid_: pan, pinch, swipe, tap, hold (meanings read from a Gesture), drag (moving an element itself), shortcut (a Gesture an app binds to a command), interaction
 
 **Interrupted**:
@@ -39,7 +39,7 @@ How a Gesture ends when the browser takes its touch — a Native Scroll, a touch
 _Avoid_: aborted, lost
 
 **Pointer**:
-One finger, or pen, of a Gesture: where, when and on what it landed (an element on the web, a view on a phone), counted from the Gesture's start, where it is now and how far it has moved, and where and when it lifted. A lifted Pointer stays part of the Gesture until the Gesture ends, or until a new finger lands with its id, as Android reuses them, and takes its place.
+One finger, or pen, of a Gesture: where, when and on what element it landed, counted from the Gesture's start, where it is now and how far it has moved, and where and when it lifted. A lifted Pointer stays part of the Gesture until the Gesture ends, or until a new finger lands with its id, as Android reuses them, and takes its place.
 _Avoid_: touch, finger (outside plain speech), contact
 
 **Active**:
@@ -47,12 +47,12 @@ A Gesture listener while a Gesture it reads is under way; it stops being Active 
 _Avoid_: dragging, pressed, engaged
 
 **Touch Source**:
-What feeds a Gesture Provider its fingers on one platform: as each lands, moves and lifts, where, when and on what, and when the platform takes the touch away. The browser's pointer and touch events are the web's; Gesture Handler's touches are a phone's. A source that decides who owns a touch, as the browser does at its first movement, also settles its Direction; any other leaves it to the provider.
-_Avoid_: input (the web's source is one), driver, adapter
+What feeds a Gesture Provider its fingers: the browser's pointer and touch events, as each finger lands, moves and lifts, where, when and on what, and when the browser takes the touch away. The browser decides who owns a touch at its first movement, so the source settles its Direction then; a pen that sends no touch events has it read once it has moved 10px.
+_Avoid_: input, driver, adapter
 
 **Zone Tree**:
-How a platform's Gesture Zones nest, as a Gesture Provider sees them: the innermost zone around what a finger landed on, the zone around each zone, and which are Trapped. The web reads it from the DOM; a phone from the zones that heard the finger land, the deepest of them.
-_Avoid_: hierarchy, view tree (a phone's own), DOM
+How the Gesture Zones nest, as a Gesture Provider sees them: the innermost zone around what a finger landed on, the zone around each zone, and which are Trapped. It is read from the DOM.
+_Avoid_: hierarchy, DOM
 
 ### Recognizers
 
@@ -72,10 +72,6 @@ _Avoid_: fail, abort, reject
 The Recognizer for fingers moving one way — up, down, left or right — with a set finger count. It follows the fingers while Tracking and Commits at release on distance or speed. It wants its own Direction while enabled, unless it starts only from an edge: then it wants no Direction and captures the touches that land at that edge instead. It Cancels for the wrong direction as soon as a touch's Direction is not its own. A flick is a Swipe that Commits on speed alone.
 _Avoid_: flick (a Swipe setting, not its own Recognizer), pan (movement in any direction), drag
 
-**Thumb Lock**:
-A still left thumb beside a moving finger. It holds when a second finger lands while the first, landed on the left half of the screen, has stayed still; from then it takes the touch in every Direction and follows the other finger. That finger lifting ends it; the thumb lifting first, or the Gesture Interrupted, calls it off. The thumb may stay down for another Lock. A touch of one finger is left alone, so the page still scrolls.
-_Avoid_: hold (a still finger alone), two-finger pan
-
 ### Patterns
 
 **Pattern**:
@@ -86,8 +82,10 @@ _Avoid_: component, widget, preset
 The Pattern for a panel that slides in from one side of the screen. While it is enabled, that side's edge is its own, open or closed, so the browser's edge swipe never starts there, and a one-finger swipe from it always moves the Sidebar, even where a zone inside wants that Direction. The other edge is not its.
 _Avoid_: drawer, nav
 
-### Pickers
+**Back Swipe**:
+The Pattern for a stacked screen dragged off to the right to go back, from anywhere on it, with the screen below drawn under it. It follows the finger exactly, and on release leaves or stays by where the finger's momentum would carry it, as a flick, and whether the finger came back first. It keeps the left edge from the browser's own back swipe while it is enabled.
+_Avoid_: swipe back, pop gesture, edge swipe
 
-**Tree Walk**:
-How a picker moves through a tree of choices as one finger goes, with no say in how the finger is read or the choices drawn: every so many px up or down Steps through a list, right opens the marked choice's own choices, left goes back, and a push sideways where there is nothing to open or go back to is a Wrong Way. Letting go chooses the marked choice, unless it is where the swipe began or on the way to it. The Web Platform's Thumb Picker moves this way.
-_Avoid_: menu, navigation, path
+**Forward Swipe**:
+The Back Swipe the other way: a swipe left, from anywhere on a stacked screen, that draws the screen just gone back from in from the right edge, exactly under the finger, and on release comes or goes away by the same rules. It keeps the right edge from the browser's own forward swipe while it is enabled.
+_Avoid_: swipe forward, redo gesture

@@ -19,6 +19,7 @@ import {
   historyOf,
   scoped,
   send,
+  tagOf,
 } from './fixtures.ts';
 
 /* One Actor alive: its States, its Children, keyed or written at the top, as Messages move it. */
@@ -71,7 +72,7 @@ describe('a tree of Actors', () => {
         expect(
           line(app).map(
             (e) =>
-              `${e.to} ${e.message._tag} ${outcome(app, e.id)} ${tagAt(e.parent, e.to)}→${tagAt(e.id, e.to)}`,
+              `${e.to} ${tagOf(e)} ${outcome(app, e.id)} ${tagAt(e.parent, e.to)}→${tagAt(e.id, e.to)}`,
           ),
         ).toEqual([
           'Auth CheckedSession handled Checking→Anonymous',
@@ -416,7 +417,7 @@ describe('a Child written with `while`', () => {
         // There: the Runtime that followed runs its work.
         send(live, 'Room', { _tag: 'Switched' });
         yield* carried;
-        expect(other.at(light)?.workers).toEqual([
+        expect(other.at(light)?.workers).toMatchObject([
           { name: 'glow', key: '', status: 'running' },
         ]);
         // Gone again.

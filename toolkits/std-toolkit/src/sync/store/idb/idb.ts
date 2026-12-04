@@ -45,7 +45,7 @@ const make = (options: IdbOptions = {}): SyncStore => {
   const Channel = options.doorbell === false ? undefined : BroadcastChannel;
   return {
     table: (syncName) =>
-      IDB.make(syncStore, {
+      IDB.bind(syncStore, {
         database: IDB.database({ databaseName: databaseName(syncName) }),
         // A local copy of the Backend: refetched when a change wipes it.
         mode: 'disposable',

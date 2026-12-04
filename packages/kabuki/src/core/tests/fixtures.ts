@@ -18,7 +18,7 @@ import {
   Runtime,
   Snapshot,
 } from '../index.ts';
-import type { From, HistoryEntry, Instance, Sent } from '../types.ts';
+import type { Entry, From, HistoryEntry, Instance, Sent } from '../types.ts';
 
 /* The Actors, Layers and helpers the core tests share. */
 
@@ -228,9 +228,17 @@ export const historyOf = (app: Runtime<any>): History => {
 export const line = (app: Runtime<any>): ReadonlyArray<HistoryEntry> =>
   History.entries(historyOf(app));
 
-/** The tags of the Messages from the first entry to the Head. */
+/** What an entry is: its Message's tag, or `data name` for a value a read set. */
+export const tagOf = (entry: Entry): string =>
+  'message' in entry ? entry.message._tag : `data ${entry.data.name}`;
+
+/** An entry's Message; none for a value a read set. */
+export const messageOf = (entry: Entry): unknown =>
+  'message' in entry ? entry.message : undefined;
+
+/** The tags of the entries from the first to the Head: `data name` for a value a read set. */
 export const tags = (app: Runtime<any>): ReadonlyArray<string> =>
-  line(app).map((entry) => entry.message._tag);
+  line(app).map(tagOf);
 
 /** The Snapshot right after an entry (`null`: the start), replayed from the History. */
 export const seek = (app: Runtime<any>, entry: number | null): Snapshot =>

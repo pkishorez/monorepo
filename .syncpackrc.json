@@ -16,9 +16,14 @@
         "@kestack/auth-toolkit",
         "@kestack/cli-platform",
         "@kestack/connect",
+        "@kestack/connect-cloud",
+        "@kestack/connect-plugin",
+        "@kestack/connect-plugin-*",
+        "@kestack/connect-registry",
         "@kestack/devtools",
         "@kestack/effect-tracer",
         "@kestack/devtools-kabuki",
+        "@kestack/monoverse",
         "laymos",
         "@kestack/use-gesture",
         "@kestack/use-keys",
@@ -36,10 +41,10 @@
       "policy": "catalog"
     },
     {
-      "label": "Effect peers accept any Effect 4 release",
+      "label": "Effect peers accept the Effect 4.1 releases the shipped @effect packages need",
       "dependencies": ["effect"],
       "dependencyTypes": ["peer"],
-      "pinVersion": "^4.0.0"
+      "pinVersion": "^4.1.5"
     },
     {
       "label": "Vite peers accept any Vite 8 release",
@@ -52,6 +57,12 @@
       "dependencies": ["vitest"],
       "dependencyTypes": ["peer"],
       "pinVersion": "^5.0.0"
+    },
+    {
+      "label": "Oxlint plugin peers accept the Oxlint 1 releases with this plugin API",
+      "dependencies": ["@oxlint/plugins"],
+      "dependencyTypes": ["peer"],
+      "pinVersion": "^1.94.0"
     },
     {
       "label": "React peers accept any React 19 release",
@@ -86,9 +97,13 @@
         "@kestack/auth-toolkit",
         "@kestack/cli-platform",
         "@kestack/connect",
+        "@kestack/connect-cloud",
+        "@kestack/connect-plugin",
+        "@kestack/connect-registry",
         "@kestack/devtools",
         "@kestack/effect-tracer",
         "@kestack/devtools-kabuki",
+        "@kestack/monoverse",
         "laymos",
         "@kestack/use-gesture",
         "@kestack/use-keys",
@@ -110,6 +125,12 @@
         "vite",
         "vitest"
       ],
+      "dependencyTypes": ["peer"],
+      "range": "^"
+    },
+    {
+      "label": "TanStack DB peers use a caret range, so later 1.0 builds after the RC are accepted",
+      "dependencies": ["@tanstack/db", "@tanstack/react-db"],
       "dependencyTypes": ["peer"],
       "range": "^"
     },

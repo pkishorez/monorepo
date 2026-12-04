@@ -9,22 +9,25 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
-const task = table
+const table = StdTable.define('board').primary('pk', 'sk').build();
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const board = StdTable.make(table, { tasks });
 
 // The driver: Node's built-in node:sqlite, on a file.
 const database = makeNodeSQLite({ path: './board.db' });
 
+// One binding, one config: setup and the layer agree on the table.
+const boardSQLite = SQLite.bind(board, { database, mode: 'persistent' });
+
 export const main = Effect.gen(function* () {
   // Once, when the process starts: create or update the table.
-  yield* SQLite.setup(table, { database, mode: 'persistent' });
+  yield* boardSQLite.setup;
 
   // Then the same program as anywhere else, on this layer.
-  const sqlite = SQLite.make(table, { database });
-  yield* task
+  yield* board.tasks
     .insert({ boardId: 'work', taskId: 't1', title: 'Plan the week' })
-    .pipe(Effect.provide(sqlite.layer));
+    .pipe(Effect.provide(boardSQLite.layer));
 }).pipe(Effect.ensuring(Effect.sync(() => database.close?.())));

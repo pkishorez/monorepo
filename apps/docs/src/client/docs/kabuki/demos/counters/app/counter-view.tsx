@@ -12,8 +12,8 @@ export const CounterView = View.make(
         Counter {props.place}
       </span>
       <Button
-        variant="outline"
-        size="icon-lg"
+        variant="secondary"
+        size="icon"
         aria-label={`Decrement counter ${props.place}`}
         onClick={() => send({ _tag: 'Decremented' })}
       >
@@ -23,8 +23,8 @@ export const CounterView = View.make(
         {model.count}
       </output>
       <Button
-        variant="outline"
-        size="icon-lg"
+        variant="secondary"
+        size="icon"
         aria-label={`Increment counter ${props.place}`}
         onClick={() => send({ _tag: 'Incremented' })}
       >

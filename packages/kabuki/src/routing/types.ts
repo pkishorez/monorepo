@@ -1,4 +1,9 @@
-export type { Metadata, Status } from './page/index.ts';
+export type {
+  LoaderEntry,
+  Metadata,
+  PageFailure,
+  PageQuery,
+} from './page/index.ts';
 export type {
   MoveOptions,
   Preload,

@@ -1,1 +1,1 @@
-export { entries, pocketTable, wallets } from './storage.ts';
+export { pocketTable } from './storage.ts';

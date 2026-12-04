@@ -25,21 +25,18 @@ const people: ReadonlyArray<Account> = [
     name: 'Ada Lovelace',
     email: 'ada@example.com',
     image: null,
-    test: false,
   },
   {
     id: 'grace',
     name: 'Grace Hopper',
     email: 'grace@example.com',
     image: null,
-    test: false,
   },
   {
     id: 'mary',
     name: 'Mary Somerville',
     email: 'mary.somerville@example.com',
     image: null,
-    test: false,
   },
 ];
 
@@ -80,11 +77,13 @@ const madeUp = (start: AccountsState) =>
               ref,
               rest[0]
                 ? AccountsState.SignedIn({ active: rest[0], accounts: rest })
-                : AccountsState.SignedOut(),
+                : AccountsState.SignedOut({ accounts: [] }),
             );
           }),
         signOutAll: Effect.sleep('800 millis').pipe(
-          Effect.andThen(SubscriptionRef.set(ref, AccountsState.SignedOut())),
+          Effect.andThen(
+            SubscriptionRef.set(ref, AccountsState.SignedOut({ accounts: [] })),
+          ),
         ),
       });
     }),
@@ -120,7 +119,10 @@ const SignedIn = app(
   'account-switcher-signed-in',
   AccountsState.SignedIn({ active: people[0]!, accounts: people }),
 );
-const SignedOut = app('account-switcher-signed-out', AccountsState.SignedOut());
+const SignedOut = app(
+  'account-switcher-signed-out',
+  AccountsState.SignedOut({ accounts: [] }),
+);
 const Checking = app('account-switcher-checking', AccountsState.Checking({}));
 const Remembered = app(
   'account-switcher-remembered',

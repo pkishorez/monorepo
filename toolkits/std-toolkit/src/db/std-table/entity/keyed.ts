@@ -26,6 +26,7 @@ import type {
 } from '../definition/index.js';
 import { queryEntity } from './query.js';
 import { broadcast, dbError, failReason, subscribe } from './effects.js';
+import { transactOps } from './transact.js';
 import type {
   CheckOp,
   EntityInvariant,
@@ -33,6 +34,9 @@ import type {
   EntityValue,
   InsertValue,
   KeyedEntity,
+  PutOp,
+  PutOptions,
+  PutResult,
   TransactOp,
   QueryOptions,
   UpdateInput,
@@ -42,6 +46,7 @@ import type {
 import {
   derivedKey,
   entityResult,
+  fromForeign,
   fromStored,
   makeStoredItem,
   toStored,
@@ -60,6 +65,7 @@ export const makeKeyedEntity = <
     readonly [S['idField']],
     Patterns
   >,
+  reads: { readonly consistent?: boolean } = {},
 ): KeyedEntity<Name, S, Pk, Patterns> => {
   const service = StdTableService(definition.table.logicalName);
   const readItem = (key: StoredKey, consistent?: boolean) =>
@@ -83,7 +89,7 @@ export const makeKeyedEntity = <
       DatabaseError
     >;
   const read = (key: EntityKey<S, Pk>) =>
-    readRaw(key).pipe(
+    readRaw(key, reads.consistent).pipe(
       Effect.flatMap((item) =>
         item === null
           ? Effect.succeed(null)
@@ -94,7 +100,7 @@ export const makeKeyedEntity = <
       ),
     );
 
-  const put = (
+  const conditionalPut = (
     encoded: Entity<StoredData>,
     value: EntityValue<S>,
     deleted: boolean,
@@ -159,7 +165,7 @@ export const makeKeyedEntity = <
         value,
         definition.name,
       );
-      return put(
+      return conditionalPut(
         encoded,
         value,
         deleted,
@@ -189,7 +195,9 @@ export const makeKeyedEntity = <
         operationKind: 'insertOp' as const,
         apply: (_current: StoredItem | null, version: string) =>
           Effect.succeed(
-            put(encoded, full, false, version, { kind: 'not-exists' }),
+            conditionalPut(encoded, full, false, version, {
+              kind: 'not-exists',
+            }),
           ),
       } as TransactOp<Name, EntityValue<S>>;
     });
@@ -265,12 +273,156 @@ export const makeKeyedEntity = <
       };
     });
 
+  // Another system's Entity, read through the schema and laid out as it is
+  // stored: keys derived from the latest value, the given `_u` and `_d` kept.
+  const preparePut = (given: Entity<unknown>) =>
+    Effect.gen(function* () {
+      const decoded = (yield* fromForeign(definition.schema, given)) as Entity<
+        EntityValue<S>
+      >;
+      const encoded = yield* toStored(
+        definition.schema,
+        decoded.value,
+        definition.name,
+      );
+      const item = makeStoredItem(
+        definition,
+        decoded.value,
+        encoded,
+        decoded.meta._u,
+        decoded.meta._d,
+      );
+      const entity = entityResult(item, decoded.value) as Entity<
+        EntityValue<S>
+      >;
+      const key = { pk: item.pk, sk: item.sk };
+      const op: PutOp<Name, EntityValue<S>> = {
+        tableName: definition.table.logicalName,
+        entityName: definition.name,
+        key,
+        target: `${item.pk}\0${item.sk}`,
+        readsCurrent: true,
+        operationKind: 'putOp',
+        // Not newer: assert the stored item is where it was read, write nothing.
+        apply: (current) =>
+          Effect.succeed(
+            current !== null && current.meta._u >= item.meta._u
+              ? {
+                  write: {
+                    kind: 'check' as const,
+                    key,
+                    condition: {
+                      kind: 'updated' as const,
+                      value: current.meta._u,
+                    },
+                  },
+                  entity: null,
+                }
+              : {
+                  write: {
+                    kind: 'put' as const,
+                    item,
+                    condition:
+                      current === null
+                        ? { kind: 'not-exists' as const }
+                        : { kind: 'updated' as const, value: current.meta._u },
+                  },
+                  entity,
+                },
+          ),
+      };
+      return { op, entity };
+    });
+
+  const putOne = (given: Entity<unknown>, retries: number) =>
+    Effect.gen(function* () {
+      const { op, entity } = yield* preparePut(given);
+      const contract = (yield* service).contract;
+      for (let attempt = 0; ; attempt++) {
+        const applied = yield* op.apply(yield* readItem(op.key, true), '');
+        if (applied.entity === null)
+          return { status: 'skipped', entity } as PutResult<EntityValue<S>>;
+        // Once written it is broadcast, even if interrupted in between.
+        const written = yield* contract.writeItem(applied.write).pipe(
+          Effect.tap(() => broadcast(applied.entity)),
+          Effect.result,
+          Effect.uninterruptible,
+        );
+        if (written._tag === 'Success')
+          return { status: 'written', entity } as PutResult<EntityValue<S>>;
+        if (
+          !(written.failure instanceof ConditionFailure) ||
+          attempt >= retries
+        )
+          return yield* Effect.fail(
+            dbError('put', written.failure, definition.name),
+          );
+      }
+    });
+
+  const transactWithRetry = (
+    ops: readonly PutOp<Name, EntityValue<S>>[],
+    retries: number,
+  ) =>
+    Effect.gen(function* () {
+      for (let attempt = 0; ; attempt++) {
+        const result = yield* transactOps(
+          definition.table.logicalName,
+          ops,
+        ).pipe(Effect.result);
+        if (result._tag === 'Success') return result.success;
+        if (
+          result.failure.reason._tag !== 'TransactFailed' ||
+          attempt >= retries
+        )
+          return yield* Effect.fail(result.failure);
+      }
+    });
+
+  // Every Entity is read first, so a bad one writes nothing. Newer wins inside
+  // the batch too: one op per item, for the newest `_u`; the rest are skipped.
+  const putMany = (givens: readonly Entity<unknown>[], retries: number) =>
+    Effect.gen(function* () {
+      const prepared = yield* Effect.forEach(givens, (given) =>
+        preparePut(given),
+      );
+      const newest = new Map<string, number>();
+      prepared.forEach(({ op, entity }, index) => {
+        const held = newest.get(op.target);
+        if (
+          held === undefined ||
+          (prepared[held] as (typeof prepared)[number]).entity.meta._u <
+            entity.meta._u
+        )
+          newest.set(op.target, index);
+      });
+      const chosen = [...newest.values()].sort((a, b) => a - b);
+      const written = new Set<number>();
+      for (let start = 0; start < chosen.length; start += 100) {
+        const chunk = chosen.slice(start, start + 100);
+        const results = yield* transactWithRetry(
+          chunk.map(
+            (index) => (prepared[index] as (typeof prepared)[number]).op,
+          ),
+          retries,
+        );
+        chunk.forEach((index, position) => {
+          if (results[position] !== null) written.add(index);
+        });
+      }
+      return prepared.map(({ entity }, index): PutResult<EntityValue<S>> => ({
+        status: written.has(index) ? 'written' : 'skipped',
+        entity,
+      }));
+    });
+
   const runOne = (operation: string, op: TransactOp<Name, EntityValue<S>>) =>
     Effect.gen(function* () {
       const current = op.readsCurrent ? yield* readItem(op.key, true) : null;
       const version = yield* nextUlid;
       const applied = yield* op.apply(current, version);
       const contract = (yield* service).contract;
+      // Once written it is broadcast, even if interrupted in between.
       yield* contract.writeItem(applied.write).pipe(
         Effect.mapError((error) => {
           if (operation === 'insert' && error instanceof ConditionFailure)
@@ -279,8 +431,9 @@ export const makeKeyedEntity = <
             });
           return dbError(operation, error as ContractFailure, definition.name);
         }),
+        Effect.tap(() => broadcast(applied.entity)),
+        Effect.uninterruptible,
       );
-      yield* broadcast(applied.entity);
       return applied.entity as Entity<EntityValue<S>>;
     });
 
@@ -321,6 +474,20 @@ export const makeKeyedEntity = <
         spanned('insert'),
       ),
     insertOp,
+    put: (
+      input: Entity<unknown> | readonly Entity<unknown>[],
+      options?: PutOptions,
+    ) =>
+      Array.isArray(input)
+        ? putMany(
+            input as readonly Entity<unknown>[],
+            options?.retries ?? 3,
+          ).pipe(spanned('put'))
+        : putOne(input as Entity<unknown>, options?.retries ?? 3).pipe(
+            spanned('put'),
+          ),
+    putOp: (given: Entity<unknown>) =>
+      preparePut(given).pipe(Effect.map(({ op }) => op)),
     getAndUpdate: (
       key: EntityKey<S, Pk>,
       update: UpdateInput<S>,
@@ -410,9 +577,11 @@ export const makeKeyedEntity = <
       options?: QueryOptions<EntityValue<S>>,
     ) =>
       Effect.withSpan(
-        queryEntity(definition, patternName, input, options),
+        queryEntity(definition, patternName, input, options, reads.consistent),
         'StdTable.query',
-        { attributes: { entity: definition.name, pattern: patternName } },
+        {
+          attributes: { entity: definition.name, pattern: patternName },
+        },
       ),
     subscribe: (filter?: Partial<EntityValue<S>>) =>
       subscribe<EntityValue<S>>(definition.name, filter).pipe(

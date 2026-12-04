@@ -83,6 +83,48 @@ export function StdToolkitMark({ className }: { readonly className?: string }) {
   );
 }
 
+/** web-platform's mark: three layers, the foundation solid, as the theme is. */
+export function WebPlatformMark({
+  className,
+}: {
+  readonly className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      aria-hidden
+      className={`shrink-0 rounded-[5px] bg-foreground text-background ${className ?? ''}`}
+    >
+      <rect
+        x={4.5}
+        y={13}
+        width={11}
+        height={2.4}
+        rx={0.6}
+        fill="currentColor"
+      />
+      <rect
+        x={5.5}
+        y={9}
+        width={9}
+        height={2.4}
+        rx={0.6}
+        fill="currentColor"
+        opacity={0.7}
+      />
+      <rect
+        x={6.5}
+        y={5}
+        width={7}
+        height={2.4}
+        rx={0.6}
+        fill="currentColor"
+        opacity={0.45}
+      />
+    </svg>
+  );
+}
+
 /** A package's mark, by its id. */
 export function PackageMark({
   id,
@@ -91,11 +133,15 @@ export function PackageMark({
   readonly id: Package['id'];
   readonly className?: string;
 }) {
-  return id === 'kabuki' ? (
-    <KabukiMark {...(className ? { className } : {})} />
-  ) : (
-    <StdToolkitMark {...(className ? { className } : {})} />
-  );
+  const props = className ? { className } : {};
+  switch (id) {
+    case 'kabuki':
+      return <KabukiMark {...props} />;
+    case 'std-toolkit':
+      return <StdToolkitMark {...props} />;
+    case 'web-platform':
+      return <WebPlatformMark {...props} />;
+  }
 }
 
 /**

@@ -60,12 +60,13 @@ export default Proof.browser({
     'The Device goes offline (Playwright setOffline). The board keeps showing its local copy; an edit cannot reach the backend, so it is rolled back with a message instead of pretending to be saved. Back online, the leader catches up on what changed meanwhile and new edits are confirmed. This version of Sync ships no Outbox: an offline edit is not queued.',
   critical: true,
   page: (root) => {
-    const table = StdTable.make('board').primary('pk', 'sk').build();
+    const table = StdTable.define('board').primary('pk', 'sk').build();
     const tasks = table
       .entity(Task)
       .primary({ pk: ['boardId'] })
       .build();
-    const backend = IDB.make(table, {
+    const App = StdTable.make(table, { tasks });
+    const backend = IDB.bind(App, {
       mode: 'disposable',
       database: IDB.database({ databaseName: 'backend' }),
     });
@@ -78,7 +79,7 @@ export default Proof.browser({
       ),
     );
     const onBoard = (after: Entity<Task> | null) =>
-      tasks
+      App.tasks
         .query(
           'primary',
           { pk: { boardId: 'work' }, '>=': null },
@@ -126,13 +127,15 @@ export default Proof.browser({
       },
       onInsert: (items) =>
         network.pipe(
-          Effect.andThen(Effect.forEach(items, (item) => tasks.insert(item))),
+          Effect.andThen(
+            Effect.forEach(items, (item) => App.tasks.insert(item)),
+          ),
           Effect.provide(backend.layer),
         ),
       onUpdate: ({ current, updates }) =>
         network.pipe(
           Effect.andThen(
-            tasks.getAndUpdate(
+            App.tasks.getAndUpdate(
               { taskId: current.taskId, boardId: current.boardId },
               updates,
             ),
@@ -184,7 +187,7 @@ export default Proof.browser({
           <button
             onClick={() =>
               void Effect.runPromise(
-                tasks
+                App.tasks
                   .insert({
                     taskId: crypto.randomUUID(),
                     boardId: 'work',
@@ -248,13 +251,15 @@ export default Proof.browser({
                 event.preventDefault();
                 if (title.trim() === '') return;
                 void report(
-                  collection.insert({
-                    taskId: crypto.randomUUID(),
-                    boardId: 'work',
-                    title,
-                    done: false,
-                    position: Date.now(),
-                  }).isPersisted.promise,
+                  collection
+                    .insert({
+                      taskId: crypto.randomUUID(),
+                      boardId: 'work',
+                      title,
+                      done: false,
+                      position: Date.now(),
+                    })
+                    .when('settled'),
                 );
                 setTitle('');
               }}
@@ -283,9 +288,11 @@ export default Proof.browser({
                       aria-label={`Toggle ${row.title}`}
                       onClick={() =>
                         void report(
-                          collection.update(row.taskId, (draft) => {
-                            draft.done = !draft.done;
-                          }).isPersisted.promise,
+                          collection
+                            .update(row.taskId, (draft) => {
+                              draft.done = !draft.done;
+                            })
+                            .when('settled'),
                         )
                       }
                     >
@@ -294,9 +301,9 @@ export default Proof.browser({
                     <span className="title">{row.title}</span>
                     <span
                       data-testid="sync"
-                      className={`badge ${row.$synced === false ? 'saving' : 'saved'}`}
+                      className={`badge ${row.$hasPendingWrites === true ? 'saving' : 'saved'}`}
                     >
-                      {row.$synced === false ? 'Saving…' : 'Saved'}
+                      {row.$hasPendingWrites === true ? 'Saving…' : 'Saved'}
                     </span>
                   </li>
                 ))}
@@ -320,7 +327,7 @@ export default Proof.browser({
           { taskId: 'review', title: 'Review it', position: 2 },
         ],
         (task) =>
-          tasks
+          App.tasks
             .insert({ ...task, boardId: 'work', done: false })
             .pipe(Effect.ignore),
       ).pipe(Effect.provide(backend.layer)),

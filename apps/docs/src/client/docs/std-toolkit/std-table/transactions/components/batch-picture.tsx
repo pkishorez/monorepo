@@ -89,7 +89,7 @@ function Board({
   readonly name: string;
   readonly rows: ReadonlyArray<Row>;
   readonly at: number;
-  readonly flash?: number;
+  readonly flash?: number | undefined;
 }) {
   return (
     <div className="min-w-0">

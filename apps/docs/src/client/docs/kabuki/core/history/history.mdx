@@ -295,13 +295,12 @@ different.
   any moment.
 </Callout>
 
-That's all of core. kabuki has three things and one add-on. The
-**Definition** is your code: what can exist. The **Snapshot** is what
-exists now, as plain data. The **Runtime** is a Snapshot kept alive. The
-**History** is the add-on: a starting Snapshot plus the entries played
-after it.
+kabuki has three things and one add-on. The **Definition** is your code:
+what can exist. The **Snapshot** is what exists now, as plain data. The
+**Runtime** is a Snapshot kept alive. The **History** is the add-on: a
+starting Snapshot plus the entries played after it.
 
 Everything flows one way. The Definition and the History give a Snapshot,
-and the Snapshot says what work runs. The only thing that comes back is a
-Message. None of it needed a screen. Next, how React draws it:
-[View](/kabuki/view).
+and the Snapshot says what work runs. What comes back is a Message. Next,
+the values an Actor reads from outside, with no Message at all:
+[Data](/kabuki/outside-data).

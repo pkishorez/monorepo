@@ -7,4 +7,5 @@ export {
   useKeepScrollAnchor,
   useRouter,
 } from './router/index.ts';
-export { Loading, Navigation } from './capabilities/index.ts';
+export { Loading } from './page/index.ts';
+export { Navigation } from './route/index.ts';

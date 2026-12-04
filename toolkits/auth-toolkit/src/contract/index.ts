@@ -4,13 +4,10 @@ export {
   authWorkerApiUrl,
   authWorkerIssuer,
   authWorkerJwksUrl,
-  TEST_SIGN_IN_PATH,
-  type User,
 } from './contract.js';
-export {
-  accessTokenIdentity,
-  accessTokenUserClaims,
-  type AccessTokenIdentity,
-} from './access-token.js';
+export { accessTokenIdentity, accessTokenUserClaims } from './access-token.js';
+export { normalizeEmail } from './email.js';
+
+export type { User } from './contract.js';
+export type { AccessTokenIdentity } from './access-token.js';
 export type { Branding, BrandStyle, PagesContext } from './pages-context.js';
-export { isTestEmail, normalizeEmail } from './test-user.js';

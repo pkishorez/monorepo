@@ -313,10 +313,11 @@ describe('useRuntime', () => {
     );
     await tick();
     const history = seen!.history;
-    expect(History.entries(history).map((e) => e.message._tag)).toEqual([
-      'Bumped',
-      'Bumped',
-    ]);
+    expect(
+      History.entries(history).map((e) =>
+        'message' in e ? e.message._tag : e.data.name,
+      ),
+    ).toEqual(['Bumped', 'Bumped']);
     expect(history.head).toBe(1);
     expect(History.snapshot(Counter, history, 0).root.model).toEqual({
       count: 1,

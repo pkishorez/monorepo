@@ -1,0 +1,1547 @@
+{
+  "logicalName": "video",
+  "topology": {
+    "primary": {
+      "pk": "pk",
+      "sk": "sk"
+    },
+    "localSecondaryIndexes": [
+      {
+        "name": "LSI1",
+        "pk": "pk",
+        "sk": "LSI1SK"
+      }
+    ],
+    "globalSecondaryIndexes": []
+  },
+  "entities": [
+    {
+      "name": "Detail",
+      "kind": "keyed",
+      "schema": "Detail",
+      "idField": "id",
+      "primary": {
+        "pk": [],
+        "sk": ["id"]
+      },
+      "accessPatterns": [
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": [],
+          "sk": ["id"]
+        }
+      ]
+    },
+    {
+      "name": "LogLine",
+      "kind": "keyed",
+      "schema": "LogLine",
+      "idField": "id",
+      "primary": {
+        "pk": ["video"],
+        "sk": ["id"]
+      },
+      "accessPatterns": [
+        {
+          "name": "byUpdate",
+          "kind": "lsi",
+          "index": "LSI1",
+          "pk": ["video"],
+          "sk": ["_u"]
+        },
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": ["video"],
+          "sk": ["id"]
+        }
+      ]
+    },
+    {
+      "name": "Video",
+      "kind": "keyed",
+      "schema": "Video",
+      "idField": "id",
+      "primary": {
+        "pk": [],
+        "sk": ["id"]
+      },
+      "accessPatterns": [
+        {
+          "name": "byUpdate",
+          "kind": "lsi",
+          "index": "LSI1",
+          "pk": [],
+          "sk": ["_u"]
+        },
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": [],
+          "sk": ["id"]
+        }
+      ]
+    },
+    {
+      "name": "__snapshot",
+      "kind": "single",
+      "schema": "__snapshot",
+      "idField": null,
+      "primary": {
+        "pk": [],
+        "sk": []
+      },
+      "accessPatterns": []
+    },
+    {
+      "name": "__snapshot_entity",
+      "kind": "keyed",
+      "schema": "__snapshot_entity",
+      "idField": "name",
+      "primary": {
+        "pk": [],
+        "sk": ["name"]
+      },
+      "accessPatterns": [
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": [],
+          "sk": ["name"]
+        }
+      ]
+    },
+    {
+      "name": "__snapshot_version",
+      "kind": "keyed",
+      "schema": "__snapshot_version",
+      "idField": "id",
+      "primary": {
+        "pk": [],
+        "sk": ["id"]
+      },
+      "accessPatterns": [
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": [],
+          "sk": ["id"]
+        }
+      ]
+    }
+  ],
+  "schemas": [
+    {
+      "identity": "Detail",
+      "kind": "entity",
+      "idField": "id",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "cuts",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "kept",
+                          "type": {
+                            "type": "array",
+                            "element": {
+                              "type": "struct",
+                              "fields": [
+                                {
+                                  "name": "end",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "start",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "name": "removed",
+                          "type": {
+                            "type": "array",
+                            "element": {
+                              "type": "struct",
+                              "fields": [
+                                {
+                                  "name": "end",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "kind",
+                                  "type": {
+                                    "type": "union",
+                                    "members": [
+                                      {
+                                        "type": "literal",
+                                        "value": "silence"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "fillers"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "ad"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "ask"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "filler-talk"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "reason",
+                                  "optional": true,
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "start",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "text",
+                                  "optional": true,
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "summary",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "chapters",
+                          "type": {
+                            "type": "array",
+                            "element": {
+                              "type": "struct",
+                              "fields": [
+                                {
+                                  "name": "at",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "atOriginal",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "title",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "name": "overview",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "points",
+                          "type": {
+                            "type": "array",
+                            "element": {
+                              "type": "struct",
+                              "fields": [
+                                {
+                                  "name": "at",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "atOriginal",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "text",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "transcript",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "full",
+                          "type": {
+                            "type": "array",
+                            "element": {
+                              "type": "struct",
+                              "fields": [
+                                {
+                                  "name": "end",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "start",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "text",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "name": "trimmed",
+                          "type": {
+                            "type": "array",
+                            "element": {
+                              "type": "struct",
+                              "fields": [
+                                {
+                                  "name": "end",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "start",
+                                  "type": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "check": "finite"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "text",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "updatedAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "LogLine",
+      "kind": "entity",
+      "idField": "id",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "at",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "label",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "step",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "video",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "Video",
+      "kind": "entity",
+      "idField": "id",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "assets",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "original",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "summary",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "thumbnail",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "transcript",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "transcriptFull",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "video",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "bytes",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "channel",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "createdAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "duration",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "error",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "message",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "step",
+                          "type": {
+                            "type": "union",
+                            "members": [
+                              {
+                                "type": "literal",
+                                "value": "info"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "download"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "audio"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "transcribe"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "clean-up"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "render"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "transcripts"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "summary"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "latest",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "result",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "cuts",
+                          "type": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "check": "finite"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "duration",
+                          "type": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "check": "finite"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "removed",
+                          "type": {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "ads",
+                                "type": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "check": "finite"
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "name": "fillerTalk",
+                                "type": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "check": "finite"
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "name": "fillers",
+                                "type": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "check": "finite"
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "name": "silence",
+                                "type": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "check": "finite"
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "state",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "queued"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "running"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "stopped"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "failed"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "done"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "steps",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "progress",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "check": "finite"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "state",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "pending"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "waiting"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "running"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "done"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "failed"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "step",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "info"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "download"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "audio"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "transcribe"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "clean-up"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "render"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "transcripts"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "summary"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "strength",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "light"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "normal"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "heavy"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "updatedAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "waiting",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "setup"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "lane"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "__snapshot",
+      "kind": "struct",
+      "idField": null,
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "globalSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "localSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "logicalName",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "mode",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "persistent"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "disposable"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "primary",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "pk",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "sk",
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v2",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "globalSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "hash",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "localSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "logicalName",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "mode",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "persistent"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "disposable"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "primary",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "pk",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "sk",
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "__snapshot_entity",
+      "kind": "entity",
+      "idField": "name",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "accessPatterns",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "index",
+                        "optional": true,
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "kind",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "primary"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "lsi"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "gsi"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "array",
+                          "element": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "array",
+                          "element": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "idField",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "kind",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "keyed"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "single"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "primary",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "pk",
+                      "type": {
+                        "type": "array",
+                        "element": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "name": "sk",
+                      "type": {
+                        "type": "array",
+                        "element": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "schema",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "__snapshot_version",
+      "kind": "entity",
+      "idField": "id",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "idField",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "kind",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "struct"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "value"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "entity"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "position",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "int"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "schema",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "shape",
+                "type": {
+                  "type": "unknown"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "_v": "v1"
+}

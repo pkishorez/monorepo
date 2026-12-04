@@ -2,7 +2,7 @@
   "name": "@kestack/devtools-kabuki",
   "version": "0.0.16",
   "private": true,
-  "description": "Kabuki apps in DevTools: each running app serves its History, Snapshots and graph as a Kabuki Session over Effect RPC",
+  "description": "Kabuki apps in DevTools: the Inspector, a panel that reads and moves a running app through one Kabuki Session's nine calls, answered in the page or through the DevTools Server",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -11,23 +11,17 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./api": {
-      "types": "./dist/api/index.d.ts",
-      "default": "./dist/api/index.js"
+    "./app": {
+      "@kestack/source": "./src/app.tsx",
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
     },
-    "./session": {
-      "types": "./dist/session/index.d.ts",
-      "default": "./dist/session/index.js"
+    "./devtools": {
+      "@kestack/source": "./src/devtools.ts",
+      "types": "./dist/devtools.d.ts",
+      "default": "./dist/devtools.js"
     },
-    "./server": {
-      "types": "./dist/server/index.d.ts",
-      "default": "./dist/server/index.js"
-    },
-    "./inspector": {
-      "types": "./dist/inspector/index.d.ts",
-      "default": "./dist/inspector/index.js"
-    },
-    "./inspector/sources.css": "./dist/inspector/sources.css"
+    "./inspector/sources.css": "./src/actor-inspector/view/sources.css"
   },
   "files": [
     "dist/",
@@ -35,12 +29,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "rm -rf ./dist && tsc -p tsconfig.build.json && cp src/inspector/sources.css dist/inspector/",
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json && mkdir -p dist/actor-inspector/view && cp src/actor-inspector/view/sources.css dist/actor-inspector/view/",
     "build:watch": "tsc -p tsconfig.build.json --watch",
     "fmt": "vp fmt",
-    "lint": "vp check src package.json tsconfig.json tsconfig.build.json laymos.config.json && pnpm lint:tsc && pnpm lint:laymos",
-    "lint:laymos": "laymos lint",
-    "lint:tsc": "tsc --noEmit",
+    "lint": "vp check src package.json tsconfig.json tsconfig.build.json monoverse.json && tsc --noEmit && monoverse lint",
     "test": "vp test src",
     "test:watch": "vp test src --watch"
   },
@@ -51,6 +43,7 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
@@ -65,7 +58,7 @@
   "peerDependencies": {
     "@kestack/kabuki": "workspace:*",
     "@kestack/web-platform": "workspace:*",
-    "effect": "^4.0.0",
+    "effect": "^4.1.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   }

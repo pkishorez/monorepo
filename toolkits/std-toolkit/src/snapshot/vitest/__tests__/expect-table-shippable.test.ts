@@ -23,16 +23,16 @@ const makeBoard = (title = Schema.String) => {
       }),
     )
     .build();
-  const table = StdTable.make('board')
+  const table = StdTable.define('board')
     .primary('pk', 'sk')
     .gsi('GSI1', 'GSI1PK', 'GSI1SK')
     .build();
-  table
+  const tasks = table
     .entity(Task)
     .primary({ pk: ['boardId'] })
     .index('GSI1', 'byTitle', { pk: ['title'], sk: ['taskId'] })
     .build();
-  return table;
+  return StdTable.make(table, { tasks });
 };
 
 const board = makeBoard();
@@ -125,11 +125,13 @@ describe('expectTableShippable', () => {
         done: false,
       }))
       .build();
-    const table = StdTable.make('moving').primary('pk', 'sk').build();
-    table
-      .entity(Task)
-      .primary({ pk: ['boardId'] })
-      .build();
+    const definition = StdTable.define('moving').primary('pk', 'sk').build();
+    const table = StdTable.make(definition, {
+      tasks: definition
+        .entity(Task)
+        .primary({ pk: ['boardId'] })
+        .build(),
+    });
     await asIfUpdating(() =>
       expect(
         expectTableShippable(table, './fixtures/never-written.snapshot.json'),
@@ -144,10 +146,13 @@ describe('expectTableShippable', () => {
     ).rejects.toThrow(/ENOENT/);
   });
 
-  it('refuses a table with no registered entities', async () => {
-    const table = StdTable.make('empty').primary('pk', 'sk').build();
+  it('refuses a table with no entities', async () => {
+    const table = StdTable.make(
+      StdTable.define('empty').primary('pk', 'sk').build(),
+      {},
+    );
     await expect(expectTableShippable(table, file)).rejects.toThrow(
-      /no registered entities/,
+      /has no entities/,
     );
   });
 });

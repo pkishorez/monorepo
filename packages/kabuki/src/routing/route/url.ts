@@ -73,10 +73,10 @@ export const match = (
     const params = decode(node.params, raw);
     const whole = search.toString();
     const query = decode(
-      node.query,
+      node.search,
       Object.fromEntries(
-        Object.keys(node.query).flatMap((key) => {
-          const found = isWhole(node.query, key)
+        Object.keys(node.search).flatMap((key) => {
+          const found = isWhole(node.search, key)
             ? whole || null
             : search.get(key);
           return found === null ? [] : [[key, found]];
@@ -111,12 +111,12 @@ export const write = (
         ? encodeURIComponent(String(params[part.slice(1)]))
         : part,
     );
-  const query = Object.entries(encode(node.query, value));
+  const query = Object.entries(encode(node.search, value));
   for (const [key, found] of query)
-    if (isWhole(node.query, key))
+    if (isWhole(node.search, key))
       for (const [name, each] of new URLSearchParams(String(found)))
         out.query.append(name, each);
   for (const [key, found] of query)
-    if (!isWhole(node.query, key)) out.query.set(key, String(found));
+    if (!isWhole(node.search, key)) out.query.set(key, String(found));
   if (value.page) write(node.children, value.page as Value, out);
 };

@@ -2,7 +2,7 @@
   "name": "@kestack/rpc-toolkit",
   "version": "0.0.6",
   "private": false,
-  "description": "Effect RPC and HttpApi with Middleware both sides agree on, three Transports with a fixed protocol, and Cloudflare deploy declarations",
+  "description": "Effect RPC and HttpApi with Middleware both sides agree on, four Transports with a fixed protocol, and Cloudflare deploy declarations",
   "keywords": [
     "effect",
     "rpc",
@@ -25,26 +25,42 @@
   ],
   "exports": {
     "./rpc": {
+      "@kestack/source": "./src/rpc/index.ts",
       "types": "./dist/rpc/index.d.ts",
       "default": "./dist/rpc/index.js"
     },
     "./rpc/http": {
+      "@kestack/source": "./src/rpc/http/index.ts",
       "types": "./dist/rpc/http/index.d.ts",
       "default": "./dist/rpc/http/index.js"
     },
     "./rpc/websocket": {
+      "@kestack/source": "./src/rpc/websocket/index.ts",
       "types": "./dist/rpc/websocket/index.d.ts",
       "default": "./dist/rpc/websocket/index.js"
     },
     "./rpc/in-process": {
+      "@kestack/source": "./src/rpc/in-process/index.ts",
       "types": "./dist/rpc/in-process/index.d.ts",
       "default": "./dist/rpc/in-process/index.js"
     },
+    "./rpc/message-port": {
+      "@kestack/source": "./src/rpc/message-port/index.ts",
+      "types": "./dist/rpc/message-port/index.d.ts",
+      "default": "./dist/rpc/message-port/index.js"
+    },
+    "./rpc/version-gap": {
+      "@kestack/source": "./src/rpc/version-gap/index.ts",
+      "types": "./dist/rpc/version-gap/index.d.ts",
+      "default": "./dist/rpc/version-gap/index.js"
+    },
     "./http-api": {
+      "@kestack/source": "./src/http-api/index.ts",
       "types": "./dist/http-api/index.d.ts",
       "default": "./dist/http-api/index.js"
     },
     "./alchemy": {
+      "@kestack/source": "./src/alchemy/index.ts",
       "types": "./dist/alchemy/index.d.ts",
       "default": "./dist/alchemy/index.js"
     }
@@ -57,10 +73,10 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.84",
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@kestack/std-toolkit": "workspace:*",
-    "effect": "^4.0.0",
-    "alchemy": "2.0.0-beta.84"
+    "effect": "^4.1.5",
+    "alchemy": "2.0.0-beta.87"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",

@@ -1,4 +1,4 @@
-import { Console, Effect, Schema } from 'effect';
+import { Console, Effect, Layer, Schema } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
@@ -14,16 +14,17 @@ const Task = EntityESchema.make('Task', 'taskId', {
   .build();
 
 // The Backend: here, a table in memory.
-const table = StdTable.make('board').primary('pk', 'sk').build();
-const task = table
+const table = StdTable.define('board').primary('pk', 'sk').build();
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const board = StdTable.make(table, { tasks });
 
 // The onInsert you give a Collection: it gets plain values, in today's
 // shape, and returns what the Backend saved.
 const onInsert = (items: ReadonlyArray<typeof Task.Type>) =>
-  Effect.forEach(items, (item) => task.insert(item));
+  Effect.forEach(items, (item) => board.tasks.insert(item));
 
 export const program = Effect.gen(function* () {
   // What the screen added: shown at once, as an Optimistic Entity.
@@ -40,4 +41,4 @@ export const program = Effect.gen(function* () {
   // _u the Backend gave it. It goes into the copy, and the optimistic one
   // is dropped.
   return saved[0]!.meta;
-}).pipe(Effect.provide(Memory.make(table).layer));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));

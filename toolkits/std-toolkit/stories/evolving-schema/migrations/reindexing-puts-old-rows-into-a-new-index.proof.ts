@@ -12,7 +12,7 @@ const Task = EntityESchema.make('Task', 'taskId', {
 }).build();
 
 // The last release had no byStatus pattern. This release adds it on GSI1.
-const lastRelease = StdTable.make('board')
+const lastRelease = StdTable.define('board')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
@@ -20,7 +20,8 @@ const oldTask = lastRelease
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
-const table = StdTable.make('board')
+const LastRelease = StdTable.make(lastRelease, { tasks: oldTask });
+const table = StdTable.define('board')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
@@ -29,8 +30,9 @@ const task = table
   .primary({ pk: ['boardId'] })
   .index('GSI1', 'byStatus', { pk: ['status'], sk: ['title'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
-const openTasks = task.query('byStatus', {
+const openTasks = App.tasks.query('byStatus', {
   pk: { status: 'open' },
   '>=': null,
 });
@@ -42,8 +44,8 @@ export default Proof.make({
     'drift spots the missing index keys; reindex writes them under the same update stamp and announces nothing.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    const written = yield* oldTask
+    const db = Memory.bind(App);
+    const written = yield* LastRelease.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 'Plan', status: 'open' })
       .pipe(Effect.provide(db.layer));
     const before = yield* openTasks.pipe(Effect.provide(db.layer));
@@ -56,17 +58,17 @@ export default Proof.make({
   act: ({ db }) =>
     Effect.gen(function* () {
       const listening = yield* Effect.forkChild(
-        Stream.runCollect(table.subscribe().pipe(Stream.take(1))),
+        Stream.runCollect(App.subscribe().pipe(Stream.take(1))),
         { startImmediately: true },
       );
-      const [stored] = yield* Stream.runCollect(table.scan());
-      const checked = yield* table.drift(stored!);
-      yield* table.reindex(checked.currentForm);
-      const [repaired] = yield* Stream.runCollect(table.scan());
-      const rechecked = yield* table.drift(repaired!);
+      const [stored] = yield* Stream.runCollect(App.scan());
+      const checked = yield* App.drift(stored!);
+      yield* App.reindex(checked.currentForm);
+      const [repaired] = yield* Stream.runCollect(App.scan());
+      const rechecked = yield* App.drift(repaired!);
       const after = yield* openTasks;
       // The next real write is the first thing a subscriber hears.
-      const finished = yield* task.getAndUpdate(
+      const finished = yield* App.tasks.getAndUpdate(
         { boardId: 'work', taskId: 't1' },
         { status: 'done' },
       );

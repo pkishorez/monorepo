@@ -3,7 +3,15 @@ import { TestClock } from 'effect/testing';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { Actor } from '../index.ts';
 import type { LiveInstance, Sent } from '../runtime/index.ts';
-import { line, start, stop, timed, historyOf, scoped } from './fixtures.ts';
+import {
+  line,
+  start,
+  stop,
+  timed,
+  historyOf,
+  scoped,
+  tagOf,
+} from './fixtures.ts';
 
 /*
  * Code outside the tree tells an Instance with `send`, which says what
@@ -87,10 +95,7 @@ describe('send says what became of a Message', () => {
         door.send({ _tag: 'Pushed', by: 'ada' });
         knock = undefined;
         expect(knocks).toEqual(['queued']);
-        expect(line(running).map(({ message }) => message._tag)).toEqual([
-          'Pushed',
-          'Knocked',
-        ]);
+        expect(line(running).map(tagOf)).toEqual(['Pushed', 'Knocked']);
       }),
     ));
 });
@@ -178,10 +183,7 @@ describe('until waits for the data', () => {
         yield* Effect.yieldNow;
         flicker.send({ _tag: 'Started' });
         yield* Effect.yieldNow;
-        expect(line(running).map(({ message }) => message._tag)).toEqual([
-          'Started',
-          'Reset',
-        ]);
+        expect(line(running).map(tagOf)).toEqual(['Started', 'Reset']);
         expect(flicker.model.n).toBe(0);
         const seen = yield* Effect.orDie(Fiber.join(waiting));
         expect(seen.address).toBe('Flicker');

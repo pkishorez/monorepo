@@ -47,7 +47,7 @@ const SongView = View.make(SongLive, ({ model, props, send, root }) => (
       </span>
     </span>
     <Button
-      size="icon-sm"
+      size="icon"
       variant="ghost"
       aria-label={model.liked ? 'Unlike' : 'Like'}
       aria-pressed={model.liked}

@@ -1,0 +1,97 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Themes } from './components/themes.tsx';
+
+<ThemeSwitch />
+
+The theme an app shows, for the whole page. A person picks it once, it
+is kept in a cookie, and it is on the page before the first paint, so
+a dark page never flashes white while it loads.
+
+## The themes
+
+Five themes, each light or dark. A theme is only values for the
+[tokens](/web-platform/tokens): the components draw the same classes in
+every one.
+
+<Themes />
+
+## Using it
+
+Make the app's theme once, and hand it to the Document:
+
+```tsx
+import { createTheme } from '@kestack/web-platform/ui/foundations';
+import { document } from '@kestack/web-platform/app/document';
+
+export const Theme = createTheme({ defaultTheme: 'dark' });
+
+Start.app({ document: document({ theme: Theme }), … });
+```
+
+`document()` puts the theme's `Script` in the head. It reads the cookie
+and puts the theme on `<html>` before the body paints: its name in
+`data-ui-theme`, which every token reads, its color scheme, for the
+browser's own controls, and its background, so the page and a phone's
+browser bar are the theme's color before any stylesheet loads.
+
+Read and switch it with `useTheme`, anywhere in the app:
+
+```tsx
+function ThemeToggle() {
+  const { scheme, setTheme } = Theme.useTheme();
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Switch theme"
+      onClick={() => setTheme(scheme === 'dark' ? 'light' : 'dark')}
+    >
+      {scheme === 'dark' ? <SunIcon /> : <MoonIcon />}
+    </Button>
+  );
+}
+```
+
+`theme` is the theme shown now, `scheme` whether it is light or dark,
+and `setTheme` shows another, keeps it, and swaps every color at once,
+with no transition fading each one at its own pace. On the server, and
+until the page runs, `theme` is the default.
+
+## Options
+
+| Option         | Default    | What it does                                                    |
+| -------------- | ---------- | --------------------------------------------------------------- |
+| `cookie`       | `ui-theme` | The cookie the pick is kept in.                                 |
+| `cookieDomain` | none       | The domain the cookie belongs to, so its apps share one pick.   |
+| `defaultTheme` | `light`    | The theme shown until one is picked, or when the cookie is bad. |
+
+With `cookieDomain: 'example.com'`, a pick made on `docs.example.com`
+is the pick on `app.example.com` too. On a host outside the domain, such
+as `localhost`, the cookie is the host's alone.
+
+## Across tabs
+
+A switch reaches every theme on the page at once. Another tab, or
+another app sharing the cookie, follows when it is next focused or
+shown, and at once where the browser reports cookie changes. Only a
+theme kept in the same cookie follows.
+
+## Light or dark
+
+`schemeOf` says whether a theme is light or dark, for code that must
+know, such as a canvas picking its colors:
+
+```ts
+import { schemeOf } from '@kestack/web-platform/ui/foundations';
+
+schemeOf('midnight'); // 'dark'
+```
+
+In classes, `dark:` applies inside every theme whose scheme is dark:
+
+```tsx
+<svg className="text-amber-600 dark:text-amber-300">…</svg>
+```
+
+It is for an app's own drawing, such as an illustration. Components
+never use it: the tokens already change with the theme.

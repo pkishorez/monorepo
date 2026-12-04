@@ -24,7 +24,7 @@ import type {
 import type { RenderMode } from './loader.ts';
 import { allPlaces, pathsOf, placesOn } from './places.ts';
 import { decodeSegment, fit, match, write } from './url.ts';
-import { dataSchemas, levelSchema, pick } from './values.ts';
+import { levelSchema, pick } from './values.ts';
 
 /*
  * The Routes, worked out from the pages under the root: a Schema for every
@@ -62,7 +62,7 @@ const metadataOf = (
   const own =
     typeof node.metadata === 'function'
       ? node.metadata(
-          { ...pick(node.params, value), ...pick(node.query, value) },
+          { ...pick(node.params, value), ...pick(node.search, value) },
           data[dotted(here)],
         )
       : (node.metadata ?? {});
@@ -129,8 +129,6 @@ export interface RoutesApi<C> {
   readonly render: RenderMode;
   /** The root's own Metadata, under every place's. */
   readonly rootMetadata: Metadata;
-  /** Every place with data, by dotted name, with its data's Schema. */
-  readonly data: ReadonlyArray<readonly [string, Codec<unknown>]>;
   /**
    * The Loaders of every place with data, by dotted name, checked by type:
    * one for each, and no other, each with the options of its Render Mode.
@@ -232,7 +230,6 @@ export const routesOf = <C extends object, D>(
     every: every as ReadonlyArray<PlaceSchema<NameOf<C>>>,
     render,
     rootMetadata: options.metadata ?? {},
-    data: dataSchemas(nodes),
     // Typed by `RoutesApi`.
     loaders: ((loaders: unknown) => loaders) as RoutesApi<C>['loaders'],
     children,
@@ -257,7 +254,7 @@ const constructors = (children: Children) => {
         const own = (args: Record<string, unknown>) => ({
           _tag: tag,
           ...pick(node.params, args as Value),
-          ...pick(node.query, args as Value),
+          ...pick(node.search, args as Value),
         });
         const make = (args: Record<string, unknown> = {}) =>
           wrap(own(args), args);
@@ -265,7 +262,7 @@ const constructors = (children: Children) => {
           tag,
           Object.assign(make, {
             at: here,
-            ...(node.input ? { data: node.input } : {}),
+            ...(node.input ? { loader: node.input } : {}),
             ...build(node.children, here, (value, args) =>
               wrap({ ...own(args), page: value }, args),
             ),

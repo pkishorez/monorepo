@@ -10,8 +10,9 @@ const Person = EntityESchema.make('Person', 'personId', {
   address: Address.schema,
 }).build();
 
-const table = StdTable.make('people').primary('pk', 'sk').build();
-table.entity(Person).primary().build();
+const table = StdTable.define('people').primary('pk', 'sk').build();
+const person = table.entity(Person).primary().build();
+const App = StdTable.make(table, { people: person });
 
 export default Proof.make({
   title: 'A hand-edited snapshot that points at a missing schema is refused',
@@ -19,15 +20,16 @@ export default Proof.make({
     'Parsing checks the document as a whole: a hand-edited file with a dangling reference never becomes a baseline.',
   prepare: Effect.gen(function* () {
     const serialized = yield* TableSnapshot.serialize(
-      TableSnapshot.capture(table),
+      TableSnapshot.capture(App),
     );
     const document = JSON.parse(JSON.stringify(serialized)) as {
       schemas: { identity: string }[];
     };
     yield* Proof.assert(
-      'the document holds Person and the Address it references',
+      'the document holds Person and the Address it references, beside its own schemas',
       document.schemas
         .map(({ identity }) => identity)
+        .filter((identity) => !identity.startsWith('__'))
         .sort()
         .join() === 'Address,Person',
     );

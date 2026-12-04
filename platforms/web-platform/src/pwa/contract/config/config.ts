@@ -1,7 +1,9 @@
-import * as Schema from 'effect/Schema';
-import * as Struct from 'effect/Struct';
+import { Schema, Struct } from 'effect';
 import { BuildId, PrecacheList } from '../build/index.js';
-import { THEME_COLORS, DEFAULT_THEME } from '../../../ui/theme/model.ts';
+import {
+  THEME_COLORS,
+  DEFAULT_THEME,
+} from '../../../ui-deprecated/theme/model.ts';
 import { DEFAULT_ICONS, WebAppManifest } from './manifest/index.js';
 import { StrategyRule } from './strategy/index.js';
 import { PRESET_NAMES, PRESETS } from './presets.js';

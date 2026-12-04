@@ -11,9 +11,7 @@ import { Actor } from '@kestack/kabuki';
  * this device and synced by `@kestack/std-toolkit/replica`.
  *
  * 1. Accounts  every signed-in Account; picking one shows its Pocket.
- *              How each one's Instance syncs, its View reads from the
- *              Replicas actor itself.
- * 2. Pocket    the shown Account's, handed as Props, so its Queries move
+ * 2. Pocket    the shown Account's, handed as Props, so its Reads move
  *              to that Account's Instance. The active Account's writes;
  *              any other is read from the device, its Gate closed.
  *

@@ -54,9 +54,8 @@ export const TodosView = View.make(
               autoComplete="off"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              className="h-10"
             />
-            <Button type="submit" size="lg" disabled={!text.trim()}>
+            <Button type="submit" disabled={!text.trim()}>
               <PlusIcon />
               Add
             </Button>
@@ -84,7 +83,6 @@ export const TodosView = View.make(
             </div>
             <Button
               variant="ghost"
-              size="lg"
               disabled={done.size === 0}
               onClick={() => send({ _tag: 'ClearedDone' })}
             >
@@ -111,7 +109,7 @@ export const TodosView = View.make(
                     <TodoView instance={todo} />
                     <Button
                       variant="ghost"
-                      size="icon-lg"
+                      size="icon"
                       aria-label="Delete"
                       className="text-muted-foreground"
                       onClick={() => send({ _tag: 'Removed', id: todo.key })}

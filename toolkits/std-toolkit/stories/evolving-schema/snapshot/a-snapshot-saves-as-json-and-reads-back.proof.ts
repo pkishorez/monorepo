@@ -15,15 +15,16 @@ const Task = EntityESchema.make('Task', 'taskId', {
   }))
   .build();
 
-const table = StdTable.make('board')
+const table = StdTable.define('board')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
-table
+const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .index('GSI1', 'byPriority', { pk: ['priority'], sk: ['title'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title:
@@ -31,7 +32,7 @@ export default Proof.make({
   description:
     'Capture describes topology, entities, and every version of every schema in encoded form; serialize, write as JSON, and parse restore it with no code needed.',
   prepare: Effect.sync(() => {
-    const captured = TableSnapshot.capture(table);
+    const captured = TableSnapshot.capture(App);
     return { captured };
   }).pipe(
     Effect.tap(({ captured }) =>

@@ -119,7 +119,7 @@ export function SidebarMenuButton({
   ...props
 }: useRender.ComponentProps<'button'> &
   ComponentProps<'button'> & {
-    readonly isActive?: boolean;
+    readonly isActive?: boolean | undefined;
     readonly size?: 'default' | 'lg';
   }) {
   const shutOnPhone = useShutOnPhone(render !== undefined, onClick);

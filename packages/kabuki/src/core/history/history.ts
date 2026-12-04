@@ -9,8 +9,8 @@ import type { SavedHistory } from './saved.ts';
 
 /*
  * History: what happened to an app, as a starting Snapshot and a tree of
- * entries after it, one per Message, each pointing to the entry before it,
- * and the Head the next one grows from. A plain, immutable value: every
+ * entries after it, one per Message or value a read set, each pointing to
+ * the entry before it, and the Head the next one grows from. A plain, immutable value: every
  * function gives a new one and leaves the one it was given as it was.
  *
  * A History knows no Runtime. A Runtime tells whoever listens the entries
@@ -24,7 +24,7 @@ import type { SavedHistory } from './saved.ts';
  *              Branch, the entries that follow one, and the last of every
  *              Branch.
  * 4. Snapshot  the app right after any entry, played from the start and
- *              the Messages alone (./replay.ts).
+ *              the entries alone (./replay.ts): no read runs.
  * 5. Compact   to a Window: the start moves forward to the Snapshot right
  *              before the oldest entry kept, and what does not grow from
  *              it is swept. Doing it twice is doing it once.
@@ -131,11 +131,23 @@ const add = (
     count === store.list.length ? store : storeOf(store.list.slice(0, count));
   let head = history.head;
   let id = next;
-  for (const { to, message, from, at } of written) {
-    push(own, Object.freeze({ id, parent: head, to, message, from, at }));
+  for (const entry of written) {
+    push(own, Object.freeze(numbered(entry, id, head)));
     head = id++;
   }
   return value(history.start, head, own, count + written.length, id);
+};
+
+/** An entry as a History keeps it: numbered, after the one before it, and nothing else. */
+const numbered = (
+  entry: Entry,
+  id: number,
+  parent: number | null,
+): HistoryEntry => {
+  const { to, from, at } = entry;
+  return 'data' in entry
+    ? { id, parent, to, data: entry.data, from: entry.from, at }
+    : { id, parent, to, message: entry.message, from, at };
 };
 
 // 2. Move
@@ -199,7 +211,7 @@ const tips = (history: History): ReadonlyArray<HistoryEntry> => {
 };
 
 // 4. Snapshot
-/** The Snapshot right after an entry, the Head by default (`null`: the start), played from the Messages alone. */
+/** The Snapshot right after an entry, the Head by default (`null`: the start), played from the entries alone. */
 const snapshot = <A extends AnyActor>(
   actor: A,
   history: History,

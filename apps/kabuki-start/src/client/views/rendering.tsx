@@ -2,19 +2,21 @@ import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/routing';
 import type { Root } from '@kestack/kabuki/react/types';
-import type { Status } from '@kestack/kabuki/routing/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import type { LoaderEntry } from '@kestack/kabuki/routing/types';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { RotateCwIcon } from 'lucide-react';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import { Pages, router } from '../../shared/pages/index.ts';
 import type { Place } from '../../shared/pages/index.ts';
 import { PageIntro, clock } from '../components/index.ts';
 
 /*
  * The three Render Modes as three layers, one inside the next. A layer the
- * URL names is live and says, from its `status.info`, who drew it, when
- * its Loader ran, how its data arrived and who it is kept for. A layer
- * the URL does not name is a dashed outline with a link that adds it.
+ * URL names is live and says, from its `data.loader`, when its Loader ran,
+ * since when the Query cache holds the answer and whether it is still
+ * fresh, and, from its definition, how long it stays fresh and who it is
+ * kept for. A layer the URL does not name is a dashed outline with a link
+ * that adds it.
  */
 
 type Mode = 'static' | 'dynamic' | 'client';
@@ -39,12 +41,6 @@ const MODES: Record<
     kept: 'No, drawn in your browser',
   },
 };
-
-const ARRIVED = {
-  server: 'In the HTML',
-  browser: 'Fetched by the browser',
-  cache: "From the browser's cache",
-} as const;
 
 const link =
   'text-sm font-medium underline decoration-border underline-offset-4 transition-colors duration-150 hover:decoration-foreground';
@@ -75,47 +71,66 @@ const keptOf = (mode: Mode, mixed: boolean) =>
     ? 'Its data, by the build; the page around it is drawn per visit'
     : MODES[mode].kept;
 
+/** Each layer's Stale Time, as its definition says it: a static one's data is fresh until the next deploy. */
+const STALE_TIME: Record<Mode, number | undefined> = {
+  static: Infinity,
+  dynamic: Pages.DynamicLive.page.staleTime,
+  client: Pages.ClientLive.page.staleTime,
+};
+
+const freshFor = (mode: Mode) => {
+  const staleTime = STALE_TIME[mode] ?? 0;
+  if (staleTime === Infinity) return 'Until the next deploy';
+  return staleTime === 0 ? 'Stale at once' : `${staleTime / 1000} s`;
+};
+
 /** What a live layer says about itself. */
 function Facts({
   mode,
   mixed,
-  status,
+  loader,
 }: {
   readonly mode: Mode;
   /** Whether a dynamic layer is drawn inside this one. */
   readonly mixed: boolean;
-  readonly status: Status<{ readonly at: number }>;
+  readonly loader: LoaderEntry<{ readonly at: number }>;
 }) {
-  if (status._tag !== 'Ready')
+  const result = loader.value;
+  if (result._tag !== 'Success')
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        {status._tag === 'Loading' ? (
+        {result._tag === 'Pending' ? (
           <>
             <Spinner /> Sent without its data; the browser is loading it…
           </>
         ) : (
-          `It broke: ${status.reason}`
+          `It broke: ${result.error.reason}`
         )}
       </p>
     );
-  const { from, took } = status.info;
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-      <Fact label="Drawn by">
-        {from === 'server' ? 'The server' : 'Your browser'}
-      </Fact>
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+      <Fact label="Render mode">{MODES[mode].name}</Fact>
       <Fact label="Loader ran at">
         <span className="font-mono text-[13px] tabular-nums">
-          {clock(status.data.at)}
+          {clock(result.value.at)}
         </span>
       </Fact>
-      <Fact label="Data arrived">
-        {ARRIVED[from]}
-        {from === 'browser' && took !== null && (
-          <span className="text-muted-foreground tabular-nums">
-            {' '}
-            · {took} ms
+      <Fact label="In the Query cache since">
+        <span className="font-mono text-[13px] tabular-nums">
+          {clock(result.at)}
+        </span>
+      </Fact>
+      <Fact label="Fresh for">{freshFor(mode)}</Fact>
+      <Fact label="Now">
+        {result.fetching ? (
+          <span className="flex items-center gap-1.5">
+            <Spinner className="size-3" /> Loading again
           </span>
+        ) : result.stale ? (
+          'Stale: loaded again on the next visit'
+        ) : (
+          'Fresh'
         )}
       </Fact>
       <Fact label="Cached">{keptOf(mode, mixed)}</Fact>
@@ -128,7 +143,7 @@ function Live({
   root,
   mode,
   mixed = false,
-  status,
+  loader,
   remove,
   children,
 }: {
@@ -137,7 +152,7 @@ function Live({
   readonly mode: Mode;
   /** Whether a dynamic layer is drawn inside this one. */
   readonly mixed?: boolean;
-  readonly status: Status<{ readonly at: number }>;
+  readonly loader: LoaderEntry<{ readonly at: number }>;
   /** A link that takes this layer away; none for the outermost. */
   readonly remove?: ReactNode;
   readonly children: ReactNode;
@@ -156,7 +171,7 @@ function Live({
         </h2>
         {remove}
       </header>
-      <Facts mode={mode} mixed={mixed} status={status} />
+      <Facts mode={mode} mixed={mixed} loader={loader} />
       {children}
     </section>
   );
@@ -185,11 +200,11 @@ function Ghost({
   );
 }
 
-const ClientView = View.make(Pages.ClientLive, ({ root, props }) => (
+const ClientView = View.make(Pages.ClientLive, ({ root, data }) => (
   <Live
     root={root}
     mode="client"
-    status={props.status}
+    loader={data.loader}
     remove={
       <Router.Link to={router.Static.Dynamic()} className={link}>
         Remove
@@ -200,39 +215,36 @@ const ClientView = View.make(Pages.ClientLive, ({ root, props }) => (
   </Live>
 ));
 
-const DynamicView = View.make(
-  Pages.DynamicLive,
-  ({ root, props, children }) => (
-    <Live
-      root={root}
-      mode="dynamic"
-      status={props.status}
-      remove={
-        <Router.Link to={router.Static()} className={link}>
-          Remove
-        </Router.Link>
-      }
-    >
-      {children.Client ? (
-        <ClientView instance={children.Client} />
-      ) : (
-        <Ghost
-          mode="client"
-          what="Sent empty, loaded by your browser."
-          add={
-            <Router.Link to={router.Static.Dynamic.Client()} className={link}>
-              Add this layer
-            </Router.Link>
-          }
-        />
-      )}
-    </Live>
-  ),
-);
+const DynamicView = View.make(Pages.DynamicLive, ({ root, data, children }) => (
+  <Live
+    root={root}
+    mode="dynamic"
+    loader={data.loader}
+    remove={
+      <Router.Link to={router.Static()} className={link}>
+        Remove
+      </Router.Link>
+    }
+  >
+    {children.Client ? (
+      <ClientView instance={children.Client} />
+    ) : (
+      <Ghost
+        mode="client"
+        what="Sent empty, loaded by your browser."
+        add={
+          <Router.Link to={router.Static.Dynamic.Client()} className={link}>
+            Add this layer
+          </Router.Link>
+        }
+      />
+    )}
+  </Live>
+));
 
 export const StaticView = View.make(
   Pages.StaticLive,
-  ({ root, props, children }) => (
+  ({ root, data, children }) => (
     <div {...root} className="space-y-6">
       <PageIntro title="Rendering">
         One page can mix three Render Modes. Each layer below says who drew it
@@ -241,7 +253,7 @@ export const StaticView = View.make(
       <Live
         mode="static"
         mixed={Boolean(children.Dynamic)}
-        status={props.status}
+        loader={data.loader}
       >
         {children.Dynamic ? (
           <DynamicView instance={children.Dynamic} />

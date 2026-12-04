@@ -1,0 +1,210 @@
+import { Effect, Layer, Schema } from 'effect';
+import { auth, type AuthOptions } from '@kestack/auth-toolkit/server';
+import { server } from '@kestack/rpc-toolkit/rpc/http';
+import { SQLite, type SQLiteDriver } from '@kestack/std-toolkit/db/sqlite';
+import {
+  type D1SQLiteConfig,
+  type D1Statement,
+  makeD1SQLite,
+} from '@kestack/std-toolkit/db/sqlite/d1';
+import {
+  AUTH_PATH,
+  AuthInfo,
+  HEARTBEAT_PATH,
+  HeartbeatApi,
+  outdatedLine,
+  UPGRADE_REQUIRED,
+  VERSION_HEADER,
+} from '@kestack/connect/heartbeat';
+import { allowsOrigin } from '@kestack/connect-plugin/link';
+import {
+  fileOfPath,
+  fileResponse,
+  isRpcPath,
+  PACKAGES_PATH,
+  RegistryApi,
+} from '@kestack/connect-registry';
+import {
+  type Bucket,
+  cloudRegistry,
+  handlers as registryHandlers,
+} from '@kestack/connect-registry/bucket';
+import { cloudTable } from './db/index.js';
+import { AppApi, APP_PATH } from './rpc/app/contract/index.js';
+import { appHandlers } from './rpc/app/real/index.js';
+import { heartbeatHandlers } from './rpc/heartbeat/real/index.js';
+import type {
+  CatalogEntries,
+  CatalogEntry,
+} from './services/catalog/contract/index.js';
+import { catalogEntryOf, catalogLayer } from './services/catalog/real/index.js';
+import { connectionsOver } from './services/connections/real/index.js';
+
+export { cloudTable };
+
+export {
+  appHandlers,
+  catalogEntryOf,
+  catalogLayer,
+  connectionsOver,
+  heartbeatHandlers,
+};
+
+const notFound = () => new Response('Not found', { status: 404 });
+
+const forbidden = (headers: Record<string, string> = {}) =>
+  new Response('Forbidden', { status: 403, headers });
+
+const corsFor = (request: Request, origin: string): Record<string, string> => ({
+  'access-control-allow-origin': origin,
+  'access-control-allow-credentials': 'true',
+  'access-control-allow-methods': 'POST',
+  'access-control-allow-headers':
+    request.headers.get('access-control-request-headers') ?? '',
+  'access-control-max-age': '600',
+  vary: 'Origin',
+});
+
+const PUBLIC_CORS: Record<string, string> = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST',
+  'access-control-max-age': '600',
+};
+
+const withHeaders = (response: Response, more: Record<string, string>) => {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(more)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, headers });
+};
+
+const isRegistryPath = (pathname: string) =>
+  isRpcPath(pathname) || pathname.startsWith(`${PACKAGES_PATH}/`);
+
+const registryOver = (packages: Bucket | undefined) => {
+  if (packages === undefined) return () => Promise.resolve(notFound());
+  const registry = cloudRegistry(packages);
+  const rpc = server(RegistryApi, registryHandlers(registry));
+  return async (request: Request): Promise<Response> => {
+    const cors = {
+      ...PUBLIC_CORS,
+      'access-control-allow-headers':
+        request.headers.get('access-control-request-headers') ?? '',
+    };
+    if (request.method === 'OPTIONS')
+      return new Response(null, { status: 204, headers: cors });
+    const { pathname } = new URL(request.url);
+    if (isRpcPath(pathname)) return withHeaders(await rpc(request), cors);
+    const at = fileOfPath(pathname);
+    if (at === null || request.method !== 'GET')
+      return withHeaders(fileResponse(null), cors);
+    const file = await Effect.runPromise(
+      registry.file(at.hash, at.file).pipe(
+        Effect.map(fileResponse),
+        Effect.catchTag('BucketFailed', () =>
+          Effect.succeed(
+            new Response('The registry could not be read', { status: 503 }),
+          ),
+        ),
+      ),
+    );
+    return withHeaders(file, cors);
+  };
+};
+
+export const serveOver = (options: {
+  readonly guard: ReturnType<typeof auth.rpc>;
+  readonly authInfo: AuthInfo;
+  readonly origins: ReadonlyArray<string>;
+  readonly driver: SQLiteDriver;
+  readonly catalog?: Catalog;
+  readonly minConnect?: string;
+  readonly packages?: Bucket;
+}) => {
+  const minConnect = options.minConnect ?? null;
+  const catalog = catalogLayer({ catalog: options.catalog ?? {} });
+  const table = SQLite.bind(cloudTable, {
+    database: options.driver,
+    mode: 'persistent',
+  }).layer;
+  const services = Layer.mergeAll(catalog, connectionsOver(table));
+  const heartbeat = server(
+    HeartbeatApi,
+    Layer.mergeAll(
+      heartbeatHandlers.pipe(Layer.provide(services)),
+      options.guard,
+    ),
+  );
+  const app = server(
+    AppApi,
+    Layer.mergeAll(
+      appHandlers(minConnect).pipe(Layer.provide(services)),
+      options.guard,
+    ),
+  );
+  const allowed = allowsOrigin(options.origins);
+  const authBody = JSON.stringify(
+    Schema.encodeSync(AuthInfo.schema)(options.authInfo),
+  );
+
+  const registry = registryOver(options.packages);
+
+  const heartbeatCall = (request: Request) => {
+    if (request.headers.get('origin') !== null) return forbidden();
+    const outdated = outdatedLine(
+      request.headers.get(VERSION_HEADER),
+      minConnect,
+    );
+    return outdated === null
+      ? heartbeat(request)
+      : new Response(outdated, {
+          status: UPGRADE_REQUIRED,
+          headers: { 'content-type': 'text/plain; charset=utf-8' },
+        });
+  };
+
+  const appCall = async (request: Request) => {
+    const origin = request.headers.get('origin');
+    if (origin !== null && !allowed(origin))
+      return forbidden({ vary: 'Origin' });
+    const cors: Record<string, string> =
+      origin === null ? { vary: 'Origin' } : corsFor(request, origin);
+    if (request.method === 'OPTIONS')
+      return new Response(null, { status: 204, headers: cors });
+    return withHeaders(await app(request), cors);
+  };
+
+  return async (request: Request): Promise<Response> => {
+    if (isRegistryPath(new URL(request.url).pathname)) return registry(request);
+    const pathname = new URL(request.url).pathname.replace(/\/+$/, '');
+    if (pathname === AUTH_PATH && request.method === 'GET')
+      return new Response(authBody, {
+        headers: {
+          'content-type': 'application/json',
+          'access-control-allow-origin': '*',
+        },
+      });
+    if (pathname === HEARTBEAT_PATH) return heartbeatCall(request);
+    if (pathname === APP_PATH) return appCall(request);
+    return notFound();
+  };
+};
+
+export const serve = <Statement extends D1Statement<Statement>>(options: {
+  readonly auth: AuthOptions;
+  readonly origins: ReadonlyArray<string>;
+  readonly database: D1SQLiteConfig<Statement>['database'];
+  readonly catalog?: Catalog;
+  readonly minConnect?: string;
+  readonly packages?: Bucket;
+}) => {
+  const { auth: authOptions, database, ...rest } = options;
+  return serveOver({
+    ...rest,
+    guard: auth.rpc(authOptions),
+    authInfo: { url: authOptions.url },
+    driver: makeD1SQLite({ database }),
+  });
+};
+
+export type Catalog = CatalogEntries;
+export type { CatalogEntry };

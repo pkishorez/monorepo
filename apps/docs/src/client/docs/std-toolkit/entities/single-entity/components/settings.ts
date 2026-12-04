@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
+import { StdTable } from '@kestack/std-toolkit/db';
 import { ESchema } from '@kestack/std-toolkit/eschema';
-import { table } from '../../board/board.ts';
+import { Task } from '../../board/board.ts';
 
 // Settings have no id, since there is only one: a plain ESchema.
 export const Settings = ESchema.make('Settings', {
@@ -8,9 +9,15 @@ export const Settings = ESchema.make('Settings', {
   weekStartsOn: Schema.Literals(['monday', 'sunday']),
 }).build();
 
-// Kept in the same table as the tasks, with the value it has until saved.
-export const settings = table
+// The same table as the tasks, now holding settings too, with the value
+// they have until saved.
+const table = StdTable.define('board').primary('pk', 'sk').build();
+const tasks = table
+  .entity(Task)
+  .primary({ pk: ['boardId'] })
+  .build();
+const settings = table
   .singleEntity(Settings)
   .default({ theme: 'light', weekStartsOn: 'monday' });
 
-export { table };
+export const board = StdTable.make(table, { tasks, settings });

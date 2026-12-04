@@ -7,7 +7,9 @@ Your server runs on DynamoDB, your tests in memory, your phone app on SQLite. Wr
 You define the table once, and choose where it lives when you run your code:
 
 ```ts
-program.pipe(Effect.provide(SQLite.make(table, { database }).layer));
+program.pipe(
+  Effect.provide(SQLite.bind(App, { database, mode: 'persistent' }).layer),
+);
 ```
 
 [The same code gives the same answers on memory and SQLite](std-toolkit/adapters/the-same-code-runs-on-memory-and-sqlite). [Many kinds of entity share one table without mixing](std-toolkit/adapters/many-kinds-share-one-table-without-mixing), and [a scan sees every stored row](std-toolkit/adapters/a-scan-sees-every-stored-row) when you need them all.

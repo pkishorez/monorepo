@@ -16,7 +16,7 @@ import {
 
 const LAYERS = [
   { part: 'Evolving schema', task: 'Task · v1 → v2 → v3' },
-  { part: 'Entities', task: 'task.get({ boardId, taskId })' },
+  { part: 'Entities', task: 'board.tasks.get({ boardId, taskId })' },
   { part: 'StdTable', task: "pk 'Task#work' · sk 't1'" },
   { part: 'Adapters', task: 'Memory · IndexedDB · SQLite · DynamoDB' },
   { part: 'Sync', task: 'a fresh copy on every screen' },

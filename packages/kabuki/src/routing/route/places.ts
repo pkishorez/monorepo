@@ -46,7 +46,7 @@ export const placesOn = (
       params:
         render === 'static'
           ? params
-          : { ...params, ...pick(node.query, value) },
+          : { ...params, ...pick(node.search, value) },
       render,
       staleTime: staleTimes.get(name) ?? 0,
       input: node.input,
@@ -115,7 +115,7 @@ export const allPlaces = (
         name,
         // A static place is the same whatever the query: its Loader is not handed it.
         params: Schema.Struct(
-          mode === 'static' ? fields : { ...fields, ...node.query },
+          mode === 'static' ? fields : { ...fields, ...node.search },
         ) as unknown as Codec<Record<string, unknown>>,
         keys: down,
         lists: own.length > 0,

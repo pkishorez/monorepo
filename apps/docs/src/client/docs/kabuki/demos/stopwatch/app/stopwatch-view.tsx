@@ -34,16 +34,14 @@ export const StopwatchView = View.make(
         <div className="grid w-full grid-cols-2 gap-2">
           {running ? (
             <Button
-              variant="outline"
-              size="lg"
+              variant="secondary"
               onClick={() => send({ _tag: 'Lapped' })}
             >
               Lap
             </Button>
           ) : (
             <Button
-              variant="outline"
-              size="lg"
+              variant="secondary"
               disabled={_tag === 'Idle'}
               onClick={() => send({ _tag: 'Reset' })}
             >
@@ -52,14 +50,13 @@ export const StopwatchView = View.make(
           )}
           {running ? (
             <Button
-              variant="outline"
-              size="lg"
+              variant="secondary"
               onClick={() => send({ _tag: 'Paused' })}
             >
               Pause
             </Button>
           ) : (
-            <Button size="lg" onClick={() => send({ _tag: 'Started' })}>
+            <Button onClick={() => send({ _tag: 'Started' })}>
               {_tag === 'Idle' ? 'Start' : 'Resume'}
             </Button>
           )}

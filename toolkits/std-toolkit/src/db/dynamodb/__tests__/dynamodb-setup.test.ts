@@ -4,7 +4,7 @@ import { StdTable } from '../../index.js';
 import type { DynamoDBClient } from '../client/index.js';
 import { ensureDynamoTable } from '../setup/index.js';
 
-const table = StdTable.make('people')
+const table = StdTable.define('people')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();

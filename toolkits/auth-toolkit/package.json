@@ -25,45 +25,56 @@
   ],
   "exports": {
     ".": {
+      "@kestack/source": "./src/guard/authz/index.ts",
       "types": "./dist/guard/authz/index.d.ts",
       "default": "./dist/guard/authz/index.js"
     },
     "./worker": {
+      "@kestack/source": "./src/worker/app/worker.ts",
       "types": "./dist/worker/service/index.d.ts",
       "default": "./dist/worker/app/worker.js"
     },
+    "./worker/vite": {
+      "@kestack/source": "./src/worker/app/vite.ts",
+      "default": "./src/worker/app/vite.ts"
+    },
     "./worker/memory": {
+      "@kestack/source": "./src/worker/database/memory/index.ts",
       "types": "./dist/worker/database/memory/index.d.ts",
       "default": "./dist/worker/database/memory/index.js"
     },
     "./worker/alchemy": {
+      "@kestack/source": "./src/worker/database/d1/resource/index.ts",
       "types": "./dist/worker/database/d1/resource/index.d.ts",
       "default": "./dist/worker/database/d1/resource/index.js"
     },
     "./server": {
+      "@kestack/source": "./src/guard/server/index.ts",
       "types": "./dist/guard/server/index.d.ts",
-      "kestack-fake-auth": "./dist/guard/fake/doors/server.js",
       "default": "./dist/guard/server/index.js"
     },
     "./client": {
+      "@kestack/source": "./src/guard/client/accounts/index.ts",
       "types": "./dist/guard/client/accounts/index.d.ts",
       "default": "./dist/guard/client/accounts/index.js"
     },
     "./client/browser": {
+      "@kestack/source": "./src/guard/client/browser/index.ts",
       "types": "./dist/guard/client/browser/index.d.ts",
-      "kestack-fake-auth": "./dist/guard/fake/doors/browser.js",
       "default": "./dist/guard/client/browser/index.js"
     },
     "./client/device": {
+      "@kestack/source": "./src/guard/client/device/index.ts",
       "types": "./dist/guard/client/device/index.d.ts",
-      "kestack-fake-auth": "./dist/guard/fake/doors/device.js",
       "default": "./dist/guard/client/device/index.js"
     },
     "./fake": {
+      "@kestack/source": "./src/guard/fake/index.ts",
       "types": "./dist/guard/fake/index.d.ts",
       "default": "./dist/guard/fake/index.js"
     },
     "./google-button": {
+      "@kestack/source": "./src/google-button/index.ts",
       "types": "./dist/google-button/index.d.ts",
       "default": "./dist/google-button/index.js"
     }
@@ -87,16 +98,20 @@
     "drizzle-orm": "catalog:"
   },
   "peerDependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.84",
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "alchemy": "2.0.0-beta.84",
+    "alchemy": "2.0.0-beta.87",
     "better-sqlite3": "13.0.3",
-    "effect": "^4.0.0",
+    "effect": "^4.1.5",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {
     "@alchemy.run/cloudflare": {
+      "optional": true
+    },
+    "@kestack/kabuki": {
       "optional": true
     },
     "@kestack/rpc-toolkit": {

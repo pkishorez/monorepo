@@ -25,8 +25,12 @@ The opaque strip at the top edge of an app that nothing covers, in the Theme's b
 _Avoid_: header background, notch fill
 
 **Frame**:
-The layout every app screen sits in: the Status Bar Surface, the Sidebar, and the header with its title and actions. On a narrow screen the Sidebar shows in its Sidebar Mode; on a wide one it stays beside the page.
-_Avoid_: app shell (the PWA's App Shell is what boots offline), layout, chrome
+The layout every app screen sits in. In the new UI it is the `app-shell` block: the Rail, the current entry's Nested Panel, and the Page, side by side from 768px; below it the Rail and the Nested Panel are a drawer under the Page that a swipe right opens. In the deprecated UI it is the Status Bar Surface, the Sidebar, and the header with its title and actions, the Sidebar shown in its Sidebar Mode on a narrow screen.
+_Avoid_: app shell in prose (the PWA's App Shell is what boots offline; `AppShell` is only the block's code name), layout, chrome
+
+**Nested Panel**:
+The current Rail entry's own list in the Frame, beside the Rail: a Plugin's chats, Home's Computers. Only the current entry's is drawn, so nothing in another entry's loads until the app goes there; following a link in it opens a Page, and below 768px shuts the drawer.
+_Avoid_: second sidebar, column, sub-nav
 
 **Sidebar Mode**:
 How the Frame's Sidebar shows on a narrow screen: Slide, beside the page as the page moves aside and dims, or Full Screen, a page of its own in the page's place. Either opens with a swipe right and closes with a swipe left.
@@ -111,6 +115,20 @@ _Avoid_: launch screen, startup image, loading screen
 **Stage**:
 One place an app is deployed to, as alchemy names it: `prod`, `demo`, a pull request's `prN`, or anyone's own on their machine. Only `prod`, `demo` and `prN` reach the world, and only when the deploy says so on purpose; anyone's own is served on their machine and keeps its alchemy state there.
 _Avoid_: environment, deployment, target
+
+### Thumb Picker
+
+**Thumb Picker**:
+A Block, `ui/blocks/thumb-picker`: places a still left thumb opens and another finger walks, near the top of the screen over the page dimmed, built on @kestack/use-gesture's `useGesture`. It holds with a Thumb Lock and moves by the Tree Walk; one card shows the open list, with the one it was opened from behind it to the left, smaller and dimmed; opening moves the list you were in back there as the new one slides in from the right, and going back brings it forward again.
+_Avoid_: radial menu, gesture menu
+
+**Thumb Lock**:
+A still left thumb beside a moving finger. It holds when a second finger lands while the first, landed on the left half of the screen, has stayed still; from then it takes the touch in every Direction and follows the other finger. That finger lifting ends it; the thumb lifting first, or the Gesture Interrupted, calls it off. The thumb may stay down for another Lock. A touch of one finger is left alone, so the page still scrolls.
+_Avoid_: hold (a still finger alone), two-finger pan
+
+**Tree Walk**:
+How a picker moves through a tree of choices as one finger goes, with no say in how the finger is read or the choices drawn: every so many px up or down Steps through a list, right opens the marked choice's own choices, left goes back, and a push sideways where there is nothing to open or go back to is a Wrong Way. Letting go chooses the marked choice, unless it is where the swipe began or on the way to it. The Thumb Picker moves this way.
+_Avoid_: menu, navigation, path
 
 ### Devtools
 

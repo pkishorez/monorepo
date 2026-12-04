@@ -66,8 +66,7 @@ export const ProductView = View.make(
           {formatPrice(product.price)}
         </span>
         <Button
-          variant="outline"
-          size="sm"
+          variant="secondary"
           aria-label={`Add ${product.name}`}
           className="relative after:absolute after:-inset-1"
           onClick={() => send({ _tag: 'Added' })}

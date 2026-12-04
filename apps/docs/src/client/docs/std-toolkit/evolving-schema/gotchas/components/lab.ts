@@ -1,13 +1,13 @@
 import { lab } from '../../../live-table/index.ts';
-import { newRelease, oldBoard, oldRelease, table } from './tasks.ts';
+import { newRelease, oldBoard, oldRelease } from './tasks.ts';
 
 export const gotchas = lab({
-  table,
+  table: oldRelease,
   actions: [
     {
       label: 'Save a task with the old release',
       run: (n) =>
-        oldRelease.insert({
+        oldRelease.tasks.insert({
           boardId: 'work',
           taskId: `old-${n + 1}`,
           title: 'Plan the week',
@@ -16,7 +16,7 @@ export const gotchas = lab({
     {
       label: 'Save a task with the new release',
       run: (n) =>
-        newRelease.insert({
+        newRelease.tasks.insert({
           boardId: 'work',
           taskId: `new-${n + 1}`,
           title: 'Call home',

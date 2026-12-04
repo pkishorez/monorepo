@@ -52,7 +52,7 @@ export const CartView = View.make(CartLive, ({ props, send, root }) => {
                 <span className="flex items-center gap-2">
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     className={STEP}
                     aria-label={
                       quantity === 1
@@ -68,7 +68,7 @@ export const CartView = View.make(CartLive, ({ props, send, root }) => {
                   </output>
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     className={STEP}
                     aria-label={`One more ${product.name}`}
                     onClick={() => send({ _tag: 'Increased', id })}

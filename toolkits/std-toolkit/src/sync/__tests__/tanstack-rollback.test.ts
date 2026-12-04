@@ -50,10 +50,10 @@ it('replaces a rejected optimistic insert with the server row while another writ
     const updated = tasks.update('t1', (row) => {
       row.title = 'Updated';
     });
-    const rejected = expect(inserted.isPersisted.promise).rejects.toThrow(
+    const rejected = expect(inserted.when('settled')).rejects.toThrow(
       'Server refused insert',
     );
-    void updated.isPersisted.promise.catch(() => undefined);
+    void updated.when('settled').catch(() => undefined);
 
     // Server deltas arrive while both optimistic transactions are pending.
     sync.begin();
@@ -77,15 +77,15 @@ it('replaces a rejected optimistic insert with the server row while another writ
     await vi.waitFor(() => {
       expect(screen.toArray.find((row) => row.id === 't3')).toMatchObject({
         title: 'Server',
-        $synced: true,
+        $hasPendingWrites: false,
       });
       expect(screen.toArray.find((row) => row.id === 't1')).toMatchObject({
         title: 'Updated',
-        $synced: true,
+        $hasPendingWrites: false,
       });
       expect(screen.size).toBe(2);
     });
-    await updated.isPersisted.promise;
+    await updated.when('settled');
   } finally {
     resolveUpdate();
     await screen.cleanup();

@@ -21,7 +21,7 @@ const TimerView = View.make(TimerLive, ({ _tag, model, send, root }) => (
     <div className="flex gap-2">
       {_tag === 'Running' ? (
         <Button
-          variant="outline"
+          variant="secondary"
           className="w-24"
           onClick={() => send({ _tag: 'Paused' })}
         >

@@ -14,21 +14,23 @@ const Stored = ESchema.make('DeviceAccounts', {
 
 export type Stored = typeof Stored.Type;
 
-/** The Sign-in Store: where a Device keeps its Accounts and their Sign-in
- * tokens between runs. Realize it on a StdTable adapter (SQLite on a CLI,
- * secure storage on a phone) and pass the Layer as `storage`; in memory
- * unless given. */
-export const deviceAccountsTable = StdTable.make('auth-device-accounts')
+const definition = StdTable.define('auth-device-accounts')
   .primary('pk', 'sk')
   .build();
+
+const accounts = definition
+  .singleEntity(Stored)
+  .default({ accounts: [], active: null });
+
+/** The Sign-in Store: where a Device keeps its Accounts and their Sign-in
+ * tokens between runs. Bind it to a StdTable adapter (SQLite on a CLI,
+ * secure storage on a phone) and pass the binding's Layer as `storage`; in
+ * memory unless given. */
+export const deviceAccountsTable = StdTable.make(definition, { accounts });
 
 export type SignInStorage = Layer.Layer<
   StdTableService<typeof deviceAccountsTable.logicalName>
 >;
-
-const stored = deviceAccountsTable
-  .singleEntity(Stored)
-  .default({ accounts: [], active: null });
 
 export const snapshotOf = ({ accounts, active }: Stored): Snapshot => ({
   active,
@@ -43,13 +45,13 @@ export const makeSignInStore = Effect.gen(function* () {
       StdTableService<typeof deviceAccountsTable.logicalName>
     >();
   return {
-    read: stored.get().pipe(
+    read: deviceAccountsTable.accounts.get().pipe(
       Effect.map(({ value }) => value),
       Effect.provide(table),
       Effect.orDie,
     ),
     update: (change: (current: Stored) => Stored) =>
-      stored.getAndUpdate(change).pipe(
+      deviceAccountsTable.accounts.getAndUpdate(change).pipe(
         Effect.map(({ value }) => value),
         Effect.provide(table),
         Effect.orDie,

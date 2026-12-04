@@ -1,9 +1,8 @@
 import { Cause, Effect, Exit, Layer } from 'effect';
-import { Loading } from '../../routing/capabilities/index.ts';
-import { knownOf } from '../../routing/page/status/index.ts';
-import type { Known } from '../../routing/page/status/index.ts';
+import { Loading } from '../../routing/page/index.ts';
 import { pathsOf } from '../../routing/route/index.ts';
 import type { Outcome, PlaceSchema } from '../../routing/route/index.ts';
+import type { Served } from '../../routing/router/index.ts';
 import { Start } from '../app/index.ts';
 import {
   DATA,
@@ -89,10 +88,15 @@ const whyOf = (outcome: Outcome) => {
  */
 export const prerender = (options: HandlerOptions) => {
   const { build } = options;
-  const { app, document = Start.Document, loading: shown } = appOf(options.app);
+  const {
+    app,
+    serving,
+    document = Start.Document,
+    loading: shown,
+  } = appOf(options.app);
   const { loaders, layers } = serverOf(options.server);
-  const routes = app.routes;
-  const draw = drawer(app, document, build, shown);
+  const routes = serving.routes;
+  const draw = drawer(app, serving, document, build, shown);
   const byName = new Map(routes.every.map((place) => [place.name, place]));
   const places = loadable(routes);
   const statics = routes.every.filter((place) => place.render === 'static');
@@ -261,7 +265,7 @@ export const prerender = (options: HandlerOptions) => {
     const drawn = Effect.gen(function* () {
       const listed = yield* list;
       // 2. Load
-      const answers = new Map<string, Outcome>();
+      const answers = new Map<string, Served>();
       const wanted = statics.flatMap((place) =>
         place.input
           ? (listed.get(place.name) ?? []).map((params) => ({ place, params }))
@@ -282,7 +286,7 @@ export const prerender = (options: HandlerOptions) => {
                   `${name} at ${JSON.stringify(params)} ${whyOf(outcome)}, and a path a static place lists must load`,
                 ),
               );
-            answers.set(keyOf(place, params), outcome);
+            answers.set(keyOf(place, params), { outcome, at: Date.now() });
             const line = writeLine(routes, places, { name, outcome });
             yield* Effect.promise(() =>
               once(
@@ -295,19 +299,20 @@ export const prerender = (options: HandlerOptions) => {
       );
       // 3. Draw
       const pages: Array<string> = [];
-      const now = Date.now();
       for (const place of drawable)
         for (const params of listed.get(place.name) ?? []) {
           const route = drawnAt(place, params);
           if (route === undefined) continue;
-          const known: Record<string, Known> = {};
+          const served: Record<string, Served> = {};
           for (const on of routes.places(route)) {
             if (on.render !== 'static') continue;
-            const outcome = answers.get(keyOf(byName.get(on.name)!, on.params));
-            if (outcome) known[on.name] = knownOf(outcome, now, 'server')!;
+            const answer = answers.get(keyOf(byName.get(on.name)!, on.params));
+            if (answer) served[on.name] = answer;
           }
           const path = pathOf(route);
-          const html = yield* Effect.promise(() => draw.page({ route, known }));
+          const html = yield* Effect.promise(() =>
+            draw.page({ route, served }),
+          );
           yield* Effect.promise(() => once(pageFile(path), html));
           pages.push(path);
         }

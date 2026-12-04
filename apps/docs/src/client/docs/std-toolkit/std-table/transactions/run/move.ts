@@ -1,19 +1,27 @@
 import { Console, Effect, Layer, Stream } from 'effect';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import { moveToHome, table, task } from '../components/tasks.ts';
+import { board, moveToHome } from '../components/tasks.ts';
 
 export const program = Effect.gen(function* () {
-  yield* task.insert({ boardId: 'work', taskId: 't1', title: 'Plan the week' });
+  yield* board.tasks.insert({
+    boardId: 'work',
+    taskId: 't1',
+    title: 'Plan the week',
+  });
 
   // A move that lands: both writes, under one update stamp.
   yield* moveToHome('t1');
-  for (const row of yield* Stream.runCollect(table.scan())) {
+  for (const row of yield* Stream.runCollect(board.scan())) {
     yield* Console.log(row.pk, row.meta);
   }
 
   // A move that is refused: home already has a t2.
-  yield* task.insert({ boardId: 'work', taskId: 't2', title: 'Call home' });
-  yield* task.insert({
+  yield* board.tasks.insert({
+    boardId: 'work',
+    taskId: 't2',
+    title: 'Call home',
+  });
+  yield* board.tasks.insert({
     boardId: 'home',
     taskId: 't2',
     title: 'Water the plants',
@@ -28,6 +36,6 @@ export const program = Effect.gen(function* () {
   // Nothing was written: t2 is still on work.
   yield* Console.log(
     't2 on work',
-    yield* task.get({ boardId: 'work', taskId: 't2' }),
+    yield* board.tasks.get({ boardId: 'work', taskId: 't2' }),
   );
-}).pipe(Effect.provide(Layer.suspend(() => Memory.make(table).layer)));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));

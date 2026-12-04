@@ -104,10 +104,11 @@ buttons teaches something, a Remember and a Next.
   `../../live-table/index.ts`: a real table on the Memory adapter, the rows
   as stored beside the values as read, driven by the buttons its lab names.
   It keeps nothing: the docs never store data in the reader's browser.
-- **One entity name per table.** A table binds each entity once. Two
-  releases of one shape need two `StdTable.make` calls with the same
-  logical name, as `adding-a-version/components/tasks.ts` does; both run
-  against the one table in memory.
+- **One entity name per table.** A StdTable holds each entity once. Two
+  releases of one shape need two `StdTable.define` calls with the same
+  logical name, each made with its own `StdTable.make`, as
+  `gotchas/components/tasks.ts` does; both run against the one table in
+  memory.
 - **Code that cannot run here.** A server adapter's code is a hand-written
   block: nothing that needs Node is imported into a page.
 

@@ -5,11 +5,7 @@ import {
   type SyntheticEvent,
   useEffect,
 } from 'react';
-import {
-  GestureProvider,
-  GestureZone,
-  useSwipe,
-} from '../../ui/input/index.ts';
+import { GestureProvider, GestureZone, useSwipe } from '@kestack/use-gesture';
 
 /*
  * The Drawer's swipe down, as a Gesture Zone around what it holds, so a

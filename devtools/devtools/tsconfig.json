@@ -1,21 +1,14 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ESNext"],
     "types": ["node"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "resolvePackageJsonImports": true,
-    "strict": true,
-    "skipLibCheck": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true
+    "resolvePackageJsonImports": true
   },
   "include": [
     "src/cli/**/*",
-    "src/lotel/**/*",
-    "src/rpc/**/*",
-    "src/server/**/*",
+    "src/app/**/server/**/*",
+    "src/app/**/contract/**/*",
     "scripts/**/*",
     "vite.config.ts"
   ],

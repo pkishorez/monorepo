@@ -1,0 +1,62 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Digits } from './components/digits.tsx';
+import { Families } from './components/families.tsx';
+import { TypeScale } from './components/type-scale.tsx';
+
+<ThemeSwitch />
+
+Text in the new UI is set in two families and eight roles. A component never picks
+a font size: it names the role its text plays, and the role brings the size,
+line height, weight and letter spacing with it.
+
+## Using a role
+
+Each role is a Tailwind class, named for where the text sits:
+
+```tsx
+<h1 className="text-title">Account settings</h1>
+<p className="text-lede text-muted-foreground">Who you are, and how you sign in.</p>
+```
+
+A role sets its own weight. Reach for `font-medium` or `font-semibold` only
+when a design really needs to break from it.
+
+## The families
+
+One sans for every word, one mono for anything read character by character.
+Roles differ by size and weight, never by a second face, and every theme
+uses the same two.
+
+<Families />
+
+## The roles
+
+Smallest first. Line height tightens as text grows; the two smallest are
+denser still, because they sit on controls rather than in paragraphs.
+
+<TypeScale />
+
+## Rules every role keeps
+
+- **Nothing below 12px.** Caption, at 13px, is the smallest.
+- **No fake bold or italic.** `font-synthesis: none` is set on every element
+  marked with a theme, so a missing weight shows up instead of being faked.
+- **Fixed-width digits on numbers that change**, with `tabular-nums`:
+
+<Digits />
+
+- **Fields stay at 16px on touch screens**, so iOS doesn't zoom in when one
+  is focused, and are 14px under a mouse: `text-control`, on the
+  [Density](/web-platform/density) page, follows the pointer by itself.
+- **Monospace is for code.** A command to copy, a log, code in Markdown.
+  Names, paths, hashes and versions are sans, told apart by weight, color
+  and `tabular-nums`.
+- **Long text stays readable.** A column of body text stops near 65
+  characters, with `max-w-prose`.
+
+<Callout title="Remember">
+
+Name the role, never a size. If no role fits, the design is asking for a new
+one, and that is a decision for the foundations, not the component.
+
+</Callout>

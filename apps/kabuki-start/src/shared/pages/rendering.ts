@@ -17,7 +17,7 @@ const Ran = Schema.Struct({ at: Schema.Number });
 export const Client = Page.define({
   path: '/client',
   render: 'client',
-  data: Ran,
+  loader: Ran,
   metadata: about(
     '/dynamic/client',
     'Client',
@@ -28,14 +28,14 @@ export const Client = Page.define({
 export const Dynamic = Page.define({
   path: '/dynamic',
   render: 'dynamic',
-  data: Ran,
+  loader: Ran,
   pages: { Client },
   metadata: about('/dynamic', 'Dynamic', 'A dynamic page inside a static one.'),
 });
 
 export const Static = Page.define({
   path: '/',
-  data: Ran,
+  loader: Ran,
   pages: { Dynamic },
   metadata: about(
     '/',

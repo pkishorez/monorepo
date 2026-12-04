@@ -6,11 +6,12 @@ The way to build a kestack app on Kabuki Start in one go: its UI, its PWA, Recip
 
 Every kestack web app used to wire the same things by hand: the Document, the Theme, the PWA, the screens and the deploy. This Package holds them for apps on Kabuki Start, so a new app writes only its pages. Kabuki Start serves the app and knows none of this; the Web Platform is where the choices are made ([ADR 0010](../../docs/adr/0010-kabuki-start-serves-the-web-platform-decides.md)). It replaces `@kestack/ui-toolkit` and `@kestack/pwa-toolkit`.
 
-It has four modules, each depending only on the ones before it:
+It has five modules, each depending only on the ones before it:
 
-- `ui`: what the user sees and touches: `ui/theme`, `ui/input` (device, gestures, keys, sounds), `ui/components/*` and the viewers built from them, `ui/viewers/*`.
-- `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras.
-- `recipes/*`: whole features built from `ui`: the Frame, the Account Switcher, the Vim status line, Local sign-in, Kabuki's Devtools, the Thumb Picker, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
+- `ui`: the new UI, foundations first, then components, then blocks; see [src/ui/README.md](./src/ui/README.md).
+- `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures, keys, sounds), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
+- `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
+- `recipes/*`: whole features built from `ui-deprecated`: the Frame, the Account Switcher, the Vim status line, Local sign-in, Kabuki's Devtools, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
 - `app`: putting it together: `app/vite` is the one Vite plugin an app lists, `app/document` the Document it passes to `Start.app`, and `app/alchemy` how it is deployed on its Stages.
 
 Why the Web Platform may break while the Toolkits keep what persists is [ADR 0006](../../docs/adr/0006-platforms-may-break-toolkits-keep-what-persists.md). It ships built `dist/` (from `vp pack`). Terms are in [CONTEXT.md](./CONTEXT.md); the PWA's decisions are in [docs/adr/](./docs/adr/).
@@ -22,23 +23,24 @@ pnpm add @kestack/web-platform @kestack/auth-toolkit react react-dom @kestack/us
 pnpm add -D @tailwindcss/vite @vitejs/plugin-react
 ```
 
-An app's stylesheet imports `@kestack/web-platform/ui/theme/global.css`, which also points Tailwind at the Package's own classes. `app/vite` bundles the Package for the server too; an app that lists `start()` and `pwa()` itself adds `@kestack/web-platform` to `ssr.noExternal`.
+An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.css`, which also points Tailwind at the Package's own classes. `app/vite` bundles the Package for the server too; an app that lists `start()` and `pwa()` itself adds `@kestack/web-platform` to `ssr.noExternal`.
 
-- `@kestack/auth-toolkit`: `./recipes/account-switcher` follows its `Accounts`, by the sign-in service's cookie or as Fake Accounts.
+- `@kestack/auth-toolkit`: `./recipes/account-switcher` follows its `Accounts`, by the sign-in service's cookie, or over its Sign-in fake.
 - `react`, `react-dom`: every component, Recipe and the Document render with React 19.
-- `@kestack/use-gesture`: the platform-free gesture core that `./ui/input`'s web gestures and the Thumb Picker run on.
-- `@kestack/use-keys` (optional): the Binding and Shortcut types `./ui/input` shows, and the `createKeys` keyboard `./recipes/keyboard` shows. `./ui/theme/global.css` draws every `keys.Surface` from its data attributes, so a `keys.Provider` needs no `appearance` (also alone as `./ui/theme/keys.css`).
+- `@kestack/use-gesture`: the touch gestures `./ui-deprecated/input` passes through, and that the Frame, swipe rows, the image viewer, the touch layers and the App Shell, Sidebar, Gallery and Thumb Picker blocks are built on.
+- `@kestack/use-keys` (optional): the Binding and Shortcut types `./ui-deprecated/input` shows, and the `createKeys` keyboard `./recipes/keyboard` shows. `./ui-deprecated/theme/global.css` draws every `keys.Surface` from its data attributes, so a `keys.Provider` needs no `appearance` (also alone as `./ui-deprecated/theme/keys.css`).
 - `effect` (optional): the PWA subpaths and the diff and source viewers are built on it.
 - `vite` (optional): needed by `./pwa/vite` and `./app/vite`.
 - `@tailwindcss/vite`, `@vitejs/plugin-react` (optional): the Tailwind and React plugins `./app/vite` adds.
 - `alchemy` and `@alchemy.run/cloudflare` (optional): the Cloudflare Website and state `./app/alchemy` deploys with.
 - `laymos` (optional): the file diff and change types the diff, git-changes and source-explorer viewers read.
-- `use-effect-ts` (optional): runs `./ui/viewers/source-explorer`'s loaders inside React.
-- `@kestack/kabuki` (optional): the Start parts `./app/document`'s Document draws, the Start app `./pwa/vite` builds beside, and the Actor and View `./recipes/account-switcher` is.
+- `use-effect-ts` (optional): runs `./ui-deprecated/viewers/source-explorer`'s loaders inside React.
+- `@kestack/kabuki` (optional): the Start parts `./app/document`'s Document draws, the Start app `./pwa/vite` builds beside, the Actor and View `./recipes/account-switcher` is, and `./pwa/fake`'s Fake, made with its `Fake.make`.
+- `@kestack/std-toolkit` (optional): `OnOutdated`, which `./pwa/fake` serves.
 
 ## Exports
 
-### `@kestack/web-platform/ui/theme`
+### `@kestack/web-platform/ui-deprecated/theme`
 
 | Export             | What it does                                                                                                            |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
@@ -47,7 +49,7 @@ An app's stylesheet imports `@kestack/web-platform/ui/theme/global.css`, which a
 | `themeFromCookies` | Reads the Theme from a `Cookie` header string; dark when it is missing or unknown.                                      |
 | `THEME_COOKIE`     | The cookie's name, `kui-theme`.                                                                                         |
 
-### `@kestack/web-platform/ui/theme/*.css`
+### `@kestack/web-platform/ui-deprecated/theme/*.css`
 
 | Export           | What it does                                                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -58,81 +60,81 @@ An app's stylesheet imports `@kestack/web-platform/ui/theme/global.css`, which a
 | `shiki.css`      | Dark-theme colors and diff line marks for highlighted code; included by `global.css`.                                     |
 | `font-inter.css` | Inter and JetBrains Mono as variable fonts, and `Inter Fallback` sized to Inter's metrics; import it beside `global.css`. |
 
-### `@kestack/web-platform/ui/components/*`
+### `@kestack/web-platform/ui-deprecated/components/*`
 
-Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-platform/ui/components/button`.
+Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-platform/ui-deprecated/components/button`.
 
-| Export                                                                                                                                                                                                                                                                                                   | What it does                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `accordion`: `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent`                                                                                                                                                                                                                        | Sections that expand and collapse.                                         |
-| `alert-dialog`: `AlertDialog` and its `Trigger`, `Content`, `Header`, `Footer`, `Title`, `Description`, `Media`, `Action`, `Cancel`, `Overlay`, `Portal`                                                                                                                                                 | A modal that asks to confirm or cancel.                                    |
-| `alert`: `Alert`, `AlertTitle`, `AlertDescription`, `AlertAction`                                                                                                                                                                                                                                        | An inline message box.                                                     |
-| `aspect-ratio`: `AspectRatio`                                                                                                                                                                                                                                                                            | Keeps its content at one width-to-height ratio.                            |
-| `attachment`: `Attachment`, `AttachmentGroup`, `AttachmentMedia`, `AttachmentContent`, `AttachmentTitle`, `AttachmentDescription`, `AttachmentActions`, `AttachmentAction`, `AttachmentTrigger`                                                                                                          | A file attachment card with its state and actions.                         |
-| `avatar`: `Avatar`, `AvatarImage`, `AvatarFallback`, `AvatarGroup`, `AvatarGroupCount`, `AvatarBadge`                                                                                                                                                                                                    | A user's picture or initials, alone or stacked.                            |
-| `badge`: `Badge`, `badgeVariants`                                                                                                                                                                                                                                                                        | A small label, and its classes for other elements.                         |
-| `breadcrumb`: `Breadcrumb`, `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`, `BreadcrumbEllipsis`                                                                                                                                                          | The path to the current page.                                              |
-| `bubble`: `BubbleGroup`, `Bubble`, `BubbleContent`, `BubbleReactions`                                                                                                                                                                                                                                    | Chat bubbles with reactions.                                               |
-| `button-group`: `ButtonGroup`, `ButtonGroupSeparator`, `ButtonGroupText`, `buttonGroupVariants`                                                                                                                                                                                                          | Buttons joined into one control.                                           |
-| `button`: `Button`, `buttonVariants`                                                                                                                                                                                                                                                                     | A button, and its classes for links that look like one.                    |
-| `calendar`: `Calendar`, `CalendarDayButton`                                                                                                                                                                                                                                                              | A month grid for picking dates, on react-day-picker.                       |
-| `card`: `Card`, `CardHeader`, `CardFooter`, `CardTitle`, `CardAction`, `CardDescription`, `CardContent`                                                                                                                                                                                                  | A bordered surface with header, body and footer.                           |
-| `carousel`: `Carousel`, `CarouselContent`, `CarouselItem`, `CarouselPrevious`, `CarouselNext`, `useCarousel`                                                                                                                                                                                             | Slides that scroll sideways, on Embla.                                     |
-| `chart`: `ChartContainer`, `ChartTooltip`, `ChartTooltipContent`, `ChartLegend`, `ChartLegendContent`, `ChartStyle`                                                                                                                                                                                      | Recharts wrapped with the Theme's colors.                                  |
-| `checkbox`: `Checkbox`                                                                                                                                                                                                                                                                                   | A checkbox.                                                                |
-| `collapsible`: `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent`                                                                                                                                                                                                                                 | One region that opens and closes.                                          |
-| `combobox`: `Combobox`, `ComboboxInput`, `ComboboxContent`, `ComboboxList`, `ComboboxItem`, `ComboboxGroup`, `ComboboxLabel`, `ComboboxCollection`, `ComboboxEmpty`, `ComboboxSeparator`, `ComboboxChips`, `ComboboxChip`, `ComboboxChipsInput`, `ComboboxTrigger`, `ComboboxValue`, `useComboboxAnchor` | A text input that filters a list, with single or chip selection.           |
-| `command`: `Command`, `CommandDialog`, `CommandInput`, `CommandList`, `CommandEmpty`, `CommandGroup`, `CommandItem`, `CommandShortcut`, `CommandSeparator`                                                                                                                                               | A searchable command list, inline or in a dialog, on cmdk.                 |
-| `context-menu`: `ContextMenu` and its `Trigger`, `Content`, `Item`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Label`, `Separator`, `Shortcut`, `Group`, `Portal`, `Sub`, `SubTrigger`, `SubContent`                                                                                                    | A menu opened by right-click or long press.                                |
-| `dialog`: `Dialog`, `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogFooter`, `DialogTitle`, `DialogDescription`, `DialogClose`, `DialogOverlay`, `DialogPortal`                                                                                                                                 | A modal window.                                                            |
-| `direction`: `DirectionProvider`, `useDirection`                                                                                                                                                                                                                                                         | Sets and reads left-to-right or right-to-left for the components inside.   |
-| `drawer`: `Drawer` and its `Trigger`, `Content`, `Header`, `Footer`, `Title`, `Description`, `Close`, `Overlay`, `Portal`, `SwipeHandle`, `SwipeArea`                                                                                                                                                    | A panel that slides in from an edge, swipes away, and swipes open from it. |
-| `dropdown-menu`: `DropdownMenu` and its `Trigger`, `Content`, `Item`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Label`, `Separator`, `Shortcut`, `Group`, `Portal`, `Sub`, `SubTrigger`, `SubContent`                                                                                                  | A menu opened from a button.                                               |
-| `empty`: `Empty`, `EmptyHeader`, `EmptyTitle`, `EmptyDescription`, `EmptyContent`, `EmptyMedia`                                                                                                                                                                                                          | What a screen shows when it has nothing yet.                               |
-| `field`: `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldGroup`, `FieldLegend`, `FieldSeparator`, `FieldSet`, `FieldContent`, `FieldTitle`                                                                                                                                                | A form control with its label, hint and error.                             |
-| `google-button`: `GoogleButton`                                                                                                                                                                                                                                                                          | Google's own sign-in button, from auth-toolkit, with its own font.         |
-| `hover-card`: `HoverCard`, `HoverCardTrigger`, `HoverCardContent`                                                                                                                                                                                                                                        | A card shown while pointing at a link.                                     |
-| `input-group`: `InputGroup`, `InputGroupAddon`, `InputGroupButton`, `InputGroupText`, `InputGroupInput`, `InputGroupTextarea`                                                                                                                                                                            | An input or textarea with text, icons or buttons attached.                 |
-| `input-otp`: `InputOTP`, `InputOTPGroup`, `InputOTPSlot`, `InputOTPSeparator`                                                                                                                                                                                                                            | A one-time code entered one character per box.                             |
-| `input`: `Input`                                                                                                                                                                                                                                                                                         | A text input.                                                              |
-| `item`: `Item`, `ItemMedia`, `ItemContent`, `ItemActions`, `ItemGroup`, `ItemSeparator`, `ItemTitle`, `ItemDescription`, `ItemHeader`, `ItemFooter`                                                                                                                                                      | A list row with media, text and actions.                                   |
-| `kbd`: `Kbd`, `KbdGroup`                                                                                                                                                                                                                                                                                 | Keyboard keys as they read on the device.                                  |
-| `label`: `Label`                                                                                                                                                                                                                                                                                         | A form label.                                                              |
-| `marker`: `Marker`, `MarkerIcon`, `MarkerContent`, `markerVariants`                                                                                                                                                                                                                                      | A short line of status text with an icon.                                  |
-| `menubar`: `Menubar` and its `Menu`, `Trigger`, `Content`, `Item`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Label`, `Separator`, `Shortcut`, `Group`, `Portal`, `Sub`, `SubTrigger`, `SubContent`                                                                                                     | A desktop-style menu bar.                                                  |
-| `message-scroller`: `MessageScrollerProvider`, `MessageScroller`, `MessageScrollerViewport`, `MessageScrollerContent`, `MessageScrollerItem`, `MessageScrollerButton`, `useMessageScroller`, `useMessageScrollerScrollable`, `useMessageScrollerVisibility`                                              | A chat list that stays at the newest message and offers a jump back to it. |
-| `message`: `MessageGroup`, `Message`, `MessageAvatar`, `MessageContent`, `MessageHeader`, `MessageFooter`                                                                                                                                                                                                | One chat message with its sender.                                          |
-| `native-select`: `NativeSelect`, `NativeSelectOption`, `NativeSelectOptGroup`                                                                                                                                                                                                                            | The browser's own select, styled.                                          |
-| `navigation-menu`: `NavigationMenu` and its `List`, `Item`, `Trigger`, `Content`, `Link`, `Indicator`, `Positioner`, `navigationMenuTriggerStyle`                                                                                                                                                        | Site navigation with dropdown panels.                                      |
-| `pagination`: `Pagination`, `PaginationContent`, `PaginationItem`, `PaginationLink`, `PaginationPrevious`, `PaginationNext`, `PaginationEllipsis`                                                                                                                                                        | Page number links.                                                         |
-| `popover`: `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverHeader`, `PopoverTitle`, `PopoverDescription`                                                                                                                                                                                          | Content floating next to its trigger.                                      |
-| `progress`: `Progress`, `ProgressTrack`, `ProgressIndicator`, `ProgressLabel`, `ProgressValue`                                                                                                                                                                                                           | A progress bar.                                                            |
-| `questionnaire`: `Questionnaire` and its `Item`, `Title`, `Description`, `Choices`, `Choice`, `ChoiceDescription`, `Input`, `Error`, `Progress`, `Actions`, `Previous`, `Next`, `Skip`, `Submit`                                                                                                         | A form asked one question at a time.                                       |
-| `radio-group`: `RadioGroup`, `RadioGroupItem`                                                                                                                                                                                                                                                            | One choice out of several.                                                 |
-| `resizable`: `ResizablePanelGroup`, `ResizablePanel`, `ResizableHandle`                                                                                                                                                                                                                                  | Panels the user resizes by dragging.                                       |
-| `scroll-area`: `ScrollArea`, `ScrollBar`                                                                                                                                                                                                                                                                 | A scrolling region with styled scrollbars.                                 |
-| `select`: `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectGroup`, `SelectLabel`, `SelectItem`, `SelectSeparator`, `SelectScrollUpButton`, `SelectScrollDownButton`                                                                                                                     | A styled select.                                                           |
-| `separator`: `Separator`                                                                                                                                                                                                                                                                                 | A line between content.                                                    |
-| `skeleton`: `Skeleton`                                                                                                                                                                                                                                                                                   | A placeholder while content loads.                                         |
-| `slider`: `Slider`                                                                                                                                                                                                                                                                                       | A value picked by dragging.                                                |
-| `spinner`: `Spinner`                                                                                                                                                                                                                                                                                     | A loading spinner.                                                         |
-| `switch`: `Switch`                                                                                                                                                                                                                                                                                       | An on/off switch.                                                          |
-| `table`: `Table`, `TableHeader`, `TableBody`, `TableFooter`, `TableHead`, `TableRow`, `TableCell`, `TableCaption`                                                                                                                                                                                        | A data table.                                                              |
-| `tabs`: `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `tabsListVariants`                                                                                                                                                                                                                             | Tabbed panels.                                                             |
-| `textarea`: `Textarea`                                                                                                                                                                                                                                                                                   | A multi-line text input.                                                   |
-| `toast`: `Toaster`, `Toast`, `ToastProvider`, `ToastViewport`, `ToastPortal`, `ToastContent`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`, `toast`, `createToastManager`, `useToastManager`                                                                                            | Toasts, with a manager to show them from anywhere.                         |
-| `toggle-group`: `ToggleGroup`, `ToggleGroupItem`                                                                                                                                                                                                                                                         | Toggle buttons where one or several are on.                                |
-| `toggle`: `Toggle`, `toggleVariants`                                                                                                                                                                                                                                                                     | A button that stays pressed.                                               |
-| `tooltip`: `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider`                                                                                                                                                                                                                              | A short hint shown on hover or focus.                                      |
+| Export                                                                                                                                                                                                                                                                                                   | What it does                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `accordion`: `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent`                                                                                                                                                                                                                        | Sections that expand and collapse.                                                             |
+| `alert-dialog`: `AlertDialog` and its `Trigger`, `Content`, `Header`, `Footer`, `Title`, `Description`, `Media`, `Action`, `Cancel`, `Overlay`, `Portal`                                                                                                                                                 | A modal that asks to confirm or cancel.                                                        |
+| `alert`: `Alert`, `AlertTitle`, `AlertDescription`, `AlertAction`                                                                                                                                                                                                                                        | An inline message box.                                                                         |
+| `aspect-ratio`: `AspectRatio`                                                                                                                                                                                                                                                                            | Keeps its content at one width-to-height ratio.                                                |
+| `attachment`: `Attachment`, `AttachmentGroup`, `AttachmentMedia`, `AttachmentContent`, `AttachmentTitle`, `AttachmentDescription`, `AttachmentActions`, `AttachmentAction`, `AttachmentTrigger`                                                                                                          | A file attachment card with its state and actions.                                             |
+| `avatar`: `Avatar`, `AvatarImage`, `AvatarFallback`, `AvatarGroup`, `AvatarGroupCount`, `AvatarBadge`                                                                                                                                                                                                    | A user's picture or initials, alone or stacked.                                                |
+| `badge`: `Badge`, `badgeVariants`                                                                                                                                                                                                                                                                        | A small label, and its classes for other elements.                                             |
+| `breadcrumb`: `Breadcrumb`, `BreadcrumbList`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`, `BreadcrumbEllipsis`                                                                                                                                                          | The path to the current page.                                                                  |
+| `bubble`: `BubbleGroup`, `Bubble`, `BubbleContent`, `BubbleReactions`                                                                                                                                                                                                                                    | Chat bubbles with reactions.                                                                   |
+| `button-group`: `ButtonGroup`, `ButtonGroupSeparator`, `ButtonGroupText`, `buttonGroupVariants`                                                                                                                                                                                                          | Buttons joined into one control.                                                               |
+| `button`: `Button`, `buttonVariants`                                                                                                                                                                                                                                                                     | A button, and its classes for links that look like one.                                        |
+| `calendar`: `Calendar`, `CalendarDayButton`                                                                                                                                                                                                                                                              | A month grid for picking dates, on react-day-picker.                                           |
+| `card`: `Card`, `CardHeader`, `CardFooter`, `CardTitle`, `CardAction`, `CardDescription`, `CardContent`                                                                                                                                                                                                  | A bordered surface with header, body and footer.                                               |
+| `carousel`: `Carousel`, `CarouselContent`, `CarouselItem`, `CarouselPrevious`, `CarouselNext`, `useCarousel`                                                                                                                                                                                             | Slides that scroll sideways, on Embla.                                                         |
+| `chart`: `ChartContainer`, `ChartTooltip`, `ChartTooltipContent`, `ChartLegend`, `ChartLegendContent`, `ChartStyle`                                                                                                                                                                                      | Recharts wrapped with the Theme's colors.                                                      |
+| `checkbox`: `Checkbox`                                                                                                                                                                                                                                                                                   | A checkbox.                                                                                    |
+| `collapsible`: `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent`                                                                                                                                                                                                                                 | One region that opens and closes.                                                              |
+| `combobox`: `Combobox`, `ComboboxInput`, `ComboboxContent`, `ComboboxList`, `ComboboxItem`, `ComboboxGroup`, `ComboboxLabel`, `ComboboxCollection`, `ComboboxEmpty`, `ComboboxSeparator`, `ComboboxChips`, `ComboboxChip`, `ComboboxChipsInput`, `ComboboxTrigger`, `ComboboxValue`, `useComboboxAnchor` | A text input that filters a list, with single or chip selection.                               |
+| `command`: `Command`, `CommandDialog`, `CommandInput`, `CommandList`, `CommandEmpty`, `CommandGroup`, `CommandItem`, `CommandShortcut`, `CommandSeparator`                                                                                                                                               | A searchable command list, inline or in a dialog, on cmdk.                                     |
+| `context-menu`: `ContextMenu` and its `Trigger`, `Content`, `Item`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Label`, `Separator`, `Shortcut`, `Group`, `Portal`, `Sub`, `SubTrigger`, `SubContent`                                                                                                    | A menu opened by right-click or long press.                                                    |
+| `dialog`: `Dialog`, `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogFooter`, `DialogTitle`, `DialogDescription`, `DialogClose`, `DialogOverlay`, `DialogPortal`                                                                                                                                 | A modal window.                                                                                |
+| `direction`: `DirectionProvider`, `useDirection`                                                                                                                                                                                                                                                         | Sets and reads left-to-right or right-to-left for the components inside.                       |
+| `drawer`: `Drawer`, `DrawerTrigger`, `DrawerContent`, `DrawerTitle`, `DrawerDescription`, `DrawerActions`, `DrawerClose`                                                                                                                                                                                 | A Dialog that is always a drawer on a phone: a sheet from the bottom that a swipe down closes. |
+| `dropdown-menu`: `DropdownMenu` and its `Trigger`, `Content`, `Item`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Label`, `Separator`, `Shortcut`, `Group`, `Portal`, `Sub`, `SubTrigger`, `SubContent`                                                                                                  | A menu opened from a button.                                                                   |
+| `empty`: `Empty`, `EmptyHeader`, `EmptyTitle`, `EmptyDescription`, `EmptyContent`, `EmptyMedia`                                                                                                                                                                                                          | What a screen shows when it has nothing yet.                                                   |
+| `field`: `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldGroup`, `FieldLegend`, `FieldSeparator`, `FieldSet`, `FieldContent`, `FieldTitle`                                                                                                                                                | A form control with its label, hint and error.                                                 |
+| `google-button`: `GoogleButton`                                                                                                                                                                                                                                                                          | Google's own sign-in button, from auth-toolkit, with its own font.                             |
+| `hover-card`: `HoverCard`, `HoverCardTrigger`, `HoverCardContent`                                                                                                                                                                                                                                        | A card shown while pointing at a link.                                                         |
+| `input-group`: `InputGroup`, `InputGroupAddon`, `InputGroupButton`, `InputGroupText`, `InputGroupInput`, `InputGroupTextarea`                                                                                                                                                                            | An input or textarea with text, icons or buttons attached.                                     |
+| `input-otp`: `InputOTP`, `InputOTPGroup`, `InputOTPSlot`, `InputOTPSeparator`                                                                                                                                                                                                                            | A one-time code entered one character per box.                                                 |
+| `input`: `Input`                                                                                                                                                                                                                                                                                         | A text input.                                                                                  |
+| `item`: `Item`, `ItemMedia`, `ItemContent`, `ItemActions`, `ItemGroup`, `ItemSeparator`, `ItemTitle`, `ItemDescription`, `ItemHeader`, `ItemFooter`                                                                                                                                                      | A list row with media, text and actions.                                                       |
+| `kbd`: `Kbd`, `KbdGroup`                                                                                                                                                                                                                                                                                 | Keyboard keys as they read on the device.                                                      |
+| `label`: `Label`                                                                                                                                                                                                                                                                                         | A form label.                                                                                  |
+| `marker`: `Marker`, `MarkerIcon`, `MarkerContent`, `markerVariants`                                                                                                                                                                                                                                      | A short line of status text with an icon.                                                      |
+| `menubar`: `Menubar` and its `Menu`, `Trigger`, `Content`, `Item`, `CheckboxItem`, `RadioGroup`, `RadioItem`, `Label`, `Separator`, `Shortcut`, `Group`, `Portal`, `Sub`, `SubTrigger`, `SubContent`                                                                                                     | A desktop-style menu bar.                                                                      |
+| `message-scroller`: `MessageScrollerProvider`, `MessageScroller`, `MessageScrollerViewport`, `MessageScrollerContent`, `MessageScrollerItem`, `MessageScrollerButton`, `useMessageScroller`, `useMessageScrollerScrollable`, `useMessageScrollerVisibility`                                              | A chat list that stays at the newest message and offers a jump back to it.                     |
+| `message`: `MessageGroup`, `Message`, `MessageAvatar`, `MessageContent`, `MessageHeader`, `MessageFooter`                                                                                                                                                                                                | One chat message with its sender.                                                              |
+| `native-select`: `NativeSelect`, `NativeSelectOption`, `NativeSelectOptGroup`                                                                                                                                                                                                                            | The browser's own select, styled.                                                              |
+| `navigation-menu`: `NavigationMenu` and its `List`, `Item`, `Trigger`, `Content`, `Link`, `Indicator`, `Positioner`, `navigationMenuTriggerStyle`                                                                                                                                                        | Site navigation with dropdown panels.                                                          |
+| `pagination`: `Pagination`, `PaginationContent`, `PaginationItem`, `PaginationLink`, `PaginationPrevious`, `PaginationNext`, `PaginationEllipsis`                                                                                                                                                        | Page number links.                                                                             |
+| `popover`: `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverHeader`, `PopoverTitle`, `PopoverDescription`                                                                                                                                                                                          | Content floating next to its trigger.                                                          |
+| `progress`: `Progress`, `ProgressTrack`, `ProgressIndicator`, `ProgressLabel`, `ProgressValue`                                                                                                                                                                                                           | A progress bar.                                                                                |
+| `questionnaire`: `Questionnaire` and its `Item`, `Title`, `Description`, `Choices`, `Choice`, `ChoiceDescription`, `Input`, `Error`, `Progress`, `Actions`, `Previous`, `Next`, `Skip`, `Submit`                                                                                                         | A form asked one question at a time.                                                           |
+| `radio-group`: `RadioGroup`, `RadioGroupItem`                                                                                                                                                                                                                                                            | One choice out of several.                                                                     |
+| `resizable`: `ResizablePanelGroup`, `ResizablePanel`, `ResizableHandle`                                                                                                                                                                                                                                  | Panels the user resizes by dragging.                                                           |
+| `scroll-area`: `ScrollArea`, `ScrollBar`                                                                                                                                                                                                                                                                 | A scrolling region with styled scrollbars.                                                     |
+| `select`: `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectGroup`, `SelectLabel`, `SelectItem`, `SelectSeparator`, `SelectScrollUpButton`, `SelectScrollDownButton`                                                                                                                     | A styled select.                                                                               |
+| `separator`: `Separator`                                                                                                                                                                                                                                                                                 | A line between content.                                                                        |
+| `skeleton`: `Skeleton`                                                                                                                                                                                                                                                                                   | A placeholder while content loads.                                                             |
+| `slider`: `Slider`                                                                                                                                                                                                                                                                                       | A value picked by dragging.                                                                    |
+| `spinner`: `Spinner`                                                                                                                                                                                                                                                                                     | A loading spinner.                                                                             |
+| `switch`: `Switch`                                                                                                                                                                                                                                                                                       | An on/off switch.                                                                              |
+| `table`: `Table`, `TableHeader`, `TableBody`, `TableFooter`, `TableHead`, `TableRow`, `TableCell`, `TableCaption`                                                                                                                                                                                        | A data table.                                                                                  |
+| `tabs`: `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `tabsListVariants`                                                                                                                                                                                                                             | Tabbed panels.                                                                                 |
+| `textarea`: `Textarea`                                                                                                                                                                                                                                                                                   | A multi-line text input.                                                                       |
+| `toast`: `Toaster`, `Toast`, `ToastProvider`, `ToastViewport`, `ToastPortal`, `ToastContent`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`, `toast`, `createToastManager`, `useToastManager`                                                                                            | Toasts, with a manager to show them from anywhere.                                             |
+| `toggle-group`: `ToggleGroup`, `ToggleGroupItem`                                                                                                                                                                                                                                                         | Toggle buttons where one or several are on.                                                    |
+| `toggle`: `Toggle`, `toggleVariants`                                                                                                                                                                                                                                                                     | A button that stays pressed.                                                                   |
+| `tooltip`: `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipProvider`                                                                                                                                                                                                                              | A short hint shown on hover or focus.                                                          |
 
-### `@kestack/web-platform/ui/viewers/diff-viewer`
+### `@kestack/web-platform/ui-deprecated/viewers/diff-viewer`
 
 | Export               | What it does                                                                                   |
 | -------------------- | ---------------------------------------------------------------------------------------------- |
 | `DiffViewer`         | Shows one file's diff, side by side or unified; its options can be held by the caller to keep. |
 | `defaultDiffOptions` | The options a diff opens with: split, unwrapped, both sides, folded.                           |
 
-### `@kestack/web-platform/ui/viewers/file-tree`
+### `@kestack/web-platform/ui-deprecated/viewers/file-tree`
 
 | Export          | What it does                                                    |
 | --------------- | --------------------------------------------------------------- |
@@ -142,7 +144,7 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 | `expandTo`      | The folder paths that lead to one file, to reveal it.           |
 | `toggleSubtree` | Opens or closes one folder together with every folder under it. |
 
-### `@kestack/web-platform/ui/viewers/git-changes`
+### `@kestack/web-platform/ui-deprecated/viewers/git-changes`
 
 | Export               | What it does                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------ |
@@ -154,7 +156,7 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 | `rollUpChanges`      | Each owner's change status from the files it owns.                                   |
 | `changedPathsUnder`  | The changed files under one or more path prefixes.                                   |
 
-### `@kestack/web-platform/ui/viewers/json`
+### `@kestack/web-platform/ui-deprecated/viewers/json`
 
 | Export       | What it does                              |
 | ------------ | ----------------------------------------- |
@@ -162,67 +164,60 @@ Owned shadcn copies on Base UI, one subpath per file, such as `@kestack/web-plat
 | `JsonTree`   | Shows a JSON value as an expandable tree. |
 | `JsonEditor` | Edits JSON text in CodeMirror.            |
 
-### `@kestack/web-platform/ui/viewers/markdown-viewer`
-
-| Export           | What it does                                                                                                                                        |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MarkdownViewer` | Renders Markdown, with GitHub tables and lists, as typography, one top-level block at a time; it can wrap each block, and leave the first ones out. |
-| `blocksOf`       | Cuts Markdown into the top-level blocks `MarkdownViewer` draws, only where a block surely starts.                                                   |
-
-### `@kestack/web-platform/ui/viewers/source-explorer`
+### `@kestack/web-platform/ui-deprecated/viewers/source-explorer`
 
 | Export           | What it does                                                               |
 | ---------------- | -------------------------------------------------------------------------- |
 | `SourceExplorer` | A dialog that opens one scope's documentation and files, with their diffs. |
 
-### `@kestack/web-platform/ui/viewers/source-viewer`
+### `@kestack/web-platform/ui-deprecated/viewers/source-viewer`
 
 | Export         | What it does                                                       |
 | -------------- | ------------------------------------------------------------------ |
 | `SourceViewer` | Shows highlighted source with line numbers, ranges and diff lines. |
 
-### `@kestack/web-platform/ui/components/hooks/use-element-width`
+### `@kestack/web-platform/ui-deprecated/components/hooks/use-element-width`
 
 | Export            | What it does                           |
 | ----------------- | -------------------------------------- |
 | `useElementWidth` | An element's content width, kept live. |
 
-### `@kestack/web-platform/ui/components/hooks/use-mobile`
+### `@kestack/web-platform/ui-deprecated/components/hooks/use-mobile`
 
 | Export         | What it does                                                                |
 | -------------- | --------------------------------------------------------------------------- |
 | `useIsMobile`  | Whether the screen is phone-sized; wide on the server and during hydration. |
 | `MOBILE_QUERY` | The media query `useIsMobile` reads.                                        |
 
-### `@kestack/web-platform/ui/components/hooks/use-scroll`
+### `@kestack/web-platform/ui-deprecated/components/hooks/use-scroll`
 
 | Export      | What it does                                                                                                |
 | ----------- | ----------------------------------------------------------------------------------------------------------- |
 | `useScroll` | Keeps a scroller pinned to its bottom as content grows, until the user scrolls up; scrolls back on request. |
 
-### `@kestack/web-platform/ui/components/utils`
+### `@kestack/web-platform/ui-deprecated/components/utils`
 
 | Export | What it does                                               |
 | ------ | ---------------------------------------------------------- |
 | `cn`   | Joins class names and merges conflicting Tailwind classes. |
 
-### `@kestack/web-platform/ui/components/scroll-styles`
+### `@kestack/web-platform/ui-deprecated/components/scroll-styles`
 
 | Export            | What it does                                                                        |
 | ----------------- | ----------------------------------------------------------------------------------- |
 | `scrollbarStyles` | Classes for thin scrollbars on devices with a fine pointer.                         |
 | `scrollBar`       | The same classes for a `default`, `small` or hidden scrollbar, in one or both axes. |
 
-### `@kestack/web-platform/ui/components/shadow-dom`
+### `@kestack/web-platform/ui-deprecated/components/shadow-dom`
 
 | Export           | What it does                                                                     |
 | ---------------- | -------------------------------------------------------------------------------- |
 | `ShadowScope`    | Renders its children in a shadow root with the given CSS and a portal container. |
 | `useShadowScope` | The shadow root, portal container and Theme of the nearest `ShadowScope`.        |
 
-### `@kestack/web-platform/ui/input`
+### `@kestack/web-platform/ui-deprecated/input`
 
-How a person drives the app: the device, touch gestures, keys and sounds.
+How a person drives the app: the device, touch gestures, keys and sounds. The gestures are [@kestack/use-gesture](../../packages/use-gesture)'s, passed through so imports from here keep working; new code imports them from there.
 
 | Export             | What it does                                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -237,6 +232,110 @@ How a person drives the app: the device, touch gestures, keys and sounds.
 | `usePullToRefresh` | Pull to refresh: a Swipe down at a list's top, followed with resistance, refreshing past a distance.                                         |
 | `BindingKeys`      | A Binding's keys step by step, such as `⌘` `K`, shown only where there is a keyboard unless `always`.                                        |
 | `recorded`         | Turns one recorded key press into a Shortcut, with Cmd on a Mac and Ctrl elsewhere as `mod`.                                                 |
+
+### `@kestack/web-platform/ui/foundations`
+
+The new UI, which replaces `ui-deprecated`; its guide is [src/ui/README.md](./src/ui/README.md) and every decision behind it is in [src/ui/foundations/decisions.md](./src/ui/foundations/decisions.md). This TypeScript is the source of the foundations' CSS, which `pnpm generate` writes and `pnpm build` regenerates.
+
+| Export              | What it does                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `TOKEN_GROUPS`      | Every color and the corner size under shadcn's names, grouped, each with its name, what it is and where it is used.                 |
+| `TOKENS`            | Every token's name in one list, fills and the text on them, in the order the groups give them.                                      |
+| `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                                              |
+| `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                                              |
+| `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                                      |
+| `createTheme`       | Makes the app's theme: kept in a cookie, put on `<html>` by its head `Script` before the first paint, and switched with `useTheme`. |
+| `schemeOf`          | Whether a theme is light or dark.                                                                                                   |
+| `cn`                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                               |
+| `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.                    |
+| `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                                      |
+| `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.                              |
+| `SIZES`             | The sizes that follow the pointer, `control` to `row-2`: each one's touch and mouse height, for `h-*`, `size-*` and `min-h-*`.      |
+| `CONTROL_TEXT`      | `text-control`: 16px on touch, so iOS doesn't zoom into a field, and 14px under a mouse.                                            |
+| `EASINGS`           | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.                      |
+| `DURATIONS`         | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                                         |
+| `SPRING`            | The one spring, for Motion, for anything that follows a finger.                                                                     |
+| `exitOf`            | How long an exit takes after a given entrance: the step below it.                                                                   |
+| `LAYERS`            | The four depths, `page`, `sticky`, `overlay` and `lifted`: each one's z-index, its `z-*` class, and what goes there.                |
+| `STACK`             | The one order inside a component, `z-stack`: a pile whose front is on top, each part placed by its `--stack-index`.                 |
+| `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                                             |
+| `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                                             |
+| `renderDensityCss`  | The whole of `density.css`, rendered from the sizes and the control text: touch values, then mouse values.                          |
+| `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                                |
+| `renderLayersCss`   | The whole of `layers.css`, rendered from the layers: one `z-*` utility each.                                                        |
+
+### `@kestack/web-platform/ui/foundations.css`
+
+| Export            | What it does                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `foundations.css` | Every foundation's generated CSS: colors and themes, type, then motion; imported alone by a page that already has Tailwind through the deprecated UI. |
+
+### `@kestack/web-platform/ui/fonts.css`
+
+| Export      | What it does                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `fonts.css` | The two families, Inter and JetBrains Mono, for a page whose Tailwind comes from the deprecated UI. |
+
+### `@kestack/web-platform/ui/styles.css`
+
+| Export       | What it does                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `styles.css` | The one stylesheet an app on the new UI imports: the fonts, Tailwind and its typography plugin, then the foundations. |
+
+### `@kestack/web-platform/ui/composition.md`
+
+| Export           | What it does                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `composition.md` | How the new UI's components combine into a screen; the docs site shows it as its Composition page. |
+
+### `@kestack/web-platform/ui/components/*`
+
+One path per component of the new UI, each built on UI SDK and documented on the docs site; the guide is [src/ui/README.md](./src/ui/README.md). Each row is one path, `ui/components/<name>`; every part takes `className`, added last.
+
+| Export                                                                                                                                                                                                                                                          | What it does                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `button`: `Button`, `ButtonTitle`, `BUTTON_VARIANTS`, `BUTTON_SIZES`, `BUTTON_FLUSH`                                                                                                                                                                            | Runs an action, and shows a spinner while its click's Promise runs.         |
+| `menu`: `Menu`, `MenuTrigger`, `MenuContent`, `MenuItem`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuRadioItem`, `MenuGroup`, `MenuGroupLabel`, `MenuSeparator`, `MenuSub`, `MenuSubTrigger`, `MenuSubContent`                                                  | A list of actions behind a button, opening beside it.                       |
+| `command`: `Command`, `CommandDialog`, `CommandInput`, `CommandEmpty`, `CommandList`, `CommandGroup`, `CommandGroupLabel`, `CommandItem`, `CommandItemIcon`, `CommandItemText`, `CommandShortcut`, `CommandSeparator`, `CommandPage`, `createCommandController` | A search over a list of commands; in a `CommandDialog`, a command palette.  |
+| `tabs`: `Tabs`, `TabsList`, `TabsTab`, `TabsPanels`, `TabsPanel`, `createTabsController`                                                                                                                                                                        | Sections of one place; on a phone, the panels swipe.                        |
+| `field`: `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldSet`, `FieldLegend`, `FieldGroup`, `Label`                                                                                                                                              | A control's label, hint and error, wired to it.                             |
+| `input`: `Input`, `InputGroup`, `InputClear`, `Textarea`, `createInputController`                                                                                                                                                                               | Text typed in one line or several.                                          |
+| `select`: `Select`, `SelectLabel`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectGroup`, `SelectGroupLabel`, `SelectSeparator`                                                                                                          | One value picked from a list that opens beside the box.                     |
+| `checkbox`: `Checkbox`, `CheckboxGroup`, `createCheckboxController`, `createCheckboxGroupController`                                                                                                                                                            | Chosen or not, saved with a form; a group can have a "select all".          |
+| `radio-group`: `RadioGroup`, `Radio`, `createRadioGroupController`                                                                                                                                                                                              | One of a few options, all in view.                                          |
+| `switch`: `Switch`, `createSwitchController`                                                                                                                                                                                                                    | A setting on or off, applied at once.                                       |
+| `popover`: `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverTitle`, `PopoverDescription`, `PopoverClose`                                                                                                                                                  | A small panel about one control, beside it; dims the page while open.       |
+| `dialog`: `Dialog`, `DialogTrigger`, `DialogContent`, `DialogTitle`, `DialogDescription`, `DialogActions`, `DialogClose`                                                                                                                                        | A side task over the page; `phone="drawer"` makes it a drawer on a phone.   |
+| `drawer`: `Drawer`, `DrawerTrigger`, `DrawerContent`, `DrawerTitle`, `DrawerDescription`, `DrawerActions`, `DrawerClose`                                                                                                                                        | A sheet from the bottom that a swipe down closes.                           |
+| `toast`: `Toaster`, `toast`, `createToaster`, `ToastRegion`, `Toast`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`                                                                                                                             | Short messages about what just happened; mount one `Toaster`.               |
+| `spinner`: `Spinner`, `SPINNER_SIZES`                                                                                                                                                                                                                           | Work under way, for an unknown time.                                        |
+| `skeleton`: `Skeleton`                                                                                                                                                                                                                                          | The shape of content while it loads.                                        |
+| `empty`: `Empty`, `EmptyIcon`, `EmptyTitle`, `EmptyDescription`, `EmptyActions`                                                                                                                                                                                 | What a place shows when it has nothing yet.                                 |
+| `badge`: `Badge`, `BADGE_VARIANTS`                                                                                                                                                                                                                              | A short label on something, such as "Beta" or "Failed".                     |
+| `kbd`: `Kbd`                                                                                                                                                                                                                                                    | A key or a shortcut as a key cap, written as this platform writes it.       |
+| `scroll-area`: `ScrollArea`, `createScrollAreaController`                                                                                                                                                                                                       | A region that scrolls inside itself, with a thin scrollbar of our own.      |
+| `tooltip`: `Tooltip`, `TooltipTrigger`, `TooltipContent`, `TooltipShortcut`, `createTooltipController`                                                                                                                                                          | A few words that name a control or add a hint, on pointing at it or focus.  |
+| `collapsible`: `Collapsible`, `CollapsibleTrigger`, `CollapsiblePanel`, `createCollapsibleController`                                                                                                                                                           | A quiet line that shows and hides what is under it.                         |
+| `segmented-control`: `SegmentedControl`, `SegmentedControlItem`, `createSegmentedControlController`                                                                                                                                                             | One of a few options in a row, the checked one on a pill that slides to it. |
+| `copy-button`: `CopyButton`, `TOLD_MS`                                                                                                                                                                                                                          | A Button that copies text, and says for a moment whether it worked.         |
+
+### `@kestack/web-platform/ui/blocks/*`
+
+One path per block of the new UI: a whole interaction built from its components, documented on the docs site; the guide is [src/ui/README.md](./src/ui/README.md). Each row is one path, `ui/blocks/<name>`.
+
+| Export                                                                                                                                           | What it does                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gallery`: `Gallery`, `GalleryItem`                                                                                                              | Anything on the page, opened over it to zoom, pan, turn and swipe through, flying out of its place and back.                                                                                                                                                                                                                  |
+| `app-shell`: `AppShell`, `Nested`, `NestedGroup`, `NestedItem`, `NestedNote`, `Page`, `Dock`, `useShortcut`, `useAppShell`                       | An app's whole screen, as Discord lays one out: a rail of entries, each may be `dimmed`, with a `foot` for one control that is no page, the current entry's nested panel, and the page; from 768px side by side, below it a drawer under the page that a swipe right opens. Each page a bar, a scroller and an optional dock. |
+| `list`: `List`, `ListSection`, `ListItem`, `ListDot`, `ListCheck`, `ListText`, `ListTitle`, `ListCaption`, `ListChevron`, `ROW_DATA`, `rowClass` | Rows edge to edge with hairlines inset to the text, sized by the pointer, and keys that run through a screen's sections.                                                                                                                                                                                                      |
+| `status-dot`: `StatusDot`                                                                                                                        | A dot for a live state: `ready`, `busy` (breathing), `failed`, or `idle` as a hollow ring; dimmed while `stale`.                                                                                                                                                                                                              |
+| `stale-banner`: `StaleBanner`                                                                                                                    | One sentence that what shows is a saved copy, or that a refresh failed, with an optional action.                                                                                                                                                                                                                              |
+| `freshness`: `Freshness`, `freshness`                                                                                                            | How long ago a time was, as a phone says it: `just now`, `4 min ago`, `yesterday`; it keeps itself current.                                                                                                                                                                                                                   |
+| `thumb-picker`: `ThumbPicker`                                                                                                                    | Two fingers walk a tree of places: the left thumb held still, another finger swipes; up and down move, right opens, left goes back, lifting goes.                                                                                                                                                                             |
+| `code`: `Code`, `Diff`, `diffLines`, `hunksOf`, `parsePatch`, `countOf`, `languageOf`                                                            | Source highlighted by Lezer once on screen and finished, with a copy button; a change to a file as a diff, from the text before and after or a patch.                                                                                                                                                                         |
+| `markdown`: `Markdown`, `blocksOf`, `listsApart`                                                                                                 | Calm prose from Markdown, parsed a block at a time; code through `Code`, pictures in the Gallery, videos in place.                                                                                                                                                                                                            |
+| `chat`: `Transcript`, `Message`, `MessageActions`, `Writing`, `Composer`, `ComposerTextarea`                                                     | A conversation: thousands of messages drawn a few at a time, opening at the end, paging older ones in above and never scrolling by itself; a message’s frame; and the composer with an editor, attachments, chips and Send or Stop.                                                                                           |
+| `prompt-editor`: `PromptEditor`, `PromptAttach`                                                                                                  | Where a prompt is written, in the Composer: plain text in CodeMirror, fetched once the page is up; a character such as `/` opens a picker at the caret whose pick goes in as a chip; files pasted, dropped or attached are handed on.                                                                                         |
 
 ### `@kestack/web-platform/pwa`
 
@@ -287,6 +386,14 @@ The PWA on the page.
 | ------------------ | -------------------------------------------------------------------------------------------------- |
 | `runServiceWorker` | Starts the worker; an app's own `src/sw.ts` calls it once, at the top, as the built-in entry does. |
 
+### `@kestack/web-platform/pwa/fake`
+
+The New build fake, for an app's fake mode, where no service worker runs: the builds a deploy puts out, as the page's PWA sees them. It carries `kestack-fake`, so a production build that brings it in fails.
+
+| Export     | What it does                                                                                                                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `newBuild` | The Fake, for `FakeWorld.make` (`@kestack/kabuki/fake`): its state says whether a newer build is out, none at first; its control `PutOutNewerBuild` puts one out. Its Layer gives std-toolkit's `OnOutdated`: asked once per page load, it waits for a newer build, says so on the page, and reloads into it. |
+
 ### `@kestack/web-platform/recipes/frame`
 
 | Export                                                         | What it does                                                                                                                                                                                                                                                                                                                                                                          |
@@ -307,6 +414,7 @@ The Account Switcher of a Kabuki app: a Child of the root page, its View in the 
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AccountSwitcherLive` | The Child to place on the root page, given `maxAccounts`: follows auth-toolkit's `Accounts`, shows a switch once under way 150 ms and for at least 300 ms, and runs switch, add and sign-out one at a time.             |
 | `AccountSwitcherView` | Its slot in the header, always the width of "Sign in": the button signed out, the Account menu signed in, the remembered avatar or nothing while checking.                                                              |
+| `AccountSwitcherRail` | At the foot of an App Shell's rail, in its `foot`: the Account menu's avatar, its menu opening beside it, or the remembered avatar while checking. Nothing signed out.                                                  |
 | `AccountSwitcherList` | The Account menu as a list for a sheet, such as a Drawer, from the same Instance: the Active Account, the others to switch to, adding one and signing out. Nothing unless signed in.                                    |
 | `CurrentAccount`      | The Capability the root page Provides with `CurrentAccount.layer`, naming `CurrentAccount.capabilities` beside it: who is signed in and the switch on screen as a stream, and Requests to sign in, switch and sign out. |
 
@@ -326,17 +434,12 @@ The Account Switcher of a Kabuki app: a Child of the root page, its View in the 
 
 ### `@kestack/web-platform/recipes/devtools`
 
-The Dock devtools sit in. Kabuki's Inspector is in [`@kestack/devtools-kabuki/inspector`](../../devtools/devtools-kabuki/README.md).
+The Dock devtools sit in beside a page, and the Dialog that opens them over a page the Dock cannot lay out. Kabuki's Inspector is in [`@kestack/devtools-kabuki/app`](../../devtools/devtools-kabuki/README.md).
 
-| Export         | What it does                                                                                                                                                                                                                                                                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DevtoolsDock` | Wraps a page with devtools opened from a corner button of one fixed size and place, or Ctrl+/ unless `shortcut` is off: full screen, a resizable bar or side panel, or a floating window, kept across reloads; phones get only full screen and the bar, or nothing with `onPhones` off. With `scrolls="window"`, a page that scrolls the window stays in the document's flow, the bar or panel fixed over it. |
-
-### `@kestack/web-platform/recipes/thumb-picker`
-
-| Export        | What it does                                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `ThumbPicker` | Picks from a menu by a thumb's swipe while another finger holds still: up and down Step, right opens, left goes back, lifting chooses. |
+| Export           | What it does                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DevtoolsDialog` | Opens devtools full screen over a page it never wraps or lays out, drawn beside it, from the Dock's corner button and Ctrl+/ unless `shortcut` is off; Escape closes them, unless something inside took it first. Kept open across reloads; on a phone, nothing with `onPhones` off.                                                                                                                          |
+| `DevtoolsDock`   | Wraps a page with devtools opened from a corner button of one fixed size and place, or Ctrl+/ unless `shortcut` is off: full screen, a resizable bar or side panel, or a floating window, kept across reloads; phones get only full screen and the bar, or nothing with `onPhones` off. With `scrolls="window"`, a page that scrolls the window stays in the document's flow, the bar or panel fixed over it. |
 
 ### `@kestack/web-platform/recipes/swipe-row`
 
@@ -367,27 +470,27 @@ The Dock devtools sit in. Kabuki's Inspector is in [`@kestack/devtools-kabuki/in
 
 ### `@kestack/web-platform/app/vite`
 
-| Export | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app`  | Every Vite plugin a kestack app needs: Tailwind, React, Kabuki Start and the PWA (`pwa: false` for none), with the Web Platform bundled for the server. Under `vite dev` it signs in with auth-toolkit's Fake, serves every backend at `/rpc-<name>` on the site's origin and pipes a Kabuki Session's socket at `/__devtools/kabuki/connect` to the DevTools Server (`devtools`, `http://127.0.0.1:14400` by default, `false` for none), nothing else of DevTools, and it fails any build that carries the Fake. |
+| Export | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app`  | Every Vite plugin a kestack app needs: Tailwind, React, Kabuki Start and the PWA (`pwa: false` for none), with the Web Platform bundled for the server. Under `vite dev` it pipes a Kabuki Session's socket at `/__devtools/kabuki/connect` to the DevTools Server (`devtools`, `http://127.0.0.1:14400` by default, `false` for none), nothing else of DevTools, and it fails any build that carries a fake (`kestack-fake`), a lazy chunk too. |
 
 ### `@kestack/web-platform/app/document`
 
-| Export     | What it does                                                                                                                                                                                          |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `document` | The Document for `Start.app({ document })`: Start's head and scripts, Inter preloaded, the Theme and the device marked before the first paint, the PWA when the build has it, and the app's own head. |
+| Export     | What it does                                                                                                                                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document` | The Document for `Start.app({ document })`: Start's head and scripts, Inter preloaded, the Theme (the new UI's `createTheme` or the deprecated one) and the device marked before the first paint, the PWA when the build has it, and the app's own head. |
 
 ### `@kestack/web-platform/app/alchemy`
 
-| Export              | What it does                                                                                                                              |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `Site`              | A Kabuki Start app as a Cloudflare Website: on its domain on a deployed Stage, on Portless's port under `alchemy dev`.                    |
-| `State`             | Where alchemy keeps a Stack's state: Cloudflare's state store for a deployed Stage, `.alchemy/state` on disk for anyone's own.            |
-| `where`             | Where the Stage being run serves the site and its API Workers, once it is checked it may be run.                                          |
-| `isDeployedStage`   | Whether a Stage reaches the world: `prod`, `demo` or a pull request's `prN`.                                                              |
-| `assertStageIsSafe` | Refuses a deployed Stage unless `ALLOW_DEPLOY=true`.                                                                                      |
-| `portlessPort`      | The `PORT` `portless run` gives `pnpm dev`; throws when there is none.                                                                    |
-| `backend`           | A backend Worker's `build`: auth-toolkit's Fake under `alchemy dev` (unless `KESTACK_AUTH=real`), and failing elsewhere if it carries it. |
+| Export              | What it does                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Site`              | A Kabuki Start app as a Cloudflare Website: on its domain on a deployed Stage, on Portless's port under `alchemy dev`.         |
+| `State`             | Where alchemy keeps a Stack's state: Cloudflare's state store for a deployed Stage, `.alchemy/state` on disk for anyone's own. |
+| `where`             | Where the Stage being run serves the site and its API Workers, once it is checked it may be run.                               |
+| `isDeployedStage`   | Whether a Stage reaches the world: `prod`, `demo` or a pull request's `prN`.                                                   |
+| `assertStageIsSafe` | Refuses a deployed Stage unless `ALLOW_DEPLOY=true`.                                                                           |
+| `portlessPort`      | The `PORT` `portless run` gives `pnpm dev`; throws when there is none.                                                         |
+| `backend`           | A backend Worker's `build`: anywhere but `alchemy dev`, failing if it carries a fake (`kestack-fake`).                         |
 
 ## Usage
 
@@ -425,8 +528,8 @@ export default Stack('Code', { providers, state: State }, Site({ host: 'code', z
 
 ```css
 /* src/styles.css */
-@import '@kestack/web-platform/ui/theme/global.css';
-@import '@kestack/web-platform/ui/theme/font-inter.css';
+@import '@kestack/web-platform/ui-deprecated/theme/global.css';
+@import '@kestack/web-platform/ui-deprecated/theme/font-inter.css';
 ```
 
 - Text never moves when Inter arrives. `FontPreload` asks for Inter's Latin

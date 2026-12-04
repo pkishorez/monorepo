@@ -7,9 +7,6 @@ import { GameView } from '../game/game-view.tsx';
 import { StageLive } from './stage.ts';
 import { BOARD, Board, COLORS } from '../drawing/snake.tsx';
 
-/** A key's hint, on a primary button. */
-const ON_PRIMARY = 'bg-primary-foreground/15 text-primary-foreground';
-
 /** Before the first game, the snake lies curled as the S of its name. */
 const LETTER = walk({ x: 9, y: 2 }, 'LLLLLLDDDDRRRRRRDDDDLLLLLL');
 
@@ -79,9 +76,9 @@ export const StageView = View.make(
           {_tag === 'Ready' && (
             <>
               <p>Three lives. Don’t bite your tail.</p>
-              <Button size="lg" onClick={() => send({ _tag: 'Start' })}>
+              <Button onClick={() => send({ _tag: 'Start' })}>
                 Start game
-                <Kbd className={ON_PRIMARY}>Space</Kbd>
+                <Kbd>Space</Kbd>
               </Button>
             </>
           )}
@@ -101,9 +98,9 @@ export const StageView = View.make(
               <p className="tabular-nums">
                 Out of lives. Best is {model.best}.
               </p>
-              <Button size="lg" onClick={() => send({ _tag: 'Start' })}>
+              <Button onClick={() => send({ _tag: 'Start' })}>
                 Play again
-                <Kbd className={ON_PRIMARY}>Space</Kbd>
+                <Kbd>Space</Kbd>
               </Button>
             </>
           )}

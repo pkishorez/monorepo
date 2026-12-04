@@ -30,14 +30,12 @@ const ada: Account = {
   email: 'ada@x.com',
   name: 'Ada',
   image: null,
-  test: false,
 };
 const bob: Account = {
   id: 'bob',
   email: 'bob@x.com',
   name: 'Bob',
   image: null,
-  test: false,
 };
 const both = AccountsState.SignedIn({ active: ada, accounts: [ada, bob] });
 
@@ -73,7 +71,10 @@ const fakeAccounts = Effect.gen(function* () {
       }),
     signOutAll: Effect.gen(function* () {
       asked.push('signOutAll');
-      yield* held(yield* SubscriptionRef.get(ref), AccountsState.SignedOut());
+      yield* held(
+        yield* SubscriptionRef.get(ref),
+        AccountsState.SignedOut({ accounts: [] }),
+      );
     }),
     switchTo: (userId) =>
       Effect.gen(function* () {

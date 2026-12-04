@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Page, Router } from '../../routing/index.ts';
-import { Loading } from '../../routing/capabilities/index.ts';
+import { Loading } from '../../routing/page/index.ts';
 import { View } from '../../react/index.ts';
 import { Start } from '../app/index.ts';
 import type { Build } from '../app/protocol/index.ts';
@@ -182,9 +182,9 @@ describe('a static place under one with params', () => {
   const Guide = Page.define({
     path: '/:guide',
     params: { guide: Schema.String },
-    data: Data,
+    loader: Data,
   });
-  const About = Page.define({ path: '/about', data: Data });
+  const About = Page.define({ path: '/about', loader: Data });
   const Section = Page.define({
     path: '/docs/:section',
     params: { section: Schema.String },

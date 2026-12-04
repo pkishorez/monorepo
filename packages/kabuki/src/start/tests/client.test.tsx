@@ -17,8 +17,8 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 /*
  * A page the server drew, hydrated in a document: it matches, its Runtime
- * starts, and the places drawn without their Input load through the Loader
- * RPC.
+ * starts, the Query cache holds what the server drew each page with, and
+ * the pages drawn without it load through the Loader RPC.
  */
 
 const build: Build = {
@@ -34,6 +34,8 @@ const worker = handler({ app: started, server, build });
 let root: Root | undefined;
 let redraw: ((app: Parameters<typeof client>[0]) => void) | undefined;
 let errors: Array<unknown> = [];
+/** Every ask of the Loader RPC the browser made. */
+let asked: Array<string> = [];
 
 beforeEach(() => {
   reset();
@@ -44,9 +46,11 @@ beforeEach(() => {
     if (String(args[0]).includes('multiple renderers')) return;
     errors.push(args);
   });
-  vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
-    worker.fetch(new Request(new URL(input, location.href), init), host),
-  );
+  asked = [];
+  vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
+    if (String(input).includes('/_kabuki/load')) asked.push(String(init?.body));
+    return worker.fetch(new Request(new URL(input, location.href), init), host);
+  });
 });
 
 afterEach(async () => {
@@ -57,10 +61,10 @@ afterEach(async () => {
 });
 
 /** Opens the page the server draws at `path`, as a browser would, and hydrates it. */
-const open = async (path: string) => {
+const open = async (path: string, init?: RequestInit) => {
   history.replaceState(null, '', path);
   const html = await (
-    await worker.fetch(new Request(new URL(path, location.href)), host)
+    await worker.fetch(new Request(new URL(path, location.href), init), host)
   ).text();
   document.open();
   document.write(html);
@@ -87,6 +91,7 @@ describe('hydrating a page Start drew', () => {
     expect(errors).toEqual([]);
     expect(document.body.innerHTML).toBe(drawn);
     expect(runs.sort()).toEqual(['Blog', 'Blog.Post:hello']);
+    expect(asked).toEqual([]);
     expect(document.title).toBe('Hello');
   });
 
@@ -105,13 +110,27 @@ describe('hydrating a page Start drew', () => {
     await act(async () => history.back());
     await until(() => document.querySelector('h1')?.textContent === 'Hello');
     expect(runs.sort()).toEqual(['Blog', 'Blog.Post:hello']);
+    expect(asked).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  it('fetches nothing as it hydrates a dynamic page whose Stale time is 0: what the server drew it with is fresh for the reads that start then', async () => {
+    expect(router.Account.loader).toBeDefined();
+    const drawn = await open('/account', { headers: { cookie: 'user=ada' } });
+    expect(drawn).toContain('signed in as <!-- -->ada');
+    // Well past the Router's delay: the drawn answer is stale by now, and still not asked again.
+    await act(() => new Promise((done) => setTimeout(done, 250)));
+    expect(document.body.innerHTML).toBe(drawn);
+    expect(asked).toEqual([]);
+    expect(runs).toEqual(['Account']);
     expect(errors).toEqual([]);
   });
 
   it('loads a client place through the Loader RPC once the Runtime starts', async () => {
     await open('/dashboard');
-    expect(runs).toEqual(['Dashboard']);
     await until(() => document.body.textContent!.includes('visits'));
+    expect(runs).toEqual(['Dashboard']);
+    expect(asked).toHaveLength(1);
     expect(document.querySelector('#app')!.textContent).toBe(
       `${'/_kabuki/load'.length} visits`,
     );
@@ -139,8 +158,10 @@ describe('hydrating a page Start drew', () => {
   it('keeps a page the server drew failed, and loads nothing again', async () => {
     const drawn = await open('/blog/missing');
     await until(() => document.body.textContent!.includes('not found'));
+    await act(() => new Promise((done) => setTimeout(done, 250)));
     expect(document.body.innerHTML).toBe(drawn);
     expect(runs.sort()).toEqual(['Blog', 'Blog.Post:missing']);
+    expect(asked).toEqual([]);
     expect(errors).toEqual([]);
   });
 
@@ -374,7 +395,7 @@ describe('the App Shell', () => {
     expect(document.body.textContent).toContain('2 posts');
     expect(document.body.textContent).not.toContain('loading…');
     expect(runs).toEqual([]);
-    // Back to it later is from the Data cache, as a page the server drew is.
+    // Back to it later is from the Query cache, as a page the server drew is.
     await act(async () => {
       history.pushState(null, '', '/');
       window.dispatchEvent(new PopStateEvent('popstate'));

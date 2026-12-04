@@ -34,16 +34,12 @@ let tableSequence = 0;
 runConformanceSuite({
   name: 'SQLite D1',
   makeLayer: () => {
-    const config = {
-      mode: 'persistent' as const,
+    const table = SQLite.bind(conformanceTable, {
+      mode: 'persistent',
       database: driver,
       tableName: `conformance_${++tableSequence}`,
-    };
-    return Layer.unwrap(
-      SQLite.setup(conformanceTable, config).pipe(
-        Effect.as(SQLite.make(conformanceTable, config).layer),
-      ),
-    );
+    });
+    return Layer.unwrap(table.setup.pipe(Effect.as(table.layer)));
   },
 });
 
@@ -153,13 +149,13 @@ describe('D1 SQLite driver', () => {
   });
 
   it('reconciles setup repeatedly using the caller-owned binding', async () => {
-    const config = {
+    const table = SQLite.bind(conformanceTable, {
       database: driver,
       tableName: 'repeated_setup',
-      mode: 'persistent' as const,
-    };
-    await Effect.runPromise(SQLite.setup(conformanceTable, config));
-    await Effect.runPromise(SQLite.setup(conformanceTable, config));
+      mode: 'persistent',
+    });
+    await Effect.runPromise(table.setup);
+    await Effect.runPromise(table.setup);
     expect(
       (await Effect.runPromise(driver.all('PRAGMA index_list(repeated_setup)')))
         .length,

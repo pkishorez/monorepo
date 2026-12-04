@@ -8,14 +8,12 @@ const ada = {
   email: 'ada@x.com',
   name: 'Ada',
   image: null,
-  test: false,
 };
 const bob = {
   id: 'bob',
   email: 'bob@x.com',
   name: 'Bob',
   image: null,
-  test: false,
 };
 
 const fakeSource = (initial: Snapshot) => {
@@ -62,32 +60,6 @@ describe('makeAccounts', () => {
       AccountsState.Checking({ last: ada }),
       AccountsState.SignedIn({ active: bob, accounts: [ada, bob] }),
     ]);
-  });
-
-  it('marks an Account whose email ends in .test as a Test User', async () => {
-    const tess = {
-      id: 'tess',
-      email: 'Tess@Example.TEST',
-      name: 'Tess',
-      image: null,
-    };
-    const { source } = fakeSource({ active: tess.id, accounts: [tess, ada] });
-    const state = await run(
-      Effect.gen(function* () {
-        const { accounts } = yield* makeAccounts({
-          source,
-          last: null,
-          checkOnStart: false,
-        });
-        return yield* accounts.check;
-      }),
-    );
-    expect(state).toEqual(
-      AccountsState.SignedIn({
-        active: { ...tess, test: true },
-        accounts: [{ ...tess, test: true }, ada],
-      }),
-    );
   });
 
   it('starts Checking with nothing when it knew nothing', async () => {
@@ -150,7 +122,27 @@ describe('makeAccounts', () => {
       AccountsState.SignedIn({ active: bob, accounts: [ada, bob] }),
       AccountsState.SignedIn({ active: ada, accounts: [ada, bob] }),
       AccountsState.SignedIn({ active: bob, accounts: [bob] }),
-      AccountsState.SignedOut(),
+      AccountsState.SignedOut({ accounts: [] }),
+    ]);
+  });
+
+  it('answers signed out with the Accounts still signed in when the active one is gone, and switches to one', async () => {
+    const { source } = fakeSource({ active: null, accounts: [ada, bob] });
+    const states = await run(
+      Effect.gen(function* () {
+        const { accounts } = yield* makeAccounts({
+          source,
+          last: null,
+          checkOnStart: false,
+        });
+        const out = yield* accounts.check;
+        yield* accounts.switchTo(bob.id);
+        return [out, yield* accounts.current] as const;
+      }),
+    );
+    expect(states).toEqual([
+      AccountsState.SignedOut({ accounts: [ada, bob] }),
+      AccountsState.SignedIn({ active: bob, accounts: [ada, bob] }),
     ]);
   });
 
@@ -181,7 +173,7 @@ describe('makeAccounts', () => {
       }),
     );
     expect(states).toEqual([
-      AccountsState.SignedOut(),
+      AccountsState.SignedOut({ accounts: [] }),
       AccountsState.SignedIn({ active: ada, accounts: [ada] }),
     ]);
     expect(kept).toEqual([signedIn]);
@@ -272,7 +264,7 @@ describe('makeAccounts', () => {
       }),
     );
     expect(announced).toEqual([{ active: bob.id, accounts: [ada, bob] }]);
-    expect(state).toEqual(AccountsState.SignedOut());
+    expect(state).toEqual(AccountsState.SignedOut({ accounts: [] }));
   });
 
   /** A Source whose next read sees who is signed in now but answers only
@@ -366,7 +358,7 @@ describe('makeAccounts', () => {
         return yield* accounts.current;
       }),
     );
-    expect(state).toEqual(AccountsState.SignedOut());
+    expect(state).toEqual(AccountsState.SignedOut({ accounts: [] }));
   });
 
   /** A Source whose switches wait until `answer` is opened, and fail when
@@ -486,7 +478,6 @@ describe('makeAccounts', () => {
       email: 'carol@x.com',
       name: 'Carol',
       image: null,
-      test: false,
     };
     const three = { active: ada.id, accounts: [ada, bob, carol] };
     const [during, after] = await run(
@@ -526,7 +517,6 @@ describe('makeAccounts', () => {
       email: 'carol@x.com',
       name: 'Carol',
       image: null,
-      test: false,
     };
     const three = { active: ada.id, accounts: [ada, bob, carol] };
     const [after, asked] = await run(

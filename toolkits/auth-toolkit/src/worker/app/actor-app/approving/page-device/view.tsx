@@ -10,7 +10,7 @@ import { Frame } from '../../frame/frame.tsx';
 import { GoogleSignIn } from '../../frame/google-sign-in.tsx';
 import { TaskHeading, TaskHeadingPlaceholder } from '../../frame/heading.tsx';
 import { useRoot } from '../../root.ts';
-import { Unready } from '../../frame/unready.tsx';
+import { Unready, useWaited } from '../../frame/unready.tsx';
 
 /*
  * The Device Screen. A link with the code goes straight to "Sign in to
@@ -108,13 +108,15 @@ function DevicePlaceholder() {
 
 export const DeviceView = View.make(DeviceLive, (self) => {
   const { props, model, send } = self;
-  if (props.status._tag !== 'Ready')
+  const { loader } = self.data;
+  const waited = useWaited(loader);
+  if (loader.value._tag !== 'Success')
     return (
-      <Unready status={props.status}>
+      <Unready result={loader.value}>
         <DevicePlaceholder />
       </Unready>
     );
-  const { data, waited, refreshing } = props.status;
+  const { value: data, fetching } = loader.value;
   const { brand, lookup } = data;
   const hint = props.query.account;
   const device = <MonitorSmartphone aria-hidden="true" className="size-5" />;
@@ -129,7 +131,7 @@ export const DeviceView = View.make(DeviceLive, (self) => {
         ''
       }
       failure={failure}
-      checking={refreshing}
+      checking={fetching}
       onCode={(code: string) => send({ _tag: 'CodeEntered', code })}
     />
   );

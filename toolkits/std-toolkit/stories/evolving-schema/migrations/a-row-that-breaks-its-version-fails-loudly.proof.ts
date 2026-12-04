@@ -14,16 +14,18 @@ const ForeignTask = EntityESchema.make('Task', 'taskId', {
   title: Schema.Finite,
 }).build();
 
-const anotherTool = StdTable.make('board').primary('pk', 'sk').build();
+const anotherTool = StdTable.define('board').primary('pk', 'sk').build();
 const foreignTask = anotherTool
   .entity(ForeignTask)
   .primary({ pk: ['boardId'] })
   .build();
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const AnotherTool = StdTable.make(anotherTool, { tasks: foreignTask });
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 export default Proof.make({
   title:
@@ -32,11 +34,11 @@ export default Proof.make({
     'The bad row fails with DecodeFailed where it is read. Its neighbours still read by key; a list that passes through it fails.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
-    yield* foreignTask
+    const db = Memory.bind(App);
+    yield* AnotherTool.tasks
       .insert({ taskId: 't1', boardId: 'work', title: 7 })
       .pipe(Effect.provide(db.layer));
-    const neighbour = yield* task
+    const neighbour = yield* App.tasks
       .insert({ taskId: 't2', boardId: 'work', title: 'Review' })
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -61,13 +63,13 @@ export default Proof.make({
           }),
         );
       const badRow = yield* outcome(
-        task.get({ boardId: 'work', taskId: 't1' }),
+        App.tasks.get({ boardId: 'work', taskId: 't1' }),
       );
       const neighbour = yield* outcome(
-        task.get({ boardId: 'work', taskId: 't2' }),
+        App.tasks.get({ boardId: 'work', taskId: 't2' }),
       );
       const listing = yield* outcome(
-        task.query('primary', { pk: { boardId: 'work' }, '>=': null }),
+        App.tasks.query('primary', { pk: { boardId: 'work' }, '>=': null }),
       );
       return { badRow, neighbour, listing };
     }).pipe(Effect.provide(db.layer)),

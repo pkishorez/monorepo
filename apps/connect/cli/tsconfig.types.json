@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "declaration": true,
+    "declarationMap": true,
+    "emitDeclarationOnly": true
+  },
+  "include": [],
+  "files": [
+    "src/server/rpc/computer/contract/index.ts",
+    "src/server/rpc/heartbeat/contract/index.ts"
+  ]
+}

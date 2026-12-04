@@ -2,9 +2,9 @@ import { Array as Arr } from 'effect';
 import type { ActorDefinition, Tagged } from '../../actor/index.ts';
 import { keyOf } from '../address/index.ts';
 import type { Address } from '../address/index.ts';
-import { pathTo, replace } from '../instance/index.ts';
+import { encodedOf, heldOf, pathTo, replace } from '../instance/index.ts';
 import type { Instance, Snapshot, Step } from '../instance/index.ts';
-import type { Entry, From } from './entry.ts';
+import type { DataSetEntry, Entry, From, MessageEntry } from './entry.ts';
 import { enter, follow } from './invoke.ts';
 
 /*
@@ -15,7 +15,7 @@ import { enter, follow } from './invoke.ts';
  * 2. Check    the Message against its Actor's Schema: one that does not
  *             match throws before anything changes.
  * 3. Update   runs the rule for its State and the Message, with its Model,
- *             State and Props. No rule ignores it.
+ *             State, Props and data. No rule ignores it.
  *             The fields of the Model it gives go over the Model's own, and
  *             the Model and any new State are checked against the Actor's
  *             Schemas, as is what it Emits: one that does not match throws
@@ -29,15 +29,24 @@ import { enter, follow } from './invoke.ts';
  * 6. Emit     what the Update Emits becomes the parent's Message, as the
  *             Child's slot turns it, for the Runtime to Send next. One the
  *             slot does not turn, or the root's, is not heard.
+ *
+ * A Data entry, a value a read set, runs no Update: checked against its
+ * entry's Schema, the value and its key are kept, and the Children follow
+ * the data, as after an Update. A value the same as the one kept for the
+ * same key, by its encoded JSON, is ignored and changes nothing; it Emits
+ * nothing and asks for nothing.
  */
 
 /** What one entry did. Never kept: the same entry after the same Snapshot says the same. */
 export interface Played {
+  /** For a Data entry, `handled` when the value is kept, `ignored` when it was kept already. */
   readonly outcome: 'handled' | 'ignored' | 'dropped';
   /** The Snapshot right after the entry. */
   readonly snapshot: Snapshot;
   /** The Commands the Update asked for, to run in the Instance it was for. */
   readonly commands: ReadonlyArray<unknown>;
+  /** What the Update Emitted, as it gave it, whether its parent hears it or not. */
+  readonly emits: ReadonlyArray<Tagged>;
   /** The parent's Messages what the Update Emitted became, to Send next. */
   readonly emitted: ReadonlyArray<Emitted>;
 }
@@ -59,13 +68,23 @@ const nothing = (
   outcome,
   snapshot: { root, at: entry.at },
   commands: [],
+  emits: [],
   emitted: [],
 });
 
 export const next = (
   definition: ActorDefinition,
-  { root }: Snapshot,
+  snapshot: Snapshot,
   entry: Entry,
+): Played =>
+  'data' in entry
+    ? bySet(definition, snapshot, entry)
+    : byMessage(definition, snapshot, entry);
+
+const byMessage = (
+  definition: ActorDefinition,
+  { root }: Snapshot,
+  entry: MessageEntry,
 ): Played => {
   const { to, message, at } = entry;
   // 1. Find
@@ -83,12 +102,7 @@ export const next = (
     | ((message: unknown, scope: unknown) => Next)
     | undefined;
   if (!rule) return nothing(root, entry, 'ignored');
-  const given = rule(message, {
-    model: instance.model,
-    state: instance.state,
-    props: instance.props,
-    at,
-  });
+  const given = rule(message, { ...heldOf(actor, instance), at });
 
   const by = `the Update for ${JSON.stringify(message._tag)} in ${from} gave ${to}`;
   const model = merged(instance.model, given.model);
@@ -120,8 +134,51 @@ export const next = (
       at,
     },
     commands: given.command === undefined ? [] : Arr.ensure(given.command),
+    emits,
     // 6. Emit
     emitted: emittedOf(path, emits),
+  };
+};
+
+/** A value a read set: kept with its key, unless the same value is kept for the same key. */
+const bySet = (
+  definition: ActorDefinition,
+  { root }: Snapshot,
+  entry: DataSetEntry,
+): Played => {
+  const { to } = entry;
+  const { name, key, value } = entry.data;
+  const path = pathTo(definition, root, to);
+  if (!path) return nothing(root, entry, 'dropped');
+  const { instance, definition: actor } = path.at(-1)!;
+  const read = Object.hasOwn(actor.data, name) ? actor.data[name] : undefined;
+  if (!read)
+    throw new TypeError(
+      `[@kestack/kabuki] ${actor.name}: it declares no data "${name}"`,
+    );
+  if (typeof key !== 'string')
+    throw new TypeError(
+      `[@kestack/kabuki] ${actor.name}: data "${name}" was set for the key ${String(key)}, not a string`,
+    );
+  read.check(value, `the value data "${name}" was set to`);
+  const kept = instance.data?.[name];
+  if (
+    kept !== undefined &&
+    kept.key === key &&
+    (Object.is(kept.value, value) ||
+      encodedOf(read, kept.value, name) === encodedOf(read, value, name))
+  )
+    return nothing(root, entry, 'ignored');
+  const after = follow(actor, {
+    ...instance,
+    data: { ...instance.data, [name]: { key, value } },
+  });
+  return {
+    outcome: 'handled',
+    snapshot: { root: replace(path, after), at: entry.at },
+    commands: [],
+    emits: [],
+    emitted: [],
   };
 };
 

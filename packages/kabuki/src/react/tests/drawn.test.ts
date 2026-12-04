@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Actor } from '../../core/index.ts';
 import type { Address, Snapshot } from '../../core/index.ts';
 import type { Instance } from '../../core/snapshot/index.ts';
 import { makeDrawn } from '../view/drawn.ts';
@@ -28,6 +29,9 @@ const instance = (
 
 const at = (root: Instance): Snapshot => ({ root, at: 0 });
 
+/** The root's Actor, which works out each Instance's data: these read none. */
+const List = Actor.define('List', {}).build({}).definition;
+
 describe('what Views read', () => {
   it('forgets a keyed Child once it is gone from the Snapshot', () => {
     const row = instance('List/rows[a]#1');
@@ -35,6 +39,7 @@ describe('what Views read', () => {
     const empty = at(instance('List', { rows: [] }));
     let now = full;
     const drawn = makeDrawn(
+      List,
       () => now,
       () => undefined,
       () => {},
@@ -71,6 +76,7 @@ const drawing = (first: Snapshot) => {
   let now = first;
   const source = new Set<() => void>();
   const drawn = makeDrawn(
+    List,
     () => now,
     () => undefined,
     () => {},

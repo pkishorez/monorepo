@@ -1,0 +1,121 @@
+{
+  "name": "@kestack/connect-plugin",
+  "version": "0.0.0",
+  "description": "What a Connect Plugin is and the kit to build one: its Contract, the Host API and Link paths it meets, and the helpers that serve it, draw its screens, test it and build it into a Package",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/plugin"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/contract/index.ts",
+      "types": "./dist/contract/index.d.ts",
+      "default": "./dist/contract/index.js"
+    },
+    "./sandbox-api": {
+      "@kestack/source": "./src/contract/sandbox-api/index.ts",
+      "types": "./dist/contract/sandbox-api/index.d.ts",
+      "default": "./dist/contract/sandbox-api/index.js"
+    },
+    "./host": {
+      "@kestack/source": "./src/contract/host/index.ts",
+      "types": "./dist/contract/host/index.d.ts",
+      "default": "./dist/contract/host/index.js"
+    },
+    "./link": {
+      "@kestack/source": "./src/contract/link/index.ts",
+      "types": "./dist/contract/link/index.d.ts",
+      "default": "./dist/contract/link/index.js"
+    },
+    "./release-log": {
+      "@kestack/source": "./src/contract/release-log/index.ts",
+      "types": "./dist/contract/release-log/index.d.ts",
+      "default": "./dist/contract/release-log/index.js"
+    },
+    "./node": {
+      "@kestack/source": "./src/kit/node.ts",
+      "types": "./dist/kit/node.d.ts",
+      "default": "./dist/kit/node.js"
+    },
+    "./tab": {
+      "@kestack/source": "./src/kit/tab.ts",
+      "types": "./dist/kit/tab.d.ts",
+      "default": "./dist/kit/tab.js"
+    },
+    "./ui": {
+      "@kestack/source": "./src/kit/ui.ts",
+      "types": "./dist/kit/ui.d.ts",
+      "default": "./dist/kit/ui.js"
+    },
+    "./testing": {
+      "@kestack/source": "./src/kit/testing.ts",
+      "types": "./dist/kit/testing.d.ts",
+      "default": "./dist/kit/testing.js"
+    },
+    "./testing/node": {
+      "@kestack/source": "./src/kit/testing-node.ts",
+      "types": "./dist/kit/testing-node.d.ts",
+      "default": "./dist/kit/testing-node.js"
+    },
+    "./sandbox": {
+      "@kestack/source": "./src/kit/sandbox.ts",
+      "types": "./dist/kit/sandbox.d.ts",
+      "default": "./dist/kit/sandbox.js"
+    },
+    "./sandbox/react": {
+      "@kestack/source": "./src/kit/sandbox-react.tsx",
+      "types": "./dist/kit/sandbox-react.d.ts",
+      "default": "./dist/kit/sandbox-react.js"
+    },
+    "./build": {
+      "@kestack/source": "./src/build/build.ts",
+      "types": "./dist/build/build.d.ts",
+      "default": "./dist/build/build.js"
+    }
+  },
+  "bin": {
+    "connect-plugin": "./bin/connect-plugin.js"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.types.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "effect": "catalog:",
+    "react": "catalog:",
+    "tailwindcss": "catalog:",
+    "tsx": "catalog:",
+    "vite": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ]
+}

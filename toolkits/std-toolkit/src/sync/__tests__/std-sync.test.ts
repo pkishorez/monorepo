@@ -3,7 +3,7 @@ import { Effect, Schema } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Entity } from '../../core/index.js';
 import { EntityESchema } from '../../eschema/index.js';
-import { storedReplicaEntity } from '../domain/stored-entity/index.js';
+import { syncStore } from '../domain/stored-entity/index.js';
 import { makeStoreRuntime } from '../store/store-runtime/index.js';
 import type { SyncEvent } from '../domain/sync-event/index.js';
 import { createStdSync, strategy } from '../index.js';
@@ -123,14 +123,16 @@ describe('a Std Sync Collection', () => {
             ),
     });
     await todos.preload();
-    await todos.insert({ id: 'x', listId: 'a', title: 'kept' }).isPersisted
-      .promise;
+    await todos.insert({ id: 'x', listId: 'a', title: 'kept' }).when('settled');
     await vi.waitFor(() =>
-      expect(todos.get('x')).toMatchObject({ title: 'kept', $synced: true }),
+      expect(todos.get('x')).toMatchObject({
+        title: 'kept',
+        $hasPendingWrites: false,
+      }),
     );
 
     const refused = todos.insert({ id: 'y', listId: 'a', title: 'refused' });
-    await expect(refused.isPersisted.promise).rejects.toBeDefined();
+    await expect(refused.when('settled')).rejects.toBeDefined();
     expect(todos.get('y')).toBeUndefined();
   });
 
@@ -158,7 +160,7 @@ describe('a Std Sync Collection', () => {
     expect(stopped).toBe(false);
 
     answer.resolve();
-    await write.isPersisted.promise;
+    await write.when('settled');
     await disposing;
     expect(stored).toEqual(['x']);
   });
@@ -286,8 +288,8 @@ describe('reading the shared Sync Replica', () => {
 
     const read = Promise.withResolvers<void>();
     const resume = Promise.withResolvers<void>();
-    const query = storedReplicaEntity.query;
-    vi.spyOn(storedReplicaEntity, 'query').mockImplementationOnce((...args) =>
+    const query = syncStore.replicas.query;
+    vi.spyOn(syncStore.replicas, 'query').mockImplementationOnce((...args) =>
       query(...args).pipe(
         Effect.tap(() =>
           Effect.promise(() => {
@@ -302,8 +304,9 @@ describe('reading the shared Sync Replica', () => {
     const ready = rows.preload();
     try {
       await read.promise;
-      await writes.insert({ id: 'new', listId: 'a', title: 'new' }).isPersisted
-        .promise;
+      await writes
+        .insert({ id: 'new', listId: 'a', title: 'new' })
+        .when('settled');
     } finally {
       resume.resolve();
     }
@@ -328,7 +331,7 @@ describe('reading the shared Sync Replica', () => {
       const writeNewer = () =>
         Effect.runPromise(
           local.provide(
-            storedReplicaEntity.insert({
+            syncStore.replicas.insert({
               collection: 'local-version.todo',
               key: 'new',
               seq: '00000000000000000000000000000001',

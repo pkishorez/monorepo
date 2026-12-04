@@ -1,13 +1,22 @@
-import { Address, Snapshot } from '../../core/snapshot/index.ts';
+import {
+  Address,
+  Snapshot,
+  actorFor,
+  heldOf,
+} from '../../core/snapshot/index.ts';
 import type { Instance } from '../../core/snapshot/index.ts';
-import type { AnyActor, Tagged } from '../../core/actor/index.ts';
+import type {
+  ActorDefinition,
+  AnyActor,
+  Tagged,
+} from '../../core/actor/index.ts';
 import type { Drawable, DrawnApp, Handle } from './draw/index.ts';
 
 /*
  * What Views read: what any Instance is drawn from, out of the Snapshot drawn
- * now. It stays the same object while the Instance's Model, State, Props and
- * Children's Addresses stay the same, so a View re-renders only when its own
- * Instance changes.
+ * now, its data worked out by the root's Actor. It stays the same object
+ * while the Instance's Model, State, Props, data and Children's Addresses
+ * stay the same, so a View re-renders only when its own Instance changes.
  * Each new Snapshot drawn is compared with the one before, skipping every
  * part that is the same object in both: only the Views of the Instances that
  * changed, came or went are told, and what is kept for an Instance that went
@@ -16,6 +25,7 @@ import type { Drawable, DrawnApp, Handle } from './draw/index.ts';
  * started cannot Send.
  */
 export const makeDrawn = (
+  root: ActorDefinition,
   drawn: () => Snapshot | undefined,
   served: () => Snapshot | undefined,
   deliver: (address: Address, message: Tagged) => void,
@@ -186,12 +196,14 @@ export const makeDrawn = (
       hit.instance = instance;
       return hit.props;
     }
+    const actor = actorFor(root, address);
     const next = {
       _tag: instance.state._tag,
       address,
       model: instance.model,
       state: instance.state,
       props: instance.props,
+      data: actor ? heldOf(actor, instance).data : {},
       // The same object while the Children's Addresses stay the same, so a
       // memoized component or a `useMemo` given them sees no change.
       children:
@@ -250,6 +262,7 @@ const same = (a: Instance, b: Instance) =>
   a.model === b.model &&
   a.state === b.state &&
   a.props === b.props &&
+  a.data === b.data &&
   sameAddresses(a, b);
 
 const sameAddresses = (a: Instance, b: Instance) => {

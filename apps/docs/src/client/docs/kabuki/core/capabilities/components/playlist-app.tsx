@@ -47,7 +47,7 @@ const SongView = View.make(SongLive, ({ model, props, send, root }) => (
       </span>
     </button>
     <Button
-      size="icon-sm"
+      size="icon"
       variant="ghost"
       aria-label={model.liked ? 'Unlike' : 'Like'}
       aria-pressed={model.liked}
@@ -75,11 +75,7 @@ const PlaylistView = View.make(
           {model.playing === null ? 'Tap a song to play it' : 'Playing'}
         </span>
         {model.playing !== null && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => send({ _tag: 'Stopped' })}
-          >
+          <Button variant="ghost" onClick={() => send({ _tag: 'Stopped' })}>
             <SquareIcon />
             Stop
           </Button>

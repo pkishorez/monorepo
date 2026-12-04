@@ -13,7 +13,7 @@ const CounterView = View.make(CounterLive, ({ model, send, root }) => (
       {AMOUNTS.map((amount) => (
         <Button
           key={amount}
-          variant="outline"
+          variant="secondary"
           className="tabular-nums"
           onClick={() => send({ _tag: 'Added', amount })}
         >
@@ -23,7 +23,6 @@ const CounterView = View.make(CounterLive, ({ model, send, root }) => (
     </div>
     <Button
       variant="ghost"
-      size="sm"
       disabled={model.count === 0}
       onClick={() => send({ _tag: 'Reset' })}
     >

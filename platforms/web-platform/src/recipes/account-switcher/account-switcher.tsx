@@ -9,7 +9,7 @@ import {
 } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import type { ActorType } from '@kestack/kabuki/types';
+import type { ActorType, SelfOf } from '@kestack/kabuki/types';
 import type { ViewOf } from '@kestack/kabuki/react/types';
 import { Accounts } from '@kestack/auth-toolkit/client';
 
@@ -152,11 +152,23 @@ const Input = Schema.Struct({
   maxAccounts: Schema.Number,
 });
 
-const Message = Schema.TaggedUnion({
-  SignIn: {},
-  SwitchTo: { id: Schema.String },
-  SignOut: {},
-  SignOutAll: {},
+const Message = {
+  SignIn: Schema.Struct({}).annotate({
+    description:
+      "Signs one more Account in, as Sign in or the menu's Add another account does; refused while another action is under way (model.busy).",
+  }),
+  SwitchTo: Schema.Struct({ id: Schema.String }).annotate({
+    description:
+      'Makes another Account signed in here the active one, by its id from model.account.accounts, as choosing it in the menu does.',
+  }),
+  SignOut: Schema.Struct({}).annotate({
+    description:
+      "Signs the active Account out of this browser, as the menu's Sign out does.",
+  }),
+  SignOutAll: Schema.Struct({}).annotate({
+    description:
+      "Signs every Account out of this browser, as the menu's Sign out of all accounts does.",
+  }),
   Changed: {
     account: Shown,
     /** The Account a switch under way makes active. */
@@ -166,7 +178,7 @@ const Message = Schema.TaggedUnion({
   SwitchDone: {},
   Settled: {},
   Failed: { message: Schema.String },
-});
+};
 
 const AccountSwitcher = Actor.define('AccountSwitcher', {
   requires: [Accounts, Link],
@@ -175,6 +187,9 @@ const AccountSwitcher = Actor.define('AccountSwitcher', {
   message: Message,
 });
 
+/** The Messages it takes, as `send` takes them. */
+type Message = Parameters<SelfOf<typeof AccountSwitcher>['send']>[0];
+
 // Written out: the type `build` infers names Kabuki's internals.
 export const AccountSwitcherLive: ActorType<
   'AccountSwitcher',
@@ -182,7 +197,7 @@ export const AccountSwitcherLive: ActorType<
   void,
   typeof Model.Type,
   { readonly _tag: 'Single' },
-  typeof Message.Type,
+  Message,
   { readonly Single: {} },
   Accounts | Link
 > = AccountSwitcher.build({
@@ -341,6 +356,43 @@ export const AccountSwitcherView: ViewOf<typeof AccountSwitcherLive> =
           </span>
         )}
       </Slot>
+    );
+  });
+
+/**
+ * The Account at the foot of an App Shell's rail: the Account menu's avatar,
+ * its menu opening beside it, and while checking, the avatar of the Account
+ * last seen here. Nothing signed out: an app that has a rail draws its own
+ * sign-in in its place.
+ */
+export const AccountSwitcherRail: ViewOf<typeof AccountSwitcherLive> =
+  View.make(AccountSwitcherLive, ({ root, model, send }) => {
+    const { account, switching } = model;
+    return (
+      <div {...root} className="grid size-11 shrink-0 place-items-center">
+        {account._tag === 'SignedIn' ? (
+          <AccountMenu
+            opens="beside"
+            active={account.active}
+            accounts={account.accounts}
+            maxAccounts={model.maxAccounts}
+            busy={model.busy}
+            switching={
+              switching && {
+                id: switching.id,
+                shown: switching.shownAt !== null,
+              }
+            }
+            failed={model.failed}
+            onSwitch={(id) => send({ _tag: 'SwitchTo', id })}
+            onAdd={() => send({ _tag: 'SignIn' })}
+            onSignOut={() => send({ _tag: 'SignOut' })}
+            onSignOutAll={() => send({ _tag: 'SignOutAll' })}
+          />
+        ) : account._tag === 'Checking' && account.last ? (
+          <Remembered account={account.last} />
+        ) : null}
+      </div>
     );
   });
 

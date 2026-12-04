@@ -19,7 +19,7 @@ export default Proof.make({
     'Every StdTable keeps to the DynamoDB baseline so any adapter can realize it. The refusal is a thrown error at definition time, before any data exists.',
   prepare: Effect.gen(function* () {
     const fine = yield* refusal(() =>
-      StdTable.make('board')
+      StdTable.define('board')
         .primary('pk', 'sk')
         .lsi('LSI1', 'LSI1SK')
         .gsi('GSI1', 'GSI1PK', 'GSI1SK')
@@ -30,21 +30,21 @@ export default Proof.make({
   }),
   act: () =>
     Effect.all({
-      sameKeyTwice: refusal(() => StdTable.make('board').primary('pk', 'pk')),
+      sameKeyTwice: refusal(() => StdTable.define('board').primary('pk', 'pk')),
       reservedAttribute: refusal(() =>
-        StdTable.make('board').primary('_v', 'sk'),
+        StdTable.define('board').primary('_v', 'sk'),
       ),
       reusedAttribute: refusal(() =>
-        StdTable.make('board').primary('pk', 'sk').lsi('LSI1', 'sk'),
+        StdTable.define('board').primary('pk', 'sk').lsi('LSI1', 'sk'),
       ),
       slotDefinedTwice: refusal(() =>
-        StdTable.make('board')
+        StdTable.define('board')
           .primary('pk', 'sk')
           .gsi('GSI1', 'a', 'b')
           .gsi('GSI1', 'c', 'd'),
       ),
       sixLsis: refusal(() =>
-        StdTable.make('board')
+        StdTable.define('board')
           .primary('pk', 'sk')
           .lsi('L1', 's1')
           .lsi('L2', 's2')
@@ -53,7 +53,7 @@ export default Proof.make({
           .lsi('L5', 's5')
           .lsi('L6', 's6'),
       ),
-      emptyName: refusal(() => StdTable.make('').primary('pk', 'sk').build()),
+      emptyName: refusal(() => StdTable.define('').primary('pk', 'sk').build()),
     }),
   verify: (refused) =>
     Effect.gen(function* () {

@@ -1,0 +1,132 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import {
+  Answer,
+  Blocks,
+  CodeBlocks,
+  Headings,
+  Links,
+  Lists,
+  Media,
+  Streaming,
+  Tables,
+  Text,
+} from './components/examples.tsx';
+
+<ThemeSwitch />
+
+Markdown draws words a person or a model wrote as calm prose, set for
+reading: 16px on a 27px line, paragraphs further apart than lines,
+headings a step up in size rather than weight, and a list's markers
+hung muted in a gutter of their own.
+
+## Using it
+
+```tsx
+import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
+
+<Markdown streaming={answer.state === 'streaming'}>{answer.text}</Markdown>;
+```
+
+It reads GitHub's Markdown: tables, task lists and strikethrough too.
+`className` places it, and may set how its words break, such as
+`wrap-anywhere` for text with long links. `onLinkClick` takes over a
+link's click when it returns true.
+
+| Prop          | What it does                                                     |
+| ------------- | ---------------------------------------------------------------- |
+| `children`    | The Markdown, as a string.                                       |
+| `streaming`   | More is arriving: code in the last block stays plain until then. |
+| `onLinkClick` | Called with a link's `href`. Return true to take over the click. |
+| `block`       | Wraps each block drawn: `(at, drawn) => …`.                      |
+| `from`        | The first block drawn; those before it are left out.             |
+| `className`   | For placing it, and setting how its words break.                 |
+
+<Answer />
+
+## A block at a time
+
+Markdown is cut into its top-level blocks, and each is parsed and drawn
+on its own. Text growing at its end, as an answer streams in, parses
+again only its last block, however long the answer is. `blocksOf` gives
+the blocks; `block` wraps each one drawn, and `from` leaves the first
+ones out, as a list that draws only what is near the view does.
+
+A cut is made only where a block surely starts, so a list or a table
+stays whole. Text with link references or footnotes, which reach across
+blocks, is not cut at all. Pick where it starts drawing:
+
+<Blocks />
+
+`streaming` says more is arriving: code in the last block stays plain
+until it stops, then is highlighted once. Code in the blocks before it
+is highlighted as soon as they end. Press Stream.
+
+<Streaming />
+
+## Its parts
+
+### Headings and labels
+
+`#` to `####` are a step or two up in size, not in weight, and three
+times as far from what they end as from what they lead.
+
+**A paragraph of bold words alone** is how a model writes a section's
+label: it is drawn as a small heading. A colon after the words keeps it
+one; words after the bold make it a plain paragraph. A numbered list a
+model writes straight under a label, starting at 2, still reads as a
+list: `listsApart` sets it apart first.
+
+<Headings />
+
+### Text
+
+Bold, italic, strikethrough and code in a line. Code in a line is a
+quiet chip, the mono a step smaller. A quote is set off by a rule at its
+start, never in italics. A rule is a hairline.
+
+<Text />
+
+### Lists
+
+A bullet is a hollow ring; a number is muted and one width, so the
+words line up past it, wrapped or not. A list inside an item sits a
+little apart from it. A task list draws its checkboxes in place of the
+ring, and a list may start at any number.
+
+<Lists />
+
+### Tables
+
+A table is set a step smaller, with numbers of one width. Columns keep
+their alignment. A table wider than the text scrolls sideways.
+
+<Tables />
+
+### Code
+
+Code is the [Code](/web-platform/code) block, flush with the text's
+edge, with a way to copy it. A fence's language is the Code block's
+`language`; a fence with none, or code indented four spaces, stays
+plain.
+
+<CodeBlocks />
+
+### Links
+
+Links that leave the app open in a new tab, and tell the page nothing.
+Links within it stay in the tab. `onLinkClick` gets each link's `href`
+first: return true and the click is yours, such as for a router.
+
+A long address has nowhere to break. `className="wrap-anywhere"` lets
+it break where it must.
+
+<Links />
+
+### Pictures and videos
+
+Pictures open in the [Gallery](/web-platform/gallery), their alt text
+as the caption. Pictures in one paragraph sit in a row that wraps. A
+picture whose address is a video's, `.mp4`, `.webm` or `.mov`, plays
+where it is.
+
+<Media />

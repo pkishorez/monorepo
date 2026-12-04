@@ -12,33 +12,39 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const shipped = StdTable.make('board').primary('pk', 'sk').build();
-shipped
+const shipped = StdTable.define('board').primary('pk', 'sk').build();
+const shippedBoard = shipped
   .entity(Board)
   .primary({ pk: ['boardId'] })
   .build();
-shipped
+const shippedTask = shipped
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
-// A refactor forgot to register Board.
-const forgetful = StdTable.make('board').primary('pk', 'sk').build();
-forgetful
+const Shipped = StdTable.make(shipped, {
+  boards: shippedBoard,
+  tasks: shippedTask,
+});
+// A refactor forgot to define Board.
+const forgetful = StdTable.define('board').primary('pk', 'sk').build();
+const forgetfulTask = forgetful
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const Forgetful = StdTable.make(forgetful, { tasks: forgetfulTask });
 
 export default Proof.make({
   title: 'Dropping an entity whose rows are stored is caught as breaking',
   description:
-    'The snapshot sees only what is registered, so an entity left out of the table definition looks removed; stored boards would be orphaned.',
+    'The snapshot sees only the entities the table is made with, so an entity left out looks removed; stored boards would be orphaned.',
   critical: true,
   prepare: Effect.gen(function* () {
-    const accepted = TableSnapshot.capture(shipped);
+    const accepted = TableSnapshot.capture(Shipped);
     yield* Proof.assert(
-      'the accepted table has Board and Task',
+      'the accepted table has Board and Task, beside its own entities',
       accepted.entities
         .map(({ name }) => name)
+        .filter((name) => !name.startsWith('__'))
         .sort()
         .join() === 'Board,Task',
     );
@@ -48,7 +54,7 @@ export default Proof.make({
     Effect.sync(() => {
       const changes = TableSnapshot.diff(
         accepted,
-        TableSnapshot.capture(forgetful),
+        TableSnapshot.capture(Forgetful),
       );
       return { changes, rendered: TableSnapshot.renderChanges(changes) };
     }),

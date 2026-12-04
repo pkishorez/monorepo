@@ -3,6 +3,7 @@ import type { Scope } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Loading, Router } from '@kestack/kabuki/routing';
+import { QueryCache } from '@kestack/kabuki/query';
 import type { Instance } from '@kestack/kabuki/types';
 import {
   type Account,
@@ -14,8 +15,8 @@ import { describe, expect, it } from 'vitest';
 import { HelloHttp } from '../../../apis/hello-http/index.ts';
 import { HelloRpc } from '../../../apis/hello-rpc/index.ts';
 import { PocketRpc } from '../../../apis/pocket/index.ts';
-import { Store } from '@kestack/std-toolkit/replica/memory';
-import { Pages, router } from '../index.ts';
+import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
+import { Forecasts, Pages, router } from '../index.ts';
 
 /*
  * The APIs page through an Account Switch made in the header: it reads who
@@ -30,14 +31,12 @@ const ada: Account = {
   email: 'ada@x.com',
   name: 'Ada',
   image: null,
-  test: false,
 };
 const bob: Account = {
   id: 'bob',
   email: 'bob@x.com',
   name: 'Bob',
   image: null,
-  test: false,
 };
 
 /** `Accounts` as auth-toolkit's are, with each switch held until `answer`. */
@@ -95,24 +94,28 @@ const hello = { public: Effect.succeed('Hello') } as const;
 const workers = Layer.mergeAll(
   Layer.succeed(HelloHttp, hello as unknown as HelloHttp['Service']),
   Layer.succeed(HelloRpc, hello as unknown as HelloRpc['Service']),
-  // The root page runs Replicas; this page reads none.
+  // The root page binds the Pocket Replica; this page reads none.
   Layer.succeed(PocketRpc, {} as PocketRpc['Service']),
-  Store.memory(),
+  MemoryStore.make(),
+  Forecasts.layer,
 );
 
 const Root = Router.view(
   router,
   View.make(Pages.AppLive, () => null),
 );
-const loading = Loading.memory(
-  router,
-  router.loaders({
-    Static: () => Effect.succeed({ at: 0 }),
-    'Static.Dynamic': () => Effect.succeed({ at: 0 }),
-    'Static.Dynamic.Client': () => Effect.succeed({ at: 0 }),
-    Items: () => Effect.succeed({ items: [] }),
-    'Items.Item': ({ id }) => Effect.succeed({ id, name: 'Item', at: 0 }),
-  }),
+const loading = Layer.mergeAll(
+  Loading.memory(
+    router,
+    router.loaders({
+      Static: () => Effect.succeed({ at: 0 }),
+      'Static.Dynamic': () => Effect.succeed({ at: 0 }),
+      'Static.Dynamic.Client': () => Effect.succeed({ at: 0 }),
+      Items: () => Effect.succeed({ items: [] }),
+      'Items.Item': ({ id }) => Effect.succeed({ id, name: 'Item', at: 0 }),
+    }),
+  ),
+  QueryCache.layer(),
 );
 
 const wait = (ms: number) =>

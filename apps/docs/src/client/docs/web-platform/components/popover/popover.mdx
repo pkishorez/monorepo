@@ -1,0 +1,66 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A popover is a small panel about one control, opened beside it: a field
+or two, or a few words more. Leaving it loses nothing. For a list of
+actions use a [Menu](/web-platform/menu), and for a task that needs room
+of its own use a [Dialog](/web-platform/dialog).
+
+## Using it
+
+```tsx
+import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@kestack/web-platform/ui/components/popover';
+
+<Popover>
+  <PopoverTrigger render={<Button variant="secondary" />}>Share</PopoverTrigger>
+  <PopoverContent>
+    <PopoverTitle>Share this document</PopoverTitle>
+    <PopoverDescription>Anyone with the link can view it.</PopoverDescription>
+    <PopoverClose render={<Button />}>Copy link</PopoverClose>
+  </PopoverContent>
+</Popover>;
+```
+
+The trigger and the close button draw nothing of their own: render each
+as a Button. The title names the popover for screen readers, so every
+popover has one.
+
+<Examples />
+
+Popover is built on UI SDK's Popover, which handles the behavior: where
+the panel lands, flipping away from the screen's edges, focus going in
+and coming back, Escape and a press outside. `side` and `align` on
+`PopoverContent` choose where it opens.
+
+## The page behind it
+
+While a popover is open the page is dimmed and holds still, all but the
+trigger, which stays bright beside what it opened. The one thing being
+asked about is the one thing lit. The rest of the page can't scroll and
+is out of reach of the keyboard and screen readers; Escape or a tap
+outside closes the popover, and focus goes back to the trigger.
+
+Pass `modal={false}` for a popover that sits beside work going on, such
+as a hint: nothing dims, the page stays usable, and focus leaving the
+popover closes it.
+
+## Touch and mouse
+
+The panel opens beside its trigger on every screen, 288px wide and
+narrower where the screen is. Like Select, it never opens as a sheet.
+What it holds beyond the room beside its trigger scrolls inside it.
+
+## Composing it
+
+When to reach for a popover, a dialog or a drawer is on the
+[Composition](/web-platform/composition) page, under Over the page.

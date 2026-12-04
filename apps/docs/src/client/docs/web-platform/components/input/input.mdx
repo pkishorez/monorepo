@@ -1,0 +1,61 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { States } from './components/states.tsx';
+
+<ThemeSwitch />
+
+An input takes a line of text: a name, an email address, a search.
+A textarea takes lines of it, in the same box.
+
+## Using it
+
+```tsx
+import { Field, FieldLabel } from '@kestack/web-platform/ui/components/field';
+import { Input } from '@kestack/web-platform/ui/components/input';
+
+<Field>
+  <FieldLabel>Email</FieldLabel>
+  <Input type="email" autoComplete="email" />
+</Field>;
+```
+
+Put an input in a `Field`, which names it and shows its errors. Pass its
+type, placeholder and autocomplete as on any native input. For an icon,
+text or a clear button beside it, hold it in an `InputGroup`:
+
+```tsx
+import {
+  Input,
+  InputClear,
+  InputGroup,
+} from '@kestack/web-platform/ui/components/input';
+
+<InputGroup>
+  <SearchIcon aria-hidden="true" />
+  <Input type="search" aria-label="Search people" />
+  <InputClear aria-label="Clear search" />
+</InputGroup>;
+```
+
+The group draws the box, so its ring shows while the input has focus.
+The clear button shows only while there is text, and Escape clears it too.
+
+## States
+
+Input is built on UI SDK's Input, which handles the behavior: the value,
+why it changed, the field around it and the form. This page shows how
+each state looks.
+
+<States />
+
+## Touch and mouse
+
+An input is 44px tall under a thumb and 36px under a mouse, like a
+button: `h-control`, from [Density](/web-platform/density). Its text is
+16px under a thumb, so iOS doesn't zoom in when it takes focus, and 14px
+under a mouse, as shadcn sets it: `text-control`. In a group, the clear button fills the group's height on
+touch, and shrinks to a small square under a mouse.
+
+## Composing it
+
+How fields stack in a form, and how far apart, is on the
+[Composition](/web-platform/composition) page, under Fields.

@@ -55,7 +55,8 @@ describe('app()', () => {
   });
 
   it("pipes only a Kabuki Session's socket to DevTools, under its path, and keeps it from the app's own upgrade listeners", async () => {
-    const seen: Array<{ url?: string; host?: string }> = [];
+    const seen: Array<{ url?: string | undefined; host?: string | undefined }> =
+      [];
     const target = createServer();
     target.on('upgrade', (request, socket) => {
       seen.push({ url: request.url, host: request.headers.host });

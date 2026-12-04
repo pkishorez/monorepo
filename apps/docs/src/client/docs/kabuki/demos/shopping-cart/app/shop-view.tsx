@@ -41,8 +41,8 @@ export const ShopView = View.make(
               {formatPrice(state.total)}
             </p>
             <Button
-              variant="outline"
-              className="mt-4 h-10"
+              variant="secondary"
+              className="mt-4"
               onClick={() => send({ _tag: 'Restarted' })}
             >
               Start a new order

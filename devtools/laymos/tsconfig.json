@@ -1,17 +1,7 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ESNext", "DOM"],
-    "types": ["node"],
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-
-    "noEmit": true,
-    "rootDir": ".",
-    "skipLibCheck": true
+    "types": ["node"]
   },
   "include": ["src/**/*", "vitest*.ts"],
   "exclude": ["dist", "node_modules", "src/**/fixtures/**"]

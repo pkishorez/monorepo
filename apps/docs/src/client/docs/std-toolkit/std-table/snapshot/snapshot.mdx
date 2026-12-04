@@ -20,7 +20,7 @@ TypeScript only knows today's code. It doesn't know what you shipped.
 ## A snapshot remembers what you shipped
 
 A **table snapshot** is that missing memory. It's plain JSON describing
-your table: its keys and indexes, the entities bound to it, and every
+your table: its keys and indexes, the entities it holds, and every
 version of every shape they use.
 
 Compare the snapshot you shipped with the one you're about to ship, and
@@ -38,11 +38,12 @@ unverifiable.
 the work:
 
 ```ts
-const changes = TableSnapshot.diff(shipped, TableSnapshot.capture(table));
+const changes = TableSnapshot.diff(shipped, TableSnapshot.capture(board));
 console.log(TableSnapshot.renderChanges(changes));
 ```
 
-`capture` reads a table and every entity bound to it into a snapshot.
+`capture` reads a made table, and every entity it holds, into a
+snapshot. The same snapshot is always at hand as `board.snapshot`.
 `diff` compares two snapshots and returns one change per difference, each
 with its verdict in `impact`. `renderChanges` writes them out for a
 person.
@@ -69,10 +70,10 @@ your repo, and one test compares against it:
 ```ts
 import { expectTableShippable } from '@kestack/std-toolkit/snapshot/vitest';
 import { it } from 'vitest';
-import { table } from '../src/table.js';
+import { board } from '../src/board.js';
 
 it('keeps the table safe to ship', async () => {
-  await expectTableShippable(table, './fixtures/table.snapshot.json');
+  await expectTableShippable(board, './fixtures/table.snapshot.json');
 });
 ```
 
@@ -85,10 +86,11 @@ date.
 stored rows readable. Nothing accepts a breaking change. Undo the edit
 and add a version, or move the data to a new table name.
 
-A test can be skipped, so it isn't the only check. Setup compares against
-the Stored contract, and a deploy compares against what you last
-deployed. The test is just the earliest, and the cheapest place to find
-out.
+A test can be skipped, so it isn't the only check. Every table keeps the
+snapshot its rows were saved under, and setup or a deploy compares
+against that. The test is just the earliest, and the cheapest place to
+find out. For a table in a Durable Object or a browser, which no deploy
+sees, it's the only check before your code is live.
 
 <Callout title="Remember">
   Commit a snapshot and test against it. A breaking change then fails in CI,

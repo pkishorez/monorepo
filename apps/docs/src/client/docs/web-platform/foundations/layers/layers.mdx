@@ -1,0 +1,56 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Depths } from './components/depths.tsx';
+
+<ThemeSwitch />
+
+Which thing sits over which. A screen in the new UI has four depths, and
+they are the only z-index values it uses. Nothing writes a z-index of its
+own, so nothing covers something else by accident.
+
+## The depths
+
+From the top down:
+
+<Depths />
+
+Open a [Select](/web-platform/select) to see them all at once: the page
+and the sticky bars go dim under the overlay, the box lifts above it, and
+the list opens in the top layer, above everything.
+
+## Using a layer
+
+Name the layer, never a number:
+
+```tsx
+<header className="sticky top-0 z-sticky">…</header>
+```
+
+`z-10`, `z-[3]` and `style={{ zIndex: 5 }}` are not used. A test in
+web-platform fails if one appears in the new UI.
+
+## Stacking contexts
+
+A z-index only counts against its neighbours in the same stacking context:
+the nearest ancestor that starts one. These start one:
+
+- `isolation: isolate`, the way to start one on purpose
+- a position with a z-index
+- `position: fixed` or `sticky`
+- `transform`, `translate`, `scale` or `rotate`
+- `opacity` below 1
+- `filter` or `backdrop-filter`
+
+Inside one, the numbers are local: a child at `z-lifted` can't rise above
+anything outside it. The page starts none, so the layers count across all
+of it.
+
+A control inside a context of its own, such as a card mid-animation,
+can't be lifted out of it. It is dimmed with the rest, which is the safe
+way to fail: the popup above is still clear.
+
+## Inside a component
+
+A component that orders its own parts, like a stack of toasts, isolates
+itself with `isolate`, so its order never meets the layers above. Each
+item gives its place in the pile as `--stack-index`, 0 for the front, and
+`z-stack` puts the front on top.

@@ -1,0 +1,56 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { ControlText, Sizes } from './components/sizes.tsx';
+
+<ThemeSwitch />
+
+How big a control is, and its text, by the pointer that reaches it. On
+touch a control is 44px, a thumb's target, and a field's text 16px, so
+iOS never zooms in. Under a mouse or a trackpad everything takes
+shadcn's sizes: a control 36px, its text 14px.
+
+## Using a size
+
+Each size is a Tailwind spacing value, so one name gives every utility
+that takes a length, and it changes with the pointer by itself:
+
+```tsx
+<div className="flex h-control items-center">…</div>
+<span className="size-control-sm">…</span>
+<li className="min-h-row">…</li>
+```
+
+Never `h-11 pointer-fine:h-9`: one class does both. Padding and gaps,
+which differ by component, still tighten with `pointer-fine:`.
+
+## The sizes
+
+Each bar below is drawn at the height your pointer gets now:
+
+<Sizes />
+
+## Control text
+
+Text inside a control or a row, what is typed, picked or listed, is
+`text-control`. Text people read, a paragraph, a description, an answer,
+stays `text-body`, 16px at every pointer.
+
+<ControlText />
+
+## By the pointer, never the width
+
+`(pointer: fine)` decides, never a breakpoint. An iPad is wide and still
+touch; a narrow desktop window still has a mouse. A device whose pointer
+is unknown gets the touch size, the safer one. It changes the moment a
+tablet gets a trackpad.
+
+A smaller control keeps a 44px target on touch with an invisible band
+around it, which a mouse drops, and no target is ever under 24px. Hover
+shows only where something can hover, and focus always shows a ring.
+
+## Composing, not restyling
+
+Apps never resize a component. A component's size is its `size`, or a
+part such as `ListTitle`; an app's own markup uses these utilities and
+the text roles. What an app needs and can't find is added to
+web-platform. The rule in full is on the
+[Composition](/web-platform/composition) page.

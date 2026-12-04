@@ -31,7 +31,7 @@ First, **the table declares slots**: numbered places for indexes, with the
 names of their key columns.
 
 ```ts
-const table = StdTable.make('board')
+const table = StdTable.define('board')
   .primary('pk', 'sk')
   .lsi('LSI1', 'LSI1SK')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
@@ -46,7 +46,7 @@ Then **each entity names what a slot means for it**. That name is an
 keys:
 
 ```ts
-const task = table
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .index('LSI1', 'byTitle', { sk: ['title'] })
@@ -60,10 +60,11 @@ has two fields, so the tasks come back by board, then by title.
 
 ## Querying by name
 
-You query an access pattern by its name, just as you did `'primary'`:
+Make the table as usual, `const board = StdTable.make(table, { tasks })`,
+and query an access pattern by its name, just as you did `'primary'`:
 
 ```ts
-task.query('byPriority', { pk: { priority: 'high' }, '>=': null });
+board.tasks.query('byPriority', { pk: { priority: 'high' }, '>=': null });
 ```
 
 The types follow the pattern. `byPriority` wants a `priority` in `pk`,
@@ -74,7 +75,7 @@ A sort key made of several fields can be narrowed by its first ones.
 board". The empty title means any title:
 
 ```ts
-task.query('byPriority', {
+board.tasks.query('byPriority', {
   pk: { priority: 'high' },
   beginsWith: { boardId: 'work', title: '' },
 });

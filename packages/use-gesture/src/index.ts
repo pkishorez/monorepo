@@ -1,20 +1,12 @@
-// The platform-free core: no DOM, no React, no Motion. A touch source on any
-// platform feeds a Gesture Provider plain finger samples; the web's own
-// source and React bindings are in @kestack/web-platform's input.
-export { createGestureProvider } from './core/provider/index.ts';
-export type {
-  GestureEnd,
-  GestureListener,
+export { useBackSwipe } from './back-swipe/index.ts';
+export { useForwardSwipe } from './forward-swipe/index.ts';
+export { usePullToRefresh } from './pull-to-refresh/index.ts';
+export {
   GestureProvider,
-  Pointer,
-  PointerSample,
-  Pointers,
-  PointerSink,
-  ZoneTree,
-} from './core/provider/index.ts';
-export { directionOf, SLOP, wants } from './core/direction/index.ts';
-export type { Direction, Directions } from './core/direction/index.ts';
-export * as Swipe from './core/swipe/index.ts';
-export * as TreeWalk from './core/tree-walk/index.ts';
-export { thumbLock } from './core/thumb-lock/index.ts';
-export type { Finger, ThumbLockOptions } from './core/thumb-lock/index.ts';
+  GestureZone,
+  useGesture,
+} from './shared/gesture/index.ts';
+export { tension, useSwipe } from './shared/swipe/index.ts';
+export { useSidebar } from './sidebar/index.ts';
+export type { Direction } from './shared/direction/index.ts';
+export type { Pointer, Pointers } from './shared/gesture/index.ts';

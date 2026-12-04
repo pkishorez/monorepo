@@ -45,8 +45,11 @@ const opened = Effect.gen(function* () {
 /** Every entry the app played, in order. */
 const played = (app: Running) => History.entries(kept.get(app)!.history);
 
-/** Every Message's tag, in order. */
-const tags = (app: Running) => played(app).map((entry) => entry.message._tag);
+/** Every Message's tag, in order: a value a read set by its data entry's name. */
+const tags = (app: Running) =>
+  played(app).map((entry) =>
+    'message' in entry ? entry.message._tag : entry.data.name,
+  );
 
 const signedIn = Effect.gen(function* () {
   const app = yield* opened;

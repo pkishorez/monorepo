@@ -1,0 +1,66 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Retry, Variants } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A stale banner is one sentence at the top of a screen that is showing a
+saved copy instead of live data: the phone is offline, or a refresh
+failed. It says how old the copy is, so the reader knows how far to
+trust it.
+
+## Using it
+
+```tsx
+import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
+import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
+
+<StaleBanner>
+  You’re offline. Showing what this phone saved{' '}
+  <b>
+    <Freshness at={savedAt} />
+  </b>
+  .
+</StaleBanner>
+
+<StaleBanner variant="failed" action={{ label: 'Retry', onClick: refresh }}>
+  Couldn’t refresh your Computers.
+</StaleBanner>;
+```
+
+The children are the sentence. Put the age in `<b>` and it is drawn in
+semibold. `icon` replaces the variant's own icon. `className` is added
+last, to place it.
+
+## Variants
+
+- **`stale`**, the default, with a Wi-Fi-off icon: a saved copy shown
+  because the live one can't be reached.
+- **`failed`**, with an alert icon and a thin ring: the phone is online,
+  but the refresh failed. Its words stay in full ink, and only the icon
+  and the ring take the failed color, so it reads as one refresh that
+  failed rather than an alarm. It may carry one `action`.
+
+<Variants />
+
+## The app's colors
+
+Like Status dot, a banner draws in the app's colors and falls back to
+neutrals when the app sets none:
+
+| Variant  | Variables                                                    | Without them                                        |
+| -------- | ------------------------------------------------------------ | --------------------------------------------------- |
+| `stale`  | `--stale-surface`, `--stale-foreground`                      | `--muted`, `--muted-foreground`                     |
+| `failed` | `--failed-surface`, `--failed-foreground`, `--failed-border` | `--muted`, `--destructive` for the icon, `--border` |
+
+## Its one action
+
+`action` takes a `label`, an `onClick` and `disabled`. It is a small
+pill at the banner's end, and its touch target is 44px tall. Turn it off while the action
+runs, so it can't be pressed twice:
+
+<Retry />
+
+## Screen readers
+
+The banner is a status region, so a screen reader reads it out when it
+appears, without moving focus. Only its action can be focused.

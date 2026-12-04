@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { coalesceStrategy } from '../index.js';
 
 const transaction = (persisted: Promise<unknown>): Transaction =>
-  ({ isPersisted: { promise: persisted } }) as Transaction;
+  ({ when: () => persisted }) as unknown as Transaction;
 
 describe('Sync', () => {
   describe('coalesce pacing', () => {

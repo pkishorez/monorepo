@@ -1,6 +1,2 @@
-export {
-  makeIDBDatabase,
-  type IDBDatabaseConfig,
-  type IDBConnection,
-  type IDBIndexDefinition,
-} from './database.js';
+export { makeIDBDatabase } from './database.js';
+export type { IDBDatabaseConfig, IDBConnection } from './database.js';

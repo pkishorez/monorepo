@@ -61,7 +61,7 @@ export const coalesceStrategy = (
   const fire = (fn: () => Transaction): void => {
     inFlight = true;
     const tx = fn();
-    tx.isPersisted.promise.then(
+    tx.when('settled').then(
       () => settle(true),
       () => settle(false),
     );

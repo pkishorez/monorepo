@@ -1,11 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog';
-import {
-  GestureProvider,
-  GestureZone,
-  type Pointer,
-  type Pointers,
-  useGesture,
-} from '../../ui/input/index.ts';
+import { GestureProvider, GestureZone, useGesture } from '@kestack/use-gesture';
+import type { Pointer, Pointers } from '@kestack/use-gesture/types';
 import { SWIPE_DISMISS } from '../touch-layers/index.ts';
 import {
   ChevronLeftIcon,
@@ -235,7 +230,6 @@ function Leaving({
     void away.then(onGone);
     return () => away.stop();
     // Once, from where it was let go.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return createPortal(
     <div
@@ -366,7 +360,6 @@ function Canvas({
   useEffect(() => {
     if (from !== 0 && !reduced) void animate(x, 0, IN);
     // Once, as it comes in.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 3. Its buttons and count, while it is being used.
@@ -380,7 +373,6 @@ function Canvas({
   useEffect(() => {
     wake();
     return () => clearTimeout(idle.current);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const touched: Touched = {

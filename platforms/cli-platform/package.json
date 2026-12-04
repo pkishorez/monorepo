@@ -17,22 +17,27 @@
   ],
   "exports": {
     "./files": {
+      "@kestack/source": "./src/files/index.ts",
       "types": "./dist/files/index.d.ts",
       "default": "./dist/files/index.js"
     },
     "./plugins": {
+      "@kestack/source": "./src/plugins/index.ts",
       "types": "./dist/plugins/index.d.ts",
       "default": "./dist/plugins/index.js"
     },
     "./plugins/contract": {
+      "@kestack/source": "./src/plugins/contract/index.ts",
       "types": "./dist/plugins/contract/index.d.ts",
       "default": "./dist/plugins/contract/index.js"
     },
     "./plugins/plugin": {
+      "@kestack/source": "./src/plugins/plugin/index.ts",
       "types": "./dist/plugins/plugin/index.d.ts",
       "default": "./dist/plugins/plugin/index.js"
     },
     "./single": {
+      "@kestack/source": "./src/single/index.ts",
       "types": "./dist/single/index.d.ts",
       "default": "./dist/single/index.js"
     }
@@ -62,6 +67,6 @@
   "peerDependencies": {
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "effect": "^4.0.0"
+    "effect": "^4.1.5"
   }
 }

@@ -19,24 +19,24 @@ import {
 const ADAPTERS = [
   {
     name: 'Memory',
-    layer: 'Memory.make(table).layer',
+    layer: 'Memory.bind(board).layer',
     caption:
       'Provide Memory’s layer, and the program runs in memory. It reads back its task.',
   },
   {
     name: 'IndexedDB',
-    layer: 'IDB.make(table, …).layer',
+    layer: 'IDB.bind(board, …).layer',
     caption:
       'Swap in IndexedDB’s layer. The program is the same, and so is its answer.',
   },
   {
     name: 'SQLite',
-    layer: 'SQLite.make(table, …).layer',
+    layer: 'SQLite.bind(board, …).layer',
     caption: 'On SQLite, only the layer changes. The answer is the same again.',
   },
   {
     name: 'DynamoDB',
-    layer: 'DynamoDB.make(table, …).layer',
+    layer: 'DynamoDB.bind(board, …).layer',
     caption:
       'DynamoDB too: one line changes, and the program gets the very same answer.',
   },
@@ -56,9 +56,9 @@ export function LayersPicture() {
           <div className="rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-[11.5px] leading-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
             <p className="mb-1 font-sans text-[12px] font-medium">program</p>
             <p>
-              task.insert({'{'} title: 'Plan the week' {'}'})
+              board.tasks.insert({'{'} title: 'Plan the week' {'}'})
             </p>
-            <p>task.query('primary', …)</p>
+            <p>board.tasks.query('primary', …)</p>
             <p className="mt-1 grid text-muted-foreground">
               {ADAPTERS.map((entry) => (
                 <span

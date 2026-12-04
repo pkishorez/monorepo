@@ -23,7 +23,7 @@ const CardView = View.make(CardLive, ({ model, send, root }) => {
           drawn {draws}×
         </p>
       </div>
-      <Button variant="outline" onClick={() => send({ _tag: 'Liked' })}>
+      <Button variant="secondary" onClick={() => send({ _tag: 'Liked' })}>
         Like · {model.likes}
       </Button>
     </div>

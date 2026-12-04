@@ -91,7 +91,7 @@ function Rows({
   readonly rows: ReadonlyArray<Row>;
   /** New rows wait for the pull bringing them. */
   readonly late?: boolean;
-  readonly flash?: number;
+  readonly flash?: number | undefined;
 }) {
   return (
     <div className="relative">

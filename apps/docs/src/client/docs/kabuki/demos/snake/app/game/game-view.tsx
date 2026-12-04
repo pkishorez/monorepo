@@ -27,7 +27,7 @@ export const GameView = View.make(GameLive, ({ _tag, model, send, root }) => (
             >
               <p className="text-sm font-medium">Paused</p>
               <Button
-                variant="outline"
+                variant="secondary"
                 onClick={() => send({ _tag: 'Resumed' })}
               >
                 Resume

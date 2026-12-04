@@ -7,7 +7,5 @@ export {
   readKeyPath,
   recordReader,
   valueReader,
-  type KeyPart,
-  type KeyReader,
 } from './key.js';
-export { LEGACY_BASELINE_ENTITY } from './reserved-key.js';
+export type { KeyPart, KeyReader } from './key.js';

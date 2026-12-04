@@ -1,7 +1,5 @@
-import { cloudflare, start } from '@kestack/kabuki/start/vite';
-import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
-import { defineConfig, type PluginOption } from 'vite';
+import { defineConfig } from 'vite';
+import { pages } from './src/worker/app/vite.ts';
 
 // Builds the Auth Worker's pages, a Kabuki Start app, into dist/worker/app:
 // the browser's files in client/, and the server as one module in ssr/ that
@@ -11,14 +9,5 @@ export default defineConfig({
   build: { outDir: 'dist/worker/app', emptyOutDir: false },
   // The Worker's own size counts against Cloudflare's script limit.
   environments: { ssr: { build: { minify: true } } },
-  plugins: [
-    tailwindcss(),
-    react(),
-    // Kabuki is typed against its own copy of Vite's types.
-    start({
-      platform: cloudflare(),
-      app: 'src/worker/app/app',
-      loaders: 'src/worker/app/loaders.server',
-    }) as unknown as PluginOption,
-  ],
+  plugins: pages(),
 });

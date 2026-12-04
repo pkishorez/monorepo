@@ -1,0 +1,50 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { States } from './components/states.tsx';
+
+<ThemeSwitch />
+
+A checkbox is a choice someone checks or leaves, saved when its form is
+sent.
+
+## Using it
+
+```tsx
+import {
+  Checkbox,
+  CheckboxGroup,
+} from '@kestack/web-platform/ui/components/checkbox';
+
+<label className="flex items-center gap-3">
+  <Checkbox name="terms" required />
+  Accept the terms
+</label>;
+```
+
+Wrap the checkbox and its text in a label, so a tap on the text checks it
+too. When several checkboxes make one value, put them in a
+`CheckboxGroup`, and add one with `parent` to check or clear them all.
+
+Use a checkbox when the choice is saved with a form. When a setting
+applies the moment it changes, use a [Switch](/web-platform/switch). When
+one of a few options must be picked, all in view, use a
+[Radio group](/web-platform/radio-group).
+
+## States
+
+Checkbox is built on UI SDK's Checkbox, which handles the behavior: the
+mixed state, the form, the label and what screen readers hear. This page
+shows how each state looks.
+
+<States />
+
+## Touch and mouse
+
+The box is 20px under a thumb and 16px under a mouse. On touch, an
+invisible square around it makes the target 44px, even with no label,
+as in a table row. Under a mouse the square goes, and the label is the
+larger target.
+
+## Composing it
+
+How checkboxes sit with their labels and with each other is on the
+[Composition](/web-platform/composition) page, under Choices.

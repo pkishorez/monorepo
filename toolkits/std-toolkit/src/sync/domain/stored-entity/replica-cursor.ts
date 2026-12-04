@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { EntityESchema } from '../../../eschema/index.js';
-import { syncStore } from './table.js';
+import { syncStoreTable } from './table.js';
 
 const storedReplicaCursorSchema = EntityESchema.make(
   'SyncStoredReplicaCursor',
@@ -11,7 +11,7 @@ const storedReplicaCursorSchema = EntityESchema.make(
   },
 ).build();
 
-export const storedReplicaCursorEntity = syncStore
+export const storedReplicaCursor = syncStoreTable
   .entity(storedReplicaCursorSchema)
   .primary({ pk: ['collection'] })
   .build();

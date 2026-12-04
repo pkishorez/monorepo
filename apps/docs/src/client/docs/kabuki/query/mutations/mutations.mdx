@@ -1,0 +1,71 @@
+A save changes what the server holds, so the answers about it on screen
+are now old. A **Mutation** is one write that knows it: it shows its
+change at once, and loads again what it outdated.
+
+## A Mutation is one write
+
+`Mutation.make` gives a function from its args to an Effect. It adds
+nothing an Actor has to learn: it runs wherever an Effect does.
+
+```ts
+export const SaveNotes = Mutation.make('SaveNotes', {
+  run: ({ id, notes }: { id: string; notes: string }) =>
+    TasksApi.save(id, notes),
+  optimistic: ({ id, notes }) => [
+    GetTask.patch({ id }, (task) => ({ ...task, notes })),
+  ],
+  invalidates: ({ id }) => [`task:${id}`],
+});
+
+SaveNotes({ id, notes }); // Effect<void, SaveError, TasksApi | QueryCache>
+```
+
+When it runs:
+
+1. It lays its `optimistic` patches over the Query cache. Every reader of
+   those keys shows them at once.
+2. It runs `run`.
+3. On success, it loads again every key its `invalidates` tags name, and
+   takes its patches off as the answers land.
+
+On a failure, or if it's interrupted, it takes its patches off at once.
+
+## Run it from a Command
+
+Whether a save is under way is the Actor's own business, so it's a State,
+and the History shows it. The Update that asks for the save moves to
+`Saving`, and the Message its Command ends with moves out.
+
+```ts
+const save = Command.make('save', {
+  args: Schema.Struct({ id: Schema.String, notes: Schema.String }),
+  run: (args) =>
+    SaveNotes(args).pipe(
+      Effect.as({ _tag: 'Saved' as const }),
+      Effect.catch(() => Effect.succeed({ _tag: 'Refused' as const })),
+    ),
+});
+```
+
+```ts
+Editing: {
+  on: {
+    Save: (_, { model }) => ({
+      state: { _tag: 'Saving' },
+      command: save({ id: model.id, notes: model.draft }),
+    }),
+  },
+},
+```
+
+Run it as a [Worker](/kabuki/workers) of `Saving` instead, and leaving
+`Saving` interrupts it: its patches go, and a Cancel button is one more
+Message.
+
+<Callout title="Remember">
+  A Mutation is one write, as an Effect. Its `optimistic` patches show at once,
+  and its `invalidates` tags load again once it is done.
+</Callout>
+
+That's the whole of query. Next, give your Actors a place in the URL,
+where a Page's data is a Query too: [Pages](/kabuki/pages).

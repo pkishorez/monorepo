@@ -1,4 +1,5 @@
-import { Effect } from 'effect';
+import { Effect, Layer } from 'effect';
+import { QueryCache } from '@kestack/kabuki/query';
 import { Loading, Page } from '@kestack/kabuki/routing';
 import { router } from './shop.ts';
 
@@ -32,5 +33,8 @@ export const loaders = router.loaders({
     }),
 });
 
-// The Loaders run in the page, with the Data cache in front of them.
-export const loading = Loading.cached(router, Loading.memory(router, loaders));
+// The Loaders run in the page, with the Query cache in front of them.
+export const loading = Layer.mergeAll(
+  Loading.memory(router, loaders),
+  QueryCache.layer(),
+);

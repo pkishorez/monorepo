@@ -172,7 +172,7 @@ export function Walkthrough({
                 ))}
               </ol>
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 aria-label={playing ? 'Pause' : 'Play'}
                 title={playing ? 'Pause' : 'Play'}
@@ -182,7 +182,7 @@ export function Walkthrough({
                 {playing ? <PauseIcon /> : <PlayIcon />}
               </Button>
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 aria-label="Play again from the start"
                 title="Play again"

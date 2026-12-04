@@ -58,7 +58,7 @@ export const makeMutations = <S extends AnyEntityESchema, R>(
   // write for its key arrives after it recorded the mutation, and it records
   // the mutation only after calling this handler. A callback that answers
   // synchronously would get its synced write in first and leave the row
-  // `$synced: false` forever, so the write waits until the handler has yielded.
+  // `$hasPendingWrites: true` forever, so the write waits until the handler has yielded.
   const run = (
     confirmed: Effect.Effect<ReadonlyArray<Entity<TItem>>, unknown, R>,
   ): Promise<void> =>

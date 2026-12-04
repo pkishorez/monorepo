@@ -41,7 +41,7 @@ function Bar() {
   return (
     <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
       <Button
-        size="icon-sm"
+        size="icon"
         variant="ghost"
         aria-label="Back"
         disabled={!canGoBack}
@@ -50,7 +50,7 @@ function Bar() {
         <ArrowLeftIcon />
       </Button>
       <Button
-        size="icon-sm"
+        size="icon"
         variant="ghost"
         aria-label="Forward"
         disabled={!canGoForward}
@@ -78,10 +78,10 @@ function Shown() {
   );
 }
 
-const ProductView = View.make(ProductLive, ({ props, send, root }) => {
-  const { status } = props;
-  switch (status._tag) {
-    case 'Loading':
+const ProductView = View.make(ProductLive, ({ props, data, send, root }) => {
+  const item = data.loader.value;
+  switch (item._tag) {
+    case 'Pending':
       return (
         <div
           {...root}
@@ -90,42 +90,37 @@ const ProductView = View.make(ProductLive, ({ props, send, root }) => {
           <Spinner /> Loading product {props.params.id}…
         </div>
       );
-    case 'Failed':
+    case 'Failure':
       return (
         <div {...root} role="alert" className="space-y-2 text-sm">
           <p className="font-medium">
-            {status.notFound ? 'Not found' : 'Its Loader broke'}
+            {item.error.notFound ? 'Not found' : 'Its Loader broke'}
           </p>
           <p className="text-muted-foreground">
-            {status.notFound
+            {item.error.notFound
               ? `Product ${props.params.id} is gone.`
-              : status.reason}
+              : item.error.reason}
           </p>
-          {!status.notFound && (
+          {!item.error.notFound && (
             <Router.Retry className="text-sm underline underline-offset-4">
               Retry
             </Router.Retry>
           )}
         </div>
       );
-    case 'Ready':
+    case 'Success':
       return (
         <div {...root} className="space-y-3">
           <div>
-            <p className="text-lg font-semibold">{status.data.name}</p>
-            <p className="text-sm text-muted-foreground">
-              ${status.data.price}
-            </p>
+            <p className="text-lg font-semibold">{item.value.name}</p>
+            <p className="text-sm text-muted-foreground">${item.value.price}</p>
           </div>
           <p className="text-xs text-muted-foreground">
-            {status.info.from === 'cache'
-              ? 'From the Data cache'
-              : `Loaded in ${status.info.took ?? 0} ms`}
-            {status.refreshing && ' · loading again…'}
+            {item.stale ? 'A stale copy' : 'Fresh'}, loaded at{' '}
+            {new Date(item.at).toLocaleTimeString()}
+            {item.fetching && ' · loading again…'}
           </p>
-          <Button size="sm" onClick={() => send({ _tag: 'Bought' })}>
-            Buy
-          </Button>
+          <Button onClick={() => send({ _tag: 'Bought' })}>Buy</Button>
         </div>
       );
   }
@@ -167,25 +162,28 @@ function Item({
   );
 }
 
-const ProductsView = View.make(ProductsLive, ({ props, children, root }) => (
-  <div {...root} className="grid min-h-0 flex-1 grid-cols-[11rem_1fr]">
-    <nav aria-label="Products" className="border-r border-border p-1.5">
-      {props.status._tag === 'Ready' &&
-        props.status.data.items.map((item) => (
-          <Item key={item.id} id={item.id}>
-            {item.name}
-          </Item>
-        ))}
-    </nav>
-    <div className="p-4">
-      {children.Product ? (
-        <ProductView instance={children.Product} />
-      ) : (
-        <p className="text-sm text-muted-foreground">Pick a product.</p>
-      )}
+const ProductsView = View.make(ProductsLive, ({ data, children, root }) => {
+  const list = data.loader.value;
+  return (
+    <div {...root} className="grid min-h-0 flex-1 grid-cols-[11rem_1fr]">
+      <nav aria-label="Products" className="border-r border-border p-1.5">
+        {list._tag === 'Success' &&
+          list.value.items.map((item) => (
+            <Item key={item.id} id={item.id}>
+              {item.name}
+            </Item>
+          ))}
+      </nav>
+      <div className="p-4">
+        {children.Product ? (
+          <ProductView instance={children.Product} />
+        ) : (
+          <p className="text-sm text-muted-foreground">Pick a product.</p>
+        )}
+      </div>
     </div>
-  </div>
-));
+  );
+});
 
 const ThanksView = View.make(ThanksLive, ({ root }) => (
   <div {...root} className="flex-1 space-y-2 p-4">

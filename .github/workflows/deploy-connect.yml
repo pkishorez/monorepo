@@ -1,5 +1,14 @@
 name: 🚀 deploy:connect
 
+# Connect as one: Connect Cloud (the App and the Cloud API), its database,
+# and its Cloud registry, every official Plugin's latest Package in its R2
+# bucket, from apps/connect/cloud.
+#
+# A pull request gets its own, at pr<N>-connect.kishore.app, signed in
+# through the production Auth Worker; `pnpm dev:pr` runs that branch's
+# ke-connect against it. main deploys production, but only once the
+# ke-connect it expects is on npm as latest, installs and runs.
+
 on:
   push:
     branches: [main]
@@ -9,11 +18,10 @@ on:
     paths-ignore:
       - '.changeset/**'
       - '**/CHANGELOG.md'
-      - '**/package.json'
   workflow_dispatch:
     inputs:
       stage:
-        description: 'Stage to deploy: prod, demo, or pr<N> for a preview of that PR'
+        description: 'Stage to deploy: prod, or pr<N> for a preview of that PR'
         required: true
         type: string
 
@@ -44,9 +52,9 @@ jobs:
         with:
           node-version: 24.18.0
 
-      # Only the package, ai-toolkit and cli-platform (which its code Plugin
-      # runs) and this workflow deploy Cloud Connect; a change to another
-      # workspace package does not. Run it by hand to ship one.
+      # The `connect-dev` package depends on Connect Cloud, ke-connect and,
+      # through Connect Cloud, every Plugin, so a change to any of them or
+      # what they build on deploys.
       - name: Check connect affected
         id: affected
         env:
@@ -54,14 +62,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo 'affected=true' >> "$GITHUB_OUTPUT"
-          elif [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "Base '$BASE' unknown; deploying to be safe."
-            echo 'affected=true' >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$(git merge-base "$BASE" HEAD)" HEAD \
-            | grep -E '^(apps/connect/|toolkits/ai-toolkit/|platforms/cli-platform/|\.github/workflows/deploy-connect\.yml$)'; then
-            echo 'affected=true' >> "$GITHUB_OUTPUT"
           else
-            echo 'affected=false' >> "$GITHUB_OUTPUT"
+            .github/scripts/affected.sh apps/connect/dev .github/workflows/deploy-connect.yml "$BASE"
           fi
 
   deploy:
@@ -74,23 +76,31 @@ jobs:
       # Opt-in required by the accident guard in @kestack/web-platform/app/alchemy.
       ALLOW_DEPLOY: 'true'
       STAGE: ${{ inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod' }}
+      # The branch's own commit, not the merge commit GitHub tests a pull
+      # request on, so `pnpm dev:pr` can tell the preview runs what it runs.
+      CONNECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     permissions:
       contents: read
+      issues: write
       pull-requests: write
     steps:
       - name: Validate stage
         run: |
-          if ! printf '%s' "$STAGE" | grep -qxE 'prod|demo|pr[0-9]+'; then
-            echo "::error::Stage must be 'prod', 'demo' or 'pr<N>', got '$STAGE'." >&2
+          if ! printf '%s' "$STAGE" | grep -qxE 'prod|pr[0-9]+'; then
+            echo "::error::Stage must be 'prod' or 'pr<N>', got '$STAGE'." >&2
             exit 1
           fi
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" != "refs/heads/main" ]; then
-            echo "::error::Unexpected ref '${{ github.ref }}' — pushes deploy only from main." >&2
+          if [ "$STAGE" = prod ] && [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "::error::prod deploys only from main, not '${{ github.ref }}'." >&2
             exit 1
           fi
 
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ env.CONNECT_COMMIT }}
+          # `changeset status` reads where HEAD left main.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -102,34 +112,82 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter @kestack/connect...
+        run: pnpm install --frozen-lockfile --filter connect-dev... --filter public-monorepo
 
-      # Build the package's workspace dependencies; Alchemy bundles the Worker itself.
+      - name: ke-connect is released
+        if: env.STAGE == 'prod'
+        run: .github/scripts/connect-release-ready.sh
+
+      # Alchemy bundles the Worker itself.
       - name: Build workspace dependencies
-        run: pnpm --filter '@kestack/connect^...' run build
+        run: pnpm --filter 'connect-dev^...' run build
 
-      # The code Plugin the deploy uploads to R2 and names in PLUGINS, by its
-      # sha256; alchemy.run.ts refuses a deployed Stage without it.
-      - name: Build the code Plugin
-        run: pnpm --filter @kestack/connect build:plugin
+      # Builds each official Plugin's Package, which the deploy publishes to
+      # the Cloud registry, and fails when one is not the latest Release in
+      # its Release Log.
+      - name: Build and check the Plugins
+        run: pnpm -F connect-dev check:plugins
 
       - name: Bootstrap Alchemy state store
-        run: pnpm -C apps/connect exec alchemy state bootstrap --backend cloudflare
+        run: pnpm -C apps/connect/cloud exec alchemy state bootstrap --backend cloudflare
 
       - name: Deploy connect
-        run: pnpm -C apps/connect exec alchemy deploy --stage "$STAGE" --yes
+        run: pnpm -C apps/connect/cloud exec alchemy deploy --stage "$STAGE" --yes
 
-      - name: Mark PR as having a preview
+      - name: Check it answers with this commit
+        run: |
+          if [ "$STAGE" = prod ]; then
+            url=https://connect.kishore.app
+          else
+            url="https://$STAGE-connect.kishore.app"
+          fi
+          echo "URL=$url" >> "$GITHUB_ENV"
+          for _ in $(seq 1 30); do
+            commit=$(curl --silent --max-time 5 "$url/rpc/version" | node -pe 'JSON.parse(require("fs").readFileSync(0)).commit' 2>/dev/null || true)
+            [ "$commit" = "$CONNECT_COMMIT" ] && { echo "$url runs $commit"; exit 0; }
+            sleep 10
+          done
+          echo "::error::$url does not answer with $CONNECT_COMMIT (last: '${commit:-nothing}')." >&2
+          exit 1
+
+      - name: Tell the pull request
+        if: startsWith(env.STAGE, 'pr')
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          case "$STAGE" in
-            pr[0-9]*) gh api -X POST "repos/${{ github.repository }}/issues/${STAGE#pr}/labels" -f 'labels[]=preview:connect' --silent ;;
-          esac
+          pr=${STAGE#pr}
+          gh api -X POST "repos/$REPO/issues/$pr/labels" -f 'labels[]=preview:connect' --silent
+          marker='<!-- connect-preview -->'
+          body=$(cat <<EOF
+          $marker
+          ### 🔌 Connect preview
+
+          | | |
+          | --- | --- |
+          | App | $URL |
+          | Commit | \`${CONNECT_COMMIT:0:7}\` |
+          | Auth | production, \`auth.kishore.app\` |
+
+          Connect this machine to it, from this branch at that commit:
+
+          \`\`\`sh
+          pnpm dev:pr
+          \`\`\`
+
+          Then open $URL on any device. It is removed when this pull request closes.
+          EOF
+          )
+          id=$(gh api "repos/$REPO/issues/$pr/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" --silent
+          else
+            gh api -X POST "repos/$REPO/issues/$pr/comments" -f body="$body" --silent
+          fi
 
       - name: State tree
         if: always()
-        run: pnpm -C apps/connect exec alchemy state list --recursive || true
+        run: pnpm -C apps/connect/cloud exec alchemy state list --recursive || true
 
   summary:
     needs: [detect, deploy]
@@ -158,5 +216,5 @@ jobs:
             echo ""
             echo "| App | Status | URL |"
             echo "| --- | --- | --- |"
-            echo "| Cloud Connect | $status | $url |"
+            echo "| Connect | $status | $url |"
           } >> "$GITHUB_STEP_SUMMARY"

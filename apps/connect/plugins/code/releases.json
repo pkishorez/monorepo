@@ -1,0 +1,90 @@
+{
+  "name": "code",
+  "enabledByDefault": false,
+  "releases": [
+    {
+      "hash": "e6960b91d3bfc02241553fb7eef2c8cfdc0e342934e0f16b276faa5ff0159ccf",
+      "line": "The code Plugin: open a folder, start a Session with Claude Code, Codex or Antigravity, and steer, stop, fork, ask aside and settle it",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "19aebcffd985840f142072240fb30b139347174dddf390c6cdef295d0c2fa49b",
+      "line": "A Session that fails to start leaves nothing behind, a Fork shows live as its own thread, and a settled running Session still blocks switching its folder",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "c6983d895debc7427375df789034cb2022a33116b2a40a0befea655e22432c68",
+      "line": "A start never removes another Session's worktree, and a failed steer leaves its turn be",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "c4943d8a39af374e439c9cc9b3711f667a60360fb5e35fbd22e2b7896918b85a",
+      "line": "The skills picker opens above the prompt, lists skills under where they come from, and minimizes to a bar",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "9e7cfd376c92ba4ac72dffb05e04edbc797662d6a466140c7ffc9b8df1bfb17c",
+      "line": "Ships as a Package from Connect Cloud's registry",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "db3151e011ae14ca5c65cef3397a2e527631e0b801fcbd6739fd0c872c0c7e29",
+      "line": "The page is drawn by the App's PluginHost as its own tree, at paths inside the Plugin",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "470afb039ae9b270130a5391bf7fd1e591291d0ce3e8876424754025a5222a06",
+      "line": "Rebuilt on the plugin kit with the built-in path removed; it works as before",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "f948cfc3eb5faa51c1c589734f941f9bfd252fff4deb4d3c1cebb0c39a4005cc",
+      "line": "Its tables are made and bound the new std-toolkit way; it works as before",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "55ef6cbacea0d9be294d54a4a79aa6466902a345e8c35293aab7dbb7389b702e",
+      "line": "Its server is a Kabuki server (db, services with fakes for its Edges), it ships its title and icon, and it says its Status Line with Plugin.status",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "d2da6a7c9300567c39f0a5da142a8896dbdeccabe0d0ae8e8bc5f12b7122be1e",
+      "line": "The server is a Kabuki tree whose root Operations are the Contract, and the page reaches only this Plugin's own Instances.",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "0d9504bc162b88bd7d17fc1a4339d16ffaeb6ee9e991153ae4cbc5c56f73aff9",
+      "line": "The skills picker sits on the overlay layer",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    },
+    {
+      "hash": "0594c92ac773ffda37c70b86038f31b8c04faac26434d58b6c007ef72f223ce3",
+      "line": "The page's stylesheet leaves out classes named only in tests and server code",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
+    }
+  ]
+}

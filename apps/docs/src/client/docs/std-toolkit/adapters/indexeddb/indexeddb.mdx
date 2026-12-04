@@ -19,7 +19,7 @@ picture rather than a live table. The program is the one you ran on
   <ReloadPicture />
 </Picture>
 
-## Making one
+## Binding one
 
 You need two things: a connection to a database, and a mode.
 
@@ -28,8 +28,9 @@ You need two things: a connection to a database, and a mode.
 ```
 
 `IDB.database` opens a database by name, once, and every table that uses it
-shares the connection. `IDB.make` gives the table its Store, named after
-the table unless you pass `storeName`.
+shares the connection. `IDB.bind` gives the table its Store, named after
+the table unless you pass `storeName`. Like every binding, it has a `layer`
+and a `setup`, both from that one config.
 
 The query at the bottom is the one from the Memory page. Only the layer
 changed.
@@ -51,12 +52,17 @@ lives only in this browser, like a draft nobody else has, is persistent.
 ## Setup happens on open
 
 The first time a table opens its database, the adapter prepares the Store.
-It compares the table with the **Stored contract**, kept in a reserved
-`_std_contract` store, and decides what the change means under the mode.
-Then it creates what's missing and records the new contract.
+It compares the table with the **Stored snapshot**, the shape it was last
+set up under, kept as a few records of the Store itself, and decides what
+the change means under the mode. Then it creates what's missing and
+records the new snapshot.
+
+Earlier releases kept that record in a separate `_std_contract` store. The
+first open deletes it, so a disposable Store from before is wiped once and
+fetched again.
 
 IndexedDB makes a version change wait for other open tabs. If you'd rather
-choose that moment, call `IDB.setup(table, config)` yourself, and handle a
+choose that moment, run the binding's `setup` yourself, and handle a
 persistent Store's `SetupRefused` there.
 
 The adapter owns the database's version number. Give it a database name no

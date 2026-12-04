@@ -22,16 +22,18 @@ const TaskV2 = EntityESchema.make('Task', 'taskId', {
   .build();
 
 // During a rolling deploy, the new release writes while the old one still reads.
-const newRelease = StdTable.make('board').primary('pk', 'sk').build();
+const newRelease = StdTable.define('board').primary('pk', 'sk').build();
 const newTask = newRelease
   .entity(TaskV2)
   .primary({ pk: ['boardId'] })
   .build();
-const oldRelease = StdTable.make('board').primary('pk', 'sk').build();
+const NewRelease = StdTable.make(newRelease, { tasks: newTask });
+const oldRelease = StdTable.define('board').primary('pk', 'sk').build();
 const oldTask = oldRelease
   .entity(TaskV1)
   .primary({ pk: ['boardId'] })
   .build();
+const OldRelease = StdTable.make(oldRelease, { tasks: oldTask });
 
 export default Proof.make({
   title: 'An older release knows when a row is too new for it',
@@ -39,8 +41,8 @@ export default Proof.make({
     'The read fails, and the failure carries OutdatedVersion, so the old release can tell "upgrade me" from "bad data".',
   critical: true,
   prepare: Effect.gen(function* () {
-    const db = Memory.make(oldRelease);
-    const written = yield* newTask
+    const db = Memory.bind(OldRelease);
+    const written = yield* NewRelease.tasks
       .insert({
         taskId: 't1',
         boardId: 'work',
@@ -52,7 +54,7 @@ export default Proof.make({
     return { db };
   }),
   act: ({ db }) =>
-    oldTask.get({ boardId: 'work', taskId: 't1' }).pipe(
+    OldRelease.tasks.get({ boardId: 'work', taskId: 't1' }).pipe(
       Effect.provide(db.layer),
       Effect.match({
         onFailure: (error) => {

@@ -1,0 +1,62 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Ages, Live } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+Freshness says how long ago something happened, the way a phone does:
+"just now", "4 min ago", "yesterday". Use it for when a copy was saved,
+when a Computer was last seen, or when a list last synced.
+
+## Using it
+
+```tsx
+import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
+
+<span>
+  Seen <Freshness at={computer.lastSeen} />
+</span>;
+```
+
+`at` is the moment, in milliseconds since the epoch. `className` is
+added last.
+
+## What it says
+
+It is read against the clock, so the ages below are counted back from
+when you opened this page.
+
+<Ages />
+
+- Under a minute: **just now**. A time ahead of the clock also says
+  just now.
+- Under an hour: minutes, **4 min ago**.
+- Under 12 hours, or still today: hours, **3 h ago**.
+- The day before: **yesterday**.
+- Within a week: the weekday, **Thu**.
+- Further back: the day and month, **12 Nov**.
+
+A number and its unit are joined by a no-break space, so they never
+wrap onto two lines.
+
+## On screen
+
+`Freshness` says it again every 30 seconds, so "just now" turns into
+"1 min ago" while the page stays open. Its figures are tabular, so the
+text doesn't shift as it counts. Press Sync now and wait a minute.
+
+<Live />
+
+It is a `<time>` element: its `dateTime` holds the exact moment for
+anything that reads the page, and its `title` shows the full date and
+time on hover.
+
+## Without a component
+
+`freshness(at, now?)` is the same words as a string, for a label, a
+title or a test. `now` defaults to `Date.now()`.
+
+```ts
+import { freshness } from '@kestack/web-platform/ui/blocks/freshness';
+
+freshness(savedAt); // "4 min ago"
+```

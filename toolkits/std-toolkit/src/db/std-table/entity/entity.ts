@@ -17,15 +17,9 @@ import type {
   TransactPut,
 } from '../contract/index.js';
 import type {
-  AccessPatternDefinition,
   AccessPatternMap,
-  GlobalSecondaryIndexMap,
-  IndexComponent,
   KeyedEntityDefinition,
   KeyRecord,
-  LocalSecondaryIndexMap,
-  PatternFor,
-  PrimaryComponent,
   SingleEntityDefinition,
 } from '../definition/index.js';
 
@@ -90,6 +84,40 @@ export interface TransactOp<
   >;
 }
 
+/**
+ * A `putOp`: another system's Entity, written as it is when its `_u` is newer
+ * than the stored one. When it is not newer the op asserts that the stored
+ * item has not moved instead of writing, and yields `null` in `transact`.
+ */
+export interface PutOp<
+  Name extends string = string,
+  T extends object = object,
+> extends TransactTarget<Name> {
+  readonly operationKind: 'putOp';
+  readonly apply: (
+    current: StoredItem | null,
+    version: string,
+  ) => Effect.Effect<
+    | { readonly write: TransactPut; readonly entity: Entity<T> }
+    | { readonly write: TransactCheck; readonly entity: null },
+    DatabaseError
+  >;
+}
+
+/**
+ * What `put` did with one Entity. `entity` is the Entity given, read through
+ * its schema: the latest version's value with the given `_u` and `_d`.
+ */
+export interface PutResult<T> {
+  readonly status: 'written' | 'skipped';
+  readonly entity: Entity<T>;
+}
+
+export interface PutOptions {
+  /** Times to re-read and try again when another writer moves the item first. Defaults to 3. */
+  readonly retries?: number;
+}
+
 export interface CheckOp<
   Name extends string = string,
 > extends TransactTarget<Name> {
@@ -106,7 +134,7 @@ export interface CheckOp<
 export type AnyTransactOp<
   Name extends string = string,
   T extends object = object,
-> = TransactOp<Name, T> | CheckOp<Name>;
+> = TransactOp<Name, T> | PutOp<Name, T> | CheckOp<Name>;
 
 export type SortCondition<Sk> =
   | { readonly '=': Sk }
@@ -148,6 +176,23 @@ export interface KeyedEntity<
   insertOp(
     value: InsertValue<S>,
   ): TableEffect<TransactOp<Name, EntityValue<S>>, Name>;
+  /**
+   * Stores an Entity from another system, in the encoded form it arrived in,
+   * keeping its `_u` and `_d`. It is written only when no item is stored or
+   * the stored `_u` is older; otherwise it is skipped. An array is written in
+   * atomic chunks of 100.
+   */
+  put(
+    entity: Entity<unknown>,
+    options?: PutOptions,
+  ): TableEffect<PutResult<EntityValue<S>>, Name>;
+  put(
+    entities: readonly Entity<unknown>[],
+    options?: PutOptions,
+  ): TableEffect<readonly PutResult<EntityValue<S>>[], Name>;
+  putOp(
+    entity: Entity<unknown>,
+  ): TableEffect<PutOp<Name, EntityValue<S>>, Name>;
   getAndUpdate(
     key: EntityKey<S, Pk>,
     update: UpdateInput<S>,
@@ -221,66 +266,6 @@ export interface SingleEntity<
   subscribe(
     filter?: Partial<S['Type']>,
   ): Stream.Stream<ChangeNotice<S['Type']>>;
-}
-
-export interface KeyedBuilderStart<
-  Name extends string,
-  S extends AnyEntityESchema,
-  Lsis extends LocalSecondaryIndexMap = LocalSecondaryIndexMap,
-  Gsis extends GlobalSecondaryIndexMap = GlobalSecondaryIndexMap,
-> {
-  primary<const Pk extends readonly PrimaryComponent<S>[] = []>(derivation?: {
-    readonly pk: Pk;
-  }): KeyedBuilder<
-    Name,
-    S,
-    Lsis,
-    Gsis,
-    Pk,
-    Record<
-      'primary',
-      AccessPatternDefinition<undefined, 'primary', Pk, readonly [S['idField']]>
-    >
-  >;
-}
-
-export interface KeyedBuilder<
-  Name extends string,
-  S extends AnyEntityESchema,
-  Lsis extends LocalSecondaryIndexMap,
-  Gsis extends GlobalSecondaryIndexMap,
-  Pk extends readonly string[],
-  Patterns extends AccessPatternMap,
-> {
-  index<
-    const Slot extends keyof (Lsis & Gsis) & string,
-    const Pattern extends string,
-    const D extends (Slot extends keyof Lsis
-      ? { readonly sk: readonly IndexComponent<S>[]; readonly pk?: never }
-      : {
-          readonly pk: readonly IndexComponent<S>[];
-          readonly sk?: readonly IndexComponent<S>[];
-        }),
-  >(
-    slot: Slot,
-    pattern: Pattern,
-    derivation: D,
-  ): KeyedBuilder<
-    Name,
-    S,
-    Lsis,
-    Gsis,
-    Pk,
-    Patterns & Record<Pattern, PatternFor<Slot, S, Lsis, Pk, D>>
-  >;
-  build(): KeyedEntity<Name, S, Pk, Patterns>;
-}
-
-export interface SingleBuilder<
-  Name extends string,
-  S extends AnyUnkeyedESchema,
-> {
-  default(value: S['Type']): SingleEntity<Name, S>;
 }
 
 export { makeKeyedEntity } from './keyed.js';

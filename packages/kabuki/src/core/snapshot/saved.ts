@@ -5,8 +5,10 @@ import type { Instance, Snapshot } from './instance/index.ts';
 
 /*
  * Saved: a Snapshot as plain JSON. In memory every value is decoded; saved,
- * each Instance's State, Model and Props are its Actor's Schemas' encoded
- * side. So only that side must be JSON-safe.
+ * each Instance's State, Model and Props, and each value its data keeps,
+ * are its Actor's Schemas' encoded side. So only that side must be
+ * JSON-safe. A saved Snapshot says which way it was written, its version:
+ * one written another way, before Instances kept data, is refused.
  *
  * 1. Save   every Instance through its own Actor's Schemas, once per
  *           Snapshot.
@@ -16,8 +18,13 @@ import type { Instance, Snapshot } from './instance/index.ts';
  *           read.
  */
 
+/** The way a Snapshot is saved now: one saved another way is refused. */
+export const VERSION = 2;
+
 /** A Snapshot as plain JSON, to keep and load again: every Instance as its Actor's Schemas encode it. */
 export interface SavedSnapshot {
+  /** The way it was saved: `VERSION` when it was saved by this code. */
+  readonly version: number;
   readonly root: Instance;
   readonly at: number;
 }
@@ -37,6 +44,7 @@ export const save = (
     known.set(
       snapshot,
       (saved = Object.freeze({
+        version: VERSION,
         root: convert(root, snapshot.root, 'encode'),
         at: snapshot.at,
       })),
@@ -50,6 +58,10 @@ export const load = (root: ActorDefinition, saved: SavedSnapshot): Snapshot => {
   if (!saved || typeof saved !== 'object' || !saved.root)
     throw new TypeError(
       '[@kestack/kabuki] the saved Snapshot is corrupt: it has no root',
+    );
+  if (saved.version !== VERSION)
+    throw new TypeError(
+      `[@kestack/kabuki] the saved Snapshot was saved ${saved.version === undefined ? 'before Instances kept data' : `as version ${saved.version}`}, and this code reads only version ${VERSION}: start it again from init`,
     );
   if (typeof saved.at !== 'number' || !Number.isFinite(saved.at))
     throw new TypeError(
@@ -98,6 +110,30 @@ const convert = (
       );
     }
   };
+  /** Each value its data keeps, through its entry's Schema. */
+  const kept = (data: NonNullable<Instance['data']>) =>
+    Object.fromEntries(
+      Object.entries(data).flatMap(([name, kept]) => {
+        if (!kept) return [];
+        const entry = Object.hasOwn(definition.data, name)
+          ? definition.data[name]
+          : undefined;
+        if (!entry)
+          throw new Error(`${definition.name} declares no data "${name}"`);
+        const { key, value } = kept;
+        return [
+          [
+            name,
+            {
+              key,
+              value: through(`data "${name}"`, () =>
+                entry.encoding[way](value),
+              ),
+            },
+          ],
+        ];
+      }),
+    );
   return {
     ...instance,
     state: through('State', () =>
@@ -107,6 +143,7 @@ const convert = (
     ...('props' in instance
       ? { props: through('Props', () => props[way](instance.props)) }
       : {}),
+    ...(instance.data === undefined ? {} : { data: kept(instance.data) }),
     children: Object.fromEntries(
       Object.entries(instance.children).map(([slot, held]) => [
         slot,
@@ -119,8 +156,8 @@ const convert = (
 /**
  * Why a tree does not fit the root's Actor, if it does not: every Instance
  * is checked against its Actor: its Address, its Actor's name, its State,
- * its Model, its Props, and its Children's slots, every one its State
- * always holds and no other.
+ * its Model, its Props, each value its data keeps, and its Children's
+ * slots, every one its State always holds and no other.
  */
 export const fits = (
   root: ActorDefinition,
@@ -146,6 +183,16 @@ const check = (
     definition.check.model(instance.model, `the Model of ${address}`);
     definition.check.state(instance.state, `the State of ${address}`);
     definition.check.props(instance.props, `the Props of ${address}`);
+    for (const [name, kept] of Object.entries(instance.data ?? {})) {
+      const entry = Object.hasOwn(definition.data, name)
+        ? definition.data[name]
+        : undefined;
+      if (!entry)
+        return `${address} keeps data "${name}", which ${definition.name} does not declare`;
+      if (typeof kept?.key !== 'string')
+        return `${address} keeps data "${name}" with no key`;
+      entry.check(kept.value, `the value of data "${name}" at ${address}`);
+    }
   } catch (error) {
     return (error as Error).message;
   }

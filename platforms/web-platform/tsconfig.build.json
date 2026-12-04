@@ -8,5 +8,8 @@
     "src/**/*.fixture.tsx",
     "src/**/fixtures/**",
     "src/cosmos.decorator.tsx"
-  ]
+  ],
+  "compilerOptions": {
+    "customConditions": []
+  }
 }

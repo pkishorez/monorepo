@@ -32,8 +32,11 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
   const go = (step: number) =>
     showStep(runtime, Math.max(0, Math.min(step, last)));
   const percent = (step: number) => (last === 0 ? 0 : (step / last) * 100);
-  const nameOf = (step: number) =>
-    step === 0 ? 'start' : branch[step - 1]!.message._tag;
+  const nameOf = (step: number) => {
+    if (step === 0) return 'start';
+    const entry = branch[step - 1]!;
+    return 'message' in entry ? entry.message._tag : entry.data.name;
+  };
 
   /** Shows the step nearest the pointer, if it is not the one shown. */
   const scrub = (event: PointerEvent) => {
@@ -78,7 +81,7 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
     >
       <div className="flex items-center gap-1">
         <Button
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           aria-label="Step back"
           disabled={at === 0}
@@ -139,7 +142,7 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
           </div>
         </div>
         <Button
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           aria-label="Step forward"
           disabled={at === last}
@@ -157,7 +160,6 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
         </p>
         {atHead ? (
           <Button
-            size="xs"
             variant="ghost"
             disabled={last === 0}
             onClick={() => runtime.startOver()}
@@ -167,16 +169,10 @@ export function Timeline({ runtime }: { readonly runtime: AppRuntime }) {
           </Button>
         ) : (
           <>
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => carryOn(runtime, at)}
-            >
+            <Button variant="ghost" onClick={() => carryOn(runtime, at)}>
               Carry on from here
             </Button>
-            <Button size="xs" onClick={runtime.toHead}>
-              Go to Head
-            </Button>
+            <Button onClick={runtime.toHead}>Go to Head</Button>
           </>
         )}
       </div>

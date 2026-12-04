@@ -1,20 +1,19 @@
 ---
 name: use-gesture
-description: Add touch gestures on the web with @kestack/web-platform/ui/input, built on @kestack/use-gesture's core — a GestureProvider at the root, nested GestureZones for the areas that own touch, Patterns such as useSidebar and usePullToRefresh, Recognizers such as useSwipe, and useGesture, which reports every finger of a touch as motion values. Use when a screen or element should respond to gestures such as opening a sidebar, pulling to refresh, swiping a row, pinching a card, or a multi-finger swipe; or when choosing between it and Motion's own element gestures.
+description: Add touch gestures on the web with @kestack/use-gesture — a GestureProvider at the root, nested GestureZones for the areas that own touch, Patterns such as useSidebar and usePullToRefresh, Recognizers such as useSwipe, and useGesture, which reports every finger of a touch as motion values. Use when a screen or element should respond to gestures such as opening a sidebar, pulling to refresh, swiping a row, pinching a card, or a multi-finger swipe; or when choosing between it and Motion's own element gestures.
 ---
 
 # use-gesture
 
-The web side of this package lives in `@kestack/web-platform/ui/input`: a
-`GestureProvider`, `GestureZone`s that nest, and three layers of hooks that
-read the Gestures their nearest zone hears.
-Reach for the highest one that fits:
+A `GestureProvider`, `GestureZone`s that nest, and three layers of hooks
+that read the Gestures their nearest zone hears. Reach for the highest one
+that fits:
 
 1. **Patterns** — `useSidebar`, `usePullToRefresh`: one UI behaviour, done.
 2. **Recognizers** — `useSwipe`: one generic meaning, with live feedback.
-3. **Core** — `useGesture`: every finger, and nothing else.
+3. **Gestures** — `useGesture`: every finger, and nothing else.
 
-All of them come from web-platform's `input`:
+All of them come from the package root:
 
 ```ts
 import {
@@ -24,15 +23,15 @@ import {
   usePullToRefresh,
   useSidebar,
   useSwipe,
-} from '@kestack/web-platform/ui/input';
+} from '@kestack/use-gesture';
 ```
 
-The package root, `@kestack/use-gesture`, is the platform-free core under
-them: `createGestureProvider`, which any touch source feeds plain finger
-samples, the `Swipe` rules, `thumbLock` (a listener for a still left thumb
-beside a moving finger) and the `TreeWalk` a picker moves through. Reach
-for it only to bring gestures to another platform; on the web, use
-`@kestack/web-platform/ui/input`.
+Options and results are inferred where a hook is called. The only types
+exported are `Pointer`, `Pointers` and `Direction`, from
+`@kestack/use-gesture/types`; the root exports only these six.
+
+`@kestack/web-platform/ui-deprecated/input` passes the same names through,
+for code that still imports them from there.
 
 ```tsx
 // The whole app is a zone; the inbox list is one inside it; each row is one
@@ -160,11 +159,28 @@ the finger that can still scroll that way keeps the touch instead. Without
 the browser takes the touch, and never keeps it from the browser, apart
 from the edge it `guardsEdge`.
 
-`captures(point)` claims a touch whose first finger landed at `point` (viewport
-px), whichever way it moves, even over an element that could scroll it, as
-`data-zone-gesture="enabled"` does for an element. It is asked at the touch's
-first movement, so taps are never affected. A Swipe with `from` uses it to
-own its edge.
+`captures(point, pointers)` claims a touch whose first finger landed at
+`point` (viewport px), whichever way it moves, even over an element that
+could scroll it, as `data-zone-gesture="enabled"` does for an element. It is
+asked at the touch's first movement, so taps are never affected. A Swipe
+with `from` uses it to own its edge.
+
+Both are given `pointers`, every finger of the Gesture as it is at that
+first movement, so a hook can go by how many are down: `directions` may be a
+function of them, `(pointers) => Directions`. A finger that lands after the
+first movement changes nothing; who owns the touch is already decided.
+
+```ts
+const down = (pointers: Pointers) =>
+  [...pointers.values()].filter((finger) => finger.end === undefined).length;
+
+useGesture({
+  // One finger at the left edge, whichever way it moves.
+  captures: (point, pointers) => down(pointers) === 1 && point.x <= 24,
+  // Two fingers, any way; one finger is left to the browser.
+  directions: (pointers) => (down(pointers) === 2 ? 'all' : []),
+});
+```
 
 `guardsEdge: 'left' | 'right'` keeps that screen edge from the browser's edge
 swipe while the hook is enabled (see Screen edges), even when it would take no
@@ -256,10 +272,12 @@ const pull = usePullToRefresh({ onRefresh: () => refetch(), distance: 72 });
 <motion.div style={{ y: pull.y }}>{pull.state}</motion.div>
 ```
 
-| Pattern            | Options                                                                           | Returns                                        |
-| ------------------ | --------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `useSidebar`       | `side`, `width`, `open`/`defaultOpen`, `onOpenChange`, `edge` (opt-in), `enabled` | `x`, `progress`, `open`, `setOpen`, `dragging` |
-| `usePullToRefresh` | `onRefresh` (may return a promise), `distance` (72), `enabled`                    | `y`, `progress`, `state`                       |
+| Pattern            | Options                                                                                          | Returns                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `useSidebar`       | `side`, `width`, `open`/`defaultOpen`, `onOpenChange`, `edge` (opt-in), `enabled`, `stretch` (0) | `x`, `progress`, `open`, `setOpen`, `dragging` |
+| `useBackSwipe`     | `onBack`, `enabled`, `width` (the viewport's; or a function), `springOff` (true), `onTake`       | `x`, `progress`, `dragging`, `back`, `reset`   |
+| `useForwardSwipe`  | `onForward`, `enabled`, `width` (the viewport's; or a function), `onTake`                        | `in`, `progress`, `dragging`, `reset`          |
+| `usePullToRefresh` | `onRefresh` (may return a promise), `distance` (72), `enabled`                                   | `y`, `progress`, `state`                       |
 
 A sidebar opens from a Swipe toward open that starts anywhere, or, with
 `edge`, only within that many px of its side. With `edge` it wants no
@@ -276,6 +294,25 @@ carry it, past half its width. A pull arms at `distance` of indicator travel,
 which takes twice that pull, and holds at `distance` while `onRefresh`
 runs. It starts only where the list is already at its top.
 
+A sidebar with `stretch` gives past open, with capped tension that never
+reaches `stretch` px, and springs back: from a Swipe that opens it too far,
+or a Swipe toward open while it is open. Extend its background past its
+edge by more than `stretch`, so no gap shows. Without it, it stops dead.
+
+A back swipe takes a one-finger Swipe right from anywhere on a stacked
+screen; `x` follows it 1:1 and `progress` is `x` over the width, for the
+screen drawn below. Let go, it leaves when `offset + velocity × 0.15s`
+reaches half the width or the velocity 500 px/s, while the velocity is
+above −100 px/s and the finger came back at most 10px from its furthest
+point; a release after the finger rested 90ms has no velocity. Leaving
+springs to the width (`visualDuration` 0.28, no bounce, seeded) and then
+calls `onBack`; staying springs to 0 (0.2). Fingers take it mid-spring.
+Pop the screen in `onBack`, then `reset()` once the screen below is the
+top one. Turn it off (`enabled: false`) on the first screen, while a sheet
+is open, and where a right swipe means something else, such as a sidebar
+that opens with it. It guards the left edge from the browser's back swipe
+and prevents the click under a release that moved it.
+
 ## `useSwipe`
 
 ```tsx
@@ -284,11 +321,12 @@ const swipe = useSwipe({
   fingers: 2, // exact, or [min, max]; 1 by default
   from: { edge: 'top', within: 24 }, // optional; owns touches there
   commit: { velocity: 800 }, // { distance: 80, velocity: 500 } by default
+  reversal: 10, // optional; Cancels a release this far back from the furthest point
   onStart, // Tracking: the touch's Direction is its own, with the right fingers
   onCommit, // (release) => …
   onCancel, // (reason, release?) => …
 });
-// swipe.offset, swipe.progress, swipe.velocity, swipe.willCommit: MotionValues
+// swipe.offset, swipe.along, swipe.furthest, swipe.progress, swipe.velocity, swipe.willCommit: MotionValues
 // swipe.state: 'idle' | 'possible' | 'tracking'
 ```
 
@@ -299,17 +337,22 @@ const swipe = useSwipe({
   Cancels with `direction` at once, whoever takes the touch; the wrong
   finger count Cancels with `fingers`.
 - While `tracking`, `offset` follows the average of the fingers toward
-  `direction` and clamps at 0 when they come back.
+  `direction` and clamps at 0 when they come back; `along` is the same,
+  unclamped, negative past where they landed, for tension there;
+  `furthest` is the most `offset` reached.
 - It decides as the **first** finger lifts. It Commits when `offset` reaches
   `distance` or the release velocity reaches `velocity`; otherwise it Cancels
-  with `short`. A finger landing after it locks Cancels with `fingers`; the
+  with `short`. With `reversal`, fingers that came back more than that many
+  px from `furthest` Cancel with `reversed`, whatever the rule says. A finger landing after it locks Cancels with `fingers`; the
   browser or another zone taking the touch Cancels with `interrupted`.
 - `willCommit` says at every moment whether letting go now would Commit.
-  Velocity is measured over the last 100ms, so it falls while the fingers
-  rest: a flick that stops shows it before the finger lifts.
+  Velocity is measured over the last 100ms, and is 0 once the fingers have
+  rested 90ms: a flick that stops shows it before the finger lifts.
 - A flick is `commit: { velocity }` with no `distance`.
-- `release` has `offset`, `velocity` and `projected`, where momentum would
-  carry it, for choosing where to settle.
+- `release` has `offset`, `velocity`, `projected`, where momentum would
+  carry it, for choosing where to settle, and `furthest`.
+- `tension(over, limit)` is capped tension, `over / (1.5 + |over| / limit)`,
+  for anything pulled past where it may go.
 
 Recognizers never know about each other. Two in different zones that want
 the same Direction never both act: the innermost zone takes it. Two in the

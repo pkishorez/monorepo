@@ -11,7 +11,7 @@ const schema = EntityESchema.make('Person', 'id', {
   organizationId: Schema.String,
 }).build();
 
-const table = Table.make('people').primary('pk', 'sk').build();
+const table = Table.define('people').primary('pk', 'sk').build();
 const entity = table
   .entity(schema)
   .primary({ pk: ['organizationId'] })
@@ -40,7 +40,7 @@ const Doc = EntityESchema.make('Doc', 'docId', {
   ]),
   tags: Schema.Array(Schema.String),
 }).build();
-const docs = Table.make('docs')
+const docs = Table.define('docs')
   .primary('pk', 'sk')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();

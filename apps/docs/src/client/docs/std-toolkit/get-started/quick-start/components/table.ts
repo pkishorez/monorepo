@@ -2,10 +2,13 @@ import { StdTable } from '@kestack/std-toolkit/db';
 import { Task } from './task.ts';
 
 // One table, with a partition key and a sort key.
-export const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 
-// Task bound to it: tasks on the same board share a partition.
-export const task = table
+// Task on it: tasks on the same board share a partition.
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+
+// The table and its entities, made into the one thing you call.
+export const board = StdTable.make(table, { tasks });

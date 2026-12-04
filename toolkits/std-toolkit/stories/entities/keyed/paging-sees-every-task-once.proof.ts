@@ -9,11 +9,12 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
+const table = StdTable.define('board').primary('pk', 'sk').build();
 const task = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const App = StdTable.make(table, { tasks: task });
 
 const wholeBoard = { pk: { boardId: 'work' }, '>=': null } as const;
 
@@ -22,18 +23,18 @@ export default Proof.make({
   description:
     'A page holds at most 100 tasks by default; passing the last task as `after` reads the next page. Tombstones do not make a page short.',
   prepare: Effect.gen(function* () {
-    const db = Memory.make(table);
+    const db = Memory.bind(App);
     const ids = Array.from(
       { length: 101 },
       (_, i) => `t${String(i + 1).padStart(3, '0')}`,
     );
     yield* Effect.forEach(ids, (taskId) =>
-      task.insert({ taskId, boardId: 'work', title: `Task ${taskId}` }),
+      App.tasks.insert({ taskId, boardId: 'work', title: `Task ${taskId}` }),
     ).pipe(Effect.provide(db.layer));
-    yield* task
+    yield* App.tasks
       .delete({ boardId: 'work', taskId: 't002' })
       .pipe(Effect.provide(db.layer));
-    const first = yield* task
+    const first = yield* App.tasks
       .query('primary', wholeBoard)
       .pipe(Effect.provide(db.layer));
     yield* Proof.assert(
@@ -45,13 +46,13 @@ export default Proof.make({
   act: ({ db }) =>
     Effect.gen(function* () {
       const pages: string[][] = [];
-      let page = yield* task.query('primary', wholeBoard, {
+      let page = yield* App.tasks.query('primary', wholeBoard, {
         limit: 40,
         excludeDeleted: true,
       });
       pages.push(page.items.map(({ value }) => value.taskId));
       while (page.hasMore) {
-        page = yield* task.query('primary', wholeBoard, {
+        page = yield* App.tasks.query('primary', wholeBoard, {
           limit: 40,
           excludeDeleted: true,
           after: page.items.at(-1)!,

@@ -1,4 +1,4 @@
-import { Console, Effect, Schema } from 'effect';
+import { Console, Effect, Layer, Schema } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
@@ -8,16 +8,17 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const table = StdTable.make('board').primary('pk', 'sk').build();
-const task = table
+const table = StdTable.define('board').primary('pk', 'sk').build();
+const tasks = table
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const board = StdTable.make(table, { tasks });
 
 const PAGE = 2;
 
 // Every task on the board, oldest change first.
-const changes = task
+const changes = board.tasks
   .query('primary', { pk: { boardId: 'work' }, '>=': null })
   .pipe(
     Effect.map((page) =>
@@ -61,7 +62,7 @@ export const program = Effect.gen(function* () {
     'Fix the bike',
     'Book the dentist',
   ].entries())
-    yield* task.insert({ boardId: 'work', taskId: `t${n + 1}`, title });
+    yield* board.tasks.insert({ boardId: 'work', taskId: `t${n + 1}`, title });
 
   // oldToNew: page after page from the oldest, each after the last one read.
   let cursor: string | null = null;
@@ -80,4 +81,4 @@ export const program = Effect.gen(function* () {
   const again = yield* inclusive(first.at(-1)!.meta._u);
   yield* Console.log('with >=, the next page repeats', short(again));
   return 'caught up: the cursor is the newest _u read';
-}).pipe(Effect.provide(Memory.make(table).layer));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));

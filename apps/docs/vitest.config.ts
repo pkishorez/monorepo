@@ -1,5 +1,9 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, mergeConfig } from 'vitest/config';
+import { source } from '../../vitest.shared.ts';
 
-export default defineConfig({
-  test: { include: ['src/**/*.test.ts'] },
-});
+export default mergeConfig(
+  defineConfig(source),
+  defineConfig({
+    test: { include: ['src/**/*.test.ts'] },
+  }),
+);

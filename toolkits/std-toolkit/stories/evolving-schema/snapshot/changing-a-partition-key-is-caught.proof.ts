@@ -10,23 +10,25 @@ const Task = EntityESchema.make('Task', 'taskId', {
   title: Schema.String,
 }).build();
 
-const shipped = StdTable.make('board').primary('pk', 'sk').build();
-shipped
+const shipped = StdTable.define('board').primary('pk', 'sk').build();
+const shippedTask = shipped
   .entity(Task)
   .primary({ pk: ['boardId'] })
   .build();
+const Shipped = StdTable.make(shipped, { tasks: shippedTask });
 // Tasks now partitioned by owner: every stored row sits under a key this table never looks up.
-const rekeyed = StdTable.make('board').primary('pk', 'sk').build();
-rekeyed
+const rekeyed = StdTable.define('board').primary('pk', 'sk').build();
+const rekeyedTask = rekeyed
   .entity(Task)
   .primary({ pk: ['ownerId'] })
   .build();
+const Rekeyed = StdTable.make(rekeyed, { tasks: rekeyedTask });
 
 export default Proof.make({
   title: "Changing an entity's partition key is caught as breaking",
   critical: true,
   prepare: Effect.gen(function* () {
-    const accepted = TableSnapshot.capture(shipped);
+    const accepted = TableSnapshot.capture(Shipped);
     yield* Proof.assert(
       'Task is partitioned by board',
       accepted.entities[0]?.primary.pk.join() === 'boardId',
@@ -37,7 +39,7 @@ export default Proof.make({
     Effect.sync(() => {
       const changes = TableSnapshot.diff(
         accepted,
-        TableSnapshot.capture(rekeyed),
+        TableSnapshot.capture(Rekeyed),
       );
       return { changes, rendered: TableSnapshot.renderChanges(changes) };
     }),

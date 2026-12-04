@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/@kestack/monoverse/schema.json",
+  "sourceRoots": ["src"],
+  "ignore": ["**/tests/**", "**/*.test.ts"],
+  "rules": {
+    "imports": {
+      "doors": ["contract", "shared"]
+    },
+    "contracts": {
+      "folders": ["contract"]
+    }
+  },
+  "exceptions": [
+    {
+      "from": "src/projection/projectors/",
+      "to": "src/harness/*/contract/index.ts",
+      "reason": "A projector reads the records of one harness, typed by that harness's contract."
+    }
+  ]
+}

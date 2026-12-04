@@ -6,7 +6,7 @@ import type { Types } from '../../core/actor/index.ts';
 import { Stopped } from '../../core/runtime/index.ts';
 import type { LiveInstance } from '../../core/runtime/index.ts';
 import { tagsOf } from '../route/index.ts';
-import type { RedirectTo } from '../page/index.ts';
+import type { PageFailure, RedirectTo } from '../page/index.ts';
 
 /*
  * The Routes, read down from the root page: values, URLs both ways,
@@ -253,7 +253,7 @@ const About = Page.define({
 const BlogPost = Page.define({
   path: '/:slug',
   params: { slug: Schema.String },
-  data: Post,
+  loader: Post,
   metadata: (_params, post) => ({
     title: post?.title ?? 'A post',
     ...(post ? { openGraph: { title: post.title } } : {}),
@@ -261,16 +261,16 @@ const BlogPost = Page.define({
 });
 const Blog = Page.define({
   path: '/blog',
-  data: Schema.Array(Post),
+  loader: Schema.Array(Post),
   metadata: { openGraph: { type: 'website', title: 'Blog' } },
   pages: { Post: BlogPost },
 });
-const AccountSettings = Page.define({ path: '/settings', data: Post });
+const AccountSettings = Page.define({ path: '/settings', loader: Post });
 const Activity = Page.define({
   path: '/activity',
   render: 'client',
   query: { since: Schema.optionalKey(Schema.String) },
-  data: Post,
+  loader: Post,
 });
 const Account = Page.define({
   path: '/account/:team',
@@ -288,10 +288,10 @@ const Site = Router.define(SiteRoot, {
 
 describe('a place with data', () => {
   it("exposes its data's Schema", () => {
-    expect(Site.Blog.data).toBeDefined();
-    expect(Site.Blog.Post.data).toBe(Post);
-    // @ts-expect-error a place with no data has no `data`
-    expect(Site.About.data).toBeUndefined();
+    expect(Site.Blog.loader).toBeDefined();
+    expect(Site.Blog.Post.loader).toBe(Post);
+    // @ts-expect-error a place with no data has no `loader`
+    expect(Site.About.loader).toBeUndefined();
   });
 
   it('is listed with its dotted name, what its Loader is handed, and its Render Mode', () => {
@@ -350,17 +350,17 @@ describe('a page built with `children` as a function', () => {
   });
 });
 
-describe('a page with Queries', () => {
+describe('a page with Operations', () => {
   it('carries them to its live Instance, typed', () => {
     const Asked = Page.define({
       path: '/asked',
-      queries: { answer: { result: Schema.Number } },
+      operations: { answer: { result: Schema.Number } },
     });
     const AskedLive = Asked.build({
-      queries: { answer: () => Effect.succeed(42) },
+      operations: { answer: () => Effect.succeed(42) },
     });
     expectTypeOf<
-      LiveInstance<typeof AskedLive>['queries']['answer']
+      LiveInstance<typeof AskedLive>['operations']['answer']
     >().returns.toEqualTypeOf<Effect.Effect<number, Stopped>>();
   });
 });
@@ -561,9 +561,9 @@ describe("the root's Metadata", () => {
   });
 
   it('is a root page with no data', () => {
-    const Loaded = Page.define({ data: Post });
-    // @ts-expect-error the root page has no data
-    expect(() => Router.define(Loaded)).toThrow(/root page has no data/);
+    const Loaded = Page.define({ loader: Post });
+    // @ts-expect-error the root page has no loader
+    expect(() => Router.define(Loaded)).toThrow(/root page has no loader/);
   });
 });
 
@@ -572,18 +572,18 @@ describe('the Stale time', () => {
   const Item = Page.define({
     path: '/:id',
     params: { id: Schema.String },
-    data: Data,
+    loader: Data,
   });
-  const Quick = Page.define({ path: '/quick', data: Data, staleTime: 10 });
+  const Quick = Page.define({ path: '/quick', loader: Data, staleTime: 10 });
   const Feed = Page.define({
     path: '/feed',
     render: 'dynamic',
-    data: Data,
+    loader: Data,
     staleTime: 5_000,
     pages: { Quick, Item },
   });
-  const Live = Page.define({ path: '/live', render: 'client', data: Data });
-  const Fixed = Page.define({ path: '/fixed', data: Data });
+  const Live = Page.define({ path: '/live', render: 'client', loader: Data });
+  const Fixed = Page.define({ path: '/fixed', loader: Data });
   const Root = Page.define({ pages: { Feed, Live, Fixed } });
 
   it("is a place's own, else its parent's, else the Router's; a static place's is Infinity", () => {
@@ -605,7 +605,7 @@ describe('the Stale time', () => {
 
   it('is refused on a static page', () => {
     // A page is static from its parent, so it says so when the Router is made.
-    const Inside = Page.define({ path: '/inside', data: Data, staleTime: 5 });
+    const Inside = Page.define({ path: '/inside', loader: Data, staleTime: 5 });
     const Outer = Page.define({ path: '/outer', pages: { Inside } });
     expect(() => Router.define(Page.define({ pages: { Outer } }))).toThrow(
       /Outer\.Inside is static/,
@@ -679,13 +679,13 @@ describe('a Render Mode', () => {
       path: '/:guide',
       params: { guide: Schema.String },
       query: { tab: Schema.optionalKey(Schema.String) },
-      data: Data,
+      loader: Data,
     });
     const Search = Page.define({
       path: '/search',
       render: 'dynamic',
       query: { q: Schema.optionalKey(Schema.String) },
-      data: Data,
+      loader: Data,
     });
     const Docs = Page.define({
       path: '/docs/:section',
@@ -728,14 +728,14 @@ describe('a Render Mode', () => {
     const Guide = Page.define({
       path: '/:guide',
       params: { guide: Schema.FiniteFromString },
-      data: Data,
+      loader: Data,
     });
-    const About = Page.define({ path: '/about', data: Data });
+    const About = Page.define({ path: '/about', loader: Data });
     const Live = Page.define({
       path: '/live/:id',
       params: { id: Schema.String },
       render: 'client',
-      data: Data,
+      loader: Data,
     });
     // No data, but params: its paths are still listed, or it could not be drawn ahead.
     const Section = Page.define({
@@ -908,5 +908,86 @@ describe('Page.define', () => {
       // @ts-expect-error the Model must be a struct
       model: Schema.String,
     });
+  });
+});
+
+describe("a page's Loader, as a Query", () => {
+  const Task = Schema.Struct({ id: Schema.String, title: Schema.String });
+  const TaskPage = Page.define({
+    path: '/:task',
+    params: { task: Schema.String },
+    query: { tab: Schema.optionalKey(Schema.String) },
+    loader: Task,
+    tags: ({ task }) => [`task:${task}`],
+    data: { online: { schema: Schema.Boolean, initial: true } },
+    render: 'dynamic',
+    staleTime: 2_000,
+  });
+  const Project = Page.define({
+    path: '/projects/:project',
+    params: { project: Schema.String },
+    pages: { Task: TaskPage },
+  });
+  const Plain = Page.define({ path: '/plain' });
+  const Kept = Page.define({ path: '/kept', loader: Task });
+  const Root = Page.define({ pages: { Project, Plain, Kept } });
+  const Tasks = Router.define(Root);
+
+  it('is named by its dotted name, asked with every param down to it and its query, and fresh for its Stale time', () => {
+    const query = TaskPage.query;
+    expect(query.name).toBe('Project.Task');
+    expect(query.staleTime).toBe(2_000);
+    expect(query.tags?.({ project: 'p', task: '1' })).toEqual([
+      'task:1',
+      'page:Project.Task',
+    ]);
+    expect(
+      Schema.decodeUnknownSync(query.args)({
+        project: 'p',
+        task: '1',
+        tab: 'notes',
+      }),
+    ).toEqual({ project: 'p', task: '1', tab: 'notes' });
+    // A static page's is asked without its query, and never goes stale.
+    expect(Kept.query.staleTime).toBe(Infinity);
+    expect(Kept.query.tags?.({})).toEqual(['page:Kept']);
+    expectTypeOf(TaskPage.query.run).returns.toEqualTypeOf<
+      Effect.Effect<typeof Task.Type, PageFailure>
+    >();
+    expect(Tasks.Project.Task.loader).toBe(Task);
+  });
+
+  it("is the page's `data.loader`, beside its own data; a page with no Loader has none", () => {
+    const Live = TaskPage.build({
+      data: { online: { read: ({ set }) => set(false) } },
+    });
+    expect(Object.keys(Live.blueprint.schemas.data ?? {}).sort()).toEqual([
+      'loader',
+      'online',
+    ]);
+    expect(Plain.build().blueprint.schemas.data).toBeUndefined();
+    type Data = Types<typeof Live>['data'];
+    expectTypeOf<Data['online']['value']>().toEqualTypeOf<boolean>();
+    expectTypeOf<Data['loader']['value']['_tag']>().toEqualTypeOf<
+      'Pending' | 'Success' | 'Failure'
+    >();
+    type PlainData = Types<ReturnType<typeof Plain.build>>['data'];
+    expectTypeOf<keyof PlainData>().toEqualTypeOf<never>();
+  });
+
+  it('may not be read before its router is made', () => {
+    const Early = Page.define({ path: '/early', loader: Task });
+    expect(() => Early.query).toThrow(/before its router is made/);
+  });
+
+  it("reserves `loader`: a page's own data may not name it, by type or when the router is made", () => {
+    const Clash = Page.define({
+      path: '/clash',
+      // @ts-expect-error `loader` is the page's Loader's
+      data: { loader: { schema: Schema.String } },
+    });
+    expect(() =>
+      Router.define(Page.define({ pages: { Clash } }) as never),
+    ).toThrow(/names `loader` in its own `data`/);
   });
 });

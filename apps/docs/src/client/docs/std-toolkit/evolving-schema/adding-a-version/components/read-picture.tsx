@@ -73,7 +73,7 @@ function TaskCard({
   flash,
 }: {
   readonly card: Card;
-  readonly flash?: number;
+  readonly flash?: number | undefined;
 }) {
   return (
     <div className="relative rounded-lg border border-border bg-background px-3 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">

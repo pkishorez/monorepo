@@ -12,11 +12,16 @@
     "src/core/runtime": ["src/core/actor", "src/core/snapshot"],
     "src/core/history": ["src/core/actor", "src/core/snapshot"],
     "src/react": ["src/core"],
-    "src/routing": ["src/core", "src/react"],
-    "src/routing/router": [
-      "src/routing/route",
-      "src/routing/capabilities",
-      "src/routing/page"
+    "src/query": ["src/core"],
+    "src/routing": ["src/core", "src/query", "src/react"],
+    "src/routing/router": ["src/routing/route", "src/routing/page"],
+    "src/routing/router/actor": [
+      "src/routing/router/adapter",
+      "src/routing/router/scroll"
+    ],
+    "src/routing/router/view": [
+      "src/routing/router/actor",
+      "src/routing/router/scroll"
     ],
     "src/start/server": [
       "src/core",
@@ -27,14 +32,14 @@
     ],
     "src/start/client": [
       "src/core",
+      "src/query",
       "src/react",
       "src/routing",
       "src/start/app"
     ],
     "src/start/vite": ["src/start/app", "src/start/platform"],
-    "src/start/app": ["src/core", "src/react", "src/routing"],
-    "src/routing/capabilities": ["src/routing/route"],
-    "src/routing/page": ["src/routing/route", "src/routing/capabilities"]
+    "src/start/app": ["src/core", "src/query", "src/react", "src/routing"],
+    "src/routing/page": ["src/routing/route"]
   },
   "exceptions": [
     {

@@ -9,13 +9,19 @@ import { SQLite } from '../index.js';
 describe('SQLite setup', () => {
   it('shares one database runtime and creates separate physical tables', async () => {
     const database = makeNodeSQLite({ path: ':memory:' });
-    const people = StdTable.make('people').primary('pk', 'sk').build();
-    const orders = StdTable.make('orders').primary('pk', 'sk').build();
+    const people = StdTable.make(
+      StdTable.define('people').primary('pk', 'sk').build(),
+      {},
+    );
+    const orders = StdTable.make(
+      StdTable.define('orders').primary('pk', 'sk').build(),
+      {},
+    );
     await Effect.runPromise(
       Effect.all(
         [
-          SQLite.setup(people, { mode: 'persistent', database }),
-          SQLite.setup(orders, { mode: 'persistent', database }),
+          SQLite.bind(people, { mode: 'persistent', database }).setup,
+          SQLite.bind(orders, { mode: 'persistent', database }).setup,
         ],
         { discard: true },
       ),
@@ -25,19 +31,18 @@ describe('SQLite setup', () => {
         "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
       ),
     );
-    expect(rows.map(({ name }) => name)).toEqual([
-      '_std_contract',
-      'orders',
-      'people',
-    ]);
+    expect(rows.map(({ name }) => name)).toEqual(['orders', 'people']);
   });
 
   it('additively creates missing index columns without backfilling', async () => {
     const database = makeNodeSQLite({ path: ':memory:' });
     // A first deploy without the index, then a row written under that shape.
-    const before = StdTable.make('items').primary('pk', 'sk').build();
+    const before = StdTable.make(
+      StdTable.define('items').primary('pk', 'sk').build(),
+      {},
+    );
     await Effect.runPromise(
-      SQLite.setup(before, { mode: 'persistent', database }),
+      SQLite.bind(before, { mode: 'persistent', database }).setup,
     );
     await Effect.runPromise(
       database.run(
@@ -58,12 +63,15 @@ describe('SQLite setup', () => {
       ),
     );
     // The next deploy adds a GSI: requires-backfill, accepted, columns added.
-    const table = StdTable.make('items')
-      .primary('pk', 'sk')
-      .gsi('GSI1', 'GSI1PK', 'GSI1SK')
-      .build();
+    const table = StdTable.make(
+      StdTable.define('items')
+        .primary('pk', 'sk')
+        .gsi('GSI1', 'GSI1PK', 'GSI1SK')
+        .build(),
+      {},
+    );
     await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }),
+      SQLite.bind(table, { mode: 'persistent', database }).setup,
     );
     const columns = await Effect.runPromise(
       database.all('PRAGMA table_info("items")'),
@@ -84,10 +92,15 @@ describe('SQLite setup', () => {
         'CREATE TABLE items (pk TEXT NOT NULL, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, PRIMARY KEY (pk, sk))',
       ),
     );
-    const table = StdTable.make('items').primary('pk', 'sk').build();
+    const table = StdTable.make(
+      StdTable.define('items').primary('pk', 'sk').build(),
+      {},
+    );
 
     const result = await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }).pipe(Effect.result),
+      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
+        Effect.result,
+      ),
     );
 
     expect(result).toMatchObject({
@@ -108,13 +121,18 @@ describe('SQLite setup', () => {
         'CREATE TABLE items (pk TEXT NOT NULL, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, data TEXT NOT NULL, GSI1PK INTEGER, GSI1SK TEXT NOT NULL, PRIMARY KEY (pk, sk))',
       ),
     );
-    const table = StdTable.make('items')
-      .primary('pk', 'sk')
-      .gsi('GSI1', 'GSI1PK', 'GSI1SK')
-      .build();
+    const table = StdTable.make(
+      StdTable.define('items')
+        .primary('pk', 'sk')
+        .gsi('GSI1', 'GSI1PK', 'GSI1SK')
+        .build(),
+      {},
+    );
 
     const result = await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }).pipe(Effect.result),
+      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
+        Effect.result,
+      ),
     );
 
     expect(result).toMatchObject({
@@ -136,13 +154,18 @@ describe('SQLite setup', () => {
         "CREATE TABLE items (pk TEXT NOT NULL, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, data TEXT NOT NULL, GSI1PK TEXT DEFAULT 'wrong', GSI1SK TEXT, PRIMARY KEY (pk, sk))",
       ),
     );
-    const table = StdTable.make('items')
-      .primary('pk', 'sk')
-      .gsi('GSI1', 'GSI1PK', 'GSI1SK')
-      .build();
+    const table = StdTable.make(
+      StdTable.define('items')
+        .primary('pk', 'sk')
+        .gsi('GSI1', 'GSI1PK', 'GSI1SK')
+        .build(),
+      {},
+    );
 
     const result = await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }).pipe(Effect.result),
+      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
+        Effect.result,
+      ),
     );
 
     expect(result).toMatchObject({
@@ -164,10 +187,15 @@ describe('SQLite setup', () => {
         'CREATE TABLE items (pk TEXT NOT NULL, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, data TEXT NOT NULL, external TEXT NOT NULL, PRIMARY KEY (pk, sk))',
       ),
     );
-    const table = StdTable.make('items').primary('pk', 'sk').build();
+    const table = StdTable.make(
+      StdTable.define('items').primary('pk', 'sk').build(),
+      {},
+    );
 
     const result = await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }).pipe(Effect.result),
+      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
+        Effect.result,
+      ),
     );
 
     expect(result).toMatchObject({
@@ -184,16 +212,21 @@ describe('SQLite setup', () => {
 
   it('rejects an undeclared unique index', async () => {
     const database = makeNodeSQLite({ path: ':memory:' });
-    const table = StdTable.make('items').primary('pk', 'sk').build();
-    await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }),
+    const table = StdTable.make(
+      StdTable.define('items').primary('pk', 'sk').build(),
+      {},
     );
     await Effect.runPromise(
-      database.run('CREATE UNIQUE INDEX external_unique ON items (_e)'),
+      SQLite.bind(table, { mode: 'persistent', database }).setup,
+    );
+    await Effect.runPromise(
+      database.run('CREATE UNIQUE INDEX external_unique ON items (data)'),
     );
 
     const result = await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }).pipe(Effect.result),
+      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
+        Effect.result,
+      ),
     );
 
     expect(result).toMatchObject({
@@ -215,10 +248,15 @@ describe('SQLite setup', () => {
         'CREATE TABLE items (pk TEXT NOT NULL COLLATE NOCASE, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (pk, sk))',
       ),
     );
-    const table = StdTable.make('items').primary('pk', 'sk').build();
+    const table = StdTable.make(
+      StdTable.define('items').primary('pk', 'sk').build(),
+      {},
+    );
 
     const result = await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }).pipe(Effect.result),
+      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
+        Effect.result,
+      ),
     );
 
     expect(result).toMatchObject({
@@ -244,13 +282,16 @@ describe('SQLite setup', () => {
         'CREATE UNIQUE INDEX idx_items_GSI1 ON items (GSI1SK COLLATE NOCASE, GSI1PK) WHERE GSI1PK IS NOT NULL',
       ),
     );
-    const table = StdTable.make('items')
-      .primary('pk', 'sk')
-      .gsi('GSI1', 'GSI1PK', 'GSI1SK')
-      .build();
+    const table = StdTable.make(
+      StdTable.define('items')
+        .primary('pk', 'sk')
+        .gsi('GSI1', 'GSI1PK', 'GSI1SK')
+        .build(),
+      {},
+    );
 
     await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }),
+      SQLite.bind(table, { mode: 'persistent', database }).setup,
     );
 
     const listed = await Effect.runPromise(
@@ -283,13 +324,18 @@ describe('SQLite setup', () => {
     await Effect.runPromise(
       database.run('CREATE INDEX IDX_ITEMS_GSI1 ON other (pk, sk)'),
     );
-    const table = StdTable.make('items')
-      .primary('pk', 'sk')
-      .gsi('GSI1', 'GSI1PK', 'GSI1SK')
-      .build();
+    const table = StdTable.make(
+      StdTable.define('items')
+        .primary('pk', 'sk')
+        .gsi('GSI1', 'GSI1PK', 'GSI1SK')
+        .build(),
+      {},
+    );
 
     const result = await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }).pipe(Effect.result),
+      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
+        Effect.result,
+      ),
     );
 
     expect(result).toMatchObject({
@@ -305,14 +351,19 @@ describe('SQLite setup', () => {
 
   it('rejects case-insensitive physical index-name collisions', async () => {
     const database = makeNodeSQLite({ path: ':memory:' });
-    const table = StdTable.make('items')
-      .primary('pk', 'sk')
-      .gsi('GSI1', 'GSI1PK', 'GSI1SK')
-      .gsi('gsi1', 'GSI2PK', 'GSI2SK')
-      .build();
+    const table = StdTable.make(
+      StdTable.define('items')
+        .primary('pk', 'sk')
+        .gsi('GSI1', 'GSI1PK', 'GSI1SK')
+        .gsi('gsi1', 'GSI2PK', 'GSI2SK')
+        .build(),
+      {},
+    );
 
     const result = await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }).pipe(Effect.result),
+      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
+        Effect.result,
+      ),
     );
 
     expect(result).toMatchObject({
@@ -339,13 +390,16 @@ describe('SQLite setup', () => {
           .pipe(Effect.andThen(Effect.fail(new Error('lost setup race'))));
       },
     };
-    const table = StdTable.make('items')
-      .primary('pk', 'sk')
-      .gsi('GSI1', 'GSI1PK', 'GSI1SK')
-      .build();
+    const table = StdTable.make(
+      StdTable.define('items')
+        .primary('pk', 'sk')
+        .gsi('GSI1', 'GSI1PK', 'GSI1SK')
+        .build(),
+      {},
+    );
 
     await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }),
+      SQLite.bind(table, { mode: 'persistent', database }).setup,
     );
 
     const columns = await Effect.runPromise(
@@ -358,11 +412,12 @@ describe('SQLite setup', () => {
 
   it('resumes from a stable keyset position when earlier rows are deleted', async () => {
     const database = makeNodeSQLite({ path: ':memory:' });
-    const table = StdTable.make('items').primary('pk', 'sk').build();
-    const configured = SQLite.make(table, { database });
-    await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }),
+    const table = StdTable.make(
+      StdTable.define('items').primary('pk', 'sk').build(),
+      {},
     );
+    const configured = SQLite.bind(table, { mode: 'persistent', database });
+    await Effect.runPromise(configured.setup);
     for (const key of ['a', 'b', 'c']) {
       await Effect.runPromise(
         database.run(
@@ -397,11 +452,12 @@ describe('SQLite setup', () => {
 
   it('reports malformed stored data as a runtime failure', async () => {
     const database = makeNodeSQLite({ path: ':memory:' });
-    const table = StdTable.make('items').primary('pk', 'sk').build();
-    const configured = SQLite.make(table, { database });
-    await Effect.runPromise(
-      SQLite.setup(table, { mode: 'persistent', database }),
+    const table = StdTable.make(
+      StdTable.define('items').primary('pk', 'sk').build(),
+      {},
     );
+    const configured = SQLite.bind(table, { mode: 'persistent', database });
+    await Effect.runPromise(configured.setup);
     await Effect.runPromise(
       database.run(
         'INSERT INTO items (pk, sk, _e, _v, _u, _d, data) VALUES (?, ?, ?, ?, ?, ?, ?)',

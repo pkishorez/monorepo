@@ -1,4 +1,4 @@
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import { MoonIcon, SunIcon } from 'lucide-react';
 import { Theme } from './theme.ts';
 

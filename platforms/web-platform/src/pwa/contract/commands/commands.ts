@@ -1,5 +1,4 @@
-import * as Option from 'effect/Option';
-import * as Schema from 'effect/Schema';
+import { Option, Schema } from 'effect';
 
 /**
  * FROZEN. The one message a page sends a worker: it goes to the waiting
@@ -55,7 +54,5 @@ const decodeReply = Schema.decodeUnknownOption(CommandReply);
 export const matchCommand = (data: unknown): Option.Option<Command> =>
   isCommandEnvelope(data) ? decodeCommand(data) : Option.none();
 
-export const matchCommandReply = (
-  data: unknown,
-): Option.Option<CommandReply> =>
+export const matchCommandReply = (data: unknown): Option.Option<CommandReply> =>
   isCommandEnvelope(data) ? decodeReply(data) : Option.none();

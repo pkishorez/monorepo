@@ -38,12 +38,12 @@ const answer = Command.make('answer', {
 export const Consent = Page.define({
   path: '/consent',
   // The request is the whole signed query, carried as it came: its Loader
-  // reads it from the address, and the Data cache keeps each request apart.
+  // reads it from the address, and the Query cache keeps each request apart.
   query: { search: Page.wholeQuery },
   render: 'dynamic',
   // A signed request expires: read again on every visit.
   staleTime: 0,
-  data: ConsentData,
+  loader: ConsentData,
   metadata: (_, data) => titled('Allow access')(data),
   requires: [Api],
   state: Schema.TaggedUnion({
@@ -73,8 +73,8 @@ export const ConsentLive = Consent.build({
     Asking: {
       on: {
         Chosen: ({ userId }) => ({ model: { chosen: userId } }),
-        Answered: ({ userId, accept }, { props }) => {
-          const request = readyData(props.status)?.request;
+        Answered: ({ userId, accept }, { data }) => {
+          const request = readyData(data.loader)?.request;
           return request?._tag === 'Found'
             ? {
                 state: { _tag: 'Answering', accept },

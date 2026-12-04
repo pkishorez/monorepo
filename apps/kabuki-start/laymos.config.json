@@ -30,7 +30,6 @@
       "src/client/components"
     ],
     "src/client/components": ["src/shared/pages"],
-    "src/client/views/replica/sync": ["src/client/views/replica/accounts"],
     "src/infra": ["src/apis/pocket/storage"],
     "src/apis/pocket/contract": ["src/apis/pocket/domain"],
     "src/apis/pocket/storage": ["src/apis/pocket/domain"],
@@ -44,14 +43,6 @@
       "src/apis/pocket/domain"
     ],
     "src/shared/pages/replica": ["src/shared/pages/metadata"],
-    "src/replicas/pocket/shape": ["src/apis/pocket"],
-    "src/replicas/pocket/build": [
-      "src/apis/pocket",
-      "src/replicas/pocket/shape"
-    ],
-    "src/replicas/pocket/actions": [
-      "src/apis/pocket",
-      "src/replicas/pocket/shape"
-    ]
+    "src/replicas/pocket": ["src/apis/pocket"]
   }
 }

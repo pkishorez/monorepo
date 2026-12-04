@@ -1,0 +1,55 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { States } from './components/states.tsx';
+
+<ThemeSwitch />
+
+A radio group picks one of a few options, all in view at once.
+
+## Using it
+
+```tsx
+import {
+  Radio,
+  RadioGroup,
+} from '@kestack/web-platform/ui/components/radio-group';
+
+<RadioGroup aria-label="Shipping speed" name="shipping" defaultValue="standard">
+  <label className="flex items-center gap-3">
+    <Radio value="standard" />
+    Standard
+  </label>
+  <label className="flex items-center gap-3">
+    <Radio value="express" />
+    Express
+  </label>
+</RadioGroup>;
+```
+
+Name the group with `aria-label`, or `aria-labelledby` pointing at a
+heading. Wrap each radio and its text in a label, so a tap on the text
+picks it. The group is one tab stop, and arrow keys move the choice.
+
+Use a radio group when one option must be picked and there are few
+enough to show them all. When a choice is only on or off, use a
+[Checkbox](/web-platform/checkbox) if it is saved with a form, or a
+[Switch](/web-platform/switch) if it applies at once.
+
+## States
+
+RadioGroup is built on UI SDK's RadioGroup, which handles the behavior:
+one value, the arrow keys, the form, and what screen readers hear. This
+page shows how each state looks.
+
+<States />
+
+## Touch and mouse
+
+A radio is 20px under a thumb and 16px under a mouse. On touch, an
+invisible square around it makes the target 44px, and the group spaces
+its radios further apart, so the targets don't overlap. Under a mouse
+the square goes and the radios sit closer.
+
+## Composing it
+
+How radio groups are named and laid out is on the
+[Composition](/web-platform/composition) page, under Choices.

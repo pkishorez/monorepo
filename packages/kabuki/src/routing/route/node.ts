@@ -40,8 +40,9 @@ export interface Node<
 > {
   readonly path: string;
   readonly params: P;
-  readonly query: Q;
-  /** The Schema of the data its Loader gives. */
+  /** The Schema of each query field it reads, as `Page.define`'s `query`. */
+  readonly search: Q;
+  /** The Schema of the data its Loader gives, as `Page.define`'s `loader`. */
   readonly input: Codec<I> | undefined;
   readonly render: M;
   /** How long, in milliseconds, a copy of its data stays fresh: its parent's unless said. */
@@ -131,8 +132,8 @@ export type NodeApi<N, R, Args> = Ctor<Args, R> & {
 } & ([DataOf<N>] extends [never]
     ? {}
     : {
-        /** The Schema of this place's data: what its Loader answers. */
-        readonly data: Codec<DataOf<N>>;
+        /** The Schema of this place's data: what its Loader answers, as `Page.define`'s `loader`. */
+        readonly loader: Codec<DataOf<N>>;
       }) &
   Tree<ChildrenOf<N>, R, Args>;
 
@@ -271,7 +272,7 @@ export interface Place<Name extends string = string> {
   readonly input: Codec<unknown> | undefined;
 }
 
-/** One place of the tree, as Schemas: what a Loader RPC is made from. */
+/** One place of the tree, as Schemas: what a Loader RPC and a page's Query are made from. */
 export interface PlaceSchema<Name extends string = string> {
   readonly name: Name;
   /** What its Loader is handed: every path param down to it, its own and its ancestors', and its own query unless it is static. */
