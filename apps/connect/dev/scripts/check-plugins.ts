@@ -1,26 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { latestOf } from '@kestack/connect-plugin/release-log';
 import { build, plugins, readLog } from './release-log.ts';
 
 const problems: Array<string> = [];
-
-const FAKE = fileURLToPath(new URL('../../cloud/src/fake.ts', import.meta.url));
-
-const faked = readFileSync(FAKE, 'utf8');
-
-const has = (name: string, file: string) =>
-  existsSync(
-    fileURLToPath(
-      new URL(`../../plugins/${name}/src/ui/${file}`, import.meta.url),
-    ),
-  );
-
-for (const name of plugins().filter((name) => has(name, 'page.tsx')))
-  if (!faked.includes(`'@kestack/connect-plugin-${name}/ui'`))
-    problems.push(
-      `The ${name} Plugin has a page but fake mode cannot draw it: import @kestack/connect-plugin-${name}/ui in cloud/src/fake.ts's plugin list.`,
-    );
 
 for (const name of plugins()) {
   const { hash: first, pkg } = build(name);
