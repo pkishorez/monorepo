@@ -24,7 +24,7 @@ export const HOST_CLASS =
  * head stays put while its list scrolls under it.
  */
 export const PICKER_CLASS =
-  'absolute -inset-x-px bottom-[calc(100%+0.5rem+1px)] z-20 flex max-h-[min(20rem,var(--picker-room,20rem))] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg outline-none';
+  'absolute -inset-x-px bottom-[calc(100%+0.5rem+1px)] z-overlay flex max-h-[min(20rem,var(--picker-room,20rem))] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg outline-none';
 
 /** The list in it, scrolling on its own, clear of the head. */
 export const LIST_CLASS =
@@ -57,7 +57,7 @@ export const BAR_CHEVRON_CLASS =
  * opens the list again.
  */
 export const BAR_CLASS = cn(
-  'absolute -inset-x-px bottom-[calc(100%+0.5rem+1px)] z-20 block rounded-xl border border-border bg-popover text-left text-popover-foreground shadow-md outline-none select-none',
+  'absolute -inset-x-px bottom-[calc(100%+0.5rem+1px)] z-overlay block rounded-xl border border-border bg-popover text-left text-popover-foreground shadow-md outline-none select-none',
   'touch-manipulation [-webkit-tap-highlight-color:transparent]',
   'focus-visible:ring-2 focus-visible:ring-ring active:bg-muted',
 );

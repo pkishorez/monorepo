@@ -71,6 +71,13 @@
       "minConnect": "0.0.6",
       "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
       "mcp": false
+    },
+    {
+      "hash": "0d9504bc162b88bd7d17fc1a4339d16ffaeb6ee9e991153ae4cbc5c56f73aff9",
+      "line": "The skills picker sits on the overlay layer",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
     }
   ]
 }
