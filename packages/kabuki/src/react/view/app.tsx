@@ -1,8 +1,8 @@
 // oxlint-disable-next-line no-restricted-imports -- the app's one mount effect: counting mounts makes and lets go of the Runtime, which lives outside React.
 import { Suspense, use, useEffect, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { Effect, Layer } from 'effect';
-import type { Fiber } from 'effect';
+import { Cause, Effect, Exit, Layer, Scope } from 'effect';
+import type { Context, Fiber } from 'effect';
 import { Snapshot } from '../../core/snapshot/index.ts';
 import { History } from '../../core/history/index.ts';
 import type { SavedHistory } from '../../core/history/index.ts';
@@ -40,8 +40,11 @@ import { registry } from './registry.ts';
  *            Head to any entry, and the same Runtime follows the Snapshot
  *            there, its work starting again; starting over gives the app a
  *            new History from init, which the Runtime follows the same
- *            way. A Seek, start, stop, Fork or start over that fails is
- *            logged and kept as the app's failure.
+ *            way. Reopening lets the Runtime and its Layer go, builds the
+ *            Layer again, runs what is asked on it, and makes a new
+ *            Runtime from init on it, with a new History; the Attachments
+ *            stay. A Seek, start, stop, Fork, start over or reopen that
+ *            fails is logged and kept as the app's failure.
  * 5. Keep    the Window, once changed, in `localStorage` under the app's
  *            name, and start from it after a reload.
  */
@@ -106,9 +109,10 @@ export interface AppRuntime<A = AnyActor> {
   /** What the app is called: `AppOptions.name`, or the root Actor's name. */
   readonly name: string;
   /**
-   * The app's one Runtime, the same through every Seek and Fork: `null`
-   * until the app is first mounted and drawn, and on a server. Reach any
-   * Instance from its `root`, or straight `at` its Address.
+   * The app's Runtime, the same through every Seek, Fork and start over,
+   * and a new one after each `reopen`: `null` until the app is first
+   * mounted and drawn, and on a server. Reach any Instance from its `root`,
+   * or straight `at` its Address.
    */
   readonly runtime: Runtime<A> | null;
   /** The app's History: every entry its Runtime played, kept to the Window. */
@@ -136,6 +140,23 @@ export interface AppRuntime<A = AnyActor> {
    * to init.
    */
   startOver(): void;
+  /**
+   * Open the app again, as if the page were loaded anew, its Attachments
+   * still attached: let the Runtime go and its Layer with it, build the
+   * Layer again, with `provide`'s services beside what it needs, run
+   * `before` once it is built and before the app starts, then make a new
+   * Runtime from init on it, with the root's Input read again and a new
+   * History, running unless `running` is `false`, when `start` runs it.
+   * Every service built over the Layer starts anew, where `startOver`
+   * keeps them. Gives the new Runtime; it fails as `before` does, and the
+   * new Runtime is made all the same, or fails when the app is not mounted
+   * or its Layer cannot be built. Reopens asked for at once run one after
+   * another, so the last one asked is the app's; one the app is unmounted
+   * during fails, and lets go of what it built. Subscribers are told when
+   * the Runtime changes: one that holds the last Runtime reads `runtime`
+   * again.
+   */
+  reopen(options?: ReopenOptions): Promise<Runtime<A>>;
   /** Run the Runtime again from its Snapshot. */
   start(): void;
   /** Stop all the Runtime's work; nothing can be Sent until it starts again. */
@@ -146,6 +167,16 @@ export interface AppRuntime<A = AnyActor> {
   subscribe(listener: () => void): () => void;
 }
 
+/** How `reopen` opens the app again. */
+export interface ReopenOptions {
+  /** Run once the app's Layer is built again, before the app starts: a test's setup, say. */
+  readonly before?: Effect.Effect<void, unknown>;
+  /** Services the app's Layer is built with, beside what it needs: read as it is built. Any Layer is one, since the Layer of nothing is the widest. */
+  readonly provide?: Layer.Layer<never, never, never>;
+  /** Whether the new Runtime runs at once, as by default; with `false`, it runs once started. */
+  readonly running?: boolean;
+}
+
 /** The app right after one History entry (`null`: the History's start), as plain data: what a Seek draws. */
 export interface Step<A = AnyActor> {
   readonly entry: number | null;
@@ -154,7 +185,7 @@ export interface Step<A = AnyActor> {
   readonly snapshot: Snapshot<A>;
 }
 
-/** A Seek, start, stop, Fork or start over that failed. */
+/** A Seek, start, stop, Fork, start over or reopen that failed. */
 export interface Failure {
   /** What it could not do, as logged: `start`, `fork from 3`. */
   readonly what: string;
@@ -289,6 +320,18 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
   const takesGiven = (saved: SavedHistory | undefined): saved is SavedHistory =>
     saved !== undefined && mounts === 0 && !registry.left(name);
 
+  /** Counts each mount and unmount of the Runtime, so a reopen knows the app it began on is still there. */
+  let mounting = 0;
+  /** The Scope of the Layer a reopen built for the Runtime, closed once the Runtime is let go. */
+  let reopened: Scope.Closeable | undefined;
+  const release = () => {
+    const scope = reopened;
+    reopened = undefined;
+    return scope
+      ? Effect.runPromise(Scope.close(scope, Exit.void))
+      : Promise.resolve();
+  };
+
   /** The app's Runtime from now on, followed as it changes. */
   let unfollow = () => {};
   const take = (next: Runtime<A> | null) => {
@@ -407,6 +450,7 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
 
   /** Make the app's Runtime from what it draws, running, and attach what runs beside it; returns how to let both go. */
   const run = (draw: Draw): (() => void) => {
+    mounting++;
     try {
       keeping = keptWindow();
       history = History.compact(actor, draw.history, keeping);
@@ -425,14 +469,21 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
     }
     const detach = attach();
     return () => {
+      // A reopen still running sees it, and lets go of what it made.
+      mounting++;
       detach();
-      const last = runtime!;
+      const last = runtime;
       // A next mount draws at once where this one left off.
-      mine = makeDraw(historyNow(), last.snapshot);
+      mine = makeDraw(
+        historyNow(),
+        last ? last.snapshot : History.snapshot(actor, historyNow()),
+      );
       toHead();
       take(null);
       history = undefined;
-      control('stop', () => last.dispose());
+      control('stop', () =>
+        (last ? last.dispose() : Promise.resolve()).then(release),
+      );
     };
   };
 
@@ -487,6 +538,73 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
         restart: true,
       });
     });
+  /** The reopens asked for, one after another: each starts once the one before it is done. */
+  let reopens: Promise<unknown> = Promise.resolve();
+  const reopen = (reopening: ReopenOptions = {}): Promise<Runtime<A>> => {
+    const turn = reopens.then(() => reopenNow(reopening));
+    reopens = turn.catch(() => {});
+    return turn;
+  };
+  const reopenNow = async (reopening: ReopenOptions): Promise<Runtime<A>> => {
+    const at = mounting;
+    /** The Layer's Scope this reopen built, until the new Runtime holds it. */
+    let scope: Scope.Closeable | undefined;
+    /** The Runtime this reopen let go, until a new one takes its place. */
+    let ended: Runtime<A> | undefined;
+    const unmounted = () => {
+      if (mounting !== at)
+        throw new Error(
+          `[@kestack/kabuki] ${name} was unmounted while it reopened`,
+        );
+    };
+    try {
+      const last = runtime;
+      if (!last || !history)
+        throw new Error(
+          `[@kestack/kabuki] ${name} is not mounted, so it cannot reopen`,
+        );
+      toHead();
+      await last.dispose();
+      ended = last;
+      await release();
+      unmounted();
+      // Built here, not by the Runtime, so `before` runs on it first.
+      scope = Effect.runSync(Scope.make());
+      const built = (layer ?? Layer.empty) as Layer.Layer<any>;
+      const context: Context.Context<any> = await Effect.runPromise(
+        Layer.buildWithScope(
+          reopening.provide ? Layer.provide(built, reopening.provide) : built,
+          scope,
+        ),
+      );
+      const ran = reopening.before
+        ? await Effect.runPromiseExit(reopening.before)
+        : Exit.void;
+      unmounted();
+      history = fresh();
+      const made: Runtime<A> = Runtime.make(actor, {
+        snapshot: History.snapshot(actor, history),
+        layer: Layer.succeedContext(context),
+        running: false,
+      } as never);
+      // The Runtime holds the Scope now: an unmount lets both go.
+      reopened = scope;
+      scope = undefined;
+      take(made);
+      if (reopening.running !== false) await made.start();
+      if (Exit.isFailure(ran)) throw Cause.squash(ran.cause);
+      if (failure !== null) {
+        failure = null;
+        changed();
+      }
+      return made;
+    } catch (error) {
+      if (scope) await Effect.runPromise(Scope.close(scope, Exit.void));
+      if (ended && runtime === ended) take(null);
+      fail('reopen', error);
+      throw error;
+    }
+  };
   const keep = (next: number | null) => {
     // Throws for a Window that keeps less than nothing.
     const kept = History.compact(actor, historyNow(), next);
@@ -551,6 +669,7 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
     toHead,
     fork,
     startOver,
+    reopen,
     start,
     stop,
     subscribe,

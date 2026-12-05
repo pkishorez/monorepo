@@ -815,6 +815,155 @@ describe('useRuntime controls', () => {
     expect(History.entries(seen().history)).toHaveLength(1);
   });
 
+  it('reopen builds the Layer again, runs before on it, and makes a new Runtime from init', async () => {
+    const Asked = Context.Reference<string>('test/Asked', {
+      defaultValue: () => 'none',
+    });
+    const heard: Array<string> = [];
+    const layer = Layer.effectDiscard(
+      Effect.acquireRelease(
+        Effect.gen(function* () {
+          heard.push(`built, asked ${yield* Asked}`);
+        }),
+        () => Effect.sync(() => void heard.push('released')),
+      ),
+    );
+    const stops: Array<string> = [];
+    const App = View.app(CounterView, {
+      layer,
+      saved: await bumped(2),
+      attach: [() => () => stops.push('stopped')],
+    });
+    const seen = await probed(App);
+    await started(host);
+    const first = seen().runtime!;
+    expect(host.textContent).toBe('3');
+    expect(heard).toEqual(['built, asked none']);
+
+    let reopened: Runtime<typeof Counter> | undefined;
+    await act(async () => {
+      reopened = await seen().reopen({
+        provide: Layer.succeed(Asked, 'yes'),
+        before: Effect.sync(() => void heard.push('before')),
+        running: false,
+      });
+    });
+    expect(heard).toEqual([
+      'built, asked none',
+      'released',
+      'built, asked yes',
+      'before',
+    ]);
+    expect(reopened).toBe(seen().runtime);
+    expect(reopened).not.toBe(first);
+    expect(first.running).toBe(false);
+    expect(reopened!.running).toBe(false);
+    expect(reopened!.snapshot.root.model).toEqual({ count: 0 });
+    expect(History.all(seen().history)).toHaveLength(0);
+    expect(stops).toEqual([]);
+
+    await act(async () => seen().start());
+    await started(host);
+    expect(host.textContent).toBe('1');
+    expect(History.entries(seen().history)).toHaveLength(1);
+
+    // A `before` that fails fails the reopen, and the app is opened all the same.
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let failed: unknown;
+    await act(async () => {
+      await seen()
+        .reopen({ before: Effect.fail('no') })
+        .catch((error: unknown) => void (failed = error));
+    });
+    expect(failed).toBe('no');
+    expect(seen().failure?.what).toBe('reopen');
+    expect(ours(errors)).toEqual([
+      '[@kestack/kabuki] Counter could not reopen:',
+    ]);
+    expect(seen().runtime?.running).toBe(true);
+
+    // A Layer that cannot be built fails the reopen, and lets go of the Runtime it ended.
+    await act(async () => {
+      await seen()
+        .reopen({ provide: Layer.effectDiscard(Effect.die('no Layer')) })
+        .catch(() => {});
+    });
+    expect(seen().failure?.what).toBe('reopen');
+    expect(seen().runtime).toBeNull();
+    await act(async () => root!.unmount());
+    root = undefined;
+    expect(heard.at(-1)).toBe('released');
+    expect(stops).toEqual(['stopped']);
+  });
+
+  it('reopens asked at once run one after another, and the last is the app', async () => {
+    let open = 0;
+    let builds = 0;
+    const layer = Layer.effectDiscard(
+      Effect.acquireRelease(
+        Effect.sync(() => void (open++, builds++)),
+        () => Effect.sync(() => void open--),
+      ),
+    );
+    const App = View.app(CounterView, { layer });
+    const seen = await probed(App);
+    await started(host);
+    let made: Array<Runtime<typeof Counter>> = [];
+    await act(async () => {
+      made = await Promise.all([
+        seen().reopen(),
+        seen().reopen(),
+        seen().reopen(),
+      ]);
+    });
+    const [first, second, last] = made;
+    expect(new Set(made).size).toBe(3);
+    expect(first!.running).toBe(false);
+    expect(second!.running).toBe(false);
+    expect(last!.running).toBe(true);
+    expect(seen().runtime).toBe(last);
+    expect(builds).toBe(4);
+    expect(open).toBe(1);
+    await act(async () => root!.unmount());
+    root = undefined;
+    await tick();
+    expect(open).toBe(0);
+  });
+
+  it('unmounted during a reopen, lets go of what the reopen built', async () => {
+    let open = 0;
+    const layer = Layer.effectDiscard(
+      Effect.acquireRelease(
+        Effect.sync(() => void open++),
+        () => Effect.sync(() => void open--),
+      ),
+    );
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const App = View.app(CounterView, { layer });
+    const seen = await probed(App);
+    await started(host);
+    const app = seen();
+    let letGo: () => void = () => {};
+    const waiting = new Promise<void>((done) => (letGo = done));
+    let failed: unknown;
+    const reopening = app
+      .reopen({ before: Effect.promise(() => waiting) })
+      .catch((error: unknown) => void (failed = error));
+    await tick();
+    expect(open).toBe(1);
+    await act(async () => root!.unmount());
+    root = undefined;
+    letGo();
+    await reopening;
+    await tick();
+    expect(String(failed)).toMatch(/Counter was unmounted while it reopened/);
+    expect(app.runtime).toBe(null);
+    expect(open).toBe(0);
+    expect(ours(errors)).toContain(
+      '[@kestack/kabuki] Counter could not reopen:',
+    );
+  });
+
   it('fork while stopped only moves the Head, and stays stopped', async () => {
     const App = View.app(CounterView, { saved: await bumped(3) });
     const seen = await probed(App);

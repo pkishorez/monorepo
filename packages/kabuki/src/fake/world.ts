@@ -1,5 +1,14 @@
-import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import {
+  Context,
+  Effect,
+  Layer,
+  Schema,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
 import type { ErrorOf, Fake, NeedsOf, OutOf } from './fake.ts';
+import { placed } from './story.ts';
+import type { Opening } from './story.ts';
 
 /*
  * A FakeWorld is an app's Fakes together. It keeps nothing: each build of
@@ -12,6 +21,11 @@ import type { ErrorOf, Fake, NeedsOf, OutOf } from './fake.ts';
  *             whoever reads `fakes`.
  * 4. Control  a control run by name, its payload decoded by its Schema, on
  *             the state the app is reading.
+ *
+ * It holds the app's openings, the root of its Stories, for whoever plays
+ * them. A build made to play a Story is told so by `Playing`, which every
+ * Fake's Layer may read: one that remembers its state across page loads
+ * then loads none of it, so the Story starts where it says.
  *
  * `fakes` and `control` follow the latest build still open: building the
  * Layer again starts a new world beside the first, its own states read by
@@ -58,6 +72,8 @@ export interface FakeWorld<Out = never, E = any, R = any> {
     control: string,
     payload: unknown,
   ): Effect.Effect<'done', string>;
+  /** The app's openings, the root Actor's Stories, as `make` was given them. */
+  readonly stories: ReadonlyArray<Opening>;
 }
 
 // The name of a Fake, when it is known to the type: a wide `string` is
@@ -99,7 +115,10 @@ const nowOf = (fake: Fake, value: unknown): FakeNow => ({
 
 const make = <const Fakes extends ReadonlyArray<Fake>>(
   fakes: Fakes & Unique<Fakes>,
-  options: { readonly start?: StartOf<Fakes> } = {},
+  options: {
+    readonly start?: StartOf<Fakes>;
+    readonly stories?: ReadonlyArray<Opening>;
+  } = {},
 ): FakeWorld<
   OutOf<Fakes[number]>,
   ErrorOf<Fakes[number]>,
@@ -120,6 +139,9 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
       throw new Error(
         `[@kestack/kabuki] FakeWorld: start names ${name}, which is not one of its Fakes`,
       );
+  // Two siblings of one id throw now, as the app starts, not when one is played.
+  const stories = options.stories ?? [];
+  placed(stories);
 
   // The builds open now, oldest first: the last is the one followed.
   const builds = Effect.runSync(SubscriptionRef.make<ReadonlyArray<Build>>([]));
@@ -193,12 +215,24 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
     layer: layer as Layer.Layer<any, any, any>,
     fakes: told,
     control,
+    stories,
   };
 };
 
 /**
- * An app's Fakes together. `make` takes the list, each name once, and where
- * some of them start; its Layer serves them all, and `fakes` and `control`
- * show and drive the world it starts.
+ * Whether the world is being built to play a Story: `true` in every Fake's
+ * Layer of a build a Stage makes, `false` otherwise. A Fake that remembers
+ * its state across page loads reads it as its Layer is built, and loads
+ * nothing it remembered while it is `true`; it may still save.
  */
-export const FakeWorld = { make };
+const Playing = Context.Reference<boolean>('@kestack/kabuki/fake/Playing', {
+  defaultValue: () => false,
+});
+
+/**
+ * An app's Fakes together. `make` takes the list, each name once, where
+ * some of them start, and the app's openings; its Layer serves them all,
+ * and `fakes` and `control` show and drive the world it starts. `Playing`
+ * tells a Fake's Layer whether its build is one made to play a Story.
+ */
+export const FakeWorld = { make, Playing };

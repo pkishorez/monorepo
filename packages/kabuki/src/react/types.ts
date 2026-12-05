@@ -7,6 +7,7 @@ export type {
   ChildData,
   Handle,
   KabukiProps,
+  ReopenOptions,
   Root,
   Step,
   ViewOf,

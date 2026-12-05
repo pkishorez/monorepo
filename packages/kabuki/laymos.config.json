@@ -1,7 +1,11 @@
 {
   "$schema": "../../devtools/laymos/schema.json",
   "sourceRoots": ["src"],
-  "ignoredPaths": ["src/start/tests/app", "src/start/tests/bare"],
+  "ignoredPaths": [
+    "src/start/tests/app",
+    "src/start/tests/bare",
+    "src/fake/tests/routed"
+  ],
   "rules": {
     "src/core/snapshot": ["src/core/actor"],
     "src/core/snapshot/instance": ["src/core/snapshot/address"],
@@ -13,6 +17,7 @@
     "src/core/history": ["src/core/actor", "src/core/snapshot"],
     "src/react": ["src/core"],
     "src/query": ["src/core"],
+    "src/fake": ["src/core"],
     "src/routing": ["src/core", "src/query", "src/react"],
     "src/routing/router": ["src/routing/route", "src/routing/page"],
     "src/routing/router/actor": [

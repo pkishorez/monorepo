@@ -12,6 +12,7 @@ export type {
   AppSetup,
   Attachment,
   Failure,
+  ReopenOptions,
   Step,
 } from './app.tsx';
 export type {
