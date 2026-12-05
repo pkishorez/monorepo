@@ -56,28 +56,41 @@ every other path to the App.
 
 ### Run it
 
-`pnpm dev` is fake mode: the App, the Cloud API and every Computer in one
-browser tab, nothing else running. It opens signed in as Ada Lovelace
-(`you@kestack.test`) with two Computers: Ada-MacBook, and studio-mini, which
-has no Docker, so its `todos/work` is Failed. Who is signed in is kept in
-`localStorage` across reloads, so a reload paints from what the phone saved.
-The DevTools button's World adds a Computer (**Add computer…**), switches
-one off until the App sees it offline (**Switch off…**), takes the phone
-offline (Network's **Set online…**), and makes Connect Cloud unreachable
-while the phone stays online (Cloud's **Set down…**). Sign-in's **EndSignIn** ends the active Account's Sign-in, as one that expires does: the App shows Sign in at its next check, when the tab is shown again, offering the Accounts still signed in. The same World holds each Plugin's own Fakes, which every Plugin Server in the tab reads: `bot.agent` (**ReplyLong** for the long answer, **Fail**, **SlowDown**), `code.harnesses`, `code.git`, and `video.youtube`, `video.media`, `video.claude` and `video.speech`. Each new fake Computer gets a few
-Instances: `todos/default`, `todos/work` on Docker, `bot/default`, and
-`todos/old`, stopped, and runs `notes`, `board` and `habits` from
-`../plugins/` as its own Plugins, whose Sandbox pages `pnpm dev` builds
-first. One list in `src/fake.ts` names every Plugin fake mode draws, and the
-fake loader imports each page from its workspace package instead of
-fetching it, so `src/fake.css` compiles the Tailwind classes their sources
-use, which a built page carries in its own `ui.css`; **withoutDocker**
-leaves Docker off it. Each fake
-Computer runs one real Plugin Server per Instance in the tab, through
-`inTab` from `@kestack/connect-plugin/tab`, each over its own IndexedDB
-database named by Computer, Plugin and Instance, and each given a Directory
-built from that Computer's latest Heartbeat answer by the same
-`directoryFrom` `ke-connect` uses.
+`pnpm dev` is fake mode: the App in one browser tab over two Fakes,
+nothing else running. The App is the Device for now: it checks who is
+signed in on this browser, then shows Sign in with Google, the Accounts
+still signed in here as cards to continue as, or the signed-in screen. The
+DevTools button's World drives the Fakes. `accounts` is auth-toolkit's
+Sign-in fake (**SignInAs**, **Cancel**, **EndSignIn**) with Connect's own
+controls beside it: **SignInInAnotherTab**, **EndSignInOf**, **ShowTab**
+and **SetAuthWorker**, which makes the sign-in service slow or unreachable.
+`network`'s **SetOnline** takes the browser offline. Who is signed in here,
+and who signed in last, are kept in IndexedDB across reloads.
+
+Every moment of the Device worth seeing is a Story, in
+`src/actor-device/stories/index.ts`, from the ways Connect is opened.
+DevTools' Stories panel plays one with a click, an agent plays one with
+`kabuki_play`, and `pnpm test` plays them all. Each play builds the fake
+world anew, so nothing a reload kept comes back.
+
+```ts
+story('Opens Connect already signed in, while the sign-in service is slow', {
+  steps: [inAnotherTab(ada), authWorker('slow')],
+  expect: signedIn(ada, [], { verified: false }),
+  next: [
+    story('the sign-in service answers', {
+      steps: [authWorker('answering')],
+      expect: signedIn(ada),
+    }),
+  ],
+}),
+```
+
+- An opening's steps are controls, run before the App starts, so its first
+  check already sees them: here the App shows Ada's account, not yet
+  verified, until the sign-in service answers.
+- The `accounts` fake starts auth-toolkit's client when the App first asks
+  who is signed in, and only once the sign-in service answers.
 
 `pnpm dev:real` runs the Worker on this machine under `alchemy dev`, at the
 URL `portless get connect.kishore` prints for this branch, with a local D1

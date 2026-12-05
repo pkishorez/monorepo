@@ -593,6 +593,9 @@ importers:
       alchemy:
         specifier: 'catalog:'
         version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.5)(ws@8.23.0)
+      fake-indexeddb:
+        specifier: 'catalog:'
+        version: 6.2.6
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
@@ -1406,9 +1409,6 @@ importers:
       '@effect/platform-node-shared':
         specifier: 4.1.5
         version: 4.1.5(effect@4.1.5)
-      '@kestack/ai-toolkit':
-        specifier: workspace:*
-        version: link:../../toolkits/ai-toolkit
       '@kestack/devtools-kabuki':
         specifier: workspace:*
         version: link:../devtools-kabuki

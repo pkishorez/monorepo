@@ -1,0 +1,338 @@
+import { Story } from '@kestack/kabuki/fake';
+import type { Instance } from '@kestack/kabuki/types';
+import { Device } from '../index.ts';
+import type { Failure, Who } from '../logic/shared/index.ts';
+
+const story = Story.for(Device);
+
+type Seen = Instance<typeof Device>;
+
+const person = (id: string, name: string): Who => ({
+  id,
+  name,
+  email: `${name.toLowerCase()}@kestack.test`,
+  image: null,
+});
+
+const ada = person('local_YWRhQGtlc3RhY2sudGVzdA', 'Ada');
+const grace = person('local_Z3JhY2VAa2VzdGFjay50ZXN0', 'Grace');
+const cleo = person('local_Y2xlb0BrZXN0YWNrLnRlc3Q', 'Cleo');
+
+const UNREACHABLE =
+  'Could not reach the sign-in service at https://auth.sign-in.fake. Check your connection and try again.';
+const EXPIRED = 'That account is not signed in on this browser.';
+
+const ids = (list: ReadonlyArray<Who>) =>
+  list.map(({ id, name }) => `${id} ${name}`).join();
+
+const signedOut =
+  (
+    accounts: ReadonlyArray<Who>,
+    {
+      busy = null,
+      failed = null,
+    }: { readonly busy?: string | null; readonly failed?: Failure | null } = {},
+  ) =>
+  (device: Seen) =>
+    device._tag === 'SignedOut' &&
+    ids(device.state.accounts) === ids(accounts) &&
+    device.state.busy === busy &&
+    device.state.failed?.action === failed?.action &&
+    device.state.failed?.reason === failed?.reason;
+
+const signedIn =
+  (
+    active: Who,
+    others: ReadonlyArray<Who> = [],
+    {
+      verified = true,
+      signingOut = false,
+    }: { readonly verified?: boolean; readonly signingOut?: boolean } = {},
+  ) =>
+  (device: Seen) =>
+    device._tag === 'SignedIn' &&
+    ids([device.state.active]) === ids([active]) &&
+    ids(device.state.others) === ids(others) &&
+    device.state.verified === verified &&
+    device.state.signingOut === signingOut;
+
+const online =
+  (value: boolean, expect: (device: Seen) => boolean) => (device: Seen) =>
+    expect(device) && device.data?.online?.value === value;
+
+const checking = (device: Seen) => device._tag === 'Checking';
+
+const signInAs = ({ email, name }: Who) =>
+  Story.control('accounts', 'SignInAs', { email, name });
+
+const inAnotherTab = ({ email, name }: Who) =>
+  Story.control('accounts', 'SignInInAnotherTab', { email, name });
+
+const authWorker = (state: 'answering' | 'slow' | 'unreachable') =>
+  Story.control('accounts', 'SetAuthWorker', { authWorker: state });
+
+const setOnline = (value: boolean) =>
+  Story.control('network', 'SetOnline', { online: value });
+
+const endSignIn = Story.control('accounts', 'EndSignIn', {});
+const showTab = Story.control('accounts', 'ShowTab', {});
+const googleChosen = story.send({ _tag: 'GoogleChosen' });
+const signOutChosen = story.send({ _tag: 'SignOutChosen' });
+const accountChosen = (who: Who) =>
+  story.send({ _tag: 'AccountChosen', id: who.id });
+
+const graceSignedIn = story('another tab signs Grace in', {
+  steps: [inAnotherTab(grace)],
+  expect: signedIn(grace, [ada]),
+  next: [
+    story('Grace signs out', {
+      steps: [signOutChosen],
+      expect: signedIn(ada),
+    }),
+    story("Grace's sign-in ends while the tab is hidden", {
+      steps: [endSignIn],
+      expect: signedIn(grace, [ada]),
+      next: [
+        story('comes back to the tab', {
+          steps: [showTab],
+          expect: signedOut([ada]),
+          next: [
+            story("chooses Ada's card", {
+              steps: [accountChosen(ada)],
+              expect: signedIn(ada),
+            }),
+            story('chooses Google', {
+              steps: [googleChosen],
+              expect: signedOut([ada], { busy: 'google' }),
+              next: [
+                story('signs in as Grace', {
+                  steps: [signInAs(grace)],
+                  expect: signedIn(grace, [ada]),
+                }),
+              ],
+            }),
+            story('the sign-in service slows down', {
+              steps: [authWorker('slow')],
+              expect: signedOut([ada]),
+              next: [
+                story("chooses Ada's card", {
+                  steps: [accountChosen(ada)],
+                  expect: signedOut([ada], { busy: ada.id }),
+                  next: [
+                    story('the sign-in service answers', {
+                      steps: [authWorker('answering')],
+                      expect: signedIn(ada),
+                    }),
+                  ],
+                }),
+                story('the sign-in service goes down', {
+                  steps: [authWorker('unreachable')],
+                  expect: signedOut([ada]),
+                  next: [
+                    story("chooses Ada's card", {
+                      steps: [accountChosen(ada)],
+                      expect: signedOut([ada], {
+                        failed: { action: 'switch', reason: UNREACHABLE },
+                      }),
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
+    story('another tab signs Cleo in', {
+      steps: [inAnotherTab(cleo)],
+      expect: signedIn(cleo, [ada, grace]),
+      next: [
+        story("Cleo's sign-in ends while the tab is hidden", {
+          steps: [endSignIn],
+          expect: signedIn(cleo, [ada, grace]),
+          next: [
+            story('comes back to the tab', {
+              steps: [showTab],
+              expect: signedOut([ada, grace]),
+              next: [
+                story("chooses Grace's card", {
+                  steps: [accountChosen(grace)],
+                  expect: signedIn(grace, [ada]),
+                }),
+                story("Grace's sign-in ends too", {
+                  steps: [
+                    Story.control('accounts', 'EndSignInOf', {
+                      email: grace.email,
+                    }),
+                  ],
+                  expect: signedOut([ada, grace]),
+                  next: [
+                    story("chooses Grace's card", {
+                      steps: [accountChosen(grace)],
+                      expect: signedOut([ada, grace], {
+                        failed: { action: 'switch', reason: EXPIRED },
+                      }),
+                      next: [
+                        story('comes back to the tab', {
+                          steps: [showTab],
+                          expect: signedOut([ada], {
+                            failed: { action: 'switch', reason: EXPIRED },
+                          }),
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
+  ],
+});
+
+const signedInWithGoogle = [
+  story('signs out', {
+    steps: [signOutChosen],
+    expect: signedOut([]),
+  }),
+  story('the sign-in service slows down', {
+    steps: [authWorker('slow')],
+    expect: signedIn(ada),
+    next: [
+      story('signs out', {
+        steps: [signOutChosen],
+        expect: signedIn(ada, [], { signingOut: true }),
+        next: [
+          story('the sign-in service answers', {
+            steps: [authWorker('answering')],
+            expect: signedOut([]),
+          }),
+        ],
+      }),
+      story('the sign-in service goes down', {
+        steps: [authWorker('unreachable')],
+        expect: signedIn(ada),
+        next: [
+          story('signs out', {
+            steps: [signOutChosen],
+            expect: signedIn(ada),
+          }),
+        ],
+      }),
+    ],
+  }),
+  graceSignedIn,
+];
+
+const signedInFromAnotherTab = [
+  story('goes offline', {
+    steps: [setOnline(false)],
+    expect: online(false, signedIn(ada)),
+    next: [
+      story('comes back online', {
+        steps: [setOnline(true)],
+        expect: online(true, signedIn(ada)),
+      }),
+    ],
+  }),
+  story('her sign-in ends while the tab is hidden', {
+    steps: [endSignIn],
+    expect: signedIn(ada),
+    next: [
+      story('comes back to the tab', {
+        steps: [showTab],
+        expect: signedOut([]),
+      }),
+    ],
+  }),
+];
+
+export const stories = [
+  story('Opens Connect for the first time', {
+    expect: signedOut([]),
+    next: [
+      story('chooses Google', {
+        steps: [googleChosen],
+        expect: signedOut([], { busy: 'google' }),
+        next: [
+          story('gives up', {
+            steps: [Story.control('accounts', 'Cancel', {})],
+            expect: signedOut([]),
+          }),
+          story('signs in as Ada', {
+            steps: [signInAs(ada)],
+            expect: signedIn(ada),
+            next: signedInWithGoogle,
+          }),
+        ],
+      }),
+      story('another tab signs Ada in', {
+        steps: [inAnotherTab(ada)],
+        expect: signedIn(ada),
+        next: signedInFromAnotherTab,
+      }),
+      story('the sign-in service goes down', {
+        steps: [authWorker('unreachable')],
+        expect: signedOut([]),
+        next: [
+          story('chooses Google', {
+            steps: [googleChosen],
+            expect: signedOut([], {
+              failed: { action: 'google', reason: UNREACHABLE },
+            }),
+            next: [
+              story('the sign-in service comes back', {
+                steps: [authWorker('answering')],
+                expect: signedOut([], {
+                  failed: { action: 'google', reason: UNREACHABLE },
+                }),
+                next: [
+                  story('chooses Google again', {
+                    steps: [googleChosen],
+                    expect: signedOut([], { busy: 'google' }),
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
+  story('Opens Connect while the sign-in service is slow', {
+    steps: [authWorker('slow')],
+    expect: online(true, checking),
+    next: [
+      story('the sign-in service answers', {
+        steps: [authWorker('answering')],
+        expect: signedOut([]),
+      }),
+    ],
+  }),
+  story('Opens Connect while offline', {
+    steps: [setOnline(false), authWorker('unreachable')],
+    expect: online(false, checking),
+    next: [
+      story('comes back online', {
+        steps: [setOnline(true), authWorker('answering')],
+        expect: online(true, signedOut([])),
+      }),
+    ],
+  }),
+  story('Opens Connect already signed in, while the sign-in service is slow', {
+    steps: [inAnotherTab(ada), authWorker('slow')],
+    expect: signedIn(ada, [], { verified: false }),
+    next: [
+      story('the sign-in service answers', {
+        steps: [authWorker('answering')],
+        expect: signedIn(ada),
+      }),
+      story('the sign-in service answers that her sign-in has ended', {
+        steps: [endSignIn, authWorker('answering')],
+        expect: signedOut([]),
+      }),
+    ],
+  }),
+];

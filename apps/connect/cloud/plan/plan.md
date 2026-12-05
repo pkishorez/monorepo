@@ -278,17 +278,17 @@ What is there now (not committed):
 How to run it: `pnpm dev` here (the port is printed, it moves), `pnpm dev`
 in `devtools/devtools` for the DevTools server on 14400 and its MCP.
 
-Reaching each state (fake `accounts`, fake `network`):
-
-- Nobody: delete IndexedDB `connect-fake:auth-worker` and
-  `connect-fake:accounts`, reload.
-- Checking, or a returning visit before the check answers: the fake
-  answers at once, so `kabuki_timeline`, then `kabuki_travel` to the first
-  `AccountsChanged`; `kabuki_travel null` comes back.
-- Waiting for Google: `kabuki_send App {"_tag":"GoogleChosen"}`; then
-  `accounts` `SignInAs` or `Cancel`.
-- Failed: `kabuki_send App {"_tag":"SignInEnded","failed":{"action":"google","reason":"…"}}`.
-- Choose an account: sign two in, then `accounts` `EndSignIn`, reload.
+Reaching each state: play its Story. Every state of the Device is one,
+in `src/actor-device/stories/index.ts`, from four openings: for the first
+time, while the sign-in service is slow (Checking held), while offline
+(offline Checking), and already signed in while the sign-in service is
+slow (SignedIn not yet verified, then verified, or signed out when her
+sign-in has ended meanwhile). DevTools' Stories panel plays one with a click;
+`kabuki_stories` lists them and `kabuki_play <id>` plays one. A play builds
+the fake world anew, so nothing saved in IndexedDB comes back. The
+`accounts` fake's controls are auth-toolkit's `SignInAs`, `Cancel` and
+`EndSignIn`, and Connect's `SignInInAnotherTab`, `EndSignInOf`, `ShowTab`
+and `SetAuthWorker`; `network`'s is `SetOnline`.
 
 Screens (`screens/`), round 2, waiting for agreement:
 
