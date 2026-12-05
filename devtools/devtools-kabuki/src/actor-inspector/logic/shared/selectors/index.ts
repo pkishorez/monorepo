@@ -1,5 +1,6 @@
 export {
   boardOf,
+  asideOf,
   instanceOf,
   openedOf,
   previewShown,

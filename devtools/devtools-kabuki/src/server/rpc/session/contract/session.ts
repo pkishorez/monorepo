@@ -338,94 +338,12 @@ export const Looked = Schema.Struct({
 });
 export type Looked = typeof Looked.Type;
 
-const Written = { state: Schema.optionalKey(Schema.String) };
-
 export const Tagged = Schema.Struct({
   tag: Schema.String,
   description: Schema.optionalKey(Schema.String),
   payload: Shape,
 });
 export type Tagged = typeof Tagged.Type;
-
-export interface Slot {
-  readonly name: string;
-  readonly state?: string;
-  readonly runs: Runs;
-  readonly keyed: boolean;
-  readonly plan: Plan;
-}
-
-export interface Plan {
-  readonly path: string;
-  readonly actor: string;
-  readonly description?: string;
-  readonly repeats?: string;
-  readonly input?: Shape;
-  readonly model: Shape;
-  readonly props?: Shape;
-  readonly states: ReadonlyArray<{
-    readonly tag: string;
-    readonly data: Shape;
-  }>;
-  readonly messages: ReadonlyArray<Tagged & { readonly state?: string }>;
-  readonly workers: ReadonlyArray<{
-    readonly name: string;
-    readonly runs: Runs;
-    readonly state?: string;
-  }>;
-  readonly emits: ReadonlyArray<Tagged>;
-  readonly requires: ReadonlyArray<string>;
-  readonly provides: ReadonlyArray<{
-    readonly name: string;
-    readonly state?: string;
-  }>;
-  readonly operations: ReadonlyArray<{
-    readonly name: string;
-    readonly state?: string;
-    readonly args?: Shape;
-    readonly result: Shape;
-    readonly stream: boolean;
-    readonly error?: Shape;
-  }>;
-  readonly children: ReadonlyArray<Slot>;
-}
-
-export const Slot: Schema.Codec<Slot> = Schema.Struct({
-  name: Schema.String,
-  ...Written,
-  runs: Runs,
-  keyed: Schema.Boolean,
-  plan: Schema.suspend(() => Plan),
-});
-
-export const Plan: Schema.Codec<Plan> = Schema.Struct({
-  path: Schema.String,
-  actor: Schema.String,
-  description: Schema.optionalKey(Schema.String),
-  repeats: Schema.optionalKey(Schema.String),
-  input: Schema.optionalKey(Shape),
-  model: Shape,
-  props: Schema.optionalKey(Shape),
-  states: Schema.Array(Schema.Struct({ tag: Schema.String, data: Shape })),
-  messages: Schema.Array(Schema.Struct({ ...Tagged.fields, ...Written })),
-  workers: Schema.Array(
-    Schema.Struct({ name: Schema.String, runs: Runs, ...Written }),
-  ),
-  emits: Schema.Array(Tagged),
-  requires: Schema.Array(Schema.String),
-  provides: Schema.Array(Schema.Struct({ name: Schema.String, ...Written })),
-  operations: Schema.Array(
-    Schema.Struct({
-      name: Schema.String,
-      ...Written,
-      args: Schema.optionalKey(Shape),
-      result: Shape,
-      stream: Schema.Boolean,
-      error: Schema.optionalKey(Shape),
-    }),
-  ),
-  children: Schema.Array(Slot),
-});
 
 export const FakeNow = Schema.Struct({
   name: Schema.String,
@@ -440,6 +358,43 @@ export const FakeNow = Schema.Struct({
   ),
 });
 export type FakeNow = typeof FakeNow.Type;
+
+export const ListedStory = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  depth: Schema.Number,
+  parent: Schema.NullOr(Schema.String),
+  actor: Schema.String,
+});
+export type ListedStory = typeof ListedStory.Type;
+
+export const Report = Schema.Struct({
+  id: Schema.String,
+  ok: Schema.Boolean,
+  stories: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      steps: Schema.Array(
+        Schema.Struct({
+          label: Schema.String,
+          ok: Schema.Boolean,
+          reason: Schema.optionalKey(Schema.String),
+        }),
+      ),
+      expect: Schema.Literals(['held', 'failed', 'none', 'skipped']),
+    }),
+  ),
+  failure: Schema.NullOr(
+    Schema.Struct({
+      story: Schema.String,
+      step: Schema.NullOr(Schema.Number),
+      reason: Schema.String,
+      address: Schema.NullOr(Schema.String),
+    }),
+  ),
+});
+export type Report = typeof Report.Type;
 
 export class StepNotFound extends Schema.TaggedError<StepNotFound>()(
   'StepNotFound',
@@ -473,6 +428,11 @@ export class ControlRefused extends Schema.TaggedError<ControlRefused>()(
   { fake: Schema.String, control: Schema.String, reason: Schema.String },
 ) {}
 
+export class StoryRefused extends Schema.TaggedError<StoryRefused>()(
+  'StoryRefused',
+  { id: Schema.String, reason: Schema.String },
+) {}
+
 export const StepAsked = Schema.Struct({ at: Schema.optionalKey(Step) });
 export type StepAsked = typeof StepAsked.Type;
 
@@ -501,6 +461,9 @@ export const ControlAsked = Schema.Struct({
 });
 export type ControlAsked = typeof ControlAsked.Type;
 
+export const PlayAsked = Schema.Struct({ id: Schema.String });
+export type PlayAsked = typeof PlayAsked.Type;
+
 export const KabukiSessionRpcs = RpcGroup.make(
   Rpc.make('history', { payload: HistoryAsked, success: Told, stream: true }),
   Rpc.make('step', {
@@ -526,5 +489,10 @@ export const KabukiSessionRpcs = RpcGroup.make(
     success: Schema.Literal('done'),
     error: ControlRefused,
   }),
-  Rpc.make('blueprint', { success: Plan }),
+  Rpc.make('stories', { success: Schema.Array(ListedStory) }),
+  Rpc.make('play', {
+    payload: PlayAsked,
+    success: Report,
+    error: StoryRefused,
+  }),
 );

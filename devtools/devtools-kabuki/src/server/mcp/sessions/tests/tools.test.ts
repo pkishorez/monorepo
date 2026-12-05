@@ -15,6 +15,11 @@ import {
   running,
   started,
 } from '../../../../services/kabuki-session/tests/diary.ts';
+import {
+  BROKEN,
+  Lamp,
+  lampWorld,
+} from '../../../../services/kabuki-session/tests/lamp.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
@@ -233,13 +238,15 @@ describe('the Kabuki tools over MCP', () => {
             'kabuki_fakes',
             'kabuki_fork',
             'kabuki_look',
+            'kabuki_play',
             'kabuki_send',
             'kabuki_sessions',
             'kabuki_step',
+            'kabuki_stories',
             'kabuki_timeline',
             'kabuki_travel',
           ]);
-          expect(JSON.stringify(tools).length).toBeLessThan(4_400);
+          expect(JSON.stringify(tools).length).toBeLessThan(5_100);
 
           const none = yield* call('kabuki_look', { session: 'diary' });
           expect(none.isError).toBe(true);
@@ -408,6 +415,11 @@ describe('the Kabuki tools over MCP', () => {
               '  Switched { on: boolean }  // The lights go on or off',
             ].join('\n'),
           );
+          expect(
+            textOf(yield* call('kabuki_stories', { session: 'diary' })),
+          ).toBe(
+            'no Stories: the app runs no FakeWorld, or its FakeWorld was given none',
+          );
 
           stop();
           const left = yield* until(
@@ -482,6 +494,100 @@ describe('the Kabuki tools over MCP', () => {
             look.filter((line) => line.includes('explode failed')),
           ).toHaveLength(2);
           expect(look.at(-1)).toBe('Fetcher  { fetched: [a] }');
+        }),
+      ),
+    20_000,
+  );
+
+  it(
+    'list the Stories as a tree, and play one by its last id part, answering the report and the look',
+    () =>
+      run(
+        Effect.gen(function* () {
+          const port = yield* Effect.promise(freePort);
+          yield* devtools(port);
+          const { call } = yield* mcp(port);
+          const world = lampWorld();
+          const { app } = yield* running(Lamp, world.layer);
+          yield* linked(port, 'lamp', app, world);
+          yield* until(call('kabuki_sessions'), (result) =>
+            textOf(result).startsWith('lamp'),
+          );
+
+          expect(
+            textOf(yield* call('kabuki_stories', { session: 'lamp' })),
+          ).toBe(
+            [
+              '5 Stories, each its last id part and name; kabuki_play takes the part, or the whole id when two share it',
+              'the-lamp-is-plugged-in  The lamp is plugged in',
+              '  is-switched-on  is switched on',
+              '    is-dimmed  is dimmed',
+              '  is-broken  is broken',
+              'the-lamp-is-plugged-in-while-lit  The lamp is plugged in while lit',
+            ].join('\n'),
+          );
+
+          const played = textOf(
+            yield* call('kabuki_play', { session: 'lamp', id: 'is-dimmed' }),
+          ).split('\n');
+          expect(played[0]).toMatch(
+            /^✓ played the-lamp-is-plugged-in\/is-switched-on\/is-dimmed · settled after \d+\.\ds$/,
+          );
+          expect(played.slice(1)).toEqual([
+            '✓ The lamp is plugged in · expect held',
+            '✓ is switched on · expect held',
+            '  ✓ lights: Switched',
+            '✓ is dimmed · expect held',
+            '  ✓ send Dimmed to Lamp',
+            expect.stringMatching(/^at \d+ \(head\), settled$/),
+            'Lamp  { on: true, dimmed: true }',
+          ]);
+          expect(app.runtime!.snapshot.root.model).toEqual({
+            on: true,
+            dimmed: true,
+          });
+
+          const broken = textOf(
+            yield* call('kabuki_play', { session: 'lamp', id: BROKEN }),
+          ).split('\n');
+          expect(broken[0]).toMatch(
+            /^✗ failed the-lamp-is-plugged-in\/is-broken · settled after /,
+          );
+          expect(broken.slice(1, 5)).toEqual([
+            '✓ The lamp is plugged in · expect held',
+            '✗ is broken',
+            '  ✗ lights: Broke: lights has no control Broke',
+            'failed: lights has no control Broke',
+          ]);
+          expect(broken.at(-1)).toBe('Lamp  { on: false, dimmed: false }');
+
+          const sent = textOf(
+            yield* call('kabuki_send', {
+              session: 'lamp',
+              to: 'Lamp',
+              message: { _tag: 'Dimmed' },
+            }),
+          );
+          expect(sent).toMatch(/^handled · settled in /);
+          expect(
+            textOf(yield* call('kabuki_look', { session: 'lamp' }))
+              .split('\n')
+              .at(-1),
+          ).toBe('Lamp  { on: false, dimmed: true }');
+          expect(
+            textOf(yield* call('kabuki_timeline', { session: 'lamp' })),
+          ).toMatch(/devtools {2}Dimmed → Lamp/);
+
+          const unknown = yield* call('kabuki_play', {
+            session: 'lamp',
+            id: 'is-lit',
+          });
+          expect(unknown.isError).toBe(true);
+          expect(JSON.parse(textOf(unknown))).toEqual({
+            _tag: 'StoryRefused',
+            id: 'is-lit',
+            reason: 'No Story has the id is-lit: kabuki_stories lists them',
+          });
         }),
       ),
     20_000,

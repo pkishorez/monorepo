@@ -24,8 +24,10 @@ export const answered = KabukiSessionRpcs.toLayer(
         session
           .control(asked)
           .pipe(Effect.catchTag('RpcClientError', Effect.die)),
-      blueprint: () =>
-        session.blueprint().pipe(Effect.catchTag('RpcClientError', Effect.die)),
+      stories: () =>
+        session.stories().pipe(Effect.catchTag('RpcClientError', Effect.die)),
+      play: (asked) =>
+        session.play(asked).pipe(Effect.catchTag('RpcClientError', Effect.die)),
     };
   }),
 );

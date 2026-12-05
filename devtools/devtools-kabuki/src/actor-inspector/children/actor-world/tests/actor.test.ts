@@ -69,7 +69,8 @@ const world = (fakes: ReadonlyArray<FakeNow>) =>
               )
             : Effect.succeed('done' as const);
         }),
-      blueprint: () => Effect.die('World reads no Blueprint'),
+      stories: () => Effect.die('World lists no Stories'),
+      play: () => Effect.die('World plays no Story'),
     });
     const app = yield* Runtime.scoped(World, { layer });
     yield* settle;

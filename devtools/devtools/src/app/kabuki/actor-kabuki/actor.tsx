@@ -6,7 +6,6 @@ import {
 } from './children/actor-inspection/index.js';
 import {
   KabukiShape,
-  appOf,
   init,
   inspectionKey,
   updates,
@@ -23,8 +22,7 @@ export const Kabuki = KabukiShape.build({
       children: {
         inspection: Actor.child(Inspection, {
           key: inspectionKey,
-          input: (data) => ({ name: data.state.name, app: appOf(data) }),
-          props: ({ model }) => ({ tab: model.tab }),
+          input: (data) => ({ name: data.state.name }),
         }),
       },
     },

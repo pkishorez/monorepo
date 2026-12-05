@@ -3,13 +3,13 @@ import { History } from '@kestack/kabuki';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import type { AppRuntime } from '@kestack/kabuki/react/types';
 import { KabukiSession } from '../contract/index.ts';
-import { planOf } from './blueprint.ts';
 import { controlOf, fakesOf } from './fakes.ts';
 import { historyOf } from './history.ts';
 import { lookAt } from './look.ts';
 import { runtimeOf, stepNotFound } from './running.ts';
 import { sendTo } from './send.ts';
 import { stepAt } from './step.ts';
+import { playOf, storiesOf } from './stories.ts';
 
 export const inPage = (
   app: AppRuntime,
@@ -47,6 +47,7 @@ export const inPage = (
 
     control: (asked) => controlOf(world, asked),
 
-    blueprint: () =>
-      Effect.map(runtimeOf(app), ({ actor }) => planOf(actor.blueprint)),
+    stories: () => storiesOf(world),
+
+    play: (asked) => playOf(app, world, asked),
   });

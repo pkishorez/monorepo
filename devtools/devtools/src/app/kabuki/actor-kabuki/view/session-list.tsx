@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   NativeSelect,
@@ -261,13 +261,7 @@ function GoneRow({ name }: { readonly name: string }) {
   );
 }
 
-export function SessionSelect({
-  sessions,
-  picked,
-  link,
-  onPick,
-  tabs,
-}: ListProps & { readonly tabs: ReactNode }) {
+export function SessionSelect({ sessions, picked, link, onPick }: ListProps) {
   const live = picked !== null && sessions.some((one) => one.name === picked);
   return (
     <div className="flex shrink-0 items-center gap-3 border-b border-border/50 px-3 py-2 md:hidden">
@@ -301,7 +295,6 @@ export function SessionSelect({
         ))}
       </NativeSelect>
       <LinkStatus link={link} />
-      {tabs}
     </div>
   );
 }
@@ -309,11 +302,9 @@ export function SessionSelect({
 export function SessionPath({
   sessions,
   picked,
-  tabs,
 }: {
   readonly sessions: ReadonlyArray<KabukiSessionSummary>;
   readonly picked: string;
-  readonly tabs: ReactNode;
 }) {
   const session = sessions.find((one) => one.name === picked);
   const parts = session ? [session.app, session.environment] : [];
@@ -341,7 +332,6 @@ export function SessionPath({
           {picked}
         </li>
       </ol>
-      {tabs}
     </nav>
   );
 }

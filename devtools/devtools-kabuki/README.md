@@ -1,18 +1,18 @@
 # @kestack/devtools-kabuki
 
-Kabuki apps in DevTools: the Inspector, a panel that reads and moves a running app through one Kabuki Session's nine calls, answered in the page or through the DevTools Server
+Kabuki apps in DevTools: the Inspector, a panel that reads and moves a running app through one Kabuki Session's ten calls, answered in the page or through the DevTools Server
 
 ## Big picture
 
 A [Kabuki](../../packages/kabuki/README.md) app keeps everything it did in
 its History, but only the tab it runs in has the Actors' code to replay it.
 This package lets the tab answer for itself. Everything a DevTools panel
-asks of a running app is nine calls behind one Service, `KabukiSession`:
+asks of a running app is ten calls behind one Service, `KabukiSession`:
 the History, each entry once and where the app is; one Step, its tree, its
 Message and what it changed; one Instance whole, with the Messages it
 takes; Previewing a Step, Forking, Sending a Message, a stream of the app's
-Fakes, running a control on one, and the root's Blueprint as plain data,
-each Actor under the path of its place. The tab reads Kabuki only
+Fakes, running a control on one, the app's Stories, and playing one. The
+tab reads Kabuki only
 through its public surface: the Blueprint, the History and its Branches,
 the Snapshot after any entry, the Runtime's Workers and Addresses.
 
@@ -52,22 +52,29 @@ Picking a Step reads it without moving the app; a setting previews it in
 the app, and another shows what the Step removed. Fork carries on from the
 Step shown on a new Branch. Opening a card shows the Instance whole and
 its Actions: every Message it takes in the State it is in, each a form
-built from the Message's Shape, Sent to the app with what came of it. Why
-it is one Board is in
+built from the Message's Shape, Sent to the app with what came of it.
+Beside the Board, World shows the app's Fakes; when the app has Stories, a
+Stories tab beside it lists them as a tree, only its openings at first.
+Clicking one plays it, marks it passed or failed, and opens what may
+follow it, every other branch closed; a chevron opens or closes a branch
+without playing it. Above the tree, the story so far reads the path
+played, each Story marked, its steps one tap away. On a screen too
+narrow for both, World and Stories slide over the Board from a button on
+the Timeline. Why it is one Board is in
 [ADR 0003](./docs/adr/0003-the-inspector-is-one-board.md).
 
 The package has two doors. `./app` is for the app: `connect`, an
 Attachment that dials DevTools, and the Inspector beside the app in its
-own page, bare, in the Web Platform's Dock, or in its Dialog over an app
-the Dock cannot lay out. `./devtools` is for the
+own page, bare, or full screen over the app in the Web Platform's Dialog. `./devtools` is for the
 DevTools app and Server: the Inspector to place as a Child, its canvas to
 draw beside it, the routes,
 `remote` for one live Kabuki Session, the live list, and the Schemas and
 errors of the calls. The Fakes are
 [`@kestack/kabuki/fake`](../../packages/kabuki/README.md)'s: a FakeWorld
-given to `connect` is shown and driven through `world` and `control`.
-The words used here (Kabuki Session, Environment, the nine calls, Plan,
-Shape, Attachment, Inspector, Actions) are defined in [CONTEXT.md](./CONTEXT.md).
+given to `connect` is shown and driven through `world` and `control`, and
+its [Stories](../../packages/kabuki/docs/stories.md) listed and played
+through `stories` and `play`. The words used here (Kabuki Session,
+Environment, the ten calls, Shape, Story, Attachment, Inspector, Actions) are defined in [CONTEXT.md](./CONTEXT.md).
 
 ## Install
 
@@ -81,7 +88,7 @@ Peer dependencies:
 - `effect` (`^4.1.5`): the calls are Effects and Streams, served as an
   Effect RPC group with Effect's socket protocol.
 - `@kestack/web-platform`, `react`, `react-dom`: what the Inspector is
-  drawn with, the Dock or Dialog `KabukiDevtools` puts it in, and the Theme whose
+  drawn with, the Dialog `KabukiDevtools` puts it in, and the Theme whose
   classes `./inspector/sources.css` hands an app's Tailwind.
 
 ## Exports
@@ -90,11 +97,11 @@ Peer dependencies:
 
 The app's side.
 
-| Export            | What it does                                                                                                                                                                     |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `connect`         | An Attachment that connects the app to the DevTools Server as a Kabuki Session and answers its nine calls there, with its FakeWorld when given one, or a function that loads it. |
-| `KabukiInspector` | The Inspector beside a running app in the same page, its Kabuki Session answered in the page by that app and its FakeWorld when given one, or a function that loads it.          |
-| `KabukiDevtools`  | The Inspector beside the app, its code loaded the first time it opens: the app wrapped in the Web Platform's Dock, or with `form="dialog"` left untouched beside its Dialog.     |
+| Export            | What it does                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `connect`         | An Attachment that connects the app to the DevTools Server as a Kabuki Session and answers its ten calls there, with its FakeWorld when given one, or a function that loads it. |
+| `KabukiInspector` | The Inspector beside a running app in the same page, its Kabuki Session answered in the page by that app and its FakeWorld when given one, or a function that loads it.         |
+| `KabukiDevtools`  | The Inspector full screen over the app in the Web Platform's Dialog, its code loaded the first time it opens; the app is left as it is.                                         |
 
 ### `@kestack/devtools-kabuki/devtools`
 
@@ -102,31 +109,31 @@ The DevTools side: its Server's routes, and the calls of any live Kabuki
 Session through it. It needs only `effect`, so its clients run in a browser
 too.
 
-| Export                  | What it does                                                                                                                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Inspector`             | The Inspector's root Actor, to place as a Child with a `KabukiSession` Provided, as DevTools does with `remote`.                                                                       |
-| `InspectorView`         | The Inspector's View, to draw where its Child is placed.                                                                                                                               |
-| `World`                 | The app's FakeWorld as an Actor: each Fake's state now and its controls, run without waiting; DevTools places it beside the Inspector, which it then gives `world: false`.             |
-| `WorldView`             | World's View: a card per Fake, a button per control, and a dialog for a control that takes a payload.                                                                                  |
-| `hasFakes`              | Whether World has heard any Fakes, for a parent to show it only then.                                                                                                                  |
-| `useSpace`              | The pan and zoom canvas the Board draws on, as a React hook: ⌘ or Ctrl and the wheel or a pinch zooms, a drag pans, and it glides to show a rect, or to centre one at the zoom it has. |
-| `unionOf`               | The smallest rect around a few rects, as `useSpace` shows them.                                                                                                                        |
-| `CARD_SPRING`           | The spring a card on the canvas moves with.                                                                                                                                            |
-| `Plan`                  | The Schema of the root's Blueprint as `blueprint` answers it, one Plan per place an Actor can be in.                                                                                   |
-| `KabukiSession`         | The Service of one Kabuki Session's nine calls: `history`, `step`, `look`, `preview`, `fork`, `send`, `world`, `control`, `blueprint`.                                                 |
-| `remote`                | The `KabukiSession` Layer of one live Kabuki Session, by name, through a DevTools Server's `/kabuki/session/:name`.                                                                    |
-| `dialSessions`          | A client of the live Kabuki Sessions, `list` and `watch`, through a DevTools Server's `/kabuki/sessions`.                                                                              |
-| `kabukiRoutes`          | The Layer of routes a DevTools Server mounts on its HttpRouter: `/kabuki/connect`, `/kabuki/sessions`, `/kabuki/session/:name`, and the `kabuki_*` MCP tools.                          |
-| `CONNECT_PATH`          | The DevTools Server path a Kabuki Session dials, `/kabuki/connect`.                                                                                                                    |
-| `KabukiSessionSummary`  | The Schema of a live Kabuki Session as listed: name, app, Environment, page, origin, when it connected.                                                                                |
-| `KabukiSessionNotFound` | The error for a name no live Kabuki Session has; lists those that are.                                                                                                                 |
-| `grouped`               | Kabuki Sessions by app, A to Z, then Environment, this computer's first: how DevTools' page and CLI list them.                                                                         |
-| `isLocalEnvironment`    | Whether an Environment is a host on this computer, as `localhost:5173`.                                                                                                                |
-| `StepNotFound`          | The error for a Step no longer kept; says the oldest and newest kept.                                                                                                                  |
-| `InstanceNotFound`      | The error for an Address no Instance has; lists the Instances there are.                                                                                                               |
-| `MessageRefused`        | The error for a Message its Instance's Actor does not take, or its Schema refuses; says why.                                                                                           |
-| `Previewing`            | The error for a Message Sent while the app Previews a past Step: go back to now to send.                                                                                               |
-| `ControlRefused`        | The error for a control the FakeWorld would not run: no FakeWorld, no such Fake or control, a payload refused, or its own reason.                                                      |
+| Export                  | What it does                                                                                                                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Inspector`             | The Inspector's root Actor, to place as a Child with a `KabukiSession` Provided, as DevTools does with `remote`.                                                                                     |
+| `InspectorView`         | The Inspector's View, to draw where its Child is placed.                                                                                                                                             |
+| `World`                 | The app's FakeWorld as an Actor: each Fake's state now and its controls, run without waiting; the Inspector places it when given `world: true`, or a host places it itself and gives `world: false`. |
+| `WorldView`             | World's View: a card per Fake, a button per control, and a dialog for a control that takes a payload.                                                                                                |
+| `hasFakes`              | Whether World has heard any Fakes, for a parent to show it only then.                                                                                                                                |
+| `useSpace`              | The pan and zoom canvas the Board draws on, as a React hook: ⌘ or Ctrl and the wheel or a pinch zooms, a drag pans, and it glides to show a rect, or to centre one at the zoom it has.               |
+| `unionOf`               | The smallest rect around a few rects, as `useSpace` shows them.                                                                                                                                      |
+| `CARD_SPRING`           | The spring a card on the canvas moves with.                                                                                                                                                          |
+| `KabukiSession`         | The Service of one Kabuki Session's ten calls: `history`, `step`, `look`, `preview`, `fork`, `send`, `world`, `control`, `stories`, `play`.                                                          |
+| `remote`                | The `KabukiSession` Layer of one live Kabuki Session, by name, through a DevTools Server's `/kabuki/session/:name`.                                                                                  |
+| `dialSessions`          | A client of the live Kabuki Sessions, `list` and `watch`, through a DevTools Server's `/kabuki/sessions`.                                                                                            |
+| `kabukiRoutes`          | The Layer of routes a DevTools Server mounts on its HttpRouter: `/kabuki/connect`, `/kabuki/sessions`, `/kabuki/session/:name`, and the `kabuki_*` MCP tools.                                        |
+| `CONNECT_PATH`          | The DevTools Server path a Kabuki Session dials, `/kabuki/connect`.                                                                                                                                  |
+| `KabukiSessionSummary`  | The Schema of a live Kabuki Session as listed: name, app, Environment, page, origin, when it connected.                                                                                              |
+| `KabukiSessionNotFound` | The error for a name no live Kabuki Session has; lists those that are.                                                                                                                               |
+| `grouped`               | Kabuki Sessions by app, A to Z, then Environment, this computer's first: how DevTools' page and CLI list them.                                                                                       |
+| `isLocalEnvironment`    | Whether an Environment is a host on this computer, as `localhost:5173`.                                                                                                                              |
+| `StepNotFound`          | The error for a Step no longer kept; says the oldest and newest kept.                                                                                                                                |
+| `InstanceNotFound`      | The error for an Address no Instance has; lists the Instances there are.                                                                                                                             |
+| `MessageRefused`        | The error for a Message its Instance's Actor does not take, or its Schema refuses; says why.                                                                                                         |
+| `Previewing`            | The error for a Message Sent while the app Previews a past Step: go back to now to send.                                                                                                             |
+| `ControlRefused`        | The error for a control the FakeWorld would not run: no FakeWorld, no such Fake or control, a payload refused, or its own reason.                                                                    |
+| `StoryRefused`          | The error for a Story `play` cannot play: no FakeWorld, no Stories, or no Story with the id.                                                                                                         |
 
 ### `@kestack/devtools-kabuki/inspector/sources.css`
 
@@ -139,9 +146,10 @@ too.
 ### Inspect an app in its page, and connect it to DevTools
 
 Wrap the app in `KabukiDevtools`: its button in the bottom-right corner,
-or Ctrl+/, opens the Inspector beside the app, answered in the page. Attach
+or Ctrl+/, opens the Inspector full screen over the app, answered in the
+page, and Escape closes it. Attach
 `connect` to the app as well, and each time Kabuki starts it in a browser
-it dials DevTools and answers its nine calls there until the app stops.
+it dials DevTools and answers its ten calls there until the app stops.
 Given the app's FakeWorld, both show each Fake and run its controls. This
 is how code, this monorepo's app, places them while developing.
 
@@ -187,16 +195,13 @@ How it works:
   preview setting is on. An open card's Actions Send only at the Head, so
   on a past Step they offer to go to now. A Message Sent says `handled`,
   `ignored`, `queued`, `refused` with its reason, or why it was not sent.
-- The app's FakeWorld is answered by `world` and `control`; the Inspector
-  does not draw it yet.
+- The app's FakeWorld is answered by `world`, `control`, `stories` and
+  `play`; the Inspector shows World beside the Board, with a Stories tab
+  when the FakeWorld was given Stories.
 - `world` may be a function that loads the FakeWorld, such as
   `() => import('./fake.ts').then((fake) => fake.world)` behind a check
   that the app runs its fakes, so a build that never does carries none of
   them: code passes its own so.
-- `form="dialog"` leaves the app as it is and puts the Dialog beside it:
-  the same button and keys open the Inspector full screen over the app, and
-  Escape closes it. For an app the Dock cannot lay out, such as one fixed
-  to the screen.
 - With no `url`, `connect` dials `/__devtools` on the page's own origin, whose
   `/kabuki/connect` the Web Platform's `app()` pipes to the DevTools Server
   under `vite dev`, so a tunnel to the app reaches DevTools too. Elsewhere,
@@ -214,7 +219,7 @@ How it works:
 ### Call a live Kabuki Session through DevTools
 
 `remote` gives the `KabukiSession` of one live Kabuki Session by name, the
-same nine calls the page answers. This is lifted from the test that
+same ten calls the page answers. This is lifted from the test that
 connects an app through a real DevTools Server socket.
 
 ```ts
@@ -247,6 +252,8 @@ const program = Effect.gen(function* () {
     control: 'Switched',
     payload: { on: true },
   });
+  const stories = yield* session.stories();
+  const report = yield* session.play({ id: stories[0]!.id });
 }).pipe(Effect.provide(remote(origin, 'diary')));
 
 const live = Effect.flatMap(dialSessions(origin), (sessions) =>
@@ -289,6 +296,13 @@ How it works:
   state, its state encoded and its controls with a Shape of each payload;
   none without a FakeWorld. `control` runs `world.control` and answers
   `'done'`, or `ControlRefused` with the reason.
+- `stories()` lists the FakeWorld's Stories depth first, each with its id,
+  name, depth, parent and Actor; none without a FakeWorld or Stories.
+  `play({ id })` plays the path to one, the app opened anew on a world built
+  again, a new Runtime and History, and answers the Report: each Story on the path,
+  each step, and the first failure. It fails with `StoryRefused` when there
+  is no FakeWorld, no Stories or no Story with the id. After it, the app is
+  whoever's to drive.
 - A call made before the app has its Runtime waits for it. A Step no longer
   kept fails with `StepNotFound`, naming the oldest and newest kept.
 - Every call can also fail with `RpcClientError` once the socket closes;

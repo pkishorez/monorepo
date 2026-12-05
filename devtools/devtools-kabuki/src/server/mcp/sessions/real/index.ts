@@ -27,6 +27,7 @@ import { type NameOf, addressOf, nameOf, namesOf } from './names.ts';
 import { settle } from './settle.ts';
 import { named } from './signature.ts';
 import { chainOf, stepOf } from './step.ts';
+import { reportText, storiesText, storyOf } from './stories.ts';
 import { field, seconds } from './text.ts';
 import { linesOf, timelineOf } from './timeline.ts';
 
@@ -433,6 +434,34 @@ const handlers = SessionsTools.toLayer(
             );
           }),
         ),
+      kabuki_stories: ({ session }) =>
+        on(session, (client) => Effect.map(client.stories(), storiesText)),
+      kabuki_play: ({ session, id }) =>
+        on(session, (client) =>
+          Effect.gen(function* () {
+            const story = yield* storyOf(yield* client.stories(), id);
+            const before = yield* stepNow(client);
+            const report = yield* client.play({ id: story.id });
+            const start = yield* historyOf(session, client);
+            const { settling } = yield* settled(
+              session,
+              client,
+              failuresOf(before.work),
+              start,
+            );
+            const look = yield* looked(client).pipe(
+              Effect.catchTag('StepNotFound', Effect.die),
+            );
+            return [
+              reportText(
+                report,
+                nameOf(settling.stepped.tree),
+                `${settling.settled ? 'settled' : 'not settled'} after ${seconds(settling.waited)}`,
+              ),
+              look,
+            ].join('\n');
+          }),
+        ),
     };
   }),
 );
@@ -450,5 +479,7 @@ export const sessionsTools = McpServer.toolkit(SessionsTools, {
     kabuki_fork: text,
     kabuki_fakes: text,
     kabuki_control: text,
+    kabuki_stories: text,
+    kabuki_play: text,
   },
 }).pipe(Layer.provide(handlers));

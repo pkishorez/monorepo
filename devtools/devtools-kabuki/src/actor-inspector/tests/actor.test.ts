@@ -15,6 +15,7 @@ import type {
   Stepped,
 } from '../../services/kabuki-session/contract/index.ts';
 import { Inspector } from '../index.ts';
+import { asideOf } from '../logic/shared/index.ts';
 
 const node = (
   address: string,
@@ -107,7 +108,8 @@ const session = Effect.gen(function* () {
     send: (payload) => ask('send', payload, 'handled' as const),
     world: () => Stream.empty,
     control: () => Effect.succeed('done' as const),
-    blueprint: () => Effect.die('the Inspector does not read the Blueprint'),
+    stories: () => Effect.succeed([]),
+    play: () => Effect.die('the Inspector plays no Story itself'),
   });
   return { layer, told, asked };
 });
@@ -241,6 +243,25 @@ describe('Inspector', () => {
         yield* tell({ ...nowOf(2), epoch: 'two' });
         expect(model()['shown']).toBeNull();
         expect(calls('step').at(-1)).toEqual({});
+      }),
+    ));
+
+  it('places World and Stories beside the Board, and shows the one picked', () =>
+    run(
+      Effect.gen(function* () {
+        const { app, send, model } = yield* inspect;
+        expect(all(app, 'World')).toHaveLength(1);
+        expect(all(app, 'Stories')).toHaveLength(1);
+        expect(model()['aside']).toBe('stories');
+        yield* send('Inspector', { _tag: 'Switched', aside: 'world' });
+        expect(model()['aside']).toBe('world');
+        yield* send('Inspector', { _tag: 'Switched', aside: 'stories' });
+        const inspector = all(app, 'Inspector')[0] as never;
+        expect(asideOf(inspector, true)).toBe('stories');
+        expect(asideOf(inspector, false)).toBe('world');
+        expect(model()['drawn']).toBe(false);
+        yield* send('Inspector', { _tag: 'Drawn', open: true });
+        expect(model()['drawn']).toBe(true);
       }),
     ));
 });

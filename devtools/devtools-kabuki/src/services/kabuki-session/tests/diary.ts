@@ -1,5 +1,4 @@
-import { Effect, Schema } from 'effect';
-import type { Scope } from 'effect';
+import { Cause, Effect, Exit, Layer, Schema, Scope } from 'effect';
 import { Actor, History, Runtime, Snapshot } from '@kestack/kabuki';
 import type { AnyActor, RuntimeOptions } from '@kestack/kabuki/types';
 import type { AppRuntime, Step } from '@kestack/kabuki/react/types';
@@ -39,31 +38,42 @@ export interface Running<A extends AnyActor> {
 
 export const running = <A extends AnyActor>(
   actor: A,
+  layer?: Layer.Layer<any, any, any>,
 ): Effect.Effect<Running<A>, never, Scope.Scope> =>
   Effect.gen(function* () {
-    const options = { running: false } as RuntimeOptions<AnyActor>;
-    const runtime = Runtime.make(actor as AnyActor, options) as Runtime<A>;
+    const options = {
+      running: false,
+      ...(layer === undefined ? {} : { layer }),
+    } as RuntimeOptions<AnyActor>;
+    let runtime = Runtime.make(actor as AnyActor, options) as Runtime<A>;
     let history = History.init(runtime.snapshot);
     let window: number | null = null;
     let seeking: Step | null = null;
+    let built: Scope.Closeable | undefined;
     const listeners = new Set<() => void>();
     const changed = () => {
       for (const listener of listeners) listener();
     };
-    const unfollow = runtime.subscribe((entries) => {
-      history = History.compact(actor, History.add(history, entries), window);
-      changed();
-    });
+    const follow = (made: Runtime<A>) =>
+      made.subscribe((entries) => {
+        history = History.compact(actor, History.add(history, entries), window);
+        changed();
+      });
+    let unfollow = follow(runtime);
     void runtime.start();
-    yield* Effect.addFinalizer(() =>
-      Effect.promise(() => {
-        unfollow();
-        return runtime.dispose();
-      }),
-    );
+    const letGo = async () => {
+      unfollow();
+      await runtime.dispose();
+      const scope = built;
+      built = undefined;
+      if (scope) await Effect.runPromise(Scope.close(scope, Exit.void));
+    };
+    yield* Effect.addFinalizer(() => Effect.promise(letGo));
     const app: AppRuntime = {
       name: actor.name,
-      runtime: runtime as Runtime,
+      get runtime() {
+        return runtime as Runtime;
+      },
       get history() {
         return history;
       },
@@ -102,6 +112,34 @@ export const running = <A extends AnyActor>(
           restart: true,
         });
       },
+      reopen: async ({ before, provide, running: runs } = {}) => {
+        seeking = null;
+        await letGo();
+        const scope = Effect.runSync(Scope.make());
+        built = scope;
+        const given = (layer ?? Layer.empty) as Layer.Layer<any>;
+        const context = await Effect.runPromise(
+          Layer.buildWithScope(
+            provide ? Layer.provide(given, provide) : given,
+            scope,
+          ),
+        );
+        const ran = before ? await Effect.runPromiseExit(before) : Exit.void;
+        history = History.init(Snapshot.init(actor));
+        runtime = Runtime.make(
+          actor as AnyActor,
+          {
+            snapshot: History.snapshot(actor, history),
+            layer: Layer.succeedContext(context),
+            running: false,
+          } as RuntimeOptions<AnyActor>,
+        ) as Runtime<A>;
+        unfollow = follow(runtime);
+        changed();
+        if (runs !== false) await runtime.start();
+        if (Exit.isFailure(ran)) throw Cause.squash(ran.cause);
+        return runtime as Runtime;
+      },
       start: () => void runtime.start(),
       stop: () => void runtime.stop(),
       subscribe: (listener) => {
@@ -109,7 +147,12 @@ export const running = <A extends AnyActor>(
         return () => listeners.delete(listener);
       },
     };
-    return { app, runtime };
+    return {
+      app,
+      get runtime() {
+        return runtime;
+      },
+    };
   });
 
 export interface Started extends Running<typeof Diary> {
@@ -119,14 +162,19 @@ export interface Started extends Running<typeof Diary> {
 
 export const started: Effect.Effect<Started, never, Scope.Scope> = Effect.map(
   running(Diary),
-  ({ app, runtime }) => ({
-    app,
-    runtime,
+  (diary) => ({
+    app: diary.app,
+    get runtime() {
+      return diary.runtime;
+    },
     write: (text, at) => {
-      runtime.root.send({ _tag: 'Wrote', note: { at: new Date(at), text } });
+      diary.runtime.root.send({
+        _tag: 'Wrote',
+        note: { at: new Date(at), text },
+      });
     },
     bump: () => {
-      runtime.root.children.counter.send({ _tag: 'Bumped' });
+      diary.runtime.root.children.counter.send({ _tag: 'Bumped' });
     },
   }),
 );

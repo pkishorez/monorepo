@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { GitBranchIcon, Settings2Icon } from 'lucide-react';
+import type { Ref } from 'react';
+import { GitBranchIcon, PanelRightOpenIcon, Settings2Icon } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -145,5 +146,30 @@ export function Settings({
         />
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function Beside({
+  label,
+  opener,
+  onOpen,
+}: {
+  readonly label: string;
+  readonly opener: Ref<HTMLButtonElement>;
+  readonly onOpen: () => void;
+}) {
+  return (
+    <button
+      ref={opener}
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        PILL,
+        'border-border text-muted-foreground hover:text-foreground @3xl:hidden',
+      )}
+    >
+      <PanelRightOpenIcon aria-hidden className="size-3.5" />
+      {label}
+    </button>
   );
 }

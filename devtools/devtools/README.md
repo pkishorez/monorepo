@@ -15,11 +15,9 @@ Input and draws everything below it, so any app can mount one on its own:
 Lotel stores and shows OpenTelemetry data; Monoverse shows a Monorepo or a
 Single Package as its folder tree, with the imports between folders and the
 one rule they must keep; Kabuki lists the running Kabuki apps connected as
-Kabuki Sessions and opens the Inspector on one, its nine calls answered by
+Kabuki Sessions and opens the Inspector on one, its ten calls answered by
 that app's tab, through
-[@kestack/devtools-kabuki](../devtools-kabuki/README.md), or its Story: the
-Agent reads the app's code in a Worktree of its Project and answers any
-question as a story told on the app's Blueprint, one Beat at a time. Each Tool's folder
+[@kestack/devtools-kabuki](../devtools-kabuki/README.md). Each Tool's folder
 holds its whole slice: its RPC contract, its server half and its Actors.
 Applications send telemetry with
 [@kestack/effect-tracer](../effect-tracer/README.md). An AI agent reaches
@@ -99,15 +97,9 @@ How it works:
   Telemetry Store keep separate tables in the one DevTools database.
 - Kabuki apps dial the WebSocket `/kabuki/connect` as Kabuki Sessions, from
   any origin. `/kabuki/sessions` and `/kabuki/session/:name` list them and
-  pass one's nine calls to its tab, and answer only a request with no
+  pass one's ten calls to its tab, and answer only a request with no
   `Origin` or DevTools' own
   ([@kestack/devtools-kabuki](../devtools-kabuki/README.md)).
-- The Agent answers `/rpc/agent`: any Tool asks Claude Code about a folder,
-  with read-only tools, in Threads kept in memory until the server stops.
-  Asked with `mcp`, Claude Code also gets this server's own `/mcp`, so it
-  can look at and drive the Kabuki Sessions and read Lotel. It
-  runs the `claude` installed on `PATH`, signed in; without it, a Thread's
-  run fails and says so.
 - `/mcp` is one MCP server over Streamable HTTP, for an AI agent; see
   below.
 
@@ -243,6 +235,10 @@ kabuki_travel     the app shown at a Step, or back to now, and its look there
 kabuki_fork       every Message after a Step dropped, carrying on from it
 kabuki_fakes      in fake mode, each Fake's state and its Controls
 kabuki_control    a Control run on a Fake, answered as kabuki_send is
+kabuki_stories    in fake mode, the app's Stories as a tree, one line each:
+                  where an agent starts instead of walking the app by hand
+kabuki_play       one Story played, by its id or its last part: each Story
+                  on the path ✓ or ✗ with its steps, then the look
 ```
 
 How it works:
@@ -258,7 +254,7 @@ How it works:
   written by the printer the Inspector shares, as indented `key: value`
   lines, with no `structuredContent` beside it, so nothing is said twice.
   A payload is one line of TypeScript, `SignInAs { email: string; name:
-  string }`. All 12 tools describe themselves in about 1,400 tokens; a look
+  string }`. All 14 tools describe themselves in about 1,600 tokens; a look
   or a timeline answers in a few hundred. Long text, long lists and wide
   records are cut and say so, and a store's own fields, `$…` and `_meta`,
   are left out.
@@ -283,6 +279,10 @@ How it works:
   Step has changed anything for 250 ms, at most 5 s, or until a new failure
   comes; a Worker that keeps Sending what changes nothing does not hold
   them up.
+- `kabuki_play` has the app's tab play the Story: the app opens anew, as a
+  page load would, on a world built again, and the path to the Story plays. The
+  tool then waits until it is Settled, as `kabuki_send` does, and answers
+  the report and the look; the app is then the agent's to drive.
 - `kabuki_fakes` answers with what its stream says first, as a tool answers
   once; the timeline keeps each Kabuki Session's entries and asks `watch`
   only for those after them. A tool's error, such as a Kabuki Session

@@ -13,7 +13,7 @@ const placed = (
 };
 
 export const init: InitOf<typeof KabukiShape> = ({ session }) => ({
-  model: { sessions: null, link: 'connecting', tab: 'inspector' },
+  model: { sessions: null, link: 'connecting' },
   state: placed(session, null),
 });
 
@@ -37,5 +37,4 @@ export const updates: UpdatesOf<typeof KabukiShape> = {
         },
   Followed: ({ name }, { model, state }) =>
     name === nameOf(state) ? {} : { state: placed(name, model.sessions) },
-  Tabbed: ({ tab }) => ({ model: { tab } }),
 };

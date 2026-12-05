@@ -8,17 +8,20 @@ import type {
   ForkAsked,
   HistoryAsked,
   InstanceNotFound,
+  ListedStory,
   LookAsked,
   Looked,
   MessageRefused,
-  Plan,
+  PlayAsked,
   PreviewAsked,
   Previewing,
+  Report,
   SendAsked,
   Sent,
   StepAsked,
   StepNotFound,
   Stepped,
+  StoryRefused,
   Told,
 } from '../../../server/rpc/session/contract/index.ts';
 
@@ -52,7 +55,13 @@ export interface KabukiSessionCalls {
   readonly control: (
     asked: ControlAsked,
   ) => Effect.Effect<'done', ControlRefused | Unreachable>;
-  readonly blueprint: () => Effect.Effect<Plan, Unreachable>;
+  readonly stories: () => Effect.Effect<
+    ReadonlyArray<ListedStory>,
+    Unreachable
+  >;
+  readonly play: (
+    asked: PlayAsked,
+  ) => Effect.Effect<Report, StoryRefused | Unreachable>;
 }
 
 export type {
@@ -70,6 +79,7 @@ export type {
   From,
   HistoryAsked,
   InstanceNotFound,
+  ListedStory,
   LookAsked,
   Looked,
   MessageRefused,
@@ -77,20 +87,21 @@ export type {
   Node,
   Now,
   Outcome,
-  Plan,
+  PlayAsked,
   Played,
   PreviewAsked,
   Previewing,
   Provided,
+  Report,
   Runs,
   SendAsked,
   Sent,
   Shape,
-  Slot,
   Step,
   StepAsked,
   StepNotFound,
   Stepped,
+  StoryRefused,
   Tagged,
   Takes,
   Told,

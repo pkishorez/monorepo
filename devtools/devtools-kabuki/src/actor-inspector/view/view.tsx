@@ -1,7 +1,10 @@
+import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import { EyeIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import {
+  asideOf,
   boardOf,
   previewShown,
   stepAt,
@@ -9,14 +12,17 @@ import {
   traceOf,
 } from '../logic/shared/index.ts';
 import type { InspectorShape } from '../logic/shared/index.ts';
+import { Aside } from './aside.tsx';
 import { Board } from './board.tsx';
-import { Fork, Settings, Ways } from './controls.tsx';
+import { Beside, Fork, Settings, Ways } from './controls.tsx';
 import { Timeline } from './timeline.tsx';
 
 type BodyProps = ViewPropsOf<typeof InspectorShape> & {
   readonly instance: ReactNode;
   readonly world: ReactNode;
   readonly fakes: boolean;
+  readonly stories: ReactNode;
+  readonly told: boolean;
 };
 
 function Waiting() {
@@ -32,12 +38,22 @@ function Waiting() {
 }
 
 export function Body(self: BodyProps) {
-  const { model, send, instance, world, fakes } = self;
+  const { model, send, instance, world, fakes, stories, told } = self;
   const board = boardOf(self);
   const timeline = timelineOf(self);
+  const opener = useRef<HTMLButtonElement>(null);
+  const aside = asideOf(self, told);
+  const beside = fakes || told;
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col @3xl:flex-row">
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden @3xl:flex-row">
+      <div
+        className={cn(
+          'relative flex min-h-0 min-w-0 flex-1 flex-col',
+          model.drawn &&
+            beside &&
+            'transition-[visibility] duration-300 @max-3xl:invisible',
+        )}
+      >
         <div className="relative flex min-h-0 flex-1 flex-col">
           {board ? (
             <Board
@@ -78,6 +94,13 @@ export function Body(self: BodyProps) {
             place={timeline.place}
             extra={
               <>
+                {beside && (
+                  <Beside
+                    label={aside === 'stories' ? 'Stories' : 'World'}
+                    opener={opener}
+                    onOpen={() => send({ _tag: 'Drawn', open: true })}
+                  />
+                )}
                 <Ways
                   next={timeline.next}
                   onPick={(id) => send({ _tag: 'Branched', id })}
@@ -99,16 +122,17 @@ export function Body(self: BodyProps) {
         )}
         {instance}
       </div>
-      {fakes && (
-        <aside
-          aria-label="World"
-          className="flex max-h-[45%] min-h-0 shrink-0 flex-col border-t border-border/50 bg-background @3xl:max-h-none @3xl:w-80 @3xl:border-t-0 @3xl:border-l"
-        >
-          <h2 className="shrink-0 px-4 pt-3 pb-0.5 text-xs font-medium text-muted-foreground">
-            World
-          </h2>
-          {world}
-        </aside>
+      {beside && (
+        <Aside
+          showing={aside}
+          told={told}
+          drawn={model.drawn}
+          opener={opener}
+          onDraw={(open) => send({ _tag: 'Drawn', open })}
+          world={world}
+          stories={stories}
+          onShow={(aside) => send({ _tag: 'Switched', aside })}
+        />
       )}
     </div>
   );

@@ -4,10 +4,7 @@ import { Cause, Effect, Layer } from 'effect';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import { View } from '@kestack/kabuki/react';
 import type { AppRuntime, Attachment } from '@kestack/kabuki/react/types';
-import {
-  DevtoolsDialog,
-  DevtoolsDock,
-} from '@kestack/web-platform/recipes/devtools';
+import { DevtoolsDialog } from '@kestack/web-platform/recipes/devtools';
 import { cn } from '@kestack/web-platform/ui-deprecated/components/utils';
 import { tab } from './server/index.ts';
 import type { TabOptions } from './server/index.ts';
@@ -159,7 +156,6 @@ export interface KabukiDevtoolsProps {
   readonly world?: WorldGiven;
   readonly storageKey: string;
   readonly onPhones?: boolean;
-  readonly form?: 'dock' | 'dialog';
   readonly children: ReactNode;
 }
 
@@ -168,43 +164,24 @@ export function KabukiDevtools({
   world,
   storageKey,
   onPhones = true,
-  form = 'dock',
   children,
 }: KabukiDevtoolsProps) {
-  if (form === 'dialog')
-    return (
-      <>
-        {children}
-        <DevtoolsDialog
-          storageKey={storageKey}
-          onPhones={onPhones}
-          devtools={
-            runtime && (
-              <KabukiInspector
-                runtime={runtime}
-                {...(world ? { world } : {})}
-                overlay
-              />
-            )
-          }
-        />
-      </>
-    );
   return (
-    <DevtoolsDock
-      storageKey={storageKey}
-      onPhones={onPhones}
-      devtools={(layout) =>
-        runtime && (
-          <KabukiInspector
-            runtime={runtime}
-            {...(world ? { world } : {})}
-            overlay={layout === 'full'}
-          />
-        )
-      }
-    >
+    <>
       {children}
-    </DevtoolsDock>
+      <DevtoolsDialog
+        storageKey={storageKey}
+        onPhones={onPhones}
+        devtools={
+          runtime && (
+            <KabukiInspector
+              runtime={runtime}
+              {...(world ? { world } : {})}
+              overlay
+            />
+          )
+        }
+      />
+    </>
   );
 }

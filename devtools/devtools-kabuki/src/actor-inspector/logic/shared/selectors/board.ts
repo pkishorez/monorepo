@@ -1,5 +1,6 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type {
+  Aside,
   BeforeAfter,
   Board,
   Card,
@@ -320,6 +321,9 @@ export const openedOf = ({ model }: Data): ReadonlyArray<string> =>
 
 export const worldOf = ({ model }: Data): ReadonlyArray<string> =>
   model.world && !model.presenting ? ['world'] : [];
+
+export const asideOf = ({ model }: Data, told: boolean): Aside =>
+  told ? model.aside : 'world';
 
 export const instanceOf = ({ model }: Data) => ({
   at: model.shown,

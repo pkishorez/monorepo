@@ -38,7 +38,6 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/platform-node-shared": "catalog:",
-    "@kestack/ai-toolkit": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/effect-tracer": "workspace:*",
     "@kestack/kabuki": "workspace:*",

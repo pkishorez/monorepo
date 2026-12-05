@@ -2,12 +2,12 @@
 '@kestack/devtools-kabuki': patch
 ---
 
-Everything a DevTools panel asks of a running Kabuki app is now nine calls behind one Service, `KabukiSession`, answered in the page or through the DevTools Server, and the Inspector is one Board that reads and moves the app only through them. The package has two doors, `./app` for the app and `./devtools` for DevTools.
+Everything a DevTools panel asks of a running Kabuki app is now ten calls behind one Service, `KabukiSession`, answered in the page or through the DevTools Server, and the Inspector is one Board that reads and moves the app only through them. The package has two doors, `./app` for the app and `./devtools` for DevTools.
 
 **Breaking**
 
 - `./api`, `./session`, `./server` and `./inspector` are gone. Import `connect`, `KabukiInspector` and `KabukiDevtools` from `./app`, and `Inspector`, `InspectorView`, `KabukiSession`, `remote`, `dialSessions`, `kabukiRoutes`, `CONNECT_PATH`, the Schemas and the errors from `./devtools`. `./inspector/sources.css` stays.
-- The Kabuki Session Api's calls `info`, `named`, `history`, `watch`, `page`, `snapshot`, `changes`, `graph`, `node`, `travel` and `fork` are replaced by the nine calls of `KabukiSession`: `history`, `step`, `look`, `preview`, `fork`, `send`, `world`, `control` and `blueprint`. `travel` is `preview({ at })`, `null` going back to the Head.
+- The Kabuki Session Api's calls `info`, `named`, `history`, `watch`, `page`, `snapshot`, `changes`, `graph`, `node`, `travel` and `fork` are replaced by the ten calls of `KabukiSession`: `history`, `step`, `look`, `preview`, `fork`, `send`, `world`, `control`, `stories` and `play`. `travel` is `preview({ at })`, `null` going back to the Head.
 - `inMemory` and `dialSession` are gone: `KabukiInspector` answers the calls in the page, and `remote(origin, name)` gives the `KabukiSession` Layer of a live Kabuki Session through a DevTools Server.
 - `connect(options)` is only an Attachment; it no longer takes a Runtime first.
 - `InspectorLive` is `Inspector`, and its Input is `{ presenting, place, world }`. The Travel the app switch, following one Instance's Trail and the `Story` type are gone.
@@ -22,17 +22,20 @@ Everything a DevTools panel asks of a running Kabuki app is now nine calls behin
 - `look({ at, address })` gives one Instance whole, with a Shape of every Message it takes.
 - `send({ to, message })` Sends a Message to an Instance by its Address and answers `handled`, `ignored`, `queued` or `refused`, or fails with `InstanceNotFound`, `MessageRefused` or `Previewing`.
 - `world()` streams each Fake of a FakeWorld from `@kestack/kabuki/fake` given to `connect({ world })`, and `control({ fake, control, payload })` runs one of its controls, or fails with `ControlRefused`. `world` may be a function that loads the FakeWorld, so a build that never runs its fakes carries none.
-- `blueprint()` answers the root's Blueprint as plain data, one `Plan` per place an Actor can be in: its path, description, the Shapes of its Input, Model, Props, States and Messages, its Workers, Operations, Provides, Emits, Requires and Children.
+- `stories()` lists the Stories of the FakeWorld given to `connect`, depth first, each with its id, name, depth, parent and Actor, none without a FakeWorld or Stories; `play({ id })` plays the path to one and answers its Report, or fails with `StoryRefused`.
+- The Inspector shows the app's Stories as a tab beside World, a tree that starts with only its openings: clicking a row plays it, marks it passed or failed, and opens what may follow it, every other branch closed. A chevron opens or closes a branch without playing it, and a long name scrolls in its row. Above the tree, the story so far reads the path played, "…, then chooses Google", each Story marked, its steps one tap away.
+- On a screen too narrow for both, World and Stories slide over the Board from a button on the Timeline, and back with the back button or Escape.
+- `kabuki_stories` lists an app's Stories as a tree for an agent, and `kabuki_play` plays one by its id or last part, answering each Story on the path, its steps and the look.
 - `KabukiInspector({ runtime, world?, presenting?, timelineAt?, overlay?, dotted?, className? })`: the Inspector beside a running app in the same page.
-- `KabukiDevtools({ runtime, world?, storageKey, onPhones?, form?, children })`: the app wrapped in the Web Platform's Dock, the Inspector loaded the first time it opens; `form="dialog"` leaves the app untouched and opens the Inspector full screen from the Web Platform's `DevtoolsDialog`.
+- `KabukiDevtools({ runtime, world?, storageKey, onPhones?, children })`: the Inspector full screen over the app from the Web Platform's `DevtoolsDialog`, loaded the first time it opens; the app is left untouched.
 - The Inspector is one Board: the Instances at the Step shown as cards in a tree running left to right, over the Timeline. A card shows its name, Actor, key, State, Model, Props, Workers and what it provides, with the rows the Step changed amber, added green and removed red; a changed value opens as an inline diff.
 - The Message a card took sits as a chip above it, with a curve from the card or Worker that sent it; the chip opens how it got there, Step by Step back through Emits and Commands, its payload, what it changed and what it asked for.
 - Opening a card shows the Instance whole and its Actions: every Message it takes in its State, each a form built from its Shape, Sent with what came of it.
 - Picking a Step reads it without moving the app; a setting previews it in the app, another shows what it removed, and Fork carries on from the Step shown on a new Branch.
 - World, beside the Board when the app has Fakes: a card per Fake with its state now and a button per control, a dialog for one that takes a payload. `World`, `WorldView` and `hasFakes` are exported so a host can place it.
-- `./devtools` also exports the Board's canvas, `useSpace`, `unionOf` and `CARD_SPRING`, and the `Plan` Schema.
+- `./devtools` also exports the Board's canvas, `useSpace`, `unionOf` and `CARD_SPRING`.
 - The DevTools Server's `kabukiRoutes` also registers the `kabuki_*` MCP tools, each a Kabuki Session's call by name.
-- The Inspector says when a value was set by an Actor's `data` read or a Message Sent by an Operation, and `blueprint` lists each Operation with whether it streams and its error.
+- The Inspector says when a value was set by an Actor's `data` read or a Message Sent by an Operation.
 
 **Patch**
 

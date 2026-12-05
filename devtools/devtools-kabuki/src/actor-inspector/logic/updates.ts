@@ -18,6 +18,8 @@ export const init: InitOf<typeof InspectorShape> = (input) => ({
     opened: null,
     playing: false,
     problem: null,
+    aside: 'stories',
+    drawn: false,
   },
 });
 
@@ -103,4 +105,6 @@ export const updates: UpdatesOf<typeof InspectorShape> = {
           }
         : { model: { shown: next }, ...shownIn(data.model.previewing, next) };
   },
+  Switched: ({ aside }) => ({ model: { aside } }),
+  Drawn: ({ open }) => ({ model: { drawn: open } }),
 };

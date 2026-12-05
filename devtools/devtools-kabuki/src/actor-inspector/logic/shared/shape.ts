@@ -30,6 +30,10 @@ export const Place = Schema.Literals(['top', 'bottom']);
 
 export type Place = typeof Place.Type;
 
+export const Aside = Schema.Literals(['world', 'stories']);
+
+export type Aside = typeof Aside.Type;
+
 const Shown = Schema.Struct({
   presenting: Schema.Boolean,
   place: Place,
@@ -57,6 +61,8 @@ export const InspectorShape = Actor.define('Inspector', {
     opened: Schema.NullOr(Schema.String),
     playing: Schema.Boolean,
     problem: Schema.NullOr(Schema.String),
+    aside: Aside,
+    drawn: Schema.Boolean,
   },
   message: {
     Heard: { now: Now, epoch: Schema.String, entries: Schema.Array(Entry) },
@@ -93,6 +99,14 @@ export const InspectorShape = Actor.define('Inspector', {
       description: 'Plays the Steps one after another, or stops',
     }),
     Ticked: {},
+    Switched: Schema.Struct({ aside: Aside }).annotate({
+      description:
+        'Shows World or Stories beside the Board, when the app has Stories',
+    }),
+    Drawn: Schema.Struct({ open: Schema.Boolean }).annotate({
+      description:
+        'On a screen too narrow to show World and Stories beside the Board, slides them over it, or back away when closed',
+    }),
   },
 });
 

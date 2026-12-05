@@ -3,6 +3,7 @@ export { jsonDiff } from './diff.ts';
 export { foldOf } from './fold.ts';
 export { draftOf, fieldDraft, inputOf, valueOf } from './form.ts';
 export {
+  asideOf,
   awayFromHead,
   boardOf,
   instanceOf,
@@ -19,6 +20,7 @@ export {
 
 export type { Folded, More } from './fold.ts';
 export type {
+  Aside,
   BeforeAfter,
   Board,
   Built,

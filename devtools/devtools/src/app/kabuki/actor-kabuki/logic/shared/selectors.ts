@@ -10,9 +10,6 @@ const summaryOf = ({
 }: InstanceOf<typeof KabukiShape, 'Inspection'>) =>
   model.sessions?.find((one) => one.name === state.name);
 
-export const appOf = (data: InstanceOf<typeof KabukiShape, 'Inspection'>) =>
-  summaryOf(data)?.app ?? data.state.name;
-
 export const inspectionKey = (
   data: InstanceOf<typeof KabukiShape, 'Inspection'>,
 ) => `${data.state.name}@${summaryOf(data)?.connectedAt ?? 0}`;
