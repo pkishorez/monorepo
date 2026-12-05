@@ -86,6 +86,31 @@ real.
   `dev:real`: its one `pnpm dev` runs it for real on this machine. The
   Kabuki app that calls it has it as a Service with a `fake/`.
 
+### Stories
+
+A Story is one moment of the app in fake mode: what happens, as `send`s
+to Actors and Controls run on Fakes, and what must then be true. Stories
+form a tree that follows the Actor tree; DevTools, its MCP tools and a
+test play any of them. How they are written and played is in
+[docs/stories.md](../../../packages/kabuki/docs/stories.md).
+
+- Each Actor has its Stories in `stories/index.ts`: one for every State it
+  can be in and every way things can go wrong, reached from its parent's.
+- An opening's name starts with how the app is opened, "Opens Connect
+  while offline"; every other Story's name is one thing that happens next,
+  in the present tense, so a path reads "…, then chooses Google, then signs
+  in as Ada". The user is the subject a name leaves out; anything else is
+  named: "the sign-in service slows down".
+- Depth before breadth: a Story has at most three next Stories. When more
+  may follow, group them under the change in the world they share.
+- A Story never sets a Fake's state. A situation no Control reaches gets
+  a new Control that stands for something that really happens.
+- A State worth seeing that holds only for a moment is held by a Fake,
+  until a Control lets it go.
+- `src/fake.ts` gives the root Actor's Stories to its FakeWorld, so they
+  never reach a production build. The root Actor's `tests/stories.test.ts`
+  plays every one.
+
 ## A feature
 
 A feature is a part of the app with its own Actor tree, such as a DevTools
@@ -190,6 +215,7 @@ actor-folder-viewer/
 ├── children/
 │   ├── actor-file-viewer/   a Child only this Actor places, in the same shape
 │   └── shared/              door: Actors that several Actors below this one place
+├── stories/         index.ts: its Stories, and its Children's placed with story.child
 └── tests/           named for what they test: logic.test.ts, view.test.tsx, actor.test.ts
 ```
 
@@ -289,7 +315,9 @@ review.
    inside of `view/` and the implementations beside a `contract/` are
    free-form.
 2. **Every folder is private.** Imports follow the three cases at the top:
-   own module, any barrel below, a door beside or above.
+   own module, any barrel below, a door beside or above. `stories/` may
+   also import its own Actor's `index.ts` and the `stories/index.ts` of
+   any Actor below it, and beside or above it only a door, as for any file.
 3. **Contracts are contexts.** A `capabilities/*/contract/` or
    `services/*/contract/` exports one `Context.Service` as a value, named
    for its folder (`selection/` → `Selection`), the errors it fails with
@@ -316,6 +344,7 @@ review.
    by its `actor.tsx`; a Service's only by the app's Layer, or a server
    Service's by `server/index.ts`; a group's or a Toolkit's `real/`
    only by `server/index.ts`. Other implementations are imported only by tests.
+   A Story names a Fake and its Controls as text, so `stories/` imports no `fake/`.
 8. **No comments.** If code needs a comment to be understood, change the
    code: a name, a type, a function, a test. A limit the code cannot show,
    one set by a browser, a library or a protocol, goes in the package's
@@ -330,12 +359,14 @@ review.
 1. **Plan.** Place the work in the tree first: the Actor it extends, or
    the new `actor-*` folder it needs. Mark each piece as a Command, a
    Worker, or an Actor, the smallest that fits.
-2. **Build.** Follow this file. Get lint, types and tests green before you
-   stop. Never silence a check to pass it.
+2. **Build.** Follow this file. Give every new State and failure a Story.
+   Get lint, types and tests green before you stop. Never silence a check
+   to pass it.
 3. **Review.** A fresh subagent, given this skill and the diff (not your
    summary), audits each changed Actor folder, then each of its Children
    the same way, and reports in the format below.
-4. **Verify.** Run the app and use the change as a user would. Write what
+4. **Verify.** Run the app in fake mode, play each new Story from
+   DevTools, and use the change as a user would. Write what
    you did and saw in the PR's `## Verification`.
 
 When a mistake repeats, make a check catch it, in
