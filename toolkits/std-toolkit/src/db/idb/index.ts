@@ -8,7 +8,13 @@ export type {
   IDBBinding,
   IDBTableSource,
 } from './idb.js';
-export type { IDBPruneOptions } from './prune/index.js';
+export type {
+  IDBEach,
+  IDBGroup,
+  IDBGroups,
+  IDBLevel,
+  IDBUnderOptions,
+} from './databases/index.js';
 export type {
   BackfillChoice,
   SetupRefusedReason,

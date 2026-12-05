@@ -139,6 +139,7 @@
       "src/snapshot"
     ],
     "src/db/idb/database": ["src/db/idb/upgrade"],
+    "src/db/idb/databases": ["src/db/idb/database"],
     "src/db/idb/table": ["src/db/idb/database", "src/db/idb/item-schema"],
     "src/db/memory": [
       "src/db/std-table/contract",

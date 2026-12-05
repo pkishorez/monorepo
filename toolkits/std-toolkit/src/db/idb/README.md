@@ -14,12 +14,14 @@ See the [top README](../../../README.md).
 
 ### `@kestack/std-toolkit/db/idb`
 
-| Export         | What it does                                                                                       |
-| -------------- | -------------------------------------------------------------------------------------------------- |
-| `IDB.bind`     | Binds a StdTable to a store; returns `storeName`, `layer`, and `setup`, which prepares it now.     |
-| `IDB.database` | Returns a reusable connection to a named IndexedDB database, cached per name and factory.          |
-| `IDB.prune`    | Deletes every database under a prefix whose next `:` segment is not kept, and answers their names. |
-| `SetupRefused` | Error raised when preparing a persistent store is refused; nothing is changed.                     |
+| Export          | What it does                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `IDB.bind`      | Binds a StdTable to a store; returns `storeName`, `layer`, and `setup`, which prepares it now.                     |
+| `IDB.database`  | Returns a reusable connection to a named IndexedDB database, cached per name and factory.                          |
+| `IDB.databases` | Lists every database an app keeps, one level at a time: its own names, and its groups.                             |
+| `IDB.each`      | A group in that list, one copy per id; a copy opens its databases, and the group keeps only the ids it is told to. |
+| `IDB.under`     | The Layer of a Service that carries its list, every database named under a root, emptied first if `fresh`.         |
+| `SetupRefused`  | Error raised when preparing a persistent store is refused; nothing is changed.                                     |
 
 ## Usage
 
@@ -53,4 +55,41 @@ const program = saveAndRead.pipe(Effect.provide(idb.layer));
 - Pass `indexedDB` in the database config to use a different factory, such as `fake-indexeddb` in tests.
 - `storeName` defaults to the table's logical name; `_std_contract` is reserved.
 - The Sync and Replica IndexedDB stores use `mode: 'disposable'`, since the Backend holds the data.
-- `IDB.prune({ prefix: 'replica:', keep: accountIds })` deletes what an app no longer keeps under a prefix it owns, by saying what it keeps; it never touches a name outside the prefix, and refuses an empty one.
+
+### List every database in one place
+
+An app lists every database it keeps once, one level at a time, on the Service that hands them out. Names are built from the list, and a group keeps only the ids it is told to.
+
+```ts
+const list = IDB.databases(['device'], {
+  account: IDB.each(['saved', 'preferences'], {
+    computer: IDB.each(['status']),
+  }),
+});
+
+class Databases extends Context.Service<Databases, IDBLevel<typeof list>>()(
+  'Test/service/Databases',
+) {
+  static readonly list = list;
+}
+
+type AccountDatabases = IDBLevel<typeof Databases.list.groups.account>;
+
+const opened = (options: IDBUnderOptions) =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      return yield* Databases;
+    }).pipe(Effect.provide(IDB.under(Databases, 'connect', options))),
+  );
+
+const databases = await opened({ indexedDB });
+const account: AccountDatabases = databases.account.at('a');
+(await account.database('saved').open()).close();
+const deleted = await Effect.runPromise(databases.account.keep(['a']));
+```
+
+- Names are built from the list under the root: `connect:device`, `connect:account:a:saved`, `connect:account:a:computer:c1:status`.
+- A name, group or id is never empty and never holds `:`, and a group is never named `database`; one that breaks this throws. Opening a name the list does not have throws too, and does not compile.
+- `keep(ids)` deletes every other id with everything under it, and every database under a kept id that the list no longer names. It says what it keeps, never what it drops, so a database no one remembers still goes, and it answers the names it deleted. A group below is kept by its own level: `databases.account.at(id).computer.keep(…)`.
+- A level hands the one below it only its own copy, as a Capability typed `IDBLevel<typeof Databases.list.groups.account>`, so the level below opens its databases by name and knows nothing above it.
+- `IDB.under(Databases, root, { fresh: true })` deletes everything under the root first, listed or not, so a test or a Story starts with nothing. Pass `indexedDB` to use another factory, such as `fake-indexeddb` in tests.

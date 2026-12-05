@@ -171,7 +171,7 @@ The portable, irreversible removal of one Entity or all items for an **entity su
 _Avoid_: Delete (use for tombstoning).
 
 **Adapter-native operation**:
-An adapter-specific function outside the **StdTable surface**. Only table provisioning and inspection remain: SQLite's `setUpFromSnapshot`, `IDB.database` and `IDB.prune`, and `DynamoDB.createTable`, `deleteTable`, `describeTable` and `getTableDefinition`. No adapter offers native reads or writes; every read and write goes through the **StdTable surface**, which is the only place values are encoded and decoded. Code that uses one requires that adapter and cannot be moved unchanged to another database.
+An adapter-specific function outside the **StdTable surface**. Only table provisioning and inspection remain: SQLite's `setUpFromSnapshot`, `IDB.database`, `IDB.databases` and `IDB.under`, and `DynamoDB.createTable`, `deleteTable`, `describeTable` and `getTableDefinition`. No adapter offers native reads or writes; every read and write goes through the **StdTable surface**, which is the only place values are encoded and decoded. Code that uses one requires that adapter and cannot be moved unchanged to another database.
 _Avoid_: Portable extension, enhanced common operation.
 
 **DatabaseError**:

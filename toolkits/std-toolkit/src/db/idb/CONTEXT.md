@@ -20,6 +20,10 @@ _Avoid_: item codec, encodeItem/decodeItem pairs.
 The real IndexedDB object store selected by `IDB.bind(...)` for one StdTable. One database can hold multiple stores; the database is app-scoped and each store is table-scoped.
 _Avoid_: logical name, alias, collection.
 
+**IDB databases**:
+Every IndexedDB database an app keeps, listed in one place, one level at a time: a level's own databases, and its groups, each with one copy per id. Names are built from the list (`app:device`, `app:account:<id>:saved`), a level hands the one below it only its own copy, and a group keeps only the ids it is told to, deleting every other id and every name the list no longer has.
+_Avoid_: namespace, database path, prefix, `IDB.prune` (retired term).
+
 **Sparse index**:
 A secondary index that simply skips **Records** missing its key fields — IndexedDB's native index behavior, matching DynamoDB's sparse-GSI semantics.
 

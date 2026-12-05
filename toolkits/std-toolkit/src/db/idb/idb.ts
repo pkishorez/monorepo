@@ -21,7 +21,7 @@ import {
   type IDBDatabaseConfig,
   type IDBConnection,
 } from './database/index.js';
-import { prune } from './prune/index.js';
+import { databases, each, under } from './databases/index.js';
 import { makeTableContract, wipeStore } from './table/index.js';
 import { ensureIDBStore, reconcileIDBStore } from './upgrade/index.js';
 
@@ -233,7 +233,9 @@ const bind = <Name extends string>(
 export const IDB = {
   bind,
   database: makeIDBDatabase,
-  prune,
+  databases,
+  each,
+  under,
 } as const;
 
 export type { IDBDatabaseConfig, IDBConnection };

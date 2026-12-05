@@ -77,11 +77,30 @@ you can try again.
 
 ## Cleaning up
 
-Databases you no longer use stay in the browser.
-`IDB.prune({ prefix, keep })` deletes every database under a prefix except
-the ones you name. You
-say what you keep, never what you drop, so a database you forgot about
-still goes.
+Databases you no longer use stay in the browser, so list every one your
+app keeps in one place, one level at a time, and let each group keep only
+the ids you name:
+
+```ts
+const list = IDB.databases(['device'], {
+  account: IDB.each(['saved', 'preferences']),
+});
+
+class Databases extends Context.Service<Databases, IDBLevel<typeof list>>()(
+  'App/service/Databases',
+) {
+  static readonly list = list;
+}
+
+IDB.under(Databases, 'my-app'); // my-app:device, my-app:account:<id>:saved
+
+databases.account.at(accountId).database('saved');
+databases.account.keep(signedInIds); // every other account, and all under it
+```
+
+`keep` deletes everything under each id you don't keep, and every
+database the list no longer names. You say what you keep, never what you
+drop, so a database you forgot about still goes.
 
 <Callout title="Remember">
   IndexedDB keeps your table across reloads, and it asks for a mode:
