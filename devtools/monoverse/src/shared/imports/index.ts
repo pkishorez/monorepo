@@ -1,5 +1,6 @@
 import {
   type Tree,
+  enclosing,
   isIndexFile,
   isInside,
   moduleOf,
@@ -26,12 +27,28 @@ export const judgeImport = (
       ? { ok: true }
       : { ok: false, reason: 'inside', module: targetModule };
 
-  const door = isIndexFile(target)
-    ? doorOf(importer, parentOf(target), rule, root)
-    : undefined;
+  if (!isIndexFile(target))
+    return { ok: false, reason: 'door', doors: rule.doors };
+  if (inTree(importer, target, rule, root)) return { ok: true };
+  const door = doorOf(importer, parentOf(target), rule, root);
   return door === undefined
     ? { ok: false, reason: 'door', doors: rule.doors }
     : { ok: true, door };
+};
+
+const inTree = (
+  importer: string,
+  target: string,
+  rule: ImportsRule,
+  root: string,
+): boolean => {
+  const dir = parentOf(target);
+  return (rule.trees ?? []).some((pattern) => {
+    const holder = enclosing(parentOf(importer), pattern, root)?.owner;
+    if (holder === undefined) return false;
+    const below = ownerThrough(dir, pattern);
+    return dir === holder || (below !== undefined && isInside(below, holder));
+  });
 };
 
 const doorOf = (
@@ -67,6 +84,7 @@ export const importMessage = (
 
 export interface ImportsRule {
   readonly doors: readonly string[];
+  readonly trees?: readonly string[];
 }
 export type ImportVerdict =
   | { readonly ok: true; readonly door?: string }

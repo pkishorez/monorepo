@@ -84,6 +84,14 @@ describe('parseConfig', () => {
       { sourceRoots: ['src'], rules: { imports: {} } },
       'monoverse.json "rules.imports.doors" must be a list of strings.',
     ],
+    [
+      'trees that are not a list',
+      {
+        sourceRoots: ['src'],
+        rules: { imports: { doors: [], trees: 'stories' } },
+      },
+      'monoverse.json "rules.imports.trees" must be a list of strings.',
+    ],
   ])('refuses %s', (_, json, error) => {
     expect(parse(json)).toEqual({ ok: false, error });
   });
@@ -135,7 +143,10 @@ describe('what parseConfig cleans and refuses', () => {
         sourceRoots: ['./src/'],
         ignore: ['./**/tests/**', 'src/fixtures/'],
         rules: {
-          imports: { doors: ['./shared/', 'ports/*/'] },
+          imports: {
+            doors: ['./shared/', 'ports/*/'],
+            trees: ['./stories/'],
+          },
           contracts: { folders: ['./ports/*'], required: ['ports/*/'] },
         },
       }),
@@ -143,7 +154,7 @@ describe('what parseConfig cleans and refuses', () => {
       sourceRoots: ['src'],
       ignore: ['**/tests/**', 'src/fixtures/**'],
       rules: {
-        imports: { doors: ['shared', 'ports/*'] },
+        imports: { doors: ['shared', 'ports/*'], trees: ['stories'] },
         contracts: { folders: ['ports/*'], required: ['ports/*'] },
       },
       exceptions: [],
@@ -176,7 +187,7 @@ describe('what parseConfig cleans and refuses', () => {
     expect(isChecked(whole, 'src/types.ts')).toBe(true);
   });
 
-  it('refuses a door or contract folder that is empty, absolute or climbs out, as the schema does', () => {
+  it('refuses a door, tree or contract folder that is empty, absolute or climbs out, as the schema does', () => {
     for (const door of ['', './', '/shared', '../shared'])
       expect(
         parse({ sourceRoots: ['src'], rules: { imports: { doors: [door] } } })
@@ -189,7 +200,10 @@ describe('what parseConfig cleans and refuses', () => {
         rules: {
           properties: {
             imports: {
-              properties: { doors: { items: { pattern: string } } };
+              properties: Record<
+                'doors' | 'trees',
+                { items: { pattern: string } }
+              >;
             };
           };
         };
@@ -202,6 +216,16 @@ describe('what parseConfig cleans and refuses', () => {
       expect(pattern.test(door)).toBe(false);
     for (const door of ['shared', './shared/', 'services/*/contract'])
       expect(pattern.test(door)).toBe(true);
+    for (const tree of ['', '/stories', '../stories'])
+      expect(
+        parse({
+          sourceRoots: ['src'],
+          rules: { imports: { doors: [], trees: [tree] } },
+        }).ok,
+      ).toBe(false);
+    const { doors, trees } =
+      schema.properties.rules.properties.imports.properties;
+    expect(trees.items.pattern).toBe(doors.items.pattern);
   });
 
   it('checks a source root that names a file, and never a minified file', () => {

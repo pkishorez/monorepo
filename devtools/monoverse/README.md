@@ -121,6 +121,12 @@ monoverse: 2 problems in 2 of 2 packages.
   `server/db`, `http/*/contract` and `mcp/*/contract`, and requires each
   `services/<name>/` to have its `contract/`, which exports only
   `Context.Service` and error classes as values.
+- `kabuki` also has the tree `stories`, which follows the Actor tree: a
+  `stories/` folder may import the index file of the folder that holds
+  it, `actor-x/stories/` its Actor's `actor-x/index.ts`, and the
+  `stories/index.ts` of any Actor below that one, at any depth. Nothing
+  else beside or above it that a door does not open. In a package's own
+  `rules`, `imports.trees` names such folders.
 - Paths are printed from where it runs, so a terminal can open them. It
   exits 1 on any problem.
 - With `--staged`, the files and their text are the index's, what the

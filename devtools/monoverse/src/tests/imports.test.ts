@@ -98,6 +98,114 @@ describe("a server's database, server/db", () => {
   });
 });
 
+describe("an Actor's Stories, stories/", () => {
+  const actors = listTree([
+    'package.json',
+    'src/index.ts',
+    'src/actor-x/index.ts',
+    'src/actor-x/actor.tsx',
+    'src/actor-x/stories/index.ts',
+    'src/actor-x/stories/people.ts',
+    'src/actor-x/tests/index.ts',
+    'src/actor-x/children/actor-y/index.ts',
+    'src/actor-x/children/actor-y/actor.tsx',
+    'src/actor-x/children/actor-y/stories/index.ts',
+    'src/actor-x/children/actor-y/stories/people.ts',
+    'src/actor-x/children/actor-y/children/actor-z/index.ts',
+    'src/actor-x/children/actor-y/children/actor-z/stories/index.ts',
+    'src/actor-x/children/shared/actor-w/index.ts',
+    'src/actor-x/children/shared/actor-w/stories/index.ts',
+    'src/actor-q/index.ts',
+    'src/actor-q/stories/index.ts',
+  ]);
+  const judgeStory = (from: string, to: string) =>
+    judgeImport(actors, kabuki, `src/${from}`, `src/${to}`);
+  const refused = { ok: false, reason: 'door', doors: kabuki.doors };
+
+  it('may import the index file of the Actor that holds it', () => {
+    expect(judgeStory('actor-x/stories/index.ts', 'actor-x/index.ts')).toEqual({
+      ok: true,
+    });
+    expect(
+      judgeStory(
+        'actor-x/children/actor-y/stories/index.ts',
+        'actor-x/children/actor-y/index.ts',
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it('may import the Stories of any Actor below its own, at any depth', () => {
+    for (const below of [
+      'actor-x/children/actor-y/stories/index.ts',
+      'actor-x/children/actor-y/children/actor-z/stories/index.ts',
+      'actor-x/children/shared/actor-w/stories/index.ts',
+    ])
+      expect(judgeStory('actor-x/stories/index.ts', below)).toEqual({
+        ok: true,
+      });
+  });
+
+  it("may not import the Actor's other files", () => {
+    expect(judgeStory('actor-x/stories/index.ts', 'actor-x/actor.tsx')).toEqual(
+      refused,
+    );
+  });
+
+  it("may not import a Child's other files", () => {
+    for (const child of [
+      'actor-x/children/actor-y/index.ts',
+      'actor-x/children/actor-y/actor.tsx',
+      'actor-x/children/actor-y/stories/people.ts',
+    ])
+      expect(judgeStory('actor-x/stories/index.ts', child)).toEqual(refused);
+  });
+
+  it('may not import an index file further up', () => {
+    expect(judgeStory('actor-x/stories/index.ts', 'index.ts')).toEqual(refused);
+    expect(
+      judgeStory(
+        'actor-x/children/actor-y/stories/index.ts',
+        'actor-x/index.ts',
+      ),
+    ).toEqual(refused);
+  });
+
+  it('may not import the Stories of its parent or of an Actor beside its own', () => {
+    expect(
+      judgeStory(
+        'actor-x/children/actor-y/stories/index.ts',
+        'actor-x/stories/index.ts',
+      ),
+    ).toEqual(refused);
+    expect(
+      judgeStory('actor-x/stories/index.ts', 'actor-q/stories/index.ts'),
+    ).toEqual(refused);
+  });
+
+  it('opens nothing to a folder with another name', () => {
+    expect(judgeStory('actor-x/tests/index.ts', 'actor-x/index.ts')).toEqual(
+      refused,
+    );
+    expect(
+      judgeStory(
+        'actor-x/tests/index.ts',
+        'actor-x/children/actor-y/stories/index.ts',
+      ),
+    ).toEqual(refused);
+  });
+
+  it('opens nothing without trees, as the default preset has none', () => {
+    expect(
+      judgeImport(
+        actors,
+        presets.default.imports!,
+        'src/actor-x/stories/index.ts',
+        'src/actor-x/index.ts',
+      ),
+    ).toEqual({ ok: false, reason: 'door', doors: ['shared'] });
+  });
+});
+
 describe('judgeImport', () => {
   it('lets a file import any file in its own module', () => {
     expect(judge('feature/index.ts', 'feature/part.ts')).toEqual({ ok: true });

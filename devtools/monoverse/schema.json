@@ -24,7 +24,7 @@
       }
     },
     "preset": {
-      "description": "Ready-made rules. default: code is shared only through shared/ folders. kabuki: a Kabuki app's doors and contracts.",
+      "description": "Ready-made rules. default: code is shared only through shared/ folders. kabuki: a Kabuki app's doors and contracts, and stories/ as a tree: it imports its Actor's index file and the stories/ below it.",
       "enum": ["default", "kabuki"]
     },
     "rules": {
@@ -37,6 +37,14 @@
           "properties": {
             "doors": {
               "description": "Door folders, as paths from the folder that owns them. A * matches one folder name: services/*/contract.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(?!\\.?/?$)(?!/)(?!(.*/)?\\.\\.(/|$))"
+              }
+            },
+            "trees": {
+              "description": "Folders that form their own tree beside the modules. Such a folder may also import the index file of the folder holding it, and the index file of each folder of the same name below that one: stories lets actor-x/stories/ import actor-x/index.ts and actor-x/children/actor-y/stories/index.ts.",
               "type": "array",
               "items": {
                 "type": "string",

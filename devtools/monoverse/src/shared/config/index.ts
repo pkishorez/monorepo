@@ -21,6 +21,7 @@ export const presets: Readonly<Record<PresetName, Rules>> = {
         'http/*/contract',
         'mcp/*/contract',
       ],
+      trees: ['stories'],
     },
     contracts: {
       folders: ['capabilities/*/contract', 'services/*/contract'],
@@ -157,9 +158,14 @@ const rules = (value: unknown): Rules => {
   const result: { imports?: ImportsRule; contracts?: ContractsRule } = {};
   if (given.imports !== undefined) {
     const imports = object(given.imports, '"rules.imports"');
-    keys(imports, ['doors'], 'rules.imports.');
+    keys(imports, ['doors', 'trees'], 'rules.imports.');
     result.imports = {
       doors: strings(imports.doors, 'rules.imports.doors').map(pattern),
+      ...(imports.trees === undefined
+        ? {}
+        : {
+            trees: strings(imports.trees, 'rules.imports.trees').map(pattern),
+          }),
     };
   }
   if (given.contracts !== undefined) {
@@ -193,7 +199,7 @@ const pattern = (entry: string): string => {
   const clean = entry.replace(/^(\.\/)+/, '').replace(/\/+$/, '');
   if (clean === '' || clean.startsWith('/') || clean.split('/').includes('..'))
     invalid(
-      `"${entry}" is not a folder path; write a door or contract folder from the folder that owns it, such as "shared" or "services/*/contract".`,
+      `"${entry}" is not a folder path; write a door, tree or contract folder from the folder that owns it, such as "shared" or "services/*/contract".`,
     );
   return clean;
 };
