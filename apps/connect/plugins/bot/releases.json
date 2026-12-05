@@ -99,6 +99,13 @@
       "minConnect": "0.0.6",
       "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
       "mcp": false
+    },
+    {
+      "hash": "eed59587c943ffac87341af9593344daa140496777a8e3f0fd2b1ece779c803f",
+      "line": "Rebuilt on the latest Kabuki; nothing changes for you.",
+      "minConnect": "0.0.6",
+      "about": "Chats with Claude Code on one Computer, which may use the MCPs of the Plugins on every Computer you pick for the chat.",
+      "mcp": false
     }
   ]
 }
