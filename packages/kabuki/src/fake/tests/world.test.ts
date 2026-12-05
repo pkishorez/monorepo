@@ -5,11 +5,12 @@ import {
   Fiber,
   Layer,
   Option,
+  Schema,
   Stream,
 } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { FakeWorld } from '../index.ts';
+import { Fake, FakeWorld } from '../index.ts';
 import type { FakeNow } from '../types.ts';
 import { Computers, OnOutdated, computers, newBuild } from './fakes.ts';
 
@@ -160,6 +161,39 @@ describe('FakeWorld', () => {
 
         yield* world.control('computers', 'SignOut', { name: 'mac' });
         expect(yield* Context.get(older, Computers).names).toEqual([]);
+      }),
+    ));
+
+  it('a Fake uses the services of the Fakes before it', () =>
+    run(
+      Effect.gen(function* () {
+        class Counted extends Context.Service<
+          Counted,
+          { readonly count: Effect.Effect<number> }
+        >()('test/Counted') {}
+        const counted = Fake.make({
+          name: 'counted',
+          state: Schema.Struct({}),
+          initial: {},
+          controls: {},
+          layer: () =>
+            Layer.effect(
+              Counted,
+              Effect.gen(function* () {
+                const { names } = yield* Computers;
+                return { count: Effect.map(names, (all) => all.length) };
+              }),
+            ),
+        });
+        const world = FakeWorld.make([computers, counted]);
+        const context = yield* Layer.build(world.layer);
+        expect(yield* Context.get(context, Counted).count).toBe(
+          (yield* Context.get(context, Computers).names).length,
+        );
+        yield* world.control('computers', 'SignOut', { name: 'mac' });
+        expect(yield* Context.get(context, Counted).count).toBe(
+          (yield* Context.get(context, Computers).names).length,
+        );
       }),
     ));
 

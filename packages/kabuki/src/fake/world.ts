@@ -16,7 +16,8 @@ import type { Opening } from './story.ts';
  *
  * 1. Start    in the Layer's Scope, each Fake's state, from `start` if it
  *             names the Fake, else from its `initial`.
- * 2. Serve    each Fake's Layer over its state, all merged into one.
+ * 2. Serve    each Fake's Layer over its state, all merged into one, in
+ *             order: a Fake may use the services of those before it.
  * 3. Tell     every Fake as it is now, and again after any change, to
  *             whoever reads `fakes`.
  * 4. Control  a control run by name, its payload decoded by its Schema, on
@@ -113,6 +114,21 @@ const nowOf = (fake: Fake, value: unknown): FakeNow => ({
   })),
 });
 
+// What a world still needs: each Fake's needs, less what the Fakes listed
+// before it give, since a Fake is served only by those.
+type NeedsInOrder<
+  Fakes extends ReadonlyArray<Fake>,
+  Before = never,
+> = number extends Fakes['length']
+  ? Exclude<NeedsOf<Fakes[number]>, OutOf<Fakes[number]>>
+  : Fakes extends readonly [
+        infer First extends Fake,
+        ...infer Rest extends ReadonlyArray<Fake>,
+      ]
+    ? | Exclude<NeedsOf<First>, Before>
+      | NeedsInOrder<Rest, Before | OutOf<First>>
+    : never;
+
 const make = <const Fakes extends ReadonlyArray<Fake>>(
   fakes: Fakes & Unique<Fakes>,
   options: {
@@ -122,7 +138,7 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
 ): FakeWorld<
   OutOf<Fakes[number]>,
   ErrorOf<Fakes[number]>,
-  NeedsOf<Fakes[number]>
+  NeedsInOrder<Fakes>
 > => {
   const list: ReadonlyArray<Fake> = fakes;
   const start: { readonly [name: string]: unknown } = options.start ?? {};
@@ -167,7 +183,11 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
           ),
       );
       const [first, ...rest] = list.map((fake, i) => fake.layer(states[i]!));
-      return first ? Layer.mergeAll(first, ...rest) : Layer.empty;
+      if (!first) return Layer.empty;
+      return rest.reduce(
+        (before, next) => next.pipe(Layer.provideMerge(before)),
+        first,
+      );
     }),
   );
 

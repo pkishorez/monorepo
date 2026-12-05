@@ -5,13 +5,14 @@ import {
   Exit,
   Layer,
   Option,
+  Schema,
   Scope,
   Stream,
 } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Runtime } from '../../core/index.ts';
 import { FakeWorld, Story } from '../index.ts';
-import type { Opening, Reopens, Report } from '../types.ts';
+import type { Opening, Reopens, Report, World } from '../types.ts';
 import {
   Accounts,
   DeviceLive,
@@ -293,6 +294,34 @@ describe('Story.play', () => {
         },
       ],
     });
+  });
+
+  it("checks the world beside the Instance, again as a Fake's state changes", async () => {
+    const Signed = Schema.Struct({ user: Schema.NullOr(Schema.String) });
+    const userIn = (world: World) =>
+      Schema.decodeUnknownSync(Signed)(world.accounts).user;
+    const seen = Story.for(DeviceLive);
+    const opening = seen('the user opens the app', {
+      next: [
+        seen('signs in as Grace', {
+          steps: [Story.control('accounts', 'SignInAs', { name: 'Grace' })],
+          expect: (_, world) => userIn(world) === 'Grace',
+        }),
+        seen('never sees Grace', {
+          expect: (_, world) => userIn(world) === 'Grace',
+        }),
+      ],
+    });
+    const signedIn = await play(
+      [opening],
+      'the-user-opens-the-app/signs-in-as-grace',
+    );
+    expect(signedIn.ok).toBe(true);
+    const never = await play(
+      [opening],
+      'the-user-opens-the-app/never-sees-grace',
+    );
+    expect(never.failure?.reason).toMatch(/^expect did not hold within/);
   });
 
   it('never sees a State the app only passes through, at an opening or after a control', async () => {

@@ -1,11 +1,19 @@
-import { Effect, Exit, Layer, Scope } from 'effect';
+import { Effect, Exit, Layer, Option, Scope, Stream } from 'effect';
 import type { ActorDefinition, AnyActor, Tagged } from '../core/actor/index.ts';
 import { Runtime } from '../core/runtime/index.ts';
 import type { Needs } from '../core/runtime/index.ts';
 import type { Instance } from '../core/snapshot/index.ts';
 import { placed } from './story.ts';
-import type { ControlStep, Place, Placed, SendStep, Step } from './story.ts';
+import type {
+  ControlStep,
+  Place,
+  Placed,
+  SendStep,
+  Step,
+  World,
+} from './story.ts';
 import { FakeWorld } from './world.ts';
+import type { FakeNow } from './world.ts';
 
 /*
  * Playing the path to one Story, on a Stage: the world, and a way to open
@@ -252,13 +260,18 @@ const sendStep = (
   };
 };
 
+const statesOf = (fakes: ReadonlyArray<FakeNow>) =>
+  Object.fromEntries(fakes.map(({ name, value }) => [name, value]));
+
 /**
  * Whether the Story's `expect` holds within `timeout` ms: checked once the
- * app has settled from its steps, then on each Snapshot after, so a State
- * the app only passes through is never seen, and one a Fake holds is.
+ * app has settled from its steps, then on each Snapshot after and each
+ * change to a Fake's state, so a State the app only passes through is
+ * never seen, and one a Fake holds is.
  */
 const held = (
   runtime: Runtime<any>,
+  world: FakeWorld,
   locate: Locate,
   { place, story }: Placed,
   timeout: number,
@@ -267,20 +280,34 @@ const held = (
     const expect = story.expect!;
     let last: Found = locate(place);
     let threw: { readonly error: unknown } | undefined;
+    let states: World = {};
     const test = () => {
       last = locate(place);
       if ('reason' in last) return false;
       try {
-        return expect(last.instance) === true;
+        return expect(last.instance, states) === true;
       } catch (error) {
         threw = { error };
         return true;
       }
     };
     yield* settled(runtime, timeout);
+    states = statesOf(
+      Option.getOrElse(yield* Stream.runHead(world.fakes), () => []),
+    );
     const root = runtime.root as unknown as Live;
+    const worldChanged = world.fakes.pipe(
+      Stream.filter((fakes) => {
+        states = statesOf(fakes);
+        return test();
+      }),
+      Stream.runHead,
+      Effect.flatMap(
+        Option.match({ onNone: () => Effect.never, onSome: () => Effect.void }),
+      ),
+    );
     const outcome = yield* Effect.raceFirst(
-      root.until(test).pipe(
+      Effect.raceFirst(root.until(test), worldChanged).pipe(
         Effect.map(() => 'held' as const),
         Effect.orElseSucceed(() => 'gone' as const),
       ),
@@ -444,7 +471,7 @@ const play = (
         expected(s, 'none');
         continue;
       }
-      const failed = yield* held(runtime, locate, one, timeout);
+      const failed = yield* held(runtime, world, locate, one, timeout);
       expected(s, failed ? 'failed' : 'held');
       if (failed) return report({ story: one.id, step: null, ...failed });
     }

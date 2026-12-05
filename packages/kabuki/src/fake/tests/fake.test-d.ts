@@ -98,6 +98,22 @@ const world = FakeWorld.make([newBuild, computers, needs]);
 expectTypeOf(world.layer).toEqualTypeOf<
   Layer.Layer<OnOutdated | Computers, never, Needed>
 >();
+
+// A Fake is served by the Fakes listed before it, never by those after it.
+const neededFake = Fake.make({
+  name: 'needed',
+  state: Schema.Struct({}),
+  initial: {},
+  controls: {},
+  layer: () => Layer.succeed(Needed, { n: 1 }),
+});
+expectTypeOf(FakeWorld.make([neededFake, needs]).layer).toEqualTypeOf<
+  Layer.Layer<Needed | OnOutdated, never, never>
+>();
+expectTypeOf(FakeWorld.make([needs, neededFake]).layer).toEqualTypeOf<
+  Layer.Layer<OnOutdated | Needed, never, Needed>
+>();
+
 expectTypeOf(world.control('newBuild', 'PutOutNewerBuild', {})).toEqualTypeOf<
   Effect.Effect<'done', string>
 >();

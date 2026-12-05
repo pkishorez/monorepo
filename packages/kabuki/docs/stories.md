@@ -82,7 +82,11 @@ export const stories = [
 - **`expect`** is one predicate on this Story's Instance, typed by its Actor:
   its `_tag`, `state`, `model`, `props`, `data` and `children`, all the way
   down. Checking `_tag` narrows `state` and `children` together. The State is
-  not special: it is checked here like everything else.
+  not special: it is checked here like everything else. Its second argument
+  is the world, each Fake's state now by its name, for what happens outside
+  the app, such as the data it deleted. A Story never imports a Fake, so
+  each state is `unknown`: decode what it reads with a Schema of its own,
+  `Schema.decodeUnknownSync(Stored)(world.databases)`.
 - **`next`** lists what may follow: this Actor's Stories, and
   `story.child(slot, stories)` (or `story.child(slot, key, stories)` for an
   `each` slot) for a Child's own Stories, played on that Child's Instance.
@@ -130,7 +134,8 @@ URL it starts at: `Story.headless(Router.view(router, DeviceView), world,
    1. run its steps in order, each once the app is settled from the one
       before (an opening's ran before the app started);
    2. check its `expect`: once the app has settled after its steps, then
-      again on each later Snapshot until it holds, failing after a timeout,
+      again on each later Snapshot and each change to a Fake's state until
+      it holds, failing after a timeout,
       1 second by default. A State the app only passes through is never
       checked; one a Fake holds is.
 3. **Report**: each Story on the path, each step, and the first failure: the

@@ -13,6 +13,7 @@ export type {
   StoryOf,
   StoryOptions,
   StorySend,
+  World,
 } from './story.ts';
 export type {
   AppRoot,

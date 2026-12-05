@@ -61,8 +61,10 @@ export interface Story<A = any, S extends Step = Step> {
   readonly name: string;
   readonly actor: A;
   readonly steps: ReadonlyArray<S>;
-  /** What must then be true of its Instance; nothing is checked when absent. */
-  readonly expect: ((instance: Instance<A>) => boolean) | undefined;
+  /** What must then be true of its Instance, and of the world; nothing is checked when absent. */
+  readonly expect:
+    | ((instance: Instance<A>, world: World) => boolean)
+    | undefined;
   /** What may follow: this Actor's Stories, and its Children's, by slot. */
   readonly next: ReadonlyArray<Story<A> | ChildStories<A>>;
 }
@@ -78,10 +80,18 @@ export interface ChildStories<A = any> extends Place {
 /** One way the app is opened: a Story of the root Actor, whose steps are controls, run before the app starts. */
 export type Opening = Story<any, ControlStep>;
 
+/**
+ * The world a Story's `expect` sees beside its Instance: each Fake's state
+ * now, by its name, unknown until the Story decodes what it reads.
+ */
+export interface World {
+  readonly [fake: string]: unknown;
+}
+
 /** What `story` takes beside a name. */
 export interface StoryOptions<A, S extends Step = Step> {
   readonly steps?: ReadonlyArray<S>;
-  readonly expect?: (instance: Instance<A>) => boolean;
+  readonly expect?: (instance: Instance<A>, world: World) => boolean;
   readonly next?: ReadonlyArray<Story<A> | ChildStories<A>>;
 }
 
