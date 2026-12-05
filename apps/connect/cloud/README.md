@@ -65,7 +65,12 @@ Sign-in fake (**SignInAs**, **Cancel**, **EndSignIn**) with Connect's own
 controls beside it: **SignInInAnotherTab**, **EndSignInOf**, **ShowTab**
 and **SetAuthWorker**, which makes the sign-in service slow or unreachable.
 `network`'s **SetOnline** takes the browser offline. Who is signed in here,
-and who signed in last, are kept in IndexedDB across reloads.
+and who signed in last, are kept in IndexedDB across reloads, under
+`connect-fake`, apart from the real app's `connect`. Every database the app
+keeps is listed once, on the `Databases` Service, and the Device deletes
+every account's databases once that account is no longer signed in here.
+`databases`' **LeaveData** leaves an account's data behind, as if it had
+signed in here before.
 
 Every moment of the Device worth seeing is a Story, in
 `src/actor-device/stories/index.ts`, from the ways Connect is opened.
@@ -74,13 +79,13 @@ DevTools' Stories panel plays one with a click, an agent plays one with
 world anew, so nothing a reload kept comes back.
 
 ```ts
-story('Opens Connect already signed in, while the sign-in service is slow', {
-  steps: [inAnotherTab(ada), authWorker('slow')],
-  expect: signedIn(ada, [], { verified: false }),
+story('Opens Connect already signed in while the sign-in service is slow, with data Grace left here', {
+  steps: [inAnotherTab(ada), leaveData(grace), authWorker('slow')],
+  expect: keeping([grace], signedIn(ada, [], { verified: false })),
   next: [
     story('the sign-in service answers', {
       steps: [authWorker('answering')],
-      expect: signedIn(ada),
+      expect: keeping([], signedIn(ada)),
     }),
   ],
 }),
@@ -89,6 +94,9 @@ story('Opens Connect already signed in, while the sign-in service is slow', {
 - An opening's steps are controls, run before the App starts, so its first
   check already sees them: here the App shows Ada's account, not yet
   verified, until the sign-in service answers.
+- `keeping` checks the world beside the Device: the accounts whose data is
+  still here, as the `databases` fake shows it. Grace's data stays while
+  nothing is confirmed, and goes once the sign-in service answers.
 - The `accounts` fake starts auth-toolkit's client when the App first asks
   who is signed in, and only once the sign-in service answers.
 

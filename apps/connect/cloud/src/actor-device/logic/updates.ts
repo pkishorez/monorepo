@@ -1,6 +1,52 @@
-import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { signInWithGoogle, signOut, switchTo } from './commands.ts';
-import type { DeviceShape } from './shared/index.ts';
+import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
+import {
+  pruneAccounts,
+  signInWithGoogle,
+  signOut,
+  switchTo,
+} from './commands.ts';
+import type { DeviceShape, Who } from './shared/index.ts';
+
+type State = InstanceOf<typeof DeviceShape>['state'];
+
+const idsOf = (people: ReadonlyArray<Who>) => people.map(({ id }) => id);
+
+const confirmedOf = (state: State) => {
+  switch (state._tag) {
+    case 'Checking':
+      return null;
+    case 'SignedIn':
+      return state.verified ? [state.active.id, ...idsOf(state.others)] : null;
+    case 'SignedOut':
+      return idsOf(state.accounts);
+  }
+};
+
+const sameIds = (
+  one: ReadonlyArray<string> | null,
+  other: ReadonlyArray<string> | null,
+) =>
+  one !== null &&
+  other !== null &&
+  [...one].sort().join() === [...other].sort().join();
+
+const signedOutUnasked = (was: State, now: State) =>
+  now._tag === 'SignedOut' &&
+  was._tag === 'SignedIn' &&
+  was.verified &&
+  !was.signingOut;
+
+const prunedTo = (was: State, now: State) => {
+  const keep = signedOutUnasked(was, now) ? null : confirmedOf(now);
+  return keep === null || sameIds(keep, confirmedOf(was))
+    ? {}
+    : { command: pruneAccounts({ keep }) };
+};
+
+const changedTo = (was: State, now: State) => ({
+  state: now,
+  ...prunedTo(was, now),
+});
 
 export const init: InitOf<typeof DeviceShape> = () => ({
   state: { _tag: 'Checking' },
@@ -9,27 +55,23 @@ export const init: InitOf<typeof DeviceShape> = () => ({
 export const updates: UpdatesOf<typeof DeviceShape> = {
   AccountsChanged: ({ active, verified, others }, { state }) => {
     if (active !== null)
-      return {
-        state: {
-          _tag: 'SignedIn',
-          active,
-          verified,
-          others: others ?? [],
-          signingOut:
-            state._tag === 'SignedIn' &&
-            state.active.id === active.id &&
-            state.signingOut,
-        },
-      };
+      return changedTo(state, {
+        _tag: 'SignedIn',
+        active,
+        verified,
+        others: others ?? [],
+        signingOut:
+          state._tag === 'SignedIn' &&
+          state.active.id === active.id &&
+          state.signingOut,
+      });
     if (others === null) return { state: { _tag: 'Checking' } };
-    return {
-      state: {
-        _tag: 'SignedOut',
-        accounts: others,
-        busy: state._tag === 'SignedOut' ? state.busy : null,
-        failed: state._tag === 'SignedOut' ? state.failed : null,
-      },
-    };
+    return changedTo(state, {
+      _tag: 'SignedOut',
+      accounts: others,
+      busy: state._tag === 'SignedOut' ? state.busy : null,
+      failed: state._tag === 'SignedOut' ? state.failed : null,
+    });
   },
 };
 

@@ -1,5 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { Accounts } from '../../services/accounts/contract/index.ts';
+import { Databases } from '../../services/databases/contract/index.ts';
 import { Command } from '@kestack/kabuki';
 
 const ended =
@@ -52,5 +53,19 @@ export const signOut = Command.make('signOut', {
     Effect.flatMap(Accounts, (accounts) => accounts.signOut(id)).pipe(
       Effect.ignore,
       Effect.as({ _tag: 'SignOutEnded' as const }),
+    ),
+});
+
+export const pruneAccounts = Command.make('pruneAccounts', {
+  args: Schema.Struct({ keep: Schema.Array(Schema.String) }),
+  run: ({ keep }) =>
+    Effect.flatMap(Databases, (databases) => databases.account.keep(keep)).pipe(
+      Effect.asVoid,
+      Effect.catch((error) =>
+        Effect.logWarning(
+          'Could not delete the data of the accounts signed out here',
+          error,
+        ),
+      ),
     ),
 });

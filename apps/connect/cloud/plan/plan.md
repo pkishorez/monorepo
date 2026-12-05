@@ -41,7 +41,7 @@ active. It draws nothing of an account's own.
 
 ### Commands
 
-`signInWithGoogle`, `switchTo`, `addAccount`, `signOut`, `clearSignedOut`.
+`signInWithGoogle`, `switchTo`, `addAccount`, `signOut`, `pruneAccounts`.
 
 ### Workers
 
@@ -52,11 +52,12 @@ active. It draws nothing of an account's own.
 
 - `ActiveAccount`: who is active, the other accounts, `switchTo`, `add`,
   `signOut`. Each one sends a Message to the Device.
-- `IDBPrefix` at `connect` (see Storage).
+- `AccountDatabases`, with the Account page: one account's databases
+  (see Storage).
 
 ### Requires
 
-Accounts, Network, IDBPrefix.
+Accounts, Network, Databases.
 
 ### Removed
 
@@ -67,33 +68,52 @@ Accounts, Network, IDBPrefix.
 
 ### Cleanup
 
-On load, and whenever the accounts change, `clearSignedOut` deletes the
-databases of every account no longer signed in on this browser:
-`prefix.prune('account', signedIn)`.
+Each time the accounts signed in here are confirmed and differ from
+before, `pruneAccounts` deletes the databases of every account no longer
+signed in on this browser: `databases.account.keep(signedIn)` (see Storage).
 
 ## 2. Storage (decided)
 
-`IDBPrefix`, a Capability in `@kestack/std-toolkit/db/idb`. Each level
-reads the prefix above it and hands down the same Capability with one more
-part added.
+Every database Connect keeps is listed once, in
+`src/services/databases/contract/`, on the `Databases` Service (built):
+`IDB.databases` and `IDB.each` from `@kestack/std-toolkit/db/idb`.
 
 ```ts
-IDBPrefix.root('connect'); // the app's Layer
-IDBPrefix.nested('account', id); // a level adds to the prefix above
-prefix.database('saved'); // IDB.database({ databaseName: 'connect:account:<id>:saved' })
-prefix.clear; // delete every database under this prefix
-prefix.prune('account', ['acc_1']); // delete account:<id> databases not in the list
+const list = IDB.databases(['device'], { account: IDB.each(['saved']) });
+
+IDB.under(Databases, 'connect'); // real
+IDB.under(Databases, 'connect-fake'); // pnpm dev
+IDB.under(Databases, 'connect-story', { fresh: true }); // a Story, emptied first
 ```
 
-`clear` and `prune` wrap the existing `IDB.prune`. A fake keeps
-everything in memory for `pnpm dev`; fake mode's root is `connect-fake`.
+```
+connect:device                            remembered accounts (Device)
+connect:account:<id>:<name>               the Account's, each name listed under account
+connect:account:<id>:computer:<cid>:…     later levels, a group under account
+```
 
-```
-connect:accounts                          remembered accounts (Device)
-connect:account:<id>:saved                Computers and catalog (Account)
-connect:account:<id>:preferences          sidebar pins (Account)
-connect:account:<id>:computer:<cid>:…     later levels
-```
+- The Device Requires `Databases`. Each time the accounts signed in here
+  are confirmed and differ from before, it asks `pruneAccounts`, which
+  runs `databases.account.keep(ids)`: every other account's databases go,
+  and every name the list no longer has. Offline, or before the sign-in
+  service answers, nothing is deleted. A sign-out is confirmed as
+  auth-toolkit remembers one: asked here, or the answer to the first
+  check. Any other, such as the Auth Worker answering signed out for a
+  moment as it restarts, deletes nothing until the next open checks.
+- `AccountDatabases`, one account's copy, `databases.account.at(id)`,
+  comes with the Account page, which Requires it, opens its databases from
+  it by name, and adds their names to the list. A Capability built when
+  `SignedIn` starts would keep the first account's copy after a switch,
+  so it is provided where the account is fixed: by each Account page's
+  own level, keyed by its account.
+- The fake Auth Worker's memory, `connect-fake-auth-worker`, is outside
+  the list on purpose: it stands for the Auth Worker's own storage, not
+  the App's.
+  The Layer is built when `SignedIn` starts, so it must be built again
+  when the active account switches: that comes with the page key (§3).
+- Two tabs can race: one prunes with a list confirmed just before
+  another tab signs someone in. Harmless for copies fetched again;
+  revisit with a Web Lock before anything kept only here (pins) lands.
 
 ## 3. Kabuki (decided)
 
@@ -112,7 +132,7 @@ A page with no path under the Device, made again for each account. It
 holds the saved Computers and catalog in its own database, the sidebar,
 the landing, and every page. Settings sits under it, so opening Settings
 never stops the Account, but Settings reads only the Device's
-`ActiveAccount` and `IDBPrefix`.
+`ActiveAccount` and `AccountDatabases`.
 
 Routes keep their URLs; code that builds them changes from
 `router.Settings(…)` to `router.Account.Settings(…)`.
@@ -193,7 +213,8 @@ To check: which Plugins can run Cloud-only today (`Plugins` service's
 1. **Each Computer its own Child Actor?** Today one loop at the root
    reaches every Computer, keyed by strings. A `Computer` Child per id
    would own its connection, statuses, Local Plugins and its storage
-   (`IDBPrefix.nested('computer', id)`), and tell the Account what changes.
+   (a `computer` group under `account` in the list of databases), and tell
+   the Account what changes.
 2. **Per-Computer status**: how often each Computer is asked for its
    Instances' statuses and Local Plugins (today every 3 seconds).
 3. **Unpinning**: does an official Plugin unpinned by hand stay unpinned
@@ -208,8 +229,9 @@ To check: which Plugins can run Cloud-only today (`Plugins` service's
 ## 6. Order of work
 
 1. Kabuki: page key and gate, with tests and `docs/routing.md`.
-2. std-toolkit: `IDBPrefix` and its fake.
-3. Connect Device: the States above, `ActiveAccount`, `clearSignedOut`.
+2. std-toolkit: `IDB.databases` (done).
+3. Connect Device: the States above, `ActiveAccount`; `pruneAccounts`
+   (done).
 4. Connect Account page: saved data, 30-second refresh and reload, the
    sidebar with Connections, All Plugins and pins, the empty screens.
 5. ADR for the Device and Account split, storage and the sidebar; update
@@ -252,15 +274,17 @@ What is there now (not committed):
   on), `fake.ts` (what `pnpm dev` runs on: one FakeWorld of every
   service's fake), `styles.css`.
 - `src/services/`, each with `contract/`, `real/`, `fake/`:
-  - `accounts`: Connect's `Accounts` (`Connect/service/Accounts`), typed
+  - `accounts`: Connect's `Accounts` (`Device/service/Accounts`), typed
     as auth-toolkit's. `real/` is auth-toolkit's `browser` over the Auth
-    Worker, remembering the last account in IndexedDB `connect:accounts`.
+    Worker, remembering the last account in the `device` database.
     `fake/` is auth-toolkit's sign-in fake (controls `SignInAs`, `Cancel`,
-    `EndSignIn`), its cache in `connect-fake:accounts`, and the fake Auth
+    `EndSignIn`), its cache in the same `device` database, and the fake Auth
     Worker's memory (who is signed in here) in its own table,
-    `connect-fake:auth-worker`, so a reload keeps it, as the real one's
+    `connect-fake-auth-worker`, so a reload keeps it, as the real one's
     cookie does. No localStorage.
   - `network`: online or not; `fake/` has `SetOnline`.
+  - `databases`: every database Connect keeps (see Storage); its fake
+    comes first in the FakeWorld, so the `accounts` fake uses it.
 - `src/actor-device/`: the Device, the root Page, with no pages yet.
   - States: `Checking`, `SignedOut { accounts, busy, failed }`,
     `SignedIn { active, verified, others, signingOut }`; `failed` is
@@ -279,16 +303,21 @@ How to run it: `pnpm dev` here (the port is printed, it moves), `pnpm dev`
 in `devtools/devtools` for the DevTools server on 14400 and its MCP.
 
 Reaching each state: play its Story. Every state of the Device is one,
-in `src/actor-device/stories/index.ts`, from four openings: for the first
+in `src/actor-device/stories/index.ts`, from five openings: for the first
 time, while the sign-in service is slow (Checking held), while offline
-(offline Checking), and already signed in while the sign-in service is
-slow (SignedIn not yet verified, then verified, or signed out when her
-sign-in has ended meanwhile). DevTools' Stories panel plays one with a click;
+with data another account left here (offline Checking), already signed in
+with that data, and the same while the sign-in service is slow (SignedIn
+not yet verified, then verified, or signed out when her sign-in has ended
+meanwhile). The last three check the world too: the data of every account
+no longer signed in is gone once the accounts are confirmed, and stays
+while they are not. DevTools' Stories panel plays one with a click;
 `kabuki_stories` lists them and `kabuki_play <id>` plays one. A play builds
-the fake world anew, so nothing saved in IndexedDB comes back. The
+the fake world anew on its own root, `connect-story`, emptied first, so
+nothing saved in IndexedDB comes back. The
 `accounts` fake's controls are auth-toolkit's `SignInAs`, `Cancel` and
 `EndSignIn`, and Connect's `SignInInAnotherTab`, `EndSignInOf`, `ShowTab`
-and `SetAuthWorker`; `network`'s is `SetOnline`.
+and `SetAuthWorker`; `network`'s is `SetOnline`; `databases`' is
+`LeaveData`, an account's `saved` database left behind.
 
 Screens (`screens/`), round 2, waiting for agreement:
 

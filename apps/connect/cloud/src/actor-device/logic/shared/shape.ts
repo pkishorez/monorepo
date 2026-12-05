@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Accounts } from '../../../services/accounts/contract/index.ts';
+import { Databases } from '../../../services/databases/contract/index.ts';
 import { Page, Router } from '@kestack/kabuki/routing';
 import { Network } from '../../../services/network/contract/index.ts';
 
@@ -20,7 +21,7 @@ export type Failure = typeof Failure.Type;
 export const DeviceShape = Page.define({
   render: 'client',
   metadata: { title: 'Connect' },
-  requires: [Accounts, Network],
+  requires: [Accounts, Network, Databases],
   data: {
     online: { schema: Schema.Boolean, initial: true },
   },

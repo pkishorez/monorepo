@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto';
 import { Effect } from 'effect';
 import { Story } from '@kestack/kabuki/fake';
 import { Router } from '@kestack/kabuki/routing';

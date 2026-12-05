@@ -1,4 +1,6 @@
+import { Schema } from 'effect';
 import { Story } from '@kestack/kabuki/fake';
+import type { World } from '@kestack/kabuki/fake/types';
 import type { Instance } from '@kestack/kabuki/types';
 import { Device } from '../index.ts';
 import type { Failure, Who } from '../logic/shared/index.ts';
@@ -61,6 +63,30 @@ const online =
     expect(device) && device.data?.online?.value === value;
 
 const checking = (device: Seen) => device._tag === 'Checking';
+
+const Stored = Schema.Struct({ stored: Schema.Array(Schema.String) });
+
+const dataOf = (world: World) =>
+  Schema.decodeUnknownSync(Stored)(world.databases)
+    .stored.flatMap((name) => {
+      const [group, id] = name.split(':');
+      return group === 'account' && id !== undefined ? [id] : [];
+    })
+    .sort()
+    .join();
+
+const keeping =
+  (data: ReadonlyArray<Who>, expect: (device: Seen) => boolean) =>
+  (device: Seen, world: World) =>
+    expect(device) &&
+    dataOf(world) ===
+      data
+        .map(({ id }) => id)
+        .sort()
+        .join();
+
+const leaveData = ({ email }: Who) =>
+  Story.control('databases', 'LeaveData', { email });
 
 const signInAs = ({ email, name }: Who) =>
   Story.control('accounts', 'SignInAs', { email, name });
@@ -311,28 +337,51 @@ export const stories = [
       }),
     ],
   }),
-  story('Opens Connect while offline', {
-    steps: [setOnline(false), authWorker('unreachable')],
-    expect: online(false, checking),
+  story('Opens Connect while offline, with data Grace left here', {
+    steps: [setOnline(false), authWorker('unreachable'), leaveData(grace)],
+    expect: keeping([grace], online(false, checking)),
     next: [
       story('comes back online', {
         steps: [setOnline(true), authWorker('answering')],
-        expect: online(true, signedOut([])),
+        expect: keeping([], online(true, signedOut([]))),
       }),
     ],
   }),
-  story('Opens Connect already signed in, while the sign-in service is slow', {
-    steps: [inAnotherTab(ada), authWorker('slow')],
-    expect: signedIn(ada, [], { verified: false }),
+  story('Opens Connect already signed in, with data Grace left here', {
+    steps: [inAnotherTab(ada), leaveData(ada), leaveData(grace)],
+    expect: keeping([ada], signedIn(ada)),
     next: [
-      story('the sign-in service answers', {
-        steps: [authWorker('answering')],
-        expect: signedIn(ada),
+      story('signs out', {
+        steps: [signOutChosen],
+        expect: keeping([], signedOut([])),
       }),
-      story('the sign-in service answers that her sign-in has ended', {
-        steps: [endSignIn, authWorker('answering')],
-        expect: signedOut([]),
+      story('her sign-in ends while the tab is hidden', {
+        steps: [endSignIn],
+        expect: keeping([ada], signedIn(ada)),
+        next: [
+          story('comes back to the tab', {
+            steps: [showTab],
+            expect: keeping([ada], signedOut([])),
+          }),
+        ],
       }),
     ],
   }),
+  story(
+    'Opens Connect already signed in while the sign-in service is slow, with data Grace left here',
+    {
+      steps: [inAnotherTab(ada), leaveData(grace), authWorker('slow')],
+      expect: keeping([grace], signedIn(ada, [], { verified: false })),
+      next: [
+        story('the sign-in service answers', {
+          steps: [authWorker('answering')],
+          expect: keeping([], signedIn(ada)),
+        }),
+        story('the sign-in service answers that her sign-in has ended', {
+          steps: [endSignIn, authWorker('answering')],
+          expect: keeping([], signedOut([])),
+        }),
+      ],
+    },
+  ),
 ];

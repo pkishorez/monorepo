@@ -1,13 +1,15 @@
+import 'fake-indexeddb/auto';
 import { Effect, Exit, Fiber, Layer, Option, type Scope, Stream } from 'effect';
 import type { AccountsState } from '@kestack/auth-toolkit/client';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { describe, expect, it } from 'vitest';
 import { Accounts } from '../../contract/index.ts';
+import { databases } from '../../../databases/fake/index.ts';
 import { accounts } from '../index.ts';
 
 type World = ReturnType<typeof worldOf>;
 
-const worldOf = () => FakeWorld.make([accounts]);
+const worldOf = () => FakeWorld.make([databases, accounts]);
 
 const run = <A, E>(
   body: (world: World) => Effect.Effect<A, E, Accounts | Scope.Scope>,
@@ -93,8 +95,9 @@ describe("Connect's accounts fake", () => {
           yield* settled;
           const fiber = yield* Effect.forkChild(signIn({ provider: 'google' }));
           yield* world.fakes.pipe(
-            Stream.filter(([fake]) => {
-              const value = fake?.value as {
+            Stream.filter((fakes) => {
+              const value = fakes.find(({ name }) => name === 'accounts')
+                ?.value as {
                 readonly signedIn: { readonly asking: unknown };
               };
               return value.signedIn.asking !== null;

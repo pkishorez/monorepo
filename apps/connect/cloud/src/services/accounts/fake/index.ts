@@ -282,9 +282,7 @@ export const accounts = Fake.make({
         const scope = yield* Effect.scope;
         const signedIn = yield* mirrored(state);
         yield* Layer.build(remembered(signedIn, playing));
-        const cache = Layer.succeedContext(
-          yield* Layer.build(lastSignedIn(playing)),
-        );
+        const cache = Layer.succeedContext(yield* Layer.build(lastSignedIn));
         return Layer.succeed(
           Accounts,
           yield* opened(state, signedIn, cache, scope),

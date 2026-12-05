@@ -1,25 +1,10 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { browserAccountsTable } from '@kestack/auth-toolkit/client/browser';
-import type { CacheStorage } from '@kestack/auth-toolkit/client/browser';
 import { signIn } from '@kestack/auth-toolkit/fake';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { IDB } from '@kestack/std-toolkit/db/idb';
-import { Memory } from '@kestack/std-toolkit/db/memory';
 import { ESchema } from '@kestack/std-toolkit/eschema';
-
-const bound = <T extends Parameters<typeof IDB.bind>[0]>(
-  table: T,
-  databaseName: string,
-) =>
-  Layer.unwrap(
-    Effect.sync(
-      () =>
-        IDB.bind(table, {
-          database: IDB.database({ databaseName }),
-          mode: 'disposable',
-        }).layer,
-    ),
-  );
+import { Databases } from '../../databases/contract/index.ts';
 
 const SignedInHere = ESchema.make('FakeAuthWorker', {
   accounts: Schema.Array(
@@ -42,16 +27,29 @@ const authWorkerTable = StdTable.make(authWorkerDefinition, {
     .default({ accounts: [], active: null }),
 });
 
-const authWorker = bound(authWorkerTable, 'connect-fake:auth-worker');
+const authWorker = Layer.unwrap(
+  Effect.sync(
+    () =>
+      IDB.bind(authWorkerTable, {
+        database: IDB.database({ databaseName: 'connect-fake-auth-worker' }),
+        mode: 'disposable',
+      }).layer,
+  ),
+);
 
 export const signInFake = signIn();
 
 export type SignInState = (typeof signInFake)['initial'];
 
-export const lastSignedIn = (playing: boolean): CacheStorage =>
-  playing
-    ? Layer.unwrap(Effect.sync(() => Memory.bind(browserAccountsTable).layer))
-    : bound(browserAccountsTable, 'connect-fake:accounts');
+export const lastSignedIn = Layer.unwrap(
+  Effect.gen(function* () {
+    const databases = yield* Databases;
+    return IDB.bind(browserAccountsTable, {
+      database: databases.database('device'),
+      mode: 'disposable',
+    }).layer;
+  }),
+);
 
 const keptInIndexedDB = (state: SubscriptionRef.SubscriptionRef<SignInState>) =>
   Layer.effectDiscard(

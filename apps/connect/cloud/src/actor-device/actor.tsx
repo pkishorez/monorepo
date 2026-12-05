@@ -20,7 +20,10 @@ export const Device = DeviceShape.build({
   states: {
     Checking: { workers: checkingWorkers },
     SignedOut: { on: signedOutUpdates },
-    SignedIn: { on: signedInUpdates, workers: signedInWorkers },
+    SignedIn: {
+      on: signedInUpdates,
+      workers: signedInWorkers,
+    },
   },
 });
 

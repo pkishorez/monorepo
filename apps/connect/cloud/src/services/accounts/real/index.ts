@@ -5,16 +5,17 @@ import {
   browserAccountsTable,
 } from '@kestack/auth-toolkit/client/browser';
 import { IDB } from '@kestack/std-toolkit/db/idb';
+import { Databases } from '../../databases/contract/index.ts';
 import { Accounts } from '../contract/index.ts';
 
 const lastSignedIn = Layer.unwrap(
-  Effect.sync(
-    () =>
-      IDB.bind(browserAccountsTable, {
-        database: IDB.database({ databaseName: 'connect:accounts' }),
-        mode: 'disposable',
-      }).layer,
-  ),
+  Effect.gen(function* () {
+    const databases = yield* Databases;
+    return IDB.bind(browserAccountsTable, {
+      database: databases.database('device'),
+      mode: 'disposable',
+    }).layer;
+  }),
 );
 
 export const accountsLayer = Layer.effect(
@@ -25,9 +26,10 @@ export const accountsLayer = Layer.effect(
 ).pipe(
   Layer.provideMerge(
     Layer.unwrap(
-      Effect.sync(() =>
-        browser({ url: import.meta.env.VITE_AUTH_URL, cache: lastSignedIn }),
-      ),
+      Effect.gen(function* () {
+        const cache = Layer.succeedContext(yield* Layer.build(lastSignedIn));
+        return browser({ url: import.meta.env.VITE_AUTH_URL, cache });
+      }),
     ),
   ),
 );

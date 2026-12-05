@@ -167,4 +167,52 @@ describe('Device', () => {
       call(signedInUpdates.SignOutEnded, {}, signedIn('ada', true)).state,
     ).toEqual(signedIn('ada'));
   });
+
+  describe('the data of accounts signed out here', () => {
+    it('is pruned once the accounts here are confirmed', () => {
+      expect(changed({ active: 'ada', others: ['grace'] }).command).toEqual({
+        name: 'pruneAccounts',
+        args: { keep: ['ada', 'grace'] },
+      });
+      expect(changed({ active: null, others: ['grace'] }).command).toEqual({
+        name: 'pruneAccounts',
+        args: { keep: ['grace'] },
+      });
+    });
+
+    it('is pruned of every account once nobody is signed in here', () => {
+      expect(changed({ active: null, others: [] }).command).toEqual({
+        name: 'pruneAccounts',
+        args: { keep: [] },
+      });
+    });
+
+    it('is kept while the accounts here are not confirmed', () => {
+      expect(
+        changed({ active: 'ada', verified: false, others: null }).command,
+      ).toBeUndefined();
+      expect(changed({ active: null, others: null }).command).toBeUndefined();
+    });
+
+    it('is pruned again only when the accounts here change', () => {
+      expect(
+        changed({ active: 'ada', others: [] }, signedIn('ada')).command,
+      ).toBeUndefined();
+      expect(
+        changed({ active: null, others: [] }, signedOut([])).command,
+      ).toBeUndefined();
+      expect(
+        changed({ active: 'grace', others: ['ada'] }, signedIn('ada')).command,
+      ).toEqual({ name: 'pruneAccounts', args: { keep: ['grace', 'ada'] } });
+    });
+
+    it('is pruned on a sign-out asked here, and kept on any other until the next check', () => {
+      expect(
+        changed({ active: null, others: [] }, signedIn('ada', true)).command,
+      ).toEqual({ name: 'pruneAccounts', args: { keep: [] } });
+      expect(
+        changed({ active: null, others: [] }, signedIn('ada')).command,
+      ).toBeUndefined();
+    });
+  });
 });
