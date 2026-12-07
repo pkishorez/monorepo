@@ -5,9 +5,13 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
 } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  type MotionStyle,
+} from 'motion/react';
 import { PlusIcon } from 'lucide-react';
 import { View } from '@kestack/kabuki/react';
 import { Lamp } from '@kestack/dune/react';
@@ -253,7 +257,7 @@ function Rows({
       // Room for the scrollbar is kept on both edges, overflowing or not, and
       // taken out of the padding: the rows never move, and line up with the
       // field and tabs above.
-      style={{ '--pad': `calc(3rem - ${gutter}px)` } as CSSProperties}
+      style={{ '--pad': `calc(3rem - ${gutter}px)` } as MotionStyle}
       className="relative -mx-12 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-(--pad) pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)] [scrollbar-color:var(--dn-control)_transparent] [scrollbar-gutter:stable_both-edges] [scrollbar-width:thin]"
     >
       <AnimatePresence mode="popLayout">

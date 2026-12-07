@@ -16,6 +16,7 @@ export {
   AppLive,
   DemoLive,
   DocLive,
+  DuneLive,
   HomeLive,
   KabukiLive,
   SnakeRecordLive,

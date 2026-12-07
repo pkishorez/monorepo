@@ -1,1 +1,2 @@
-export { Lamps, type Lamp } from './lamps.ts';
+export { Lamps } from './lamps.ts';
+export type { Lamp } from './lamps.ts';

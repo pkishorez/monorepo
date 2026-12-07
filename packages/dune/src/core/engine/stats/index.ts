@@ -1,1 +1,2 @@
-export { Meter, type Stats } from './stats.ts';
+export { Meter } from './stats.ts';
+export type { Stats } from './stats.ts';
