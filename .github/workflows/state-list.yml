@@ -1,0 +1,43 @@
+name: 🔎 state:list
+
+# Lists what the Cloudflare State Store holds, with this repository's
+# Alchemy. Reads only, but bootstrapping the store updates it to the version
+# this Alchemy expects when it runs an older one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      path:
+        description: 'State path to list (empty for every Stack)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter docs...
+
+      - name: List
+        env:
+          STATE_PATH: ${{ inputs.path }}
+        run: pnpm -C apps/docs exec alchemy state list --backend cloudflare --recursive $STATE_PATH
