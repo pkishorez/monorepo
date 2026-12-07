@@ -48,6 +48,25 @@ jobs:
       - name: Build workspace dependencies
         run: pnpm --filter 'connect-dev^...' run build && pnpm -F connect-dev check:plugins
 
+      # Cloudflare deletes only an empty R2 bucket.
+      - name: Empty the plugin bucket
+        env:
+          BUCKET: connect-plugins-prod
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/$BUCKET/objects"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          deleted=0
+          while :; do
+            page=$(curl -fsS -H "$auth" "$api?per_page=1000")
+            keys=$(printf '%s' "$page" | jq -r '.result[]?.key | @uri')
+            [ -z "$keys" ] && break
+            for key in $keys; do
+              curl -fsS -X DELETE -H "$auth" "$api/$key" >/dev/null
+              deleted=$((deleted + 1))
+            done
+          done
+          echo "Deleted $deleted objects from $BUCKET"
+
       - name: Destroy production Connect
         run: pnpm -C apps/connect/cloud exec alchemy destroy --stage prod --yes
 
