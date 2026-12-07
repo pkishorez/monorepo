@@ -6,7 +6,8 @@ name: 🚀 deploy:connect
 #
 # A pull request gets its own, at pr<N>-connect.kishore.app, signed in
 # through the production Auth Worker; `pnpm dev:pr` runs that branch's
-# ke-connect against it. main deploys production, but only once the
+# ke-connect against it. main deploys production, but only while the
+# repository variable CONNECT_PROD_DEPLOYS is `on`, and only once the
 # ke-connect it expects is on npm as latest, installs and runs.
 
 on:
@@ -68,7 +69,12 @@ jobs:
 
   deploy:
     needs: detect
-    if: needs.detect.outputs.affected == 'true'
+    # Production deploys only while the repository variable
+    # CONNECT_PROD_DEPLOYS is `on`; previews always do.
+    if: >-
+      needs.detect.outputs.affected == 'true' &&
+      ((inputs.stage || (github.event_name == 'pull_request' && format('pr{0}', github.event.number)) || 'prod') != 'prod' ||
+      vars.CONNECT_PROD_DEPLOYS == 'on')
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
