@@ -2,11 +2,16 @@
 '@kestack/connect-registry': patch
 ---
 
-`@kestack/connect-registry` is new: where Connect Plugin Packages are listed and fetched, one Registry API served by Connect Cloud's registry and by each Computer's own.
+`@kestack/connect-registry` is new. It is where Connect Plugin Packages are listed and fetched. Connect Cloud's registry and each Computer's own registry serve the same Registry API.
 
 **Minor**
 
-- `@kestack/connect-registry` is the Registry API, a stream of Listings at `/registry/rpc`, the path of each file at `/registry/packages/<hash>/<file>`, and `RegistryClient`, which lists a registry and fetches a Package's files, checking each against its sha256.
-- A Package may ship `icon.svg`, served as `image/svg+xml` under the same `sandbox` Content Security Policy as a page, so an icon runs no script.
-- `./folder` is a Computer registry over a folder, rescanned every three seconds, with a shared cache of Packages an Instance is started from; it refuses a name an official Plugin has.
-- `./bucket` is the Cloud registry over a bucket, an R2 binding through `fromR2`: it publishes a Package, writes the `index.json` of every Listing, and prunes every Package but those it is told to keep.
+- The Registry API is a stream of Listings at `/registry/rpc`. Each file is at `/registry/packages/<hash>/<file>`.
+- `RegistryClient` lists a registry and fetches a Package's files. It checks each file against its sha256.
+- A Package may ship `icon.svg`. It is served as `image/svg+xml` under the same `sandbox` Content Security Policy as a page, so an icon cannot run scripts.
+- `./folder` is a Computer registry over a folder. It rescans the folder every three seconds.
+- `./folder` keeps a shared cache of the Packages that Instances start from.
+- `./folder` refuses a name that an official Plugin already has.
+- `./bucket` is the Cloud registry over a bucket, using an R2 binding through `fromR2`.
+- `./bucket` publishes a Package and writes the `index.json` of every Listing.
+- `./bucket` removes every Package except the ones it is told to keep.

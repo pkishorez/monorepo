@@ -2,24 +2,35 @@
 '@kestack/ai-toolkit': patch
 ---
 
-`@kestack/ai-toolkit` is now Claude Code, Codex, OpenCode, Antigravity and any ACP agent as Effect Services, each typed in its own harness's words, with one live instance per session and a fake for each, plus projectors that turn their records into Messages. It keeps nothing on disk and puts no common shape over the harnesses.
+`@kestack/ai-toolkit` now offers Claude Code, Codex, OpenCode, Antigravity and any ACP agent as Effect Services. Each is typed in its own harness's terms, with one live instance per session and a fake for each. Projectors turn their records into Messages. The package keeps nothing on disk and puts no common shape over the harnesses.
 
 **Breaking**
 
-- The subpaths `/contract`, `/harness`, `/harness/fake`, `/speech` and `/speech/fake` are gone. Import `/harness/claude`, `/harness/codex`, `/harness/opencode`, `/harness/antigravity` or `/harness/acp`, each with its `/real` Layer and its `/fake` Layer over recordings, and `/projection` for Messages.
-- `Harnesses`, `HarnessAccount`, `OneShotPrompt`, `Models`, `projectRaw` and the Raw and Message entity schemas are removed. Each Service streams its harness's own records; what is kept of them is the caller's business, and `/projection` turns them into Messages.
-- Speech to Text is removed, with no replacement here.
-- `@kestack/kabuki` and `@kestack/std-toolkit` are no longer peers; drop them if nothing else needs them.
-- The `effect` peer is now `^4.1.5`.
+- Import `/harness/claude`, `/harness/codex`, `/harness/opencode`, `/harness/antigravity` or `/harness/acp` instead of `/contract`, `/harness`, `/harness/fake`, `/speech` and `/speech/fake`, which are gone. Each harness has a `/real` Layer and a `/fake` Layer that plays back recordings.
+- Use `/projection` to get Messages.
+- Stop using `Harnesses`, `HarnessAccount`, `OneShotPrompt`, `Models`, `projectRaw` and the Raw and Message entity schemas. They are removed.
+- Store harness records yourself if you need them. Each Service streams its harness's own records, and the caller decides what to keep.
+- Remove any use of Speech to Text. It is gone, with no replacement here.
+- Drop `@kestack/kabuki` and `@kestack/std-toolkit` if nothing else needs them. They are no longer peers.
+- Install `effect` `^4.1.5`.
 
 **Minor**
 
-- `/projection`: one `MessageSchema` for every harness, and the projectors `claude`, `codex` and `antigravity` that turn a page of a harness's records into Messages: text, reasoning and streamed chunks, tool calls with a kind and the fields their view needs, their results, a sub-agent's work under its call, questions and approvals a person can answer, the context used and the end of each Run. `join` joins streamed text cut by a page edge.
-- A projected Message may hold an `aside` part, a caller's own record of a side question and its answer.
-- `Claude.about` and `Claude.limits` answer with no session: the account, version, models, commands, skills, agents and limits, or each plan window's percent used and reset time, as `/usage` shows. Each runs Claude Code in a throwaway folder, writes nothing to `~/.claude/projects` and spends no tokens.
-- `Claude.about` gives `account.apiKey`, so Claude Code counts as signed in with an API key.
+- `/projection` gives one `MessageSchema` for every harness.
+- The projectors `claude`, `codex` and `antigravity` turn a page of a harness's records into Messages. They cover:
+  - text, reasoning and streamed chunks
+  - tool calls, with a kind and the fields their view needs, and their results
+  - a sub-agent's work, under its call
+  - questions and approvals a person can answer
+  - the context used, and the end of each Run
+- `join` joins streamed text that a page edge cut in two.
+- A projected Message may hold an `aside` part: the caller's own record of a side question and its answer.
+- `Claude.about` answers without a session. It gives the account, version, models, commands, skills, agents and limits.
+- `Claude.limits` answers without a session. It gives each plan window's percent used and reset time, as `/usage` shows.
+- `Claude.about` and `Claude.limits` each run Claude Code in a throwaway folder. They write nothing to `~/.claude/projects` and spend no tokens.
+- `Claude.about` gives `account.apiKey`, so Claude Code counts as signed in when it uses an API key.
 
 **Patch**
 
-- The Claude Agent SDK is a regular dependency instead of being vendored inside `dist/vendor`.
-- Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo. Nothing that does not ask for it changes.
+- The Claude Agent SDK is now a regular dependency instead of being bundled inside `dist/vendor`.
+- Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo. Nothing changes for code that does not ask for it.

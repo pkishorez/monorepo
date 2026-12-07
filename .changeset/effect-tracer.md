@@ -6,8 +6,9 @@
 
 **Breaking**
 
-- The `effect` peer is now `^4.1.5`: upgrade Effect to 4.1.5 or newer.
+- Install Effect 4.1.5 or newer. The `effect` peer is now `^4.1.5`.
 
 **Patch**
 
-- Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo. Nothing that does not ask for it changes; it reads `dist` as before.
+- Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo.
+- Nothing changes for code that does not ask for that condition. It reads `dist` as before.
