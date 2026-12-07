@@ -25,10 +25,12 @@
   ],
   "exports": {
     ".": {
+      "@kestack/source": "./src/core/index.ts",
       "types": "./dist/core/index.d.ts",
       "default": "./dist/core/index.js"
     },
     "./react": {
+      "@kestack/source": "./src/react/index.ts",
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     }
