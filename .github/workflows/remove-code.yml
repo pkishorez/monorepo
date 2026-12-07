@@ -2,7 +2,10 @@ name: 🗑️ remove:code
 
 # One-off: the Code app left this repository, but what it deployed stayed on
 # Cloudflare. This destroys the Stages of its `Code` Alchemy Stack it is
-# given, prod and each PR preview, from the last commit that still had the app. Delete this
+# given, prod and each PR preview. Each Stage holds one Site Worker. The
+# app's own code needs an Alchemy too old for the State Store, so a stand-in
+# `Code` Stack with no resources destroys them, run with this repository's
+# Alchemy from apps/kabuki-start, which has the same providers. Delete this
 # workflow once a run has destroyed them all.
 
 on:
@@ -16,7 +19,7 @@ on:
         description: 'Stages to destroy, space-separated'
         required: true
         type: string
-        default: 'prod pr103 pr113 pr120 pr124 pr125 pr130 pr136 pr142 pr143 pr144 pr145 pr146'
+        default: 'prod pr103 pr113 pr120 pr124 pr125 pr130 pr136 pr142 pr143 pr144 pr145 pr146 pr150 pr151'
 
 concurrency:
   group: remove-code
@@ -24,10 +27,6 @@ concurrency:
 
 permissions:
   contents: read
-
-env:
-  # The last commit with apps/code in it.
-  CODE_COMMIT: 1df7ac7f301367fb5887494e095a18c870ea18f2
 
 jobs:
   remove:
@@ -41,8 +40,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          ref: ${{ env.CODE_COMMIT }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -54,13 +51,26 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter code...
+        run: pnpm install --frozen-lockfile --filter kabuki-start...
 
-      - name: Build
-        run: pnpm --filter code... run build
+      - name: Build workspace dependencies
+        run: pnpm --filter 'kabuki-start^...' run build
 
-      # A deployed Stage's state is in Cloudflare's store, picked by the Stage
-      # name, so the Stages are named rather than listed from local state.
+      - name: Write the stand-in Code Stack
+        run: |
+          cat > apps/kabuki-start/remove-code.run.ts <<'TS'
+          import { Stack } from 'alchemy';
+          import * as Cloudflare from '@alchemy.run/cloudflare';
+          import { Effect } from 'effect';
+          import { State } from '@kestack/web-platform/app/alchemy';
+
+          export default Stack(
+            'Code',
+            { providers: Cloudflare.providers(), state: State },
+            Effect.void,
+          );
+          TS
+
       - name: Destroy the Stages
         env:
           STAGES: ${{ inputs.stages }}
@@ -73,7 +83,7 @@ jobs:
               continue
             fi
             echo "::group::Destroy $stage"
-            if ! pnpm -C apps/code exec alchemy destroy --stage "$stage" --yes; then
+            if ! pnpm -C apps/kabuki-start exec alchemy destroy --config remove-code.run.ts --stage "$stage" --yes; then
               echo "::error::Could not destroy $stage"
               failed="$failed $stage"
             fi
@@ -87,3 +97,7 @@ jobs:
             echo "Failed:${failed:- none}"
           } >> "$GITHUB_STEP_SUMMARY"
           [ -z "$failed" ]
+
+      - name: What is left of Code
+        if: always()
+        run: pnpm -C apps/kabuki-start exec alchemy state list --backend cloudflare --recursive Code || true
