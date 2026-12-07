@@ -21,8 +21,12 @@ if [ "$(node -p "require('./$MANIFEST').private === true")" = true ]; then
   fail "$PACKAGE is private, so no Computer can install the ke-connect this Connect Cloud expects. Publish it first."
 fi
 
+# `changeset status` compares HEAD with a local `main`, which a checkout of
+# one commit does not make.
+git rev-parse --verify --quiet refs/heads/main >/dev/null ||
+  git branch main origin/main
 status=$(mktemp)
-pnpm changeset status --output="$status" >/dev/null
+pnpm changeset status --output="$status"
 pending=$(node -e '
   const { releases } = require(process.argv[1]);
   const own = releases.find((r) => r.name === process.argv[2]);
