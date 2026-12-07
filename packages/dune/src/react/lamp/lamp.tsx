@@ -49,7 +49,6 @@ export const useLamp = <T extends Element>({
       lamp.current = null;
     };
     // Colour and strength are updated below without joining again.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [lamps, element]);
 
   useEffect(() => {

@@ -1,1 +1,2 @@
-export { Lamp, useLamp, type LampOptions } from './lamp.tsx';
+export { Lamp, useLamp } from './lamp.tsx';
+export type { LampOptions } from './lamp.tsx';

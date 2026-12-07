@@ -62,6 +62,7 @@ export const useTimeline = (): Timeline | null => {
     const names = new Map(SEED.map((item, i) => [`${i}`, item.text]));
     let next = SEED.length;
     for (const entry of branch ?? []) {
+      if (!('message' in entry)) continue;
       const message = entry.message as Message;
       if (message._tag === 'Added') names.set(`${next++}`, message.text ?? '');
     }
@@ -78,7 +79,9 @@ export const useTimeline = (): Timeline | null => {
 
   const describe = (step: number): string => {
     if (step === 0) return 'The list as it started';
-    const message = branch[step - 1]?.message as Message | undefined;
+    const entry = branch[step - 1];
+    const message =
+      entry && 'message' in entry ? (entry.message as Message) : undefined;
     const name = (id?: string) => `“${names.get(id ?? '') ?? 'a to-do'}”`;
     switch (message?._tag) {
       case 'Added':
