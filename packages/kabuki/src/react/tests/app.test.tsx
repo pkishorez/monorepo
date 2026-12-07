@@ -882,14 +882,19 @@ describe('useRuntime controls', () => {
     ]);
     expect(seen().runtime?.running).toBe(true);
 
-    // A Layer that cannot be built fails the reopen, and lets go of the Runtime it ended.
+    // A Layer that cannot be built fails the reopen, and the app opens again on its own Layer.
     await act(async () => {
       await seen()
         .reopen({ provide: Layer.effectDiscard(Effect.die('no Layer')) })
         .catch(() => {});
     });
     expect(seen().failure?.what).toBe('reopen');
-    expect(seen().runtime).toBeNull();
+    expect(seen().runtime).not.toBeNull();
+    await act(async () => {
+      await seen().reopen();
+    });
+    expect(seen().failure).toBeNull();
+    expect(seen().runtime?.running).toBe(true);
     await act(async () => root!.unmount());
     root = undefined;
     expect(heard.at(-1)).toBe('released');

@@ -264,10 +264,11 @@ const statesOf = (fakes: ReadonlyArray<FakeNow>) =>
   Object.fromEntries(fakes.map(({ name, value }) => [name, value]));
 
 /**
- * Whether the Story's `expect` holds within `timeout` ms: checked once the
- * app has settled from its steps, then on each Snapshot after and each
- * change to a Fake's state, so a State the app only passes through is
- * never seen, and one a Fake holds is.
+ * Whether the Story's `expect` holds within `timeout` ms, settling
+ * included: checked once the app has settled from its steps, then on each
+ * Snapshot after, confirmed once the app settles again, and on each change
+ * to a Fake's state, so a State the app only passes through is never seen,
+ * and one a Fake holds is.
  */
 const held = (
   runtime: Runtime<any>,
@@ -291,6 +292,9 @@ const held = (
         return true;
       }
     };
+    // One deadline for settling and testing, so the Report's timeout is the wait.
+    const deadline = Date.now() + timeout;
+    const left = () => Math.max(0, deadline - Date.now());
     yield* settled(runtime, timeout);
     states = statesOf(
       Option.getOrElse(yield* Stream.runHead(world.fakes), () => []),
@@ -306,12 +310,22 @@ const held = (
         Option.match({ onNone: () => Effect.never, onSome: () => Effect.void }),
       ),
     );
+    // A State the test matches counts once the app settles in it, not while
+    // it only passes through.
+    const appHeld = Effect.gen(function* () {
+      while (true) {
+        yield* root.until(test);
+        if (threw) return;
+        yield* settled(runtime, left());
+        if (test()) return;
+      }
+    });
     const outcome = yield* Effect.raceFirst(
-      Effect.raceFirst(root.until(test), worldChanged).pipe(
+      Effect.raceFirst(appHeld, worldChanged).pipe(
         Effect.map(() => 'held' as const),
         Effect.orElseSucceed(() => 'gone' as const),
       ),
-      later(timeout).pipe(Effect.map(() => 'late' as const)),
+      later(left()).pipe(Effect.map(() => 'late' as const)),
     );
     // Timed out, the Instance as it is now; else as the test last saw it.
     const found = outcome === 'late' ? locate(place) : last;

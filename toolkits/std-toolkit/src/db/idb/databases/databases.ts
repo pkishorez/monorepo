@@ -8,7 +8,8 @@ import { makeIDBDatabase, type IDBConnection } from '../database/index.js';
  * Names are built from the list, so no one writes one by hand, and a level
  * hands the one below it only its own copy. A group keeps the ids it is
  * told to, and deletes everything else under it: every other id, and every
- * name the list no longer has.
+ * name the list no longer has. The root's own names the list drops go when
+ * its Layer is built with `tidy`.
  */
 
 const SEPARATOR = ':';
@@ -57,6 +58,12 @@ export interface IDBUnderOptions {
    * One it cannot delete is a defect.
    */
   readonly fresh?: boolean;
+  /**
+   * Tidy the root as the Layer is built: the database named `root` itself
+   * and every one under it that the list does not name, such as one a past
+   * release kept, deleted. One it cannot delete is left for the next build.
+   */
+  readonly tidy?: boolean;
 }
 
 /** The databases of a list, or of one copy of a group: `IDBLevel<typeof Databases.list.groups.account>`. */
@@ -88,13 +95,23 @@ const factoryOf = (options: IDBUnderOptions) =>
       : Effect.succeed(factory);
   });
 
-// Open connections close themselves on the version change a delete raises,
-// so the request completes rather than staying blocked.
+// Connections this package opens close themselves on the version change a
+// delete raises. One that does not, such as another tab on an older build,
+// blocks the delete: it fails then rather than waiting for that tab, and the
+// browser still deletes the database once the tab lets it go.
 const deleteDatabase = (factory: IDBFactory, name: string) =>
   Effect.callback<void, unknown>((resume) => {
     const request = factory.deleteDatabase(name);
     request.onsuccess = () => resume(Effect.void);
     request.onerror = () => resume(Effect.fail(request.error));
+    request.onblocked = () =>
+      resume(
+        Effect.fail(
+          new Error(
+            `IndexedDB database "${name}" is held open elsewhere, so it is deleted once that lets it go`,
+          ),
+        ),
+      );
   });
 
 const deleteWhere = (
@@ -203,12 +220,25 @@ export const under = <
     unknown
   >;
   const level = levelOf(part(root, 'root'), service.list, options);
-  if (!options.fresh) return Layer.succeed(key, level);
-  return Layer.effect(
-    key,
-    deleteWhere(
-      options,
-      (name) => name === root || name.startsWith(`${root}${SEPARATOR}`),
-    ).pipe(Effect.as(level), Effect.orDie),
-  );
+  const under = `${root}${SEPARATOR}`;
+  if (options.fresh)
+    return Layer.effect(
+      key,
+      deleteWhere(
+        options,
+        (name) => name === root || name.startsWith(under),
+      ).pipe(Effect.as(level), Effect.orDie),
+    );
+  if (options.tidy)
+    return Layer.effect(
+      key,
+      deleteWhere(
+        options,
+        (name) =>
+          name === root ||
+          (name.startsWith(under) &&
+            !listed(service.list, name.slice(under.length).split(SEPARATOR))),
+      ).pipe(Effect.ignore, Effect.as(level)),
+    );
+  return Layer.succeed(key, level);
 };

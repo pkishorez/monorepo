@@ -21,7 +21,9 @@ export function FailureNote({ failed }: { readonly failed: Failure }) {
           {TITLES[failed.action]}
         </p>
         <p className="text-caption text-pretty text-muted-foreground">
-          {failed.reason} Try again.
+          {/try again/i.test(failed.reason)
+            ? failed.reason
+            : `${failed.reason} Try again.`}
         </p>
       </div>
     </div>

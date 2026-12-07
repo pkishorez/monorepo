@@ -159,4 +159,35 @@ describe('IDB.databases', () => {
     (await databases.database('device').open()).close();
     expect(await left()).toContain('connect:device');
   });
+
+  it('tidy deletes the root and every name under it the list does not have', async () => {
+    const { indexedDB, left } = await browserWith([
+      ...BROWSER,
+      'connect',
+      'connect:old',
+    ]);
+    await opened({ indexedDB, tidy: true });
+    expect(await left()).toEqual([
+      'connect-fake:account:b:saved',
+      'connect:account:a:computer:c1:status',
+      'connect:account:a:saved',
+      'connect:account:ab:saved',
+      'connect:account:b:computer:c2:status',
+      'connect:account:b:saved',
+      'connect:device',
+      'other:account:b:saved',
+    ]);
+  });
+
+  it('a delete held open elsewhere fails instead of waiting', async () => {
+    const { indexedDB, databases } = await browserWith(BROWSER);
+    const held = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('connect:account:b:saved');
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    const exit = await Effect.runPromiseExit(databases.account.keep(['a']));
+    expect(exit._tag).toBe('Failure');
+    held.close();
+  });
 });

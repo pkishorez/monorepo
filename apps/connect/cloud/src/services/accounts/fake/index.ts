@@ -1,4 +1,5 @@
 import {
+  Cause,
   Context,
   Deferred,
   Effect,
@@ -161,7 +162,7 @@ const opened = (
         SubscriptionRef.set(client, Option.some(started)),
       ),
       Effect.flatMap((started) => Deferred.succeed(ready, started)),
-      Effect.orDie,
+      Effect.catchCause((cause) => Deferred.die(ready, Cause.squash(cause))),
     );
     let starting = false;
     const started = Effect.suspend(() => {

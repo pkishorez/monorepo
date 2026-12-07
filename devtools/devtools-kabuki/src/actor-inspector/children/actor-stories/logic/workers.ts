@@ -8,10 +8,19 @@ const AGAIN = Schedule.spaced('2 seconds');
 export const workers: WorkersOf<typeof StoriesShape> = {
   stories: {
     run: (self) =>
-      Effect.flatMap(KabukiSession, (session) => session.stories()).pipe(
-        Effect.retry(AGAIN),
-        Effect.flatMap((stories) => self.send({ _tag: 'Listed', stories })),
-        Effect.catch(() => Effect.void),
-      ),
+      Effect.gen(function* () {
+        const session = yield* KabukiSession;
+        let last: string | undefined;
+        const list = session.stories().pipe(
+          Effect.flatMap((stories) => {
+            const now = JSON.stringify(stories);
+            if (now === last) return Effect.void;
+            last = now;
+            return self.send({ _tag: 'Listed', stories });
+          }),
+          Effect.catch(() => Effect.void),
+        );
+        yield* Effect.repeat(list, AGAIN);
+      }),
   },
 };

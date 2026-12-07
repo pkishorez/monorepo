@@ -545,6 +545,24 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
     reopens = turn.catch(() => {});
     return turn;
   };
+  /** A new Runtime from init on the app's own Layer, after a reopen failed once the last one was let go. */
+  const recover = () => {
+    try {
+      history = fresh();
+      const made: Runtime<A> = Runtime.make(actor, {
+        snapshot: History.snapshot(actor, history),
+        layer,
+        running: false,
+      } as never);
+      take(made);
+      void made.start().catch((error: unknown) => fail('start', error));
+    } catch (error) {
+      console.error(
+        `[@kestack/kabuki] ${name} could not open again after a failed reopen`,
+        error,
+      );
+    }
+  };
   const reopenNow = async (reopening: ReopenOptions): Promise<Runtime<A>> => {
     const at = mounting;
     /** The Layer's Scope this reopen built, until the new Runtime holds it. */
@@ -592,6 +610,7 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
       scope = undefined;
       take(made);
       if (reopening.running !== false) await made.start();
+      unmounted();
       if (Exit.isFailure(ran)) throw Cause.squash(ran.cause);
       if (failure !== null) {
         failure = null;
@@ -600,7 +619,12 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
       return made;
     } catch (error) {
       if (scope) await Effect.runPromise(Scope.close(scope, Exit.void));
-      if (ended && runtime === ended) take(null);
+      if (ended && runtime === ended) {
+        take(null);
+        // Still mounted: open again on the app's own Layer, so the app keeps
+        // a Runtime and the next reopen is not refused as unmounted.
+        if (mounting === at) recover();
+      }
       fail('reopen', error);
       throw error;
     }
