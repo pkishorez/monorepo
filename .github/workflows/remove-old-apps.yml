@@ -1,0 +1,117 @@
+name: 🗑️ remove:old-apps
+
+# One-off: apps that left this repository long ago still have Stacks in
+# Cloudflare's State Store, each Stage holding a Worker and, for some, a
+# D1 database and its tables. This destroys the Stages it is given, each
+# as `Stack/stage`, through a stand-in Stack of that name with no
+# resources, run with this repository's Alchemy from apps/kabuki-start,
+# which has the same providers: Cloudflare's and std-toolkit's tables. It
+# reads state from Cloudflare for every Stage, personal ones included.
+# Delete this workflow once a run has destroyed them all.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "remove old apps" to destroy the Stages below on Cloudflare'
+        required: true
+        type: string
+      stages:
+        description: 'Stack/stage pairs to destroy, space-separated'
+        required: true
+        type: string
+        default: 'AlchemyConsole/pr48 AlchemyConsole/pr77 AlchemyConsole/pr79 AlchemyConsole/prod Kstack/dev_kishorepolamarasetty Kstack/prod PwaPlayground/pr58 PwaPlayground/pr59 PwaPlayground/prod Todos/dev_kishorepolamarasetty VoiceAnchors/pr55'
+
+concurrency:
+  group: remove-old-apps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  remove:
+    if: inputs.confirm == 'remove old apps'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Opt-in required by the accident guard in @kestack/web-platform/app/alchemy.
+      ALLOW_DEPLOY: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter kabuki-start...
+
+      - name: Build workspace dependencies
+        run: pnpm --filter 'kabuki-start^...' run build
+
+      - name: Write the stand-in Stack
+        run: |
+          cat > apps/kabuki-start/remove-old-app.run.ts <<'TS'
+          import { Stack } from 'alchemy';
+          import * as Cloudflare from '@alchemy.run/cloudflare';
+          import { Effect, Layer } from 'effect';
+          import { providers as stdToolkitProviders } from '@kestack/std-toolkit/alchemy';
+
+          export default Stack(
+            process.env.OLD_STACK!,
+            {
+              providers: stdToolkitProviders().pipe(
+                Layer.provideMerge(Cloudflare.providers()),
+              ),
+              state: Cloudflare.state(),
+            },
+            Effect.void,
+          );
+          TS
+
+      - name: Destroy the Stages
+        env:
+          STAGES: ${{ inputs.stages }}
+        run: |
+          failed=""
+          for pair in $STAGES; do
+            stack=${pair%%/*}
+            stage=${pair#*/}
+            case "$stack" in
+              AlchemyConsole|Kstack|PwaPlayground|Todos|VoiceAnchors) ;;
+              *)
+                echo "::error::Not an old app's Stack: $pair"
+                failed="$failed $pair"
+                continue
+                ;;
+            esac
+            echo "::group::Destroy $pair"
+            if ! OLD_STACK="$stack" pnpm -C apps/kabuki-start exec alchemy destroy --config remove-old-app.run.ts --stage "$stage" --yes; then
+              echo "::error::Could not destroy $pair"
+              failed="$failed $pair"
+            fi
+            echo "::endgroup::"
+          done
+          {
+            echo "## Remove old apps"
+            echo ""
+            echo "Stages: $STAGES"
+            echo ""
+            echo "Failed:${failed:- none}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ -z "$failed" ]
+
+      - name: What is left of them
+        if: always()
+        run: |
+          for stack in AlchemyConsole Kstack PwaPlayground Todos VoiceAnchors; do
+            pnpm -C apps/kabuki-start exec alchemy state list --backend cloudflare --recursive "$stack" || true
+          done
