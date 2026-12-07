@@ -1,0 +1,85 @@
+name: 🗑️ remove:code
+
+# One-off: the Code app left this repository, but what it deployed stayed on
+# Cloudflare. This destroys every Stage of its `Code` Alchemy Stack, prod and
+# each PR preview, from the last commit that still had the app. Delete this
+# workflow once a run has destroyed them all.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "remove code" to destroy every Code Stage on Cloudflare'
+        required: true
+        type: string
+
+concurrency:
+  group: remove-code
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # The last commit with apps/code in it.
+  CODE_COMMIT: 1df7ac7f301367fb5887494e095a18c870ea18f2
+
+jobs:
+  remove:
+    if: inputs.confirm == 'remove code'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Opt-in required by the accident guard in @kestack/web-platform/app/alchemy.
+      ALLOW_DEPLOY: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.CODE_COMMIT }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter code...
+
+      - name: Build
+        run: pnpm --filter code... run build
+
+      - name: Destroy every Stage
+        run: |
+          stages=$(pnpm -C apps/code exec alchemy state list Code | sed -n 's|^Code/\([^/]*\)/$|\1|p')
+          if [ -z "$stages" ]; then
+            echo "::notice::The Code stack has no Stages left."
+            exit 0
+          fi
+          echo "Stages: $stages"
+          failed=""
+          for stage in $stages; do
+            echo "::group::Destroy $stage"
+            if ! STAGE="$stage" pnpm -C apps/code exec alchemy destroy --stage "$stage" --yes; then
+              echo "::error::Could not destroy $stage"
+              failed="$failed $stage"
+            fi
+            echo "::endgroup::"
+          done
+          {
+            echo "## Remove Code"
+            echo ""
+            echo "Stages: $stages"
+            echo ""
+            echo "Failed:${failed:- none}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ -z "$failed" ]
+
+      - name: State left
+        if: always()
+        run: pnpm -C apps/code exec alchemy state list --recursive || true
