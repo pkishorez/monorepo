@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import { follow, run } from './cli.server.ts';
+import type { Call } from './cli.server.ts';
 import { sendFile } from './files.server.ts';
 
 /*
@@ -48,8 +49,8 @@ const statusOf = (error: string) =>
         ? 500
         : 400;
 
-const answer = async (response: Response, args: ReadonlyArray<string>) => {
-  const result = await run(args);
+const answer = async (response: Response, call: Call) => {
+  const result = await run(call);
   if (result.ok) json(response, 200, result.json);
   else json(response, statusOf(result.error), { error: result.error });
 };
@@ -76,12 +77,16 @@ const create = async (request: IncomingMessage, response: Response) => {
     return json(response, 400, {
       error: 'Strength is light, normal or heavy.',
     });
-  await answer(response, ['create', url.trim(), '--strength', strength]);
+  await answer(response, {
+    command: 'create',
+    operands: [url.trim()],
+    flags: ['--strength', strength],
+  });
 };
 
 /** `logs <id> -f --json`, line by line as it prints, until it ends or the browser goes. */
 const logs = (response: Response, id: string) => {
-  const child = follow(['logs', id, '-f']);
+  const child = follow({ command: 'logs', operands: [id], flags: ['-f'] });
   let stderr = '';
   let streaming = false;
   child.stderr?.setEncoding('utf8').on('data', (chunk) => (stderr += chunk));
@@ -118,7 +123,7 @@ const file = async (
 ) => {
   if (!FILES.includes(name))
     return json(response, 404, { error: `No file called ${name}.` });
-  const status = await run(['status', id]);
+  const status = await run({ command: 'status', operands: [id] });
   if (!status.ok)
     return json(response, statusOf(status.error), { error: status.error });
   const path = (status.json as { files?: Record<string, unknown> }).files?.[
@@ -138,7 +143,9 @@ const clipOf = (id: string, n: string) => {
   const key = `${id}/${n}`;
   const running = making.get(key);
   if (running !== undefined) return running;
-  const started = run(['clip', id, n]).finally(() => making.delete(key));
+  const started = run({ command: 'clip', operands: [id, n] }).finally(() =>
+    making.delete(key),
+  );
   making.set(key, started);
   return started;
 };
@@ -189,14 +196,16 @@ const route = async (request: IncomingMessage, response: Response) => {
   )
     return json(response, 404, { error: `Nothing at ${pathname}.` });
   if (id === undefined) {
-    if (method === 'GET') return answer(response, ['list']);
+    if (method === 'GET') return answer(response, { command: 'list' });
     if (method === 'POST') return create(request, response);
   } else if (action === undefined) {
-    if (method === 'GET') return answer(response, ['status', id]);
-    if (method === 'DELETE') return answer(response, ['delete', id]);
+    if (method === 'GET')
+      return answer(response, { command: 'status', operands: [id] });
+    if (method === 'DELETE')
+      return answer(response, { command: 'delete', operands: [id] });
   } else if (action === 'stop' || action === 'resume') {
     if (method === 'POST' && name === undefined)
-      return answer(response, [action, id]);
+      return answer(response, { command: action, operands: [id] });
   } else if (action === 'logs' && name === undefined) {
     if (method === 'GET') return logs(response, id);
   } else if (action === 'file' && name !== undefined) {

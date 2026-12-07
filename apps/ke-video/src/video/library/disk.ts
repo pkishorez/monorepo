@@ -84,6 +84,35 @@ const logOf = (id: string) => join(filesOf(id).folder, 'log.jsonl');
 export const exists = (id: string) =>
   Effect.sync(() => ID.test(id) && existsSync(filesOf(id).folder));
 
+/**
+ * Makes the Video `id`'s folder, if no one has: true for the one caller
+ * that made it, false when it was there already. Two creates of the same
+ * Video at once both ask, and only one is told yes.
+ */
+export const claim = (id: string) =>
+  Effect.try({
+    try: () => {
+      if (!ID.test(id)) return false;
+      mkdirSync(videosFolder(), { recursive: true });
+      try {
+        mkdirSync(filesOf(id).folder);
+        return true;
+      } catch (cause) {
+        if ((cause as NodeJS.ErrnoException).code === 'EEXIST') return false;
+        throw cause;
+      }
+    },
+    catch: diskError(`Could not make the folder of ${id}`),
+  });
+
+/** Gives up a claim that wrote nothing: removes the Video's folder while it is still empty. */
+export const unclaim = (id: string) =>
+  Effect.sync(() => {
+    const folder = filesOf(id).folder;
+    if (ID.test(id) && existsSync(folder) && readdirSync(folder).length === 0)
+      rmSync(folder, { recursive: true, force: true });
+  });
+
 const decodeVideo = Schema.decodeUnknownEffect(Schema.fromJsonString(Video));
 
 /** The record of the Video `id`. */

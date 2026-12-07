@@ -26,6 +26,7 @@ export {
 export { idOf } from './link.ts';
 export {
   appendEvent,
+  claim,
   DiskError,
   exists,
   filesOf,
@@ -37,6 +38,7 @@ export {
   readVideo,
   removeVideo,
   root,
+  unclaim,
   workOf,
   writeVideo,
 } from './disk.ts';

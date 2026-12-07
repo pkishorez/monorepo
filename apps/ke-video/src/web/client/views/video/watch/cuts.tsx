@@ -68,14 +68,20 @@ function ClipPlayer({
   cut,
   removed,
   autoplay,
+  active,
 }: {
   readonly src: string;
   readonly cut: Removed;
   readonly removed: ReadonlyArray<Range>;
   /** Whether it starts as it is drawn: the first time only, not when scrolled back to. */
   readonly autoplay: () => boolean;
+  /** Whether its tab is open: a tab left keeps its clip, paused. */
+  readonly active: boolean;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (!active) video.current?.pause();
+  }, [active]);
   const head = useRef<HTMLDivElement>(null);
   const [duration, setDuration] = useState<number | null>(null);
   const [gone, setGone] = useState(false);
@@ -170,12 +176,14 @@ function Playing({
   cut,
   clip,
   autoplay,
+  active,
 }: {
   readonly id: string;
   readonly index: number;
   readonly cut: Removed;
   readonly clip: Clip;
   readonly autoplay: () => boolean;
+  readonly active: boolean;
 }) {
   if (clip === null || clip.cut !== index)
     return (
@@ -199,6 +207,7 @@ function Playing({
       cut={cut}
       removed={clip.removed}
       autoplay={autoplay}
+      active={active}
     />
   );
 }
@@ -520,6 +529,7 @@ export function Cuts({
                     cut={cut}
                     clip={clip}
                     autoplay={autoplay(index)}
+                    active={active}
                   />
                 )}
               </li>

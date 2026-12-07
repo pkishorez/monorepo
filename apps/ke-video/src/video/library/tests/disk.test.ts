@@ -11,6 +11,7 @@ import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   appendEvent,
+  claim,
   filesOf,
   listVideos,
   look,
@@ -19,6 +20,7 @@ import {
   readVideo,
   reconcile,
   removeVideo,
+  unclaim,
   type Video,
   writeVideo,
 } from '../index.ts';
@@ -169,5 +171,22 @@ describe('the log', () => {
 
   it('is empty before anything is logged', async () => {
     expect(await run(readEvents('nothinghere'))).toEqual([]);
+  });
+});
+
+describe('claim', () => {
+  it('lets only the first claim of an id through, and frees one that wrote nothing', async () => {
+    expect(await run(claim('ggggggggggg'))).toBe(true);
+    expect(await run(claim('ggggggggggg'))).toBe(false);
+    await run(unclaim('ggggggggggg'));
+    expect(existsSync(filesOf('ggggggggggg').folder)).toBe(false);
+    expect(await run(claim('ggggggggggg'))).toBe(true);
+  });
+
+  it('keeps a claimed Video once it has a record', async () => {
+    expect(await run(claim('hhhhhhhhhhh'))).toBe(true);
+    await run(writeVideo(video('hhhhhhhhhhh')));
+    await run(unclaim('hhhhhhhhhhh'));
+    expect(existsSync(filesOf('hhhhhhhhhhh').folder)).toBe(true);
   });
 });

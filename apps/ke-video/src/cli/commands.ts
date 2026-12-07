@@ -2,7 +2,7 @@ import { Data, Effect } from 'effect';
 import {
   appendEvent,
   type Event,
-  exists,
+  claim,
   filesOf,
   idOf,
   isLive,
@@ -13,6 +13,7 @@ import {
   readVideo,
   removeVideo,
   STEPS,
+  unclaim,
   type Strength,
   type Video,
   writeVideo,
@@ -74,11 +75,11 @@ export const create = (link: string, strength: Strength, json: boolean) =>
       return yield* new Refused({
         message: `${link} is not a YouTube video link.`,
       });
-    if (yield* exists(id))
+    if (!(yield* claim(id)))
       return yield* new Refused({
         message: `${id} already exists: resume it with ke-video resume ${id}, or remove it with ke-video delete ${id}`,
       });
-    yield* check;
+    yield* check.pipe(Effect.onError(() => unclaim(id)));
     const at = new Date().toISOString();
     const added = `added ${link} (${strength})`;
     yield* writeVideo({

@@ -2,7 +2,9 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 /*
- * The one door to the CLI: `node bin/ke-video.mjs <command> --json`. A
+ * The one door to the CLI: `node bin/ke-video.mjs <command> [flags] --json
+ * -- [operands]`. Operands go after `--`, so a Video id that starts with
+ * `-` is read as an id, not as flags. A
  * command either answers its JSON on stdout, or exits 1 with one plain line
  * on stderr, which is what the user is shown.
  */
@@ -15,11 +17,22 @@ export type Answer =
   | { readonly ok: true; readonly json: unknown }
   | { readonly ok: false; readonly error: string };
 
-const spawnCli = (args: ReadonlyArray<string>): ChildProcess =>
-  spawn(process.execPath, [BIN, ...args, '--json'], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: process.env,
-  });
+/** One CLI call: its command, the values it is about, and its flags. */
+export interface Call {
+  readonly command: string;
+  readonly operands?: ReadonlyArray<string>;
+  readonly flags?: ReadonlyArray<string>;
+}
+
+const spawnCli = ({ command, operands = [], flags = [] }: Call): ChildProcess =>
+  spawn(
+    process.execPath,
+    [BIN, command, ...flags, '--json', '--', ...operands],
+    {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: process.env,
+    },
+  );
 
 /** The last line the CLI wrote on stderr, or what became of it. */
 const lastLine = (text: string, code: number | null) =>
@@ -27,9 +40,9 @@ const lastLine = (text: string, code: number | null) =>
   `ke-video exited with ${code ?? 'a signal'}`;
 
 /** Runs one command to its end. */
-export const run = (args: ReadonlyArray<string>): Promise<Answer> =>
+export const run = (call: Call): Promise<Answer> =>
   new Promise((resolve) => {
-    const child = spawnCli(args);
+    const child = spawnCli(call);
     let stdout = '';
     let stderr = '';
     child.stdout?.setEncoding('utf8').on('data', (chunk) => (stdout += chunk));
@@ -43,11 +56,13 @@ export const run = (args: ReadonlyArray<string>): Promise<Answer> =>
       try {
         resolve({ ok: true, json: JSON.parse(stdout) });
       } catch {
-        resolve({ ok: false, error: `ke-video ${args[0]} printed no JSON` });
+        resolve({
+          ok: false,
+          error: `ke-video ${call.command} printed no JSON`,
+        });
       }
     });
   });
 
 /** Starts a command that keeps printing, as `logs <id> -f`; the caller kills it. */
-export const follow = (args: ReadonlyArray<string>): ChildProcess =>
-  spawnCli(args);
+export const follow = (call: Call): ChildProcess => spawnCli(call);
