@@ -22,18 +22,9 @@ export {
   progressTime,
   selectFilter,
   silenceReader,
-  type Encoder,
-  type Probe,
 } from './ffmpeg.ts';
-export {
-  claude,
-  Claude,
-  Ears,
-  ears,
-  type Heard,
-  type Listener,
-} from './models.ts';
-export { capture, Failed, lines, pipe, type Ended } from './process.ts';
+export { claude, Claude, Ears, ears } from './models.ts';
+export { capture, Failed, lines, pipe } from './process.ts';
 export {
   downloadArgs,
   downloaded,
@@ -42,5 +33,9 @@ export {
   infoArgs,
   readInfo,
   youtubeFailure,
-  type Info,
 } from './youtube.ts';
+
+export type { Encoder, Probe } from './ffmpeg.ts';
+export type { Heard, Listener } from './models.ts';
+export type { Ended } from './process.ts';
+export type { Info } from './youtube.ts';

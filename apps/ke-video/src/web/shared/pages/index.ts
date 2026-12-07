@@ -1,3 +1,7 @@
-export { AppLive, router, type Route } from './app.ts';
-export { ListLive, type Action } from './list.ts';
-export { VideoLive, type Filter } from './video.ts';
+export { AppLive, router } from './app.ts';
+export { ListLive } from './list.ts';
+export { VideoLive } from './video.ts';
+
+export type { Route } from './app.ts';
+export type { Action } from './list.ts';
+export type { Filter } from './video.ts';

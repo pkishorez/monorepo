@@ -1,5 +1,3 @@
-import { Swipe } from '@kestack/use-gesture';
-
 /*
  * What a sideways swipe means, from where it started, how far it went and
  * how fast it let go: which tab it opens, and whether a row stays open on
@@ -20,11 +18,18 @@ export const inGutter = (x: number, width: number) =>
 export const TAB_SHARE = 0.25;
 export const TAB_FLICK = 400;
 
-/** What a tab swipe needs to open the tab beside, on a `width` px track. */
-export const tabRule = (width: number): Swipe.CommitRule => ({
+/** What a tab swipe needs to open the tab beside, on a `width` px track: either is enough. */
+export const tabRule = (width: number) => ({
   distance: width * TAB_SHARE,
   velocity: TAB_FLICK,
 });
+
+/** Whether a swipe let go far enough, or fast enough, to meet `rule`. */
+const commits = (
+  rule: { readonly distance: number; readonly velocity: number },
+  offset: number,
+  velocity: number,
+) => offset >= rule.distance || velocity >= rule.velocity;
 
 /** The tabs on either side of the one open; null where there is none. */
 export const besideOf = <Tab>(shown: ReadonlyArray<Tab>, open: Tab) => {
@@ -50,7 +55,7 @@ export const tabAfter = <Tab>(
   const { before, after } = besideOf(shown, open);
   const next = way === 'left' ? after : before;
   if (next === null) return open;
-  return Swipe.commits(tabRule(width), release.offset, release.velocity)
+  return commits(tabRule(width), release.offset, release.velocity)
     ? next
     : open;
 };

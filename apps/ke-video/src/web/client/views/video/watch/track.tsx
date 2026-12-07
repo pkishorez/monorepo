@@ -7,10 +7,10 @@ import {
 } from 'motion/react';
 import {
   GestureZone,
-  type SwipeRelease,
   useGesture,
   useSwipe,
-} from '@kestack/web-platform/ui/input';
+} from '@kestack/web-platform/ui-deprecated/input';
+import type { SwipeRelease } from '@kestack/use-gesture/types';
 import {
   type ReactNode,
   type RefObject,
@@ -152,7 +152,6 @@ export function useTrack<Tab extends string>(
     flung.current = 0;
     x.jump(x.get() + (index - was.at) * width());
     settle(velocity);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs as the tab open changes.
   }, [open, shown]);
 
   useEffect(() => () => animation.current?.stop(), []);

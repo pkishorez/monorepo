@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { MarkdownViewer } from '@kestack/web-platform/ui/viewers/markdown-viewer';
+import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import type { Summary as SummaryData } from '../../../../../video/library/schema.ts';
 import { clock } from '../../../format/index.ts';
 import { type Player, usePlayingAt } from './player.ts';
@@ -73,9 +73,7 @@ export function Summary({
       <h2 id={heading} className="text-sm font-medium text-muted-foreground">
         Summary
       </h2>
-      <MarkdownViewer className="text-[15px] leading-7">
-        {summary.overview}
-      </MarkdownViewer>
+      <Markdown className="text-[15px] leading-7">{summary.overview}</Markdown>
       {summary.points.length > 0 && (
         <ul className="space-y-3">
           {summary.points.map((point, index) => (

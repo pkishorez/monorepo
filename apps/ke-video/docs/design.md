@@ -1,7 +1,7 @@
 # ke-video design
 
 The one source of truth while ke-video is built. Every part (CLI, worker,
-web app, ai-toolkit additions) builds against what this file fixes. Change
+web app, Claude and speech) builds against what this file fixes. Change
 it here first if a part needs something different.
 
 ## What it is
@@ -221,7 +221,7 @@ exists is not heard again).
    `silencedetect` (‑35 dB, 0.25 s) → `work/silences.json`.
 4. **transcribe**: cut the audio into pieces of at most 20 s, each cut in
    the middle of the nearest silence (else the quietest 200 ms). Each piece
-   goes to ai-toolkit's Recognizer `hear`, giving words with start and end;
+   goes to the speech Recognizer's `hear`, giving words with start and end;
    offsets added → `work/pieces/NNNNN.json`, one Event per piece with
    `[HH:MM:SS] <text>`, progress = seconds heard / duration. Then all words →
    `work/words.json`.
@@ -317,17 +317,16 @@ interface Summary {
 }
 ```
 
-## ai-toolkit additions
+## Claude and speech
 
-- `claudeOneShot`: Layer of `OneShotPrompt` answered by Claude Code (no
-  tools, one turn, nothing kept, temp folder), and `claudeOneShotWith({
-  model?, timeout? })` for a caller that needs another Language Model or a
-  longer wait. ke-video uses `claudeOneShotWith({ timeout: '15 minutes' })`
-  and the account's default model.
-- `Recognizer.hear(samples)`: like `transcribe`, but answers
+- Claude: ai-toolkit's Claude harness, one turn with no tools, no MCP
+  servers, no settings read from disk and nothing kept, in a temp folder
+  removed after, on the account's default model, given 15 minutes
+  (`machine/models.ts`).
+- Speech: sherpa-onnx with Parakeet, in `machine/speech/`, fetched into the
+  model folder on first use. `Recognizer.hear(samples)` answers
   `{ text, words: { text, start, end }[] }` with seconds from the start of
   the buffer, grouped from Parakeet's tokens, timestamps and durations.
-  `transcribe` is unchanged.
 
 ## Web app
 

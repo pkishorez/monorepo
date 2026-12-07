@@ -1,16 +1,16 @@
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Input } from '@kestack/web-platform/ui/components/input';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Input } from '@kestack/web-platform/ui-deprecated/components/input';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from '@kestack/web-platform/ui/components/toggle-group';
+} from '@kestack/web-platform/ui-deprecated/components/toggle-group';
 import type { RefObject } from 'react';
 import type { ViewProps } from '@kestack/kabuki/react/types';
 import type { Strength } from '../../../../video/library/schema.ts';
-import type { Pages } from '../../../shared/index.ts';
+import type { ListLive } from '../../../shared/index.ts';
 
-type Self = ViewProps<typeof Pages.ListLive>;
+type Self = ViewProps<typeof ListLive>;
 
 const STRENGTHS: ReadonlyArray<{
   readonly value: Strength;

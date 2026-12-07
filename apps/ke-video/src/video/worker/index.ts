@@ -5,5 +5,6 @@
  * stops it.
  */
 export { requirements, start, stop, WorkerError } from './control.ts';
-export type { Job, Outcome, Pipeline, Requirement } from './run.ts';
 export { work } from './run.ts';
+
+export type { Job, Outcome, Pipeline, Requirement } from './run.ts';

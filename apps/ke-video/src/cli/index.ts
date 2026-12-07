@@ -1,7 +1,16 @@
 import { Effect } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import * as commands from './commands.ts';
+import {
+  clip,
+  create,
+  list,
+  logs,
+  remove,
+  resume,
+  status,
+  stop,
+} from './commands.ts';
 
 /*
  * `ke-video`: turns a YouTube link into a short video, its transcript and a
@@ -46,17 +55,17 @@ const ke = Command.make('ke-video').pipe(
         json,
       },
       ({ link, strength, json }) =>
-        commands.create(link, strength, json).pipe(Effect.catch(exitWith)),
+        create(link, strength, json).pipe(Effect.catch(exitWith)),
     ).pipe(
       Command.withDescription(
         'Add a video and start its worker, after checking what it needs on this computer',
       ),
     ),
     Command.make('list', { json }, ({ json }) =>
-      commands.list(json).pipe(Effect.catch(exitWith)),
+      list(json).pipe(Effect.catch(exitWith)),
     ).pipe(Command.withDescription('Every video, newest first')),
     Command.make('status', { id, json }, ({ id, json }) =>
-      commands.status(id, json).pipe(Effect.catch(exitWith)),
+      status(id, json).pipe(Effect.catch(exitWith)),
     ).pipe(
       Command.withDescription(
         'One video: its steps, the one running, and its latest line',
@@ -74,15 +83,15 @@ const ke = Command.make('ke-video').pipe(
         json,
       },
       ({ id, follow, json }) =>
-        commands.logs(id, follow, json).pipe(Effect.catch(exitWith)),
+        logs(id, follow, json).pipe(Effect.catch(exitWith)),
     ).pipe(Command.withDescription("A video's log, one Event per line")),
     Command.make('stop', { id, json }, ({ id, json }) =>
-      commands.stop(id, json).pipe(Effect.catch(exitWith)),
+      stop(id, json).pipe(Effect.catch(exitWith)),
     ).pipe(
       Command.withDescription("Stop a video's worker; finished steps stay"),
     ),
     Command.make('resume', { id, json }, ({ id, json }) =>
-      commands.resume(id, json).pipe(Effect.catch(exitWith)),
+      resume(id, json).pipe(Effect.catch(exitWith)),
     ).pipe(
       Command.withDescription(
         "Start a video's worker again from the first step not done",
@@ -99,15 +108,14 @@ const ke = Command.make('ke-video').pipe(
         ),
         json,
       },
-      ({ id, n, json }) =>
-        commands.clip(id, n, json).pipe(Effect.catch(exitWith)),
+      ({ id, n, json }) => clip(id, n, json).pipe(Effect.catch(exitWith)),
     ).pipe(
       Command.withDescription(
         'Make, or find, a short clip of one removed part with a little before and after it; prints its path',
       ),
     ),
     Command.make('delete', { id, json }, ({ id, json }) =>
-      commands.remove(id, json).pipe(Effect.catch(exitWith)),
+      remove(id, json).pipe(Effect.catch(exitWith)),
     ).pipe(
       Command.withDescription(
         "Stop a video's worker if it runs, then remove its folder",

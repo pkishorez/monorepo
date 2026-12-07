@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Event, Video } from '../../video/library/index.ts';
-import * as text from '../text.ts';
+import {
+  duration,
+  eventLine,
+  missing,
+  printer as printerFor,
+  size,
+  status,
+  table,
+} from '../text.ts';
 
 /* What people read: the list, a status, log lines and the missing requirements. */
 
@@ -48,24 +56,24 @@ const at = (hh: number, mm: number, ss: number) =>
 
 describe('duration', () => {
   it('reads as M:SS under an hour and H:MM:SS from one', () => {
-    expect(text.duration(0)).toBe('0:00');
-    expect(text.duration(750)).toBe('12:30');
-    expect(text.duration(3500)).toBe('58:20');
-    expect(text.duration(11_560)).toBe('3:12:40');
+    expect(duration(0)).toBe('0:00');
+    expect(duration(750)).toBe('12:30');
+    expect(duration(3500)).toBe('58:20');
+    expect(duration(11_560)).toBe('3:12:40');
   });
 });
 
 describe('size', () => {
   it('reads in the largest unit under 1000', () => {
-    expect(text.size(512)).toBe('512 B');
-    expect(text.size(12_000_000)).toBe('12 MB');
-    expect(text.size(1_420_000_000)).toBe('1.4 GB');
+    expect(size(512)).toBe('512 B');
+    expect(size(12_000_000)).toBe('12 MB');
+    expect(size(1_420_000_000)).toBe('1.4 GB');
   });
 });
 
 describe('table', () => {
   it('aligns every Video under a header, with its length and standing', () => {
-    const output = text.table([
+    const output = table([
       video('abc12345678', {
         title: 'How Postgres indexes work',
         duration: 3500,
@@ -109,13 +117,11 @@ describe('table', () => {
   });
 
   it('says how to add the first Video when there is none', () => {
-    expect(text.table([])).toContain('ke-video create');
+    expect(table([])).toContain('ke-video create');
   });
 
   it('cuts a long title short', () => {
-    const output = text.table([
-      video('aaaaaaaaaaa', { title: 'x'.repeat(80) }),
-    ]);
+    const output = table([video('aaaaaaaaaaa', { title: 'x'.repeat(80) })]);
     expect(output).toContain(`${'x'.repeat(39)}…`);
   });
 });
@@ -124,7 +130,7 @@ describe('status', () => {
   const now = new Date('2026-11-25T10:08:30.000Z');
 
   it('shows a running Video: its steps, the running one with its percent, and its latest line', () => {
-    const output = text.status(
+    const output = status(
       video('xyz78901234', {
         title: 'Lex Fridman #512',
         duration: 11_560,
@@ -148,7 +154,7 @@ describe('status', () => {
   });
 
   it('lists the output files of a done Video', () => {
-    const output = text.status(
+    const output = status(
       video('abc12345678', {
         title: 'Indexes',
         duration: 3500,
@@ -177,7 +183,7 @@ describe('status', () => {
   });
 
   it('shows the error of a failed Video and how to resume it', () => {
-    const output = text.status(
+    const output = status(
       video('err11111111', {
         state: 'failed',
         step: 'download',
@@ -210,7 +216,7 @@ describe('eventLine', () => {
         text: 'cut 00:01:00–00:02:00  a tangent',
       },
     ] satisfies ReadonlyArray<Event>;
-    expect(lines.map(text.eventLine)).toEqual([
+    expect(lines.map(eventLine)).toEqual([
       '14:02:12  info          "Lex Fridman #512", 3:12:40, 14 chapters',
       '14:07:30  transcribe    42%',
       '14:09:01  filler talk   cut 00:01:00–00:02:00  a tangent',
@@ -231,7 +237,7 @@ describe('printer', () => {
   });
 
   it('rewrites consecutive progress of one step on one line in a terminal', () => {
-    const printer = text.printer(true);
+    const printer = printerFor(true);
     const output =
       [
         line('download', 'starting'),
@@ -254,13 +260,13 @@ describe('printer', () => {
   });
 
   it('ends an open progress line', () => {
-    const printer = text.printer(true);
+    const printer = printerFor(true);
     printer.event(progress('render', 0.3));
     expect(printer.end()).toBe('\n');
   });
 
   it('prints only each 5% forward and 100% when piped', () => {
-    const printer = text.printer(false);
+    const printer = printerFor(false);
     const output = [0, 0.01, 0.04, 0.05, 0.07, 0.12, 0.99, 1]
       .map((value) => printer.event(progress('download', value)))
       .join('');
@@ -273,7 +279,7 @@ describe('printer', () => {
   });
 
   it('prints a step run again from its start when piped', () => {
-    const printer = text.printer(false);
+    const printer = printerFor(false);
     const output = [0.5, 0.1, 0.25]
       .map((value) => printer.event(progress('transcribe', value)))
       .join('');
@@ -289,7 +295,7 @@ describe('printer', () => {
 describe('missing', () => {
   it('lists every requirement, with the install line of each missing one', () => {
     expect(
-      text.missing([
+      missing([
         { name: 'yt-dlp', ok: false, install: 'brew install yt-dlp' },
         { name: 'ffmpeg', ok: true, install: 'brew install ffmpeg' },
         {

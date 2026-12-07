@@ -26,6 +26,6 @@ export {
   sideOf,
   skipTo,
   TOP_BAR,
-  type Side,
-  type Tap,
 } from './tap.ts';
+
+export type { Side, Tap } from './tap.ts';

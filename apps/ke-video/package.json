@@ -18,8 +18,7 @@
     "build": "vp build",
     "serve": "node scripts/serve.ts",
     "start": "vp run --filter 'ke-video^...' build && vp build && node scripts/serve.ts",
-    "lint": "tsc --noEmit && pnpm lint:laymos",
-    "lint:laymos": "laymos lint",
+    "lint": "vp check && tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
   },
   "dependencies": {
@@ -36,12 +35,12 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "laymos": "workspace:*",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

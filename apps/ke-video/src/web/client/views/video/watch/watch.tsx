@@ -6,14 +6,14 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { ViewProps } from '@kestack/kabuki/react/types';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from '@kestack/web-platform/ui/components/tabs';
-import { mediaOf, type Pages } from '../../../../shared/index.ts';
+} from '@kestack/web-platform/ui-deprecated/components/tabs';
+import { mediaOf, type VideoLive } from '../../../../shared/index.ts';
 import {
   Keep,
   STARTING,
@@ -29,7 +29,7 @@ import { Chapters, Summary } from './summary.tsx';
 import { Panels, Underline, useTrack } from './track.tsx';
 import { Transcript } from './transcript.tsx';
 
-type Self = ViewProps<typeof Pages.VideoLive>;
+type Self = ViewProps<typeof VideoLive>;
 type Panel = Self['model']['panel'];
 type Outputs = NonNullable<Self['model']['outputs']>;
 
@@ -164,7 +164,6 @@ const useKeptClip = (
       playing === null
     )
       send({ _tag: 'Play', cut });
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the cuts arrive.
   }, [outputs]);
   useEffect(() => {
     if (restored.current) Keep.watched.change(id, { playing });

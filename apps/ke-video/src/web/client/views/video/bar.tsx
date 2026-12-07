@@ -1,21 +1,21 @@
 import { type ReactElement, useEffect, useState } from 'react';
 import type { ViewProps } from '@kestack/kabuki/react/types';
 import { Router, useRouter } from '@kestack/kabuki/routing';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@kestack/web-platform/ui/components/dropdown-menu';
-import { Kbd } from '@kestack/web-platform/ui/components/kbd';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+} from '@kestack/web-platform/ui-deprecated/components/dropdown-menu';
+import { Kbd } from '@kestack/web-platform/ui-deprecated/components/kbd';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from '@kestack/web-platform/ui/components/tooltip';
+} from '@kestack/web-platform/ui-deprecated/components/tooltip';
 import {
   ChevronLeftIcon,
   EllipsisIcon,
@@ -27,7 +27,7 @@ import {
   Trash2Icon,
 } from 'lucide-react';
 import type { Video } from '../../../../video/library/schema.ts';
-import { type Pages, router, type Route } from '../../../shared/index.ts';
+import { type VideoLive, router, type Route } from '../../../shared/index.ts';
 import { isWorking } from '../../format/index.ts';
 import { Keep, useSettings } from '../../keep/index.ts';
 import { AppBar } from '../parts/index.ts';
@@ -39,7 +39,7 @@ import { AppBar } from '../parts/index.ts';
  * a menu of what can be done to it: stop, resume, delete.
  */
 
-type Self = ViewProps<typeof Pages.VideoLive>;
+type Self = ViewProps<typeof VideoLive>;
 
 const ITEM = 'min-h-11 pointer-fine:min-h-8';
 

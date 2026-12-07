@@ -1,9 +1,9 @@
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from '@kestack/web-platform/ui/components/toggle-group';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+} from '@kestack/web-platform/ui-deprecated/components/toggle-group';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import { ArrowUpIcon, PlayIcon, SquareIcon } from 'lucide-react';
 import {
   type RefObject,
@@ -19,12 +19,16 @@ import type {
   Cuts as CutsData,
   Range,
 } from '../../../../../video/library/schema.ts';
-import { clipOf, type Filter, type Pages } from '../../../../shared/index.ts';
+import {
+  clipOf,
+  type Filter,
+  type VideoLive,
+} from '../../../../shared/index.ts';
 import { clock, span } from '../../../format/index.ts';
 import { useWindowed } from '../../parts/index.ts';
 import type { ViewProps } from '@kestack/kabuki/react/types';
 
-type Self = ViewProps<typeof Pages.VideoLive>;
+type Self = ViewProps<typeof VideoLive>;
 type Send = Self['send'];
 
 const KINDS: ReadonlyArray<{ readonly kind: CutKind; readonly label: string }> =
@@ -103,7 +107,6 @@ function ClipPlayer({
       for (const name of events) element.removeEventListener(name, read);
       element.removeEventListener('play', playing);
     };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- read once, as it is drawn.
   }, [removed]);
   const length = cut.end - cut.start;
   const shortened = removed.length > 1;
@@ -355,7 +358,6 @@ export function Cuts({
         document.querySelector('[data-pinned]')?.getBoundingClientRect()
           .bottom ?? 0,
     );
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens.
   }, [active, shown.length]);
   const autoplay = (index: number) => () => {
     if (started.current === index) return false;

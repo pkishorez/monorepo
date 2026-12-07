@@ -6,12 +6,11 @@ export {
   ENDING,
   Keep,
   keeper,
-  type Layout,
   resumeAt,
-  type Settings,
   speedOf,
   STARTING,
   useSettings,
-  type Watched,
 } from './kept.ts';
 export { throttled } from './store.ts';
+
+export type { Layout, Settings, Watched } from './kept.ts';

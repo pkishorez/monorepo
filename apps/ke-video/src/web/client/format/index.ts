@@ -3,7 +3,7 @@
  * the CLI's text form, a Video's status in words, and where each row of a
  * long list sits.
  */
-export { logLines, textOf, type LogLine } from './log.ts';
+export { logLines, textOf } from './log.ts';
 export {
   isWorking,
   lengthsOf,
@@ -11,7 +11,9 @@ export {
   marksOf,
   shorterOf,
   statusOf,
-  type Mark,
 } from './status.ts';
 export { clock, lineAt, span, timeOfDay } from './time.ts';
 export { indexAt, offsetsOf, rangeOf } from './rows.ts';
+
+export type { LogLine } from './log.ts';
+export type { Mark } from './status.ts';

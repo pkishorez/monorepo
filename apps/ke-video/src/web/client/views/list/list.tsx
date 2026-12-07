@@ -1,16 +1,16 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { View } from '@kestack/kabuki/react';
 import type { ViewProps } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-} from '@kestack/web-platform/ui/components/empty';
-import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+} from '@kestack/web-platform/ui-deprecated/components/empty';
+import { Skeleton } from '@kestack/web-platform/ui-deprecated/components/skeleton';
 import { PlusIcon } from 'lucide-react';
-import { Pages } from '../../../shared/index.ts';
+import { ListLive } from '../../../shared/index.ts';
 import { Keep } from '../../keep/index.ts';
 import { ConfirmDelete } from '../parts/index.ts';
 import { Create } from './create.tsx';
@@ -85,7 +85,7 @@ function Loading() {
   );
 }
 
-type Self = ViewProps<typeof Pages.ListLive>;
+type Self = ViewProps<typeof ListLive>;
 
 /** How long a restore is offered to the page, in ms, before it gives up. */
 const RESTORE_MS = 2000;
@@ -115,7 +115,6 @@ const useKeptForm = (model: Self['model'], send: Self['send']) => {
     };
     offer();
     return () => cancelAnimationFrame(frame);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the page opens.
   }, []);
   useEffect(() => {
     if (restored) Keep.settings.change({ strength: model.strength });
@@ -125,7 +124,7 @@ const useKeptForm = (model: Self['model'], send: Self['send']) => {
   }, [restored, model.url]);
 };
 
-export const ListView = View.make(Pages.ListLive, ({ root, model, send }) => {
+export const ListView = View.make(ListLive, ({ root, model, send }) => {
   const { videos } = model;
   useKeptForm(model, send);
   const confirming = videos?.find(({ id }) => id === model.confirming);

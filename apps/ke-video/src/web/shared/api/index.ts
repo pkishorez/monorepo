@@ -26,7 +26,6 @@ export const Outputs = Schema.Struct({
   summary: Summary,
   cuts: Cuts,
 });
-export type Outputs = typeof Outputs.Type;
 
 const unreachable = () =>
   new ApiError({ message: 'The web app’s server did not answer.' });
@@ -148,3 +147,5 @@ export const clipOf = (id: string, n: number) => `${at(id)}/cuts/${n}/clip`;
 export class Api extends Context.Service<Api, typeof make>()('ke-video/Api') {
   static readonly layer = Layer.succeed(Api, make);
 }
+
+export type Outputs = typeof Outputs.Type;

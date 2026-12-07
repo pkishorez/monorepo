@@ -73,7 +73,6 @@ export function useWindowed({
         count,
         (index) => heights.current.get(keyOf(index)) ?? estimate(index),
       ),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` counts the heights measured.
     [count, keyOf, estimate, version],
   );
   const latest = useRef({ offsets, keyOf, estimate, live, onTop });

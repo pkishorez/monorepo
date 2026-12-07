@@ -1,6 +1,6 @@
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/routing';
-import { Pages, router } from '../../shared/index.ts';
+import { AppLive, router } from '../../shared/index.ts';
 import { ListView } from './list/index.ts';
 import { Layout } from './parts/index.ts';
 import { VideoView } from './video/index.ts';
@@ -10,7 +10,7 @@ import { VideoView } from './video/index.ts';
  * the URL says. A URL that names neither says so.
  */
 
-export const AppView = View.make(Pages.AppLive, ({ root, props, children }) => (
+export const AppView = View.make(AppLive, ({ root, props, children }) => (
   <div {...root}>
     <Layout>
       {props.route.notFound !== null ? (

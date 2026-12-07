@@ -6,18 +6,18 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@kestack/web-platform/ui/components/dropdown-menu';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+} from '@kestack/web-platform/ui-deprecated/components/dropdown-menu';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import { EllipsisIcon, PlayIcon, SquareIcon, Trash2Icon } from 'lucide-react';
 import type { Video } from '../../../../video/library/schema.ts';
-import { router, type Pages } from '../../../shared/index.ts';
+import { router, type ListLive } from '../../../shared/index.ts';
 import { isWorking, lengthsOf } from '../../format/index.ts';
 import { ACTION_WIDTH } from '../../touch/index.ts';
 import { Status } from '../parts/index.ts';
 import { SwipeRow, useShut } from './swipe.tsx';
 
-type Self = ViewProps<typeof Pages.ListLive>;
+type Self = ViewProps<typeof ListLive>;
 type Action = 'stop' | 'resume' | 'delete';
 
 const ITEM = 'min-h-11 gap-2.5 px-3 sm:pointer-fine:min-h-9';

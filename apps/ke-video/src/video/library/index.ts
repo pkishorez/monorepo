@@ -5,7 +5,24 @@
  * fixes their shapes, `link.ts` reads an id from a link, `disk.ts` reads and
  * writes the files, and `live.ts` tells whether a Video's worker is live.
  */
-export * from './schema.ts';
+export {
+  CutKind,
+  Cuts,
+  Event,
+  EventStep,
+  Files,
+  Line,
+  Range,
+  Removed,
+  Result,
+  State,
+  Step,
+  STEPS,
+  Strength,
+  Summary,
+  Transcript,
+  Video,
+} from './schema.ts';
 export { idOf } from './link.ts';
 export {
   appendEvent,

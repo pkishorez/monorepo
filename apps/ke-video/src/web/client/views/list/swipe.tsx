@@ -7,10 +7,10 @@ import {
 } from 'motion/react';
 import {
   GestureZone,
-  type SwipeRelease,
   useGesture,
   useSwipe,
-} from '@kestack/web-platform/ui/input';
+} from '@kestack/web-platform/ui-deprecated/input';
+import type { SwipeRelease } from '@kestack/use-gesture/types';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { inGutter, ROW_FLICK, rowAt, rowOpens } from '../../touch/index.ts';
 
@@ -155,7 +155,6 @@ function Follow({
     const to = open ? -width : 0;
     if (moving.current !== null || target.current === to) return;
     go(to);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- follows `open` and `width` alone.
   }, [open, width]);
   useEffect(() => () => animation.current?.stop(), []);
 

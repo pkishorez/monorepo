@@ -8,8 +8,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Router } from '@kestack/kabuki/routing';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { GestureProvider } from '@kestack/web-platform/ui/input';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { GestureProvider } from '@kestack/web-platform/ui-deprecated/input';
 import { MoonIcon, SunIcon } from 'lucide-react';
 import { router } from '../../../shared/index.ts';
 import { Theme } from './theme.ts';

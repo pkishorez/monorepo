@@ -5,8 +5,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import {
   ArrowDownIcon,
   CheckIcon,

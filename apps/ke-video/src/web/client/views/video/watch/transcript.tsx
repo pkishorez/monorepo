@@ -102,7 +102,6 @@ export function Transcript({
         document.querySelector('[data-pinned]')?.getBoundingClientRect()
           .bottom ?? 0,
     );
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens.
   }, [active, lines.length]);
 
   // The video resumed: its line is shown, though it is paused.
@@ -119,7 +118,6 @@ export function Transcript({
       document.querySelector('[data-pinned]')?.getBoundingClientRect().bottom ??
       0;
     rows.show(playing, pinned, behavior());
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- follows the line and the following alone.
   }, [playing, followed]);
 
   // A wheel, a finger or a key moving what holds the lines stops following.

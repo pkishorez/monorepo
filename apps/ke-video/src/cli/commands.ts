@@ -22,7 +22,13 @@ import {
   start,
   stop as stopWorker,
 } from '../video/worker/index.ts';
-import * as text from './text.ts';
+import {
+  missing,
+  printer as linePrinter,
+  size,
+  status as statusText,
+  table,
+} from './text.ts';
 
 /*
  * What each command does: it reads and changes the library, starts and
@@ -55,7 +61,7 @@ const alreadyRunning = (id: string) =>
 const check = Effect.gen(function* () {
   const found = yield* requirements;
   if (found.some(({ ok }) => !ok))
-    return yield* new Refused({ message: text.missing(found) });
+    return yield* new Refused({ message: missing(found) });
 });
 
 const started = (id: string, first: string) =>
@@ -102,7 +108,7 @@ export const create = (link: string, strength: Strength, json: boolean) =>
 
 export const list = (json: boolean) =>
   Effect.flatMap(lookAll, (videos) =>
-    json ? printJson(videos) : print(text.table(videos)),
+    json ? printJson(videos) : print(table(videos)),
   );
 
 export const status = (id: string, json: boolean) =>
@@ -112,14 +118,14 @@ export const status = (id: string, json: boolean) =>
     const starts = (yield* readEvents(id)).filter(
       ({ step }) => step === 'create',
     );
-    yield* print(text.status(video, starts.at(-1)?.at ?? null, new Date()));
+    yield* print(statusText(video, starts.at(-1)?.at ?? null, new Date()));
   });
 
 export const logs = (id: string, follow: boolean, json: boolean) =>
   Effect.gen(function* () {
     yield* look(id);
     const tty = !json && process.stdout.isTTY === true;
-    const printer = text.printer(tty);
+    const printer = linePrinter(tty);
     const write = (events: ReadonlyArray<Event>) =>
       print(
         events
@@ -204,7 +210,7 @@ export const remove = (id: string, json: boolean) =>
     const freed = yield* removeVideo(id);
     yield* json
       ? printJson({ id, freed })
-      : print(`Deleted ${title} (${text.size(freed)} freed).\n`);
+      : print(`Deleted ${title} (${size(freed)} freed).\n`);
   });
 
 export const clip = (id: string, n: number, json: boolean) =>

@@ -1,7 +1,15 @@
-import { claudeOneShotWith, OneShotPrompt } from '@kestack/ai-toolkit/harness';
-import { sherpa, SpeechToText } from '@kestack/ai-toolkit/speech';
-import { Context, Effect, Layer } from 'effect';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  Claude as Harness,
+  type ClaudeOptions,
+  type Out,
+} from '@kestack/ai-toolkit/harness/claude';
+import * as HarnessReal from '@kestack/ai-toolkit/harness/claude/real';
+import { Context, Duration, Effect, Layer, Option, Stream } from 'effect';
 import { Failed } from './process.ts';
+import { sherpa, SpeechToText } from './speech/index.ts';
 
 /** Claude, asked one prompt at a time: no tools, nothing kept. */
 export class Claude extends Context.Service<
@@ -38,26 +46,110 @@ export class Ears extends Context.Service<
   }
 >()('ke-video/Ears') {}
 
-/** Claude Code's one-shot prompts, given up to 15 minutes to answer. */
+/** How long Claude gets to answer one prompt. */
+const ANSWER_WITHIN = Duration.minutes(15);
+
+/** One turn, no tools, no MCP servers, no settings read from disk, nothing kept. */
+const ONE_SHOT: ClaudeOptions = {
+  tools: [],
+  mcpServers: {},
+  strictMcpConfig: true,
+  settingSources: [],
+  persistSession: false,
+  maxTurns: 1,
+  systemPrompt:
+    'You answer one request and nothing else. You have no tools. Reply with exactly what the request asks for, in the shape it asks for.',
+};
+
+type Ended = Extract<Out, { readonly _tag: 'Ended' }>;
+
+const answerOf = (ended: Ended): Effect.Effect<string, Failed> => {
+  const result = ended.result;
+  if (ended.status !== 'completed' || result === undefined)
+    return Effect.fail(
+      new Failed({
+        message: `Claude did not answer: ${ended.error ?? `it ended ${ended.status}`}`,
+      }),
+    );
+  if (result.subtype !== 'success' || result.is_error)
+    return Effect.fail(
+      new Failed({
+        message: `Claude did not answer: ${result.subtype === 'success' ? result.result : result.subtype}`,
+      }),
+    );
+  return Effect.succeed(result.result.trim());
+};
+
+/** An empty folder for one prompt, removed once it is answered. */
+const tempFolder = Effect.acquireRelease(
+  Effect.tryPromise({
+    try: () => mkdtemp(join(tmpdir(), 'ke-video-claude-')),
+    catch: () => new Failed({ message: 'No temp folder for Claude' }),
+  }),
+  (folder) =>
+    Effect.promise(() => rm(folder, { recursive: true, force: true })),
+);
+
+/** Claude Code, one prompt at a time in an empty folder, given 15 minutes to answer. */
 export const claude: Layer.Layer<Claude> = Layer.effect(
   Claude,
   Effect.gen(function* () {
-    const oneShot = yield* OneShotPrompt;
+    const harness = yield* Harness;
     return {
       ask: (prompt: string) =>
-        oneShot.prompt(prompt).pipe(
-          Effect.mapError(
-            (error) =>
-              new Failed({
-                message: `Claude did not answer: ${error.message}`,
+        Effect.gen(function* () {
+          const cwd = yield* tempFolder;
+          let session: string | null = null;
+          const cancel = Effect.suspend(() =>
+            session === null
+              ? Effect.void
+              : Effect.ignore(harness.cancel(session)),
+          );
+          return yield* harness.create({ cwd, prompt, options: ONE_SHOT }).pipe(
+            Stream.tap((out) =>
+              out._tag === 'Started'
+                ? Effect.sync(() => {
+                    session = out.id;
+                  })
+                : Effect.void,
+            ),
+            Stream.filter((out): out is Ended => out._tag === 'Ended'),
+            Stream.runHead,
+            Effect.mapError(
+              (error) =>
+                new Failed({
+                  message: `Claude did not answer: ${error.message}`,
+                }),
+            ),
+            Effect.flatMap(
+              Option.match({
+                onNone: () =>
+                  Effect.fail(
+                    new Failed({ message: 'Claude stopped without an answer' }),
+                  ),
+                onSome: answerOf,
               }),
-          ),
-        ),
+            ),
+            Effect.timeoutOrElse({
+              duration: ANSWER_WITHIN,
+              orElse: () =>
+                Effect.andThen(
+                  cancel,
+                  Effect.fail(
+                    new Failed({
+                      message: `Claude did not answer within ${Duration.format(ANSWER_WITHIN)}`,
+                    }),
+                  ),
+                ),
+            }),
+            Effect.onInterrupt(() => cancel),
+          );
+        }).pipe(Effect.scoped),
     };
   }),
-).pipe(Layer.provide(claudeOneShotWith({ timeout: '15 minutes' })));
+).pipe(Layer.provide(HarnessReal.layer({ linger: Duration.zero })));
 
-/** Parakeet through sherpa-onnx, from ai-toolkit's Speech to Text. */
+/** Parakeet through sherpa-onnx, from ./speech. */
 export const ears: Layer.Layer<Ears> = Layer.effect(
   Ears,
   Effect.gen(function* () {

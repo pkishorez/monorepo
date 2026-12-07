@@ -6,8 +6,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@kestack/web-platform/ui/components/alert-dialog';
-import { Button } from '@kestack/web-platform/ui/components/button';
+} from '@kestack/web-platform/ui-deprecated/components/alert-dialog';
+import { Button } from '@kestack/web-platform/ui-deprecated/components/button';
 
 /** Asks before a Video's folder goes: its short video, transcripts, summary and original. */
 export function ConfirmDelete({

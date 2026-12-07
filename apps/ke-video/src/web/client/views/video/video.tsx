@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { View } from '@kestack/kabuki/react';
 import type { ViewProps } from '@kestack/kabuki/react/types';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { Spinner } from '@kestack/web-platform/ui-deprecated/components/spinner';
 import type { Video } from '../../../../video/library/schema.ts';
-import { Pages } from '../../../shared/index.ts';
+import { VideoLive } from '../../../shared/index.ts';
 import { lengthsOf, shorterOf, span } from '../../format/index.ts';
 import { ConfirmDelete, Status } from '../parts/index.ts';
 import { Bar } from './bar.tsx';
 import { Watch } from './watch/index.ts';
 import { Working } from './working.tsx';
 
-type Self = ViewProps<typeof Pages.VideoLive>;
+type Self = ViewProps<typeof VideoLive>;
 
 /** `3.5 s of silence, 10 s of ads, … in 5 cuts`. */
 const removedOf = ({ removed, cuts }: NonNullable<Video['result']>) => {
@@ -92,7 +92,7 @@ function Header({
 }
 
 export const VideoView = View.make(
-  Pages.VideoLive,
+  VideoLive,
   ({ root, model, send, props }) => {
     const { video } = model;
     const { id } = props.params;
@@ -102,7 +102,6 @@ export const VideoView = View.make(
     const read = video !== null;
     useEffect(() => {
       if (read) send({ _tag: 'Opened', ...props.query });
-      // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the first answer arrives.
     }, [read]);
     return (
       <div {...root} className="space-y-4 sm:space-y-6">
