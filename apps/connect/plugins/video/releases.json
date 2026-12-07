@@ -78,6 +78,13 @@
       "minConnect": "0.0.6",
       "about": "Turns a YouTube link into a shorter video, with silences, fillers, sponsor reads and small talk cut, plus its transcripts, a summary with chapters, and each cut with its reason.",
       "mcp": true
+    },
+    {
+      "hash": "79d0664edf59c336120c25dc89322af175e4864f865327a6b6ea8fec25d64c91",
+      "line": "Rebuilt on the latest Kabuki; nothing changes for you.",
+      "minConnect": "0.0.6",
+      "about": "Turns a YouTube link into a shorter video, with silences, fillers, sponsor reads and small talk cut, plus its transcripts, a summary with chapters, and each cut with its reason.",
+      "mcp": true
     }
   ]
 }

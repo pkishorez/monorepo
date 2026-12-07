@@ -92,6 +92,13 @@
       "minConnect": "0.0.6",
       "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
       "mcp": false
+    },
+    {
+      "hash": "721edba787e224e6c6011482895e9472ad499c3a2c8f46f196c4227b52b5776f",
+      "line": "Rebuilt on the latest Kabuki; nothing changes for you.",
+      "minConnect": "0.0.6",
+      "about": "Real coding work with Claude Code, Codex or Antigravity in a folder on one Computer, as Sessions you steer, fork and settle.",
+      "mcp": false
     }
   ]
 }

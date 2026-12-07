@@ -106,6 +106,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "7e6462fdde648245ee4e8a8d81b53bf1b01494e15d085315d73f396d18bda585",
+      "line": "Rebuilt on the latest Kabuki; nothing changes for you.",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }
