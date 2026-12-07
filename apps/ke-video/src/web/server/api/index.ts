@@ -209,6 +209,16 @@ const route = async (request: IncomingMessage, response: Response) => {
   json(response, 405, { error: `${method} is not allowed at ${pathname}.` });
 };
 
+/** Answers one `/api/*` request, its URL whole: under `vite dev` and `scripts/serve.ts` alike. */
+export const handleApi = (request: IncomingMessage, response: Response) => {
+  route(request, response).catch((error: unknown) => {
+    if (response.headersSent) return response.destroy();
+    json(response, 500, {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  });
+};
+
 /** The `/api/*` routes, under `vite dev`. */
 export const api = (): Plugin => ({
   name: 'ke-video:api',
@@ -216,12 +226,7 @@ export const api = (): Plugin => ({
     server.middlewares.use('/api', (request, response) => {
       // Mounted at `/api`, connect hands the rest of the path; put it back.
       request.url = `/api${request.url ?? ''}`;
-      route(request, response).catch((error: unknown) => {
-        if (response.headersSent) return response.destroy();
-        json(response, 500, {
-          error: error instanceof Error ? error.message : String(error),
-        });
-      });
+      handleApi(request, response);
     });
   },
 });

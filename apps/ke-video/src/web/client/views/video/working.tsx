@@ -5,12 +5,14 @@ import {
   useRef,
   useState,
 } from 'react';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import {
   ArrowDownIcon,
   CheckIcon,
   CircleIcon,
   PauseIcon,
+  PlayIcon,
   XIcon,
 } from 'lucide-react';
 import type { Event, Video } from '../../../../video/library/schema.ts';
@@ -25,7 +27,8 @@ import {
 /*
  * A Video while it works, or after it stopped or failed: a mark per step
  * (on a phone, the step under way and its place among them), kept under
- * the app bar as the page scrolls; what stopped it; and the log as
+ * the app bar as the page scrolls; what stopped it, with a button to
+ * resume; and the log as
  * `ke-video logs` prints it, long lines wrapped, following the end unless
  * scrolled up. The log fills what the steps leave of the screen, so its
  * "Latest" stays in view.
@@ -131,8 +134,36 @@ function Steps({ video }: { readonly video: Video }) {
   );
 }
 
-/** Why it is not working, and what resuming does. */
-function Note({ video }: { readonly video: Video }) {
+/** Starts a stopped or failed Video again; a spinner while the ask is out. */
+function Resume({
+  busy,
+  onResume,
+}: {
+  readonly busy: boolean;
+  readonly onResume: () => void;
+}) {
+  return (
+    <Button
+      variant="outline"
+      className="mt-3 min-h-11 pointer-fine:min-h-9"
+      disabled={busy}
+      onClick={onResume}
+    >
+      {busy ? <Spinner /> : <PlayIcon />} Resume
+    </Button>
+  );
+}
+
+/** Why it is not working, what resuming does, and the button to resume. */
+function Note({
+  video,
+  busy,
+  onResume,
+}: {
+  readonly video: Video;
+  readonly busy: boolean;
+  readonly onResume: () => void;
+}) {
   if (video.state === 'failed' && video.error !== null)
     return (
       <div
@@ -142,18 +173,24 @@ function Note({ video }: { readonly video: Video }) {
         <p className="font-medium text-destructive">
           Failed at {video.error.step}
         </p>
-        <p className="mt-1">{video.error.message}</p>
+        <p className="mt-1 break-words whitespace-pre-line">
+          {video.error.message}
+        </p>
         <p className="mt-1 text-muted-foreground">
           Resume starts again at {video.error.step}.
         </p>
+        <Resume busy={busy} onResume={onResume} />
       </div>
     );
   if (video.state === 'stopped')
     return (
-      <p className="text-sm text-muted-foreground">
-        Stopped. Resume picks up at {video.step ?? 'the first step not done'};
-        the finished steps stay.
-      </p>
+      <div className="text-sm">
+        <p className="text-muted-foreground">
+          Stopped. Resume picks up at {video.step ?? 'the first step not done'};
+          the finished steps stay.
+        </p>
+        <Resume busy={busy} onResume={onResume} />
+      </div>
     );
   if (video.state === 'queued')
     return (
@@ -240,9 +277,13 @@ const useHeight = () => {
 export function Working({
   video,
   events,
+  busy,
+  onResume,
 }: {
   readonly video: Video;
   readonly events: ReadonlyArray<Event>;
+  readonly busy: boolean;
+  readonly onResume: () => void;
 }) {
   const [steps, height] = useHeight();
   return (
@@ -261,7 +302,7 @@ export function Working({
         <Compact video={video} />
         <Steps video={video} />
       </div>
-      <Note video={video} />
+      <Note video={video} busy={busy} onResume={onResume} />
       <Log events={events} />
     </div>
   );

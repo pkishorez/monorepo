@@ -168,14 +168,23 @@ describe('yt-dlp', () => {
   it('shows its errors, and suggests an upgrade when YouTube looks changed', () => {
     const message = youtubeFailure('download the video', [
       'WARNING: something',
-      'ERROR: [youtube] abc: Sign in to confirm you’re not a bot',
+      'ERROR: [youtube] abc: Unable to extract nsig function code',
     ]);
     expect(message).toContain('yt-dlp could not download the video.');
-    expect(message).toContain('Sign in to confirm');
+    expect(message).toContain('Unable to extract');
     expect(message).toContain('brew upgrade yt-dlp');
     expect(
       youtubeFailure('x', ['ERROR: [youtube] abc: Video unavailable']),
     ).not.toContain('brew');
+  });
+
+  it('suggests browser cookies, not an upgrade, when YouTube asks to sign in', () => {
+    const message = youtubeFailure("read the video's details", [
+      'ERROR: [youtube] abc: Sign in to confirm you’re not a bot',
+    ]);
+    expect(message).toContain('--cookies-from-browser chrome');
+    expect(message).toContain('~/.config/yt-dlp/config');
+    expect(message).not.toContain('brew');
   });
 });
 

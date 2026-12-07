@@ -136,7 +136,12 @@ export const VideoView = View.make(
                 header={<Header video={video} model={model} title={setTitle} />}
               />
             ) : (
-              <Working video={video} events={model.events} />
+              <Working
+                video={video}
+                events={model.events}
+                busy={model.busy}
+                onResume={() => send({ _tag: 'Act', action: 'resume' })}
+              />
             )}
             <ConfirmDelete
               name={video.title ?? video.id}

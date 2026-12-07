@@ -238,8 +238,10 @@ export const downloadProgress = (estimates: ReadonlyArray<number | null>) => {
   };
 };
 
+/** YouTube taking yt-dlp for a bot: a signed-in browser's cookies get past it. */
+const BOT = /sign in to confirm/i;
+
 const CHANGED = [
-  /sign in to confirm/i,
   /unable to extract/i,
   /nsig|signature/i,
   /http error 403/i,
@@ -250,7 +252,7 @@ const CHANGED = [
 
 /**
  * A plain message for yt-dlp failing at `doing`: its last error lines, and
- * `brew upgrade yt-dlp` when YouTube looks to have changed.
+ * what to do when YouTube asks to sign in, or looks to have changed.
  */
 export const youtubeFailure = (
   doing: string,
@@ -258,14 +260,12 @@ export const youtubeFailure = (
 ): string => {
   const errors = tail.filter((line) => line.startsWith('ERROR:'));
   const shown = (errors.length > 0 ? errors : tail).slice(-3).join('\n');
-  const changed = CHANGED.some((pattern) => pattern.test(shown));
-  return [
-    `yt-dlp could not ${doing}.`,
-    shown === '' ? null : shown,
-    changed
+  const advice = BOT.test(shown)
+    ? 'YouTube wants a signed-in browser: add `--cookies-from-browser chrome` (or firefox, safari) as a line in ~/.config/yt-dlp/config, then resume.'
+    : CHANGED.some((pattern) => pattern.test(shown))
       ? 'YouTube may have changed: update yt-dlp with `brew upgrade yt-dlp`, then resume.'
-      : null,
-  ]
+      : null;
+  return [`yt-dlp could not ${doing}.`, shown === '' ? null : shown, advice]
     .filter((line) => line !== null)
     .join('\n');
 };

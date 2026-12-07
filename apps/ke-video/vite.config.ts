@@ -12,10 +12,9 @@ export default defineConfig({
   plugins: [
     // The web app's `/api/*`, ahead of Kabuki Start's pages.
     api(),
-    // Kabuki Start, only ever served by `vp dev`, in Node: a local tool, so
-    // no PWA and no DevTools. Start names a platform for a build, which
-    // this app never has; Cloudflare's is the one the docs site runs
-    // under plain `vp dev` too.
+    // Kabuki Start, in Node: a local tool, so no PWA and no DevTools.
+    // Served by `vp dev`, or built and served by `scripts/serve.ts`, which
+    // runs the Cloudflare build's Worker in Node beside `/api`.
     app({
       name: 'ke-video',
       platform: cloudflare(),
