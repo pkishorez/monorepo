@@ -41,8 +41,12 @@ kept across restarts. It also covers what each platform cannot do.
   page and the worker from sending the same job.
 - **When the sync event fires is the browser's choice.** Desktop Chrome
   fires it as soon as the network is back, even with every tab closed.
-  Chrome on Android, in the background, can hold it for many minutes;
-  the job is sent then, or at the latest when the app is next opened. If the worker plugin is missing,
+  Chrome on Android, in the background, may not fire it at all until
+  Chrome is opened again (on an Android 16 emulator it had not fired 24
+  minutes after the network came back, and fired at once when Chrome
+  returned). The job is safe in the outbox and is sent then, exactly once.
+  For work that must go out with the app closed on Android, use the
+  Capacitor app: WorkManager sent it within seconds. If the worker plugin is missing,
   jobs are still sent the next time the app is open.
 
 ## iOS
