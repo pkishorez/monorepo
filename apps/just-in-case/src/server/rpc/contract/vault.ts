@@ -1,11 +1,21 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Authz, type Guarded } from '@kestack/auth-toolkit';
-import { Envelope, Letter, LinkNotFound, Pulse, WaitDays } from './records.ts';
+import {
+  Envelope,
+  HandleNotFound,
+  Letter,
+  LinkNotFound,
+  Me,
+  Profile,
+  Spot,
+} from './records.ts';
 
 export const VAULT_PATH = '/rpc/vault';
 
 export const OPEN_PATH = '/rpc/open';
+
+export const PROFILE_PATH = '/rpc/profile';
 
 const Rpcs = RpcGroup.make(
   Rpc.make('Letters', {
@@ -18,6 +28,9 @@ const Rpcs = RpcGroup.make(
       id: Schema.NullOr(Schema.String),
       to: Schema.String,
       body: Schema.String,
+      opensAt: Schema.Finite,
+      public: Schema.Boolean,
+      recipients: Schema.Array(Schema.String),
     },
     success: Letter.entity,
   }),
@@ -25,9 +38,8 @@ const Rpcs = RpcGroup.make(
     payload: { id: Schema.String },
     success: Letter.entity,
   }),
-  Rpc.make('Pulse', { success: Schema.NullOr(Pulse), stream: true }),
-  Rpc.make('CheckIn', { success: Pulse }),
-  Rpc.make('SetWait', { payload: { waitDays: WaitDays }, success: Pulse }),
+  Rpc.make('Me', { success: Me }),
+  Rpc.make('Move', { payload: Spot }),
 );
 
 export const VaultApi: Guarded<typeof Rpcs> = Authz.required(Rpcs);
@@ -37,5 +49,10 @@ export const OpenApi = RpcGroup.make(
     payload: { link: Schema.String },
     success: Envelope,
     error: LinkNotFound,
+  }),
+  Rpc.make('Profile', {
+    payload: { handle: Schema.String },
+    success: Profile,
+    error: HandleNotFound,
   }),
 );

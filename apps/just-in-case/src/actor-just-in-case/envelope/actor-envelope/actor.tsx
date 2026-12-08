@@ -1,6 +1,5 @@
 import { View } from '@kestack/kabuki/react';
 import {
-  data,
   init,
   openingUpdates,
   openingWorkers,
@@ -13,7 +12,6 @@ import { Body } from './view/index.ts';
 
 export const Envelope = EnvelopeShape.build({
   init,
-  data,
   states: {
     Opening: { on: openingUpdates, workers: openingWorkers },
     Sealed: { on: sealedUpdates, workers: sealedWorkers },

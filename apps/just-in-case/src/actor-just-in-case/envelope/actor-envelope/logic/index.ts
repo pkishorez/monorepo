@@ -4,4 +4,4 @@ export {
   sealedUpdates,
   unreachableUpdates,
 } from './updates.ts';
-export { data, openingWorkers, sealedWorkers } from './workers.ts';
+export { openingWorkers, sealedWorkers } from './workers.ts';

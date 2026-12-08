@@ -6,7 +6,7 @@ import { Vault } from '../../../../../services/vault/contract/index.ts';
 
 export const EnvelopeShape = Actor.define('Envelope', {
   description:
-    'A letter as the person it was written to sees it, from its link: sealed while its author keeps visiting, open once they stop.',
+    'A letter as the person it was written to sees it, from its link: sealed until the day its author chose, open from then on.',
   requires: [Vault, Time],
   input: Schema.Struct({ link: Schema.String }),
   model: { link: Schema.String },
@@ -15,7 +15,6 @@ export const EnvelopeShape = Actor.define('Envelope', {
     Sealed: {
       from: Schema.String,
       to: Schema.String,
-      lastSeen: Schema.Finite,
       opensAt: Schema.Finite,
     },
     Open: {
@@ -27,7 +26,6 @@ export const EnvelopeShape = Actor.define('Envelope', {
     Missing: {},
     Unreachable: { reason: Schema.String },
   },
-  data: { now: { schema: Schema.Finite, initial: 0 } },
   message: {
     Found: { envelope: Envelope },
     Missed: {},

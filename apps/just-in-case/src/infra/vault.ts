@@ -5,7 +5,8 @@ import { where } from './stage.ts';
 
 /*
  * The Vault Worker, whose `main` holds each author's letters in a SQLite
- * Durable Object of their own. It is handed the Auth Worker to check
+ * Durable Object of their own, and every author's handle in one more, the
+ * Directory. It is handed the Auth Worker to check
  * sessions with and the one origin it lets open the vault, the site's.
  * Under `alchemy dev` it listens on a fixed port, which `pnpm dev:real`
  * names to Portless as `vault-jic.kishore.computer`, so the session
@@ -27,6 +28,7 @@ export const VaultWorker = Cloudflare.Worker(
         AUTH_URL: at.auth,
         SITE_ORIGIN: at.url() ?? '',
         VAULT: Cloudflare.DurableObject('AuthorVault'),
+        DIRECTORY: Cloudflare.DurableObject('Directory'),
       },
     };
   }),

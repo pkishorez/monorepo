@@ -14,11 +14,22 @@ import {
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeDurableObjectSQLite } from '@kestack/std-toolkit/db/sqlite/durable-object';
 import { vaultRecords, vaultTable } from './db/index.ts';
-import { OPEN_PATH, OpenApi, VaultApi } from './rpc/contract/index.ts';
+import {
+  emailOf,
+  OPEN_PATH,
+  OpenApi,
+  PROFILE_PATH,
+  SHARED_PATH,
+  SharedApi,
+  VaultApi,
+} from './rpc/contract/index.ts';
 import { openHandlers } from './rpc/open/real/index.ts';
+import { sharedHandlers } from './rpc/shared/real/index.ts';
 import { vaultHandlers } from './rpc/vault/real/index.ts';
 
 export const CALLER_HEADER = 'x-just-in-case-caller';
+
+export const READER_HEADER = 'x-just-in-case-reader';
 
 const User = Schema.Struct({
   id: Schema.String,
@@ -26,7 +37,9 @@ const User = Schema.Struct({
   name: Schema.String,
 });
 
-export const Caller = Schema.NullOr(User);
+const Signed = Schema.Struct({ ...User.fields, handle: Schema.String });
+
+export const Caller = Schema.NullOr(Signed);
 export type Caller = typeof Caller.Type;
 
 const CallerRef = Context.Reference<Caller>('JustInCase/Caller', {
@@ -50,9 +63,9 @@ const callerOf = (request: HttpServerRequest.HttpServerRequest) => {
 
 const NEVER = new Date('9999-12-31T00:00:00.000Z');
 
-const principalOf = (user: typeof User.Type): Principal => ({
+const principalOf = ({ id, email, name }: typeof User.Type): Principal => ({
   kind: 'session',
-  user,
+  user: { id, email, name },
   session: { id: 'socket', expiresAt: NEVER },
 });
 
@@ -81,6 +94,7 @@ const build = (ctx: cf.DurableObjectState) =>
     const scope = yield* Scope.make();
     const bound = SQLite.bind(vaultTable, {
       database: makeDurableObjectSQLite({ storage: ctx.storage }),
+      tableName: 'author',
       mode: 'persistent',
     });
     yield* bound.setup;
@@ -93,7 +107,14 @@ const build = (ctx: cf.DurableObjectState) =>
     const sockets = yield* socketServer(
       VaultApi,
       Layer.mergeAll(
-        vaultHandlers(records),
+        vaultHandlers(
+          records,
+          Effect.flatMap(CallerRef, (caller) =>
+            caller === null
+              ? Effect.die('The socket was opened with no caller')
+              : Effect.succeed(caller.handle),
+          ),
+        ),
         authAs(
           Effect.gen(function* () {
             const caller = yield* CallerRef;
@@ -108,7 +129,16 @@ const build = (ctx: cf.DurableObjectState) =>
       },
     );
     const open = httpServer(OpenApi, openHandlers(records));
-    return { sockets, open };
+    const shared = (request: Request) => {
+      const reader = request.headers.get(READER_HEADER);
+      return reader === null
+        ? Promise.resolve(new Response('Not for you', { status: 403 }))
+        : httpServer(
+            SharedApi,
+            sharedHandlers(records, emailOf(reader)),
+          )(request);
+    };
+    return { sockets, open, shared };
   });
 
 export class AuthorVault extends DurableObject {
@@ -123,8 +153,10 @@ export class AuthorVault extends DurableObject {
   }
 
   override async fetch(request: Request): Promise<Response> {
-    const { sockets, open } = await this.ready;
-    if (new URL(request.url).pathname.startsWith(OPEN_PATH))
+    const { sockets, open, shared } = await this.ready;
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith(SHARED_PATH)) return shared(request);
+    if (pathname.startsWith(OPEN_PATH) || pathname.startsWith(PROFILE_PATH))
       return open(request);
     const response = await Effect.runPromise(
       Effect.provideService(

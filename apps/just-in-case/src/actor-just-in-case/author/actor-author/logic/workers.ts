@@ -27,13 +27,6 @@ const changeOf = (now: AccountsState) => {
   }
 };
 
-const shownAgain =
-  typeof document === 'undefined'
-    ? Stream.never
-    : Stream.fromEventListener(document, 'visibilitychange').pipe(
-        Stream.filter(() => document.visibilityState === 'visible'),
-      );
-
 export const workers: WorkersOf<typeof AuthorShape> = {
   accounts: {
     run: (self) =>
@@ -46,16 +39,16 @@ export const workers: WorkersOf<typeof AuthorShape> = {
 };
 
 export const signedInWorkers: WorkersOf<typeof AuthorShape, 'SignedIn'> = {
-  visits: {
-    run: (self) =>
+  me: {
+    each: ({ state }) => (state.handle === null ? [state.who.id] : []),
+    run: (self, account) =>
       Effect.gen(function* () {
         const { state } = yield* self.get;
         const vault = yield* Vault;
-        const visit = vault
-          .checkIn({ account: state.who.id, name: state.who.name })
-          .pipe(Effect.retry(Schedule.spaced(RETRY_EVERY)), Effect.ignore);
-        yield* visit;
-        yield* Stream.runForEach(shownAgain, () => visit);
+        const { handle } = yield* vault
+          .me({ account, name: state.who.name, email: state.who.email })
+          .pipe(Effect.retry(Schedule.spaced(RETRY_EVERY)), Effect.orDie);
+        yield* self.send({ _tag: 'HandleFound', account, handle });
       }),
   },
 };

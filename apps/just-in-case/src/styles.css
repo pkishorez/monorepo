@@ -6,15 +6,18 @@
 :root {
   --seal: oklch(0.5 0.14 28);
   --seal-ink: oklch(0.97 0.02 60);
+  --here: oklch(0.58 0.15 252);
 
   @variant dark {
     --seal: oklch(0.62 0.13 30);
     --seal-ink: oklch(0.2 0.03 30);
+    --here: oklch(0.72 0.12 248);
   }
 }
 
 @theme inline {
   --color-seal: var(--seal);
+  --color-here: var(--here);
   --font-letter:
     'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif, serif;
 }

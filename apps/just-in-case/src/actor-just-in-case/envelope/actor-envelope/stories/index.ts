@@ -10,34 +10,36 @@ const vault = (mode: 'answering' | 'unreachable') =>
   Story.control('vault', 'SetVault', { vault: mode });
 
 export const stories = [
-  story('thirty days pass', {
-    steps: [passes(30)],
+  story('a year passes', {
+    steps: [passes(366)],
     expect: (envelope) =>
       envelope._tag === 'Open' &&
       envelope.state.to === 'Mom' &&
       envelope.state.from === 'Ada',
   }),
-  story('twenty days pass', {
-    steps: [passes(20)],
+  story('a month passes', {
+    steps: [passes(30)],
     expect: (envelope) => envelope._tag === 'Sealed',
     next: [
-      story('Ada writes to Mom again on her phone', {
+      story('Ada moves it ten years out on her phone', {
         steps: [
           Story.control('vault', 'Wrote', {
             email: 'ada@kestack.test',
             name: 'Ada',
             to: 'Mom',
             body: 'Mom, still here. Still thinking of you.',
+            opensInDays: 3650,
+            public: false,
+            recipients: [],
           }),
         ],
         next: [
-          story('ten more days pass', {
-            steps: [passes(10)],
+          story('a year passes', {
+            steps: [passes(366)],
             expect: (envelope) =>
               envelope._tag === 'Sealed' &&
-              envelope.state.opensAt - envelope.state.lastSeen === 30 * DAY &&
-              envelope.state.lastSeen >
-                (envelope.data?.now?.value ?? 0) - 11 * DAY,
+              envelope.state.opensAt > Date.UTC(2036, 0, 1) &&
+              envelope.state.opensAt < Date.UTC(2037, 0, 1) + 30 * DAY,
           }),
         ],
       }),
@@ -47,8 +49,8 @@ export const stories = [
     steps: [vault('unreachable')],
     expect: (envelope) => envelope._tag === 'Sealed',
     next: [
-      story('thirty days pass', {
-        steps: [passes(30)],
+      story('a year passes', {
+        steps: [passes(366)],
         expect: (envelope) => envelope._tag === 'Unreachable',
         next: [
           story('the vault comes back', {

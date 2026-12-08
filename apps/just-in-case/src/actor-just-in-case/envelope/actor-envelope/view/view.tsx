@@ -1,7 +1,8 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { agoOf, dayOf, Header, Seal } from '../../../view/shared/index.ts';
+import { dayOf, momentOf, Paper, Seal } from '../../../view/shared/index.ts';
 import type { EnvelopeShape } from '../logic/shared/index.ts';
 
 type BodyProps = ViewPropsOf<typeof EnvelopeShape>;
@@ -27,26 +28,28 @@ function Content(self: BodyProps) {
   switch (self._tag) {
     case 'Opening':
       return (
-        <div aria-busy className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
           <Skeleton className="h-8 w-2/3" />
           <Skeleton className="h-4 w-1/2" />
         </div>
       );
     case 'Sealed': {
-      const { from, to, lastSeen, opensAt } = self.state;
+      const { from, to, opensAt } = self.state;
       return (
-        <section className="flex flex-col items-start gap-6">
+        <section className="flex flex-col items-start gap-8">
           <Seal size="lg" />
           <Said title={`A letter for ${to}, from ${from}`}>
             <p>
-              It’s sealed. {from} was here{' '}
-              {agoOf(lastSeen, self.data.now.value)}, and it stays sealed while
-              they keep coming back.
+              {from} sealed it until{' '}
+              <time
+                dateTime={new Date(opensAt).toISOString()}
+                className="text-foreground"
+              >
+                {momentOf(opensAt)}
+              </time>
+              . It opens here then.
             </p>
-            <p>
-              If they don’t, it opens here on {dayOf(opensAt)}. Keep this link;
-              there’s nothing to do until then.
-            </p>
+            <p>Keep this link; there’s nothing to do until that day.</p>
           </Said>
         </section>
       );
@@ -54,13 +57,15 @@ function Content(self: BodyProps) {
     case 'Open': {
       const { from, to, body, writtenAt } = self.state;
       return (
-        <article className="flex flex-col gap-8">
+        <article className="flex flex-col gap-10">
           <p className="text-caption text-muted-foreground">
-            Written by {from} on {dayOf(writtenAt)}
+            From {from}, written on {dayOf(writtenAt)}
           </p>
-          <div className="flex flex-col gap-6 font-letter text-lede">
+          <div className="flex max-w-prose flex-col gap-6 font-letter text-lede text-pretty">
             <p>{to},</p>
-            <p className="whitespace-pre-wrap">{body}</p>
+            <Markdown breaks className="font-letter text-lede">
+              {body}
+            </Markdown>
             <p>{from}</p>
           </div>
         </article>
@@ -94,9 +99,8 @@ function Content(self: BodyProps) {
 
 export function Body(self: BodyProps) {
   return (
-    <div className="flex flex-col gap-12 sm:gap-16">
-      <Header />
+    <Paper busy={self._tag === 'Opening'}>
       <Content {...self} />
-    </div>
+    </Paper>
   );
 }

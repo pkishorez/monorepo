@@ -2,16 +2,20 @@ import { Context, Effect, PubSub, Schema, Stream } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import type { Wire } from '@kestack/std-toolkit/replica';
 import {
-  DEFAULT_WAIT,
+  emailOf,
+  HandleNotFound,
   isOpen,
+  latestOpening,
   Letter,
   LinkNotFound,
-  opensAt,
   type Envelope,
-  type Pulse,
-  type WaitDays,
+  type Me,
+  type Profile,
+  type PublicLetter,
+  type Sender,
+  type Spot,
 } from '../rpc/contract/index.ts';
-import { Author, vaultTable } from './table.ts';
+import { vaultTable } from './table.ts';
 
 export type VaultTable = Context.Context<
   Effect.Services<ReturnType<typeof vaultTable.letters.get>>
@@ -19,44 +23,46 @@ export type VaultTable = Context.Context<
 
 type TableNeeds = Effect.Services<ReturnType<typeof vaultTable.letters.get>>;
 
-type AuthorRecord = typeof Author.Type;
-
-type Stored = Entity<Letter> | Entity<AuthorRecord>;
-
 const PAGE = 100;
+
+const SOMEONE = 'Someone';
 
 const encodeLetter = Schema.encodeEffect(Letter.entity);
 const decodeLetter = Schema.decodeUnknownEffect(Letter.entity);
 
-const isLetter = (stored: Stored): stored is Entity<Letter> =>
-  stored.meta._e === Letter.name;
-
-const pulseOf = ({ value }: Entity<AuthorRecord>): Pulse => ({
-  account: value.account,
-  name: value.name,
-  lastSeen: value.lastSeen,
-  waitDays: value.waitDays,
-});
-
 const wireOf = (letter: Entity<Letter>) =>
   Effect.orDie(encodeLetter(letter)) as Effect.Effect<Wire>;
+
+const publicOf = ({ id, to, body, opensAt }: Letter, now: number) =>
+  isOpen(opensAt, now)
+    ? { _tag: 'Opened' as const, id, to, body, opensAt }
+    : { _tag: 'Sealed' as const, id, to, opensAt };
+
+const byOpening = (a: PublicLetter, b: PublicLetter) => {
+  if (a._tag !== b._tag) return a._tag === 'Opened' ? -1 : 1;
+  return a._tag === 'Opened' ? b.opensAt - a.opensAt : a.opensAt - b.opensAt;
+};
 
 export interface Writer {
   readonly account: string;
   readonly name: string;
+  readonly handle: string;
 }
 
 export interface Draft {
   readonly id: string | null;
   readonly to: string;
   readonly body: string;
+  readonly opensAt: number;
+  readonly public: boolean;
+  readonly recipients: ReadonlyArray<string>;
 }
 
 export interface VaultOptions {
   readonly table: VaultTable;
   readonly now: Effect.Effect<number>;
   readonly linkFor: (
-    writer: Writer,
+    from: string,
     to: string,
     taken: number,
   ) => Effect.Effect<string>;
@@ -64,13 +70,13 @@ export interface VaultOptions {
 
 export const vaultRecords = ({ table, now, linkFor }: VaultOptions) =>
   Effect.gen(function* () {
-    const changes = yield* PubSub.unbounded<Stored>();
+    const changes = yield* PubSub.unbounded<Entity<Letter>>();
 
     const stored = <A, E>(work: Effect.Effect<A, E, TableNeeds>) =>
       Effect.orDie(Effect.provideContext(work, table));
 
-    const told = <S extends Stored>(entity: S) =>
-      Effect.as(PubSub.publish(changes, entity), entity);
+    const told = (letter: Entity<Letter>) =>
+      Effect.as(PubSub.publish(changes, letter), letter);
 
     const lettersSince = (account: string, after: Entity<Letter> | null) =>
       stored(
@@ -91,28 +97,11 @@ export const vaultRecords = ({ table, now, linkFor }: VaultOptions) =>
         }),
       );
 
-    const authorOf = (account: string) =>
-      stored(vaultTable.authors.get({ account }));
-
-    const visited = ({ account, name }: Writer) =>
-      Effect.gen(function* () {
-        const at = yield* now;
-        const known = yield* authorOf(account);
-        const kept = yield* stored(
-          known === null
-            ? vaultTable.authors.insert({
-                account,
-                name,
-                lastSeen: at,
-                waitDays: DEFAULT_WAIT,
-              })
-            : vaultTable.authors.getAndUpdate(
-                { account },
-                { name, lastSeen: at },
-              ),
-        );
-        return yield* told(kept);
-      });
+    const nameOf = (account: string) =>
+      Effect.map(
+        stored(vaultTable.authors.get({ account })),
+        (author) => author?.value.name ?? SOMEONE,
+      );
 
     const letterAt = (link: string) =>
       Effect.map(
@@ -122,10 +111,11 @@ export const vaultRecords = ({ table, now, linkFor }: VaultOptions) =>
         ({ items }) => items.find(({ meta }) => !meta._d),
       );
 
-    const freeLink = (writer: Writer, to: string) =>
+    const freeLink = (account: string, to: string) =>
       Effect.gen(function* () {
+        const from = yield* nameOf(account);
         for (let taken = 0; ; taken += 1) {
-          const link = yield* linkFor(writer, to, taken);
+          const link = yield* linkFor(from, to, taken);
           const { items } = yield* stored(
             vaultTable.letters.query('byLink', { pk: { link }, '>=': null }),
           );
@@ -133,24 +123,36 @@ export const vaultRecords = ({ table, now, linkFor }: VaultOptions) =>
         }
       });
 
-    const written = (writer: Writer, draft: Draft) =>
+    const written = (account: string, draft: Draft) =>
       Effect.gen(function* () {
         const at = yield* now;
+        const opensAt = Math.min(draft.opensAt, latestOpening(at));
+        const recipients = [...new Set(draft.recipients.map(emailOf))];
         const kept = yield* stored(
           draft.id === null
-            ? Effect.flatMap(freeLink(writer, draft.to), (link) =>
+            ? Effect.flatMap(freeLink(account, draft.to), (link) =>
                 vaultTable.letters.insert({
                   id: link,
-                  account: writer.account,
+                  account,
                   to: draft.to,
                   body: draft.body,
                   link,
                   writtenAt: at,
+                  opensAt,
+                  public: draft.public,
+                  recipients,
                 }),
               )
             : vaultTable.letters.getAndUpdate(
-                { account: writer.account, id: draft.id },
-                { to: draft.to, body: draft.body, writtenAt: at },
+                { account, id: draft.id },
+                {
+                  to: draft.to,
+                  body: draft.body,
+                  writtenAt: at,
+                  opensAt,
+                  public: draft.public,
+                  recipients,
+                },
               ),
         );
         return yield* told(kept);
@@ -164,10 +166,7 @@ export const vaultRecords = ({ table, now, linkFor }: VaultOptions) =>
             after === null ? null : yield* Effect.orDie(decodeLetter(after));
           const first = yield* lettersSince(account, cursor);
           const later = Stream.fromSubscription(live).pipe(
-            Stream.filter(
-              (change): change is Entity<Letter> =>
-                isLetter(change) && change.value.account === account,
-            ),
+            Stream.filter((letter) => letter.value.account === account),
             Stream.mapEffect((letter) =>
               Effect.map(wireOf(letter), (wire) => [wire]),
             ),
@@ -177,27 +176,8 @@ export const vaultRecords = ({ table, now, linkFor }: VaultOptions) =>
         }),
       );
 
-    const pulse = (account: string) =>
-      Stream.unwrap(
-        Effect.gen(function* () {
-          const live = yield* PubSub.subscribe(changes);
-          const first = yield* authorOf(account);
-          const later = Stream.fromSubscription(live).pipe(
-            Stream.filter(
-              (change): change is Entity<AuthorRecord> =>
-                !isLetter(change) && change.value.account === account,
-            ),
-            Stream.map(pulseOf),
-          );
-          return Stream.concat(
-            Stream.make(first === null ? null : pulseOf(first)),
-            later,
-          );
-        }),
-      );
-
-    const save = (writer: Writer, draft: Draft) =>
-      Effect.flatMap(written(writer, draft), wireOf);
+    const save = (account: string, draft: Draft) =>
+      Effect.flatMap(written(account, draft), wireOf);
 
     const remove = (account: string, id: string) =>
       Effect.gen(function* () {
@@ -205,89 +185,115 @@ export const vaultRecords = ({ table, now, linkFor }: VaultOptions) =>
         return yield* wireOf(yield* told(gone));
       });
 
-    const checkIn = (writer: Writer) => Effect.map(visited(writer), pulseOf);
-
-    const setWait = (writer: Writer, waitDays: WaitDays) =>
+    const met = ({ account, name, handle }: Writer) =>
       Effect.gen(function* () {
-        const known = yield* authorOf(writer.account);
-        const at = yield* now;
-        const kept = yield* stored(
+        const known = yield* stored(vaultTable.authors.get({ account }));
+        yield* stored(
           known === null
-            ? vaultTable.authors.insert({
-                account: writer.account,
-                name: writer.name,
-                lastSeen: at,
-                waitDays,
-              })
-            : vaultTable.authors.getAndUpdate(
-                { account: writer.account },
-                { waitDays },
-              ),
+            ? vaultTable.authors.insert({ account, name, handle })
+            : vaultTable.authors.getAndUpdate({ account }, { name, handle }),
         );
-        return pulseOf(yield* told(kept));
+        const me: Me = { handle };
+        return me;
       });
 
     const open = (link: string) =>
       Effect.gen(function* () {
         const letter = yield* letterAt(link);
         if (letter === undefined) return yield* new LinkNotFound({ link });
-        const author = yield* authorOf(letter.value.account);
-        const seen = author?.value ?? {
-          name: 'Someone',
-          lastSeen: letter.value.writtenAt,
-          waitDays: DEFAULT_WAIT,
-        };
-        const at = yield* now;
-        const envelope: Envelope = isOpen(seen, at)
-          ? {
-              _tag: 'Opened',
-              from: seen.name,
-              to: letter.value.to,
-              body: letter.value.body,
-              writtenAt: letter.value.writtenAt,
-            }
-          : {
-              _tag: 'Sealed',
-              from: seen.name,
-              to: letter.value.to,
-              lastSeen: seen.lastSeen,
-              opensAt: opensAt(seen),
-            };
+        const { account, to, body, writtenAt, opensAt } = letter.value;
+        const from = yield* nameOf(account);
+        const envelope: Envelope = isOpen(opensAt, yield* now)
+          ? { _tag: 'Opened', from, to, body, writtenAt }
+          : { _tag: 'Sealed', from, to, opensAt };
         return envelope;
       });
 
-    const nameOf = (account: string) =>
-      Effect.map(
-        authorOf(account),
-        (author) => author?.value.name ?? 'Someone',
-      );
-
-    const wroteElsewhere = (writer: Writer, to: string, body: string) =>
+    const profile = (handle: string) =>
       Effect.gen(function* () {
-        yield* visited(writer);
+        const { items } = yield* stored(
+          vaultTable.authors.query('byHandle', { pk: { handle }, '>=': null }),
+        );
+        const author = items.find(({ meta }) => !meta._d);
+        if (author === undefined) return yield* new HandleNotFound({ handle });
+        const at = yield* now;
+        const mine = yield* lettersSince(author.value.account, null);
+        const letters = mine
+          .filter(({ value, meta }) => !meta._d && value.public)
+          .map(({ value }) => publicOf(value, at))
+          .sort(byOpening);
+        if (letters.length === 0) return yield* new HandleNotFound({ handle });
+        const shown: Profile = { handle, name: author.value.name, letters };
+        return shown;
+      });
+
+    const sharedWith = (account: string, email: string) =>
+      Effect.gen(function* () {
+        const reader = emailOf(email);
+        const at = yield* now;
+        const mine = yield* lettersSince(account, null);
+        const sender: Sender = {
+          from: account,
+          name: yield* nameOf(account),
+          letters: mine
+            .filter(
+              ({ value, meta }) =>
+                !meta._d && value.recipients.includes(reader),
+            )
+            .map(({ value }) => publicOf(value, at))
+            .sort(byOpening),
+        };
+        return sender;
+      });
+
+    const wroteElsewhere = (writer: Writer, letter: Omit<Draft, 'id'>) =>
+      Effect.gen(function* () {
+        yield* met(writer);
         const mine = yield* lettersSince(writer.account, null);
         const same = mine.find(
           ({ value, meta }) =>
             !meta._d &&
-            value.to.trim().toLowerCase() === to.trim().toLowerCase(),
+            value.to.trim().toLowerCase() === letter.to.trim().toLowerCase(),
         );
-        yield* written(writer, {
+        yield* written(writer.account, {
+          ...letter,
           id: same?.value.id ?? null,
-          to: same?.value.to ?? to.trim(),
-          body,
+          to: same?.value.to ?? letter.to.trim(),
         });
       });
 
+    const moved = (account: string, { lat, lng, accuracy, at }: Spot) =>
+      Effect.gen(function* () {
+        const spot = { lat, lng, accuracy, at: Math.min(at, yield* now) };
+        const known = yield* stored(vaultTable.whereabouts.get({ account }));
+        yield* stored(
+          known === null
+            ? vaultTable.whereabouts.insert({ account, ...spot })
+            : vaultTable.whereabouts.getAndUpdate({ account }, spot),
+        );
+      });
+
+    const whereabouts = (account: string) =>
+      Effect.map(
+        stored(vaultTable.whereabouts.get({ account })),
+        (known): Spot | null => {
+          if (known === null || known.meta._d) return null;
+          const { lat, lng, accuracy, at } = known.value;
+          return { lat, lng, accuracy, at };
+        },
+      );
+
     return {
       letters,
-      pulse,
       save,
       remove,
-      checkIn,
-      setWait,
+      met,
       open,
-      nameOf,
+      profile,
+      sharedWith,
       wroteElsewhere,
+      moved,
+      whereabouts,
     };
   });
 

@@ -5,35 +5,58 @@ import { Time } from '../../../../../../services/time/contract/index.ts';
 import {
   Vault,
   VaultUnavailable,
+  type Author,
 } from '../../../../../../services/vault/contract/index.ts';
 import { LettersReplica } from '../../../logic/shared/index.ts';
 import { Draft } from './shared/index.ts';
 
 interface Saving {
-  readonly account: string;
+  readonly author: Author;
   readonly id: string | null;
   readonly shownAs: string;
   readonly to: string;
   readonly body: string;
   readonly writtenAt: number;
+  readonly opensAt: number;
+  readonly public: boolean;
+  readonly recipients: ReadonlyArray<string>;
 }
 
 const SaveLetter = Replica.mutation('SaveLetter', {
   uses: [LettersReplica],
-  optimistic: ({ account, id, shownAs, to, body, writtenAt }: Saving) => {
-    const { letters } = LettersReplica.at(account);
+  optimistic: ({ author, id, shownAs, ...kept }: Saving) => {
+    const { letters } = LettersReplica.at(author.account);
     if (id !== null)
       letters.update(id, (draft) => {
-        draft.to = to;
-        draft.body = body;
-        draft.writtenAt = writtenAt;
+        draft.to = kept.to;
+        draft.body = kept.body;
+        draft.writtenAt = kept.writtenAt;
+        draft.opensAt = kept.opensAt;
+        draft.public = kept.public;
+        draft.recipients = [...kept.recipients];
       });
     else
-      letters.insert({ id: shownAs, account, to, body, link: '', writtenAt });
+      letters.insert({
+        ...kept,
+        id: shownAs,
+        account: author.account,
+        link: '',
+        recipients: [...kept.recipients],
+      });
   },
-  run: ({ account, id, to, body }) =>
+  run: ({ author, id, to, body, opensAt, public: shared, recipients }) =>
     Effect.flatMap(Vault, (vault) =>
-      Effect.map(vault.save(account, { id, to, body }), (wire) => [wire]),
+      Effect.map(
+        vault.save(author, {
+          id,
+          to,
+          body,
+          opensAt,
+          public: shared,
+          recipients,
+        }),
+        (wire) => [wire],
+      ),
     ),
 });
 
@@ -94,18 +117,28 @@ const REMOVING = {
 };
 
 export const save = Command.make('save', {
-  args: Schema.Struct({ account: Schema.String, draft: Draft }),
-  run: ({ account, draft }) =>
+  args: Schema.Struct({
+    author: Schema.Struct({
+      account: Schema.String,
+      name: Schema.String,
+      email: Schema.String,
+    }),
+    draft: Draft,
+  }),
+  run: ({ author, draft }) =>
     Effect.gen(function* () {
       const writtenAt = yield* Effect.flatMap(Time, (time) => time.now);
       const exit = yield* Effect.exit(
         SaveLetter({
-          account,
+          author,
           id: draft.id,
           shownAs: `writing-${writtenAt}`,
           to: draft.to.trim(),
           body: draft.body,
           writtenAt,
+          opensAt: draft.opensAt,
+          public: draft.public,
+          recipients: draft.recipients,
         }),
       );
       return {

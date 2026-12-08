@@ -6,4 +6,11 @@ export const updates: UpdatesOf<typeof JustInCaseShape> = {
   LinkFollowed: ({ link }) => ({
     command: Router.push(router.Envelope({ link: link.trim() })),
   }),
+  PageFollowed: ({ handle }) => ({
+    command: Router.push(
+      router.Profile({
+        handle: `@${handle.trim().replace(/^@/, '').toLowerCase()}`,
+      }),
+    ),
+  }),
 };

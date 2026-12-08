@@ -38,10 +38,3 @@ export const sealedWorkers: WorkersOf<typeof EnvelopeShape, 'Sealed'> = {
       }),
   },
 };
-
-export const data = {
-  now: {
-    read: ({ set }: { readonly set: (now: number) => Effect.Effect<void> }) =>
-      Effect.flatMap(Time, ({ changes }) => Stream.runForEach(changes, set)),
-  },
-};

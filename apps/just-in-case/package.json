@@ -2,7 +2,7 @@
   "name": "just-in-case",
   "version": "0.0.0",
   "private": true,
-  "description": "Just in Case: letters to the people you love, kept sealed while you keep visiting and opened for them if you stop",
+  "description": "Just in Case: letters to the people you love, sealed until the day you choose",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -24,6 +24,7 @@
     "@tanstack/db": "catalog:",
     "effect": "catalog:",
     "lucide-react": "catalog:",
+    "maplibre-gl": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

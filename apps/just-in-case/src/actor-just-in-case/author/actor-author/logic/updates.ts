@@ -1,6 +1,11 @@
+import { Router } from '@kestack/kabuki/routing';
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
+import { router } from '../../../logic/shared/index.ts';
 import { signIn, signOut } from './commands.ts';
-import type { AuthorShape } from './shared/index.ts';
+import type { AuthorShape, Section } from './shared/index.ts';
+
+const routeOf = (section: Section) =>
+  section === 'People' ? router.Author.People() : router.Author();
 
 export const init: InitOf<typeof AuthorShape> = () => ({
   state: { _tag: 'Checking' },
@@ -8,17 +13,17 @@ export const init: InitOf<typeof AuthorShape> = () => ({
 
 export const updates: UpdatesOf<typeof AuthorShape> = {
   AccountsChanged: ({ who, checking }, { state }) => {
-    if (who !== null)
+    if (who !== null) {
+      const same = state._tag === 'SignedIn' && state.who.id === who.id;
       return {
         state: {
           _tag: 'SignedIn',
           who,
-          signingOut:
-            state._tag === 'SignedIn' &&
-            state.who.id === who.id &&
-            state.signingOut,
+          handle: same ? state.handle : null,
+          signingOut: same && state.signingOut,
         },
       };
+    }
     if (checking) return { state: { _tag: 'Checking' } };
     return {
       state: {
@@ -52,4 +57,8 @@ export const signedInUpdates: UpdatesOf<typeof AuthorShape, 'SignedIn'> = {
           command: signOut({ id: state.who.id }),
         },
   SignOutEnded: (_, { state }) => ({ state: { ...state, signingOut: false } }),
+  HandleFound: ({ account, handle }, { state }) =>
+    state.who.id === account ? { state: { ...state, handle } } : {},
+  SectionChosen: ({ section }, { props }) =>
+    props.section === section ? {} : { command: Router.push(routeOf(section)) },
 };
