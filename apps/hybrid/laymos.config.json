@@ -1,0 +1,21 @@
+{
+  "$schema": "../../devtools/laymos/schema.json",
+  "sourceRoots": ["src"],
+  "ignoredPaths": ["src/client/styles.css", "src/env.d.ts"],
+  "fileModules": ["src/client/app.tsx"],
+  "rules": {
+    "src/shared/pages": ["src/apis/api"],
+    "src/shared/pages/self-test": [
+      "src/shared/pages/metadata",
+      "src/shared/pages/records"
+    ],
+    "src/client/app.tsx": [
+      "src/apis/api",
+      "src/shared/pages",
+      "src/client/components",
+      "src/client/views"
+    ],
+    "src/client/views": ["src/shared/pages", "src/client/components"],
+    "src/client/components": ["src/shared/pages"]
+  }
+}

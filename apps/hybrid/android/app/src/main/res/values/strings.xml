@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hybrid</string>
+    <string name="title_activity_main">Hybrid</string>
+    <string name="package_name">app.kishore.hybrid</string>
+    <string name="custom_url_scheme">app.kishore.hybrid</string>
+</resources>

@@ -1,0 +1,50 @@
+{
+  "name": "hybrid",
+  "description": "One app, three shells: a PWA, a Capacitor Android app and a Capacitor iOS app, each showing background downloads and background sync through the same Effect services, published at hybrid.kishore.app.",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "scripts": {
+    "dev": "portless alias api-hybrid.kishore 4591 --force && TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force alchemy dev",
+    "build": "vp build",
+    "lint": "tsc --noEmit && pnpm lint:laymos",
+    "lint:laymos": "laymos lint",
+    "test": "vitest run",
+    "deploy": "alchemy deploy",
+    "deploy:prod": "ALLOW_DEPLOY=true alchemy deploy --stage prod",
+    "android:apk": "cd android && ./gradlew assembleDebug",
+    "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
+    "native": "VITE_API_URL=${HYBRID_API_URL:-https://api-hybrid.kishore.app} vp build && cap sync"
+  },
+  "dependencies": {
+    "@capacitor/core": "catalog:",
+    "@kestack/capacitor-background-download": "workspace:*",
+    "@kestack/capacitor-background-sync": "workspace:*",
+    "@kestack/devtools-kabuki": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@capacitor/android": "catalog:",
+    "@capacitor/cli": "catalog:",
+    "@capacitor/ios": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "alchemy": "catalog:",
+    "laymos": "workspace:*",
+    "miniflare": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
