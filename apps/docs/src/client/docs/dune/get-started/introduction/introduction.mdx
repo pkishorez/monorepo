@@ -1,0 +1,45 @@
+import { LitCard } from '../../shared/index.ts';
+
+dune draws real HTML into a canvas and runs it through shaders. The page
+still works as a page: inputs type, buttons click, text selects and
+screen readers read. Only the look is the shader's.
+
+<LitCard caption="Move the pointer over it, or tilt your phone. Then type in the field: it is a real input." />
+
+## How a frame is drawn
+
+Every frame takes three steps.
+
+1. **The browser paints your HTML.** With Chromium's HTML-in-Canvas API,
+   the HTML inside a `<canvas>` is laid out and painted as usual, then
+   handed over as a picture instead of shown.
+2. **Effects run over the picture.** Each Effect is one GLSL function with
+   typed Params, run in order on the GPU.
+3. **The HTML stays real.** dune tells the browser where the HTML was
+   drawn, so clicks, focus and typing reach the real elements.
+
+dune draws only when something an Effect reads has changed: the HTML,
+the light, a Lamp, or time for an Effect that animates. A still page
+costs nothing between changes.
+
+## Two entry points
+
+- **`@kestack/dune`** is plain TypeScript and WebGL2: Effects, the
+  `lighting` Effect, and the Engine that runs them on one canvas.
+- **`@kestack/dune/react`** wraps it: [`<HtmlCanvas>`](/dune/html-canvas)
+  draws its children through Effects, [`<Lamp>`](/dune/lamps) makes any
+  element a light, and two hooks say how the browser draws and whether
+  the light may follow the phone's tilt.
+
+## Where it runs
+
+The canvas draws in Chrome 157 and later. Everywhere else the children
+are drawn as plain HTML, so nothing breaks: the page just isn't lit.
+[Browser support](/dune/support) has the details.
+
+<Callout title="Remember">
+  dune changes how HTML looks, never what it is. Everything you put in an
+  `<HtmlCanvas>` stays in the DOM.
+</Callout>
+
+Next, the [quick start](/dune/quick-start) lights a card in a few lines.

@@ -1,0 +1,55 @@
+import { LitCard } from '../../shared/index.ts';
+
+`lighting` is the Effect dune ships with: a light over HTML that has
+depth. Cards rise off the floor, get bevelled edges and a sheen, and cast
+soft shadows away from the light. Every Lamp adds its own glow.
+
+```tsx
+import { lighting } from '@kestack/dune';
+
+<HtmlCanvas effect={lighting({ ambient: 0.7, floor: '#0b0d11' })}>
+  …
+</HtmlCanvas>;
+```
+
+<LitCard />
+
+## Readable first
+
+Everything is shown at `ambient` of its own brightness wherever the
+light is, so text stays crisp and readable. The light only adds a
+highlight on top.
+
+It is worked in linear light, as light adds up. A colour too bright to
+show gives up chroma, never hue: a lit orange stays orange and doesn't
+turn yellow.
+
+## Depth from the HTML
+
+Anything drawn, anything not see-through, rises off the floor. Height
+comes from coverage: a card's middle is at full height, and its edges
+slope down over `bevel` pixels. The floor is `floor`, shown wherever the
+HTML is empty.
+
+## Params
+
+| Param       | Default   | What it does                                       |
+| ----------- | --------- | -------------------------------------------------- |
+| `intensity` | `0.9`     | How bright the light is.                           |
+| `reach`     | `420`     | How far it reaches, in px.                         |
+| `lift`      | `160`     | How high above the page it is, in px.              |
+| `ambient`   | `0.7`     | How bright everything is with no light on it.      |
+| `raise`     | `26`      | How high a card rises off the floor, in px.        |
+| `bevel`     | `7`       | How wide a card's sloped edge is, in px.           |
+| `depth`     | `7`       | How steep the slope reads to the light.            |
+| `emboss`    | `0`       | How much the content's brightness reads as height. |
+| `gloss`     | `0.9`     | How strong the sheen is.                           |
+| `shininess` | `48`      | How tight the sheen is.                            |
+| `shadow`    | `0.8`     | How dark shadows are.                              |
+| `haze`      | `1`       | How much the light glows in the air.               |
+| `light`     | `#ffffff` | The light's colour.                                |
+| `floor`     | `#0c0e13` | The colour under the HTML.                         |
+
+Changing a Param only changes a uniform: it never recompiles.
+
+Next, [your own Effect](/dune/your-effect).

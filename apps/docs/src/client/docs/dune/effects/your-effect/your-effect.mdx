@@ -1,0 +1,66 @@
+An Effect is one GLSL function, `vec4 effect(vec2 uv)`, with typed
+Params. Define it once with `defineEffect`; call the result with Param
+values to use it.
+
+```tsx
+import { defineEffect, lighting, num } from '@kestack/dune';
+
+export const ripple = defineEffect({
+  name: 'Ripple',
+  params: { strength: num(6, 0, 20, 0.5, 'strength (px)') },
+  glsl: /* glsl */ `
+vec4 effect(vec2 uv) {
+  float d = length(square(uv) - square(u_pointer));
+  vec2 push = normalize(uv - u_pointer + 1e-5) * sin(d * 60.0 - u_time * 6.0);
+  return source(uv + push * p.strength * pxUv() * u_pointerInside);
+}`,
+});
+
+<HtmlCanvas effect={[ripple({ strength: 8 }), lighting()]}>…</HtmlCanvas>;
+```
+
+## The function
+
+- `uv` is where the pixel is, from `(0, 0)` at the top left to `(1, 1)`.
+- Return a premultiplied colour.
+- `source(uv)` reads what the Effect before drew, or the HTML for the
+  first. `html(uv)` always reads the HTML.
+- Params are read as `p.<name>`.
+
+## Params
+
+| Helper                               | A Param that is                                  |
+| ------------------------------------ | ------------------------------------------------ |
+| `num(value, min, max, step, label?)` | A number, with its range and step for a control. |
+| `color(value, label?)`               | A colour, written as `#rrggbb`.                  |
+
+## Order
+
+Effects in a list run in order, each over the one before. Above, the
+ripple bends the HTML and the lighting lights what it bent.
+
+## Costly work: `prepare`
+
+Work that depends only on the HTML and the Params, such as a blur or a
+height map, goes in `prepare`: GLSL defining `vec4 prepare(vec2 uv)`. It
+runs at half size when either changes, not every frame, and the Effect
+reads it with `prepared(uv)`. `lighting` builds its height map this way.
+
+## State between frames: `memory`
+
+An Effect can keep a value per pixel from one frame to the next: GLSL
+defining `vec4 update(vec2 uv)`, which reads last frame's with
+`previous(uv)`. The Effect reads this frame's with `memory(uv)`.
+
+## Animated or still
+
+An Effect that reads `u_time` or `u_delta`, or keeps memory, is
+Animated: its canvas draws every frame. Any other draws only when
+something it reads changes.
+
+## When it fails
+
+GLSL that doesn't compile throws a `ShaderError` to the canvas's
+`onError`, with the compiler's log and the numbered source.
+
+Next, every [shader input](/dune/inputs).

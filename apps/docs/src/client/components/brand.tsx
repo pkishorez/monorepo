@@ -125,6 +125,27 @@ export function WebPlatformMark({
   );
 }
 
+/** dune's mark: a sun over a dune, the light and what it falls on, as the theme is. */
+export function DuneMark({ className }: { readonly className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      aria-hidden
+      className={`shrink-0 rounded-[5px] bg-foreground text-background ${className ?? ''}`}
+    >
+      <circle cx={13} cy={7} r={2.2} fill="currentColor" />
+      <path
+        d="M3.5 14.5c3-3.6 6-4.6 9-2.4 1.6 1.2 2.8 1.3 4 .6"
+        stroke="currentColor"
+        strokeWidth={1.4}
+        strokeLinecap="round"
+        fill="none"
+        opacity={0.7}
+      />
+    </svg>
+  );
+}
+
 /** A package's mark, by its id. */
 export function PackageMark({
   id,
@@ -141,6 +162,8 @@ export function PackageMark({
       return <StdToolkitMark {...props} />;
     case 'web-platform':
       return <WebPlatformMark {...props} />;
+    case 'dune':
+      return <DuneMark {...props} />;
   }
 }
 

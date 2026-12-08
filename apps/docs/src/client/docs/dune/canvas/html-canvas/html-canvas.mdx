@@ -1,0 +1,63 @@
+`<HtmlCanvas>` draws its children, real and interactive React, into a
+canvas and runs Effects over them.
+
+```tsx
+<HtmlCanvas effect={lighting()}>
+  <LoginForm />
+</HtmlCanvas>
+```
+
+## Sizing
+
+A canvas can't grow with what is in it, so `<HtmlCanvas>` fills its
+parent: give the parent a width and a height. The children are laid out
+in a box that fills the canvas; style it with `contentClassName`.
+
+```tsx
+<div className="h-96">
+  <HtmlCanvas
+    effect={lighting()}
+    contentClassName="grid place-items-center p-8"
+  >
+    <Card />
+  </HtmlCanvas>
+</div>
+```
+
+## Props
+
+| Prop               | What it does                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `effect`           | One Effect, or a list run in order, each over the one before.                                |
+| `light`            | What moves the light: `auto` (the default), `pointer`, `tilt`, `off`, or a place `{ x, y }`. |
+| `children`         | The HTML to draw. It stays in the DOM.                                                       |
+| `className`        | Classes for the canvas.                                                                      |
+| `style`            | Styles for the canvas.                                                                       |
+| `contentClassName` | Classes for the box the children are laid out in. It fills the canvas.                       |
+| `fallback`         | Drawn instead where the browser can't. Defaults to the children as plain HTML.               |
+| `paused`           | Stops time. The canvas still redraws as the HTML changes.                                    |
+| `plain`            | Draws the children as plain HTML even where a canvas could: for comparing.                   |
+| `onError`          | Called with a `ShaderError` when an Effect fails to compile, or any other failure.           |
+| `ref`              | A handle with `stats()` and `benchmark()`.                                                   |
+
+Changing an Effect's Param values only changes uniforms. A new list of
+Effect definitions compiles once, then is cached.
+
+## Measuring
+
+The handle on `ref` tells you what a canvas costs:
+
+```tsx
+const canvas = useRef<HtmlCanvasHandle>(null);
+
+canvas.current?.stats(); // averages since the last call, or null on plain HTML
+canvas.current?.benchmark(60); // ms per frame, drawn back to back
+```
+
+## Several on one page
+
+A page can hold several canvases. They share [one light](/dune/light),
+which passes from one to the next. A canvas that is scrolled out of view
+stops drawing until it comes back.
+
+Next, the [light](/dune/light) and what moves it.

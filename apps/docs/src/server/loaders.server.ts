@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { Start } from '@kestack/kabuki/start/server';
 import {
+  DUNE_CONTENTS,
   KABUKI_CONTENTS,
   STD_TOOLKIT_CONTENTS,
   WEB_PLATFORM_CONTENTS,
@@ -26,6 +27,9 @@ const loaders = router.loaders({
   'WebPlatform.Doc': {
     paths: () =>
       Effect.succeed(WEB_PLATFORM_CONTENTS.slugs.map((slug) => ({ slug }))),
+  },
+  'Dune.Doc': {
+    paths: () => Effect.succeed(DUNE_CONTENTS.slugs.map((slug) => ({ slug }))),
   },
 });
 

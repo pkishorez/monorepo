@@ -1,4 +1,5 @@
 import { LayersIcon, MousePointerClickIcon, SparklesIcon } from 'lucide-react';
+import { Lit } from './lit.tsx';
 import { COLUMN, EYEBROW } from './styles.ts';
 
 /*
@@ -16,7 +17,7 @@ const STEPS = [
   {
     icon: SparklesIcon,
     title: 'Effects run over the picture',
-    body: 'Each Effect is one GLSL function with typed Params, run in order on the GPU. dune draws only when the HTML, the pointer or a Lamp changes, so a still page costs nothing.',
+    body: 'Each Effect is one GLSL function with typed Params, run in order on the GPU. dune draws only when the HTML, the light or a Lamp changes, so a still page costs nothing.',
   },
   {
     icon: MousePointerClickIcon,
@@ -30,9 +31,9 @@ export function How() {
     <section
       id="how"
       aria-labelledby="how-title"
-      className="scroll-mt-14 border-t border-(--dn-line)"
+      className="scroll-mt-28 border-t border-(--dn-line)"
     >
-      <div className={`${COLUMN} py-20`}>
+      <Lit className={`${COLUMN} py-20`}>
         <p className={EYEBROW}>How it works</p>
         <h2
           id="how-title"
@@ -63,7 +64,7 @@ export function How() {
             </li>
           ))}
         </ol>
-      </div>
+      </Lit>
     </section>
   );
 }

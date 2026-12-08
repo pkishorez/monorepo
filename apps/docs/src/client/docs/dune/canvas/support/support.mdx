@@ -1,0 +1,57 @@
+dune needs Chromium's HTML-in-Canvas API to draw. Where it is missing,
+`<HtmlCanvas>` draws its children as plain HTML, so a page always works.
+
+## Where the canvas draws
+
+| Browser                                       | dune                      |
+| --------------------------------------------- | ------------------------- |
+| Chrome 157 and later                          | Draws through the canvas  |
+| Chromium 147–156, with `CanvasDrawElement` on | Draws, with the older API |
+| Safari, Firefox, and older Chrome             | Plain HTML                |
+
+dune finds out by itself and picks the right API. You write one version.
+
+## Saying so on the page
+
+`useDuneSupport` says how an `<HtmlCanvas>` draws in this browser:
+
+| Value     | Means                                                         |
+| --------- | ------------------------------------------------------------- |
+| `canvas`  | Through its Effects.                                          |
+| `plain`   | Its children as plain HTML.                                   |
+| `pending` | Rendering on the server or hydrating: only the browser knows. |
+
+dune's own landing page uses it for the bar at its top:
+
+```tsx
+import { useDuneSupport } from '@kestack/dune/react';
+
+function Banner() {
+  if (useDuneSupport() !== 'plain') return null;
+  return (
+    <p>
+      Your browser can't run dune yet. Open it in Chrome 157 or later to see it
+      lit.
+    </p>
+  );
+}
+```
+
+Without React, `detect()` from `@kestack/dune` answers `current`,
+`legacy` or `none`.
+
+## Animations the canvas can't see
+
+The browser runs some animations on its own, off the main thread:
+`opacity`, `transform` and `filter` from CSS or the Web Animations API.
+It doesn't paint for them, so the canvas shows only where they end. Run
+them on the main thread instead. In Motion, an element with an
+`onUpdate` keeps its animations there.
+
+## Server rendering
+
+A canvas lives in the browser alone. On the server, and while hydrating,
+`<HtmlCanvas>` renders its children as plain HTML; the canvas takes over
+once the page runs.
+
+Next, the [lighting](/dune/lighting) Effect.

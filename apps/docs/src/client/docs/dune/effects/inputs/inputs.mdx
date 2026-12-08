@@ -1,0 +1,66 @@
+Everything an Effect can read, set by dune before each pass.
+
+## Textures
+
+| Read           | What it is                                              |
+| -------------- | ------------------------------------------------------- |
+| `html(uv)`     | The HTML as the browser last painted it.                |
+| `source(uv)`   | What the Effect before drew, or the HTML for the first. |
+| `prepared(uv)` | This Effect's `prepare` output, if it has one.          |
+| `memory(uv)`   | This Effect's memory this frame, if it has one.         |
+| `previous(uv)` | Its memory last frame, inside `update`.                 |
+
+## Size and time
+
+| Uniform        | What it is                    |
+| -------------- | ----------------------------- |
+| `u_resolution` | The canvas in device pixels.  |
+| `u_size`       | The canvas in CSS pixels.     |
+| `u_dpr`        | Device pixels per CSS pixel.  |
+| `u_time`       | Seconds, paused while hidden. |
+| `u_delta`      | Seconds since the last frame. |
+
+## The light
+
+| Uniform     | What it is                                                            |
+| ----------- | --------------------------------------------------------------------- |
+| `u_light`   | Where [the light](/dune/light) is, in uv, eased. May be outside 0..1. |
+| `u_lightOn` | How brightly it shines, eased: 0 off, 1 aimed.                        |
+
+## The pointer
+
+For Effects that answer the pointer itself, such as a ripple:
+
+| Uniform           | What it is                                         |
+| ----------------- | -------------------------------------------------- |
+| `u_pointer`       | Where it is, in uv, eased.                         |
+| `u_pointerRaw`    | Where it is, in uv, as it is.                      |
+| `u_velocity`      | How fast it moves, in uv per second.               |
+| `u_pointerDown`   | 1 while pressed.                                   |
+| `u_pointerInside` | Eased from 0 to 1 while it is over the canvas.     |
+| `u_press`         | The last press: xy in uv, z its time, -1 for none. |
+| `u_clicks[8]`     | The last presses: xy in uv, z time, w 1 if set.    |
+
+## Lamps
+
+| Uniform           | What it is                                   |
+| ----------------- | -------------------------------------------- |
+| `u_lamps[8]`      | xy its centre in uv, zw its half size in px. |
+| `u_lampColors[8]` | rgb its colour, a its intensity.             |
+| `u_lampReach[8]`  | How far it reaches, in px.                   |
+| `u_lampCount`     | How many are lit.                            |
+
+## Helpers
+
+| Helper                            | What it does                                  |
+| --------------------------------- | --------------------------------------------- |
+| `pxUv()`                          | One CSS pixel, in uv.                         |
+| `toPx(uv)`, `toUv(px)`            | Between uv and CSS pixels.                    |
+| `square(uv)`                      | uv with x scaled, so distances are round.     |
+| `coverage(uv, radius)`            | How much of a disc around uv the HTML covers. |
+| `luma(rgb)`                       | A colour's brightness.                        |
+| `over(top, bottom)`, `solid(rgb)` | Layering premultiplied colours.               |
+| `toLinear`, `toSrgb`              | Between sRGB and linear light.                |
+| `oklab`, `fromOklab`, `fitGamut`  | Colour in OKLab, and back in range.           |
+| `hash`, `noise`, `fbm`, `curl`    | Noise.                                        |
+| `sdRoundBox`, `sdSegment`, `smin` | Distance to shapes.                           |

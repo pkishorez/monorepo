@@ -1,0 +1,53 @@
+import { LitCard } from '../../shared/index.ts';
+
+## Install
+
+```sh
+pnpm add @kestack/dune
+```
+
+React 19 and React DOM are peer dependencies, needed only for
+`@kestack/dune/react`.
+
+## Light a card
+
+Wrap what you want lit in an `<HtmlCanvas>` and give it the `lighting`
+Effect. The canvas fills its parent, so give the parent a size.
+
+```tsx
+import { lighting } from '@kestack/dune';
+import { HtmlCanvas, Lamp } from '@kestack/dune/react';
+
+export function Deploy() {
+  return (
+    <div style={{ height: 320 }}>
+      <HtmlCanvas effect={lighting({ ambient: 0.7 })}>
+        <form className="card">
+          <input name="project" defaultValue="aurora" />
+          <Lamp color="#f67f2f" intensity={1.4}>
+            <button type="submit">Deploy</button>
+          </Lamp>
+        </form>
+      </HtmlCanvas>
+    </div>
+  );
+}
+```
+
+That is the whole thing:
+
+- **`lighting`** puts a light over the card. The card rises off the floor,
+  its edges catch a sheen and it casts a soft shadow away from the light.
+- **`<Lamp>`** makes the button a light of its own, in its colour.
+- **The light moves by itself.** Under a mouse it follows the pointer; on
+  a phone it follows the tilt. [Light](/dune/light) has the other ways.
+
+<LitCard caption="This is the code above. Type in the field and press Ship: the form is real." />
+
+## Where it can't run
+
+In a browser without the HTML-in-Canvas API, the same children are drawn
+as plain HTML. You don't write a second version. To say so on the page,
+ask [`useDuneSupport`](/dune/support).
+
+Next, everything [`<HtmlCanvas>`](/dune/html-canvas) takes.

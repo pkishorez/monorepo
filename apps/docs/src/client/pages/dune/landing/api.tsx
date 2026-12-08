@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Code } from './code.tsx';
+import { Lit } from './lit.tsx';
 import Engine from './engine.mdx';
 import LitPage from './lit-page.mdx';
 import OwnEffect from './own-effect.mdx';
@@ -15,9 +16,9 @@ export function Api() {
     <section
       id="api"
       aria-labelledby="api-title"
-      className="scroll-mt-14 border-t border-(--dn-line)"
+      className="scroll-mt-28 border-t border-(--dn-line)"
     >
-      <div className={`${COLUMN} py-20`}>
+      <Lit className={`${COLUMN} py-20`}>
         <p className={EYEBROW}>API</p>
         <h2
           id="api-title"
@@ -28,7 +29,7 @@ export function Api() {
         <p className="mt-4 max-w-2xl text-base leading-7 text-pretty text-(--dn-text-3)">
           <Mono>@kestack/dune</Mono> is plain TypeScript and WebGL2: Effects and
           the Engine that runs them. <Mono>@kestack/dune/react</Mono> wraps it
-          in two components.
+          in two components and two hooks.
         </p>
 
         <div className="mt-14 flex flex-col gap-16">
@@ -47,6 +48,10 @@ export function Api() {
                 lights what is around it and keeps its own colour.
               </>,
               <>
+                <Mono>light</Mono> picks what moves the light: <Mono>auto</Mono>{' '}
+                is the pointer on a desk and the tilt on a phone.
+              </>,
+              <>
                 Where the browser can’t draw HTML into a canvas, the children
                 are drawn as plain HTML.
               </>,
@@ -63,9 +68,10 @@ export function Api() {
                 <Mono>num</Mono> and <Mono>color</Mono>.
               </>,
               <>
-                <Mono>source</Mono>, <Mono>u_pointer</Mono> and{' '}
-                <Mono>u_time</Mono> come with every Effect. One that reads time
-                draws every frame; the rest draw only on change.
+                <Mono>source</Mono>, <Mono>u_pointer</Mono>,{' '}
+                <Mono>u_light</Mono> and <Mono>u_time</Mono> come with every
+                Effect. One that reads time draws every frame; the rest draw
+                only on change.
               </>,
               <>Effects run in order, each over the one before.</>,
             ]}
@@ -96,7 +102,7 @@ export function Api() {
           <Exports entry="@kestack/dune" rows={CORE} />
           <Exports entry="@kestack/dune/react" rows={REACT} />
         </div>
-      </div>
+      </Lit>
     </section>
   );
 }
@@ -149,7 +155,7 @@ const CORE: ReadonlyArray<Row> = [
   { name: 'color', does: 'A colour Param, written as #rrggbb.' },
   {
     name: 'lighting',
-    does: 'A light that follows the pointer, with shadows, a sheen on edges, ambient light and Lamps.',
+    does: 'A light the pointer or the tilt moves, with shadows, a sheen on edges, ambient light and Lamps.',
   },
   {
     name: 'Engine',
@@ -166,6 +172,10 @@ const CORE: ReadonlyArray<Row> = [
   {
     name: 'drawableAttributes',
     does: 'The attribute the canvas’s child needs under the current API.',
+  },
+  {
+    name: 'requestTilt',
+    does: 'Asks to read the phone’s tilt; on iOS, from a tap. tiltState and watchTiltState say the answer.',
   },
   {
     name: 'ShaderError',
@@ -187,8 +197,12 @@ const REACT: ReadonlyArray<Row> = [
     does: 'Makes any element a Lamp: put the returned ref on it.',
   },
   {
-    name: 'useHtmlCanvasSupport',
-    does: 'The browser’s HTML-in-Canvas API, or pending while rendering on the server.',
+    name: 'useDuneSupport',
+    does: 'How an <HtmlCanvas> draws here: canvas, plain, or pending while rendering on the server.',
+  },
+  {
+    name: 'useTilt',
+    does: 'Whether the light may follow the tilt, and request() to ask, from a tap.',
   },
 ];
 

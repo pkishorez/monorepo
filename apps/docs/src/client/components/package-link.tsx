@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/routing';
 import { router } from '../../shared/index.ts';
 import type {
+  DuneSlug,
   KabukiSlug,
   Package,
   Route,
@@ -22,6 +23,8 @@ export const packageRoute = (id: Package['id']): Route => {
       return router.StdToolkit();
     case 'web-platform':
       return router.WebPlatform();
+    case 'dune':
+      return router.Dune();
   }
 };
 
@@ -34,6 +37,8 @@ export const docRoute = (id: Package['id'], slug: string): Route => {
       return router.StdToolkit.Doc({ slug: slug as StdToolkitSlug });
     case 'web-platform':
       return router.WebPlatform.Doc({ slug: slug as WebPlatformSlug });
+    case 'dune':
+      return router.Dune.Doc({ slug: slug as DuneSlug });
   }
 };
 
@@ -49,13 +54,16 @@ export const packageAt = (route: Route): Package['id'] | undefined =>
       ? 'std-toolkit'
       : route._tag === 'WebPlatform'
         ? 'web-platform'
-        : undefined;
+        : route._tag === 'Dune'
+          ? 'dune'
+          : undefined;
 
 /** The slug of the docs page the current Route shows, if it shows one. */
 export const slugAt = (route: Route): string | undefined =>
   (route._tag === 'Kabuki' ||
     route._tag === 'StdToolkit' ||
-    route._tag === 'WebPlatform') &&
+    route._tag === 'WebPlatform' ||
+    route._tag === 'Dune') &&
   route.page?._tag === 'Doc'
     ? route.page.slug
     : undefined;

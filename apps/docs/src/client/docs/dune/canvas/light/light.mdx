@@ -1,0 +1,71 @@
+import { LitCard } from '../../shared/index.ts';
+
+Every `<HtmlCanvas>` has a light. Its `light` prop says what moves it.
+
+<LitCard
+  pick
+  caption="Pick what moves the light, then move the pointer or tilt your phone."
+/>
+
+## What moves it
+
+| `light`    | The light                                                                |
+| ---------- | ------------------------------------------------------------------------ |
+| `auto`     | The default. The pointer under a mouse or trackpad; the tilt on a phone. |
+| `pointer`  | Follows the pointer. It dims to rest when the pointer leaves the window. |
+| `tilt`     | Follows the phone's tilt. Rests in the middle until the first reading.   |
+| `{ x, y }` | Stays at a place in the window, each from 0 to 1.                        |
+| `off`      | No light: only the ambient light and the Lamps.                          |
+
+The light glides after what moves it, so it never jumps. It shines fully
+while something aims it and less at rest.
+
+## One light per page
+
+The light lives in the window, not in a canvas. A page built from several
+canvases has one light that moves from each to the next, so a section's
+edge never shows. Where it is in a canvas may be outside the canvas: a
+light just past the top edge still lights the top.
+
+## The tilt
+
+On a phone, the light rests where you hold it. Tilting about 25° in any
+direction sweeps it to the edge. The rest pose slowly follows how you
+hold the phone, over a few seconds, so lying down or walking doesn't push
+the light off to one side for good. Landscape works the same way.
+
+While a finger drags, the light follows the finger, and the tilt takes
+it back a moment after.
+
+## Asking for the tilt on iOS
+
+iOS asks the person before a page may read the tilt, and only from a tap.
+`useTilt` says where that stands and asks:
+
+```tsx
+import { useTilt } from '@kestack/dune/react';
+
+function TiltButton() {
+  const tilt = useTilt();
+  if (tilt.state !== 'prompt') return null;
+  return <button onClick={tilt.request}>Tilt to light</button>;
+}
+```
+
+| `state`       | Means                                                      |
+| ------------- | ---------------------------------------------------------- |
+| `prompt`      | iOS, not asked yet. Show a button that calls `request`.    |
+| `granted`     | Readings come in as the phone moves. Android starts here.  |
+| `denied`      | The person said no. A finger's drag still moves the light. |
+| `unsupported` | The browser has no motion sensors API.                     |
+
+Without React, `requestTilt`, `tiltState` and `watchTiltState` from
+`@kestack/dune` do the same.
+
+## In a shader
+
+Effects read the light as `u_light`, in the canvas's uv, and how brightly
+it shines as `u_lightOn`, from 0 when off to 1 when aimed.
+[Shader inputs](/dune/inputs) lists the rest.
+
+Next, [Lamps](/dune/lamps): lights that are elements.

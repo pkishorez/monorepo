@@ -1,0 +1,48 @@
+import { LitCard } from '../../shared/index.ts';
+
+A Lamp is an element that gives off light. Effects light what is around
+it in its colour, and it shows its own colour exactly, as the light
+rather than lit.
+
+<LitCard
+  lamps={['#f67f2f', '#3fc8a0', '#7a8cff']}
+  caption="Three Lamps, each lighting the form in its own colour."
+/>
+
+## `<Lamp>`
+
+`<Lamp>` is a box that is a Lamp. Wrap anything in it:
+
+```tsx
+<Lamp color="#ff7a3d" intensity={1.4} reach={240}>
+  <button>Deploy</button>
+</Lamp>
+```
+
+| Option      | What it does                      | Default   |
+| ----------- | --------------------------------- | --------- |
+| `color`     | Its light's colour, as `#rrggbb`. | `#ffb070` |
+| `intensity` | How bright its light is.          | `1`       |
+| `reach`     | How far its light reaches, in px. | `240`     |
+
+## `useLamp`
+
+To make an element you already have a Lamp, without a box around it, put
+the ref `useLamp` returns on it:
+
+```tsx
+function StatusDot() {
+  const lamp = useLamp<HTMLSpanElement>({ color: '#3fc8a0', reach: 80 });
+  return <span ref={lamp} className="dot" />;
+}
+```
+
+## Read every frame
+
+A Lamp is read from the DOM every frame, so it can move, grow or hide
+like any element. One inside something hidden gives no light. Its colour
+and strength change without it rejoining.
+
+A canvas lights up to eight Lamps at once; any more are left dark.
+
+Next, [where dune runs](/dune/support).

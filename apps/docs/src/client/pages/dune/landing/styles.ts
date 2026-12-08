@@ -1,9 +1,14 @@
+import { MONOREPO } from '../../../../shared/index.ts';
+
 /*
- * The few class lists the landing page's parts share: its column, the
- * focus ring every control draws, and its two kinds of button.
+ * The few things the landing page's parts share: its column, the focus
+ * ring every control draws, its two kinds of button, and where the code
+ * is.
  */
 
-export const COLUMN = 'mx-auto w-full max-w-6xl px-5 sm:px-8';
+export const SOURCE = `${MONOREPO}/tree/main/packages/dune`;
+
+export const COLUMN = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8';
 
 export const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--dn-focus)';

@@ -17,7 +17,7 @@ import type { CSSProperties } from 'react';
  */
 export const THEME = {
   // Surfaces, back to front.
-  '--dn-page': 'oklch(0.125 0.006 265)',
+  '--dn-page': '#0a0b0e',
   '--dn-stage': 'oklch(0.16 0.009 265)',
   '--dn-panel': 'oklch(0.175 0.008 265)',
   '--dn-sunken': 'oklch(0.19 0.009 265)',
@@ -55,4 +55,6 @@ export const THEME = {
  * Lamp's colour, lighting's floor.
  */
 export const ACCENT_HEX = '#f67f2f';
+/** The page itself: lighting's floor wherever the landing is lit. */
+export const PAGE_HEX = '#0a0b0e';
 export const STAGE_HEX = '#0b0d11';

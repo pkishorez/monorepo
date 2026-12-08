@@ -29,7 +29,6 @@ const AppView = View.make(AppLive, (self) => {
       route.page.page?._tag === 'SnakeRecord')
   )
     return <KabukiView instance={Kabuki} />;
-  if (Dune) return <DuneView instance={Dune} />;
   return (
     <div {...self.root}>
       <Layout>
@@ -39,7 +38,8 @@ const AppView = View.make(AppLive, (self) => {
           ((Home && <HomeView instance={Home} />) ??
           (Kabuki && <KabukiView instance={Kabuki} />) ??
           (StdToolkit && <StdToolkitView instance={StdToolkit} />) ??
-          (WebPlatform && <WebPlatformView instance={WebPlatform} />))
+          (WebPlatform && <WebPlatformView instance={WebPlatform} />) ??
+          (Dune && <DuneView instance={Dune} />))
         )}
       </Layout>
     </div>

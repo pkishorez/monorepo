@@ -4,7 +4,7 @@ import { HtmlCanvas, Lamp } from '@kestack/dune/react';
 
 export function Deploy() {
   return (
-    <HtmlCanvas effect={lighting({ ambient: 0.7 })}>
+    <HtmlCanvas effect={lighting({ ambient: 0.7 })} light="auto">
       <form className="card">
         <input name="project" defaultValue="aurora" />
         <Lamp color="#f67f2f" intensity={1.4}>

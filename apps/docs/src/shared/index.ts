@@ -1,4 +1,5 @@
 export {
+  DUNE_CONTENTS,
   KABUKI_CONTENTS,
   MONOREPO,
   NAME,
@@ -16,6 +17,7 @@ export {
   AppLive,
   DemoLive,
   DocLive,
+  DuneDocLive,
   DuneLive,
   HomeLive,
   KabukiLive,
@@ -32,6 +34,7 @@ export {
 export type {
   Contents,
   Doc,
+  DuneSlug,
   FullScreen,
   Group,
   KabukiSlug,
