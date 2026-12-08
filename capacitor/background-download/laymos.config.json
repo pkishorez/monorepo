@@ -1,0 +1,11 @@
+{
+  "$schema": "../../devtools/laymos/schema.json",
+  "sourceRoots": ["src"],
+  "ignoredPaths": ["src/web/tests"],
+  "rules": {
+    "src/service": ["src/plugin"],
+    "src/web": ["src/plugin"],
+    "src/web/page": ["src/web/store"],
+    "src/web/worker": ["src/web/store"]
+  }
+}

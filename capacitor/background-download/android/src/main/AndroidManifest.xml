@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <!-- DownloadManager sends DOWNLOAD_COMPLETE to the app that started the download,
+             even while the app is not running. -->
+        <receiver
+            android:name="app.kestack.capacitor.backgrounddownload.CompletionReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

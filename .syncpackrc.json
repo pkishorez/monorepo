@@ -5,7 +5,7 @@
     {
       "label": "Unversioned workspace roots",
       "dependencyTypes": ["local"],
-      "packages": ["public-monorepo", "docs", "kabuki-start"],
+      "packages": ["public-monorepo", "docs", "kabuki-start", "hybrid"],
       "isIgnored": true
     },
     {
@@ -15,6 +15,7 @@
         "@kestack/kabuki",
         "@kestack/auth-toolkit",
         "@kestack/cli-platform",
+        "@kestack/capacitor-*",
         "@kestack/connect",
         "@kestack/connect-cloud",
         "@kestack/connect-plugin",
@@ -70,6 +71,12 @@
       "dependencies": ["react", "react-dom"],
       "dependencyTypes": ["peer"],
       "pinVersion": "^19.0.0"
+    },
+    {
+      "label": "Capacitor peers accept any Capacitor 9 release from the one tested",
+      "dependencies": ["@capacitor/core"],
+      "dependencyTypes": ["peer"],
+      "pinVersion": "^9.1.0"
     },
     {
       "label": "Playwright peers accept any Playwright release from the one tested",
