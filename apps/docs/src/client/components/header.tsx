@@ -1,51 +1,68 @@
+import { useLayoutEffect, useRef } from 'react';
 import { useRouter } from '@kestack/kabuki/routing';
 import { MONOREPO, PACKAGES, packageOf } from '../../shared/index.ts';
-import { PackageBrand, StackBrand } from './brand.tsx';
 import type { Route } from '../../shared/index.ts';
+import { StackBrand } from './brand.tsx';
 import { GithubLink } from './github-link.tsx';
 import { MobileNav } from './mobile-nav.tsx';
+import { PackageLink, packageAt } from './package-link.tsx';
 import { Search } from './search.tsx';
 import { column } from './styles.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
-import { PackageLink, packageAt } from './package-link.tsx';
 
 /*
- * The bar over every page: the menu on a phone, then whose place it is.
- * On the stack's home, its logo and the packages; inside a package, only
- * the package's logo, which with its sidebar is the way back out. Then
- * search, GitHub and the theme.
+ * The bar over every page, the same on each: the menu on a phone, the
+ * stack's logo, and every package, the one whose place this is marked as
+ * the current one. On a narrow screen the packages are one row that
+ * scrolls sideways, its edges fading where more of it waits, turned so
+ * the current one is in view. Then search, GitHub and the theme.
  */
 
 export function Header() {
   const { route } = useRouter<Route>();
   const here = packageAt(route);
+  const row = useRef<HTMLUListElement>(null);
+
+  // The current package in the middle of the row, if the row scrolls.
+  useLayoutEffect(() => {
+    const list = row.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !current) return;
+    list.scrollLeft =
+      current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+  }, [here]);
+
   return (
     <header className="sticky top-0 z-sticky border-b border-border bg-background/90 backdrop-blur-sm">
-      <div className={`${column} flex h-14 items-center gap-3`}>
+      <div className={`${column} flex h-14 items-center gap-2 sm:gap-3`}>
         <MobileNav />
-        {here ? (
-          <PackageBrand id={here} />
-        ) : (
-          <>
-            <StackBrand />
-            <span aria-hidden className="hidden h-5 w-px bg-border lg:block" />
-            <nav
-              aria-label="Packages"
-              className="hidden items-center gap-1 lg:flex"
-            >
-              {PACKAGES.map((entry) => (
+        <StackBrand />
+        <span
+          aria-hidden
+          className="hidden h-5 w-px shrink-0 bg-border sm:block"
+        />
+        <nav
+          aria-label="Packages"
+          className="-my-2 min-w-0 flex-1 [mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-16px),transparent)] lg:[mask-image:none]"
+        >
+          <ul
+            ref={row}
+            className="flex snap-x items-center gap-0.5 overflow-x-auto overscroll-x-contain px-2 py-2 [scrollbar-width:none] lg:px-0 [&::-webkit-scrollbar]:hidden"
+          >
+            {PACKAGES.map((entry) => (
+              <li key={entry.id} className="shrink-0 snap-start">
                 <PackageLink
-                  key={entry.id}
                   id={entry.id}
-                  className="flex h-8 items-center rounded-full px-3 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+                  current={entry.id === here}
+                  className="flex h-8 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring pointer-coarse:h-10"
                 >
-                  <span className="font-medium">{entry.name}</span>
+                  {entry.name}
                 </PackageLink>
-              ))}
-            </nav>
-          </>
-        )}
-        <div className="ml-auto flex items-center gap-1">
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="flex shrink-0 items-center gap-1">
           <Search />
           <GithubLink
             {...(here

@@ -68,7 +68,7 @@ export function Search() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-8 w-56 items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 text-sm text-muted-foreground hover:text-foreground md:flex"
+        className="hidden h-8 w-44 items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 text-sm text-muted-foreground hover:text-foreground md:flex xl:w-56"
       >
         <SearchIcon className="size-3.5" />
         <span className="flex-1 text-left">Search docs</span>
