@@ -1,0 +1,31 @@
+@import '@kestack/web-platform/ui-deprecated/theme/global.css';
+@import '@kestack/web-platform/ui/fonts.css';
+@import '@kestack/web-platform/ui/foundations.css';
+@import '@kestack/devtools-kabuki/inspector/sources.css';
+
+:root {
+  --seal: oklch(0.5 0.14 28);
+  --seal-ink: oklch(0.97 0.02 60);
+
+  @variant dark {
+    --seal: oklch(0.62 0.13 30);
+    --seal-ink: oklch(0.2 0.03 30);
+  }
+}
+
+@theme inline {
+  --color-seal: var(--seal);
+  --font-letter:
+    'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif, serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-synthesis: none;
+  }
+}

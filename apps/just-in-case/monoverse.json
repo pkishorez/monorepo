@@ -1,0 +1,13 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "sourceRoots": ["src"],
+  "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
+  "preset": "kabuki",
+  "restrictions": [
+    {
+      "from": "src/**/logic/**",
+      "to": "react",
+      "reason": "logic/ is pure and imports no React; components go in view/."
+    }
+  ]
+}
