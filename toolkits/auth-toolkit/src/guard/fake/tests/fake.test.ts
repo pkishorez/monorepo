@@ -174,14 +174,14 @@ describe('fakeAccounts', () => {
     expect(listedAfter).toEqual([['ada@kestack.test', 'ada', true]]);
   });
 
-  it('refuses an email outside kestack.test, signing nobody in', async () => {
+  it('refuses what is no email, signing nobody in', async () => {
     const [exit, state] = await run(
       Effect.gen(function* () {
         const accounts = yield* Accounts;
         const exit = yield* Effect.exit(accounts.signIn());
         return [exit, yield* accounts.check] as const;
       }),
-      fakeAccounts({ choose: queue({ email: 'ada@example.com' }) }),
+      fakeAccounts({ choose: queue({ email: '@example.com' }) }),
     );
     expect(Exit.isSuccess(exit)).toBe(true);
     expect(state).toEqual(AccountsState.SignedOut({ accounts: [] }));
@@ -262,13 +262,19 @@ describe('fakeGuard', () => {
     expect(result).toBe('local_YWRhQGtlc3RhY2sudGVzdA');
   });
 
-  it('is unauthenticated for a token naming an email outside kestack.test', async () => {
-    for (const email of ['ada@example.com', 'tess@example.test'])
-      expect(
-        await Effect.runPromise(
-          Effect.scoped(callWith({ id: 'real-user-id', email, name: 'x' })),
+  it('admits a token naming any email, and is unauthenticated for one naming no email', async () => {
+    expect(
+      await Effect.runPromise(
+        Effect.scoped(
+          callWith({ id: 'real-user-id', email: 'ada@example.com', name: 'x' }),
         ),
-      ).toMatchObject({ failure: { _tag: 'Unauthenticated' } });
+      ),
+    ).toMatchObject({ success: 'ada@example.com' });
+    expect(
+      await Effect.runPromise(
+        Effect.scoped(callWith({ id: 'real-user-id', email: '', name: 'x' })),
+      ),
+    ).toMatchObject({ failure: { _tag: 'Unauthenticated' } });
   });
 
   it('puts a fake User on a Sign-in of its own behind every call, as a device holds one', async () => {
@@ -298,7 +304,11 @@ describe('fakeGuard', () => {
       ),
     );
     expect(result).toBe('local_YWRhQGtlc3RhY2sudGVzdA laptop');
-    expect(fakeSignIn('ada@example.com', 'laptop')).toBeNull();
+    expect(fakeSignIn('ada@example.com', 'laptop')?.user.email).toBe(
+      'ada@example.com',
+    );
+    expect(fakeSignIn('ada', 'laptop')?.user.email).toBe('ada@kestack.test');
+    expect(fakeSignIn('', 'laptop')).toBeNull();
   });
 
   it("signs a device's calls as its own Sign-in, whoever the browser around it has active", async () => {

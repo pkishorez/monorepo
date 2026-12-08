@@ -156,20 +156,26 @@ describe('the Sign-in fake', () => {
     expect(after).toEqual(['ada@kestack.test *']);
   });
 
-  it('refuses an email outside kestack.test, the sign-in still asking', async () => {
+  it('signs any email in as itself', async () => {
+    expect(
+      await run((world) =>
+        Effect.andThen(signedInAs(world, 'Ada@Example.com'), current),
+      ),
+    ).toEqual(['ada@example.com *']);
+  });
+
+  it('refuses what is no email, the sign-in still asking', async () => {
     const [reason, still, after] = await run((world) =>
       Effect.gen(function* () {
         const fiber = yield* asking(world);
-        const reason = yield* Effect.flip(signInAs(world, 'ada@example.com'));
+        const reason = yield* Effect.flip(signInAs(world, 'ada@'));
         const still = (yield* stateOf(world))?.asking;
         yield* world.control('signIn', 'Cancel', {});
         yield* Fiber.join(fiber);
         return [reason, still, yield* current] as const;
       }),
     );
-    expect(reason).toBe(
-      'Only an email at @kestack.test signs in here, not ada@example.com.',
-    );
+    expect(reason).toBe('ada@ is not an email.');
     expect(still).toEqual({ adding: false });
     expect(after).toBe('SignedOut');
   });

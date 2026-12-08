@@ -15,7 +15,7 @@ Auth now has two modes only, real and fake. Test Users are gone, replaced by one
   - the Login Screen's test form
 - The Guard and `admit` no longer treat `.test` emails specially.
 - `/fake`: stop using `fakeChooser` and `fakeAccountsTable`. They are gone. Fake Accounts now live in the Sign-in fake.
-- Pass `fakeAccounts` only `{ choose }`. A choice outside `kestack.test` signs nobody in.
+- Pass `fakeAccounts` only `{ choose }`. A choice that is no email signs nobody in.
 - Install `@kestack/kabuki` to use `/fake`. It is now an optional peer dependency.
 - Look for the mark `kestack-fake` in the Web Platform's production check. Every fake now carries that mark.
 - Write `AccountsState.SignedOut({ accounts: [] })` where you build the state. `AccountsState.SignedOut` now carries `accounts`: those still signed in here, with none active.
@@ -31,6 +31,7 @@ Auth now has two modes only, real and fake. Test Users are gone, replaced by one
 - `GoogleButton`, from the new `@kestack/auth-toolkit/google-button`, is Google's own sign-in button, with Google's wording only. It takes a `light`, `dark` or `auto` theme. `auto` is dark under `.dark`, `data-theme="dark"` or `data-ui-theme="dark"`.
 - `signIn({ cache })` from `/fake` is the Sign-in fake for a Fake World. Its controls are `SignInAs`, `Cancel` and `EndSignIn`. Its Layer gives the browser's `Accounts` and signing.
 - `fakeSignIn(email, id)` and `fakeSigning(signIn)` from `/fake` give a device its own Sign-in, with every call signed as that device. Put it behind `fakeGuard.rpc({ as })`.
+- The Sign-in fake signs in any email as itself, and a bare name such as `ada` as `ada@kestack.test`. Its User's id still comes from the email alone, so a fake token never carries a real User's id.
 - `makeAuthWorker` from `/worker` pairs the Auth Worker with a pages app of its own.
 
 **Patch**

@@ -129,15 +129,9 @@ describe("Connect's accounts fake", () => {
     ]);
   });
 
-  it('SignInInAnotherTab refuses an email not at kestack.test', async () => {
-    const exit = await run((world) =>
-      Effect.exit(inAnotherTab(world, 'ada@example.com')),
-    );
-    expect(exit).toEqual(
-      Exit.fail(
-        'Only an email at kestack.test signs in here, not ada@example.com.',
-      ),
-    );
+  it('SignInInAnotherTab refuses what is no email', async () => {
+    const exit = await run((world) => Effect.exit(inAnotherTab(world, 'ada@')));
+    expect(exit).toEqual(Exit.fail('ada@ is not an email.'));
   });
 
   it('ShowTab: a Sign-in that ended shows once the tab is shown again', async () => {
