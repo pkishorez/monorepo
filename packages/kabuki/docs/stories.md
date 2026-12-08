@@ -113,7 +113,10 @@ export const stories = [
 
 An app gives its openings to its FakeWorld:
 `FakeWorld.make(fakes, { stories })`. Only the file that makes the FakeWorld
-imports Stories, so they never reach a production build.
+imports Stories, so they never reach a production build. A routed app says
+where its Stories start, `FakeWorld.make(fakes, { stories, url: '/' })`, so
+one plays the same from any page: without it, a Story in a browser starts
+wherever the browser is.
 
 ## Playing one
 
@@ -122,14 +125,15 @@ FakeWorld, and a way to open the app on it. `Story.stage(app, world)` is an
 app's in a browser, from its `AppRuntime`; `Story.headless(app, world)` is
 a test's, where `app` is the root Actor of an app that is not routed, or the
 View a routed app starts from, `Router.view(router, PageView)`, given the
-URL it starts at: `Story.headless(Router.view(router, DeviceView), world,
-{ url: '/' })`.
+URL it starts at, the world's `url` unless given:
+`Story.headless(Router.view(router, DeviceView), world)`.
 
 1. **Open the app** as a page load would: the last Runtime let go, and the
    world's build with it; the world built anew, told it is `Playing`, and
    every service built over it starts anew; the opening's controls run on
    it; then a new Runtime from init, with a new History, started. In a
-   browser the app's Attachments, DevTools among them, stay attached.
+   browser it opens at the world's `url`, the browser moved there first,
+   and the app's Attachments, DevTools among them, stay attached.
 2. For each Story on the path, the opening first:
    1. run its steps in order, each once the app is settled from the one
       before (an opening's ran before the app started);

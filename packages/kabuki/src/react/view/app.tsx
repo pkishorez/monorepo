@@ -175,6 +175,8 @@ export interface ReopenOptions {
   readonly provide?: Layer.Layer<never, never, never>;
   /** Whether the new Runtime runs at once, as by default; with `false`, it runs once started. */
   readonly running?: boolean;
+  /** Where in the browser the app opens again: moved to first, so a routed app's Input and Router both read it. Default: where it is. */
+  readonly url?: string;
 }
 
 /** The app right after one History entry (`null`: the History's start), as plain data: what a Seek draws. */
@@ -599,6 +601,13 @@ export const app = <A extends AnyActor, S extends AnySetup = {}>(
         ? await Effect.runPromiseExit(reopening.before)
         : Exit.void;
       unmounted();
+      const { url } = reopening;
+      if (
+        url !== undefined &&
+        typeof location !== 'undefined' &&
+        `${location.pathname}${location.search}` !== url
+      )
+        window.history.pushState(null, '', url);
       history = fresh();
       const made: Runtime<A> = Runtime.make(actor, {
         snapshot: History.snapshot(actor, history),

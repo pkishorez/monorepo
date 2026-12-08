@@ -83,6 +83,41 @@ describe('a routed app', () => {
     });
   });
 
+  it("starts where the world's url says, unless told", async () => {
+    const atAbout = FakeWorld.make([accounts], { stories, url: '/about' });
+    const play = (options: { readonly url?: string }) =>
+      Effect.runPromise(
+        Effect.scoped(
+          Effect.gen(function* () {
+            const stage = yield* Story.headless(RoutedApp, atAbout, options);
+            return yield* Story.play(stage, 'the-user-opens-the-app-as-ada', {
+              timeout: 50,
+            });
+          }),
+        ),
+      );
+    expect((await play({})).failure?.reason).toContain('No Device in the app');
+    expect((await play({ url: '/' })).ok).toBe(true);
+  });
+
+  it("opens the app in a browser at the world's url", async () => {
+    const urls: Array<string | undefined> = [];
+    const app: Reopens = {
+      reopen: async ({ url }) => {
+        urls.push(url);
+        throw new Error('not opened');
+      },
+    };
+    const atRoot = FakeWorld.make([accounts], { stories, url: '/' });
+    await Effect.runPromise(
+      Story.play(Story.stage(app, atRoot), 'the-user-opens-the-app-as-ada'),
+    );
+    await Effect.runPromise(
+      Story.play(Story.stage(app, world), 'the-user-opens-the-app-as-ada'),
+    );
+    expect(urls).toEqual(['/', undefined]);
+  });
+
   it('says a url needs a routed app', () =>
     expect(() =>
       Effect.runSync(

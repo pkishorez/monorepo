@@ -815,6 +815,26 @@ describe('useRuntime controls', () => {
     expect(History.entries(seen().history)).toHaveLength(1);
   });
 
+  it('reopen at a url moves the browser there before the app reads its Input', async () => {
+    window.history.replaceState(null, '', '/for/someone');
+    const read: Array<string> = [];
+    const App = View.app(CounterView, {
+      input: () => void read.push(location.pathname),
+    } as never);
+    const seen = await probed(App);
+    await started(host);
+    await act(async () => {
+      await seen().reopen({ url: '/' });
+    });
+    expect(location.pathname).toBe('/');
+    expect(read).toEqual(['/for/someone', '/']);
+    const entries = window.history.length;
+    await act(async () => {
+      await seen().reopen({ url: '/' });
+    });
+    expect(window.history.length).toBe(entries);
+  });
+
   it('reopen builds the Layer again, runs before on it, and makes a new Runtime from init', async () => {
     const Asked = Context.Reference<string>('test/Asked', {
       defaultValue: () => 'none',

@@ -500,6 +500,7 @@ export interface Reopens {
     readonly before?: Effect.Effect<void, unknown>;
     readonly provide?: Layer.Layer<never, never, never>;
     readonly running?: boolean;
+    readonly url?: string;
   }): Promise<Runtime<any>>;
 }
 
@@ -527,6 +528,7 @@ const stage = (app: Reopens, world: FakeWorld): Stage => ({
             ),
             provide: playing,
             running: false,
+            ...(world.url === undefined ? {} : { url: world.url }),
           }),
         catch: messageOf,
       });
@@ -549,7 +551,7 @@ export interface AppRoot<A> {
 export interface HeadlessOptions<L = never> {
   /** The root's Input. */
   readonly input?: unknown;
-  /** Where a routed app starts, its Input read with `startAt`: at its root unless said. */
+  /** Where a routed app starts, its Input read with `startAt`: the world's `url` unless said, else its root. */
   readonly url?: string;
   /** Services the app needs beside the world's, as its real start gives them, such as a Query cache. */
   readonly layer?: Layer.Layer<L, never, never>;
@@ -576,8 +578,8 @@ const headless = <A extends AnyActor, L = never>(
       throw new Error(
         `[@kestack/kabuki] Story.headless: ${root.actor.name} is not routed, so it has no url: give its View, as Router.view makes it`,
       );
-    const input =
-      options.url !== undefined ? root.startAt!(options.url) : options.input;
+    const url = options.url ?? (root.startAt ? world.url : undefined);
+    const input = url !== undefined ? root.startAt!(url) : options.input;
     const outer = yield* Effect.scope;
     let last: Scope.Closeable | undefined;
     const open = (before: Effect.Effect<void, string>) =>
