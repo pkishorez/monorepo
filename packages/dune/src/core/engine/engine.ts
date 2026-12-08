@@ -13,6 +13,7 @@ import {
 } from '../platform/webgl/index.ts';
 import { Clock, everyFrame } from './frame/index.ts';
 import { Lamps, type Lamp } from './lamps/index.ts';
+import { Light, type LightSource } from './light/index.ts';
 import { Passes } from './passes/index.ts';
 import { Pointer } from './pointer/index.ts';
 import { Meter, type Stats } from './stats/index.ts';
@@ -26,7 +27,8 @@ import { Meter, type Stats } from './stats/index.ts';
  * The browser fires `paint` when the HTML has changed and a fresh snapshot
  * is ready; it is copied in and drawn at once, so the canvas never shows
  * HTML older than the DOM. Between paints it draws again only when
- * something an effect reads has moved, the pointer or a lamp, or every
+ * something an effect reads has moved, the pointer, the light or a lamp,
+ * or every
  * frame if an effect animates with time. It knows nothing of React.
  */
 
@@ -37,6 +39,8 @@ export type EngineOptions = {
   readonly api: Exclude<Api, 'none'>;
   /** The lamps right now, read every frame. */
   readonly lamps?: () => Iterable<Lamp>;
+  /** What moves the light right now, read every frame; `auto` if not given. */
+  readonly light?: () => LightSource;
   readonly onError?: (error: Error) => void;
   /** Device pixels per CSS pixel are capped here, to bound the fill cost. */
   readonly maxDpr?: number;
@@ -49,6 +53,7 @@ export class Engine {
   private readonly triangle: WebGLVertexArrayObject;
   private readonly passes: Passes;
   private readonly pointer: Pointer;
+  private readonly light: Light;
   private readonly lamps = new Lamps();
   private readonly meter: Meter;
   private readonly clock = new Clock();
@@ -85,7 +90,10 @@ export class Engine {
       () => (this.dirty = true),
     );
 
+    this.light = new Light(canvas, options.light ?? (() => 'auto'));
+
     this.cleanup.push(this.pointer.listen());
+    this.cleanup.push(this.light.listen());
     this.listen(canvas, 'paint', () => this.onPaint());
     this.listen(canvas, 'webglcontextlost', (e) => e.preventDefault());
     const resize = new ResizeObserver(() => this.resize());
@@ -192,12 +200,14 @@ export class Engine {
     if (!this.visible) return;
     this.clock.advance(dt);
     const moving = this.pointer.step(dt);
+    const lightMoved = this.light.step(dt);
     const lampsMoved = this.lamps.read(
       this.options.canvas,
       this.options.lamps?.(),
     );
     const animating = this.passes.animated && !this.clock.paused;
-    if (animating || this.dirty || moving || lampsMoved) this.draw();
+    if (animating || this.dirty || moving || lightMoved || lampsMoved)
+      this.draw();
   };
 
   private draw(): void {
@@ -219,6 +229,7 @@ export class Engine {
     gl.uniform1f(u('u_time'), this.clock.time);
     gl.uniform1f(u('u_delta'), this.clock.delta);
     this.pointer.apply(gl, program);
+    this.light.apply(gl, program);
     this.lamps.apply(gl, program);
   };
 

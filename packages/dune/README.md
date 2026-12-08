@@ -51,28 +51,33 @@ Peer dependencies, both optional and needed only for `@kestack/dune/react`:
 | `defineEffect`       | Defines an Effect from GLSL and Params; call the result with Param values to use it.         |
 | `num`                | A number Param: its default, range and step, drawn as a slider.                              |
 | `color`              | A colour Param, written as `#rrggbb`, drawn as a picker.                                     |
-| `lighting`           | A light that follows the pointer, with shadows, a sheen on edges, ambient light, and Lamps.  |
+| `lighting`           | A light the pointer or the phone's tilt moves, with shadows, a sheen on edges, and Lamps.    |
 | `Engine`             | Draws one canvas's HTML through its Effects; the React binding makes one per `<HtmlCanvas>`. |
 | `detect`             | Says which HTML-in-Canvas API the browser has: `current`, `legacy` or `none`.                |
 | `canvasAttributes`   | The attributes a canvas needs to draw its child, under either API.                           |
 | `drawableAttributes` | The attribute the canvas's child needs under the current API.                                |
 | `ShaderError`        | Thrown when an Effect's GLSL fails to compile, with the log and the numbered source.         |
+| `requestTilt`        | Asks to read the phone's tilt; on iOS it must be called from a tap.                          |
+| `tiltState`          | Whether the page may read the tilt: `unsupported`, `prompt`, `granted` or `denied`.          |
+| `watchTiltState`     | Calls back each time the tilt state changes; returns the stop.                               |
 
 ### `@kestack/dune/react`
 
-| Export                 | What it does                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| `HtmlCanvas`           | Draws its children into a canvas through the given Effects; plain HTML where it can't. |
-| `useHtmlCanvasSupport` | The browser's HTML-in-Canvas API, or `pending` while rendering on the server.          |
-| `Lamp`                 | A box that gives off light in its colour inside an `<HtmlCanvas>`.                     |
-| `useLamp`              | Makes any element a Lamp: put the returned ref on it.                                  |
+| Export           | What it does                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `HtmlCanvas`     | Draws its children into a canvas through the given Effects; plain HTML where it can't.           |
+| `useDuneSupport` | How an `<HtmlCanvas>` draws here: `canvas`, `plain`, or `pending` while rendering on the server. |
+| `useTilt`        | Whether the light may follow the phone's tilt, and `request()` to ask, from a tap.               |
+| `Lamp`           | A box that gives off light in its colour inside an `<HtmlCanvas>`.                               |
+| `useLamp`        | Makes any element a Lamp: put the returned ref on it.                                            |
 
 ## Usage
 
 ### A lit page
 
-A form and a button, real and clickable, under the pointer light. The Deploy
-button is a Lamp: it lights what is around it and keeps its own colour.
+A form and a button, real and clickable, under a light the pointer moves on a
+desk and the tilt moves on a phone. The Deploy button is a Lamp: it lights what
+is around it and keeps its own colour.
 
 ```tsx
 import { lighting } from '@kestack/dune';
@@ -80,7 +85,11 @@ import { HtmlCanvas, Lamp } from '@kestack/dune/react';
 
 export function Dashboard() {
   return (
-    <HtmlCanvas effect={lighting({ ambient: 0.7 })} contentClassName="p-8">
+    <HtmlCanvas
+      effect={lighting({ ambient: 0.7 })}
+      light="auto"
+      contentClassName="p-8"
+    >
       <div className="rounded-2xl bg-zinc-900 p-5">
         <label>
           Name <input defaultValue="aurora" />
@@ -95,7 +104,9 @@ export function Dashboard() {
 ```
 
 - The children stay in the DOM: the input types and the button clicks.
-- The Engine redraws when the HTML repaints, the pointer moves or a Lamp
+- `light` is `auto` by default: the pointer under a mouse, the tilt on a
+  phone. It lives in the window, so canvases on one page share one light.
+- The Engine redraws when the HTML repaints, the light moves or a Lamp
   changes, and is idle otherwise.
 - `lighting`'s height map is built in `prepare`, once per change of the
   HTML; each frame only moves the light.

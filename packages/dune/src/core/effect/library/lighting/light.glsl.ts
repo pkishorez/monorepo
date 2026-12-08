@@ -1,5 +1,5 @@
 /**
- * Lighting's effect(), every frame: the base light, the pointer's light
+ * Lighting's effect(), every frame: the base light, the light
  * with its shadows and sheen, then each lamp's glow.
  */
 export const LIGHT = /* glsl */ `
@@ -13,12 +13,12 @@ vec4 effect(vec2 uv) {
   float h = surface.w;
 
   vec3 frag = vec3(toPx(uv), h * p.raise);
-  vec3 lamp = vec3(toPx(u_pointer), p.lift);
+  vec3 lamp = vec3(toPx(u_light), p.lift);
   vec3 toLight = lamp - frag;
   float dist = length(toLight);
   vec3 l = toLight / dist;
   float atten = 1.0 / (1.0 + pow(dist / p.reach, 2.0));
-  float strength = p.intensity * atten * mix(0.55, 1.0, u_pointerInside);
+  float strength = p.intensity * atten * u_lightOn;
 
   // Soft shadow: march towards the light; anything taller than the ray dims it.
   float lit = 1.0;

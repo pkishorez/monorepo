@@ -1,6 +1,7 @@
 /*
  * What an effect can read, set by the engine before each pass: the
- * textures, the canvas's size, time, the pointer and the lamps.
+ * textures, the canvas's size, time, the pointer, the light and the
+ * lamps.
  */
 
 /** Presses remembered: the newest replaces the oldest. */
@@ -30,6 +31,9 @@ uniform vec2 u_velocity;       // uv per second
 uniform float u_pointerDown;   // 1 while pressed
 uniform float u_pointerInside; // eased 0..1
 uniform vec3 u_press;          // xy uv of the last press, z its time (-1: none)
+
+uniform vec2 u_light;          // uv, eased; may lie outside the canvas
+uniform float u_lightOn;       // how brightly it shines, eased: 0 off, 1 aimed
 
 uniform vec4 u_clicks[${MAX_CLICKS}]; // xy uv, z press time, w 1 if set
 uniform vec4 u_lamps[${MAX_LAMPS}];   // xy uv centre, zw half size in CSS px

@@ -13,10 +13,11 @@ import {
   drawableAttributes,
   type EffectInstance,
   type Lamp,
+  type LightSource,
   type Stats,
 } from '../../core/index.ts';
 import { LampsContext, type Lamps } from './context.ts';
-import { useHtmlCanvasSupport } from './support.ts';
+import { useApi } from './support.ts';
 
 /*
  * <HtmlCanvas> draws its children, real and interactive React, into a
@@ -42,6 +43,13 @@ export type HtmlCanvasHandle = {
 export type HtmlCanvasProps = {
   /** One effect, or several run in order, each over the one before. */
   readonly effect?: EffectInstance | ReadonlyArray<EffectInstance>;
+  /**
+   * What moves the light: `auto`, the default, is the pointer under a
+   * mouse and the tilt on a phone; or `pointer`, `tilt`, `off`, or a
+   * place `{ x, y }` in shares of the window. The light lives in the
+   * window, so canvases on one page share it.
+   */
+  readonly light?: LightSource;
   readonly children: ReactNode;
   readonly className?: string;
   readonly style?: CSSProperties;
@@ -61,6 +69,7 @@ const fill: CSSProperties = { width: '100%', height: '100%' };
 
 export function HtmlCanvas({
   effect,
+  light = 'auto',
   children,
   className,
   style,
@@ -71,13 +80,13 @@ export function HtmlCanvas({
   plain = false,
   ref,
 }: HtmlCanvasProps) {
-  const support = useHtmlCanvasSupport();
+  const support = useApi();
   const canvas = useRef<HTMLCanvasElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const engine = useRef<Engine | null>(null);
   const lamps = useRef(new Set<Lamp>());
-  const latest = useRef({ effect, onError });
-  latest.current = { effect, onError };
+  const latest = useRef({ effect, light, onError });
+  latest.current = { effect, light, onError };
   const [registry] = useState<Lamps>(() => ({
     add: (lamp) => {
       lamps.current.add(lamp);
@@ -106,6 +115,7 @@ export function HtmlCanvas({
         content: content.current,
         api,
         lamps: () => lamps.current,
+        light: () => latest.current.light,
         onError: (error) => latest.current.onError?.(error),
       });
       engine.current = created;

@@ -7,8 +7,11 @@ First release. `@kestack/dune` draws real, interactive HTML into a canvas and li
 **Minor**
 
 - `defineEffect` writes an Effect as one GLSL function with typed Params.
-- `lighting` is one such Effect: a pointer light with shadows, ambient light, and colours that keep their hue.
+- `lighting` is one such Effect: a light with shadows, ambient light, and colours that keep their hue.
 - `@kestack/dune/react` has `<HtmlCanvas>`, and `<Lamp>` to make any element a light source.
+- `<HtmlCanvas light>` picks what moves the light: the pointer on a desk and the phone's tilt in a hand by default, or `pointer`, `tilt`, a fixed place, or `off`. The light lives in the window, so canvases on one page share it.
+- `useTilt` (and `requestTilt` without React) asks iOS for motion access from a tap.
+- `useDuneSupport` says how a canvas draws in this browser: `canvas`, `plain` or `pending`.
 
 **Patch**
 
