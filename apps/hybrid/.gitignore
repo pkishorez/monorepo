@@ -1,0 +1,3 @@
+# Native builds and the APK / IPA files handed to testers.
+/artifacts/
+/ios/build-device/
