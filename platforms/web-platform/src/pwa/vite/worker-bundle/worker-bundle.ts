@@ -13,8 +13,16 @@ type WorkerScriptInput =
       readonly root: string;
       /** The `worker` option; `null` picks `src/sw.ts` or the built-in entry. */
       readonly worker: string | null;
+      /** Worker plugin specifiers the built-in entry imports. */
+      readonly plugins: ReadonlyArray<string>;
       readonly mode: string;
       readonly alias: AliasOptions;
+      /**
+       * The client environment's export conditions, so the worker reads each
+       * package as the page does: from `src` through `@kestack/source` under
+       * `vite dev`, from `dist` in a build.
+       */
+      readonly conditions: ReadonlyArray<string>;
       readonly minify: boolean;
     };
 
@@ -45,8 +53,8 @@ export const workerScript = async (
     mode: input.mode,
     logLevel: 'warn',
     publicDir: false,
-    resolve: { alias: input.alias },
-    plugins: [buildModulePlugin(input.info)],
+    resolve: { alias: input.alias, conditions: [...input.conditions] },
+    plugins: [buildModulePlugin(input.info, input.plugins)],
     build: {
       write: false,
       copyPublicDir: false,
@@ -56,7 +64,7 @@ export const workerScript = async (
       modulePreload: false,
       reportCompressedSize: false,
       rolldownOptions: {
-        input: resolveWorkerEntry(input.root, input.worker),
+        input: resolveWorkerEntry(input.root, input.worker, input.plugins),
         output: {
           format: 'iife',
           entryFileNames: 'sw.js',

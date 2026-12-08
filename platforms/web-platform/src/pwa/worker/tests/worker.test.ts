@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   BuildId,
   precacheCacheName,
@@ -97,6 +97,54 @@ describe('listeners', () => {
       'install',
       'message',
     ]);
+  });
+});
+
+describe('plugins', () => {
+  it('starts each plugin in order, after the PWA has its listeners, on the same global', () => {
+    const fake = makeFakeGlobal();
+    const started: Array<{ name: string; listeners: Array<string> }> = [];
+    const plugin = (name: string) => ({
+      name,
+      start: (global: ServiceWorkerGlobalScope) => {
+        expect(global).toBe(fake.global);
+        started.push({ name, listeners: [...fake.listeners.keys()].sort() });
+        global.addEventListener(name as 'sync', () => undefined);
+      },
+    });
+    startServiceWorker(fake.global, build(), {
+      plugins: [plugin('sync'), plugin('backgroundfetchsuccess')],
+    });
+    const own = ['activate', 'fetch', 'install', 'message'];
+    expect(started).toEqual([
+      { name: 'sync', listeners: own },
+      { name: 'backgroundfetchsuccess', listeners: [...own, 'sync'].sort() },
+    ]);
+  });
+
+  it('logs a plugin that throws, and the PWA and the other plugins keep working', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fake = makeFakeGlobal();
+    let after = false;
+    startServiceWorker(fake.global, build(), {
+      plugins: [
+        {
+          name: 'broken',
+          start: () => {
+            throw new Error('boom');
+          },
+        },
+        { name: 'after', start: () => void (after = true) },
+      ],
+    });
+    expect(after).toBe(true);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining('"broken"'),
+      expect.objectContaining({ message: 'boom' }),
+    );
+    error.mockRestore();
+    withPrecache(fake);
+    expect(await text(fake.fetchEvent('/assets/app.js'))).toBe('app-js');
   });
 });
 
@@ -250,6 +298,21 @@ describe('fetch routing', () => {
       fake.fetchEvent('/api/auth/login', { mode: 'navigate' }).response,
     ).toBeUndefined();
     expect(fake.fetchEvent('/api/other').response).toBeUndefined();
+  });
+
+  it('leaves other origins to the browser, a large or ranged download included', () => {
+    const fake = start(build({ strategies: [rule({})] }));
+    for (const url of [
+      'https://files.example.com/big.zip',
+      'https://files.example.com/data/a',
+      'https://files.example.com/assets/app.js',
+    ]) {
+      expect(fake.fetchEvent(url).response).toBeUndefined();
+      expect(fake.fetchEvent(url, { mode: 'cors' }).response).toBeUndefined();
+      expect(
+        fake.fetchEvent(url, { mode: 'navigate' }).response,
+      ).toBeUndefined();
+    }
   });
 
   it('serves precached assets from the Precache', async () => {

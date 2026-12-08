@@ -77,6 +77,12 @@ export const PwaOptions = Schema.Struct({
   ),
   /** Worker entry, relative to the Vite root. Default: `src/sw.ts` if it exists, else the built-in entry. */
   worker: Schema.optionalKey(Schema.NonEmptyString),
+  /**
+   * Module specifiers, resolved from the Vite root, each one's default
+   * export a `WorkerPlugin` the built-in entry starts. An app with its own
+   * worker entry starts its plugins itself, so it cannot set this.
+   */
+  plugins: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
   swUrl: Schema.optionalKey(Path),
   /**
    * What the page reports about its build. Default: the time the build
@@ -106,6 +112,8 @@ export interface ResolvedPwaConfig {
   readonly update: UpdateConfig;
   /** `null` means: `src/sw.ts` if it exists, else the built-in entry. */
   readonly worker: string | null;
+  /** Worker plugin module specifiers the built-in entry imports. */
+  readonly plugins: ReadonlyArray<string>;
   readonly swUrl: string;
   /** Overrides from `version`; the plugin fills the rest when it starts. */
   readonly version: {
@@ -149,6 +157,7 @@ export const resolvePwaConfig = (
       checkIntervalMinutes: options.update?.checkIntervalMinutes ?? 60,
     },
     worker: options.worker ?? null,
+    plugins: options.plugins ?? [],
     swUrl: options.swUrl ?? '/sw.js',
     version: {
       commit: options.version?.commit ?? null,
