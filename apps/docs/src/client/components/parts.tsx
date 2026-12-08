@@ -14,17 +14,23 @@ import { focus } from './styles.ts';
  */
 
 /**
- * Four Parts sit in one row on a phone and two by two beside a shape; five
+ * Two Parts sit side by side. Three sit in one row, stacked on a phone when wide. Four Parts sit in one row on a phone and two by two beside a shape; five
  * sit two by two, the last across both columns, and in one row when wide.
  */
 const columns = (count: number, wide: boolean): string =>
-  count === 4
-    ? wide
-      ? 'grid-cols-2 sm:grid-cols-4'
-      : 'grid-cols-4 lg:grid-cols-2'
-    : wide
-      ? 'grid-cols-2 sm:grid-cols-5'
-      : 'grid-cols-2';
+  count === 2
+    ? 'grid-cols-2'
+    : count === 3
+      ? wide
+        ? 'grid-cols-1 sm:grid-cols-3'
+        : 'grid-cols-3'
+      : count === 4
+        ? wide
+          ? 'grid-cols-2 sm:grid-cols-4'
+          : 'grid-cols-4 lg:grid-cols-2'
+        : wide
+          ? 'grid-cols-2 sm:grid-cols-5'
+          : 'grid-cols-2';
 
 export function PartLinks({
   id,
@@ -46,7 +52,7 @@ export function PartLinks({
         return (
           <li
             key={part.title}
-            className={`bg-background ${parts.length % 2 === 1 && index === parts.length - 1 ? (wide ? 'max-sm:col-span-2' : 'col-span-2') : ''}`}
+            className={`bg-background ${parts.length % 2 === 1 && parts.length > 3 && index === parts.length - 1 ? (wide ? 'max-sm:col-span-2' : 'col-span-2') : ''}`}
           >
             <Router.Link
               to={docRoute(id, first.slug)}

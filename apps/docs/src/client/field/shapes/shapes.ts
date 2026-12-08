@@ -35,11 +35,22 @@ import {
   versions,
   versionsLabels,
 } from './std-toolkit/index.ts';
+import {
+  density,
+  densityLabels,
+  layers,
+  layersLabels,
+  shell,
+  shellLabels,
+  themes,
+  themesLabels,
+} from './web-platform/index.ts';
 import { dust } from './pen/index.ts';
 
 /*
- * Every named shape, in three families: the stack's, for the home page,
- * and kabuki's and std-toolkit's, for their own landing pages. And how to bake one: draw it into a Cloud of exactly
+ * Every named shape, in four families: the stack's, for the home page,
+ * and kabuki's, std-toolkit's and web-platform's, for their own landing
+ * pages. And how to bake one: draw it into a Cloud of exactly
  * the field's point count, fill what it left with dust, then order its
  * points by where they sit, so point i of one shape and point i of the next
  * are near each other and a morph flows across instead of scrambling.
@@ -140,6 +151,12 @@ const SHAPES = {
   entities: { draw: entities, labels: entitiesLabels, look: diagram },
   oneTable: { draw: oneTable, labels: oneTableLabels, look: diagram },
   adapters: { draw: adapters, labels: adaptersLabels, look: diagram },
+
+  // web-platform, one diagram per idea.
+  layers: { draw: layers, labels: layersLabels, look: diagram },
+  themes: { draw: themes, labels: themesLabels, look: diagram },
+  density: { draw: density, labels: densityLabels, look: diagram },
+  shell: { draw: shell, labels: shellLabels, look: diagram },
 } as const satisfies Record<string, Shape>;
 
 export type ShapeName = keyof typeof SHAPES;
