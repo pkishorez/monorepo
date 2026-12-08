@@ -33,7 +33,6 @@ env:
   GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
   GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
   BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
-  ADMIT: ${{ secrets.AUTH_ADMIT }}
 
 jobs:
   plan:
@@ -70,7 +69,7 @@ jobs:
       - name: Validate configuration
         if: steps.affected.outputs.affected == 'true'
         run: |
-          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET BETTER_AUTH_API_KEY ADMIT; do
+          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET BETTER_AUTH_API_KEY; do
             if [ -z "${!key}" ]; then
               echo "::error::Missing $key"
               exit 1

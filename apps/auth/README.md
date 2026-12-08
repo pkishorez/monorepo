@@ -16,8 +16,8 @@ unchanged: the Stack `KishoreAuth`, the Stage `prod`, and the resources
 and `AuthSecret` (generated once; a new one signs every User out). See
 [ADR 0016](../../docs/adr/0016-the-auth-worker-deploys-from-this-monorepo.md).
 
-Who may sign in is the `ADMIT` secret, not code, as this repo is public. Fake
-mode never reaches this Worker: it signs in with auth-toolkit's Sign-in fake.
+Any user with a valid Google account may sign in. Fake mode never reaches this
+Worker: it signs in with auth-toolkit's Sign-in fake.
 
 ## Usage
 
@@ -49,11 +49,10 @@ every User out.
 
 It needs, in this repository's GitHub settings:
 
-| Kind     | Name                    | What it is                                              |
-| -------- | ----------------------- | ------------------------------------------------------- |
-| Secret   | `CLOUDFLARE_API_TOKEN`  | The account holding `KishoreAuth`'s state               |
-| Secret   | `CLOUDFLARE_ACCOUNT_ID` | That account                                            |
-| Variable | `GOOGLE_CLIENT_ID`      | The Google OAuth Web client                             |
-| Secret   | `GOOGLE_CLIENT_SECRET`  | Its secret                                              |
-| Secret   | `BETTER_AUTH_API_KEY`   | better-auth's dashboard key                             |
-| Secret   | `AUTH_ADMIT`            | Who may sign in: emails and `@domain`s, comma-separated |
+| Kind     | Name                    | What it is                                |
+| -------- | ----------------------- | ----------------------------------------- |
+| Secret   | `CLOUDFLARE_API_TOKEN`  | The account holding `KishoreAuth`'s state |
+| Secret   | `CLOUDFLARE_ACCOUNT_ID` | That account                              |
+| Variable | `GOOGLE_CLIENT_ID`      | The Google OAuth Web client               |
+| Secret   | `GOOGLE_CLIENT_SECRET`  | Its secret                                |
+| Secret   | `BETTER_AUTH_API_KEY`   | better-auth's dashboard key               |
