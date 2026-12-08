@@ -45,6 +45,10 @@ export const decodeSegment = (segment: string): string | undefined => {
   }
 };
 
+/** One segment, encoded; `@` stays as it is, as a path allows, so `/@ada` reads as written. */
+export const encodeSegment = (value: string) =>
+  encodeURIComponent(value).replace(/%40/g, '@');
+
 /** The raw params a template's segments name, if the segments fit it exactly. */
 export const fit = (
   template: ReadonlyArray<string>,
@@ -108,7 +112,7 @@ export const write = (
   for (const part of segments(node.path))
     out.segments.push(
       part.startsWith(':')
-        ? encodeURIComponent(String(params[part.slice(1)]))
+        ? encodeSegment(String(params[part.slice(1)]))
         : part,
     );
   const query = Object.entries(encode(node.search, value));

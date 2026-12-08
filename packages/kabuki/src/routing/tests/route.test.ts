@@ -188,6 +188,12 @@ describe('a Route written as a URL', () => {
       expect(Routes.read(Routes.path(route)).route).toEqual(route);
   });
 
+  it('keeps an @ in a segment as written', () => {
+    const route = Routes.Teams.Member({ team: 'a b', name: '@ada' });
+    expect(Routes.path(route)).toBe('/teams/a%20b/@ada');
+    expect(Routes.read('/teams/a%20b/@ada').route).toEqual(route);
+  });
+
   it('is the one way to write a place: a non-canonical URL reads as the same Route', () => {
     const route = Routes.read('/projects/01/').route;
     expect(Routes.path(route)).toBe('/projects/1');

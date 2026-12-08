@@ -94,6 +94,7 @@ Kabuki is rebuilt around the Actor and its Blueprint. The app's data is now plai
 
 **Patch**
 
+- A Route's path keeps an `@` in a segment as it is, so a page at `/@ada` is written `/@ada`, not `/%40ada`.
 - A Message costs far less in a large tree. An Instance is found by one walk down its Address, and only the Views whose Instance changed draw again.
 - `Router.Link` and `Router.Retry` no longer draw again on every move.
 - `useRouter` draws again only when what it holds changes.
