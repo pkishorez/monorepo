@@ -4,14 +4,9 @@ import {
   Instance,
   ListedComputer,
 } from '../../../server/rpc/heartbeat/contract/index.js';
-import { InstanceStatuses, PluginStatus } from '@kestack/connect-plugin';
-import { Listings } from '@kestack/connect-registry';
-import { HostStatus } from '@kestack/connect-plugin/host';
+import { InstanceStatuses } from '@kestack/connect-plugin';
 import { Cloud } from '../../../services/cloud/contract/index.js';
-import { Computer } from '../../../services/computer/contract/index.js';
 import { Control } from '../../../services/control/contract/index.js';
-import { Plugins } from '../../../services/plugins/contract/index.js';
-import { Registry } from '../../../services/registry/contract/index.js';
 import { SignIn } from '../../../services/sign-in/contract/index.js';
 import { Store } from '../../../services/store/contract/index.js';
 
@@ -64,32 +59,32 @@ export const Why = Schema.TaggedUnion({
 });
 export type Why = typeof Why.Type;
 
-const Place = Schema.Struct({ port: Schema.Finite, token: Schema.String });
+const Route = Schema.Struct({
+  hash: Schema.String,
+  port: Schema.NullOr(Schema.Finite),
+  token: Schema.NullOr(Schema.String),
+});
 
 export const ConnectShape = Actor.define('Connect', {
   description:
-    'One Computer on this machine: signed in, reachable through its Tunnel, running the Instances Connect Cloud lists for it and the local Plugins in its own registry',
-  requires: [SignIn, Store, Cloud, Control, Computer, Plugins, Registry],
+    'One Computer on this machine: signed in, known to Connect Cloud, reachable through its Tunnel, and running its Plugins',
+  requires: [SignIn, Store, Cloud, Control],
   input: Input,
   model: {
     ...Input.fields,
     address: Schema.NullOr(Address),
-    instances: Schema.Record(Schema.String, Instance),
-    refused: Schema.Record(Schema.String, Schema.String),
+    official: Schema.Array(Instance),
     statuses: InstanceStatuses,
+    reported: InstanceStatuses,
+    routes: Schema.Record(Schema.String, Route),
     computers: Schema.Array(ListedComputer),
     answeredAt: Schema.NullOr(Schema.Finite),
     checkedAt: Schema.Finite,
-    restarts: Schema.Record(Schema.String, Schema.Finite),
     reportsAsked: Schema.Finite,
     signIn: Schema.Struct({
       at: Schema.NullOr(Schema.Finite),
       refusals: Schema.Finite,
     }),
-    hostPort: Schema.NullOr(Schema.Finite),
-    places: Schema.Record(Schema.String, Place),
-    said: Schema.Record(Schema.String, HostStatus),
-    locals: Listings,
   },
   state: {
     SigningIn: { who: Schema.NullOr(Who) },
@@ -103,21 +98,16 @@ export const ConnectShape = Actor.define('Connect', {
     ConnectionRemoved: {},
     CliOutdated: { line: Schema.String },
     InstancesChanged: { instances: Schema.Array(Instance) },
-    LocalsListed: { locals: Listings },
     CloudAnswered: { computers: Schema.Array(ListedComputer) },
     AnswerAged: {},
     TunnelAddressChanged: Address,
     TunnelFailed: { reason: Schema.String },
-    HostOpened: { port: Schema.Finite },
-    InstancePrepared: {
-      key: Schema.String,
-      port: Schema.Finite,
-      token: Schema.String,
+    PluginsChanged: {
+      statuses: InstanceStatuses,
+      reported: InstanceStatuses,
+      routes: Schema.Record(Schema.String, Route),
     },
-    StatusSet: { key: Schema.String, status: HostStatus },
-    StatusChanged: { key: Schema.String, status: PluginStatus },
     ReportRequested: {},
-    RestartRequested: { plugin: Schema.String, name: Schema.String },
     StopRequested: {},
   },
 });

@@ -4,9 +4,9 @@ import { PluginStatus, StatusKind } from '@kestack/connect-plugin';
 import {
   Release,
   Runner,
-} from '../../../../../server/rpc/heartbeat/contract/index.js';
+} from '../../../../../../../server/rpc/heartbeat/contract/index.js';
 import { HostStatus } from '@kestack/connect-plugin/host';
-import { Plugins } from '../../../../../services/plugins/contract/index.js';
+import { Plugins } from '../../../../../../../services/plugins/contract/index.js';
 
 const Input = Schema.Struct({
   plugin: Schema.String,
