@@ -9,7 +9,7 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import { THEMES } from '@kestack/web-platform/ui/foundations';
-import { Theme } from '../shared/index.ts';
+import { Theme } from './theme.ts';
 
 export function ThemeMenu() {
   const { theme, setTheme } = Theme.useTheme();
