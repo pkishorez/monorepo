@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Story } from '@kestack/kabuki/fake';
 import type { World } from '@kestack/kabuki/fake/types';
 import type { Instance } from '@kestack/kabuki/types';
+import { stories as accountStories } from '../children/actor-account/stories/index.ts';
 import { Device } from '../index.ts';
 import type { Failure, Who } from '../logic/shared/index.ts';
 
@@ -48,21 +49,31 @@ const signedIn =
     others: ReadonlyArray<Who> = [],
     {
       verified = true,
-      signingOut = false,
-    }: { readonly verified?: boolean; readonly signingOut?: boolean } = {},
+      busy = null,
+    }: { readonly verified?: boolean; readonly busy?: string | null } = {},
   ) =>
   (device: Seen) =>
     device._tag === 'SignedIn' &&
     ids([device.state.active]) === ids([active]) &&
     ids(device.state.others) === ids(others) &&
     device.state.verified === verified &&
-    device.state.signingOut === signingOut;
+    device.state.busy === busy;
 
 const online =
   (value: boolean, expect: (device: Seen) => boolean) => (device: Seen) =>
     expect(device) && device.data?.online?.value === value;
 
 const checking = (device: Seen) => device._tag === 'Checking';
+
+const onAccount =
+  (
+    tag: 'Loading' | 'Onboarding' | 'Connected',
+    expect: (device: Seen) => boolean,
+  ) =>
+  (device: Seen) =>
+    expect(device) &&
+    device._tag === 'SignedIn' &&
+    device.children.account._tag === tag;
 
 const Stored = Schema.Struct({ stored: Schema.Array(Schema.String) });
 
@@ -99,6 +110,12 @@ const authWorker = (state: 'answering' | 'slow' | 'unreachable') =>
 
 const setOnline = (value: boolean) =>
   Story.control('network', 'SetOnline', { online: value });
+
+const connectComputer = ({ email }: Who, name: string) =>
+  Story.control('computers', 'ConnectComputer', { email, name });
+
+const cloud = (state: 'answering' | 'slow') =>
+  Story.control('computers', 'SetCloud', { cloud: state });
 
 const endSignIn = Story.control('accounts', 'EndSignIn', {});
 const showTab = Story.control('accounts', 'ShowTab', {});
@@ -173,6 +190,10 @@ const graceSignedIn = story('another tab signs Grace in', {
       steps: [inAnotherTab(cleo)],
       expect: signedIn(cleo, [ada, grace]),
       next: [
+        story("chooses Grace's account", {
+          steps: [accountChosen(grace)],
+          expect: signedIn(grace, [ada, cleo]),
+        }),
         story("Cleo's sign-in ends while the tab is hidden", {
           steps: [endSignIn],
           expect: signedIn(cleo, [ada, grace]),
@@ -229,7 +250,7 @@ const signedInWithGoogle = [
     next: [
       story('signs out', {
         steps: [signOutChosen],
-        expect: signedIn(ada, [], { signingOut: true }),
+        expect: signedIn(ada, [], { busy: ada.id }),
         next: [
           story('the sign-in service answers', {
             steps: [authWorker('answering')],
@@ -296,7 +317,7 @@ export const stories = [
       }),
       story('another tab signs Ada in', {
         steps: [inAnotherTab(ada)],
-        expect: signedIn(ada),
+        expect: onAccount('Onboarding', signedIn(ada)),
         next: signedInFromAnotherTab,
       }),
       story('the sign-in service goes down', {
@@ -327,6 +348,21 @@ export const stories = [
       }),
     ],
   }),
+  story('Opens Connect already signed in, with a Computer connected', {
+    steps: [inAnotherTab(ada), connectComputer(ada, 'Ada-MacBook')],
+    expect: onAccount('Connected', signedIn(ada)),
+  }),
+  story('Opens Connect already signed in while Connect Cloud is slow', {
+    steps: [inAnotherTab(ada), cloud('slow')],
+    expect: onAccount('Loading', signedIn(ada)),
+    next: [
+      story('Connect Cloud answers', {
+        steps: [cloud('answering')],
+        expect: onAccount('Onboarding', signedIn(ada)),
+        next: [story.child('account', accountStories)],
+      }),
+    ],
+  }),
   story('Opens Connect while the sign-in service is slow', {
     steps: [authWorker('slow')],
     expect: online(true, checking),
@@ -354,6 +390,16 @@ export const stories = [
       story('signs out', {
         steps: [signOutChosen],
         expect: keeping([], signedOut([])),
+      }),
+      story('another tab signs Grace in', {
+        steps: [inAnotherTab(grace)],
+        expect: keeping([ada], signedIn(grace, [ada])),
+        next: [
+          story('signs out of every account', {
+            steps: [story.send({ _tag: 'SignOutAllChosen' })],
+            expect: keeping([], signedOut([])),
+          }),
+        ],
       }),
       story('her sign-in ends while the tab is hidden', {
         steps: [endSignIn],

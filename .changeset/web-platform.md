@@ -65,6 +65,7 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
 - `DrawerSwipeArea` (`ui-deprecated/components/drawer`) is an edge strip that pulls a Drawer open under the finger.
 - `DiffViewer` takes `showToolbar`. With it off, every option comes from `options`.
 - Every export lists a `@kestack/source` condition that points at the TypeScript source. `app()` uses it under `vite dev`, and `backend()` under `alchemy dev`.
+- `recipes/account-switcher` exports `AccountMenu`, the menu alone, for an app that keeps its Accounts itself.
 
 **Patch**
 

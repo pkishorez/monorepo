@@ -2,14 +2,16 @@
 '@kestack/connect-cloud': patch
 ---
 
-Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer sends its Heartbeat, the Cloud registry of Plugin Packages, and the Connect App. The App is being rebuilt, and for now it only signs you in.
+Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer sends its Heartbeat, the Cloud registry of Plugin Packages, and the Connect App. The App is being rebuilt: for now it signs you in and helps you connect your first Computer.
 
 **Breaking**
 
 - The Connect App is being rebuilt from its root, one Actor at a time. For now it is only the Device.
 - The Device checks who is signed in on this browser and signs in with Google.
 - It shows each Account still signed in on this browser as a card, and says why a sign-in failed.
-- Once signed in, it shows only the logo.
+- Once signed in, it shows your Computers. With none yet, it shows the command that connects one, and waits for it.
+- A theme menu and an account menu sit at the top right: switch accounts, add one, sign out of one or all, and pick a theme.
+- The official Plugins are gone, so the Catalog is empty until a new one ships.
 - The rail, Computers, Plugin pages and Settings are gone for now. They return as each Actor is rebuilt.
 - You will be asked for your Account once more after this release. The Account last signed in now lives in IndexedDB `connect:device`.
 - Every database the App keeps is listed in one place. An Account's databases are deleted once it is no longer signed in on this browser.

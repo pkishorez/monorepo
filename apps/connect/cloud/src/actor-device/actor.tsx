@@ -1,4 +1,6 @@
+import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
+import { Account, AccountView } from './children/actor-account/index.ts';
 import {
   checkingWorkers,
   data,
@@ -23,12 +25,25 @@ export const Device = DeviceShape.build({
     SignedIn: {
       on: signedInUpdates,
       workers: signedInWorkers,
+      children: {
+        account: Actor.child(Account, {
+          key: ({ state }) => state.active.id,
+          input: ({ state }) => ({ id: state.active.id }),
+        }),
+      },
     },
   },
 });
 
 export const DeviceView = View.make(Device, (self) => (
   <div {...self.root}>
-    <Body {...self} />
+    <Body
+      {...self}
+      account={
+        self._tag === 'SignedIn' ? (
+          <AccountView instance={self.children.account} />
+        ) : null
+      }
+    />
   </div>
 ));

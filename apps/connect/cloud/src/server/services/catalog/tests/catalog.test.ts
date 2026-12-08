@@ -1,8 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { latestOf, ReleaseLogJson } from '@kestack/connect-plugin/release-log';
+import { ReleaseLogJson } from '@kestack/connect-plugin/release-log';
 import {
   added,
   catalogEntryOf,
@@ -253,25 +251,5 @@ describe('the Catalog', () => {
       { name: 'code', minConnect: '0.0.6', about: 'About a.' },
       { name: 'notes', minConnect: '0.0.6', about: 'About b.' },
     ]);
-  });
-
-  it("reads every Plugin's own releases.json", () => {
-    const plugins = fileURLToPath(
-      new URL('../../../../../../plugins/', import.meta.url),
-    );
-    const folders = readdirSync(plugins).filter((name) =>
-      existsSync(`${plugins}${name}/releases.json`),
-    );
-    expect(folders.length).toBeGreaterThan(0);
-    for (const folder of folders) {
-      const log = Schema.decodeUnknownSync(ReleaseLogJson)(
-        readFileSync(`${plugins}${folder}/releases.json`, 'utf8'),
-      );
-      expect(log.name).toBe(folder);
-      expect(catalogEntryOf(log, 'https://connect.test')).toMatchObject({
-        hash: latestOf(log).hash,
-        minConnect: latestOf(log).minConnect,
-      });
-    }
   });
 });

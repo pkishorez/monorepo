@@ -36,7 +36,8 @@ export const DeviceShape = Page.define({
       active: Who,
       verified: Schema.Boolean,
       others: Schema.Array(Who),
-      signingOut: Schema.Boolean,
+      busy: Schema.NullOr(Schema.String),
+      failed: Schema.NullOr(Failure),
     },
   },
   message: {
@@ -47,15 +48,18 @@ export const DeviceShape = Page.define({
     },
     GoogleChosen: Schema.Struct({}).annotate({
       description:
-        "Sign in with Google, leaving for Google's own page and coming back to the same URL",
+        "Sign in with Google, or add another Account while signed in, leaving for Google's own page and coming back to the same URL",
     }),
     AccountChosen: Schema.Struct({ id: Schema.String }).annotate({
       description:
-        'Make an Account still signed in on this browser the active one, by its id from state.accounts',
+        'Make another Account signed in on this browser the active one, by its id from state.accounts or state.others',
     }),
     SignOutChosen: Schema.Struct({}).annotate({
       description:
         'Sign the active Account out of this browser; any other Account signed in here stays',
+    }),
+    SignOutAllChosen: Schema.Struct({}).annotate({
+      description: 'Sign every Account signed in here out of this browser',
     }),
     SignInEnded: { failed: Schema.NullOr(Failure) },
     SignOutEnded: {},

@@ -56,6 +56,15 @@ export const signOut = Command.make('signOut', {
     ),
 });
 
+export const signOutAll = Command.make('signOutAll', {
+  args: Schema.Struct({}),
+  run: () =>
+    Effect.flatMap(Accounts, (accounts) => accounts.signOutAll).pipe(
+      Effect.ignore,
+      Effect.as({ _tag: 'SignOutEnded' as const }),
+    ),
+});
+
 export const pruneAccounts = Command.make('pruneAccounts', {
   args: Schema.Struct({ keep: Schema.Array(Schema.String) }),
   run: ({ keep }) =>
