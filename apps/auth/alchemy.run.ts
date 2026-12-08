@@ -68,7 +68,6 @@ const settings = Effect.gen(function* () {
       AUTH_SECRET: authSecret,
       GOOGLE_CLIENT_ID: yield* Config.String('GOOGLE_CLIENT_ID'),
       GOOGLE_CLIENT_SECRET: yield* Config.Redacted('GOOGLE_CLIENT_SECRET'),
-      ADMIT: yield* Config.Redacted('ADMIT'),
     },
   };
 });
