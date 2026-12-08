@@ -29,8 +29,8 @@ Four parts, the first three each built only from the ones before it:
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
-Twenty-four components so far: Button, Menu and Command; Copy button;
-Tabs; Field, Input and Select; Checkbox, Radio group and Switch; Segmented
+Twenty-five components so far: Button, Menu and Command; Copy button;
+Tabs; Field, Input and Select; Date and time picker; Checkbox, Radio group and Switch; Segmented
 control; Popover, Dialog and Drawer; Tooltip and Collapsible; Toast and
 Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Fourteen blocks:
 the Sidebar, the Header, the Page and the Tab Bar; the Gallery and the List; Code and Markdown;
@@ -156,7 +156,7 @@ ui/
       button.tsx         UI SDK's Button, drawn in the tokens
       styles.ts          every class it draws with, and its variants and sizes as lists the docs read
       tests/
-    menu/ command/ copy-button/ tabs/ field/ input/ select/ checkbox/
+    menu/ command/ copy-button/ tabs/ field/ input/ select/ date-time-picker/ checkbox/
     radio-group/ switch/ segmented-control/ popover/ dialog/ drawer/
     tooltip/ collapsible/ toast/ spinner/ skeleton/ empty/ badge/ kbd/
     scroll-area/         the same shape, one folder each
@@ -174,6 +174,9 @@ ui/
     markdown/
       markdown.tsx       Markdown: calm prose, a block at a time, its code through Code
       blocks.ts          Markdown cut into top-level blocks, and lists set apart from their labels
+      markdown-editor.tsx  MarkdownEditor: the textarea standing in until TipTap is fetched
+      editor/            TipTap, fetched by MarkdownEditor: what it knows of Markdown, a paste of Markdown, and the toolbar
+      plain.ts           Markdown read as plain words, for a line that previews it
     chat/
       message.tsx        Message, MessageActions and Writing: one message's frame, and the dots while a reply is written
       transcript/        Transcript: the messages near the view drawn, older ones paged in above, the view never moved by itself

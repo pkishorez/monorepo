@@ -125,6 +125,16 @@ const TABLE = [
         ],
       },
       {
+        title: 'Time',
+        docs: [
+          {
+            slug: 'date-time-picker',
+            title: 'Date and time picker',
+            summary: 'A day and a time, years ahead in a few presses.',
+          },
+        ],
+      },
+      {
         title: 'Choices',
         docs: [
           {

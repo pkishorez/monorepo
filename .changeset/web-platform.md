@@ -55,6 +55,10 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
 - The picker's header names the list and counts the matches. It can minimize the list to a bar until it is tapped or the prompt is sent.
 - The picker lists items that have a `group` under that group, and says so when nothing matches.
 - ↑ and ↓ move through the picker. On a Mac, Ctrl+N and Ctrl+P do too.
+- New component `date-time-picker`: `DateTimePicker` picks a day and a time of day as one moment, in epoch milliseconds between `min` and `max`, in the device's time zone. It opens a calendar with month and year selects and the caller's `presets`, with the time under it.
+- `markdown` gives `MarkdownEditor`, where Markdown is written as formatted text: Markdown in and out, typed as Markdown or set from a quiet toolbar, with Markdown pasted as text formatted. TipTap is fetched once the page is up. `plainTextOf` reads Markdown as plain words, for a line that previews it.
+- `Markdown` takes `breaks`: a single newline breaks the line, as `MarkdownEditor` keeps it.
+- A `quiet` Button that is `aria-pressed` keeps the text color on a firmer wash, as a toolbar's toggles do.
 - `pwa/fake` gives `newBuild`, a Fake of a deploy that puts out a newer build. Its control `PutOutNewerBuild` describes what it does. Its Layer gives std-toolkit's `OnOutdated`. `@kestack/std-toolkit` is a new optional peer.
 - `document({ prompts })` and `Pwa`'s `prompts` choose what the PWA asks the user. `update: 'reload'` reloads into a new version without asking. `install: 'off'` never offers install. `PwaPrompts` is their type.
 - `DocumentOptions.theme` takes any theme that has a `Script`, from either the new UI's `createTheme` or the old one's.

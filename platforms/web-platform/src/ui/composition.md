@@ -269,6 +269,9 @@ Apps compose web-platform's components; they never restyle them.
   toolbar or header.
 - **Select options are nouns,** and a Select gets its options in `items`
   too, so it shows the chosen label before the list first opens.
+- **A moment is a `DateTimePicker`, its value epoch milliseconds,**
+  bounded by `min` and `max`. Offer the few moments most people want as
+  `presets`, such as "In a year", worked out by the app.
 
 ## Choices
 
@@ -350,6 +353,9 @@ Apps compose web-platform's components; they never restyle them.
 - **Markdown is for words a person or a model wrote;** an app's own
   words are its own markup, in the text roles. Pass `streaming` while
   more is arriving, so the code in its last block is highlighted once.
+- **Words written in a `MarkdownEditor` are read with `breaks`,** as it
+  keeps a single newline a line break. A row that previews them shows
+  `plainTextOf` them, never the Markdown.
 - **Code is Code, never a `pre` of an app's own.** Give it a
   `language`, a name or the file's name, and it highlights itself once
   it is on screen. A change to a file is a Diff, from the text before

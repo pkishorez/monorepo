@@ -125,6 +125,11 @@ catalog:
   '@tanstack/react-query': 5.104.5
   '@tanstack/react-router': 1.170.46
   '@tanstack/react-virtual': 3.14.27
+  '@tiptap/extensions': 3.35.1
+  '@tiptap/markdown': 3.35.1
+  '@tiptap/pm': 3.35.1
+  '@tiptap/react': 3.35.1
+  '@tiptap/starter-kit': 3.35.1
   '@tsconfig/node22': 22.0.6
   '@types/better-sqlite3': 9.6.0
   '@types/bun': 1.4.4
@@ -158,6 +163,7 @@ catalog:
   jsdom: 30.1.3
   lenis: 1.3.27
   lucide-react: 1.61.0
+  maplibre-gl: 6.19.0
   miniflare: 4.20260730.0
   motion: 14.6.0
   oxc-parser: 0.155.0
@@ -173,6 +179,7 @@ catalog:
   react-markdown: 10.1.0
   react-resizable-panels: 4.14.8
   recharts: 3.10.1
+  remark-breaks: 4.0.0
   remark-gfm: 4.0.1
   shadcn: 4.22.1
   shiki: 4.5.0

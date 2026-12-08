@@ -89,6 +89,9 @@ import copyButton, {
 import segmentedControl, {
   headings as segmentedControlHeadings,
 } from './components/segmented-control/segmented-control.mdx';
+import dateTimePicker, {
+  headings as dateTimePickerHeadings,
+} from './components/date-time-picker/date-time-picker.mdx';
 import tooltip, {
   headings as tooltipHeadings,
 } from './components/tooltip/tooltip.mdx';
@@ -132,6 +135,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   field: page(field, fieldHeadings),
   input: page(input, inputHeadings),
   select: page(select, selectHeadings),
+  'date-time-picker': page(dateTimePicker, dateTimePickerHeadings),
   checkbox: page(checkbox, checkboxHeadings),
   'radio-group': page(radioGroup, radioGroupHeadings),
   switch: page(switch_, switchHeadings),

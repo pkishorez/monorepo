@@ -1,4 +1,5 @@
 import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Editor } from './components/editor.tsx';
 import {
   Answer,
   Blocks,
@@ -39,6 +40,7 @@ link's click when it returns true.
 | `onLinkClick` | Called with a link's `href`. Return true to take over the click. |
 | `block`       | Wraps each block drawn: `(at, drawn) => …`.                      |
 | `from`        | The first block drawn; those before it are left out.             |
+| `breaks`      | A single newline breaks the line, as in a letter.                |
 | `className`   | For placing it, and setting how its words break.                 |
 
 <Answer />
@@ -130,3 +132,46 @@ picture whose address is a video's, `.mp4`, `.webm` or `.mov`, plays
 where it is.
 
 <Media />
+
+## Writing it
+
+`MarkdownEditor` is where Markdown is written as formatted text. Its
+value is Markdown in and Markdown out, and it draws its words as
+Markdown does, so what is written looks as it will read.
+
+```tsx
+import {
+  Markdown,
+  MarkdownEditor,
+  plainTextOf,
+} from '@kestack/web-platform/ui/blocks/markdown';
+
+<MarkdownEditor label="Letter" value={body} onChange={setBody} />;
+<Markdown breaks>{body}</Markdown>;
+```
+
+Typing Markdown formats it as it goes: `# ` for a heading, `**…**` for
+bold, `- ` or `1. ` for a list, `> ` for a quote. A quiet toolbar does
+the same for a finger: bold, italic, a heading, lists, a quote, a link
+and code. Markdown pasted as text comes in formatted; a copy from a web
+page pastes as the rich text it is.
+
+Markdown it is given and saves again comes out as it went in, and plain
+text is Markdown already: a single newline stays a line break, so show
+what it writes with `breaks`. `plainTextOf` reads it back as plain
+words, line for line, for a row that previews it.
+
+The editor, TipTap, is fetched once the page is up, so a page that only
+shows Markdown never loads it. Until then a plain textarea stands in.
+
+| Prop          | What it does                                             |
+| ------------- | -------------------------------------------------------- |
+| `value`       | The Markdown.                                            |
+| `onChange`    | Called with the Markdown each time it changes.           |
+| `label`       | What a screen reader calls it.                           |
+| `placeholder` | What it shows while empty.                               |
+| `autoFocus`   | Takes focus when drawn, under a mouse only.              |
+| `disabled`    | Shown, but not written in.                               |
+| `className`   | For placing it, and setting the family its words are in. |
+
+<Editor />

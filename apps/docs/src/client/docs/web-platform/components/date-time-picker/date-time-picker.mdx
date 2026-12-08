@@ -1,0 +1,60 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+A date and time picker picks one moment: a day and a time of day, in the
+device's time zone. A moment years away is a few presses: a preset, or
+the month's and the year's selects over the calendar.
+
+## Using it
+
+```tsx
+import { DateTimePicker } from '@kestack/web-platform/ui/components/date-time-picker';
+
+<DateTimePicker
+  value={opensAt}
+  onChange={setOpensAt}
+  min={now}
+  max={inFiftyYears}
+  presets={[{ label: 'In a year', at: inAYear }]}
+/>;
+```
+
+Its value is a moment as epoch milliseconds, or `null` for none yet.
+`min` and `max` bound it: days outside them can't be picked, and a time
+before `min` or after `max` is pulled back to it. Name it with
+`aria-label`, or put it in a [Field](/web-platform/field) whose label
+names it.
+
+<Examples />
+
+## Picking
+
+- **A preset** picks its moment in one press and closes. The app
+  works out each one, such as a year from now.
+- **The month's and the year's selects** turn the calendar straight to
+  a month years away. They are the device's own selects: a wheel on a
+  phone.
+- **A day** keeps the time already chosen; the first day picked gets
+  `defaultTime`, 09:00 unless set.
+- **The time** is under the calendar, on the device's clock, with the
+  name of the time zone it is in.
+
+## Keys
+
+The calendar is one tab stop. The arrows move by day and week, Page Up
+and Page Down by month, and with Shift by year; Home and End go to the
+week's ends; Enter or Space picks the day. In the time, the arrows step
+the hour or the minute, and digits type it.
+
+| Prop          | What it does                                             |
+| ------------- | -------------------------------------------------------- |
+| `value`       | The moment chosen, in epoch milliseconds, or `null`.     |
+| `onChange`    | Called with the moment picked.                           |
+| `min`, `max`  | The earliest and latest moments that may be picked.      |
+| `presets`     | Moments offered in one press: `{ label, at }`.           |
+| `placeholder` | What the trigger shows while nothing is chosen.          |
+| `defaultTime` | The time a first day picked is given, such as `"09:00"`. |
+| `disabled`    | Shown, but not opened.                                   |
+| `className`   | For placing it only.                                     |
