@@ -55,12 +55,17 @@ const signedOut = (
   failed: typeof timedOut | null = null,
 ): State => ({ _tag: 'SignedOut', accounts: ids.map(who), busy, failed });
 
-const signedIn = (id: string, signingOut = false): State => ({
+const signedIn = (
+  id: string,
+  busy: string | null = null,
+  others: ReadonlyArray<string> = [],
+): State => ({
   _tag: 'SignedIn',
   active: who(id),
   verified: true,
-  others: [],
-  signingOut,
+  others: others.map(who),
+  busy,
+  failed: null,
 });
 
 describe('Device', () => {
@@ -82,7 +87,8 @@ describe('Device', () => {
       active: who('ada'),
       verified: false,
       others: [],
-      signingOut: false,
+      busy: null,
+      failed: null,
     });
   });
 
@@ -94,7 +100,8 @@ describe('Device', () => {
         active: who('ada'),
         verified: false,
         others: [],
-        signingOut: false,
+        busy: null,
+        failed: null,
       },
     ).state;
     expect(state).toMatchObject({ verified: true, others: [who('grace')] });
@@ -114,8 +121,8 @@ describe('Device', () => {
 
   it('forgets signing out once another account is active', () => {
     expect(
-      changed({ active: 'grace', others: [] }, signedIn('ada', true)).state,
-    ).toMatchObject({ active: who('grace'), signingOut: false });
+      changed({ active: 'grace', others: [] }, signedIn('ada', 'ada')).state,
+    ).toMatchObject({ active: who('grace'), busy: null });
   });
 
   it('starts one sign-in with Google at a time', () => {
@@ -152,20 +159,52 @@ describe('Device', () => {
 
   it('signs the active account out once', () => {
     const answer = call(signedInUpdates.SignOutChosen, {}, signedIn('ada'));
-    expect(answer.state).toEqual(signedIn('ada', true));
+    expect(answer.state).toEqual(signedIn('ada', 'ada'));
     expect(answer.command).toMatchObject({
       name: 'signOut',
       args: { id: 'ada' },
     });
     expect(
-      call(signedInUpdates.SignOutChosen, {}, signedIn('ada', true)),
+      call(signedInUpdates.SignOutChosen, {}, signedIn('ada', 'ada')),
     ).toEqual({});
   });
 
   it('lets sign-out be tried again once it ends', () => {
     expect(
-      call(signedInUpdates.SignOutEnded, {}, signedIn('ada', true)).state,
+      call(signedInUpdates.SignOutEnded, {}, signedIn('ada', 'ada')).state,
     ).toEqual(signedIn('ada'));
+  });
+
+  it('switches to another account signed in here, one action at a time', () => {
+    const both = signedIn('ada', null, ['grace']);
+    const answer = call(signedInUpdates.AccountChosen, { id: 'grace' }, both);
+    expect(answer.state).toMatchObject({ busy: 'grace' });
+    expect(answer.command).toMatchObject({
+      name: 'switchTo',
+      args: { id: 'grace' },
+    });
+    expect(call(signedInUpdates.AccountChosen, { id: 'cleo' }, both)).toEqual(
+      {},
+    );
+    expect(
+      call(
+        signedInUpdates.SignOutAllChosen,
+        {},
+        signedIn('ada', 'grace', ['grace']),
+      ),
+    ).toEqual({});
+  });
+
+  it('signs every account out', () => {
+    const answer = call(signedInUpdates.SignOutAllChosen, {}, signedIn('ada'));
+    expect(answer.state).toEqual(signedIn('ada', 'all'));
+    expect(answer.command?.name).toBe('signOutAll');
+  });
+
+  it('prunes every account once all are signed out, as asked', () => {
+    expect(
+      changed({ active: null, others: [] }, signedIn('ada', 'all')).command,
+    ).toMatchObject({ name: 'pruneAccounts', args: { keep: [] } });
   });
 
   describe('the data of accounts signed out here', () => {
@@ -208,7 +247,7 @@ describe('Device', () => {
 
     it('is pruned on a sign-out asked here, and kept on any other until the next check', () => {
       expect(
-        changed({ active: null, others: [] }, signedIn('ada', true)).command,
+        changed({ active: null, others: [] }, signedIn('ada', 'ada')).command,
       ).toEqual({ name: 'pruneAccounts', args: { keep: [] } });
       expect(
         changed({ active: null, others: [] }, signedIn('ada')).command,

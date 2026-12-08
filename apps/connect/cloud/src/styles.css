@@ -24,6 +24,8 @@
 }
 
 @theme inline {
+  --color-status-ready: var(--status-ready);
+  --color-status-idle: var(--status-idle);
   --color-failed-foreground: var(--failed-foreground);
   --color-failed-surface: var(--failed-surface);
   --color-failed-border: var(--failed-border);

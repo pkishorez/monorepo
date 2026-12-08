@@ -4,22 +4,10 @@ import { connect, KabukiDevtools } from '@kestack/devtools-kabuki/app';
 import type { KabukiDevtoolsProps } from '@kestack/devtools-kabuki/app';
 import { Start } from '@kestack/kabuki/start';
 import { document } from '@kestack/web-platform/app/document';
-import { createTheme } from '@kestack/web-platform/ui/foundations';
-import { DeviceView, router } from './actor-device/index.ts';
+import { DeviceView, router, Theme } from './actor-device/index.ts';
 import { layer as real } from './real.ts';
 
 import './styles.css';
-
-const cookieDomain =
-  typeof location === 'undefined'
-    ? undefined
-    : location.hostname.endsWith('.kishore.app')
-      ? 'kishore.app'
-      : location.hostname.endsWith('.kishore.computer')
-        ? 'kishore.computer'
-        : undefined;
-
-const Theme = createTheme({ cookieDomain, defaultTheme: 'dark' });
 
 const fakeWorld =
   import.meta.env.DEV && import.meta.env.VITE_MODE === 'fake'

@@ -1,0 +1,17 @@
+import { Effect, Stream } from 'effect';
+import type { WorkersOf } from '@kestack/kabuki/types';
+import { Computers } from '../../../../services/computers/contract/index.ts';
+import type { AccountShape } from './shared/index.ts';
+
+export const workers: WorkersOf<typeof AccountShape> = {
+  computers: {
+    run: (self) =>
+      Effect.gen(function* () {
+        const { model } = yield* self.get;
+        const { of } = yield* Computers;
+        yield* Stream.runForEach(of(model.id), (computers) =>
+          self.send({ _tag: 'ComputersListed', computers }),
+        );
+      }),
+  },
+};

@@ -3,6 +3,7 @@ import {
   pruneAccounts,
   signInWithGoogle,
   signOut,
+  signOutAll,
   switchTo,
 } from './commands.ts';
 import type { DeviceShape, Who } from './shared/index.ts';
@@ -34,7 +35,8 @@ const signedOutUnasked = (was: State, now: State) =>
   now._tag === 'SignedOut' &&
   was._tag === 'SignedIn' &&
   was.verified &&
-  !was.signingOut;
+  was.busy !== was.active.id &&
+  was.busy !== 'all';
 
 const prunedTo = (was: State, now: State) => {
   const keep = signedOutUnasked(was, now) ? null : confirmedOf(now);
@@ -60,10 +62,9 @@ export const updates: UpdatesOf<typeof DeviceShape> = {
         active,
         verified,
         others: others ?? [],
-        signingOut:
-          state._tag === 'SignedIn' &&
-          state.active.id === active.id &&
-          state.signingOut,
+        ...(state._tag === 'SignedIn' && state.active.id === active.id
+          ? { busy: state.busy, failed: state.failed }
+          : { busy: null, failed: null }),
       });
     if (others === null) return { state: { _tag: 'Checking' } };
     return changedTo(state, {
@@ -96,12 +97,38 @@ export const signedOutUpdates: UpdatesOf<typeof DeviceShape, 'SignedOut'> = {
 };
 
 export const signedInUpdates: UpdatesOf<typeof DeviceShape, 'SignedIn'> = {
-  SignOutChosen: (_, { state }) =>
-    state.signingOut
+  GoogleChosen: (_, { state }) =>
+    state.busy !== null
       ? {}
       : {
-          state: { ...state, signingOut: true },
+          state: { ...state, busy: 'google', failed: null },
+          command: signInWithGoogle({}),
+        },
+  AccountChosen: ({ id }, { state }) =>
+    state.busy !== null ||
+    id === state.active.id ||
+    !state.others.some((other) => other.id === id)
+      ? {}
+      : {
+          state: { ...state, busy: id, failed: null },
+          command: switchTo({ id }),
+        },
+  SignOutChosen: (_, { state }) =>
+    state.busy !== null
+      ? {}
+      : {
+          state: { ...state, busy: state.active.id, failed: null },
           command: signOut({ id: state.active.id }),
         },
-  SignOutEnded: (_, { state }) => ({ state: { ...state, signingOut: false } }),
+  SignOutAllChosen: (_, { state }) =>
+    state.busy !== null
+      ? {}
+      : {
+          state: { ...state, busy: 'all', failed: null },
+          command: signOutAll({}),
+        },
+  SignInEnded: ({ failed }, { state }) => ({
+    state: { ...state, busy: null, failed },
+  }),
+  SignOutEnded: (_, { state }) => ({ state: { ...state, busy: null } }),
 };
