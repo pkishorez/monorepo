@@ -59,8 +59,10 @@ export const buildPlugin = (
           info: finalBuildInfo(),
           root: client.config.root,
           worker: config.worker,
+          plugins: config.plugins,
           mode: vite.mode,
           alias: vite.resolve.alias,
+          conditions: client.config.resolve.conditions,
           minify: client.config.build.minify !== false,
         })
       : await workerScript({ killSwitch: true });

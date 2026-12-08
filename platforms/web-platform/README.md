@@ -380,16 +380,16 @@ The PWA on the page.
 
 ### `@kestack/web-platform/pwa/vite`
 
-| Export  | What it does                                                                                                                                                                      |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pwa`   | Vite plugins that emit the manifest from the app's `name`, pick the Precache, compute the Build ID, build the worker (or the Kill Switch) and add `no-cache` rules to `_headers`. |
-| `noPwa` | The Vite plugin for an app that is no PWA: `PwaHead` and `Pwa` draw nothing of their own, and there is no worker or manifest.                                                     |
+| Export  | What it does                                                                                                                                                                                          |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pwa`   | Vite plugins that emit the manifest from the app's `name`, pick the Precache, compute the Build ID, build the worker (or the Kill Switch) with its `plugins`, and add `no-cache` rules to `_headers`. |
+| `noPwa` | The Vite plugin for an app that is no PWA: `PwaHead` and `Pwa` draw nothing of their own, and there is no worker or manifest.                                                                         |
 
 ### `@kestack/web-platform/pwa/worker`
 
-| Export             | What it does                                                                                       |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| `runServiceWorker` | Starts the worker; an app's own `src/sw.ts` calls it once, at the top, as the built-in entry does. |
+| Export             | What it does                                                                                                                                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runServiceWorker` | Starts the worker, then each of its `plugins` in order; an app's own `src/sw.ts` calls it once, at the top, as the built-in entry does. A plugin that throws while it starts is logged, and the PWA and the other plugins keep working. |
 
 ### `@kestack/web-platform/pwa/fake`
 
@@ -511,6 +511,7 @@ export default Stack('Code', { providers, state: State }, Site({ host: 'code', z
 - `name` is all the manifest needs: its colors are the default Theme's, and its icons are `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and `apple-touch-icon.png` in `public/`; the build warns about any that is missing. `pwa: { manifest }` overrides any field. The Install Prompt is titled with the name, and iOS labels the home-screen icon with `short_name`, else `name`.
 - `pwa: { splash: true }` lists the iOS startup images, `/splash/<w>x<h>.png` for each of `splashScreens`, which the app draws into `public/`. It turns on `apple-mobile-web-app-capable`, which iOS shows them only with; the Status Bar Surface keeps the status bar on the Theme.
 - The worker saves the build's assets and Kabuki Start's App Shell, and answers every page navigation with the App Shell, without the network ([ADR 0013](../../docs/adr/0013-the-service-worker-answers-every-page-with-the-app-shell.md)). The app starts in it at the page's URL and each page asks the server for its data, so the app always opens, while server data needs a connection. A static page's data is the exception: it is the same for everyone, so the worker keeps each Static Data file of Kabuki Start's once it has been fetched, and the app starts its static places from them, so a static page opens whole, and offline once it has been seen ([ADR 0014](../../docs/adr/0014-the-service-worker-keeps-the-static-data.md)). A Render Mode otherwise only says what answers when no worker does. The App Shell must carry the server build Start's Pages name: a copy an older deploy drew, as iOS Safari can answer even a `reload` fetch with, is asked for once more past every cache, then fails install, as a network or server failure while asking for Start's Pages does, so the browser tries again. An app that says it is not on Start has no App Shell, and every page is the network's.
+- `pwa: { plugins: ['@acme/downloads/worker'] }` adds to the worker: the built-in entry imports each specifier's default export, a `WorkerPlugin` with a `name` and a `start(global)` that adds its own listeners, and passes them all to `runServiceWorker({ plugins })` ([ADR 0008](./docs/adr/0008-service-worker-plugins-are-module-specifiers.md)). They resolve from the app's root, as the page reads its packages: from `src` under `vite dev`. An app with its own `src/sw.ts` passes its plugins there, and setting `plugins` beside it fails the build. The worker never answers another origin's requests unless a `strategies` rule names that origin, so a large or ranged download elsewhere goes straight to the network.
 - In `vite dev` the worker is off unless `pwa: { dev: true }`. `pwa: { enabled: false }` builds the Kill Switch, and `pwa: false` makes the app no PWA at all. Paths under `neverCache` (default `/api/auth/`), non-GET requests and `navigation.denylist` never reach the caches, and a navigation to a path with a file extension or under `/_kabuki/` goes to the network; an app with other server-only URLs lists them in `navigation.denylist`.
 - While an update waits, every page is still this build's App Shell, so all stay on one Build ID until the user accepts.
 - `Site` takes what the app adds, such as `env`, from a function given where the Stage serves; app-specific Workers stay in the app.

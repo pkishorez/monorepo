@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import { build, createBuilder } from 'vite';
+import { build, createBuilder, defaultClientConditions } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { WorkerBuildInfo } from '../../contract/config/index.js';
 import type { PwaOptions } from '../../contract/config/index.js';
 import { noPwa, pwa } from '../index.js';
+import { defaultEntrySource } from '../worker-bundle/entry.js';
 
 const root = fileURLToPath(new URL('./fixture', import.meta.url));
 const temp = await mkdtemp(join(tmpdir(), 'web-platform-pwa-vite-'));
@@ -25,6 +26,7 @@ const buildFixture = async (
   name: string,
   options: PwaOptions,
   withServer = false,
+  at: { root: string; conditions?: Array<string> } = { root },
 ) => {
   const outDir = join(temp, name);
   const server = withServer
@@ -42,7 +44,7 @@ const buildFixture = async (
     : {};
   const builder = await createBuilder({
     configFile: false,
-    root,
+    root: at.root,
     logLevel: 'silent',
     cacheDir: join(temp, `${name}-cache`),
     resolve: {
@@ -53,6 +55,11 @@ const buildFixture = async (
     build: { outDir, assetsInlineLimit: 0, sourcemap: true },
     plugins: [pwa(options)],
     ...server,
+    ...(at.conditions === undefined
+      ? {}
+      : {
+          environments: { client: { resolve: { conditions: at.conditions } } },
+        }),
   });
   await builder.buildApp();
   const read = (path: string) => readFile(join(outDir, path), 'utf8');
@@ -205,6 +212,64 @@ describe('pwa() build', () => {
     expect((await out.runWorker())['__PWA_DEFAULT_ENTRY__']).toBe(true);
   });
 
+  it('imports each plugin into the built-in entry, read as the page reads its packages', async () => {
+    const pluginRoot = join(temp, 'plugins');
+    const pkg = join(pluginRoot, 'node_modules/fake-plugin');
+    await mkdir(join(pluginRoot, 'src'), { recursive: true });
+    await mkdir(pkg, { recursive: true });
+    await writeFile(
+      join(pluginRoot, 'index.html'),
+      '<script type="module" src="/src/main.js"></script>',
+    );
+    await writeFile(join(pluginRoot, 'src/main.js'), '');
+    await writeFile(
+      join(pkg, 'package.json'),
+      JSON.stringify({
+        name: 'fake-plugin',
+        type: 'module',
+        exports: {
+          '.': { '@kestack/source': './source.js', default: './dist.js' },
+        },
+      }),
+    );
+    const plugin = (from: string) =>
+      `export default { name: 'fake', start: (global) => { global.__PLUGIN__ = '${from}'; } };`;
+    await writeFile(join(pkg, 'source.js'), plugin('source'));
+    await writeFile(join(pkg, 'dist.js'), plugin('dist'));
+
+    const options = { name: 'Fixture', plugins: ['fake-plugin'] };
+    const dev = await buildFixture('plugins-dev', options, false, {
+      root: pluginRoot,
+      conditions: ['@kestack/source', ...defaultClientConditions],
+    });
+    expect(await dev.runWorker()).toMatchObject({
+      __PWA_DEFAULT_ENTRY__: true,
+      __PLUGIN__: 'source',
+    });
+    const built = await buildFixture('plugins-build', options, false, {
+      root: pluginRoot,
+    });
+    expect((await built.runWorker())['__PLUGIN__']).toBe('dist');
+  });
+
+  it('fails the build when an app with its own src/sw.ts sets plugins', async () => {
+    const ownRoot = join(temp, 'own-entry');
+    await mkdir(join(ownRoot, 'src'), { recursive: true });
+    await writeFile(
+      join(ownRoot, 'index.html'),
+      '<script type="module" src="/src/main.js"></script>',
+    );
+    await writeFile(join(ownRoot, 'src/main.js'), '');
+    await writeFile(join(ownRoot, 'src/sw.ts'), '');
+    await expect(
+      buildFixture('own-entry', { name: 'Fixture', plugins: ['x'] }, false, {
+        root: ownRoot,
+      }),
+    ).rejects.toThrow(
+      /`plugins` is for the built-in worker entry.*src\/sw\.ts/,
+    );
+  });
+
   it('ships the Kill Switch when disabled', async () => {
     const out = await buildFixture('kill', { ...app, enabled: false });
     const script = await out.read('sw.js');
@@ -212,6 +277,26 @@ describe('pwa() build', () => {
     expect(script).toContain('["web-platform:pwa:","pwa-toolkit:"]');
     expect(await out.read('_headers')).toContain(
       '/sw.js\n  Cache-Control: no-cache',
+    );
+  });
+});
+
+describe('defaultEntrySource', () => {
+  it('starts the worker with no plugins', () => {
+    expect(defaultEntrySource([])).toBe(
+      "import { runServiceWorker } from '@kestack/web-platform/pwa/worker';\nrunServiceWorker({ plugins: [] });\n",
+    );
+  });
+
+  it("imports each specifier's default export, in order", () => {
+    expect(defaultEntrySource(['@acme/download/worker', './sync.ts'])).toBe(
+      [
+        "import { runServiceWorker } from '@kestack/web-platform/pwa/worker';",
+        'import plugin0 from "@acme/download/worker";',
+        'import plugin1 from "./sync.ts";',
+        'runServiceWorker({ plugins: [plugin0, plugin1] });',
+        '',
+      ].join('\n'),
     );
   });
 });

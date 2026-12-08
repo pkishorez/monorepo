@@ -30,8 +30,12 @@ export const devPlugin = (config: ResolvedPwaConfig): Plugin => ({
               },
               root: server.config.root,
               worker: config.worker,
+              plugins: config.plugins,
               mode: server.config.mode,
               alias: server.config.resolve.alias,
+              conditions:
+                server.environments['client']?.config.resolve.conditions ??
+                server.config.resolve.conditions,
               minify: false,
             }
           : { killSwitch: true },

@@ -13,16 +13,34 @@ import { onActivate, onInstall, serveCommand } from './lifecycle/index.js';
 declare const self: ServiceWorkerGlobalScope;
 
 /**
+ * A part of the worker an app adds, such as Background Fetch or Background
+ * Sync. Its module's default export, when named in `pwa({ plugins })`.
+ */
+export interface WorkerPlugin {
+  /** Shown in errors. */
+  readonly name: string;
+  /** Called once, synchronously, while the worker starts: add event listeners on `global` here. */
+  readonly start: (global: ServiceWorkerGlobalScope) => void;
+}
+
+export interface WorkerOptions {
+  /** Started in order, after the PWA's own listeners. */
+  readonly plugins?: ReadonlyArray<WorkerPlugin>;
+}
+
+/**
  * Starts the service worker. Call once, synchronously, at the top of the
  * worker entry: install, activate, fetch and message listeners are added
- * during this call.
+ * during this call, then each plugin starts.
  */
-export const runServiceWorker = (): void => startServiceWorker(self, info);
+export const runServiceWorker = (options: WorkerOptions = {}): void =>
+  startServiceWorker(self, info, options);
 
 /** `runServiceWorker` over an explicit global scope and build; tests use fakes. */
 export const startServiceWorker = (
   global: ServiceWorkerGlobal,
   build: WorkerBuildInfo,
+  options: WorkerOptions = {},
 ): void => {
   const scope = GlobalScope.fromGlobal(global);
   const run = <A>(
@@ -64,4 +82,19 @@ export const startServiceWorker = (
       event.waitUntil(run(serveCommand(request.value, event), event));
     }
   });
+
+  for (const plugin of options.plugins ?? []) startPlugin(plugin, global);
+};
+
+/** One plugin that throws is logged; the PWA and the other plugins keep working. */
+const startPlugin = (plugin: WorkerPlugin, global: ServiceWorkerGlobal) => {
+  try {
+    // The real global in a worker; a test's fake has only what the PWA uses.
+    plugin.start(global as ServiceWorkerGlobalScope);
+  } catch (error) {
+    console.error(
+      `web-platform/pwa: worker plugin "${plugin.name}" failed to start`,
+      error,
+    );
+  }
 };
