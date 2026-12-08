@@ -14,3 +14,18 @@ export const updates: UpdatesOf<typeof AccountShape> = {
         : { _tag: 'Connected', computers },
   }),
 };
+
+const unreachable = ({ reason }: { readonly reason: string }) => ({
+  state: { _tag: 'Unreachable' as const, reason },
+});
+
+export const loadingUpdates: UpdatesOf<typeof AccountShape, 'Loading'> = {
+  ComputersUnreachable: unreachable,
+};
+
+export const onboardingUpdates: UpdatesOf<typeof AccountShape, 'Onboarding'> = {
+  ComputersUnreachable: unreachable,
+};
+
+export const unreachableUpdates: UpdatesOf<typeof AccountShape, 'Unreachable'> =
+  { ComputersUnreachable: unreachable };

@@ -21,5 +21,16 @@ export function Body(self: ViewPropsOf<typeof AccountShape>) {
       return <Onboarding />;
     case 'Connected':
       return <Computers computers={self.state.computers} />;
+    case 'Unreachable':
+      return (
+        <Frame logo="offline">
+          <div role="status" className="flex flex-col gap-1">
+            <p className="text-body">Connect Cloud isn’t answering</p>
+            <p className="text-body text-pretty text-muted-foreground">
+              {self.state.reason} Connect tries again by itself.
+            </p>
+          </div>
+        </Frame>
+      );
   }
 }

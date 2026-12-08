@@ -17,8 +17,10 @@ export const AccountShape = Actor.define('Account', {
     Loading: {},
     Onboarding: {},
     Connected: { computers: Schema.Array(Computer) },
+    Unreachable: { reason: Schema.String },
   },
   message: {
     ComputersListed: { computers: Schema.Array(Computer) },
+    ComputersUnreachable: { reason: Schema.String },
   },
 });

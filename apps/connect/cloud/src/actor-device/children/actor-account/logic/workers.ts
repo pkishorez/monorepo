@@ -9,8 +9,12 @@ export const workers: WorkersOf<typeof AccountShape> = {
       Effect.gen(function* () {
         const { model } = yield* self.get;
         const { of } = yield* Computers;
-        yield* Stream.runForEach(of(model.id), (computers) =>
-          self.send({ _tag: 'ComputersListed', computers }),
+        yield* Stream.runForEach(of(model.id), (listing) =>
+          self.send(
+            listing._tag === 'Listed'
+              ? { _tag: 'ComputersListed', computers: listing.computers }
+              : { _tag: 'ComputersUnreachable', reason: listing.reason },
+          ),
         );
       }),
   },

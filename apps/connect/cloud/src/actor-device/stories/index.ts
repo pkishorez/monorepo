@@ -50,14 +50,21 @@ const signedIn =
     {
       verified = true,
       busy = null,
-    }: { readonly verified?: boolean; readonly busy?: string | null } = {},
+      failed = null,
+    }: {
+      readonly verified?: boolean;
+      readonly busy?: string | null;
+      readonly failed?: Failure | null;
+    } = {},
   ) =>
   (device: Seen) =>
     device._tag === 'SignedIn' &&
     ids([device.state.active]) === ids([active]) &&
     ids(device.state.others) === ids(others) &&
     device.state.verified === verified &&
-    device.state.busy === busy;
+    device.state.busy === busy &&
+    device.state.failed?.action === failed?.action &&
+    device.state.failed?.reason === failed?.reason;
 
 const online =
   (value: boolean, expect: (device: Seen) => boolean) => (device: Seen) =>
@@ -67,7 +74,7 @@ const checking = (device: Seen) => device._tag === 'Checking';
 
 const onAccount =
   (
-    tag: 'Loading' | 'Onboarding' | 'Connected',
+    tag: 'Loading' | 'Onboarding' | 'Connected' | 'Unreachable',
     expect: (device: Seen) => boolean,
   ) =>
   (device: Seen) =>
@@ -194,6 +201,18 @@ const graceSignedIn = story('another tab signs Grace in', {
           steps: [accountChosen(grace)],
           expect: signedIn(grace, [ada, cleo]),
         }),
+        story('the sign-in service goes down', {
+          steps: [authWorker('unreachable')],
+          expect: signedIn(cleo, [ada, grace]),
+          next: [
+            story("chooses Grace's account", {
+              steps: [accountChosen(grace)],
+              expect: signedIn(cleo, [ada, grace], {
+                failed: { action: 'switch', reason: UNREACHABLE },
+              }),
+            }),
+          ],
+        }),
         story("Cleo's sign-in ends while the tab is hidden", {
           steps: [endSignIn],
           expect: signedIn(cleo, [ada, grace]),
@@ -274,6 +293,16 @@ const signedInWithGoogle = [
 ];
 
 const signedInFromAnotherTab = [
+  story('chooses to add another account', {
+    steps: [googleChosen],
+    expect: signedIn(ada, [], { busy: 'google' }),
+    next: [
+      story('signs in as Grace', {
+        steps: [signInAs(grace)],
+        expect: signedIn(grace, [ada]),
+      }),
+    ],
+  }),
   story('goes offline', {
     steps: [setOnline(false)],
     expect: online(false, signedIn(ada)),
@@ -355,13 +384,7 @@ export const stories = [
   story('Opens Connect already signed in while Connect Cloud is slow', {
     steps: [inAnotherTab(ada), cloud('slow')],
     expect: onAccount('Loading', signedIn(ada)),
-    next: [
-      story('Connect Cloud answers', {
-        steps: [cloud('answering')],
-        expect: onAccount('Onboarding', signedIn(ada)),
-        next: [story.child('account', accountStories)],
-      }),
-    ],
+    next: [story.child('account', accountStories)],
   }),
   story('Opens Connect while the sign-in service is slow', {
     steps: [authWorker('slow')],
