@@ -9,7 +9,7 @@ import {
   keyOf,
   listedOf,
   statusesAfter,
-} from '../logic/shared/index.js';
+} from '../children/actor-plugins/logic/shared/index.js';
 import { inputOf, instance } from './fixtures/world.js';
 
 const HASH = 'a'.repeat(64);
@@ -170,7 +170,7 @@ describe('the Instances Connect Cloud lists', () => {
   });
 
   it('gives each Instance its own folder in the Computer’s, for its data and its log', () => {
-    expect(homeOf(inputOf(), 'code', 'work')).toEqual({
+    expect(homeOf({ home: inputOf().settings.home }, 'code', 'work')).toEqual({
       data: '/share/kestack/connect/main/plugins/code/work/data',
       log: '/share/kestack/connect/main/plugins/code/work/plugin.log',
     });

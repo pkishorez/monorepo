@@ -5,7 +5,7 @@ import { belowMinimum } from '@kestack/connect-plugin/release-log';
 import {
   Plugins,
   type Running,
-} from '../../../../services/plugins/contract/index.js';
+} from '../../../../../../services/plugins/contract/index.js';
 import { type InstanceShape, READY_WITHIN } from './shared/index.js';
 
 type Self = SelfOf<typeof InstanceShape>;

@@ -24,31 +24,38 @@ Connect                                          (root)
 │       └── sends SignInFailed { reason }        → Stopped{Failed}
 ├── SignedIn { who }
 │   ├── worker heartbeat                         a Report every 15s, and at once on a new Address, a Plugin Status or Report Now
-│   │   ├── sends InstancesChanged               stays; one Instance child per plugin/instance@sha#restarts
+│   │   ├── sends InstancesChanged { instances } stays; what Connect Cloud lists, handed to Plugins as a Prop
 │   │   ├── sends CloudAnswered { computers }    stays; kept unless only Last Seen changed, so the Directory changes only then
 │   │   ├── sends SignedOut                      → SigningIn{who}
 │   │   ├── sends ConnectionRemoved              → Stopped{Removed}
 │   │   └── sends CliOutdated { line }           → Stopped{Outdated}
 │   ├── worker aging × answeredAt                45s after the last answer
 │   │   └── sends AnswerAged                     stays; every other Computer in the Directory is not reachable
-│   ├── worker refusal × instance                warns once of each Instance it cannot run, and why
-│   ├── worker host                              answers the Host API on one port, knowing each Instance by its token
-│   │   ├── sends HostOpened { port }            stays; no Instance starts before it
-│   │   └── sends StatusSet { key, status }      stays; kept in said, handed to that Instance child as a Prop
-│   ├── worker computer                          answers the Computer API on its own socket
-│   │   ├── sends ReportRequested                stays; the Heartbeat reports at once
-│   │   └── sends RestartRequested { plugin, name } stays; a fresh Instance child, its restarts one more
-│   ├── worker locals                            follows the Computer registry
-│   │   └── sends LocalsListed { locals }        stays; one Instance child per Local Plugin no official Plugin is named as
-│   ├── worker reserve × official names          hands the Computer registry every official Plugin name the Answers list
-│   ├── worker prune                             every hour, deletes cached Packages no Instance here runs, unused for a day
-│   ├── child Tunnel
+│   ├── child Tunnel                             gets the routes as a Prop
 │   │   ├── emits TunnelAddressChanged           stays; the Heartbeat reports at once
 │   │   └── emits TunnelFailed { reason }        → Stopped{Failed}
-│   └── child Instance × plugin/instance@sha#restarts, or plugin/instance@stopped
-│       ├── emits Prepared { port, token }       stays; kept in places, for the router and the Host API
-│       └── emits StatusChanged { status }       stays; kept in statuses, sent in each Report
+│   └── child Plugins                            gets the official Instances, the Computers, the Address and the answer's age as Props
+│       ├── emits Changed { statuses, reported, routes } stays; reported in the next Report, routes handed to the Tunnel
+│       └── emits ReportRequested                stays; the Heartbeat reports at once
 └── Stopped { why }                              Requested | Removed | Outdated{line} | Failed{reason}
+
+Plugins                                          one State; every Instance this Computer runs
+├── worker official × the official Instances     sends InstancesChanged { instances } when the Prop changes
+├── worker refusal × instance                    warns once of each Instance it cannot run, and why
+├── worker host                                  answers the Host API on one port, knowing each Instance by its token
+│   ├── sends HostOpened { port }                no Instance starts before it
+│   └── sends StatusSet { key, status }          kept in said, handed to that Instance child as a Prop
+├── worker computer                              answers the Computer API on its own socket
+│   ├── sends ReportRequested                    emits ReportRequested
+│   └── sends RestartRequested { plugin, name }  a fresh Instance child, its restarts one more
+├── worker locals                                follows the Computer registry
+│   └── sends LocalsListed { locals }            one Instance child per Local Plugin no official Plugin is named as
+├── worker reserve × official names              hands the Computer registry every official Plugin name the Answers list
+├── worker prune                                 every hour, deletes cached Packages no Instance here runs, unused for a day
+└── child Instance × plugin/instance@sha#restarts, or plugin/instance@stopped
+    ├── emits Prepared { port, token }           kept in places, for the routes and the Host API
+    └── emits StatusChanged { status }           kept in statuses
+                                                 emits Changed whenever its Instances, places or statuses move
 
 Tunnel
 ├── in every State
@@ -103,16 +110,24 @@ Connect
 │   ├── home                   this Computer's one folder; each Instance's is plugins/<plugin>/<instance>/, its registry is registry/, its Packages come from the shared cache
 │   └── computerSocket         where the Computer API answers, for the Tunnel's router
 ├── address                    the Tunnel's last URL and Key
-├── instances                  what Connect Cloud lists whose names can be folders, and each Local Plugin, plugin/instance → { Release, Runner, running }
-├── refused                    what Connect Cloud lists whose names cannot, plugin/instance → why
-├── statuses                   every Instance's Status, plugin → instance → Status, sent in each Report but for the Local Plugins'
-├── locals                     the Computer registry's Listings, as it last listed them
-├── computers                  every Computer of the User as the last Answer that changed more than Last Seen lists them, this one too; the Directory is made from them, with this Computer's own Address and statuses
+├── official                   the Instances Connect Cloud last listed, handed to Plugins
+├── statuses                   every Instance's Status as Plugins last emitted it, the Local Plugins' too
+├── reported                   the same but for the Local Plugins', sent in each Report
+├── routes                     each running Instance's hash, port and token, handed to the Tunnel's router
+├── computers                  every Computer of the User as the last Answer that changed more than Last Seen lists them, this one too
 ├── answeredAt                 when Connect Cloud last answered a Report
 ├── checkedAt                  when that answer's age was last read: at each answer, and 45s after it
-├── restarts                   how many times the User restarted each Instance, in its child's key
 ├── reportsAsked               how many times the Computer API asked for a Report now
-├── signIn                     when it last signed in, and how often Connect Cloud refused it soon after
+└── signIn                     when it last signed in, and how often Connect Cloud refused it soon after
+
+Plugins
+├── home, computer, version    from Connect: the Computer's folder and name, and ke-connect's version
+├── computerId, computerSocket this Computer's id in the Directory, and where the Computer API answers
+├── instances                  what Connect Cloud lists whose names can be folders, and each Local Plugin, plugin/instance → { Release, Runner, running }
+├── refused                    what Connect Cloud lists whose names cannot, plugin/instance → why
+├── statuses                   every Instance's Status, plugin → instance → Status
+├── locals                     the Computer registry's Listings, as it last listed them
+├── restarts                   how many times the User restarted each Instance, in its child's key; it starts at 0 on each Sign-in
 ├── hostPort                   the Host API's port, once it listens
 ├── places                     each running Instance child's port and token, by its key
 └── said                       the last Status each Instance child's Plugin Server set on the Host API, by its key

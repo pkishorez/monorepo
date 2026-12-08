@@ -8,24 +8,4 @@ export {
   Who,
   Why,
 } from './shape.js';
-export {
-  backoffAfter,
-  directoryOf,
-  homeOf,
-  idOf,
-  idOfKey,
-  instanceInputOf,
-  instanceKeys,
-  keptHashesOf,
-  keyOf,
-  listedOf,
-  officialNamesOf,
-  officialOf,
-  refusalsAfterSignOut,
-  reportedOf,
-  routesOf,
-  saidOf,
-  statusesAfter,
-  withLocals,
-  withStatus,
-} from './selectors.js';
+export { backoffAfter, refusalsAfterSignOut } from './selectors.js';

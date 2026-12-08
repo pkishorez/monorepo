@@ -198,6 +198,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
+            Plugins: 'Single',
             [`Instance ${short('echo', 1)}`]: 'Ready',
           });
           expect((yield* fakeState('cloud'))?.['last']).toMatchObject({
@@ -213,6 +214,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
+            Plugins: 'Single',
             [`Instance ${short('echo', 1)}`]: 'Ready',
             [`Instance ${short('notes', 1)}`]: 'Ready',
           });
@@ -225,6 +227,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
+            Plugins: 'Single',
             [`Instance ${short('notes', 2)}`]: 'Ready',
           });
 
@@ -233,6 +236,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
+            Plugins: 'Single',
             [`Instance ${short('notes', 2)}`]: 'Failed',
           });
           yield* run('plugins', 'FixStarts', { instance: 'notes/default' });
@@ -240,6 +244,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
+            Plugins: 'Single',
             [`Instance ${short('notes', 2)}`]: 'Failed',
           });
           yield* run('computer', 'Restart', {
@@ -249,6 +254,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
+            Plugins: 'Single',
             [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
 
@@ -261,6 +267,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
+            Plugins: 'Single',
             [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
           yield* run('cloud', 'DeleteInstance', {
@@ -273,6 +280,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
+            Plugins: 'Single',
             [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
           expect((yield* fakeState('cloudflared'))?.['url']).toBe(
@@ -285,6 +293,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
+            Plugins: 'Single',
             [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
           expect(
@@ -299,6 +308,7 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
+            Plugins: 'Single',
             [`Instance ${short('notes', 2, 1)}`]: 'Ready',
           });
           yield* run('cloud', 'ComeOnline');
@@ -310,7 +320,8 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Instance ${short('notes', 2, 1)}`]: 'Ready',
+            Plugins: 'Single',
+            [`Instance ${short('notes', 2)}`]: 'Ready',
           });
 
           const signedIn = (yield* session
@@ -329,7 +340,8 @@ describe('Connect in DevTools, on its Fakes', () => {
           yield* until({
             Connect: 'SignedIn',
             Tunnel: 'Active',
-            [`Instance ${short('notes', 2, 1)}`]: 'Ready',
+            Plugins: 'Single',
+            [`Instance ${short('notes', 2)}`]: 'Ready',
           });
           yield* run('cloud', 'RemoveConnection');
           yield* until({ Connect: 'Stopped' });

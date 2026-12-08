@@ -1,0 +1,21 @@
+export {
+  directoryOf,
+  homeOf,
+  idOf,
+  idOfKey,
+  instanceInputOf,
+  instanceKeys,
+  keptHashesOf,
+  keyOf,
+  listedOf,
+  officialNamesOf,
+  officialOf,
+  reportedOf,
+  routesOf,
+  saidOf,
+  seenOf,
+  statusesAfter,
+  withLocals,
+  withStatus,
+} from './selectors.js';
+export { PluginsShape, Route } from './shape.js';

@@ -1,13 +1,9 @@
 import { Actor } from '@kestack/kabuki';
-import { Instance } from './children/actor-instance/index.js';
+import { Plugins } from './children/actor-plugins/index.js';
 import { Tunnel } from './children/actor-tunnel/index.js';
 import {
   ConnectShape,
   init,
-  instanceInputOf,
-  instanceKeys,
-  routesOf,
-  saidOf,
   signedInUpdates,
   signedInWorkers,
   signingInUpdates,
@@ -29,7 +25,7 @@ export const Connect = ConnectShape.build({
         tunnel: Actor.child(Tunnel, {
           input: ({ model }) => model.settings.tunnel,
           props: ({ model, state }) => ({
-            routes: routesOf(model),
+            routes: model.routes,
             computer: model.settings.computerSocket,
             computerId: state.who.connection.id,
           }),
@@ -42,26 +38,29 @@ export const Connect = ConnectShape.build({
             TunnelFailed: ({ reason }) => ({ _tag: 'TunnelFailed', reason }),
           },
         }),
-        instances: Actor.child(Instance, {
-          each: ({ model }) => instanceKeys(model),
-          input: ({ model, state }, key) =>
-            instanceInputOf(model, key, state.who.connection.id),
-          props: ({ model }, key) => ({
-            hostPort: model.hostPort,
-            said: saidOf(model, key),
+        plugins: Actor.child(Plugins, {
+          input: ({ model, state }) => ({
+            home: model.settings.home,
+            computer: model.connection.name,
+            version: model.connection.version,
+            computerId: state.who.connection.id,
+            computerSocket: model.settings.computerSocket,
+          }),
+          props: ({ model }) => ({
+            official: model.official,
+            computers: model.computers,
+            address: model.address,
+            answeredAt: model.answeredAt,
+            checkedAt: model.checkedAt,
           }),
           emits: {
-            Prepared: ({ port, token }, key) => ({
-              _tag: 'InstancePrepared',
-              key,
-              port,
-              token,
+            Changed: ({ statuses, reported, routes }) => ({
+              _tag: 'PluginsChanged',
+              statuses,
+              reported,
+              routes,
             }),
-            StatusChanged: ({ status }, key) => ({
-              _tag: 'StatusChanged',
-              key,
-              status,
-            }),
+            ReportRequested: () => ({ _tag: 'ReportRequested' }),
           },
         }),
       },

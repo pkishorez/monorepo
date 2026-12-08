@@ -7,7 +7,7 @@ import {
 } from '../../server/rpc/heartbeat/contract/index.js';
 import type { Directory } from '@kestack/connect-plugin/host';
 import { SignInFailed } from '../../services/sign-in/contract/index.js';
-import { directoryOf } from '../logic/shared/index.js';
+import { directoryOf } from '../children/actor-plugins/logic/shared/index.js';
 import {
   ADA,
   answering,
@@ -37,6 +37,18 @@ const passUntil = (done: () => boolean) =>
     }
     expect(done()).toBe(true);
   });
+
+type Root = ReturnType<Effect.Success<ReturnType<typeof start>>['now']>;
+
+const pluginsOf = (root: Root) => {
+  if (root._tag !== 'SignedIn') throw new Error('Connect is not signed in');
+  return root.children.plugins;
+};
+
+const instancesOf = (root: Root) =>
+  root._tag === 'SignedIn'
+    ? Object.values(root.children.plugins.children.instances)
+    : [];
 
 describe('signing in', () => {
   it('signs in with a device code the first time, then runs the Tunnel', () =>
@@ -218,7 +230,7 @@ describe('the Heartbeat', () => {
         yield* eventually(() =>
           expect(host.running()).toEqual(['code/default@a']),
         );
-        expect(now().model.refused).toEqual({
+        expect(pluginsOf(now()).model.refused).toEqual({
           'code/../escape': 'its name, "../escape", is no folder name',
         });
         expect(now().model.statuses['code']?.['../escape']).toEqual({
@@ -458,13 +470,6 @@ describe('the Tunnel', () => {
     ));
 });
 
-const instancesOf = (
-  root: ReturnType<Effect.Success<ReturnType<typeof start>>['now']>,
-) => {
-  if (root._tag !== 'SignedIn') return [];
-  return Object.values(root.children.instances);
-};
-
 const code = answering(instance('code', 'a'));
 
 describe('an Instance', () => {
@@ -689,7 +694,7 @@ describe('the Host API', () => {
         yield* eventually(() =>
           expect(host.running()).toEqual(['code/default@a']),
         );
-        expect(now().model.hostPort).toBe(4343);
+        expect(pluginsOf(now()).model.hostPort).toBe(4343);
       }),
     ));
 
@@ -828,7 +833,7 @@ describe('the Computer API', () => {
         expect(
           host.events.filter((event) => event.startsWith('start code/')),
         ).toHaveLength(2);
-        expect(now().model.restarts).toEqual({ 'code/default': 1 });
+        expect(pluginsOf(now()).model.restarts).toEqual({ 'code/default': 1 });
         const refused = yield* Effect.flip(
           host
             .computer()
@@ -1038,14 +1043,16 @@ describe('local Plugins', () => {
         yield* eventually(() =>
           expect(host.running()).toEqual(['code/default@a', 'notes/default@c']),
         );
-        expect(now().model.instances['notes/default']).toMatchObject({
-          runner: 'process',
-          running: true,
-          release: {
-            hash: hash('c'),
-            url: 'file:///share/kestack/connect/main/registry',
+        expect(pluginsOf(now()).model.instances['notes/default']).toMatchObject(
+          {
+            runner: 'process',
+            running: true,
+            release: {
+              hash: hash('c'),
+              url: 'file:///share/kestack/connect/main/registry',
+            },
           },
-        });
+        );
         const before = host.reports.length;
         yield* host.computer().answers!.reportNow;
         yield* eventually(() =>
@@ -1103,13 +1110,17 @@ describe('local Plugins', () => {
         });
         const { now } = yield* start(host);
         yield* eventually(() =>
-          expect(now().model.refused).toHaveProperty(['code/../escape']),
+          expect(pluginsOf(now()).model.refused).toHaveProperty([
+            'code/../escape',
+          ]),
         );
         yield* host.setLocals([notes]);
         yield* eventually(() =>
           expect(host.running()).toEqual(['notes/default@c']),
         );
-        expect(now().model.refused).toHaveProperty(['code/../escape']);
+        expect(pluginsOf(now()).model.refused).toHaveProperty([
+          'code/../escape',
+        ]);
         expect(now().model.statuses['code']?.['../escape']?._tag).toBe(
           'Failed',
         );
