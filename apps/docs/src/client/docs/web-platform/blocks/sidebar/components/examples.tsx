@@ -124,12 +124,7 @@ export function Chats() {
   );
 }
 
-const EFFECTS: ReadonlyArray<SidebarEffect> = [
-  'overlay',
-  'push',
-  'zoom',
-  'tilt',
-];
+const EFFECTS: ReadonlyArray<SidebarEffect> = ['overlay', 'push', 'stage'];
 
 /*
  * Each way the drawer can come into view, on a phone-sized screen that
@@ -137,7 +132,7 @@ const EFFECTS: ReadonlyArray<SidebarEffect> = [
  * when the effect changes, so each starts shut.
  */
 export function Effects() {
-  const [effect, setEffect] = useState<SidebarEffect>('zoom');
+  const [effect, setEffect] = useState<SidebarEffect>('stage');
   return (
     <Panel>
       <div className="flex flex-col items-center gap-4">

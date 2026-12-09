@@ -60,7 +60,7 @@ export function SidebarShell() {
   return (
     <Panel>
       <GestureZone trapped>
-        <Sidebar breakpoint="none" effect="zoom" width={280}>
+        <Sidebar breakpoint="none" effect="stage" width={280}>
           <Phone>
             <div className="flex min-h-0 flex-1 bg-muted">
               <SidebarPanel aria-label="Menu" className="bg-muted">

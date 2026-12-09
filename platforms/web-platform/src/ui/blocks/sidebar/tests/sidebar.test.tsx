@@ -355,7 +355,7 @@ describe('The rail', () => {
 
 function Moving(props: Partial<SidebarProps>) {
   return (
-    <Sidebar effect="zoom" {...props}>
+    <Sidebar effect="stage" {...props}>
       <SidebarPanel aria-label="Menu" data-testid="panel">
         <SidebarClose aria-label="Close">x</SidebarClose>
       </SidebarPanel>
@@ -393,7 +393,7 @@ describe('Sidebar effects', () => {
 
   it('is a plain page beside a column from the breakpoint up', () => {
     wide = true;
-    render(<Moving effect="tilt" />);
+    render(<Moving effect="stage" />);
     expect(page().style.transform).toBe('');
     expect(page().firstElementChild!.hasAttribute('inert')).toBe(false);
     expect(page().className).toContain('md:transform-none!');
