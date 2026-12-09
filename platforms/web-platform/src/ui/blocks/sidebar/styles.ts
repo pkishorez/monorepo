@@ -113,9 +113,12 @@ export const PATH_CLASS =
  * A header across the top of a sidebar: as tall as a screen's bar, 52px
  * at every pointer, its title on the 16px gutter (4px, then 12px) in
  * `text-bar`, as a `Header` sets its own, and its buttons at
- * the end, their edge 4px in.
+ * the end, their edge 4px in. Like a `Header`, it starts below the
+ * status bar and the notch, so in an app drawn edge to edge the clock
+ * never covers it.
  */
-export const HEADER_CLASS = 'flex h-13 shrink-0 items-center gap-1 px-1';
+export const HEADER_CLASS =
+  'box-content flex h-13 shrink-0 items-center gap-1 px-1 pt-[env(safe-area-inset-top)]';
 export const HEADER_TITLE_CLASS = 'min-w-0 flex-1 truncate pl-3 text-bar';
 export const HEADER_END_CLASS = 'flex shrink-0 items-center';
 
