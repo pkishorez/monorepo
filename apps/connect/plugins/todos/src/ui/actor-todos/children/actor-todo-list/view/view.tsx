@@ -1,7 +1,8 @@
 import { ListChecksIcon } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Page } from '@kestack/web-platform/ui/blocks/app-shell';
+import { PageShell } from '@kestack/connect-plugin/ui';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { List, ListSection } from '@kestack/web-platform/ui/blocks/list';
 import { Sidebar, SidebarPanel } from '@kestack/web-platform/ui/blocks/sidebar';
@@ -60,7 +61,7 @@ function Banner({
   if (!onlineOf(self)) {
     const at = savedAtOf(self);
     return (
-      <StaleBanner className="mb-2">
+      <StaleBanner className="mb-4">
         You’re offline. Showing what this device saved
         {at !== null && (
           <>
@@ -76,7 +77,7 @@ function Banner({
   }
   if (picked === null || picked.reachable) return null;
   return (
-    <StaleBanner className="mb-2">
+    <StaleBanner className="mb-4">
       Can’t reach {picked.computer}. These to-dos are the last this device
       saved, and read-only.
     </StaleBanner>
@@ -85,26 +86,30 @@ function Banner({
 
 function Todos({
   self,
+  label,
   todos,
 }: {
   readonly self: BodyProps;
+  readonly label: string;
   readonly todos: ReadonlyArray<Shown>;
 }) {
   const { model, send } = self;
   return (
     <List
-      aria-label="To-dos"
-      className="mx-0 overflow-hidden rounded-2xl border-(length:--hairline) border-border bg-card py-1 [--gutter:1rem] @3xl/page:mx-0 @3xl/page:[--gutter:1rem]"
+      aria-label={label}
+      className="-mx-2 [--gutter:0.5rem] @3xl/page:-mx-2 @3xl/page:[--gutter:0.5rem]"
     >
-      {todos.map((todo) => (
-        <Row
-          key={`${todo.id}-${model.returned}`}
-          todo={todo}
-          returned={model.returned}
-          onMark={(done) => send({ _tag: 'Marked', id: todo.id, done })}
-          onRemove={() => send({ _tag: 'Removed', id: todo.id })}
-        />
-      ))}
+      <AnimatePresence initial={false}>
+        {todos.map((todo) => (
+          <Row
+            key={todo.id}
+            todo={todo}
+            returned={model.returned}
+            onMark={(done) => send({ _tag: 'Marked', id: todo.id, done })}
+            onRemove={() => send({ _tag: 'Removed', id: todo.id })}
+          />
+        ))}
+      </AnimatePresence>
     </List>
   );
 }
@@ -158,13 +163,21 @@ function Content({
   return (
     <>
       {open.length > 0 ? (
-        <Todos self={self} todos={open} />
+        <Todos self={self} label="To-dos" todos={open} />
       ) : (
         <p className="py-6 text-body text-muted-foreground">All done.</p>
       )}
       {done.length > 0 && (
-        <ListSection title="Done">
-          <Todos self={self} todos={done} />
+        <ListSection
+          title="Done"
+          className="mt-10"
+          end={
+            <span className="text-caption text-muted-foreground tabular-nums">
+              {done.length}
+            </span>
+          }
+        >
+          <Todos self={self} label="Done" todos={done} />
         </ListSection>
       )}
     </>
@@ -188,7 +201,7 @@ export function Body(self: BodyProps) {
       why
     );
   const page = (
-    <Page
+    <PageShell
       title={switches && picked !== null ? <Title picked={picked} /> : 'Todos'}
       subtitle={
         heardOf(self) ? (
@@ -213,7 +226,7 @@ export function Body(self: BodyProps) {
     >
       <Banner self={self} picked={picked} />
       <Content self={self} picked={picked} />
-    </Page>
+    </PageShell>
   );
   if (!switches) return page;
   return (

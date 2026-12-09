@@ -132,3 +132,5 @@ export { InstanceApi, instanceApi } from './instance.js';
 export type { Ask, ConnectUiHostService, Tone } from './host.js';
 export type { PageParts, PluginPage } from './page.js';
 export type { TreeParts } from './tree.js';
+export { PageShell } from './shell/index.js';
+export type { PageShellProps } from './shell/index.js';

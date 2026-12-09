@@ -134,6 +134,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "046523c3018686772455a5c29f4c93f5369ef3842ba3c73ac691183b9f5d077a",
+      "line": "Plain to-do rows in the page margin, taller rows, swipe left to remove, motion as to-dos come and go, and the kit's PageShell",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

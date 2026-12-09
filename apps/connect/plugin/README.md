@@ -189,35 +189,36 @@ pnpm add -D @kestack/connect-plugin effect react
 
 ### `@kestack/connect-plugin/ui`
 
-| Export                   | What it does                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `PluginUi.define`        | Makes what a Plugin's `src/ui/page.tsx` exports: its Contract's name and API, and the `Page` of its tree.    |
-| `PluginUi.tree`          | Makes a `Page` that runs a Plugin's own Kabuki tree, its pages routed by the page's URL.                     |
-| `PluginUi.route`         | A Route to one of its pages.                                                                                 |
-| `PluginUi.instances`     | Streams every Computer of the Account and its Instances of this Plugin.                                      |
-| `PluginUi.readInstances` | Reads them once.                                                                                             |
-| `PluginUi.rpc`           | A typed client of one Instance, or `null` while it cannot be reached.                                        |
-| `PluginUi.api`           | The typed client of the one Instance a Local Plugin's page is opened on, for its Commands and Workers.       |
-| `PluginUi.gate`          | Keeps a Replica in step with an Instance.                                                                    |
-| `PluginUi.status`        | Opens one of its Instances' Status Page in Connect.                                                          |
-| `PluginUnreachable`      | The error for an Instance that cannot be reached.                                                            |
-| `PluginInstances`        | The Schema of every Computer and its Instances, with whether the list is live.                               |
-| `UiComputer`             | The Schema of one Computer in that list.                                                                     |
-| `UiInstance`             | The Schema of one Instance in that list.                                                                     |
-| `FlatInstance`           | The Schema of one Instance with its Computer beside it.                                                      |
-| `flatOf`                 | Flattens the list into Instances.                                                                            |
-| `keyOf`                  | The key of one Instance, `<computer>/<name>`.                                                                |
-| `atOf`                   | Reads a key back into its Computer and name.                                                                 |
-| `Origins`                | The Schema of each Computer's tunnel origin.                                                                 |
-| `PluginStatus`           | Where one Instance is.                                                                                       |
-| `StatusKind`             | The kind of a Status Line: success, warning or danger.                                                       |
-| `statusTone`             | The dot one Status is drawn with.                                                                            |
-| `statusLine`             | The words one Status is said in.                                                                             |
-| `ConnectUiHost`          | The Service a page's Kabuki tree has of its host: `toast`, `confirm`, `copy`, `open`, and its own Instances. |
-| `InstanceApi`            | The Service behind `PluginUi.api`: the one Instance's client, given by `PluginUi.tree`.                      |
-| `instanceApi`            | Builds `InstanceApi` from a Contract and a protocol, for a test that mounts a one-Instance tree.             |
-| `resolveAsset`           | Turns an Asset Ref into a URL.                                                                               |
-| `resolveAssets`          | Resolves every Asset Ref in a text.                                                                          |
+| Export                   | What it does                                                                                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PluginUi.define`        | Makes what a Plugin's `src/ui/page.tsx` exports: its Contract's name and API, and the `Page` of its tree.                                                   |
+| `PluginUi.tree`          | Makes a `Page` that runs a Plugin's own Kabuki tree, its pages routed by the page's URL.                                                                    |
+| `PluginUi.route`         | A Route to one of its pages.                                                                                                                                |
+| `PluginUi.instances`     | Streams every Computer of the Account and its Instances of this Plugin.                                                                                     |
+| `PluginUi.readInstances` | Reads them once.                                                                                                                                            |
+| `PluginUi.rpc`           | A typed client of one Instance, or `null` while it cannot be reached.                                                                                       |
+| `PluginUi.api`           | The typed client of the one Instance a Local Plugin's page is opened on, for its Commands and Workers.                                                      |
+| `PluginUi.gate`          | Keeps a Replica in step with an Instance.                                                                                                                   |
+| `PluginUi.status`        | Opens one of its Instances' Status Page in Connect.                                                                                                         |
+| `PageShell`              | Lays out a Plugin's page as every Plugin's is: the top spacing, a header with its title, subtitle and actions, the content's gutter and a dock at the foot. |
+| `PluginUnreachable`      | The error for an Instance that cannot be reached.                                                                                                           |
+| `PluginInstances`        | The Schema of every Computer and its Instances, with whether the list is live.                                                                              |
+| `UiComputer`             | The Schema of one Computer in that list.                                                                                                                    |
+| `UiInstance`             | The Schema of one Instance in that list.                                                                                                                    |
+| `FlatInstance`           | The Schema of one Instance with its Computer beside it.                                                                                                     |
+| `flatOf`                 | Flattens the list into Instances.                                                                                                                           |
+| `keyOf`                  | The key of one Instance, `<computer>/<name>`.                                                                                                               |
+| `atOf`                   | Reads a key back into its Computer and name.                                                                                                                |
+| `Origins`                | The Schema of each Computer's tunnel origin.                                                                                                                |
+| `PluginStatus`           | Where one Instance is.                                                                                                                                      |
+| `StatusKind`             | The kind of a Status Line: success, warning or danger.                                                                                                      |
+| `statusTone`             | The dot one Status is drawn with.                                                                                                                           |
+| `statusLine`             | The words one Status is said in.                                                                                                                            |
+| `ConnectUiHost`          | The Service a page's Kabuki tree has of its host: `toast`, `confirm`, `copy`, `open`, and its own Instances.                                                |
+| `InstanceApi`            | The Service behind `PluginUi.api`: the one Instance's client, given by `PluginUi.tree`.                                                                     |
+| `instanceApi`            | Builds `InstanceApi` from a Contract and a protocol, for a test that mounts a one-Instance tree.                                                            |
+| `resolveAsset`           | Turns an Asset Ref into a URL.                                                                                                                              |
+| `resolveAssets`          | Resolves every Asset Ref in a text.                                                                                                                         |
 
 ### `@kestack/connect-plugin/testing`
 

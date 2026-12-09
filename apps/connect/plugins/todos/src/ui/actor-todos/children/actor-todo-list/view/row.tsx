@@ -1,15 +1,14 @@
-import { XIcon } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import type { KeyboardEvent } from 'react';
 import {
   ListCheck,
   ListItem,
   ListText,
-  rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { SwipeRow } from '@kestack/web-platform/recipes/swipe-row';
-import { Button } from '@kestack/web-platform/ui/components/button';
 import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
 import type { Shown } from '../logic/shared/index.ts';
+import { Reveal } from './reveal.tsx';
 
 const CHECKBOX = 'button[role="checkbox"]';
 
@@ -18,6 +17,41 @@ const focusBeside = (row: HTMLElement) => {
   const beside = item?.nextElementSibling ?? item?.previousElementSibling;
   beside?.querySelector<HTMLElement>(CHECKBOX)?.focus();
 };
+
+const STRIKE = {
+  backgroundImage:
+    'linear-gradient(color-mix(in oklab, currentColor 60%, transparent), color-mix(in oklab, currentColor 60%, transparent))',
+  backgroundRepeat: 'no-repeat',
+  backgroundPosition: '0 55%',
+} as const;
+
+function Title({
+  title,
+  done,
+}: {
+  readonly title: string;
+  readonly done: boolean;
+}) {
+  const reduced = useReducedMotion() === true;
+  return (
+    <span
+      className={
+        done
+          ? 'text-control wrap-anywhere text-muted-foreground transition-colors duration-200 ease-out'
+          : 'text-control wrap-anywhere transition-colors duration-200 ease-out'
+      }
+    >
+      <motion.span
+        initial={{ backgroundSize: '0% 1px' }}
+        animate={{ backgroundSize: done ? '100% 1px' : '0% 1px' }}
+        transition={{ duration: reduced ? 0 : 0.25, ease: [0.23, 1, 0.32, 1] }}
+        style={STRIKE}
+      >
+        {title}
+      </motion.span>
+    </span>
+  );
+}
 
 export function Row({
   todo,
@@ -40,61 +74,32 @@ export function Row({
     onRemove();
   };
   return (
-    <ListItem
-      key={`${todo.id}-${returned}`}
-      divider="check"
-      className="before:z-1"
-    >
-      <SwipeRow
-        direction="left"
-        enabled={todo.writable}
-        sounds={false}
-        label={
-          <>
-            <XIcon aria-hidden /> Remove
-          </>
-        }
-        onSwipe={onRemove}
-        className="rounded-none"
-      >
-        <div
-          onKeyDown={removeOn}
-          className={`group/row ${rowClass({ press: false })}`}
+    <ListItem divider="check" className="before:right-2 before:z-1">
+      <Reveal>
+        <SwipeRow
+          key={`${todo.id}-${returned}`}
+          direction="left"
+          enabled={todo.writable}
+          sounds={false}
+          onSwipe={onRemove}
+          className="rounded-xl"
         >
-          <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 has-data-disabled:cursor-default">
-            <ListCheck line="body">
-              <Checkbox
-                checked={todo.done}
-                disabled={!todo.writable}
-                onCheckedChange={(checked) => onMark(checked === true)}
-              />
-            </ListCheck>
-            <ListText>
-              <span
-                className={
-                  todo.done
-                    ? 'text-control wrap-anywhere text-muted-foreground line-through decoration-border'
-                    : 'text-control wrap-anywhere'
-                }
-              >
-                {todo.title}
-              </span>
-            </ListText>
-          </label>
-          <span className="flex items-center self-center transition-opacity duration-150 ease-out pointer-fine:opacity-0 pointer-fine:group-focus-within/row:opacity-100 pointer-fine:group-hover/row:opacity-100">
-            <Button
-              variant="quiet"
-              size="icon-sm"
-              flush="end"
-              aria-label={`Remove ${todo.title}`}
-              disabled={!todo.writable}
-              onClick={onRemove}
-            >
-              <XIcon aria-hidden />
-            </Button>
-          </span>
-        </div>
-      </SwipeRow>
+          <div onKeyDown={removeOn} className="flex w-full px-(--gutter)">
+            <label className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-start gap-3 py-4 select-none has-data-disabled:cursor-default pointer-fine:min-h-12 pointer-fine:py-3">
+              <ListCheck line="body">
+                <Checkbox
+                  checked={todo.done}
+                  disabled={!todo.writable}
+                  onCheckedChange={(checked) => onMark(checked === true)}
+                />
+              </ListCheck>
+              <ListText>
+                <Title title={todo.title} done={todo.done} />
+              </ListText>
+            </label>
+          </div>
+        </SwipeRow>
+      </Reveal>
     </ListItem>
   );
 }

@@ -6,6 +6,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build, type InlineConfig, type Plugin } from 'vite';
 import {
   SHARED_MODULES,
@@ -22,6 +23,8 @@ export const UI_ENTRY = 'src/ui/page.tsx';
 export const UI_STYLES = 'src/ui/styles.css';
 
 export const VITE_CONFIG = 'vite.config.ts';
+
+export const SHELL = fileURLToPath(new URL('../kit/shell', import.meta.url));
 
 const SHARED: ReadonlySet<string> = new Set(SHARED_MODULES);
 
@@ -48,6 +51,7 @@ const componentCss = (tmp: string, root: string) =>
     `@reference '@kestack/web-platform/ui/foundations.css';`,
     `@import 'tailwindcss/utilities.css' layer(utilities) source(none);`,
     ...sources(tmp, root),
+    `@source ${quoted(relative(tmp, SHELL))};`,
     ...notWebPlatform(tmp, root),
     ...ownStyles(tmp, root),
     '',
