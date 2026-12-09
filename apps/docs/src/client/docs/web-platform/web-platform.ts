@@ -57,6 +57,9 @@ import toast, { headings as toastHeadings } from './components/toast/toast.mdx';
 import spinner, {
   headings as spinnerHeadings,
 } from './components/spinner/spinner.mdx';
+import iframe, {
+  headings as iframeHeadings,
+} from './components/iframe/iframe.mdx';
 import skeleton, {
   headings as skeletonHeadings,
 } from './components/skeleton/skeleton.mdx';
@@ -143,6 +146,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   collapsible: page(collapsible, collapsibleHeadings),
   toast: page(toast, toastHeadings),
   spinner: page(spinner, spinnerHeadings),
+  iframe: page(iframe, iframeHeadings),
   skeleton: page(skeleton, skeletonHeadings),
   empty: page(empty, emptyHeadings),
   badge: page(badge, badgeHeadings),

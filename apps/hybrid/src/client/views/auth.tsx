@@ -1,15 +1,21 @@
 import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  IFrame,
+  KestackLoading,
+} from '@kestack/web-platform/ui/components/iframe';
 import { LogInIcon, LogOutIcon } from 'lucide-react';
 import { Pages } from '../../shared/pages/index.ts';
 import { PageIntro } from '../components/index.ts';
 
 /*
  * Who is signed in, with a button to sign in or out, and below it the API
- * Worker's `/whoami` in an iframe on its own origin. The iframe is drawn
- * again whenever the Account changes, so it always shows what the cookie
- * says now.
+ * Worker's `/whoami` in a frame on its own origin. The frame waits until
+ * the page knows who is signed in, and is drawn again whenever that
+ * changes, so it loads once and always shows what the cookie says now.
  */
+
+const FRAME = 'h-28 w-full rounded-xl border border-border bg-background';
 
 export const AuthView = View.make(Pages.AuthLive, ({ root, model, send }) => (
   <div {...root} className="space-y-8">
@@ -52,12 +58,16 @@ export const AuthView = View.make(Pages.AuthLive, ({ root, model, send }) => (
       <h2 className="text-lg font-semibold tracking-tight">
         Another origin, in a frame
       </h2>
-      {model.whoami !== null && (
-        <iframe
-          key={model.checking ? 'checking' : (model.person?.email ?? 'nobody')}
+      {model.whoami === null || model.checking ? (
+        <div className={`grid place-items-center ${FRAME}`}>
+          <KestackLoading />
+        </div>
+      ) : (
+        <IFrame
+          key={model.person?.email ?? 'nobody'}
           title="Who the API Worker sees"
           src={model.whoami}
-          className="h-28 w-full rounded-xl border border-border bg-background"
+          className={FRAME}
         />
       )}
     </section>
