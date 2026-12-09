@@ -1,20 +1,20 @@
 # Shared modules
 
-A Plugin page drawn in the App's own page (an official Plugin, or a
-Computer's own Plugin the User trusts) runs with the App's React, Kabuki,
-Effect and the rest of `SHARED_MODULES` from `@kestack/connect-plugin`: one
-copy of each, so hooks, contexts, Kabuki's `<Kabuki>` and Effect's services
-work across the line between the App and the page.
+A Plugin page runs on its own origin, in the shell Connect serves there
+(`src/page.tsx`), with the shell's React, Kabuki, Effect and the rest of
+`SHARED_MODULES` from `@kestack/connect-plugin`: one copy of each, so hooks,
+contexts, Kabuki's `<Kabuki>` and Effect's services work across the line
+between the shell and the page.
 
 ## How a page reaches them
 
 - `connect-plugin build` leaves every shared module out of `ui.mjs` and
   writes each import as `connect-shared:<module>` (rollup `output.paths`), a
   specifier nothing else in the file can look like.
-- The real loader, `src/services/plugins/real/`, fetches `plugin.json`,
-  `ui.mjs` and `ui.css` by the Release's sha256 and checks each file's hash.
-  `shared.ts`, itself loaded only when a page is first drawn, imports the
-  namespace of each module the page names, keeps it under
+- The page runtime, `bootPage` from `@kestack/connect-plugin/page-runtime`,
+  fetches `ui.mjs` and `ui.css` where Reach says they are and checks each
+  file's sha256. The shell's loaders, `src/plugin-page/shared.ts`, import
+  the namespace of each module the page names, keeps it under
   `Symbol.for('@kestack/connect/shared')`, and makes one tiny module per
   shared module, as a `blob:` URL, that re-exports every name of it.
   `linkShared` points each `connect-shared:` import at its blob, and the
@@ -45,9 +45,9 @@ to draw its pages, and its build inlines every dynamic import. With
 `shared.ts` in it, the Worker carried every shared module, every lucide icon
 and every CodeMirror language: 15.6 MB, whose parse alone went past
 Cloudflare's startup CPU limit, so a deploy failed with "Script startup
-exceeded CPU time limit". The loader imports `shared.ts` only when
-`import.meta.env.SSR` is false, so the server build drops it: the Worker is
-5.7 MB, and loads in about 190 ms of CPU, not 470.
+exceeded CPU time limit". So `shared.ts` is imported only by the shell's
+browser entry, `src/page.tsx`, which the Worker never imports: the page
+server reads only the entry's file names, from `virtual:plugin-page/build`.
 
 ## What it still costs
 
