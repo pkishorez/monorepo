@@ -1,7 +1,7 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Page } from '@kestack/kabuki/routing';
-import { BackgroundDownload } from '@kestack/capability-background-download';
+import { BackgroundDownload } from '@kestack/plugin-background-download';
 import { Api } from '../../apis/api/index.ts';
 import { about } from './metadata/index.ts';
 import {

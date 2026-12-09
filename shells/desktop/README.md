@@ -1,6 +1,6 @@
 # @kestack/desktop-shell
 
-The desktop shell of a kestack app: an Electron window on its live site, with the desktop half of every capability it depends on, made from its one shell.config.ts.
+The desktop shell of a kestack app: an Electron window on its live site, with the desktop half of every plugin it depends on, made from its one shell.config.ts.
 
 ## Big picture
 
@@ -11,11 +11,11 @@ service worker as the PWA and the mobile shells
 Nothing of the site is bundled, so every deploy reaches the desktop app as
 it reaches the PWA, and it works offline after its first launch.
 
-What the web cannot do, the shell's main process does: each capability the
+What the web cannot do, the shell's main process does: each plugin the
 app depends on may have a desktop version (`./desktop`, named under
-`kestack.capability` in its package.json), which implements the same
+`kestack.plugin` in its package.json), which implements the same
 plugin contract as its Swift and Java versions. The page calls it through
-`plugin()` from `@kestack/web-platform/capabilities`, over the one bridge a
+`plugin()` from `@kestack/web-platform/plugins`, over the one bridge a
 preload script puts on its window, `kestackShell`. Nothing else of Electron
 or Node reaches the page.
 
@@ -23,9 +23,9 @@ The window stays on the site: other links open in the system browser, only
 the site's page may call the shell and only the site is granted
 permissions. The app is registered for its scheme (its id), so the system
 browser's sign-in comes back to it. It is made from the same
-`shell.config.ts` as [`@kestack/mobile-shell`](../mobile); how capabilities,
+`shell.config.ts` as [`@kestack/mobile-shell`](../mobile); how plugins,
 platforms and shells fit together is in
-[docs/capabilities.md](../../docs/capabilities.md).
+[docs/plugins.md](../../docs/plugins.md).
 
 ## Install
 
@@ -36,16 +36,16 @@ pnpm add @kestack/web-platform
 
 - `electron`: what the desktop app runs on, and the binary `dev` starts.
 - `vite`: bundles the main process and the preload script.
-- `@kestack/web-platform`: `defineShell`, and finding each capability's desktop half.
+- `@kestack/web-platform`: `defineShell`, and finding each plugin's desktop half.
 
 ## Exports
 
 ### `@kestack/desktop-shell`
 
-| Export          | What it does                                                                                          |
-| --------------- | ----------------------------------------------------------------------------------------------------- |
-| `desktopPlugin` | Makes a capability's desktop version of a plugin, from its name, its methods and the OSes it runs on. |
-| `DesktopOs`     | `macos`, `windows` or `linux`.                                                                        |
+| Export          | What it does                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| `desktopPlugin` | Makes a plugin's desktop version of a plugin, from its name, its methods and the OSes it runs on. |
+| `DesktopOs`     | `macos`, `windows` or `linux`.                                                                    |
 
 ### `@kestack/desktop-shell/main`
 
@@ -73,13 +73,13 @@ SHELL_URL=https://pr12-notes.example.app pnpm kestack-desktop dev
 ```
 
 - The app loads `--url`, else `SHELL_URL`, else the config's `url`.
-- Each capability's desktop half is found in the app's `dependencies`; none is listed.
+- Each plugin's desktop half is found in the app's `dependencies`; none is listed.
 - Keep `.shell/` out of git.
 
-### Write a capability's desktop version
+### Write a plugin's desktop version
 
 ```ts
-// capabilities/<name>/src/desktop/desktop.ts
+// plugins/<name>/src/desktop/desktop.ts
 import { shell } from 'electron';
 import { desktopPlugin } from '@kestack/desktop-shell';
 import { type GreeterPlugin, PluginError } from '../plugin/index.ts';

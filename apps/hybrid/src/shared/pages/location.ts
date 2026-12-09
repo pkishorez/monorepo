@@ -5,7 +5,7 @@ import {
   Location,
   Position,
   type LocationSupport,
-} from '@kestack/capability-location';
+} from '@kestack/plugin-location';
 import { about } from './metadata/index.ts';
 import { SupportShown } from './records/index.ts';
 

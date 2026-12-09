@@ -1,6 +1,6 @@
 import { Duration, Effect, Option } from 'effect';
-import { BackgroundDownload } from '@kestack/capability-background-download';
-import { BackgroundSync } from '@kestack/capability-background-sync';
+import { BackgroundDownload } from '@kestack/plugin-background-download';
+import { BackgroundSync } from '@kestack/plugin-background-sync';
 import { Api } from '../../../apis/api/index.ts';
 import { digest } from '../records/index.ts';
 

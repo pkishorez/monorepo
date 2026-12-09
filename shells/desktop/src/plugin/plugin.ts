@@ -1,10 +1,10 @@
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
 
 /*
- * A capability's desktop version: the same plugin contract its Swift and
+ * A plugin's desktop version: the same plugin contract its Swift and
  * Java versions implement, in TypeScript, run in the desktop shell's main
  * process. The page reaches it through `plugin()` from
- * `@kestack/web-platform/capabilities`, as it reaches a native plugin on
+ * `@kestack/web-platform/plugins`, as it reaches a native plugin on
  * iOS and Android:
  *
  * - each method takes the one options object the page passed and answers
@@ -12,13 +12,13 @@ import type { ShellConfig } from '@kestack/web-platform/shell/config';
  *   as `NotFound`) reaches the page with its message;
  * - `emit(event, data)` reaches every page listener on `event`.
  *
- * A capability package exports it as the default of its `./desktop` door,
- * names that door in package.json under `kestack.capability.desktop`, and
+ * A plugin package exports it as the default of its `./desktop` door,
+ * names that door in package.json under `kestack.plugin.desktop`, and
  * the desktop shell of every app that depends on it runs it.
  *
  * A version for some operating systems only (a macOS API, say) lists
  * them in `os`. Elsewhere the shell never makes it, so its native code is
- * never loaded, and the page gets the capability's web version, whose
+ * never loaded, and the page gets the plugin's web version, whose
  * `support` says why it cannot work there. Load native code inside
  * `make`, never at the top of the module.
  */
@@ -64,7 +64,7 @@ export interface DesktopPluginOptions {
   readonly os?: ReadonlyArray<DesktopOs>;
 }
 
-/** A capability's desktop version of the plugin `name`, made once the app is ready. */
+/** A plugin's desktop version of the plugin `name`, made once the app is ready. */
 export const desktopPlugin = <P>(
   name: string,
   make: (context: DesktopContext) => DesktopMethods<P>,

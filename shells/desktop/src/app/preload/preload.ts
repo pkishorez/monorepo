@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type {
   DesktopAnswer,
   DesktopBridge,
-} from '@kestack/web-platform/capabilities';
+} from '@kestack/web-platform/plugins';
 import {
   ARGUMENT,
   CALL,

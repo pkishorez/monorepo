@@ -21,7 +21,7 @@ import { desktopOs, pluginHost } from './plugins.ts';
 
 /*
  * The desktop shell: one window on the live site, as a browser tab would
- * be, with the app's capabilities in its main process.
+ * be, with the app's plugins in its main process.
  *
  * 1. App      named and kept by its id (its folder, its one instance, its
  *             scheme), so every app made with this shell is its own.
@@ -45,7 +45,7 @@ export interface StartOptions {
   readonly shell: ShellConfig;
   /** The live site this build loads: the config's `url` unless the build was pointed elsewhere. */
   readonly url: string;
-  /** The desktop versions of the app's capabilities. */
+  /** The desktop versions of the app's plugins. */
   readonly plugins: ReadonlyArray<DesktopPlugin>;
   /** The bundled preload script. */
   readonly preload: string;
@@ -199,7 +199,7 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
       shell,
       os,
       origin,
-      dataRoot: join(app.getPath('userData'), 'capabilities'),
+      dataRoot: join(app.getPath('userData'), 'plugins'),
       plugins,
       emit: (plugin, event, data) => {
         for (const page of pages()) page.send(EVENT, plugin, event, data);

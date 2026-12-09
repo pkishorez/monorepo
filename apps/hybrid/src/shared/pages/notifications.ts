@@ -5,7 +5,7 @@ import {
   Notifications,
   Pending,
   type NotificationsSupport,
-} from '@kestack/capability-notifications';
+} from '@kestack/plugin-notifications';
 import { about } from './metadata/index.ts';
 import { SupportShown } from './records/index.ts';
 

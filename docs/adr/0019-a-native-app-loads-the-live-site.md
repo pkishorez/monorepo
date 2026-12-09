@@ -37,7 +37,7 @@ so it is the same app in all of them:
 What a web view cannot do, a plugin does: Google refuses to sign in inside
 one, so a native app signs in through the system's sign-in sheet, and the
 desktop app through the system browser
-(`@kestack/capability-auth-session`), each coming back on the app's scheme, and hands its web view a session with a
+(`@kestack/plugin-auth-session`), each coming back on the app's scheme, and hands its web view a session with a
 PKCE-bound code (auth-toolkit's ADR 0025). A file a native download saved
 is read through the plugin where the page cannot load it by URL (iOS).
 

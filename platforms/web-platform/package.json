@@ -99,15 +99,15 @@
       "types": "./dist/ui/blocks/*/index.d.ts",
       "default": "./dist/ui/blocks/*/index.js"
     },
-    "./capabilities": {
-      "@kestack/source": "./src/capabilities/index.ts",
-      "types": "./dist/capabilities/index.d.ts",
-      "default": "./dist/capabilities/index.js"
+    "./plugins": {
+      "@kestack/source": "./src/plugins/index.ts",
+      "types": "./dist/plugins/index.d.ts",
+      "default": "./dist/plugins/index.js"
     },
-    "./capabilities/node": {
-      "@kestack/source": "./src/capabilities/node/index.ts",
-      "types": "./dist/capabilities/node/index.d.ts",
-      "default": "./dist/capabilities/node/index.js"
+    "./plugins/node": {
+      "@kestack/source": "./src/plugins/node/index.ts",
+      "types": "./dist/plugins/node/index.d.ts",
+      "default": "./dist/plugins/node/index.js"
     },
     "./shell": {
       "@kestack/source": "./src/shell/index.ts",

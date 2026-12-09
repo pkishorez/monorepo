@@ -2,7 +2,7 @@
   "name": "@kestack/desktop-shell",
   "version": "0.0.0",
   "private": false,
-  "description": "The desktop shell of a kestack app: an Electron window on its live site, with the desktop half of every capability it depends on, made from its one shell.config.ts.",
+  "description": "The desktop shell of a kestack app: an Electron window on its live site, with the desktop half of every plugin it depends on, made from its one shell.config.ts.",
   "keywords": [
     "electron",
     "desktop",

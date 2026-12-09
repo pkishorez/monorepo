@@ -27,7 +27,7 @@ import {
  *            `url`: a PR's preview or a dev server for testing.
  * 3. Stamp   the config's `build` on the iOS and Android projects there
  *            are, and check each against the config.
- * 4. Sync    with Capacitor, which adds every capability's native half.
+ * 4. Sync    with Capacitor, which adds every plugin's native half.
  */
 
 const USAGE = 'Usage: kestack-mobile sync [--url <https://...>]';

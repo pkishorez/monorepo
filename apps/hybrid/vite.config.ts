@@ -9,7 +9,7 @@ export default defineConfig({
   },
   plugins: [
     // Kabuki Start on Cloudflare, and a PWA whose worker also runs the
-    // worker halves of the capabilities in package.json: Background Fetch
+    // worker halves of the plugins in package.json: Background Fetch
     // and Background Sync.
     app({
       name: 'Hybrid',

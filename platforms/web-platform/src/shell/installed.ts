@@ -1,7 +1,7 @@
 import { Effect, Option } from 'effect';
-import { desktopBridge } from '../capabilities/desktop.ts';
-import { platform } from '../capabilities/platform.ts';
-import { plugin } from '../capabilities/plugin.ts';
+import { desktopBridge } from '../plugins/desktop.ts';
+import { platform } from '../plugins/platform.ts';
+import { plugin } from '../plugins/plugin.ts';
 
 /*
  * The build of the shell around the page. On iOS and Android it is read

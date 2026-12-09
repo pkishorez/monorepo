@@ -4,11 +4,11 @@ One app on the web and in three shells (Android, iOS and desktop) on the same li
 
 ## Big picture
 
-Hybrid is the proving ground for capabilities and shells
-([docs/capabilities.md](../../docs/capabilities.md)):
-[`@kestack/capability-background-download`](../../capabilities/background-download),
-[`@kestack/capability-background-sync`](../../capabilities/background-sync)
-and [`@kestack/capability-auth-session`](../../capabilities/auth-session).
+Hybrid is the proving ground for plugins and shells
+([docs/plugins.md](../../docs/plugins.md)):
+[`@kestack/plugin-background-download`](../../plugins/background-download),
+[`@kestack/plugin-background-sync`](../../plugins/background-sync)
+and [`@kestack/plugin-auth-session`](../../plugins/auth-session).
 Each is one Effect service, and the platform picks the code that does the
 work: Background Fetch and Background Sync in the service worker of a PWA,
 `DownloadManager` and WorkManager on Android, background `URLSession`s on
@@ -77,8 +77,8 @@ shell.config.ts        the shells: id, name, live URL, build and minBuild
 android/, ios/         the Capacitor projects; `pnpm mobile` keeps them in step with shell.config.ts
 ```
 
-The PWA's worker starts each capability's worker half on its own: the
-capabilities in `package.json` are all it takes.
+The PWA's worker starts each plugin's worker half on its own: the
+plugins in `package.json` are all it takes.
 
 ### Run locally
 
@@ -115,7 +115,7 @@ If Electron says it failed to install, run `pnpm rebuild electron` once.
 ### Build the Android and iOS apps
 
 `pnpm mobile` points both shells at a live site and syncs every
-capability's native half into them. The site is `https://hybrid.kishore.app`
+plugin's native half into them. The site is `https://hybrid.kishore.app`
 unless `SHELL_URL` names another, such as a PR's preview; its pages call
 the API Worker and Auth Worker that site was deployed with:
 
@@ -175,7 +175,7 @@ and leave the app.
 To run the self-test on a device, open Self-test in the sidebar and tap
 Run, then read the report from the API Worker's `GET /reports`. How the
 self-test is driven on emulators and simulators without a tap is in
-[docs/capabilities.md](../../docs/capabilities.md#testing-on-devices).
+[docs/plugins.md](../../docs/plugins.md#testing-on-devices).
 
 ### Deploy
 

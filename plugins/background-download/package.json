@@ -1,0 +1,98 @@
+{
+  "name": "@kestack/plugin-background-download",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Large downloads that finish while the app sleeps: one Effect service over Background Fetch in a PWA, URLSession on iOS, DownloadManager on Android and the main process on desktop.",
+  "keywords": [
+    "capacitor",
+    "capacitor-plugin",
+    "effect",
+    "pwa",
+    "service-worker",
+    "download",
+    "background-fetch"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "plugins/background-download"
+  },
+  "type": "module",
+  "files": [
+    "README.md",
+    "LICENSE",
+    "docs/",
+    "dist/",
+    "ios/Sources/",
+    "android/src/main/",
+    "android/build.gradle",
+    "android/proguard-rules.pro",
+    "Package.swift"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  },
+  "kestack": {
+    "plugin": {
+      "worker": "./worker",
+      "desktop": "./desktop"
+    }
+  },
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/service/index.ts",
+      "types": "./dist/service/index.d.ts",
+      "default": "./dist/service/index.js"
+    },
+    "./worker": {
+      "@kestack/source": "./src/web/worker/index.ts",
+      "types": "./dist/web/worker/index.d.ts",
+      "default": "./dist/web/worker/index.js"
+    },
+    "./desktop": {
+      "@kestack/source": "./src/desktop/index.ts",
+      "types": "./dist/desktop/index.d.ts",
+      "default": "./dist/desktop/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit && laymos lint",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^9.1.0",
+    "@kestack/desktop-shell": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "^4.1.5",
+    "electron": ">=45.6.1"
+  },
+  "devDependencies": {
+    "@capacitor/core": "catalog:",
+    "@kestack/desktop-shell": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "electron": "catalog:",
+    "fake-indexeddb": "catalog:",
+    "laymos": "workspace:*",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@kestack/desktop-shell": {
+      "optional": true
+    },
+    "electron": {
+      "optional": true
+    }
+  }
+}
