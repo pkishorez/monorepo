@@ -16,6 +16,7 @@ import {
   PACKAGE_FILE,
   PackageFile,
   PluginPackage,
+  PluginUses,
   SERVER_FILE,
 } from '../contract/index.js';
 import {
@@ -38,6 +39,7 @@ const Described = Schema.fromJsonString(
     title: Schema.String,
     about: Schema.String,
     mcp: Schema.Boolean,
+    uses: Schema.optionalKey(PluginUses),
   }),
 );
 
@@ -106,6 +108,7 @@ export const buildPackage = async (options: {
     title: described.title,
     about: described.about,
     mcp: described.mcp,
+    ...(described.uses === undefined ? {} : { uses: described.uses }),
     minConnect,
     files,
     ...(ui === null ? {} : { shared: ui.shared }),

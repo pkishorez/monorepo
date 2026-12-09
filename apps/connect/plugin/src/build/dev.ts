@@ -49,13 +49,16 @@ const page = (title: string) =>
 
 const css = (tmp: string, root: string) =>
   [
-    `@import '@kestack/web-platform/ui/styles.css';`,
+    `@import '@kestack/web-platform/ui-deprecated/theme/global.css';`,
+    `@import '@kestack/web-platform/ui/fonts.css';`,
+    `@import '@kestack/web-platform/ui/foundations.css';`,
     `@source ${quoted(relative(tmp, join(root, 'src')))};`,
     `@source not ${quoted(relative(tmp, join(root, 'src', 'server')))};`,
     ...(existsSync(join(root, UI_STYLES))
       ? [`@import ${quoted(relative(tmp, join(root, UI_STYLES)))};`]
       : []),
     'html, body { background: var(--background); color: var(--foreground); }',
+    '#root { height: 100dvh; }',
     '',
   ].join('\n');
 

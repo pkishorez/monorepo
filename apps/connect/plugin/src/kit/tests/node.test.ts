@@ -241,6 +241,7 @@ describe('a Plugin Server run by node on its five variables', () => {
       title: 'Sample',
       about: 'Says back what it is told, and remembers notes.',
       mcp: true,
+      uses: [],
     });
   }, 30_000);
 });

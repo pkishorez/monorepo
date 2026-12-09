@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { Effect, Fiber, Stream, SubscriptionRef } from 'effect';
+import { GestureProvider } from '@kestack/use-gesture';
 import { type PageHost, PageHostProvider } from '../page.js';
 import type { Loaded } from './code.js';
 import { type Loading, type PagePhase, phaseOf } from './phase.js';
@@ -202,9 +203,11 @@ export function PageApp({
             })
           }
         >
-          <PageHostProvider host={host}>
-            <loaded.page.Page />
-          </PageHostProvider>
+          <GestureProvider>
+            <PageHostProvider host={host}>
+              <loaded.page.Page />
+            </PageHostProvider>
+          </GestureProvider>
         </Crashed>
       ) : null}
     </Frame>

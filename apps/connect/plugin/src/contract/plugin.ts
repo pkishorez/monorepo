@@ -6,6 +6,7 @@ import { Stopped } from '@kestack/kabuki';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import type { IDBTableSource } from '@kestack/std-toolkit/db/idb';
 import type { Directory } from './host/index.js';
+import type { PluginUses } from './package.js';
 import { CALLER_HEADER } from './link/index.js';
 import type { StatusKind } from './shared/index.js';
 
@@ -46,6 +47,7 @@ export interface PluginContract<
   readonly api: RpcGroup.RpcGroup<Rpcs>;
   readonly tools: Toolkit.Toolkit<Tools> | null;
   readonly mcp: boolean;
+  readonly uses: PluginUses;
 }
 
 export type PluginRoutes = ReadonlyArray<HttpRouter.Route<any, never>>;
@@ -80,6 +82,7 @@ const define = <
   readonly about: string;
   readonly api: RpcGroup.RpcGroup<Rpcs>;
   readonly tools?: Toolkit.Toolkit<Tools>;
+  readonly uses?: PluginUses;
 }): PluginContract<Rpcs, Tools> => ({
   name: definition.name,
   title: definition.title,
@@ -87,6 +90,7 @@ const define = <
   api: definition.api,
   tools: definition.tools ?? null,
   mcp: definition.tools !== undefined,
+  uses: definition.uses ?? [],
 });
 
 const server = <Rpcs extends Rpc.Any, Tools extends PluginTools, E>(

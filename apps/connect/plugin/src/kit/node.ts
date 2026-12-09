@@ -325,9 +325,11 @@ export const listen = (
   });
 
 export const serve = (server: AnyPluginServer): void => {
-  const { name, title, about, mcp } = server.contract;
+  const { name, title, about, mcp, uses } = server.contract;
   if (process.argv.includes(DESCRIBE_FLAG)) {
-    process.stdout.write(`${JSON.stringify({ name, title, about, mcp })}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ name, title, about, mcp, uses })}\n`,
+    );
     return;
   }
   const program = Effect.suspend(() => listen(server, placeFromEnv())).pipe(

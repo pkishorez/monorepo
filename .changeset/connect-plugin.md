@@ -51,11 +51,13 @@
 - It links to each Instance over its Computer's tunnel with the plugin key, and asks Reach again every 10 seconds, and at once when a link closes with 4401, 4409 or 1006, so a new key, a moved tunnel or a new Release heals itself. A new Release reloads the page.
 - Its last answer and code are kept on the page's origin, so the page opens offline with what its Plugin keeps in the browser.
 - The host draws its own screens for each phase: opening, signed out, no Computer runs the Plugin, its Computers cannot be reached, failed and ready.
+- The page is drawn inside a `GestureProvider`, so `SwipeRow` and the other gesture parts work in it.
 - `connect-plugin dev` opens a Plugin's page in fake mode with `devPage`: its real Plugin Server runs in the tab on three fake Computers, one of them away.
 - `Plugin.server` may return `http` routes, served under `/http` behind the same token as `/rpc`. `Plugin.caller` reads the `ke-connect-caller` header.
 - The `connect-plugin build` bin, and `./build`, build one Plugin's folder into its Package in `dist/package/`.
 - The Package has `server.mjs`. A Plugin with a page also gets `ui.mjs` and `ui.css`, which import the shared modules as `connect-shared:` for the page's host to lend.
 - `plugin.json` carries the Plugin's title and names each file by its sha256.
+- `Plugin.define` takes `uses`, the other Plugins its page may reach, `[]` unless given. `connect-plugin build` writes it into `plugin.json`.
 - `plugin.json` may say which other Plugins its page `uses`, or `'*'` for all. `PluginUses` and `PackageFiles` are its Schemas.
 - `icon.svg` is copied from the Plugin's folder.
 - The Plugin Server's entry is `src/server/index.ts`.
