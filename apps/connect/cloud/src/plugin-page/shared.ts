@@ -54,12 +54,13 @@ export const SHARED: SharedLoaders = {
       : import('@kestack/std-toolkit/replica?connect-shared'),
   '@kestack/ai-toolkit/projection': () =>
     import('@kestack/ai-toolkit/projection'),
+  '@kestack/use-gesture': () => import('@kestack/use-gesture'),
   '@kestack/web-platform/recipes/swipe-row': () =>
     import('@kestack/web-platform/recipes/swipe-row'),
+  '@kestack/web-platform/ui/blocks/app-shell': () =>
+    import('@kestack/web-platform/ui/blocks/page'),
   '@kestack/web-platform/ui/foundations': () =>
     import('@kestack/web-platform/ui/foundations'),
-  '@kestack/web-platform/ui/blocks/app-shell': () =>
-    import('@kestack/web-platform/ui/blocks/app-shell'),
   '@kestack/web-platform/ui/blocks/chat': () =>
     import('@kestack/web-platform/ui/blocks/chat'),
   '@kestack/web-platform/ui/blocks/code': () =>
@@ -68,16 +69,24 @@ export const SHARED: SharedLoaders = {
     import('@kestack/web-platform/ui/blocks/freshness'),
   '@kestack/web-platform/ui/blocks/gallery': () =>
     import('@kestack/web-platform/ui/blocks/gallery'),
+  '@kestack/web-platform/ui/blocks/header': () =>
+    import('@kestack/web-platform/ui/blocks/header'),
   '@kestack/web-platform/ui/blocks/list': () =>
     import('@kestack/web-platform/ui/blocks/list'),
   '@kestack/web-platform/ui/blocks/markdown': () =>
     import('@kestack/web-platform/ui/blocks/markdown'),
+  '@kestack/web-platform/ui/blocks/page': () =>
+    import('@kestack/web-platform/ui/blocks/page'),
   '@kestack/web-platform/ui/blocks/prompt-editor': () =>
     import('@kestack/web-platform/ui/blocks/prompt-editor'),
+  '@kestack/web-platform/ui/blocks/sidebar': () =>
+    import('@kestack/web-platform/ui/blocks/sidebar'),
   '@kestack/web-platform/ui/blocks/stale-banner': () =>
     import('@kestack/web-platform/ui/blocks/stale-banner'),
   '@kestack/web-platform/ui/blocks/status-dot': () =>
     import('@kestack/web-platform/ui/blocks/status-dot'),
+  '@kestack/web-platform/ui/blocks/tab-bar': () =>
+    import('@kestack/web-platform/ui/blocks/tab-bar'),
   '@kestack/web-platform/ui/components/badge': () =>
     import('@kestack/web-platform/ui/components/badge'),
   '@kestack/web-platform/ui/components/button': () =>

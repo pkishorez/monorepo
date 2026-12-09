@@ -360,7 +360,7 @@ export const AccountSwitcherView: ViewOf<typeof AccountSwitcherLive> =
   });
 
 /**
- * The Account at the foot of an App Shell's rail: the Account menu's avatar,
+ * The Account at the foot of a rail or sidebar: the Account menu's avatar,
  * its menu opening beside it, and while checking, the avatar of the Account
  * last seen here. Nothing signed out: an app that has a rail draws its own
  * sign-in in its place.

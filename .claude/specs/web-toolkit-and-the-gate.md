@@ -77,7 +77,7 @@ kestack needs one opinionated Web Toolkit an app is built from, with a Gate both
 - **input:** device detection (touch, keyboard) with pre-paint script, `useDevice()`, CSS variants; web gestures (from use-gesture's `./web`); keys (from use-keys).
 - **components:** shadcn copies with private `parts/`, icons, motion, general viewers.
 - **form:** form hook and fields from ui-toolkit's `form`.
-- **recipes:** Frame and Sidebar (from `blocks/app-shell` plus Ledger's Sidebar keys), Thumb Picker, Key Bar, Swipe Row, Sheet, Local Sign-In, Sign-In, User Switcher, Update Prompt, Install Prompt, Account Lost dialog, Gate Notice dialog. Each recipe with parts is its own module graph.
+- **recipes:** Frame (composed from the Sidebar, Header, Page and Tab Bar blocks, see `examples/shells`), Thumb Picker, Key Bar, Swipe Row, Sheet, Local Sign-In, Sign-In, User Switcher, Update Prompt, Install Prompt, Account Lost dialog, Gate Notice dialog. Each recipe with parts is its own module graph.
 - **client:** root document and head, Theme server function, 404, extension points for `pwa`, the web Gate platform (IndexedDB with the Gate's device table, `?backend=`, lifecycle events, cross-tab announcements), `<WebApp>`, `<SignedIn>`, `<SignedOut>`, `useAuth()`, `useSession()`, session-bound helpers.
 - **pwa:** everything from pwa-toolkit, plus manifest from the Theme, splash head and generator, Offline Fallback, plugging into `client`'s extension points.
 - **server:** the `/rpc`-or-Start fetch handler, the per-request RPC-over-HTTP host (scope, NDJSON, Authz cookies), Cloudflare and alchemy defaults.

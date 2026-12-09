@@ -1,7 +1,7 @@
 import { ArrowUpIcon, PlusIcon } from 'lucide-react';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
-import { useShortcut } from '@kestack/web-platform/ui/blocks/app-shell';
+import { useShortcut } from '@kestack/web-platform/ui/blocks/page';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { TITLE_MAX } from '@kestack/connect-plugin-todos/api';
 import type { Place } from '../logic/shared/index.ts';

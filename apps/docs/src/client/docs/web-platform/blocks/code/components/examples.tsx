@@ -307,7 +307,7 @@ export function Copying() {
   );
 }
 
-const LONG = `import { AppShell, Dock, Nested, NestedGroup, NestedItem, NestedNote, Page, useAppShell, useShortcut } from '@kestack/web-platform/ui/blocks/app-shell';
+const LONG = `import { Sidebar, SidebarClose, SidebarContent, SidebarHeader, SidebarLink, SidebarPanel, SidebarTrigger } from '@kestack/web-platform/ui/blocks/sidebar';
 export const shell = 'one line, far wider than the box it sits in';`;
 
 export function LongLine() {

@@ -374,7 +374,7 @@ describe('Sidebar effects', () => {
   it('moves the page off a drawer under it, holding the page inert, and a tap on the page shuts it', async () => {
     render(<Moving />);
     expect(page().style.transform).toBe('none');
-    expect(panel().className).toContain('z-0!');
+    expect(panel().className).toContain('z-auto!');
     click(byLabel('Open menu'));
     await act(() => new Promise((done) => setTimeout(done, 50)));
     expect(page().style.transform).toContain('translateX(');
@@ -388,7 +388,7 @@ describe('Sidebar effects', () => {
     click(byLabel('Open menu'));
     expect(page().style.transform).toBe('');
     expect(pageDim()).toBeNull();
-    expect(panel().className).not.toContain('z-0!');
+    expect(panel().className).not.toContain('z-auto!');
   });
 
   it('is a plain page beside a column from the breakpoint up', () => {

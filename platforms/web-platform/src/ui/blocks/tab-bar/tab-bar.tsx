@@ -2,6 +2,7 @@ import { renderElement } from '@ui-sdk/react/primitive';
 import type { RenderProp } from '@ui-sdk/react/primitive';
 import {
   createContext,
+  useCallback,
   useContext,
   useLayoutEffect,
   useRef,
@@ -86,31 +87,33 @@ export function TabBarGroup({
   const items = () =>
     Array.from(box.current?.querySelectorAll<HTMLElement>(ITEM) ?? []);
 
-  useLayoutEffect(() => {
+  const measure = useCallback(() => {
     const el = box.current;
     if (el === null) return;
-    const measure = () => {
-      const all = items();
-      setOverflows(el.scrollWidth > el.clientWidth + 1);
-      setSingle(all.length === 1);
-      const current = all.find(
-        (item) => item.getAttribute('aria-current') === 'page',
-      );
-      setPlaced((was) =>
-        current === undefined
-          ? null
-          : was?.left === current.offsetLeft &&
-              was.width === current.offsetWidth
-            ? was
-            : { left: current.offsetLeft, width: current.offsetWidth },
-      );
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
+    const all = Array.from(el.querySelectorAll<HTMLElement>(ITEM));
+    setOverflows(el.scrollWidth > el.clientWidth + 1);
+    setSingle(all.length === 1);
+    const current = all.find(
+      (item) => item.getAttribute('aria-current') === 'page',
+    );
+    setPlaced((was) =>
+      current === undefined
+        ? null
+        : was?.left === current.offsetLeft && was.width === current.offsetWidth
+          ? was
+          : { left: current.offsetLeft, width: current.offsetWidth },
+    );
+  }, []);
+
+  useLayoutEffect(measure);
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el === null || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  });
+  }, [measure]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     props.onPointerDown?.(event);

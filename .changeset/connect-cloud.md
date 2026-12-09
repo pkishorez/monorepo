@@ -16,6 +16,7 @@ Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each 
 - The Computers tab lists each Computer: online or last seen, every Plugin it can run, and each Instance with its Status. From it you enable a Plugin, add a named Instance, stop, start or delete one, rename the Computer or remove it. A change shows at once, and if Connect Cloud refuses it, it is taken back with the reason. Each list of Plugins is a plain list inside the screen's 16px margin, with hairlines that stop at the margin and no card around it. A Plugin you enable slides into its list, and the one it leaves slides out.
 - The official Plugins are gone, so the Catalog is empty until a new one ships.
 - The settings tab, a settings icon at the right end of the tab bar, now has two tabs at its top: Computers and App. The App remembers which of the two each Account last chose.
+- The tab bar and the settings page are web-platform's `TabBar`, `Page` and `Header` blocks.
 - Swipe left or right anywhere on the settings tab's content to move between Computers and App. The content follows your finger, and scrolling up and down still works.
 - The App tab shows the build of Connect this page runs, by its short commit, and when it was deployed: tap the row for the exact time. When Connect Cloud serves a newer build, it shows that one too.
 - The App tab says whether Connect is up to date. When a newer build is waiting, it says so, with a Reload button.
@@ -53,7 +54,7 @@ Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each 
 - A page of another stage or zone, or any other origin, is refused 403 before the call is read. A call with no page origin is refused `NotAPage`.
 - Requests to a Plugin page's host, or under `/plugin-page/` with `ke-connect-page`, are handed to the page server.
 - The page server answers each Plugin page on its own origin: the shell at any route, the page's script, styles and shared chunks under `/assets/` (kept a year), `/sw.js`, `/manifest.webmanifest` and `/icon.svg`. The shell is the Plugin's title, Connect's theme and the page runtime; a frame from anywhere but Connect is refused.
-- The shell says what's wrong when it can't show a Plugin: opening, signed out, offline, no Computer runs it yet, its Computer can't be reached, or it failed. It lends the Plugin Connect's React, Effect, Kabuki and Web Platform modules, and its toasts and confirm dialog.
+- The shell says what's wrong when it can't show a Plugin: opening, signed out, offline, no Computer runs it yet, its Computer can't be reached, or it failed. It lends the Plugin Connect's React, Effect, Kabuki, gesture and Web Platform modules, and its toasts and confirm dialog.
 - The service worker keeps the shell and its files, so a page added to the Home Screen opens offline.
 - The same Worker serves the Connect App, a Kabuki Start app on the Web Platform.
 - The deploy publishes every official Plugin's latest Package to the Cloud registry and writes its `index.json`.

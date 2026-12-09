@@ -251,7 +251,7 @@ const TABLE = [
             slug: 'app-shell',
             title: 'App Shell',
             summary:
-              'A rail of entries, the current one’s nested panel, and the page; a drawer under the page on a phone.',
+              'An app’s screen put together from a Sidebar, a Page with its Header, and a Tab Bar.',
           },
           {
             slug: 'gallery',

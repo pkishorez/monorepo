@@ -1,166 +1,98 @@
 import { ThemeSwitch } from '../../shared/panel/index.ts';
-import { RailFoot, Shell } from './components/examples.tsx';
+import { SidebarShell, TabShell } from './components/examples.tsx';
 
 <ThemeSwitch />
 
-The App Shell is an app's whole screen, laid out as Discord lays out its
-own: a **rail** of entries down the left, the current entry's **nested
-panel** beside it, and the **page**. From 768px the three stand side by
-side. Below it the page fills the screen, and the rail and the panel are
-a drawer under it: swipe right anywhere, or press the page's sidebar
-button, and the page moves aside to show them.
-
-The app says one thing, which entry is current, from its route. Every
-layout rule follows from that. No page says where it is drawn or how wide
-the screen is.
-
-## Using it
-
-```tsx
-import {
-  AppShell,
-  Nested,
-  NestedItem,
-  Page,
-} from '@kestack/web-platform/ui/blocks/app-shell';
-
-<AppShell
-  aria-label="Connect"
-  current="bot"
-  entries={[
-    {
-      id: 'home',
-      label: 'Home',
-      icon: <HouseIcon />,
-      link: <Link to="/" />,
-      nested: () => <Computers />,
-    },
-    {
-      id: 'bot',
-      label: 'Bot',
-      icon: <BotIcon />,
-      link: <Link to="/plugins/bot" />,
-      nested: () => (
-        <Nested title="Chats" loading={!heard}>
-          {chats.map((chat) => (
-            <NestedItem
-              key={chat.id}
-              link={<Link to={chat.path} />}
-              current={chat.open}
-            >
-              {chat.title}
-            </NestedItem>
-          ))}
-        </Nested>
-      ),
-    },
-    {
-      id: 'settings',
-      label: 'Settings',
-      icon: <SettingsIcon />,
-      link: <Link to="/settings" />,
-      end: true,
-      nested: () => <Sections />,
-    },
-  ]}
->
-  <Page title="Fix the bug">…</Page>
-</AppShell>;
-```
-
-Open Bot to see its chats load, pick one, then narrow the window under
-768px and swipe:
-
-<Shell />
-
-## How it behaves
-
-| You                                | Below 768px                                     | From 768px         |
-| ---------------------------------- | ----------------------------------------------- | ------------------ |
-| Swipe right, or the sidebar button | the page moves aside, shrinks a little and dims | nothing to open    |
-| Tap another entry in the rail      | the drawer stays open; its panel swaps in       | its panel swaps in |
-| Follow a link in the nested panel  | the drawer shuts, the page shows                | the page shows     |
-| Swipe left, tap the page, or Esc   | the drawer shuts                                | nothing to shut    |
-
-- Only the current entry's `nested` is called, so an entry's list loads
-  only once the app goes there.
-- As the current entry changes, its panel's contents close and the next
-  one's open. The bar beside the current entry, and the wash under the
-  current row, slide to their new place.
-- A page opened after the shell first drew fades in. Under reduced motion
-  nothing slides.
-- A swipe a page wants for itself, such as tabs or a row that swipes,
-  stays the page's: the innermost Gesture Zone that wants a direction
-  takes it, and the drawer only gets what is left.
-
-## Faint entries and the foot
-
-Two more things shape the rail: an entry drawn faint, and one control
-under the `end` entries.
-
-### A faint entry
-
-Set `dimmed` on an entry nothing uses yet, such as a Plugin no Computer
-runs. It draws at 40%, but it is still a link. Open it, and it draws
-whole while it is the current one. Its page can then say how to start.
-
-### The foot
-
-`foot` is one control at the rail's very bottom, below Settings. It is
-not a page, so it has no panel and is never current. In a kabuki app,
-put the Account Switcher there with `AccountSwitcherRail`, from
-`@kestack/web-platform/recipes/account-switcher`. Its menu opens beside
-the avatar and grows upward.
-
-```tsx
-<AppShell
-  aria-label="Connect"
-  current={current}
-  entries={entries}
-  foot={<AccountSwitcherRail instance={children.account} />}
->
-  …
-</AppShell>
-```
-
-Here the avatar opens a plain menu instead, since the real one needs a
-signed-in app. Video is faint: open it to see it whole. Then press the
-avatar:
-
-<RailFoot />
+An app's screen is not one block. It is put together from a few, each
+doing one thing, in the order the app writes them: a **Sidebar** beside
+the page, a **Page** with its **Header** above what scrolls, and a **Tab
+Bar** at the foot. Nothing is fixed to an edge: where a part sits is
+where it is in the markup, and the screen's width changes it only through
+the classes the app gives it.
 
 ## The parts
 
-- **`AppShell`** takes `entries`, the `current` entry's id, and the page
-  as children. `aria-label` names the rail, and `foot` is the control at
-  its bottom. `className` sets its height when it doesn't fill the
-  screen, as in these demos.
-- **An entry** is
-  `{ id, label, icon, link, nested, badge?, end?, dimmed? }`: a 20px
-  Lucide `icon` in a 44px square, its `label` for screen readers and its
-  `title`, `link` a router's link to its first page, `nested` the
-  function that draws its panel, a `badge` such as a StatusDot on its
-  corner, `end` to put it at the rail's foot, as Settings is, and
-  `dimmed` to draw it faint.
-- **`Nested`** is a panel: its `title` and an `end` for a button or two
-  in a 52px header, then its rows. `loading` shows the rows' shape
-  instead, and the title still shows at once.
-- **`NestedGroup`** is rows under a `title`, which is a `link` when the
-  group has a page of its own, `current` while it is shown.
-- **`NestedItem`** is one row: a `link`, a `start` such as a StatusDot,
-  its label, and an `end` such as how long ago. It is 44px under a thumb
-  and 32px under a mouse. ↑ and ↓ move among the rows.
-- **`NestedNote`** is a quiet line among the rows: why there are none.
-- **`Page`** is the page: a 52px bar with its `title`, the page's one
-  `h1`, a `subtitle`, and its own buttons at the `end`, then its content,
-  768px at most, and an optional `dock`. Below 768px the bar starts with
-  the sidebar button. `scroll={false}` lets the content fill the page and
-  scroll itself, as a chat does. The page is the `page` container: write
-  `@md/page:`, never `md:`, to change a page's layout with its room.
-- **`Dock`** is the page's one primary action at its foot, with the
-  `reason` it is off, and a `shortcut` key that presses it. `bar` moves a
-  button to the page's bar from 768px.
-- **`useShortcut(key, run, enabled?)`** runs `run` on a key with no
-  modifier, but not while typing or while a dialog or menu is open.
-- **`useAppShell()`** gives `open` and `setOpen` for the drawer, and
-  `sideBySide`, for a part of the app that must open it itself.
+- **`Header`** (`ui/blocks/header`) is a screen's 52px row. It holds what
+  it is given, in order: a `SidebarTrigger` or a back button, a
+  `HeaderTitle` (the screen's `h1`, with an optional `subtitle`), and
+  `HeaderActions`. Its hairline shows once something scrolls under it.
+- **`Page`** (`ui/blocks/page`) is one screen: the `header` it is given,
+  the one element that scrolls, and an optional `Dock` for its one
+  action, at the foot under a thumb and, with `bar`, in the header from
+  768px. `useShortcut` runs a key's action outside a field.
+- **`Sidebar`** (`ui/blocks/sidebar`) is a column beside the page on a
+  wide screen and a drawer on a phone, opening one of five ways. What it
+  holds is the app's: links, a list of to-do lists, a tree of pages.
+- **`TabBar`** (`ui/blocks/tab-bar`) is tabs for a thumb: a
+  `TabBarGroup` capsule whose pill slides to the current tab, and a drag
+  along it carries, and a `TabBarItem` on its own as a circle, such as
+  Settings. It holds no state: the app marks the `current` tab, and each
+  tab is a button or a router's link through `render`.
+
+## A sidebar and a page
+
+The sidebar is a drawer here at every width, as on a phone; press the
+button, or swipe right in the box. It opens with `effect="reveal"`: the
+page slides off it.
+
+```tsx
+<Sidebar effect="reveal">
+  <div className="flex h-dvh">
+    <SidebarPanel aria-label="Menu" className="md:w-64">
+      …
+    </SidebarPanel>
+    <SidebarContent className="flex-1">
+      <Page
+        header={
+          <Header>
+            <SidebarTrigger aria-label="Open menu" render={<Button variant="ghost" size="icon" />}>
+              <PanelLeftIcon aria-hidden />
+            </SidebarTrigger>
+            <HeaderTitle subtitle="ada@example.com">Inbox</HeaderTitle>
+            <HeaderActions>…</HeaderActions>
+          </Header>
+        }
+      >
+        …
+      </Page>
+    </SidebarContent>
+  </div>
+</Sidebar>;
+```
+
+<SidebarShell />
+
+## A page and a tab bar
+
+The tab bar is last in a column that fills the screen, so it sits at the
+foot. Tap a tab, or drag the pill along the capsule.
+
+```tsx
+<div className="flex h-dvh flex-col">
+  <div className="min-h-0 flex-1">
+    <Page header={<Header><HeaderTitle>Todos</HeaderTitle></Header>}>…</Page>
+  </div>
+  <TabBar aria-label="Places">
+    <TabBarGroup>
+      <TabBarItem aria-label="Todos" current render={<Link to="/todos" />}>
+        <CheckSquareIcon aria-hidden />
+      </TabBarItem>
+      …
+    </TabBarGroup>
+    <TabBarItem aria-label="Settings" render={<Link to="/settings" />}>
+      <SettingsIcon aria-hidden />
+    </TabBarItem>
+  </TabBar>
+</div>;
+```
+
+<TabShell />
+
+## Whole layouts
+
+`platforms/web-platform/examples/shells` has whole screens built from these
+parts, each saying when to use it and how to change it: a sidebar and a
+header; tabs on a phone and a rail on a desk; a header alone; and a sidebar
+with tabs. Run `pnpm dev` in `platforms/web-platform` to see them in
+Cosmos, at a phone's width or a desk's. They are examples to copy, not
+exports.

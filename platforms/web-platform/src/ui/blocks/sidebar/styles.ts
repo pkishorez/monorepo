@@ -61,10 +61,11 @@ export const COLUMN = {
 } as const satisfies Record<SidebarBreakpoint, string>;
 
 /**
- * A drawer under the page, for `reveal`, `scale` and `door`: below the
- * page rather than over it, with no shadow, as the page casts its own.
+ * A drawer under the page, for `reveal`, `scale` and `door`: on no layer,
+ * below the page, with no shadow, as the page casts its own.
  */
-export const DRAWER_UNDER_CLASS = 'z-0! shadow-none border-r-0 before:hidden';
+export const DRAWER_UNDER_CLASS =
+  'z-auto! shadow-none border-r-0 before:hidden';
 
 /**
  * The page beside a sidebar: its own box, clipped to its corners as they
@@ -73,9 +74,13 @@ export const DRAWER_UNDER_CLASS = 'z-0! shadow-none border-r-0 before:hidden';
 export const CONTENT_CLASS =
   'relative flex min-w-0 flex-col overflow-hidden bg-background';
 
-/** The page over a drawer under it: above it, with a shadow along its open edge. */
+/**
+ * The page over a drawer under it: on the sticky layer, so above it
+ * wherever the drawer is drawn, its own sticky bars kept inside it, with a
+ * shadow along its open edge.
+ */
 export const CONTENT_UNDER_CLASS =
-  'z-[1] shadow-[-16px_0_48px_-12px_rgb(0_0_0/0.45)]';
+  'z-sticky shadow-[-16px_0_48px_-12px_rgb(0_0_0/0.45)]';
 
 /** What the page undoes from its breakpoint up: still, square, in the flow. */
 export const CONTENT_FLAT = {
@@ -89,7 +94,7 @@ export const CONTENT_INNER_CLASS = 'flex min-h-0 flex-1 flex-col';
 
 /** The page's own dim as it moves aside, under every effect but `overlay`, which dims behind the drawer instead. */
 export const PAGE_DIM_CLASS =
-  'absolute inset-0 z-[1] bg-transparent bg-[linear-gradient(black,black)]';
+  'absolute inset-0 z-overlay bg-transparent bg-[linear-gradient(black,black)]';
 
 /** How dark the page gets as it moves aside: lighter than `DIM`, as it is still the page and not behind a drawer. */
 export const PAGE_DIM = 0.25;
@@ -107,7 +112,7 @@ export const PATH_CLASS =
 /**
  * A header across the top of a sidebar: as tall as a screen's bar, 52px
  * at every pointer, its title on the 16px gutter (4px, then 12px) in
- * `text-bar`, as an App Shell page's bar sets its own, and its buttons at
+ * `text-bar`, as a `Header` sets its own, and its buttons at
  * the end, their edge 4px in.
  */
 export const HEADER_CLASS = 'flex h-13 shrink-0 items-center gap-1 px-1';

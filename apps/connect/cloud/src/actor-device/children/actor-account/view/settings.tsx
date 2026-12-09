@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Page } from '@kestack/web-platform/ui/blocks/app-shell';
+import {
+  Header,
+  HeaderActions,
+  HeaderTitle,
+} from '@kestack/web-platform/ui/blocks/header';
+import { Page } from '@kestack/web-platform/ui/blocks/page';
 import {
   Tabs,
   TabsList,
@@ -36,14 +41,16 @@ export function Settings({
   const shown = settingsTabOf(self);
   return (
     <Page
-      title="Settings"
-      contentClassName="flex min-h-full flex-col px-0 @3xl/page:px-0"
-      end={
-        <>
-          {shown === COMPUTERS_TAB && <ConnectButton />}
-          {menus}
-        </>
+      header={
+        <Header>
+          <HeaderTitle>Settings</HeaderTitle>
+          <HeaderActions>
+            {shown === COMPUTERS_TAB && <ConnectButton />}
+            {menus}
+          </HeaderActions>
+        </Header>
       }
+      contentClassName="flex min-h-full flex-col px-0 @3xl/page:px-0"
     >
       <Tabs
         value={shown}

@@ -55,7 +55,8 @@ state). It is a sketch in plain HTML: copy its numbers, not its code.
    second face. An app never picks a font of its own.
 10. **Delete keeps data, and every delete says so.** Deleting an Instance
     names the folder its data stays in and how to get it back.
-11. **One frame, every width.** The App is web-platform's App Shell: the
+11. **One frame, every width.** The App is built from web-platform's
+    Page, Header and Tab Bar blocks: the
     rail, the current entry's Nested Panel, and the Page; side by side from
     768px, a drawer under the Page below it
     ([ADR 0028](../docs/adr/0028-the-app-is-a-rail-a-nested-panel-and-a-page.md)).
@@ -142,7 +143,7 @@ Inter for words, JetBrains Mono for identifiers; both already in
 `@kestack/web-platform/ui/fonts.css`. Roles from
 `foundations/type/type.ts`. `text-screen` and `text-bar` are web-platform
 roles now (they were Connect utilities in `styles.css`), so `cn` knows them
-as sizes and every app built on the App Shell has them:
+as sizes and every app built on web-platform has them:
 
 | Role           | Size / leading / weight / tracking | Use                                                                  |
 | -------------- | ---------------------------------- | -------------------------------------------------------------------- |
@@ -208,7 +209,7 @@ as sizes and every app built on the App Shell has them:
 | Keyboard over composer (iOS)  | `useKeyboardOver`, `useVisibleViewport` from `@kestack/web-platform/recipes/touch-layers`                          | Lifts Bot's composer and Todos' dock                                                                   |
 | Online, storage               | `useOnline`, `useStoragePersistence` from `@kestack/web-platform/pwa`                                              | Ask for persistent storage after the first save                                                        |
 | Gestures                      | `GestureProvider`, `GestureZone`, `useSwipe`, `useSidebar` from `@kestack/use-gesture`                             | One provider at the Device root                                                                        |
-| Frame, pages, dock            | `AppShell`, `Nested`, `NestedGroup`, `NestedItem`, `Page`, `Dock` from `@kestack/web-platform/ui/blocks/app-shell` | One `AppShell` at the Device root (§4.2)                                                               |
+| Frame, pages, dock            | `Page`, `Dock` from `…/ui/blocks/page`; `Header` from `…/ui/blocks/header`; `TabBar` from `…/ui/blocks/tab-bar`    | Composed at the Device root (§4.2)                                                                     |
 | Sections, lists, rows         | `ListSection`, `List`, `ListItem`, `rowClass`, `ListDot`, `ListChevron` from `…/ui/blocks/list`                    | Replaces `view/shared/rows.tsx`; Plugins use it too                                                    |
 | Local storage                 | `IDB` from `@kestack/std-toolkit/db/idb`                                                                           | Already opens the `connect` database in `start.tsx`                                                    |
 
@@ -402,7 +403,7 @@ could land on a different state than the one shown.
 
 ## 7. Screens
 
-Every screen is an App Shell `Page`: a 52px bar with its title and its own
+Every screen is a `Page` with a `Header`: a 52px bar with its title and its own
 buttons, `background`, a `max-w-3xl` column. No bar has a back button: the
 drawer is how you go elsewhere (§4.2). Where a screen below says "back",
 "large title" or "column", read the Page's bar and the Nested Panel. Phone

@@ -62,13 +62,12 @@ page, a chat.
 - **A wash, not a fill.** A row, a nav link or a menu item under the
   pointer takes a faint wash, 5% of the text color, and the current one
   8%. Its text keeps its color, and nothing moves.
-- **One frame, every width.** An app is the App Shell: a rail of
-  entries, the current entry's nested panel, and the page. From 768px
-  the three stand side by side; below it the rail and the panel are a
-  drawer under the page. The app says only which entry is current; a
-  page never says where it is drawn, and changes its own layout with
-  `@…/page:` container queries, never `md:` or `lg:`. Going deeper is a
-  row in the nested panel, never a screen stacked on another.
+- **One frame, every width.** An app composes its frame from blocks: a
+  `Sidebar` beside its `SidebarContent` from a breakpoint and a drawer
+  below it, a `Page` with its `Header`, and on a phone a `TabBar` at the
+  foot. `examples/shells` shows the usual ones. A page never says where
+  it is drawn, and changes its own layout with `@…/page:` container
+  queries, never `md:` or `lg:`.
 - **Edges meet the gutter.** The bar's end icons, the
   dock's button and every row's text start and stop on the content's
   16px (or 32px) gutter, because the bar, the dock and a `List` share

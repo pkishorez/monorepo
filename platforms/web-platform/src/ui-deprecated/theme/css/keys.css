@@ -167,7 +167,6 @@
     [data-slot$='-popup'],
     [data-slot$='-backdrop'],
     [data-slot$='-positioner'],
-    [data-slot^='app-shell'],
     [data-slot='surface-scrim']
   ):not([data-surface]) {
   animation: none !important;
