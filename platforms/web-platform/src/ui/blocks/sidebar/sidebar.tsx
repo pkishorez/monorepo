@@ -31,10 +31,8 @@ import {
   CONTENT_FLAT,
   CONTENT_INNER_CLASS,
   CONTENT_UNDER_CLASS,
-  DIM,
   DRAWER_CLASS,
   DRAWER_UNDER_CLASS,
-  PAGE_DIM,
   PAGE_DIM_CLASS,
   HEADER_CLASS,
   HEADER_END_CLASS,
@@ -356,7 +354,6 @@ export function SidebarContent({
   const { open, setOpen, x, progress, wide, breakpoint, travel, effect } =
     useShared('SidebarContent');
   const moving = usePageMotion(effect, x, progress, travel);
-  const dim = useTransform(progress, [0, 1], [0, PAGE_DIM]);
   const shown = useTransform(progress, (p) => (p > 0 ? 'visible' : 'hidden'));
   const moves = effect !== 'overlay' && !wide;
   return (
@@ -378,7 +375,7 @@ export function SidebarContent({
         <motion.div
           aria-hidden
           onClick={() => setOpen(false)}
-          style={{ opacity: dim, visibility: shown }}
+          style={{ opacity: progress, visibility: shown }}
           className={cn(
             PAGE_DIM_CLASS,
             NARROW_ONLY[breakpoint],
@@ -456,7 +453,6 @@ function Panel({
   const visibility = useTransform(progress, (p) =>
     p > 0 ? 'visible' : 'hidden',
   );
-  const scrim = useTransform(progress, [0, 1], [0, DIM]);
   const shut = useRef(() => setOpen(false));
   shut.current = () => setOpen(false);
 
@@ -479,7 +475,7 @@ function Panel({
         <motion.div
           aria-hidden
           onClick={() => setOpen(false)}
-          style={{ opacity: scrim, visibility }}
+          style={{ opacity: progress, visibility }}
           className={cn(
             SCRIM_CLASS,
             NARROW_ONLY[breakpoint],
