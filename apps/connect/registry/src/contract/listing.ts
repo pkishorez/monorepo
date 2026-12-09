@@ -1,8 +1,10 @@
 import { Schema } from 'effect';
 import {
+  PackageFiles,
   PluginHash,
   PluginName,
   type PluginPackage,
+  PluginUses,
   UI_FILE,
   UI_HTML_FILE,
 } from '@kestack/connect-plugin';
@@ -10,7 +12,9 @@ import { Version } from '@kestack/connect-plugin/release-log';
 
 export const Listing = Schema.Struct({
   name: PluginName,
+  title: Schema.optionalKey(Schema.String),
   about: Schema.String,
+  uses: Schema.optionalKey(PluginUses),
   mcp: Schema.Boolean,
   hash: PluginHash,
   minConnect: Version,
@@ -18,6 +22,7 @@ export const Listing = Schema.Struct({
     component: Schema.Boolean,
     html: Schema.Boolean,
   }),
+  files: Schema.optionalKey(PackageFiles),
 });
 export type Listing = typeof Listing.Type;
 
@@ -28,7 +33,9 @@ export const ListingsJson = Schema.fromJsonString(Listings);
 
 export const listingOf = (pkg: PluginPackage, hash: string): Listing => ({
   name: pkg.name,
+  title: pkg.title ?? pkg.name,
   about: pkg.about,
+  uses: pkg.uses ?? [],
   mcp: pkg.mcp,
   hash,
   minConnect: pkg.minConnect,
@@ -36,6 +43,7 @@ export const listingOf = (pkg: PluginPackage, hash: string): Listing => ({
     component: pkg.files[UI_FILE] !== undefined,
     html: pkg.files[UI_HTML_FILE] !== undefined,
   },
+  files: pkg.files,
 });
 
 export const byName = (listings: Iterable<Listing>): Listings =>

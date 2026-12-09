@@ -9,6 +9,7 @@ import {
   fileUrl,
   IMMUTABLE,
   isRpcPath,
+  Listing,
   listingOf,
   loadPackage,
   rpcUrl,
@@ -72,19 +73,38 @@ describe('Registry paths', () => {
 });
 
 describe('a Listing', () => {
-  it('says whether the Package ships a Plugin UI or a page', () => {
+  it('says whether the Package ships a Plugin UI or a page, its title, what it uses and its files', () => {
     const built = buildPackage('notes', { ui: true });
     const pkg = Schema.decodeUnknownSync(PluginPackageJson)(
       new TextDecoder().decode(built.files['plugin.json']),
     );
     expect(listingOf(pkg, built.hash)).toEqual({
       name: 'notes',
+      title: 'notes',
       about: 'The notes Plugin.',
+      uses: [],
       mcp: false,
       hash: built.hash,
       minConnect: '0.1.0',
       ui: { component: true, html: false },
+      files: pkg.files,
     });
+    expect(
+      listingOf({ ...pkg, title: 'Notes', uses: ['todos'] }, built.hash),
+    ).toMatchObject({ title: 'Notes', uses: ['todos'] });
+  });
+
+  it('reads a Listing written before it had a title, uses or files', () => {
+    expect(
+      Schema.decodeUnknownSync(Listing)({
+        name: 'notes',
+        about: 'Notes.',
+        mcp: false,
+        hash: 'a'.repeat(64),
+        minConnect: '0.1.0',
+        ui: { component: false, html: false },
+      }),
+    ).not.toHaveProperty('uses');
   });
 });
 

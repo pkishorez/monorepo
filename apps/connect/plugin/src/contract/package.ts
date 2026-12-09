@@ -106,22 +106,29 @@ export const linkShared = (
     isSharedModule(module) ? `${quote}${urlOf(module)}${quote}` : found,
   );
 
+export const PluginUses = Schema.Union([
+  Schema.Literal('*'),
+  Schema.Array(PluginName),
+]);
+export type PluginUses = typeof PluginUses.Type;
+
+export const PackageFiles = Schema.Struct({
+  [SERVER_FILE]: Schema.optionalKey(PluginHash),
+  [UI_FILE]: Schema.optionalKey(PluginHash),
+  [UI_CSS_FILE]: Schema.optionalKey(PluginHash),
+  [UI_HTML_FILE]: Schema.optionalKey(PluginHash),
+  [ICON_FILE]: Schema.optionalKey(PluginHash),
+});
+export type PackageFiles = typeof PackageFiles.Type;
+
 export const PluginPackage = Schema.Struct({
   name: PluginName,
   title: Schema.optionalKey(Schema.String),
   about: Schema.String,
-  uses: Schema.optionalKey(
-    Schema.Union([Schema.Literal('*'), Schema.Array(PluginName)]),
-  ),
+  uses: Schema.optionalKey(PluginUses),
   mcp: Schema.Boolean,
   minConnect: Version,
-  files: Schema.Struct({
-    [SERVER_FILE]: Schema.optionalKey(PluginHash),
-    [UI_FILE]: Schema.optionalKey(PluginHash),
-    [UI_CSS_FILE]: Schema.optionalKey(PluginHash),
-    [UI_HTML_FILE]: Schema.optionalKey(PluginHash),
-    [ICON_FILE]: Schema.optionalKey(PluginHash),
-  }),
+  files: PackageFiles,
   shared: Schema.optionalKey(Schema.Array(SharedModule)),
 });
 export type PluginPackage = typeof PluginPackage.Type;
