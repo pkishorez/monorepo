@@ -28,16 +28,24 @@ function Mark({ state }: { readonly state: LogoState }) {
   );
 }
 
-export function Logo({ state }: { readonly state: LogoState }) {
+export function Logo({
+  state,
+  size = 'screen',
+}: {
+  readonly state: LogoState;
+  readonly size?: 'screen' | 'bar';
+}) {
+  const Tag = size === 'screen' ? 'h1' : 'span';
   return (
-    <h1
+    <Tag
       className={cn(
-        'flex items-center gap-[0.3em] text-screen font-bold',
+        'flex items-center gap-[0.3em] font-bold',
+        size === 'screen' ? 'text-screen' : 'text-bar',
         state === 'offline' && 'text-muted-foreground',
       )}
     >
       <Mark state={state} />
       connect
-    </h1>
+    </Tag>
   );
 }

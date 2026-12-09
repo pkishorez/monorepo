@@ -1,5 +1,11 @@
-export { AccountShape } from './shared/index.ts';
 export {
+  AccountShape,
+  pageKeysOf,
+  pageOf,
+  pageTitleOf,
+} from './shared/index.ts';
+export {
+  connectedUpdates,
   init,
   loadingUpdates,
   onboardingUpdates,
