@@ -10,6 +10,8 @@ import {
   type PackageFileName,
 } from '@kestack/connect-plugin/packages';
 import type { Version } from '../../../server/rpc/heartbeat/contract/index.js';
+
+type Fetchable = Omit<Version, 'fresh'>;
 import { Versions, VersionUnavailable } from '../contract/index.js';
 import { attempt, keepOnce, PARTIAL, readIfThere, touch } from './disk.js';
 
@@ -19,7 +21,7 @@ const isHash = Schema.is(PluginHash);
 
 const whyNot = (
   plugin: string,
-  version: Version,
+  version: Fetchable,
   error: { readonly _tag: string; readonly message: string },
 ) => {
   const at = `${plugin} ${version.hash.slice(0, 12)}`;
@@ -64,7 +66,7 @@ export const layer = (options: { readonly cache: string }) => {
       );
     });
 
-  const fetched = (version: Version) =>
+  const fetched = (version: Fetchable) =>
     Effect.gen(function* () {
       const known = yield* inCache(version.hash);
       if (known !== null) return known;

@@ -175,6 +175,40 @@ describe('the Heartbeat', () => {
       }),
     ));
 
+  it('tells the data folder which Version starts, and whether it is fresh, before it starts', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: answering(
+            plugin('code', 'a'),
+            plugin('diary--0a1b2c3d4e', 'b', { fresh: true }),
+          ),
+        });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.running()).toEqual(['code@a', 'diary--0a1b2c3d4e@b']),
+        );
+        expect(
+          host
+            .begun()
+            .map(({ data, hash, fresh }) => ({ data, hash, fresh }))
+            .sort((x, y) => (x.data < y.data ? -1 : 1)),
+        ).toEqual([
+          {
+            data: expect.stringContaining('/plugins/code/data'),
+            hash: 'a'.repeat(64),
+            fresh: false,
+          },
+          {
+            data: expect.stringContaining('/plugins/diary--0a1b2c3d4e/data'),
+            hash: 'b'.repeat(64),
+            fresh: true,
+          },
+        ]);
+      }),
+    ));
+
   it('swaps a Plugin for its new Version, stopping the old one first, and stops one no longer listed', () =>
     run(
       Effect.gen(function* () {

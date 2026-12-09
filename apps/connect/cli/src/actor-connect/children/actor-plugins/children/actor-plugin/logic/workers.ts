@@ -55,9 +55,22 @@ const prepare = (self: Self) =>
       version: model.version,
       runner: model.runner,
     });
+    const begun = yield* plugins.begin({
+      data: model.home.data,
+      hash: model.version.hash,
+      fresh: model.version.fresh,
+    });
+    if (begun.setAside.length > 0)
+      yield* Effect.logWarning(
+        `${model.plugin} ${model.version.hash.slice(0, 12)} starts its tables afresh: its database is set aside as ${begun.setAside.join(', ')}, and its Assets stay`,
+      );
     const port = yield* plugins.port;
     return { runner, file, uses, port, token: newToken() };
-  }).pipe(Effect.catch((failed) => Effect.succeed(failed.why)));
+  }).pipe(
+    Effect.catch((failed) =>
+      Effect.succeed('why' in failed ? failed.why : failed.message),
+    ),
+  );
 
 const run = (self: Self) =>
   Effect.gen(function* () {

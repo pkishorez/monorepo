@@ -85,6 +85,7 @@ export const sampleServer = Plugin.server(
       ],
     };
   }),
+  { tables: [notesTable] },
 );
 
 export const brokenServer = Plugin.server(

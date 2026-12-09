@@ -12,6 +12,7 @@ import {
   assetsPath,
   ConnectServerHost,
   type Directory,
+  Plugin,
   type PluginTableSource,
   type StatusKind,
 } from '../contract/index.js';
@@ -53,7 +54,7 @@ export const inTab = (
     const made = yield* server.make.pipe(
       Effect.provideService(
         ConnectServerHost,
-        ConnectServerHost.of({
+        Plugin.hostFor(server, {
           table: (source) => Layer.buildWithScope(tableOf(source), scope),
           status: (text, kind) =>
             Effect.sync(() => options.onStatus?.(text, kind)),

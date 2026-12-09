@@ -38,9 +38,11 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 - Every Plugin of the Collection that is on by default is on every Computer, unless its User turned it off there.
 - The Hub's calls turn a Plugin on, with a Runner, and off, stop and start it, and list a Computer's Plugins: `TurnOn`, `TurnOff`, `Stop`, `Start` and `Plugins`. They also list the `Collection`.
 - Each User has a Collection: the Official Plugins, and Yours, the ones they Uploaded. Yours are private, kept per User in the new `ownPlugins` table with their latest and previous Version, and their files in the same bucket under `own/<owner tag>/`.
-- `Upload` takes a built Plugin's files and, for later, its table snapshots, and keeps it as the newest Version of one of Yours: `{ name, hash, owner }`. It is refused `UploadRefused` with why when the files are not a Plugin, the name can't name a Plugin UI, or it is an Official Plugin's.
-- `Yours` lists them, each with its title, about, hash, owner tag and when it was Uploaded. `Delete` deletes one: it stops on every Computer and its files go, but its data stays on each Computer. Deleting one that isn't Yours is refused `PluginNotFound`.
-- Each of Yours is on by default on every Computer, at its latest Version, and turned off per Computer like an Official Plugin. The CLI reads its files at `/own/<owner tag>/registry/packages/<hash>/<file>`.
+- The Upload API at `/rpc/upload`, which only the CLI calls, with no Origin and its version header, holds `Upload`, `Yours` and `Delete`. Its contract is the CLI's `@kestack/connect/upload`.
+- `Upload` takes a built Plugin's files and `force`, and keeps it as the newest Version of one of Yours: `{ name, id, hash, owner, fresh }`. It is refused `UploadRefused` with why when the files are not a Plugin or weigh more than 10 MB, the name can't name a Plugin UI or is longer than 51 characters, it is an Official Plugin's, or its `tables.json` breaks a table an earlier Version stored, naming the table, entity and change.
+- Cloud diffs each table against every snapshot any Version of that Plugin stored, kept even after it is deleted, with std-toolkit's snapshot diff. A forced Upload that breaks is kept `fresh`, its snapshots starting the list afresh, and the Heartbeat says so in its Version. A Version with no `tables.json` has no tables to check.
+- `Yours` lists them, each with its id, title, about, hash, owner tag, whether it is fresh and when it was Uploaded. `Delete` deletes one by name or id: it stops on every Computer and its files go, but its data stays on each Computer. The Hub deletes one with the `./app` `Delete`, refused `PluginNotFound` when it isn't Yours.
+- Each of Yours is on by default on every Computer, at its latest Version, by its Plugin id, `<name>--<owner tag>`, and turned off per Computer like an Official Plugin. An Official Plugin of the same name is a second Plugin with its own data. The CLI reads its files at `/own/<owner tag>/registry/packages/<hash>/<file>`.
 - A Plugin UI of Yours is at `[<stage>-]<plugin>--<owner tag>-plugin.<zone>`. The page server serves it, `/rpc/reach` answers it only for its owner, and it may not make the Hub's calls.
 - The Hub's Computers tab lists the Collection in two groups, Official and Yours, to turn on per Computer, and Yours on their own with Delete, after a confirm. One of Yours in use gets a tab like an Official Plugin.
 - In fake mode, the `computers` fake's `GiveYours` control Uploads a Plugin of your own, and Stories list, turn off and delete it.
@@ -48,7 +50,7 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 - The Catalog is read from each Plugin's Version Log, `versions.json`. Each entry has its `minCli`, `about` and `mcp`.
 - Each `Collection` entry gives its `title`, what it `uses` and its `owner` tag, none for an Official Plugin.
 - The Heartbeat's answer lists every Computer of the User with its Plugins. For each Plugin it gives what it is about, whether it has an MCP, and its Status. The CLI builds the Directory from this.
-- `./app` is the contract of the Hub's calls, with `APP_PATH`. `Connection` is v7, with `plugins`, and `CollectionPlugin`, stored as `CatalogPlugin`, is v5, with `minCli` and `owner`.
+- `./app` is the contract of the Hub's calls, with `APP_PATH`. `Connection` is v7, with `plugins`, and `CollectionPlugin`, stored as `CatalogPlugin`, is v5, with `minCli` and `owner`. The stored `OwnPlugin` is v2, with each Version's `fresh` and every table snapshot seen.
 - `./server` exports `serveOver`, `serve` and its table `cloudTable`, stored as `connections`.
 - `./client` exports `CloudClient`.
 - `/rpc/version` returns the commit the Worker runs and `deployedAt`, when it was deployed.

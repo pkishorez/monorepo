@@ -80,3 +80,23 @@ export const samePlace = (
 ) => connect.stage === page.stage && connect.zone === page.zone;
 
 export const isPagePluginName = (name: string) => isPluginName(name);
+
+const OWN_ID = /^(.+)--([a-f0-9]{10})$/;
+
+export const pluginId = (plugin: string, owner: string | null) =>
+  owner === null ? plugin : `${plugin}--${owner}`;
+
+export const pageId = (at: Pick<PageAt, 'plugin' | 'owner'>) =>
+  pluginId(at.plugin, at.owner);
+
+export const ofPluginId = (
+  id: string,
+): Pick<PageAt, 'plugin' | 'owner'> | null => {
+  const own = OWN_ID.exec(id);
+  if (own !== null)
+    return isPluginName(own[1]!) ? { plugin: own[1]!, owner: own[2]! } : null;
+  return isPluginName(id) ? { plugin: id, owner: null } : null;
+};
+
+export const isPluginId = (id: string) =>
+  id.length <= 63 && ofPluginId(id) !== null;

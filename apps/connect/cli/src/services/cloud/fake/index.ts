@@ -7,6 +7,10 @@ import {
   type Report,
   Runner,
 } from '../../../server/rpc/heartbeat/contract/index.js';
+import {
+  NotYours,
+  UploadRefused,
+} from '../../../server/rpc/upload/contract/index.js';
 import { statusOf } from '@kestack/connect-plugin';
 import { Cloud, type ReportAnswer } from '../contract/index.js';
 
@@ -55,6 +59,7 @@ const pluginsOf = (state: CloudState): ReadonlyArray<Plugin> =>
           hash,
           url: `https://versions.fake/${found.name}/${hash}.mjs`,
           minCli: found.minCli,
+          fresh: false,
         },
       },
     ];
@@ -243,6 +248,10 @@ export const cloud = Fake.make({
           }),
         remove: () =>
           SubscriptionRef.update(state, (now) => ({ ...now, removed: true })),
+        upload: () =>
+          Effect.fail(new UploadRefused({ why: 'Fake mode keeps no Plugins' })),
+        yours: Effect.succeed([]),
+        delete: (plugin) => Effect.fail(new NotYours({ plugin })),
       }),
     ),
 });

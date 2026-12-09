@@ -10,7 +10,7 @@ export class Versions extends Context.Service<
   {
     readonly fetch: (
       plugin: string,
-      version: Version,
+      version: Omit<Version, 'fresh'>,
     ) => Effect.Effect<string, VersionUnavailable>;
     readonly prune: (
       keep: ReadonlyArray<string>,

@@ -143,6 +143,8 @@ Version, which then reaches their Computers as an Official Plugin's does.
 Cloud refuses a Version whose tables cannot read what any earlier Version
 stored, unless the User forces it; a forced Version starts its tables
 afresh, and each Computer sets the old database aside, never deleting it.
+On a Computer one of Yours is known by `<name>--<owner tag>`, so it never
+shares data with an Official Plugin that takes its name.
 The User lists what they Uploaded and deletes any of it, from the CLI or the
 Hub. Deleting stops it everywhere and keeps its data on each Computer.
 _Avoid_: publish (kept for the Marketplace), release, add, install

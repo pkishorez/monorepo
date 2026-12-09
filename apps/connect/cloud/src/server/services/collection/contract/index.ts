@@ -4,12 +4,14 @@ import type { Principal } from '@kestack/auth-toolkit';
 import type { Runner } from '@kestack/connect/heartbeat';
 import type { PackageFiles, PluginUses } from '@kestack/connect-plugin';
 import type {
-  CollectionPlugin,
   OwnPlugin,
-  PluginNotFound,
-  PluginOff,
   Uploaded,
   UploadRefused,
+} from '@kestack/connect/upload';
+import type {
+  CollectionPlugin,
+  PluginNotFound,
+  PluginOff,
 } from '../../../rpc/app/contract/index.js';
 import type {
   KeptPlugin,
@@ -33,6 +35,7 @@ export interface CollectionEntry {
   readonly uses?: PluginUses;
   readonly files?: PackageFiles;
   readonly owner?: string | null;
+  readonly fresh?: boolean;
 }
 export type CollectionEntries = Readonly<Record<string, CollectionEntry>>;
 export interface OfferedPlugin extends KeptPlugin {
@@ -63,7 +66,7 @@ export interface CollectionCalls {
 }
 export interface Upload {
   readonly files: Readonly<Record<string, Uint8Array>>;
-  readonly tables: string | null;
+  readonly force: boolean;
 }
 export interface CollectionService {
   readonly of: (principal: Principal) => Effect.Effect<CollectionCalls>;

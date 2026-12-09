@@ -137,7 +137,7 @@ const answer = serveOver({
 const response = await answer(new Request('https://connect.test/auth'));
 ```
 
-- `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/app`, `/rpc/reach`,
+- `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/upload`, `/rpc/app`, `/rpc/reach`,
   each Official Version's files at `/registry/packages/<hash>/<file>`, and
   each of a User's own at `/own/<owner tag>/registry/packages/<hash>/<file>`,
   as one `(request) => Promise<Response>`.
@@ -147,7 +147,11 @@ const response = await answer(new Request('https://connect.test/auth'));
 - `official` is every Official Plugin at its latest Version with what its
   Version Log says it is about and whether it has an MCP; the Worker reads
   it from `CATALOG`, which the deploy builds. Each User's Collection is
-  these and the Plugins they Uploaded, kept in the table and the bucket.
+  these and the Plugins they Uploaded, kept in the table and the bucket,
+  each of those by `<name>--<owner tag>` so it never shares data with an
+  Official Plugin of the same name. An Upload whose tables would break what
+  an earlier Version stored is refused unless forced, and a forced one is
+  fresh.
 - The table must be set up first; a Worker's is set up at deploy.
 
 ### Deploy it

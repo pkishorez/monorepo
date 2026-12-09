@@ -161,6 +161,7 @@ export const plugins = Fake.make({
             uses: [],
           }),
         moveDefaults: () => Effect.succeed({ moved: [], left: [] }),
+        begin: () => Effect.succeed({ previous: null, setAside: [] }),
         runner: (kind) => runnerOf(state, kind, () => answers),
         port: Effect.sync(() => ports++),
         host: (given) =>

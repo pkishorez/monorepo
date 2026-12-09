@@ -4,6 +4,7 @@ import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 import {
   type PageAt,
+  pageId,
   REACH_PATH,
   ReachApi,
 } from '../../contract/page/index.js';
@@ -87,7 +88,7 @@ export const connectSource = (
     });
     const lender = lend(options.shared);
     return {
-      plugin: page.plugin,
+      plugin: pageId(page),
       reaching: loop.reaching,
       reask: loop.reask,
       link: linkOver({ reaching: loop.reaching, reask: loop.reask }),
@@ -95,6 +96,6 @@ export const connectSource = (
         loadCode({ lender, cache: browserCodeCache }, code, reached),
       store: IdbStore.make({ name: STORE }),
       statusPage: (computer) =>
-        `${connect}/computers/${encodeURIComponent(computer)}/plugins/${page.plugin}`,
+        `${connect}/computers/${encodeURIComponent(computer)}/plugins/${pageId(page)}`,
     };
   });

@@ -150,6 +150,10 @@ Plugin
 └── readyAt                    when it last said it was ready
 ```
 
+## Your own Plugins
+
+`ke-connect upload <folder> [--force]` reads a Plugin built by `connect-plugin build`, its `dist/package` or that folder itself: `plugin.json` and every file it lists, at most 10 MB. `ke-connect yours` lists what the User Uploaded, and `ke-connect delete <plugin> [--yes]` deletes one, after asking. Each signs in as the Computer `--name` does, `main` unless given, through its saved Sign-in, or with a device code if it has none, and calls Cloud's Upload API at `/rpc/upload`, whose contract the CLI owns at `@kestack/connect/upload`. A refused Upload prints why, and that `--force` starts its tables afresh on every Computer.
+
 ## Language
 
 **Connect**:
@@ -213,12 +217,20 @@ Every Computer of the User from the last answer, with its URL, Key and whether i
 _Avoid_: catalog
 
 **Version**:
-What a Plugin runs: the sha256 of its `plugin.json`, the base URL holding it, Cloud's for an Official Plugin and `<Cloud>/own/<owner tag>` for one of the User's own, and the Minimum CLI it needs; `plugin.json` and the files it names by sha256, `server.mjs` among them. Kept once in the shared cache, `~/.cache/kestack/connect/packages/<hash>/`, fetched from Cloud and checked. Process runs its `server.mjs`; Docker mounts its folder read-only. Pruned once no Plugin here runs it and it has gone unused for a day. A new Version is a new Plugin child; the old one stops first, so two never share a data folder.
+What a Plugin runs: the sha256 of its `plugin.json`, the base URL holding it, Cloud's for an Official Plugin and `<Cloud>/own/<owner tag>` for one of the User's own, the Minimum CLI it needs, and whether it is fresh; `plugin.json` and the files it names by sha256, `server.mjs` among them. Kept once in the shared cache, `~/.cache/kestack/connect/packages/<hash>/`, fetched from Cloud and checked. Process runs its `server.mjs`; Docker mounts its folder read-only. Pruned once no Plugin here runs it and it has gone unused for a day. A new Version is a new Plugin child; the old one stops first, so two never share a data folder.
 _Avoid_: Release, Package, bundle, download
 
 **Plugin data**:
-A Plugin's own folder, `plugins/<plugin>/data/` in the Computer's folder, beside its `plugin.log`, the same for every Version and kept when the Plugin is turned off. It is `PLUGIN_DATA` under Process and mounted at `/data` under Docker. The CLI makes it and never reads, changes or deletes it, but for the Data move and `remove --delete-data`.
+A Plugin's own folder, `plugins/<plugin>/data/` in the Computer's folder, beside its `plugin.log`, the same for every Version and kept when the Plugin is turned off. It is `PLUGIN_DATA` under Process and mounted at `/data` under Docker. The CLI makes it and never reads, changes or deletes it, but for the Data move, Setting aside and `remove --delete-data`.
 _Avoid_: storage, cache, Instance data
+
+**Plugin id**:
+What a Plugin is known by on a Computer: an Official Plugin's name, and `<name>--<owner tag>` for one of Yours, the same as its Plugin UI's subdomain. It names the Plugin's folder, its Asset Refs, its calls at `/plugins/<id>/<sha256>/...`, its Plugin key, its Status and its place in the Directory, so one of Yours never shares a folder with an Official Plugin of the same name.
+_Avoid_: plugin name (for one of Yours), slug
+
+**Setting aside**:
+What the CLI does before it first runs a fresh Version, one its User forced past Cloud's table check: it renames `plugin.db` and its `-wal`, `-shm` and `-journal` in the Plugin's data folder to `plugin.<the previous Version's hash, 12 digits>.db` beside them, or `plugin.earlier.db` when it never knew the previous one, never onto a name that is taken, and logs it. Its Assets stay, and nothing is deleted. The Plugin's folder keeps the hash it last ran in `version`, so a restart of that Version sets nothing aside.
+_Avoid_: reset, wipe, backup
 
 **Data move**:
 What the CLI does once, before it runs any Plugin, for Plugin data from before a Plugin ran once per Computer: each entry of `plugins/<plugin>/default/` moves up into `plugins/<plugin>/`, unless something of that name is there already, and `default/` goes once it is empty. Nothing is deleted. Any other old folder in a Plugin's folder is left alone, and the CLI warns of it.

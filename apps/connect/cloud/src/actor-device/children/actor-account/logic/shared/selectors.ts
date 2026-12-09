@@ -1,5 +1,6 @@
 import { statusLine, statusTone } from '@kestack/connect-plugin';
 import type { StatusTone } from '@kestack/connect-plugin';
+import { ofPluginId } from '@kestack/connect-plugin/page';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountShape,
@@ -417,7 +418,11 @@ const tabOf = ({ state }: Account, key: string) =>
 
 export const pageOf = (account: Account, key: string) => {
   const tab = tabOf(account, key);
-  return { plugin: tab?.plugin ?? key, owner: tab?.owner ?? null };
+  const plugin = tab?.plugin ?? key;
+  return {
+    plugin: ofPluginId(plugin)?.plugin ?? plugin,
+    owner: tab?.owner ?? null,
+  };
 };
 
 export const pageTitleOf = (account: Account, key: string) =>

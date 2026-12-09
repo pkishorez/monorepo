@@ -1,11 +1,14 @@
 import { createHash } from 'node:crypto';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
 import type { RpcClient, RpcClientError } from 'effect/rpc';
 import { FetchHttpClient } from 'effect/http';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
+import { StdTable } from '@kestack/std-toolkit/db';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
+import { EntityESchema } from '@kestack/std-toolkit/eschema';
+import { TableSnapshot } from '@kestack/std-toolkit/snapshot';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import {
@@ -26,6 +29,7 @@ import {
   REACH_PATH,
   ReachApi,
 } from '@kestack/connect-plugin/page';
+import { UPLOAD_PATH, UploadApi } from '@kestack/connect/upload';
 import { APP_PATH } from '../rpc/app/contract/index.js';
 import { cloudTable, serveOver } from '../index.js';
 
@@ -82,6 +86,54 @@ const ownPackage = (
   };
 };
 
+type Shape = 'first' | 'evolved' | 'broken';
+
+const entryOf = (shape: Shape) => {
+  switch (shape) {
+    case 'first':
+      return EntityESchema.make('Entry', 'id', { text: Schema.String }).build();
+    case 'evolved':
+      return EntityESchema.make('Entry', 'id', { text: Schema.String })
+        .evolve('v2', { mood: Schema.String }, (v1) => ({ ...v1, mood: '' }))
+        .build();
+    case 'broken':
+      return EntityESchema.make('Entry', 'id', { text: Schema.Finite }).build();
+  }
+};
+
+const tablesFile = (shape: Shape) => {
+  const definition = StdTable.define('diary').primary('pk', 'sk').build();
+  const entries = definition
+    .entity(entryOf(shape))
+    .primary({ pk: ['id'] })
+    .build();
+  const table = StdTable.make(definition, { entries });
+  return encoder.encode(
+    JSON.stringify([
+      Effect.runSync(TableSnapshot.serialize(TableSnapshot.capture(table))),
+    ]),
+  );
+};
+
+const withTables = (
+  name: string,
+  tables: Uint8Array,
+  about = `The ${name} Plugin.`,
+): Record<string, Uint8Array> => {
+  const files = ownPackage(name, about);
+  const manifest = JSON.parse(new TextDecoder().decode(files['plugin.json']));
+  return {
+    ...files,
+    'tables.json': tables,
+    'plugin.json': encoder.encode(
+      JSON.stringify({
+        ...manifest,
+        files: { ...manifest.files, 'tables.json': sha256(tables) },
+      }),
+    ),
+  };
+};
+
 const ownKeys = (tag: string) =>
   [...packages.entries.keys()].filter((key) => key.startsWith(`own/${tag}/`));
 
@@ -90,9 +142,9 @@ const ownHashes = (tag: string) =>
 
 const running = (
   plugin: string,
-  version: typeof CODE,
+  version: typeof CODE & { readonly fresh?: boolean },
   runner: 'process' | 'docker' = 'process',
-) => ({ plugin, runner, running: true, version });
+) => ({ plugin, runner, running: true, version: { fresh: false, ...version } });
 
 const encoder = new TextEncoder();
 const sha256 = (bytes: Uint8Array) =>
@@ -165,7 +217,12 @@ type Both = CloudClient['Service'] &
   RpcClient.FromGroup<
     typeof HeartbeatApi,
     RpcClientError.RpcClientError | VersionGap
-  >;
+  > & {
+    readonly cli: RpcClient.FromGroup<
+      typeof UploadApi,
+      RpcClientError.RpcClientError | VersionGap
+    >;
+  };
 
 const callOn = <A, E>(
   answer: (request: Request) => Promise<Response>,
@@ -192,7 +249,17 @@ const callOn = <A, E>(
           versionedClient(HeartbeatApi),
           protocol,
         );
-        return yield* program({ ...app, ...heartbeat });
+        const uploading = yield* Layer.build(
+          client(UploadApi, {
+            url: `${CLOUD}${UPLOAD_PATH}`,
+            headers: { [VERSION_HEADER]: version },
+          }),
+        );
+        const cli = yield* Effect.provideContext(
+          versionedClient(UploadApi),
+          uploading,
+        );
+        return yield* program({ ...app, ...heartbeat, cli });
       }),
     ).pipe(
       Effect.provide(CloudClient.layer(CLOUD)),
@@ -826,21 +893,25 @@ describe('Yours', () => {
     const tag = await ownerTag(ada.id);
     await as(ada, (m) => m.Report(reportOf('yours-1')));
     const uploaded = await as(ada, (m) =>
-      m.Upload({ files: ownPackage('diary'), tables: null }),
+      m.cli.Upload({ files: ownPackage('diary'), force: false }),
     );
     expect(uploaded).toEqual({
       name: 'diary',
+      id: `diary--${tag}`,
       hash: sha256(ownPackage('diary')['plugin.json']!),
       owner: tag,
+      fresh: false,
     });
-    expect(await as(ada, (m) => m.Yours())).toEqual([
+    expect(await as(ada, (m) => m.cli.Yours())).toEqual([
       {
         name: 'diary',
+        id: `diary--${tag}`,
         title: 'Diary',
         about: 'The diary Plugin.',
         hash: uploaded.hash,
         owner: tag,
         uploadedAt: expect.any(Number),
+        fresh: false,
       },
     ]);
     expect(
@@ -850,18 +921,18 @@ describe('Yours', () => {
       })),
     ).toEqual([
       { name: 'code', owner: null },
-      { name: 'diary', owner: tag },
+      { name: `diary--${tag}`, owner: tag },
       { name: 'notes', owner: null },
     ]);
     expect(await as(ada, (m) => pluginsBy(m, reportOf('yours-1')))).toEqual([
       running('code', CODE),
-      running('diary', {
+      running(`diary--${tag}`, {
         hash: uploaded.hash,
         url: `${CLOUD}/own/${tag}`,
         minCli: '0.0.6',
       }),
     ]);
-    expect(await as(bob, (m) => m.Yours())).toEqual([]);
+    expect(await as(bob, (m) => m.cli.Yours())).toEqual([]);
     expect(
       (await as(bob, (m) => m.Collection())).map(({ name }) => name),
     ).toEqual(['code', 'notes']);
@@ -869,11 +940,14 @@ describe('Yours', () => {
 
   it('turns one of Yours off on one Computer like an Official Plugin', async () => {
     const ada = signIn('ada');
+    const tag = await ownerTag(ada.id);
     await as(ada, (m) => m.Report(reportOf('yours-off')));
     await as(ada, (m) =>
-      m.Upload({ files: ownPackage('diary'), tables: null }),
+      m.cli.Upload({ files: ownPackage('diary'), force: false }),
     );
-    await as(ada, (m) => m.TurnOff({ id: 'yours-off', plugin: 'diary' }));
+    await as(ada, (m) =>
+      m.TurnOff({ id: 'yours-off', plugin: `diary--${tag}` }),
+    );
     expect(
       (await as(ada, (m) => pluginsBy(m, reportOf('yours-off')))).map(
         ({ plugin }) => plugin,
@@ -889,12 +963,12 @@ describe('Yours', () => {
       hashes.push(
         (
           await as(ada, (m) =>
-            m.Upload({ files: ownPackage('diary', about), tables: null }),
+            m.cli.Upload({ files: ownPackage('diary', about), force: false }),
           )
         ).hash,
       );
     expect(ownHashes(tag)).toEqual([hashes[1], hashes[2]].sort());
-    expect(await as(ada, (m) => m.Yours())).toMatchObject([
+    expect(await as(ada, (m) => m.cli.Yours())).toMatchObject([
       { name: 'diary', about: 'Third.', hash: hashes[2] },
     ]);
   });
@@ -904,21 +978,23 @@ describe('Yours', () => {
     const tag = await ownerTag(ada.id);
     const bad = { ...ownPackage('diary'), 'server.mjs': encoder.encode('x') };
     expect(
-      await as(ada, (m) => Effect.flip(m.Upload({ files: bad, tables: null }))),
+      await as(ada, (m) =>
+        Effect.flip(m.cli.Upload({ files: bad, force: false })),
+      ),
     ).toMatchObject({ _tag: 'UploadRefused' });
     expect(
       await as(ada, (m) =>
-        Effect.flip(m.Upload({ files: ownPackage('code'), tables: null })),
+        Effect.flip(m.cli.Upload({ files: ownPackage('code'), force: false })),
       ),
     ).toMatchObject({ _tag: 'UploadRefused' });
     const { 'plugin.json': _, ...nameless } = ownPackage('diary');
     expect(
       await as(ada, (m) =>
-        Effect.flip(m.Upload({ files: nameless, tables: null })),
+        Effect.flip(m.cli.Upload({ files: nameless, force: false })),
       ),
     ).toMatchObject({ _tag: 'UploadRefused' });
     expect(ownKeys(tag)).toEqual([]);
-    expect(await as(ada, (m) => m.Yours())).toEqual([]);
+    expect(await as(ada, (m) => m.cli.Yours())).toEqual([]);
   });
 
   it('deletes one of Yours: it stops on every Computer and its files go, and it can come back', async () => {
@@ -926,10 +1002,10 @@ describe('Yours', () => {
     const tag = await ownerTag(ada.id);
     await as(ada, (m) => m.Report(reportOf('yours-gone')));
     await as(ada, (m) =>
-      m.Upload({ files: ownPackage('diary'), tables: null }),
+      m.cli.Upload({ files: ownPackage('diary'), force: false }),
     );
     await as(ada, (m) => m.Delete({ name: 'diary' }));
-    expect(await as(ada, (m) => m.Yours())).toEqual([]);
+    expect(await as(ada, (m) => m.cli.Yours())).toEqual([]);
     expect(ownKeys(tag)).toEqual([]);
     expect(
       (await as(ada, (m) => pluginsBy(m, reportOf('yours-gone')))).map(
@@ -943,18 +1019,18 @@ describe('Yours', () => {
       await as(ada, (m) => Effect.flip(m.Delete({ name: 'code' }))),
     ).toMatchObject({ _tag: 'PluginNotFound' });
     await as(ada, (m) =>
-      m.Upload({ files: ownPackage('diary'), tables: null }),
+      m.cli.Upload({ files: ownPackage('diary'), force: false }),
     );
-    expect((await as(ada, (m) => m.Yours())).map(({ name }) => name)).toEqual([
-      'diary',
-    ]);
+    expect(
+      (await as(ada, (m) => m.cli.Yours())).map(({ name }) => name),
+    ).toEqual(['diary']);
   });
 
   it("serves the files of one of Yours by its owner's tag and hash", async () => {
     const ada = signIn('ada');
     const tag = await ownerTag(ada.id);
     const { hash } = await as(ada, (m) =>
-      m.Upload({ files: ownPackage('diary'), tables: null }),
+      m.cli.Upload({ files: ownPackage('diary'), force: false }),
     );
     const answer = answerAs(null);
     const found = await answer(
@@ -973,6 +1049,150 @@ describe('Yours', () => {
       expect((await answer(new Request(`${CLOUD}${path}`))).status, path).toBe(
         404,
       );
+  });
+});
+
+describe('an Upload that would break stored data', () => {
+  const FIRST = tablesFile('first');
+  const ADDED = tablesFile('evolved');
+  const BREAKING = tablesFile('broken');
+
+  it('is refused, naming the table and its change, until it is forced; then it is fresh on every Computer', async () => {
+    const ada = signIn('ada');
+    const tag = await ownerTag(ada.id);
+    await as(ada, (m) => m.Report(reportOf('fresh-1')));
+    const first = await as(ada, (m) =>
+      m.cli.Upload({ files: withTables('diary', FIRST), force: false }),
+    );
+    expect(first.fresh).toBe(false);
+    const refused = await as(ada, (m) =>
+      Effect.flip(
+        m.cli.Upload({
+          files: withTables('diary', BREAKING, 'Broken.'),
+          force: false,
+        }),
+      ),
+    );
+    expect(refused).toMatchObject({ _tag: 'UploadRefused' });
+    expect((refused as { why: string }).why).toMatch(/table diary: .*Entry/);
+    expect(
+      (await as(ada, (m) => m.cli.Yours())).map(({ hash }) => hash),
+    ).toEqual([first.hash]);
+    const forced = await as(ada, (m) =>
+      m.cli.Upload({
+        files: withTables('diary', BREAKING, 'Broken.'),
+        force: true,
+      }),
+    );
+    expect(forced).toMatchObject({ id: `diary--${tag}`, fresh: true });
+    expect(
+      await as(ada, (m) => pluginsBy(m, reportOf('fresh-1'))),
+    ).toContainEqual(
+      running(`diary--${tag}`, {
+        hash: forced.hash,
+        url: `${CLOUD}/own/${tag}`,
+        minCli: '0.0.6',
+        fresh: true,
+      }),
+    );
+    const next = await as(ada, (m) =>
+      m.cli.Upload({
+        files: withTables('diary', BREAKING, 'After.'),
+        force: false,
+      }),
+    );
+    expect(next.fresh).toBe(false);
+  });
+
+  it('accepts a safe change, and a Version with no tables', async () => {
+    const ada = signIn('ada');
+    await as(ada, (m) =>
+      m.cli.Upload({ files: withTables('diary', FIRST), force: false }),
+    );
+    expect(
+      await as(ada, (m) =>
+        m.cli.Upload({
+          files: withTables('diary', ADDED, 'Moods.'),
+          force: false,
+        }),
+      ),
+    ).toMatchObject({ fresh: false });
+    expect(
+      await as(ada, (m) =>
+        m.cli.Upload({ files: ownPackage('diary', 'None.'), force: false }),
+      ),
+    ).toMatchObject({ fresh: false });
+  });
+
+  it('is checked against every earlier Version, even one deleted since', async () => {
+    const ada = signIn('ada');
+    await as(ada, (m) =>
+      m.cli.Upload({ files: withTables('diary', FIRST), force: false }),
+    );
+    await as(ada, (m) => m.cli.Delete({ plugin: 'diary' }));
+    expect(
+      await as(ada, (m) =>
+        Effect.flip(
+          m.cli.Upload({ files: withTables('diary', BREAKING), force: false }),
+        ),
+      ),
+    ).toMatchObject({ _tag: 'UploadRefused' });
+  });
+
+  it('is refused when it is too big, saying how big a Version may be', async () => {
+    const ada = signIn('ada');
+    const files = {
+      ...ownPackage('diary'),
+      'icon.svg': new Uint8Array(11 * 1024 * 1024),
+    };
+    const refused = await as(ada, (m) =>
+      Effect.flip(m.cli.Upload({ files, force: false })),
+    );
+    expect(String((refused as { why?: string }).why ?? refused)).toMatch(
+      /at most 10/,
+    );
+  });
+});
+
+describe('an Official Plugin that takes the name of one of Yours', () => {
+  it('keeps each apart: both are in the Collection, each under its own key', async () => {
+    const ada = signIn('ada');
+    const tag = await ownerTag(ada.id);
+    await as(ada, (m) => m.Report(reportOf('same-name')));
+    await as(ada, (m) =>
+      m.cli.Upload({ files: ownPackage('diary'), force: false }),
+    );
+    const later = serveOver({
+      guard: fakeGuard.rpc({ as: ada.principal }),
+      authInfo: AUTH_INFO,
+      origins: ORIGINS,
+      driver,
+      official: {
+        ...CATALOG,
+        diary: { ...NOTES, enabledByDefault: true, about: 'Ours.', mcp: false },
+      },
+      packages,
+      minCli: MIN_CLI,
+    });
+    const plugins = await callOn(later, (m) =>
+      pluginsBy(m, reportOf('same-name')),
+    );
+    expect(plugins.map(({ plugin }) => plugin)).toEqual([
+      'code',
+      'diary',
+      `diary--${tag}`,
+    ]);
+    expect(
+      (await callOn(later, (m) => m.Collection())).map(({ name, owner }) => ({
+        name,
+        owner,
+      })),
+    ).toEqual([
+      { name: 'code', owner: null },
+      { name: 'diary', owner: null },
+      { name: `diary--${tag}`, owner: tag },
+      { name: 'notes', owner: null },
+    ]);
   });
 });
 
@@ -1180,17 +1400,17 @@ describe('the Reach API', () => {
     const tag = await ownerTag(ada.id);
     await as(ada, (m) => m.Report(reportOf('reach-own')));
     const { hash } = await as(ada, (m) =>
-      m.Upload({ files: ownPackage('diary'), tables: null }),
+      m.cli.Upload({ files: ownPackage('diary'), force: false }),
     );
     const page = `https://pr3-diary--${tag}-plugin.kishore.test`;
     const reached = await reachAs(ada, page, (r) => r.Reach());
-    expect(reached).toMatchObject({ plugin: 'diary', title: 'Diary' });
+    expect(reached).toMatchObject({ plugin: `diary--${tag}`, title: 'Diary' });
     expect(reached.code).toMatchObject({
       hash,
       base: `${REACH_CLOUD}/own/${tag}/registry/packages/${hash}`,
     });
     expect(reached.computers[0]!.key).toBe(
-      await pluginKey('key-reach-own', 'diary'),
+      await pluginKey('key-reach-own', `diary--${tag}`),
     );
     expect(
       await reachAs(bob, page, (r) => Effect.flip(r.Reach())),

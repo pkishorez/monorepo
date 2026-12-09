@@ -7,6 +7,7 @@ import {
   mayReach,
   type PageAt,
   type PageCode,
+  pageId,
   pageOfHost,
   placeOfConnect,
   pluginKey,
@@ -57,7 +58,7 @@ const pageEntry = (
   page: PageAt,
   catalog: CollectionCalls,
 ): CollectionEntry | null => {
-  const entry = catalog.entry(page.plugin);
+  const entry = catalog.entry(pageId(page));
   return entry === null || (entry.owner ?? null) !== page.owner ? null : entry;
 };
 
@@ -102,6 +103,7 @@ const official = (
   at: number,
 ): Effect.Effect<Reached> => {
   const entry = pageEntry(page, catalog);
+  const id = pageId(page);
   const uses = entry?.uses ?? NO_USES;
   const code: PageCode | null =
     entry === null
@@ -117,15 +119,10 @@ const official = (
         };
   return Effect.map(
     Effect.forEach(kept, (connection) =>
-      computerOf(
-        connection,
-        page.plugin,
-        at,
-        pluginsOf(catalog, connection, page.plugin, uses),
-      ),
+      computerOf(connection, id, at, pluginsOf(catalog, connection, id, uses)),
     ),
     (computers) => ({
-      plugin: page.plugin,
+      plugin: id,
       title: entry?.title ?? page.plugin,
       code,
       computers,

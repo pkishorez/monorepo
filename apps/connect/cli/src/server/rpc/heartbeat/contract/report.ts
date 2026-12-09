@@ -20,10 +20,25 @@ export const Address = Bounded(256).check(
 export const Runner = Schema.Literals(['process', 'docker']);
 export type Runner = typeof Runner.Type;
 
+const VersionV4 = Schema.Struct({
+  hash: PluginHash,
+  url: Schema.String,
+  minCli: Schema.String,
+});
+
+const PluginV4 = Schema.Struct({
+  plugin: Schema.String,
+  runner: Runner,
+  running: Schema.Boolean,
+  version: VersionV4,
+});
+type PluginV4 = typeof PluginV4.Type;
+
 export const Version = Schema.Struct({
   hash: PluginHash,
   url: Schema.String,
   minCli: Schema.String,
+  fresh: Schema.Boolean,
 });
 export type Version = typeof Version.Type;
 
@@ -159,7 +174,7 @@ const pluginOf = ({
   runner,
   running,
   release: { hash, url, minConnect },
-}: OldInstance): Plugin => ({
+}: OldInstance): PluginV4 => ({
   plugin,
   runner,
   running,
@@ -292,7 +307,7 @@ export const Answer = ESchema.make('Answer', {
     'v4',
     {
       instances: null,
-      plugins: Schema.Array(Plugin),
+      plugins: Schema.Array(PluginV4),
       computers: Schema.Array(ListedComputer),
     },
     ({ instances, computers }) => ({
@@ -300,6 +315,13 @@ export const Answer = ESchema.make('Answer', {
       computers: computers.map(listedOf),
     }),
   )
+  .evolve('v5', { plugins: Schema.Array(Plugin) }, (v4) => ({
+    ...v4,
+    plugins: v4.plugins.map((plugin) => ({
+      ...plugin,
+      version: { ...plugin.version, fresh: false },
+    })),
+  }))
   .build();
 export type Answer = typeof Answer.Type;
 

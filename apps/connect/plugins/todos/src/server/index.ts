@@ -39,4 +39,5 @@ export default Plugin.server(
       },
     };
   }),
+  { tables: [todosTable] },
 );

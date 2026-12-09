@@ -24,7 +24,12 @@ const pluginsOf = (
     plugin,
     runner,
     running,
-    version: { hash: entry.hash, url: entry.url, minCli: entry.minCli },
+    version: {
+      hash: entry.hash,
+      url: entry.url,
+      minCli: entry.minCli,
+      fresh: entry.fresh ?? false,
+    },
   }));
 
 const listedOf =

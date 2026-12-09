@@ -1,5 +1,5 @@
-import { Config, Effect, type Option } from 'effect';
-import { Argument, Command, Flag } from 'effect/cli';
+import { Config, Console, Effect, type Option } from 'effect';
+import { Argument, Command, Flag, Prompt } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 
 export const OUTDATED_EXIT = 75;
@@ -56,6 +56,31 @@ const deleteData = Flag.Boolean('delete-data').pipe(
   Flag.withDefault(false),
 );
 
+const signedInAs = Flag.String('name').pipe(
+  Flag.withDescription(
+    `The Computer whose Sign-in to use; ${DEFAULT_NAME} unless given. Signs in if it has none`,
+  ),
+  Flag.withDefault(DEFAULT_NAME),
+);
+
+const force = Flag.Boolean('force').pipe(
+  Flag.withDescription(
+    'Upload a Version even though its tables cannot read what an earlier one stored: every Computer sets its database aside and starts its tables afresh',
+  ),
+  Flag.withDefault(false),
+);
+
+const yes = Flag.Boolean('yes').pipe(
+  Flag.withAlias('y'),
+  Flag.withDescription('Delete without asking first'),
+  Flag.withDefault(false),
+);
+
+const confirmed = (plugin: string) =>
+  Prompt.Confirm({
+    message: `Delete ${plugin}? It stops on every Computer; its data stays on each`,
+  });
+
 const reasonOf = (error: unknown): string => {
   if (!(error instanceof Error)) return String(error);
   const cause = error.cause === undefined ? '' : reasonOf(error.cause);
@@ -109,6 +134,34 @@ const root = (commands: Commands) =>
           "Stop a Connection, remove it from Cloud, sign it out and delete its files, keeping its Plugins' data",
         ),
       ),
+      Command.make(
+        'upload',
+        { folder: Argument.String('folder'), force, name: signedInAs, cloud },
+        ({ folder, force: forced, ...account }) =>
+          commands.upload(folder, forced, account).pipe(Effect.catch(exitWith)),
+      ).pipe(
+        Command.withDescription(
+          'Upload a Plugin built with `connect-plugin build` as a new Version of one of Yours',
+        ),
+      ),
+      Command.make('yours', { name: signedInAs, cloud }, (account) =>
+        commands.yours(account).pipe(Effect.catch(exitWith)),
+      ).pipe(Command.withDescription('List the Plugins you uploaded')),
+      Command.make(
+        'delete',
+        { plugin: Argument.String('plugin'), yes, name: signedInAs, cloud },
+        ({ plugin, yes: sure, ...account }) =>
+          (sure ? Effect.succeed(true) : confirmed(plugin)).pipe(
+            Effect.flatMap((go) =>
+              go ? commands.delete(plugin, account) : Console.log('Kept it'),
+            ),
+            Effect.catch(exitWith),
+          ),
+      ).pipe(
+        Command.withDescription(
+          'Delete one of Yours from your Collection: it stops on every Computer, and its data stays on each',
+        ),
+      ),
     ]),
   );
 
@@ -135,4 +188,18 @@ export interface Commands {
     name: string,
     deleteData: boolean,
   ) => Effect.Effect<void, unknown>;
+  readonly upload: (
+    folder: string,
+    force: boolean,
+    account: AccountFlags,
+  ) => Effect.Effect<void, unknown>;
+  readonly yours: (account: AccountFlags) => Effect.Effect<void, unknown>;
+  readonly delete: (
+    plugin: string,
+    account: AccountFlags,
+  ) => Effect.Effect<void, unknown>;
+}
+export interface AccountFlags {
+  readonly name: string;
+  readonly cloud: string;
 }
