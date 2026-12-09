@@ -41,12 +41,10 @@ export const SCRIM_CLASS =
 
 /**
  * The surface the drawer and all around the page share under every effect
- * but `overlay`: the page's background a step toward its ink in a light
- * theme, and a step toward black in a dark one, so the page stands out
- * from it by its own color, with no shadow or border.
+ * but `overlay`: the page's own background, so as the drawer opens the
+ * screen's edges, and the system bars colored from them, never change.
  */
-const ROOM =
-  '[--sidebar-room:light-dark(color-mix(in_oklch,var(--color-foreground)_7%,var(--color-background)),color-mix(in_oklch,black_35%,var(--color-background)))]';
+const ROOM = '[--sidebar-room:var(--color-background)]';
 
 /**
  * The drawer: pinned to the left edge, as wide as `--sidebar-width` but
@@ -107,12 +105,13 @@ export const CONTENT_FLAT = {
 export const CONTENT_INNER_CLASS = 'flex min-h-0 flex-1 flex-col';
 
 /**
- * The page's own dim as it moves aside, under every effect but `overlay`,
- * which dims behind the drawer instead: the room's surface at 30%, so the
- * page fades a little into the room rather than going grey.
+ * The page's own tint as it moves aside, under every effect but `overlay`,
+ * which dims behind the drawer instead: a wash of its ink, 6% in a light
+ * theme and 9% in a dark one, so it greys on a light room and lifts off a
+ * dark one, its edge always plain against the room around it.
  */
 export const PAGE_DIM_CLASS =
-  'absolute inset-0 z-overlay bg-transparent bg-[linear-gradient(color-mix(in_oklch,var(--sidebar-room)_30%,transparent),color-mix(in_oklch,var(--sidebar-room)_30%,transparent))]';
+  'absolute inset-0 z-overlay bg-transparent bg-[linear-gradient(light-dark(color-mix(in_oklch,var(--color-foreground)_6%,transparent),color-mix(in_oklch,var(--color-foreground)_9%,transparent)),light-dark(color-mix(in_oklch,var(--color-foreground)_6%,transparent),color-mix(in_oklch,var(--color-foreground)_9%,transparent)))]';
 
 /**
  * A section's heading: its title in full-strength text, an import path or

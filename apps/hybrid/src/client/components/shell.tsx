@@ -1,9 +1,4 @@
-import {
-  useEffect,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { Router, useRouter } from '@kestack/kabuki/routing';
 import {
@@ -21,13 +16,8 @@ import {
   SidebarPanel,
   SidebarSection,
   SidebarTrigger,
-  type SidebarEffect,
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@kestack/web-platform/ui/components/segmented-control';
 import { ShellUpdate } from '@kestack/web-platform/shell';
 import { PanelLeftIcon } from 'lucide-react';
 import shell from '../../../shell.config.ts';
@@ -38,7 +28,7 @@ import { ThemeToggle } from './theme-toggle.tsx';
  * The app's frame: a sidebar with a section for each group of pages and
  * the Account at its foot: beside the page from 768px, past a hairline,
  * and below it a drawer, opened by the header's button or a swipe right,
- * that opens in whichever of the Sidebar's effects is picked at its foot.
+ * that opens on the Sidebar's `stage`: the page steps back as it opens.
  * Every page is a `Screen`: a Page whose header has the sidebar's
  * button, the title and the theme toggle, and inside an app older than
  * the site needs, a note to update it.
@@ -155,11 +145,10 @@ export function Shell({
   readonly children: ReactNode;
 }) {
   const { route } = useRouter<typeof router.route.Type>();
-  const [effect, setEffect] = useDrawerEffect();
   return (
     <GestureProvider>
       <GestureZone className="h-dvh">
-        <Sidebar effect={effect} width={336}>
+        <Sidebar effect="stage" width={336}>
           <div className="flex h-dvh overflow-hidden bg-background">
             <SidebarPanel
               aria-label="Hybrid"
@@ -196,19 +185,7 @@ export function Shell({
                   </SidebarSection>
                 ))}
               </div>
-              <div className="shrink-0 space-y-2 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
-                <SegmentedControl
-                  aria-label="How the drawer opens"
-                  value={effect}
-                  onValueChange={(value) => setEffect(value as SidebarEffect)}
-                  className="w-full md:hidden"
-                >
-                  {EFFECTS.map((each) => (
-                    <SegmentedControlItem key={each} value={each}>
-                      {each[0]!.toUpperCase() + each.slice(1)}
-                    </SegmentedControlItem>
-                  ))}
-                </SegmentedControl>
+              <div className="shrink-0 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
                 {account}
               </div>
             </SidebarPanel>
@@ -218,36 +195,6 @@ export function Shell({
       </GestureZone>
     </GestureProvider>
   );
-}
-
-const EFFECTS: ReadonlyArray<SidebarEffect> = ['stage', 'push'];
-
-const EFFECT_KEY = 'hybrid-drawer-effect';
-
-/**
- * How the drawer opens on a phone, picked at the drawer's foot to try each
- * one, and kept in this browser. Until it is read the drawer is shut, so
- * the default showing first never flashes.
- */
-function useDrawerEffect(): readonly [
-  SidebarEffect,
-  (effect: SidebarEffect) => void,
-] {
-  const [effect, setEffect] = useState<SidebarEffect>('stage');
-  useEffect(() => {
-    try {
-      const kept = localStorage.getItem(EFFECT_KEY);
-      if (EFFECTS.includes(kept as SidebarEffect))
-        setEffect(kept as SidebarEffect);
-    } catch {}
-  }, []);
-  const pick = (next: SidebarEffect) => {
-    setEffect(next);
-    try {
-      localStorage.setItem(EFFECT_KEY, next);
-    } catch {}
-  };
-  return [effect, pick];
 }
 
 /** The app's mark, as its icon draws it: two arrows passing, one up and one down. */
