@@ -123,7 +123,7 @@ export function TabShell({
   return (
     <div className={cn(FRAME_CLASS, className)}>
       <nav aria-label={props['aria-label']} className={NAV_CLASS}>
-        <div className={START_CLASS} style={{ flexGrow: start.length }}>
+        <div className={START_CLASS}>
           {start.map((tab) => (
             <Tab
               key={tab.id}
@@ -134,7 +134,7 @@ export function TabShell({
           ))}
         </div>
         {end.length > 0 && (
-          <div className={END_CLASS} style={{ flexGrow: end.length }}>
+          <div className={END_CLASS}>
             {end.map((tab) => (
               <Tab
                 key={tab.id}

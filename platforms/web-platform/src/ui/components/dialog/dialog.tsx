@@ -28,7 +28,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, FocusEvent, ReactNode } from 'react';
 import { cn } from '../../foundations/index.ts';
 import {
   ABOVE_CLASS,
@@ -199,6 +199,58 @@ export type DialogContentProps = Omit<
   readonly inline?: boolean;
 };
 
+const KEYBOARDLESS = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'hidden',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+]);
+
+const isField = (target: EventTarget | null) =>
+  target instanceof HTMLTextAreaElement ||
+  (target instanceof HTMLElement && target.isContentEditable) ||
+  (target instanceof HTMLInputElement && !KEYBOARDLESS.has(target.type));
+
+const KEYBOARD_SLIDE = {
+  duration: 250,
+  easing: 'cubic-bezier(0.38, 0.7, 0.125, 1)',
+} as const;
+
+/**
+ * A sheet goes down with the keyboard, not after it. UI SDK lowers a
+ * sheet only once the screen says the keyboard has gone, which a phone
+ * says when the keyboard has finished hiding, and then slides it for
+ * 250ms more: the sheet hangs where the keyboard was. When a field in
+ * the sheet loses focus to anything but another field, the keyboard is
+ * on its way down, so the sheet drops its keyboard gap at once and
+ * slides down beside it. When UI SDK hears of it later, the sheet is
+ * already where it would put it, so nothing moves twice.
+ */
+const lowerWithKeyboard = (event: FocusEvent<HTMLElement>) => {
+  if (!isField(event.target) || isField(event.relatedTarget)) return;
+  const sheet = event.currentTarget;
+  const host = sheet.closest<HTMLElement>('[style*="--keyboard-inset"]');
+  const inset = host?.style.getPropertyValue('--keyboard-inset') ?? '';
+  if (host === null || host === undefined || inset === '' || inset === '0px')
+    return;
+  const from = sheet.getBoundingClientRect().top;
+  host.style.setProperty('--keyboard-inset', '0px');
+  host.removeAttribute('data-keyboard');
+  const shift = from - sheet.getBoundingClientRect().top;
+  if (
+    Math.abs(shift) < 1 ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    return;
+  host.animate({ translate: [`0 ${shift}px`, '0 0'] }, KEYBOARD_SLIDE);
+};
+
 /** The dialog and the dim behind it. */
 export function DialogContent({
   className,
@@ -224,6 +276,10 @@ export function DialogContent({
             {...(props as ComponentProps<typeof SheetContentPrimitive>)}
             data-zone-gesture="disabled"
             className={cn(SHEET_CLASS, className)}
+            onBlur={(event: FocusEvent<HTMLElement>) => {
+              lowerWithKeyboard(event);
+              props.onBlur?.(event as never);
+            }}
           >
             <div
               aria-hidden="true"

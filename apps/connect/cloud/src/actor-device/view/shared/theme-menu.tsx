@@ -42,7 +42,7 @@ export function ThemeMenu({
         >
           <MenuGroupLabel>Appearance on this device</MenuGroupLabel>
           {THEMES.map((name) => (
-            <MenuRadioItem key={name} value={name}>
+            <MenuRadioItem key={name} value={name} closeOnSelect>
               <span className="flex flex-1 items-center justify-between gap-3">
                 {named(name)}
                 {name !== schemeOf(name) && (
