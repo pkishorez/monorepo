@@ -1,4 +1,5 @@
 import { useTransform } from 'motion/react';
+import { useEffect, useState } from 'react';
 import type { MotionStyle, MotionValue } from 'motion/react';
 
 /*
@@ -34,6 +35,9 @@ const DRIFT = 0.08;
 /** How much smaller the page gets under `stage`, all the way open. */
 const SHRINK = 0.08;
 
+/** The room the page keeps from the safe area's edges under `stage`, in px. */
+const GAP = 8;
+
 /** The page's corners under `stage`, all the way open, in px. */
 const CORNER = 24;
 
@@ -50,6 +54,7 @@ const PERSPECTIVE = 1400;
  */
 const STILL = {
   x: 0,
+  y: 0,
   scale: 1,
   rotateY: 0,
   opacity: 1,
@@ -79,16 +84,60 @@ export function useDrawerMotion(
   return { ...STILL, ...motion[effect] };
 }
 
-/** The page's motion, for each effect. Nothing under `overlay`. */
+/**
+ * The screen's height and its safe area's insets at the top and bottom,
+ * read from a probe padded by `env(safe-area-inset-*)`, and again as the
+ * screen turns or resizes. Zero for the insets outside a phone's app.
+ */
+function useSafeBand(): {
+  readonly height: number;
+  readonly top: number;
+  readonly bottom: number;
+} {
+  const [band, setBand] = useState({ height: 0, top: 0, bottom: 0 });
+  useEffect(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText =
+      'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+    document.body.appendChild(probe);
+    const read = () => {
+      const style = getComputedStyle(probe);
+      setBand({
+        height: window.innerHeight,
+        top: parseFloat(style.paddingTop) || 0,
+        bottom: parseFloat(style.paddingBottom) || 0,
+      });
+    };
+    read();
+    window.addEventListener('resize', read);
+    return () => {
+      window.removeEventListener('resize', read);
+      probe.remove();
+    };
+  }, []);
+  return band;
+}
+
+/**
+ * The page's motion, for each effect. Nothing under `overlay`. Under
+ * `stage` the page, all the way open, stands inside the safe area with
+ * `GAP` to spare, clear of a phone's status bar and home indicator,
+ * shrinking further than `SHRINK` where it must.
+ */
 export function usePageMotion(
   effect: SidebarEffect,
   x: MotionValue<number>,
   progress: MotionValue<number>,
   travel: number,
 ): MotionStyle {
+  const { height, top, bottom } = useSafeBand();
+  const fits =
+    height > 0 ? (height - top - bottom - 2 * GAP) / height : 1 - SHRINK;
+  const smallest = Math.min(1 - SHRINK, fits);
   const along = useTransform(x, (at) => at + travel);
   const off = useTransform(progress, (p) => p * travel);
-  const shrink = useTransform(progress, [0, 1], [1, 1 - SHRINK]);
+  const shrink = useTransform(progress, (p) => 1 - p * (1 - smallest));
+  const centre = useTransform(progress, (p) => (p * (top - bottom)) / 2);
   const corner = useTransform(progress, [0, 1], [0, CORNER]);
   const turn = useTransform(progress, [0, 1], [0, TURN]);
   const depth = useTransform(progress, (p) => (p > 0 ? PERSPECTIVE : 0));
@@ -97,6 +146,7 @@ export function usePageMotion(
     push: { x: along },
     stage: {
       x: off,
+      y: centre,
       scale: shrink,
       rotateY: turn,
       originX: 0,
