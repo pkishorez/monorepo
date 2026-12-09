@@ -1,5 +1,7 @@
 # A Plugin runs on a Computer as named Instances, added and deleted in the App
 
+> **Status:** replaced by [ADR 0037](./0037-a-plugin-runs-once-on-a-computer.md).
+
 A Plugin on a Computer runs as one or more Instances. An Instance is a
 Plugin, a name, a Runner
 ([ADR 0021](./0021-a-runner-starts-a-plugin-as-a-process-or-in-docker.md))

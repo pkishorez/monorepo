@@ -806,6 +806,35 @@ describe('the routes', () => {
       { id: 'from-site', displayName: 'Site' },
     ]);
   });
+
+  it("refuses a Plugin page's App calls 403, though its origin is allowed, so no page acts as the User", async () => {
+    const ada = signIn('ada');
+    await as(ada, (m) => m.Report(reportOf('from-page')));
+    for (const page of [
+      'https://todos-plugin.kishore.test',
+      'https://notes--abcdef0123-plugin.kishore.test',
+    ]) {
+      const preflight = await answerAs(ada.principal)(
+        new Request(`${CLOUD}${APP_PATH}`, {
+          method: 'OPTIONS',
+          headers: { origin: page, 'access-control-request-method': 'POST' },
+        }),
+      );
+      expect(preflight.status).toBe(403);
+      expect(preflight.headers.get('access-control-allow-origin')).toBeNull();
+      const forged = await answerAs(ada.principal)(
+        new Request(`${CLOUD}${APP_PATH}`, {
+          method: 'POST',
+          headers: { origin: page, 'content-type': 'text/plain' },
+          body: JSON.stringify({ _tag: 'Request', tag: 'Remove' }),
+        }),
+      );
+      expect(forged.status).toBe(403);
+    }
+    expect(await as(ada, (m) => m.List(), SITE)).toMatchObject([
+      { id: 'from-page' },
+    ]);
+  });
 });
 
 describe('a ke-connect below the Minimum Connect', () => {

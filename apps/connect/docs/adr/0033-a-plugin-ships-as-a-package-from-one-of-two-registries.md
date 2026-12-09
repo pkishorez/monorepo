@@ -1,5 +1,7 @@
 # A Plugin ships as a Package, from one of two registries, and is drawn as its trust allows
 
+> **Status:** replaced by [ADR 0038](./0038-every-plugin-is-in-the-users-collection.md) and [ADR 0039](./0039-a-plugin-ui-is-on-its-own-subdomain.md).
+
 Every Plugin, official or a Computer's own, ships the same way: as a
 **Package**, a folder of `plugin.json` and the files it names by sha256,
 `server.mjs` and, when it has a page, `ui.mjs`, `ui.css` and `ui.html`.

@@ -17,6 +17,7 @@ import {
   VERSION_HEADER,
 } from '@kestack/connect/heartbeat';
 import { allowsOrigin } from '@kestack/connect-plugin/link';
+import { pageOfHost } from '@kestack/connect-plugin/page';
 import {
   fileOfPath,
   fileResponse,
@@ -54,6 +55,14 @@ export {
 };
 
 const notFound = () => new Response('Not found', { status: 404 });
+
+const isPageOrigin = (origin: string) => {
+  try {
+    return pageOfHost(new URL(origin).hostname) !== null;
+  } catch {
+    return false;
+  }
+};
 
 const forbidden = (headers: Record<string, string> = {}) =>
   new Response('Forbidden', { status: 403, headers });
@@ -178,7 +187,7 @@ export const serveOver = (options: {
 
   const appCall = async (request: Request) => {
     const origin = request.headers.get('origin');
-    if (origin !== null && !allowed(origin))
+    if (origin !== null && (!allowed(origin) || isPageOrigin(origin)))
       return forbidden({ vary: 'Origin' });
     const cors: Record<string, string> =
       origin === null ? { vary: 'Origin' } : corsFor(request, origin);

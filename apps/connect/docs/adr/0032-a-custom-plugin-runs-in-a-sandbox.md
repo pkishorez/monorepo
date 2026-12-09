@@ -1,5 +1,7 @@
 # A Custom Plugin runs from its Computer's folder, its page in a sandbox
 
+> **Status:** replaced by [ADR 0039](./0039-a-plugin-ui-is-on-its-own-subdomain.md).
+>
 > **Status:** partly replaced by [ADR 0033](./0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md). The `custom` folder,
 > `Customs`, `CustomPage` and `/custom/<computer>/<plugin>` are gone: a
 > Computer's own Plugin is a Package in its Computer registry, run as
