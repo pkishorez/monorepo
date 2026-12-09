@@ -68,11 +68,12 @@ the demo's alone, so the docs' own menu stays where it is:
 
 On a phone, `effect` says how the drawer comes into view and what the
 page does as it does. `overlay`, the default, slides the drawer in over
-the page. `push` slides the two right together. `reveal` leaves the drawer
-waiting under the page, which slides right off it; `scale` does the same
-as the page shrinks back into a card; `door` swings the page open on its
-right edge. Every one but `overlay` moves the page, so the page must be a
-`SidebarContent`, beside the `SidebarPanel` in the same box.
+the page. `push` slides the two right together. `zoom` is as if the eye
+steps back: the page shrinks away to the right as the drawer settles in
+from a little larger; `tilt` does the same as the page turns away in
+depth. Under every one but `overlay` the drawer and all around the page
+are one surface, with no shadow or border, and the page moves, so it
+must be a `SidebarContent`, beside the `SidebarPanel` in the same box.
 
 Each follows the finger, springs from where it is let go, and can be
 caught mid-flight, as they all ride the same swipe. Only `transform` and
@@ -81,7 +82,7 @@ breakpoint up every effect is the same column beside the page;
 `breakpoint="none"` keeps it a drawer at every width, as this box does:
 
 ```tsx
-<Sidebar effect="reveal">
+<Sidebar effect="zoom">
   <div className="flex h-dvh">
     <SidebarPanel aria-label="Menu" className="md:w-68">
       …

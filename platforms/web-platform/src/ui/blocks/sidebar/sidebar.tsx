@@ -39,8 +39,7 @@ import {
   HEADER_TITLE_CLASS,
   NARROW_ONLY,
   SCRIM_CLASS,
-  DRAWER_STAGE_CLASS,
-  CONTENT_STAGE_CLASS,
+  DRAWER_ROOM_CLASS,
   SWIPES,
   WIDE,
 } from './styles.ts';
@@ -138,7 +137,7 @@ export type SidebarProps = {
   readonly stretch?: number;
   /**
    * How the drawer comes into view, and what the page does: `overlay`, the
-   * default, over the page; `push`, `reveal`, `scale` or `door` move the
+   * default, over the page; `push`, `zoom` or `tilt` move the
    * page, which must then be a `SidebarContent`.
    */
   readonly effect?: SidebarEffect;
@@ -361,11 +360,10 @@ export function SidebarContent({
     <motion.div
       {...props}
       data-sidebar-content=""
-      style={{ ...style, ...moving } as MotionStyle}
+      style={{ ...style, ...(wide ? {} : moving) } as MotionStyle}
       className={cn(
         CONTENT_CLASS,
         isUnder(effect) && CONTENT_UNDER_CLASS,
-        effect === 'stage' && CONTENT_STAGE_CLASS,
         CONTENT_FLAT[breakpoint],
         className,
       )}
@@ -507,8 +505,8 @@ function Panel({
         }
         className={cn(
           DRAWER_CLASS,
+          effect !== 'overlay' && DRAWER_ROOM_CLASS,
           isUnder(effect) && DRAWER_UNDER_CLASS,
-          effect === 'stage' && DRAWER_STAGE_CLASS,
           column ? COLUMN[breakpoint] : NARROW_ONLY[breakpoint],
           open && 'visible!',
           'outline-none',

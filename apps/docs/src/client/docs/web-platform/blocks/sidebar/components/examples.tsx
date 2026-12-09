@@ -127,9 +127,8 @@ export function Chats() {
 const EFFECTS: ReadonlyArray<SidebarEffect> = [
   'overlay',
   'push',
-  'reveal',
-  'scale',
-  'door',
+  'zoom',
+  'tilt',
 ];
 
 /*
@@ -138,7 +137,7 @@ const EFFECTS: ReadonlyArray<SidebarEffect> = [
  * when the effect changes, so each starts shut.
  */
 export function Effects() {
-  const [effect, setEffect] = useState<SidebarEffect>('reveal');
+  const [effect, setEffect] = useState<SidebarEffect>('zoom');
   return (
     <Panel>
       <div className="flex flex-col items-center gap-4">
@@ -156,7 +155,7 @@ export function Effects() {
         <GestureZone trapped>
           <Sidebar key={effect} breakpoint="none" effect={effect} width={280}>
             <div className="relative flex h-140 w-90 max-w-full transform-gpu overflow-hidden rounded-3xl border border-border bg-muted">
-              <SidebarPanel aria-label="Menu" className="bg-muted">
+              <SidebarPanel aria-label="Menu">
                 <SidebarHeader>Menu</SidebarHeader>
                 <div className="space-y-1 px-2">
                   {['Inbox', 'Today', 'Upcoming', 'Done'].map((each, at) => (
