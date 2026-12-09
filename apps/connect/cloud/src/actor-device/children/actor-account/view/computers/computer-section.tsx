@@ -1,4 +1,5 @@
 import { EllipsisIcon } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { useId } from 'react';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { List, ListSection } from '@kestack/web-platform/ui/blocks/list';
@@ -16,7 +17,8 @@ import type { Actions } from './actions.ts';
 import { RemoveDialog, RenameDialog, useOpened } from './dialogs.tsx';
 import { Failure } from './failure.tsx';
 import { AvailableRow, EnabledRow } from './plugin-row.tsx';
-import { CARD_CLASS } from '../shared/index.ts';
+import { INSET_LIST_CLASS } from '../shared/index.ts';
+import { Reveal } from './reveal.tsx';
 
 function Standing({ computer }: { readonly computer: ComputerRow }) {
   if (computer.removing) return <>Removing…</>;
@@ -99,36 +101,49 @@ export function ComputerSection({
           }
         />
       )}
-      {computer.enabled.length > 0 && (
-        <List className={CARD_CLASS} aria-label={`Plugins on ${computer.name}`}>
-          {computer.enabled.map((row) => (
-            <EnabledRow
-              key={`${row.local ? 'local' : 'plugin'}:${row.plugin}`}
-              row={row}
-              place={place}
-            />
-          ))}
-        </List>
-      )}
-      {computer.available.length > 0 && (
-        <ListSection
-          title={computer.enabled.length > 0 ? 'More Plugins' : 'Plugins'}
-          className={computer.enabled.length > 0 ? 'mt-5' : 'mt-0'}
-        >
-          <List
-            className={CARD_CLASS}
-            aria-label={`More Plugins for ${computer.name}`}
-          >
-            {computer.available.map((row) => (
-              <AvailableRow
-                key={`${row.local ? 'local' : 'plugin'}:${row.plugin}`}
-                row={row}
-                place={place}
-              />
-            ))}
-          </List>
-        </ListSection>
-      )}
+      <AnimatePresence initial={false}>
+        {computer.enabled.length > 0 && (
+          <Reveal key="enabled">
+            <List
+              className={INSET_LIST_CLASS}
+              aria-label={`Plugins on ${computer.name}`}
+            >
+              <AnimatePresence initial={false}>
+                {computer.enabled.map((row) => (
+                  <EnabledRow
+                    key={`${row.local ? 'local' : 'plugin'}:${row.plugin}`}
+                    row={row}
+                    place={place}
+                  />
+                ))}
+              </AnimatePresence>
+            </List>
+          </Reveal>
+        )}
+        {computer.available.length > 0 && (
+          <Reveal key="available">
+            <ListSection
+              title={computer.enabled.length > 0 ? 'More Plugins' : 'Plugins'}
+              className={computer.enabled.length > 0 ? 'mt-0 pt-6' : 'mt-0'}
+            >
+              <List
+                className={INSET_LIST_CLASS}
+                aria-label={`More Plugins for ${computer.name}`}
+              >
+                <AnimatePresence initial={false}>
+                  {computer.available.map((row) => (
+                    <AvailableRow
+                      key={`${row.local ? 'local' : 'plugin'}:${row.plugin}`}
+                      row={row}
+                      place={place}
+                    />
+                  ))}
+                </AnimatePresence>
+              </List>
+            </ListSection>
+          </Reveal>
+        )}
+      </AnimatePresence>
       <RenameDialog
         key={renaming.round}
         opened={renaming}

@@ -141,6 +141,7 @@ export function CapsuleBar({
         <div
           ref={capsule}
           data-overflows={overflows ? '' : undefined}
+          data-single={start.length === 1 ? '' : undefined}
           className={CAPSULE_CLASS}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

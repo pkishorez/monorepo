@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { createServer, type ViteDevServer } from 'vite';
-import { baseOf, UI_ENTRY, UI_STYLES } from './ui.js';
+import { baseOf, SHELL, UI_ENTRY, UI_STYLES } from './ui.js';
 
 export const DEV_DIR = join('dist', '.connect-plugin-dev');
 
@@ -54,6 +54,7 @@ const css = (tmp: string, root: string) =>
     `@import '@kestack/web-platform/ui/foundations.css';`,
     `@source ${quoted(relative(tmp, join(root, 'src')))};`,
     `@source not ${quoted(relative(tmp, join(root, 'src', 'server')))};`,
+    `@source ${quoted(relative(tmp, SHELL))};`,
     ...(existsSync(join(root, UI_STYLES))
       ? [`@import ${quoted(relative(tmp, join(root, UI_STYLES)))};`]
       : []),

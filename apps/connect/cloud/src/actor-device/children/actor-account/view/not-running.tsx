@@ -14,7 +14,11 @@ import {
   type Standing,
   standingOf,
 } from '../logic/shared/index.ts';
-import { CARD_CLASS, GlyphTile } from './shared/index.ts';
+import {
+  GlyphTile,
+  INSET_ITEM_CLASS,
+  INSET_LIST_CLASS,
+} from './shared/index.ts';
 
 const HEADLINE = {
   starting: (title: string) => `${title} is getting ready`,
@@ -59,9 +63,16 @@ export function NotRunning({
             </p>
           </div>
         </div>
-        <List className={CARD_CLASS} aria-label={`Where ${tab.title} runs`}>
+        <List
+          className={INSET_LIST_CLASS}
+          aria-label={`Where ${tab.title} runs`}
+        >
           {tab.places.map(({ computer, computerName, online, instance }) => (
-            <ListItem key={`${computer}/${instance.name}`} divider="dot">
+            <ListItem
+              key={`${computer}/${instance.name}`}
+              divider="dot"
+              className={INSET_ITEM_CLASS}
+            >
               <div className={rowClass({ lines: 2, press: false })}>
                 <ListDot
                   tone={instance.shown.tone}
@@ -99,7 +110,7 @@ export function NotRunning({
               {instance.failure !== null && (
                 <p
                   role="alert"
-                  className="pb-3 pl-8 text-caption text-destructive"
+                  className="pr-(--gutter) pb-3 pl-[calc(var(--gutter)+20px)] text-caption text-destructive"
                 >
                   {instance.failure.reason}
                 </p>

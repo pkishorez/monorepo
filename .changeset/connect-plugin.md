@@ -42,6 +42,7 @@
 - `clientAt` and `mcpAt` call the server with `TOKEN`.
 - `./ui` makes a page. `PluginUi.define` is for `src/ui/page.tsx`, and `PluginUi.tree` is the page's Kabuki tree.
 - `./ui` also has `PluginUi.instances`, `rpc`, `api`, `gate`, `route` and `status`.
+- `./ui` has `PageShell`, the layout every Plugin's page shares: the top spacing under the status bar, a header with the title or a trigger, a subtitle and actions, a hairline once the content scrolls under it, the content's 16px gutter (32px on a wide page) and a dock at the foot. `connect-plugin build` and `connect-plugin dev` add its styles to the page's own.
 - A page's Actors reach their host through `ConnectUiHost`: `toast`, `confirm`, `copy` and `open`.
 - `ConnectUiHost` also gives this Plugin's own Instances: `instances`, a `link` to one, and `showStatus`.
 - A page cannot reach any other Plugin.
