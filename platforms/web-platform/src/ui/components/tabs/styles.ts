@@ -142,10 +142,12 @@ export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
 
 /**
  * The window the panels swipe in: a row of them, one wide each, that
- * scrolls sideways and snaps to a panel. The browser does the swiping,
- * so it follows the finger, carries on at the speed it was let go at,
- * and lets the page scroll up and down. `snap-always` on each panel
- * stops a hard flick from skipping past the next tab. `overscroll-x-none`
+ * scrolls sideways and snaps to a panel. A trackpad or a wheel scrolls
+ * it as the browser does, and `snap-always` on each panel stops a hard
+ * flick from skipping past the next tab. A finger moves it through the
+ * motion, so it lands as fast as a press: `touch-action` leaves the
+ * browser only up and down and a pinch, there and on each panel.
+ * `overscroll-x-none`
  * stops the panels at the first and the last, with no rubber band past
  * them, as the mark stops at the first and the last tab, and keeps a
  * swipe there from going back a page in the browser.
@@ -153,7 +155,7 @@ export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
  * the panels side by side, which would stretch a grid or a row around it.
  */
 export const PANELS_CLASS =
-  '[contain:inline-size] flex items-start overflow-x-auto overflow-y-hidden overscroll-x-none snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+  '[contain:inline-size] flex items-start overflow-x-auto overflow-y-hidden overscroll-x-none snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [touch-action:pan-y_pinch-zoom]';
 
 // What a panel is, swiping or not: the outline drawn inside it, as the
 // window it swipes in would cut off one drawn outside.
@@ -166,5 +168,5 @@ export const PANEL_CLASS = PANEL;
 /** A panel in the swiping window: always drawn, one window wide. */
 export const SWIPE_PANEL_CLASS = cn(
   PANEL,
-  'w-full shrink-0 snap-start snap-always',
+  'w-full shrink-0 snap-start snap-always [touch-action:pan-y_pinch-zoom]',
 );

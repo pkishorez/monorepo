@@ -70,12 +70,15 @@ readers, so each tab is read once.
 
 ## Swiping
 
-`TabsPanels` lays the panels side by side and lets the browser scroll
-between them, snapping to one panel at a time. So a swipe follows the
-finger exactly, carries on at the speed it was let go at, and never
-gets in the way of scrolling the page up and down. A hard flick moves
-one tab, never two. A trackpad's two-finger swipe does the same on a
-laptop.
+`TabsPanels` lays the panels side by side. A finger moving sideways
+takes them, and they follow it exactly. Let go, and they slide on to the
+panel nearest, or the next one on a flick, in 200ms, as fast as a press
+takes them there: they never wait on the browser's own snap, which is
+slower and holds on to the next touch. A flick moves one tab, never
+two. Up and down is still the browser's, even while the panels slide,
+so you can scroll the panel coming in straight away. A trackpad's
+two-finger swipe scrolls them as the browser does, and its snap brings
+them to a panel.
 
 The mark is tied to that scroll, not to the selection: halfway
 through a swipe it is halfway between the two tabs, and both labels are
@@ -114,8 +117,9 @@ the target 44px, and 32px under a mouse (`h-control-sm`). The tabs share the row
 scrolls sideways and keeps the selected tab in its middle.
 
 A press slides the panels to the tab in 200ms, easing out: fast at
-first, slowing to a stop on the tab, never past it. A touch while it moves stops it
-and hands the panels back. With reduced motion on, a press jumps straight
+first, slowing to a stop on the tab, never past it. A finger moving
+them sideways while they slide stops them where they are and takes
+them; one scrolling up and down leaves them be. With reduced motion on, a press jumps straight
 to the tab.
 
 A row that fits can be scrubbed. Press anywhere on it, by finger or
