@@ -19,10 +19,7 @@ function Shell({
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
-        <meta
-          name="viewport"
-          content="width=device-width, initial-scale=1, viewport-fit=cover"
-        />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
         <Theme.Script />
         <meta name="apple-mobile-web-app-capable" content="yes" />
