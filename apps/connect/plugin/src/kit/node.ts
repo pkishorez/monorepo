@@ -33,6 +33,7 @@ import {
 import { NodeHttpServer } from '@effect/platform-node';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
+import { TableSnapshot } from '@kestack/std-toolkit/snapshot';
 import {
   DESCRIBE_FLAG,
   type Directory,
@@ -49,6 +50,7 @@ import {
 import {
   type AnyPluginServer,
   ConnectServerHost,
+  Plugin,
   PluginCannotRun,
   type PluginRoutes,
 } from '../contract/index.js';
@@ -227,7 +229,7 @@ const handlersOf = (
   Effect.gen(function* () {
     const { contract } = server;
     const made = yield* server.make.pipe(
-      Effect.provideService(ConnectServerHost, host),
+      Effect.provideService(ConnectServerHost, Plugin.hostFor(server, host)),
     );
     const rpc = Layer.mergeAll(
       routesOf(contract.api, contract.api.toLayer(made.api)),
@@ -327,8 +329,11 @@ export const listen = (
 export const serve = (server: AnyPluginServer): void => {
   const { name, title, about, mcp, uses } = server.contract;
   if (process.argv.includes(DESCRIBE_FLAG)) {
+    const tables = server.tables.map((table) =>
+      Effect.runSync(TableSnapshot.serialize(TableSnapshot.capture(table))),
+    );
     process.stdout.write(
-      `${JSON.stringify({ name, title, about, mcp, uses })}\n`,
+      `${JSON.stringify({ name, title, about, mcp, uses, tables })}\n`,
     );
     return;
   }

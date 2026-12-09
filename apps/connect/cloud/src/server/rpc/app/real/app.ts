@@ -74,16 +74,6 @@ export const appHandlers = (minCli: string | null) =>
         const catalog = yield* (yield* Collection).of(principal);
         return catalog.plugins;
       }),
-    Yours: () =>
-      Effect.gen(function* () {
-        const principal = yield* Authz.User;
-        return yield* (yield* Collection).yours(principal);
-      }),
-    Upload: ({ files, tables }) =>
-      Effect.gen(function* () {
-        const principal = yield* Authz.User;
-        return yield* (yield* Collection).upload(principal, { files, tables });
-      }),
     Delete: ({ name }) =>
       Effect.gen(function* () {
         const principal = yield* Authz.User;

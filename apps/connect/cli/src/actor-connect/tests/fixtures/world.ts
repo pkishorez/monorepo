@@ -32,6 +32,7 @@ import {
   Control,
 } from '../../../services/control/contract/index.js';
 import {
+  type BeginAsked,
   type HostAnswers,
   HostFailed,
   MoveFailed,
@@ -61,6 +62,7 @@ export const version = (letter: string, minCli = '0.0.0') => ({
   hash: hash(letter),
   url: `https://versions.test/${letter}.mjs`,
   minCli,
+  fresh: false,
 });
 
 export const plugin = (
@@ -68,12 +70,13 @@ export const plugin = (
   letter: string,
   more: Partial<Omit<Plugin, 'plugin' | 'version'>> & {
     readonly minCli?: string;
+    readonly fresh?: boolean;
   } = {},
 ): Plugin => ({
   plugin: name,
   runner: more.runner ?? 'process',
   running: more.running ?? true,
-  version: version(letter, more.minCli),
+  version: { ...version(letter, more.minCli), fresh: more.fresh ?? false },
 });
 
 export const answering =
@@ -112,6 +115,7 @@ export const world = (options: WorldOptions = {}) => {
   let opens = 0;
   let hostTries = 0;
   const moves: Array<string> = [];
+  const begun: Array<BeginAsked> = [];
   const state = {
     answer:
       options.answer ??
@@ -157,6 +161,9 @@ export const world = (options: WorldOptions = {}) => {
         return state.answer(reports.length, report);
       }),
     remove: () => Effect.void,
+    upload: () => Effect.die('no uploads in the Connect tree'),
+    yours: Effect.succeed([]),
+    delete: () => Effect.void,
   });
 
   const control = Control.of({
@@ -275,6 +282,11 @@ export const world = (options: WorldOptions = {}) => {
           ? Effect.fail(new MoveFailed({ message: 'the disk is busy' }))
           : Effect.succeed(options.moved ?? { moved: [], left: [] });
       }),
+    begin: (asked) =>
+      Effect.sync(() => {
+        begun.push(asked);
+        return { previous: null, setAside: [] };
+      }),
     runner: runnerOf,
     port: Effect.sync(() => ports++),
     host: (given) =>
@@ -347,6 +359,7 @@ export const world = (options: WorldOptions = {}) => {
     state,
     hostTries: () => hostTries,
     moves: () => [...moves],
+    begun: () => [...begun],
     running: () => [...running.keys()].sort(),
     server: () => server,
     answers: () => answers,

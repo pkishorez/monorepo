@@ -18,6 +18,7 @@ import {
   PluginPackage,
   PluginUses,
   SERVER_FILE,
+  TABLES_FILE,
 } from '../contract/index.js';
 import {
   latestOf,
@@ -40,6 +41,7 @@ const Described = Schema.fromJsonString(
     about: Schema.String,
     mcp: Schema.Boolean,
     uses: Schema.optionalKey(PluginUses),
+    tables: Schema.optionalKey(Schema.Array(Schema.Unknown)),
   }),
 );
 
@@ -98,6 +100,11 @@ export const buildPackage = async (options: {
     : null;
   if (existsSync(join(root, ICON_FILE)))
     copyFileSync(join(root, ICON_FILE), join(out, ICON_FILE));
+  if ((described.tables ?? []).length > 0)
+    writeFileSync(
+      join(out, TABLES_FILE),
+      `${JSON.stringify(described.tables, null, 2)}\n`,
+    );
   const files = Object.fromEntries(
     PackageFile.literals
       .filter((file) => existsSync(join(out, file)))

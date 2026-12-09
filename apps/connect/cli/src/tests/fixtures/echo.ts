@@ -96,6 +96,7 @@ export const echoServer = Plugin.server(
       tools: { echo: ({ text }) => Effect.succeed({ text }) },
     };
   }),
+  { tables: [notesTable] },
 );
 
 export const failingServer = Plugin.server(

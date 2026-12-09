@@ -2590,6 +2590,236 @@
               }
             ]
           }
+        },
+        {
+          "version": "v2",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "deletedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "tablesSeen",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "versions",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "about",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "files",
+                        "type": {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "icon.svg",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "server.mjs",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "tables.json",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.css",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.mjs",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "fresh",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      },
+                      {
+                        "name": "hash",
+                        "type": {
+                          "type": "string",
+                          "checks": [
+                            {
+                              "check": "pattern",
+                              "source": "^[a-f0-9]{64}$",
+                              "flags": ""
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "mcp",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      },
+                      {
+                        "name": "minCli",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "tables",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "title",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "uploadedAt",
+                        "type": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "check": "finite"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "uses",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "*"
+                            },
+                            {
+                              "type": "array",
+                              "element": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
         }
       ]
     },

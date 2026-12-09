@@ -176,6 +176,13 @@
       "minCli": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "6fcc8e96f6ed4b5fba76822b618f60e4851bbaa62602637c78949d5e8689fc44",
+      "line": "Its build carries its table's snapshot, so Cloud refuses an Upload that breaks stored data",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

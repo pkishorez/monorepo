@@ -16,6 +16,7 @@ import {
   UPGRADE_REQUIRED,
   VERSION_HEADER,
 } from '@kestack/connect/heartbeat';
+import { UPLOAD_LIMIT, UPLOAD_PATH, UploadApi } from '@kestack/connect/upload';
 import { allowsOrigin } from '@kestack/connect-plugin/link';
 import { pageOfHost } from '@kestack/connect-plugin/page';
 import {
@@ -29,6 +30,7 @@ import {
   cloudPackages,
   cloudTable,
   fromR2,
+  memoryBucket,
   ownPrefix,
 } from './db/index.js';
 import { AppApi, APP_PATH } from './rpc/app/contract/index.js';
@@ -36,6 +38,7 @@ import { appHandlers } from './rpc/app/real/index.js';
 import { heartbeatHandlers } from './rpc/heartbeat/real/index.js';
 import { REACH_PATH, ReachApi } from './rpc/reach/contract/index.js';
 import { pageOfOrigin, reachHandlers } from './rpc/reach/real/index.js';
+import { uploadHandlers } from './rpc/upload/real/index.js';
 import type {
   CollectionEntries,
   CollectionEntry,
@@ -57,10 +60,14 @@ export {
   connectionsOver,
   fromR2,
   heartbeatHandlers,
+  memoryBucket,
   officialEntryOf,
   OWN_PATH,
   reachHandlers,
+  uploadHandlers,
 };
+
+const UPLOAD_BODY_LIMIT = 16 * 1024 * 1024;
 
 const notFound = () => new Response('Not found', { status: 404 });
 
@@ -181,6 +188,14 @@ export const serveOver = (options: {
         options.guard,
       ),
     )(request);
+  const upload = (request: Request) =>
+    server(
+      UploadApi,
+      Layer.mergeAll(
+        uploadHandlers.pipe(Layer.provide(servicesFor(request))),
+        options.guard,
+      ),
+    )(request);
   const reach = (request: Request) =>
     server(
       ReachApi,
@@ -208,6 +223,26 @@ export const serveOver = (options: {
           status: UPGRADE_REQUIRED,
           headers: { 'content-type': 'text/plain; charset=utf-8' },
         });
+  };
+
+  const uploadCall = (request: Request) => {
+    if (request.headers.get('origin') !== null) return forbidden();
+    const outdated = outdatedLine(request.headers.get(VERSION_HEADER), minCli);
+    if (outdated !== null)
+      return new Response(outdated, {
+        status: UPGRADE_REQUIRED,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      });
+    const length = Number(request.headers.get('content-length') ?? '0');
+    if (length > UPLOAD_BODY_LIMIT)
+      return new Response(
+        `A Version may be at most ${UPLOAD_LIMIT / 1024 / 1024} MB`,
+        {
+          status: 413,
+          headers: { 'content-type': 'text/plain; charset=utf-8' },
+        },
+      );
+    return upload(request);
   };
 
   const appCall = async (request: Request) => {
@@ -245,6 +280,7 @@ export const serveOver = (options: {
       });
     if (pathname === HEARTBEAT_PATH) return heartbeatCall(request);
     if (pathname === APP_PATH) return appCall(request);
+    if (pathname === UPLOAD_PATH) return uploadCall(request);
     if (pathname === REACH_PATH) return reachCall(request);
     return notFound();
   };

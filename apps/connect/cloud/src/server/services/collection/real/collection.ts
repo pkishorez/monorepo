@@ -2,7 +2,12 @@ import { Clock, Effect, Layer, Schema } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
 import type { Entity } from '@kestack/std-toolkit/core';
 import { PACKAGE_FILE, PluginPackageJson } from '@kestack/connect-plugin';
-import { isPagePluginName, ownerTag } from '@kestack/connect-plugin/page';
+import {
+  isPagePluginName,
+  ofPluginId,
+  ownerTag,
+  pluginId,
+} from '@kestack/connect-plugin/page';
 import { latestOf, type VersionLog } from '@kestack/connect-plugin/version-log';
 import {
   type Bucket,
@@ -15,9 +20,10 @@ import {
 } from '../../../db/index.js';
 import {
   type OwnPlugin,
-  PluginNotFound,
+  UPLOAD_LIMIT,
   UploadRefused,
-} from '../../../rpc/app/contract/index.js';
+} from '@kestack/connect/upload';
+import { PluginNotFound } from '../../../rpc/app/contract/index.js';
 import {
   Collection,
   type CollectionCalls,
@@ -25,6 +31,7 @@ import {
   type CollectionEntry,
   type Upload,
 } from '../contract/index.js';
+import { breaksIn, tablesOf } from './tables.js';
 import {
   entryOf,
   pluginsOf,
@@ -37,6 +44,8 @@ import {
 export const OWN_PATH = '/own';
 
 const KEEP = 2;
+
+export const NAME_LIMIT = 51;
 
 const trimmed = (origin: string) => origin.replace(/\/+$/, '');
 
@@ -92,9 +101,12 @@ const ownEntry = (
   uses: version.uses,
   files: version.files,
   owner,
+  fresh: version.fresh,
 });
 
 const refused = (why: string) => Effect.fail(new UploadRefused({ why }));
+
+const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 export interface CollectionOptions {
   readonly official: CollectionEntries;
@@ -145,8 +157,11 @@ const make = (options: CollectionOptions) =>
           ...options.official,
         };
         for (const { record, latest } of own)
-          if (!Object.hasOwn(options.official, record.name))
-            entries[record.name] = ownEntry(options.origin, tag, latest);
+          entries[pluginId(record.name, tag)] = ownEntry(
+            options.origin,
+            tag,
+            latest,
+          );
         return callsOver(entries);
       });
 
@@ -157,6 +172,8 @@ const make = (options: CollectionOptions) =>
         return own
           .map(({ record, latest }): OwnPlugin => ({
             name: record.name,
+            id: pluginId(record.name, tag),
+            fresh: latest.fresh,
             title: latest.title,
             about: latest.about,
             hash: latest.hash,
@@ -170,6 +187,14 @@ const make = (options: CollectionOptions) =>
       Effect.gen(function* () {
         if (options.packages === undefined)
           return yield* refused('This Cloud keeps no Plugin files');
+        const size = Object.values(given.files).reduce(
+          (total, file) => total + file.byteLength,
+          0,
+        );
+        if (size > UPLOAD_LIMIT)
+          return yield* refused(
+            `It is ${megabytes(size)}, and a Version may be at most ${megabytes(UPLOAD_LIMIT)}`,
+          );
         const manifest = given.files[PACKAGE_FILE];
         if (manifest === undefined)
           return yield* refused(`It has no ${PACKAGE_FILE}`);
@@ -184,10 +209,26 @@ const make = (options: CollectionOptions) =>
         const name = pkg.name;
         if (!isPagePluginName(name))
           return yield* refused(`"${name}" cannot name a Plugin`);
+        if (name.length > NAME_LIMIT)
+          return yield* refused(
+            `"${name}" is longer than ${NAME_LIMIT} characters`,
+          );
         if (Object.hasOwn(options.official, name))
           return yield* refused(
             `"${name}" is an Official Plugin's name; name yours another way`,
           );
+        const tables = yield* tablesOf(given.files);
+        const userId = principal.user.id;
+        const existing = yield* Effect.orDie(
+          cloudTable.ownPlugins.get({ userId, name }),
+        );
+        const seen = existing?.value.tablesSeen ?? [];
+        const breaks = yield* breaksIn(seen, tables.snapshots);
+        if (breaks.length > 0 && !given.force)
+          return yield* refused(
+            `It cannot read the data an earlier Version stored: ${breaks.join('; ')}`,
+          );
+        const fresh = breaks.length > 0;
         const tag = yield* owner(principal);
         const packages = cloudPackages(options.packages, ownPrefix(tag));
         const published = yield* packages.publish(given.files).pipe(
@@ -206,13 +247,10 @@ const make = (options: CollectionOptions) =>
           minCli: pkg.minCli,
           uses: pkg.uses ?? [],
           files: pkg.files,
-          tables: given.tables,
+          tables: tables.text,
           uploadedAt,
+          fresh,
         };
-        const userId = principal.user.id;
-        const existing = yield* Effect.orDie(
-          cloudTable.ownPlugins.get({ userId, name }),
-        );
         const before =
           existing === null || existing.value.deletedAt !== null
             ? []
@@ -222,6 +260,12 @@ const make = (options: CollectionOptions) =>
           ? before
           : [...before.filter((each) => each.hash !== version.hash), version];
         const kept = versions.slice(-KEEP);
+        const tablesSeen =
+          tables.text === null
+            ? seen
+            : fresh
+              ? [tables.text]
+              : [...new Set([...seen, tables.text])];
         if (existing === null)
           yield* Effect.orDie(
             cloudTable.ownPlugins.insert({
@@ -229,6 +273,7 @@ const make = (options: CollectionOptions) =>
               name,
               versions: kept,
               deletedAt: null,
+              tablesSeen,
             }),
           );
         else
@@ -236,23 +281,37 @@ const make = (options: CollectionOptions) =>
             cloudTable.ownPlugins.getAndUpdate({ userId, name }, () => ({
               versions: kept,
               deletedAt: null,
+              tablesSeen,
             })),
           );
         const keptHashes = new Set(kept.map((each) => each.hash));
         for (const dropped of versions)
           if (!keptHashes.has(dropped.hash))
             yield* Effect.ignore(packages.remove(dropped.hash));
-        return { name, hash: version.hash, owner: tag };
+        return {
+          name,
+          id: pluginId(name, tag),
+          hash: version.hash,
+          owner: tag,
+          fresh,
+        };
       });
 
-    const remove = (principal: Principal, name: string) =>
+    const remove = (principal: Principal, asked: string) =>
       Effect.gen(function* () {
+        const tag = yield* owner(principal);
+        const found = ofPluginId(asked);
+        const name =
+          found === null || (found.owner !== null && found.owner !== tag)
+            ? null
+            : found.plugin;
+        if (name === null) return yield* new PluginNotFound({ name: asked });
         const userId = principal.user.id;
         const existing = yield* Effect.orDie(
           cloudTable.ownPlugins.get({ userId, name }),
         );
         if (existing === null || existing.value.deletedAt !== null)
-          return yield* new PluginNotFound({ name });
+          return yield* new PluginNotFound({ name: asked });
         const deletedAt = yield* Clock.currentTimeMillis;
         yield* Effect.orDie(
           cloudTable.ownPlugins.getAndUpdate({ userId, name }, () => ({
@@ -260,10 +319,7 @@ const make = (options: CollectionOptions) =>
           })),
         );
         if (options.packages === undefined) return;
-        const packages = cloudPackages(
-          options.packages,
-          ownPrefix(yield* owner(principal)),
-        );
+        const packages = cloudPackages(options.packages, ownPrefix(tag));
         for (const version of existing.value.versions)
           yield* Effect.ignore(packages.remove(version.hash));
       });

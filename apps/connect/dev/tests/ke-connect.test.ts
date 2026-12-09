@@ -28,9 +28,18 @@ import type { Node } from '@kestack/devtools-kabuki/devtools';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
 import { APP_PATH, AppApi } from '@kestack/connect-cloud/app';
-import { cloudTable, serveOver } from '@kestack/connect-cloud/server';
+import {
+  cloudTable,
+  memoryBucket,
+  serveOver,
+} from '@kestack/connect-cloud/server';
 import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
+import { createHash } from 'node:crypto';
+import { Schema } from 'effect';
+import { StdTable } from '@kestack/std-toolkit/db';
+import { EntityESchema } from '@kestack/std-toolkit/eschema';
+import { TableSnapshot } from '@kestack/std-toolkit/snapshot';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { OUTDATED_EXIT } from '../../cli/src/commands/index.ts';
@@ -198,6 +207,7 @@ const startCloud = async (minCli?: string) => {
       echo: { ...versionOf('echo'), ...about, enabledByDefault: true },
       notes: { ...versionOf('notes'), ...about, enabledByDefault: false },
     },
+    packages: memoryBucket(),
     ...(minCli === undefined ? {} : { minCli }),
   });
   const server = createServer(async (request, response) => {
@@ -369,6 +379,44 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
   rmSync(runtime, { recursive: true, force: true });
 });
+
+const sha256 = (bytes: string) =>
+  createHash('sha256').update(bytes).digest('hex');
+
+const diaryEntry = (broken: boolean) =>
+  broken
+    ? EntityESchema.make('Entry', 'id', { text: Schema.Finite }).build()
+    : EntityESchema.make('Entry', 'id', { text: Schema.String }).build();
+
+const builtDiary = (broken: boolean, about: string) => {
+  const definition = StdTable.define('diary').primary('pk', 'sk').build();
+  const entries = definition
+    .entity(diaryEntry(broken))
+    .primary({ pk: ['id'] })
+    .build();
+  const tables = JSON.stringify([
+    Effect.runSync(
+      TableSnapshot.serialize(
+        TableSnapshot.capture(StdTable.make(definition, { entries })),
+      ),
+    ),
+  ]);
+  const server = `export default ${JSON.stringify(about)};\n`;
+  const folder = mkdtempSync(join(home, 'diary-'));
+  writeFileSync(join(folder, 'server.mjs'), server);
+  writeFileSync(join(folder, 'tables.json'), tables);
+  writeFileSync(
+    join(folder, 'plugin.json'),
+    JSON.stringify({
+      name: 'diary',
+      about,
+      mcp: false,
+      minCli: '0.0.7',
+      files: { 'server.mjs': sha256(server), 'tables.json': sha256(tables) },
+    }),
+  );
+  return folder;
+};
 
 describe('the CLI, end to end', () => {
   it('signs in, opens its tunnel, reports, runs what Cloud turns on, and stops', async () => {
@@ -555,6 +603,33 @@ describe('the CLI, end to end', () => {
     console.log(run.output);
     expect(run.code).toBe(OUTDATED_EXIT);
     expect(run.output).toContain('is older than Cloud accepts (99.0.0)');
+    await new Promise((resolve) => cloud.server.close(resolve));
+  }, 120_000);
+
+  it('uploads a Version, refuses one that breaks its tables, then forces it', async () => {
+    const cloud = await startCloud();
+    const signedIn = ['--name', 'uploads', '--cloud', cloud.url];
+    const codes = deviceCodes;
+    const first = await runToEnd([
+      'upload',
+      builtDiary(false, 'First.'),
+      ...signedIn,
+    ]);
+    expect(first.code).toBe(0);
+    expect(first.output).toMatch(/Uploaded diary as diary--[a-f0-9]{10}/);
+    const broken = builtDiary(true, 'Broken.');
+    const refused = await runToEnd(['upload', broken, ...signedIn]);
+    expect(refused.code).toBe(1);
+    expect(refused.output).toContain('table diary');
+    expect(refused.output).toContain('--force');
+    const forced = await runToEnd(['upload', broken, '--force', ...signedIn]);
+    expect(forced.code).toBe(0);
+    expect(forced.output).toContain('start afresh');
+    expect(deviceCodes).toBe(codes + 1);
+    const listed = await runToEnd(['yours', ...signedIn]);
+    expect(listed.output).toMatch(
+      /diary--[a-f0-9]{10}\s+diary\s+[a-f0-9]{12}\s+fresh/,
+    );
     await new Promise((resolve) => cloud.server.close(resolve));
   }, 120_000);
 });

@@ -35,6 +35,7 @@ export class Plugins extends Context.Service<
     readonly moveDefaults: (
       home: string,
     ) => Effect.Effect<MovedDefaults, MoveFailed>;
+    readonly begin: (asked: BeginAsked) => Effect.Effect<Begun, MoveFailed>;
     readonly runner: (kind: Runner) => PluginRunner;
     readonly port: Effect.Effect<number, StartFailed>;
     readonly host: (
@@ -45,8 +46,19 @@ export class Plugins extends Context.Service<
 
 export interface VersionAsked {
   readonly plugin: string;
-  readonly version: Version;
+  readonly version: Omit<Version, 'fresh'>;
   readonly runner: Runner;
+}
+
+export interface BeginAsked {
+  readonly data: string;
+  readonly hash: string;
+  readonly fresh: boolean;
+}
+
+export interface Begun {
+  readonly previous: string | null;
+  readonly setAside: ReadonlyArray<string>;
 }
 
 export interface MovedDefaults {

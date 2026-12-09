@@ -37,10 +37,15 @@ node apps/connect/cli/bin/ke-connect.mjs serve --cloud https://connect.kishore.a
 node apps/connect/cli/bin/ke-connect.mjs list
 node apps/connect/cli/bin/ke-connect.mjs stop
 node apps/connect/cli/bin/ke-connect.mjs remove main
+node apps/connect/cli/bin/ke-connect.mjs upload apps/connect/plugins/todos
+node apps/connect/cli/bin/ke-connect.mjs yours
+node apps/connect/cli/bin/ke-connect.mjs delete todos
 ```
 
 - `serve [name]` runs a Computer, `main` unless named; a second `serve` of the same name only says where the first runs.
 - `remove <name>` stops it, removes it from Cloud, signs out, and deletes its files but keeps `plugins/`, its Plugins' data; `--delete-data` deletes the whole folder.
+- `upload <folder>` Uploads a Plugin built by `connect-plugin build`, its `dist/package` or that folder, as a Version of one of Yours, at most 10 MB; Cloud refuses one whose tables would break what an earlier Version stored, and `--force` takes it anyway, starting its tables afresh on every Computer, which each sets its database aside for. `yours` lists them, and `delete <plugin>` deletes one after asking, or at once with `--yes`. Each signs in as the Computer `--name` does, `main` unless given, or with a device code when it has no Sign-in, against its Cloud or `--cloud`.
+- A fresh Version, one forced past Cloud's check, sets the Plugin's `plugin.db` aside as `plugin.<previous hash>.db` before it first runs on a Computer; its Assets stay and nothing is deleted.
 - `ke-connect` exits 75 when Cloud finds it older than its Minimum CLI. A Version whose Minimum CLI is newer than this CLI is not run: its Plugin is Failed, naming the CLI it needs.
 
 ### Test it

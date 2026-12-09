@@ -23,6 +23,11 @@
       "@kestack/source": "./src/server/rpc/heartbeat/contract/index.ts",
       "types": "./dist/server/rpc/heartbeat/contract/index.d.ts",
       "default": "./dist/server/rpc/heartbeat/contract/index.js"
+    },
+    "./upload": {
+      "@kestack/source": "./src/server/rpc/upload/contract/index.ts",
+      "types": "./dist/server/rpc/upload/contract/index.d.ts",
+      "default": "./dist/server/rpc/upload/contract/index.js"
     }
   },
   "scripts": {

@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   callerOfKey,
   connectHost,
+  isPluginId,
+  ofPluginId,
   mayReach,
   ownerTag,
   pageHost,
   pageOfHost,
   pageOrigin,
+  pluginId,
   pluginKey,
 } from '../index.js';
 
@@ -39,6 +42,19 @@ describe('page hosts', () => {
     expect(
       pageOrigin('https://pr7-connect.kishore.app', 'notes', '0a1b2c3d4e'),
     ).toBe('https://pr7-notes--0a1b2c3d4e-plugin.kishore.app');
+  });
+
+  it("keys one of a User's own Plugins by its name and owner, apart from an Official Plugin of that name", () => {
+    expect(pluginId('notes', null)).toBe('notes');
+    expect(pluginId('notes', '0a1b2c3d4e')).toBe('notes--0a1b2c3d4e');
+    expect(ofPluginId('notes--0a1b2c3d4e')).toEqual({
+      plugin: 'notes',
+      owner: '0a1b2c3d4e',
+    });
+    expect(ofPluginId('notes')).toEqual({ plugin: 'notes', owner: null });
+    expect(isPluginId('notes--0a1b2c3d4e')).toBe(true);
+    expect(isPluginId('notes--xyz')).toBe(false);
+    expect(isPluginId('connect')).toBe(false);
   });
 
   it('tags an owner with ten hex characters of their id', async () => {

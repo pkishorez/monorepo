@@ -7,6 +7,10 @@ import {
   UPGRADE_REQUIRED,
   VERSION_HEADER,
 } from '../../../server/rpc/heartbeat/contract/index.js';
+import {
+  UPLOAD_PATH,
+  UploadApi,
+} from '../../../server/rpc/upload/contract/index.js';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import {
   versionedClient,
@@ -57,6 +61,32 @@ export class HeartbeatClient extends Context.Service<HeartbeatClient, Calls>()(
       Layer.provide(
         client(HeartbeatApi, {
           url: at(cloud, HEARTBEAT_PATH),
+          headers: { [VERSION_HEADER]: version },
+        }),
+      ),
+    );
+}
+
+type UploadCalls = RpcClient.FromGroup<
+  typeof UploadApi,
+  RpcClientError.RpcClientError | VersionGap | Outdated
+>;
+
+export class UploadClient extends Context.Service<UploadClient, UploadCalls>()(
+  'Connect/service/Cloud/UploadClient',
+) {
+  static readonly layer = (cloud: string, version: string) =>
+    Layer.effect(
+      UploadClient,
+      Effect.map(versionedClient(UploadApi), (rpc): UploadCalls => ({
+        Upload: (...args) => outdatedOn(rpc.Upload(...args)),
+        Yours: (...args) => outdatedOn(rpc.Yours(...args)),
+        Delete: (...args) => outdatedOn(rpc.Delete(...args)),
+      })),
+    ).pipe(
+      Layer.provide(
+        client(UploadApi, {
+          url: at(cloud, UPLOAD_PATH),
           headers: { [VERSION_HEADER]: version },
         }),
       ),

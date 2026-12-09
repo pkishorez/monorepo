@@ -1,12 +1,16 @@
 export {
   connectHost,
   isPagePluginName,
+  isPluginId,
+  ofPluginId,
   OWNER_TAG_LENGTH,
   ownerTag,
   pageHost,
+  pageId,
   pageOfHost,
   pageOrigin,
   placeOfConnect,
+  pluginId,
   samePlace,
 } from './host.js';
 export { callerOfKey, mayReach, pluginKey } from './key.js';

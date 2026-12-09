@@ -33,12 +33,23 @@ job, so these rules are how a Plugin does it.
   browser Replica and other caches that can be fetched again may be
   `disposable`.
 - **The CLI never reads, changes, moves or deletes Plugin data.** There are
-  two exceptions: `ke-connect remove --delete-data`, which the User types,
-  and the one-time Data move that lifts `plugins/<plugin>/default/` up into
+  three exceptions: `ke-connect remove --delete-data`, which the User types;
+  the one-time Data move that lifts `plugins/<plugin>/default/` up into
   `plugins/<plugin>/` when a Plugin started running once per Computer (ADR
-  0037). It moves only what has no twin there and deletes nothing.
-- **A Plugin's name is a key.** It names its data folder, its Asset Refs
-  and its Plugin UI's subdomain. Never rename a shipped Plugin.
+  0037), which moves only what has no twin there and deletes nothing; and
+  Setting aside, before a Computer first runs a fresh Version, one the User
+  forced past Cloud's table check with `ke-connect upload --force`: it
+  renames `plugin.db` and its `-wal`, `-shm` and `-journal` to
+  `plugin.<previous hash>.db` beside them, never onto a name that is taken,
+  keeps the Assets and deletes nothing (ADR 0040).
+- **A Plugin's id is a key.** An Official Plugin's is its name; one of
+  Yours is `<name>--<owner tag>`. It names its data folder, its Asset Refs,
+  its Plugin calls and its Plugin UI's subdomain. Never rename a shipped
+  Plugin.
+- **A Plugin Server declares every table it opens.** `Plugin.server` takes
+  them in `tables`; the build writes their snapshots to `tables.json`, Cloud
+  refuses an Upload that breaks one, and `Plugin.table` refuses a table not
+  declared.
 
 ## 2. A new Version, and how a Plugin migrates its own data
 

@@ -16,6 +16,7 @@ export {
   SharedModule,
   sharedIn,
   sharedSpecifier,
+  TABLES_FILE,
   UI_CSS_FILE,
   UI_FILE,
 } from './package.js';
@@ -38,6 +39,8 @@ export type {
   PluginAnswer,
   PluginAssets,
   PluginContract,
+  PluginServerOptions,
+  PluginTables,
   PluginHandlers,
   PluginRoutes,
   PluginServer,

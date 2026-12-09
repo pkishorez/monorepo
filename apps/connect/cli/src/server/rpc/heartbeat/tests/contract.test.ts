@@ -86,6 +86,7 @@ describe('the Heartbeat', () => {
           hash: HASH,
           url: 'https://r/todos.mjs',
           minCli: '0.0.0',
+          fresh: false,
         },
       },
     ]);
@@ -158,7 +159,12 @@ describe('the Heartbeat', () => {
         plugin: 'todos',
         runner: 'docker',
         running: false,
-        version: { hash: HASH, url: 'https://r/todos.mjs', minCli: '0.0.6' },
+        version: {
+          hash: HASH,
+          url: 'https://r/todos.mjs',
+          minCli: '0.0.6',
+          fresh: false,
+        },
       },
     ]);
     expect(answer.computers[0]?.plugins).toEqual([

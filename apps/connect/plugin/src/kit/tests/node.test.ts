@@ -236,12 +236,16 @@ describe('a Plugin Server run by node on its five variables', () => {
     child.stdout?.on('data', (chunk) => chunks.push(String(chunk)));
     const code = await new Promise((resolve) => child.once('exit', resolve));
     expect(code).toBe(0);
-    expect(JSON.parse(chunks.join(''))).toEqual({
+    const { tables, ...described } = JSON.parse(chunks.join(''));
+    expect(described).toEqual({
       name: 'sample',
       title: 'Sample',
       about: 'Says back what it is told, and remembers notes.',
       mcp: true,
       uses: [],
     });
+    expect(
+      tables.map((table: { logicalName: string }) => table.logicalName),
+    ).toEqual(['notes']);
   }, 30_000);
 });

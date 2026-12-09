@@ -59,11 +59,18 @@ export type PluginHandlers<Rpcs extends Rpc.Any, Tools extends PluginTools> = {
   ? {}
   : { readonly tools: Toolkit.HandlersFrom<Tools> });
 
+export type PluginTables = ReadonlyArray<PluginTableSource<string>>;
+
+export interface PluginServerOptions {
+  readonly tables?: PluginTables;
+}
+
 export interface PluginServer<
   Rpcs extends Rpc.Any,
   Tools extends PluginTools = never,
 > {
   readonly contract: PluginContract<Rpcs, Tools>;
+  readonly tables: PluginTables;
   readonly make: Effect.Effect<
     PluginHandlers<Rpcs, Tools>,
     unknown,
@@ -100,7 +107,28 @@ const server = <Rpcs extends Rpc.Any, Tools extends PluginTools, E>(
     E,
     ConnectServerHost | Scope.Scope
   >,
-): PluginServer<Rpcs, Tools> => ({ contract, make });
+  options: PluginServerOptions = {},
+): PluginServer<Rpcs, Tools> => ({
+  contract,
+  tables: options.tables ?? [],
+  make,
+});
+
+const undeclared = (name: string) =>
+  new PluginCannotRun({
+    why: `Its table ${name} is not among the tables Plugin.server declares, so its stored shape cannot be checked when it is Uploaded`,
+  });
+
+const hostFor = (
+  server: { readonly tables: PluginTables },
+  host: ConnectServerHostService,
+): ConnectServerHostService => ({
+  ...host,
+  table: (source) =>
+    server.tables.some((each) => each.logicalName === source.logicalName)
+      ? host.table(source)
+      : Effect.fail(undeclared(source.logicalName)),
+});
 
 const table = <Name extends string>(
   source: PluginTableSource<Name>,
@@ -158,6 +186,7 @@ const answer = ((
 export const Plugin = {
   define,
   server,
+  hostFor,
   table,
   status,
   directory,

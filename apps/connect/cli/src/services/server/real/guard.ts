@@ -10,7 +10,7 @@ import {
 import { sameSecret } from '@kestack/connect-plugin/host';
 import {
   callerOfKey,
-  isPagePluginName,
+  isPluginId,
   pluginKey,
 } from '@kestack/connect-plugin/page';
 
@@ -86,8 +86,7 @@ export const keyCheck = (keys: () => ReadonlyArray<string>) => {
       return MASTER;
     for (const each of given) {
       const caller = callerOfKey(each);
-      if (caller === null || caller === MASTER || !isPagePluginName(caller))
-        continue;
+      if (caller === null || caller === MASTER || !isPluginId(caller)) continue;
       for (const key of held)
         if (sameSecret(each, await expected(key, caller))) return caller;
     }

@@ -139,28 +139,6 @@ export const CollectionPlugin = ESchema.make('CatalogPlugin', {
   .build();
 export type CollectionPlugin = typeof CollectionPlugin.Type;
 
-export const OwnPlugin = Schema.Struct({
-  name: PluginName,
-  title: Schema.String,
-  about: Schema.String,
-  hash: PluginHash,
-  owner: Schema.String,
-  uploadedAt: Schema.Finite,
-});
-export type OwnPlugin = typeof OwnPlugin.Type;
-
-export const Uploaded = Schema.Struct({
-  name: PluginName,
-  hash: PluginHash,
-  owner: Schema.String,
-});
-export type Uploaded = typeof Uploaded.Type;
-
-export class UploadRefused extends Schema.TaggedError<UploadRefused>()(
-  'UploadRefused',
-  { why: Schema.String },
-) {}
-
 export class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()(
   'ConnectionNotFound',
   { id: Schema.String },
@@ -199,11 +177,6 @@ const PluginPayload = ESchema.make('PluginPayload', {
 
 const Changed = Schema.Union([ConnectionNotFound, PluginNotFound, PluginOff]);
 
-const UploadPayload = Schema.Struct({
-  files: Schema.Record(Schema.String, Schema.Uint8Array),
-  tables: Schema.NullOr(Schema.String),
-});
-
 const DeletePayload = Schema.Struct({ name: Named });
 
 const Rpcs = RpcGroup.make(
@@ -221,14 +194,6 @@ const Rpcs = RpcGroup.make(
   }),
   Rpc.make('Collection', {
     success: Schema.Array(CollectionPlugin.schema),
-  }),
-  Rpc.make('Yours', {
-    success: Schema.Array(OwnPlugin),
-  }),
-  Rpc.make('Upload', {
-    payload: UploadPayload,
-    success: Uploaded,
-    error: UploadRefused,
   }),
   Rpc.make('Delete', {
     payload: DeletePayload,

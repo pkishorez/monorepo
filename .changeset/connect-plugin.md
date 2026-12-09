@@ -27,6 +27,8 @@
 
 - The Plugin Contract is `Plugin.define`, with the Plugin's name, title, about, API and MCP tools.
 - The Contract also has `Plugin.server`, `Plugin.table`, `Plugin.status`, `Plugin.directory`, `Plugin.assets`, `Plugin.cannotRun` and `Plugin.answer`.
+- `Plugin.server` takes every Std Table its Plugin Server opens as `{ tables }`. `Plugin.table` refuses a table not declared, `--describe` prints their std-toolkit snapshots, and `connect-plugin build` writes them to `tables.json` (`TABLES_FILE`), listed in `plugin.json` and hashed like every other file.
+- `./page` has `pluginId`, `pageId`, `ofPluginId` and `isPluginId`: a Plugin's id on a Computer is its name, or `<name>--<owner tag>` for one of the User's own. A Plugin UI of the User's own reaches its Plugin by that id.
 - The package defines a Plugin's names and Status, and Asset Refs.
 - It defines a Version: `PluginPackage`, the Schema of `plugin.json`, `packageHash`, and the file names a Version may ship.
 - `SHARED_MODULES` lists the modules Cloud lends a Plugin UI, `@kestack/use-gesture` and web-platform's `header`, `page`, `sidebar` and `tab-bar` blocks among them, so a page's drawer and swipes share the host's gestures.

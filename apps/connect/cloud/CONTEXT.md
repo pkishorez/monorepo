@@ -13,11 +13,11 @@ The part of the Cloud API only the CLI calls, at `/rpc/heartbeat`. It carries th
 _Avoid_: Report, poll, ping, health check
 
 **Cloud API**:
-Everything Cloud answers under `/rpc`: the Heartbeat; the Hub's calls at `/rpc/app`, which turn Plugins on and off, stop and start them, rename and remove Computers, list the Collection and Yours, Upload one of Yours and delete it; and a Plugin UI's one call at `/rpc/reach`. That call, signed in as the Hub is, answers where the Plugin's Version is and every Computer it may reach, each with a Plugin key, the HMAC of the Plugin's name under the Computer's Key, and the Plugins it may reach there. Its caller is the Plugin UI's origin, `[<stage>-]<plugin>-plugin.<zone>` for an Official Plugin and `[<stage>-]<plugin>--<owner tag>-plugin.<zone>` for one of Yours, which must be of this Connect's own stage and zone, or it is refused. A tagged origin is answered only for the User whose Owner tag it carries; anyone else is refused `NotAPage`. A Plugin UI's origin, tagged or not, may never make the Hub's calls.
+Everything Cloud answers under `/rpc`: the Heartbeat; the Upload API at `/rpc/upload`, which only the CLI calls, like the Heartbeat with no Origin and its version header, to Upload one of Yours, list Yours and delete one; the Hub's calls at `/rpc/app`, which turn Plugins on and off, stop and start them, rename and remove Computers, list the Collection and delete one of Yours; and a Plugin UI's one call at `/rpc/reach`. That call, signed in as the Hub is, answers where the Plugin's Version is and every Computer it may reach, each with a Plugin key, the HMAC of the Plugin id under the Computer's Key, and the Plugins it may reach there. Its caller is the Plugin UI's origin, `[<stage>-]<plugin>-plugin.<zone>` for an Official Plugin and `[<stage>-]<plugin>--<owner tag>-plugin.<zone>` for one of Yours, which must be of this Connect's own stage and zone, or it is refused. A tagged origin is answered only for the User whose Owner tag it carries; anyone else is refused `NotAPage`. A Plugin UI's origin, tagged or not, may never make the Hub's calls.
 _Avoid_: Reach API, App API, backend
 
 **Collection**:
-What one User's Computers may run: every Official Plugin, and Yours. Cloud works it out for each call: the Official Plugins, then each of Yours at its latest Version, on by default. A Plugin of Yours never shadows an Official one of the same name.
+What one User's Computers may run: every Official Plugin, and Yours. Cloud works it out for each call: the Official Plugins by name, then each of Yours at its latest Version, on by default, by its Plugin id, `<name>--<owner tag>`. One of Yours and an Official Plugin of the same name are two Plugins, each with its own data.
 _Avoid_: Catalog, Library, registry, store
 
 **Official**:
@@ -25,7 +25,7 @@ Every Plugin Connect itself offers, each with its latest Version and whether it 
 _Avoid_: Catalog, manifest, built-in
 
 **Yours**:
-The Plugins one User Uploaded, kept per User and name in the `ownPlugins` table, with their latest and previous Version: its hash, title, about, MCP, Minimum CLI, what it uses, its files, room for its table snapshots, and when it was Uploaded. An Upload is refused `UploadRefused` with why when its files are not a Plugin, its name cannot name a Plugin UI, or it takes an Official Plugin's name. Deleting one stops it on every Computer and removes its files; its record stays, marked deleted, and its data stays on each Computer. Uploading it again brings it back.
+The Plugins one User Uploaded, kept per User and name in the `ownPlugins` table, with their latest and previous Version: its hash, title, about, MCP, Minimum CLI, what it uses, its files, its table snapshots, whether it is fresh, and when it was Uploaded; and every table snapshot any Version stored since the last fresh one, kept even when the Plugin is deleted. An Upload is refused `UploadRefused` with why when its files are not a Plugin or weigh more than 10 MB, its name cannot name a Plugin UI or is longer than 51 characters, it takes an Official Plugin's name, or its tables break what an earlier Version stored. Cloud diffs each table in its `tables.json` against each stored snapshot of that table with std-toolkit's snapshot diff; a breaking or unverifiable change refuses it, naming the table, the entity and the change, unless the Upload is forced. A forced Version that breaks is kept fresh, and its snapshots start the list afresh. A Version with no `tables.json` has no tables to check. Deleting one stops it on every Computer and removes its files; its record stays, marked deleted, and its data stays on each Computer. Uploading it again brings it back.
 _Avoid_: custom, private, user, third-party Plugins
 
 **Owner tag**:
@@ -37,7 +37,7 @@ A Plugin a Computer runs, with its Runner, Process or Docker, and whether it run
 _Avoid_: Instance, Enabled Plugin, installed, active, wanted
 
 **Version**:
-One build of a Plugin, named by the sha256 of its `plugin.json`, with the URL it is read from, Cloud's own origin for an Official Plugin and `<origin>/own/<owner tag>` for one of Yours, and the Minimum CLI it needs.
+One build of a Plugin, named by the sha256 of its `plugin.json`, with the URL it is read from, Cloud's own origin for an Official Plugin and `<origin>/own/<owner tag>` for one of Yours, the Minimum CLI it needs, and whether it is fresh: forced past the table check, so each Computer sets the Plugin's database aside before it first runs it.
 _Avoid_: Release, Package, build, deploy
 
 **Versions bucket**:

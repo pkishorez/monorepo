@@ -24,4 +24,5 @@ The todos Plugin keeps a short list of to-dos on each Computer, and its Plugin U
 - Swipe a to-do to the left, or press Delete, to remove it. A row has no remove button. Swipe right from anywhere on the page to open the sidebar of Computers.
 - Its sidebar opens with Connect's own gestures, so a swipe right opens it the same as in the rest of the Hub.
 - It uses no other Plugin: its Contract says `uses: []`.
+- Its Plugin Server declares its `todos` table, and its Version carries the table's snapshot.
 - `pnpm dev` opens its Plugin UI in fake mode on three fake Computers.

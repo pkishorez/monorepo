@@ -47,8 +47,8 @@ pnpm add -D @kestack/connect-plugin effect react
 | Export              | What it does                                                                                                    |
 | ------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `Plugin.define`     | Makes a Plugin Contract from its name, title, what it is about, its API, its MCP tools and the Plugins it uses. |
-| `Plugin.server`     | Pairs a Contract with the Effect that builds its handlers: the Plugin Server.                                   |
-| `Plugin.table`      | Opens one of the Plugin's Std Tables from its host.                                                             |
+| `Plugin.server`     | Pairs a Contract with the Effect that builds its handlers, and the Std Tables it opens: the Plugin Server.      |
+| `Plugin.table`      | Opens one of the Plugin's Std Tables from its host; one `Plugin.server` does not declare fails.                 |
 | `Plugin.status`     | Sets the Status's line, any text with a kind (success, warning or danger), at any time.                         |
 | `Plugin.directory`  | Streams the Directory: every Computer of the User and its Plugins.                                              |
 | `Plugin.assets`     | Gives the Asset Ref of a file in the Plugin's assets folder, and lists them all.                                |
@@ -82,6 +82,7 @@ pnpm add -D @kestack/connect-plugin effect react
 | `PackageFiles`      | The Schema of `plugin.json`'s `files`: each file's sha256.                                                      |
 | `PluginUses`        | The Schema of the Plugins a page may reach: a list of names, or `*`.                                            |
 | `ICON_FILE`         | `icon.svg`, the Plugin's icon, copied from the Plugin's folder.                                                 |
+| `TABLES_FILE`       | `tables.json`, the std-toolkit snapshot of every table the Plugin Server declares.                              |
 | `SHARED_MODULES`    | The exact modules Cloud lends a Plugin UI; `ui.mjs` leaves them out and imports them as `connect-shared:`.      |
 | `SharedModule`      | The Schema of one of them, as `plugin.json`'s `shared` lists them.                                              |
 | `SHARED_SCHEME`     | `connect-shared:`, what `ui.mjs` writes before each shared module it imports.                                   |
@@ -91,21 +92,21 @@ pnpm add -D @kestack/connect-plugin effect react
 
 ### `@kestack/connect-plugin/host`
 
-| Export              | What it does                                                                             |
-| ------------------- | ---------------------------------------------------------------------------------------- |
-| `HostApi`           | The Host API the CLI serves every Plugin Server: `SetStatus` and the `Directory` stream. |
-| `HostStatus`        | What a Plugin Server tells: a Line with its kind, Ready, or Failed with why.             |
-| `UnknownToken`      | The error for a call whose token no running Plugin holds.                                |
-| `HOST_PATH`         | Where the Host API answers, `/rpc`.                                                      |
-| `Directory`         | The Schema of the Directory.                                                             |
-| `DirectoryComputer` | The Schema of one Computer in the Directory.                                             |
-| `DirectoryPlugin`   | The Schema of one Plugin in the Directory.                                               |
-| `PluginEnv`         | The names of the five variables a Plugin Server is given.                                |
-| `TOKEN_HEADER`      | The header that carries `CONNECT_TOKEN`, `connect-token`.                                |
-| `sameSecret`        | Compares a given token with the one held, in constant time.                              |
-| `RPC_PATH`          | Where a Plugin Server answers its API, `/rpc`.                                           |
-| `MCP_PATH`          | Where a Plugin Server answers its MCP, `/mcp`.                                           |
-| `DESCRIBE_FLAG`     | `--describe`, which makes a Plugin Server print its Contract and exit.                   |
+| Export              | What it does                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `HostApi`           | The Host API the CLI serves every Plugin Server: `SetStatus` and the `Directory` stream.         |
+| `HostStatus`        | What a Plugin Server tells: a Line with its kind, Ready, or Failed with why.                     |
+| `UnknownToken`      | The error for a call whose token no running Plugin holds.                                        |
+| `HOST_PATH`         | Where the Host API answers, `/rpc`.                                                              |
+| `Directory`         | The Schema of the Directory.                                                                     |
+| `DirectoryComputer` | The Schema of one Computer in the Directory.                                                     |
+| `DirectoryPlugin`   | The Schema of one Plugin in the Directory.                                                       |
+| `PluginEnv`         | The names of the five variables a Plugin Server is given.                                        |
+| `TOKEN_HEADER`      | The header that carries `CONNECT_TOKEN`, `connect-token`.                                        |
+| `sameSecret`        | Compares a given token with the one held, in constant time.                                      |
+| `RPC_PATH`          | Where a Plugin Server answers its API, `/rpc`.                                                   |
+| `MCP_PATH`          | Where a Plugin Server answers its MCP, `/mcp`.                                                   |
+| `DESCRIBE_FLAG`     | `--describe`, which makes a Plugin Server print its Contract and its tables' snapshots and exit. |
 
 ### `@kestack/connect-plugin/link`
 
@@ -173,6 +174,10 @@ pnpm add -D @kestack/connect-plugin effect react
 | `pageOrigin`       | The origin of a Plugin's page, from its Connect's origin.                                         |
 | `samePlace`        | Whether a page and a Connect are of the same stage and zone.                                      |
 | `isPagePluginName` | Whether a name can be a page host's Plugin.                                                       |
+| `pluginId`         | A Plugin's key on a Computer: its name, or `<name>--<owner tag>` for one of the User's own.       |
+| `pageId`           | The Plugin id of a page read by `pageOfHost`.                                                     |
+| `ofPluginId`       | Reads a Plugin id back into its name and owner tag, or `null`.                                    |
+| `isPluginId`       | Whether a Plugin id is one: what a Plugin key's caller must be.                                   |
 | `pluginKey`        | Signs a plugin key: which page may reach which Computer, until when.                              |
 | `callerOfKey`      | The Plugin a key was signed for.                                                                  |
 | `mayReach`         | Whether a caller may reach a Plugin, given what it uses.                                          |
@@ -330,8 +335,11 @@ export default Plugin.server(
       },
     };
   }),
+  { tables: [notesTable] },
 );
 ```
+
+- `Plugin.server` takes every Std Table its Plugin Server opens in `tables`. The build writes their snapshots into the Version, so Cloud can refuse an Upload that would break the data an earlier Version stored, and `Plugin.table` refuses any table not declared, so none escapes that check.
 
 - `serve` from `@kestack/connect-plugin/node` reads `PLUGIN_LISTEN`, `PLUGIN_DATA`, `PLUGIN_ASSETS`, `CONNECT_URL` and `CONNECT_TOKEN`, answers the API at `/rpc`, the MCP at `/mcp` and the files in `PLUGIN_DATA/assets` at `/assets` (typed by name, with byte ranges) to calls with its token, and tells the Host API it is ready, or failed and why.
 - `Plugin.status(text, kind)` sets the Status's line at any time: while it starts it shows beside Starting, and once it listens, the kind colours its dot green, amber or red. Becoming Ready clears a success line set while starting; a warning or danger stays. `Plugin.cannotRun` makes it Failed with that reason; `Plugin.table` opens one of its Std Tables in `PLUGIN_DATA/plugin.db`; `Plugin.directory` streams the Directory; `Plugin.assets` gives the ref of a file in its assets folder, `ref('videos/a.mp4')`, and lists them all; `Plugin.answer` maps an RPC or tool onto one root Operation of its Kabuki tree in one line, `Add: (todo) => Plugin.answer(todos.add(todo))`, keeping the Contract's own errors and making the tree's `Stopped`, which no Contract names, a defect. A Plugin hands out refs, never URLs; a Plugin UI turns one into a URL with `resolveAsset(origins, ref)`, `origins` coming with its Computers.
@@ -415,8 +423,9 @@ connect-plugin build apps/connect/plugins/todos --min-cli 0.0.6
 
 - From `src/server/index.ts` it bundles `server.mjs`, everything inlined,
   and asks it `--describe` for the name, title, `about`, `mcp` and `uses` of
-  `plugin.json`. It copies the Plugin's `icon.svg`, when it has one, beside
-  them.
+  `plugin.json`, and for the std-toolkit snapshot of each table it declares,
+  which it writes to `tables.json`, hashed like every other file. It copies
+  the Plugin's `icon.svg`, when it has one, beside them.
 - When the Plugin has `src/ui/page.tsx`, it builds `ui.mjs` and `ui.css`:
   every import in `SHARED_MODULES` is written as `connect-shared:<module>`,
   for the page's host to point at its own copy, and `ui.css` holds only the
