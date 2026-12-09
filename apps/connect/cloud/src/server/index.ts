@@ -29,6 +29,7 @@ import {
   cloudPackages,
   cloudTable,
   fromR2,
+  ownPrefix,
 } from './db/index.js';
 import { AppApi, APP_PATH } from './rpc/app/contract/index.js';
 import { appHandlers } from './rpc/app/real/index.js';
@@ -36,10 +37,14 @@ import { heartbeatHandlers } from './rpc/heartbeat/real/index.js';
 import { REACH_PATH, ReachApi } from './rpc/reach/contract/index.js';
 import { pageOfOrigin, reachHandlers } from './rpc/reach/real/index.js';
 import type {
-  CatalogEntries,
-  CatalogEntry,
-} from './services/catalog/contract/index.js';
-import { catalogEntryOf, catalogLayer } from './services/catalog/real/index.js';
+  CollectionEntries,
+  CollectionEntry,
+} from './services/collection/contract/index.js';
+import {
+  collectionOver,
+  officialEntryOf,
+  OWN_PATH,
+} from './services/collection/real/index.js';
 import { connectionsOver } from './services/connections/real/index.js';
 
 export { cloudTable };
@@ -47,12 +52,13 @@ export { cloudTable };
 export {
   appHandlers,
   BucketFailed,
-  catalogEntryOf,
   cloudPackages,
-  fromR2,
-  catalogLayer,
+  collectionOver,
   connectionsOver,
+  fromR2,
   heartbeatHandlers,
+  officialEntryOf,
+  OWN_PATH,
   reachHandlers,
 };
 
@@ -91,13 +97,25 @@ const withHeaders = (response: Response, more: Record<string, string>) => {
   return new Response(response.body, { status: response.status, headers });
 };
 
-const isPackagesPath = (pathname: string) =>
-  pathname.startsWith(`${PACKAGES_PATH}/`);
+const OWN_FILE = new RegExp(`^${OWN_PATH}/([a-f0-9]{10})(/.*)$`);
+
+const placeOfFile = (pathname: string) => {
+  if (pathname.startsWith(`${PACKAGES_PATH}/`))
+    return { prefix: null, path: pathname };
+  const own = OWN_FILE.exec(pathname);
+  return own === null || !own[2]!.startsWith(`${PACKAGES_PATH}/`)
+    ? null
+    : { prefix: ownPrefix(own[1]!), path: own[2]! };
+};
 
 const packagesOver = (bucket: Bucket | undefined) => {
   if (bucket === undefined) return () => Promise.resolve(notFound());
-  const packages = cloudPackages(bucket);
   return async (request: Request): Promise<Response> => {
+    const place = placeOfFile(new URL(request.url).pathname)!;
+    const packages =
+      place.prefix === null
+        ? cloudPackages(bucket)
+        : cloudPackages(bucket, place.prefix);
     const cors = {
       ...PUBLIC_CORS,
       'access-control-allow-headers':
@@ -105,7 +123,7 @@ const packagesOver = (bucket: Bucket | undefined) => {
     };
     if (request.method === 'OPTIONS')
       return new Response(null, { status: 204, headers: cors });
-    const at = fileOfPath(new URL(request.url).pathname);
+    const at = fileOfPath(place.path);
     if (at === null || request.method !== 'GET')
       return withHeaders(fileResponse(null), cors);
     const file = await Effect.runPromise(
@@ -127,31 +145,42 @@ export const serveOver = (options: {
   readonly authInfo: AuthInfo;
   readonly origins: ReadonlyArray<string>;
   readonly driver: SQLiteDriver;
-  readonly catalog?: Catalog;
+  readonly official?: Official;
   readonly minCli?: string;
   readonly packages?: Bucket;
 }) => {
   const minCli = options.minCli ?? null;
-  const catalog = catalogLayer({ catalog: options.catalog ?? {} });
   const table = SQLite.bind(cloudTable, {
     database: options.driver,
     mode: 'persistent',
   }).layer;
-  const services = Layer.mergeAll(catalog, connectionsOver(table));
-  const heartbeat = server(
-    HeartbeatApi,
+  const servicesFor = (request: Request) =>
     Layer.mergeAll(
-      heartbeatHandlers.pipe(Layer.provide(services)),
-      options.guard,
-    ),
-  );
-  const app = server(
-    AppApi,
-    Layer.mergeAll(
-      appHandlers(minCli).pipe(Layer.provide(services)),
-      options.guard,
-    ),
-  );
+      collectionOver(table, {
+        official: options.official ?? {},
+        origin: new URL(request.url).origin,
+        ...(options.packages === undefined
+          ? {}
+          : { packages: options.packages }),
+      }),
+      connectionsOver(table),
+    );
+  const heartbeat = (request: Request) =>
+    server(
+      HeartbeatApi,
+      Layer.mergeAll(
+        heartbeatHandlers.pipe(Layer.provide(servicesFor(request))),
+        options.guard,
+      ),
+    )(request);
+  const app = (request: Request) =>
+    server(
+      AppApi,
+      Layer.mergeAll(
+        appHandlers(minCli).pipe(Layer.provide(servicesFor(request))),
+        options.guard,
+      ),
+    )(request);
   const reach = (request: Request) =>
     server(
       ReachApi,
@@ -159,7 +188,7 @@ export const serveOver = (options: {
         reachHandlers({
           connect: new URL(request.url).origin,
           origin: request.headers.get('origin'),
-        }).pipe(Layer.provide(services)),
+        }).pipe(Layer.provide(servicesFor(request))),
         options.guard,
       ),
     )(request);
@@ -204,7 +233,7 @@ export const serveOver = (options: {
   };
 
   return async (request: Request): Promise<Response> => {
-    if (isPackagesPath(new URL(request.url).pathname))
+    if (placeOfFile(new URL(request.url).pathname) !== null)
       return packageFiles(request);
     const pathname = new URL(request.url).pathname.replace(/\/+$/, '');
     if (pathname === AUTH_PATH && request.method === 'GET')
@@ -225,7 +254,7 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly auth: AuthOptions;
   readonly origins: ReadonlyArray<string>;
   readonly database: D1SQLiteConfig<Statement>['database'];
-  readonly catalog?: Catalog;
+  readonly official?: Official;
   readonly minCli?: string;
   readonly packages?: Bucket;
 }) => {
@@ -239,5 +268,5 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
 };
 
 export type { Bucket };
-export type Catalog = CatalogEntries;
-export type { CatalogEntry };
+export type Official = CollectionEntries;
+export type { CollectionEntry };

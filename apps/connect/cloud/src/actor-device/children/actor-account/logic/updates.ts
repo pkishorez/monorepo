@@ -2,7 +2,7 @@ import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import { change, keepTab } from './commands.ts';
 import {
   type AccountShape,
-  type CatalogPlugin,
+  type CollectionPlugin,
   type Computer,
   COMPUTERS_TAB,
   confirmedBy,
@@ -20,10 +20,10 @@ export const init: InitOf<typeof AccountShape> = ({ id }) => ({
 
 const listed = ({
   computers,
-  catalog,
+  collection,
 }: {
   readonly computers: ReadonlyArray<Computer>;
-  readonly catalog: ReadonlyArray<CatalogPlugin>;
+  readonly collection: ReadonlyArray<CollectionPlugin>;
 }) => ({
   state:
     computers.length === 0
@@ -31,7 +31,7 @@ const listed = ({
       : {
           _tag: 'Connected' as const,
           computers,
-          catalog,
+          collection,
           writes: [],
           stale: null,
         },
@@ -53,11 +53,12 @@ const shown = (model: Model, tab: string) => ({
 const settled = (
   writes: ReadonlyArray<Write>,
   computers: ReadonlyArray<Computer>,
+  collection: ReadonlyArray<CollectionPlugin>,
 ) =>
   writes.flatMap((write) =>
     write.phase !== 'sent'
       ? [write]
-      : confirmedBy(write.change, computers) || write.seen >= 1
+      : confirmedBy(write.change, computers, collection) || write.seen >= 1
         ? []
         : [{ ...write, seen: write.seen + 1 }],
   );
@@ -89,15 +90,15 @@ export const unreachableUpdates: UpdatesOf<typeof AccountShape, 'Unreachable'> =
   { ComputersListed: listed, ComputersUnreachable: unreachable };
 
 export const connectedUpdates: UpdatesOf<typeof AccountShape, 'Connected'> = {
-  ComputersListed: ({ computers, catalog }, { state }) =>
+  ComputersListed: ({ computers, collection }, { state }) =>
     computers.length === 0
       ? { state: { _tag: 'Onboarding' } }
       : {
           state: {
             ...state,
             computers,
-            catalog,
-            writes: settled(state.writes, computers),
+            collection,
+            writes: settled(state.writes, computers, collection),
             stale: null,
           },
         },
@@ -129,7 +130,7 @@ export const connectedUpdates: UpdatesOf<typeof AccountShape, 'Connected'> = {
           ? [write]
           : reason !== null
             ? [{ ...write, phase: 'failed' as const, reason }]
-            : confirmedBy(write.change, state.computers)
+            : confirmedBy(write.change, state.computers, state.collection)
               ? []
               : [{ ...write, phase: 'sent' as const }],
       ),

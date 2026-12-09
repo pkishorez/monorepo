@@ -14,7 +14,7 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 - A tab bar runs along the foot of a phone, and becomes a rail on a wider screen. Each Plugin in use has its own tab. An official Plugin on several Computers is one tab. The Computers tab, a settings icon, stays at the right end, and each new Plugin's tab is added after the last from the left. With one Plugin, its capsule fills with the current tab, as the Computers circle does, instead of ringing it. The Hub remembers each Account's last tab on this browser.
 - A Plugin's tab shows its page in a frame from the Plugin's own address, at full height. On an iPhone Home Screen app, page titles are no longer blurred under the status bar, and a Plugin's page leaves no gap above the tab bar: the page's shell marks it `data-framed`, and its `--safe-*` variables are 0 there.
 - The Computers tab lists each Computer: online or last seen, and every Plugin it can run, each on with its Status or off. A Plugin runs at most once on a Computer. From it you turn a Plugin on or off, stop, start or restart it, pick its Runner, rename the Computer or remove it. A change shows at once, and if Cloud refuses it, it is taken back with the reason. Each list of Plugins is a plain list inside the screen's 16px margin, with hairlines that stop at the margin and no card around it. A Plugin you turn on slides into its list, and the one it leaves slides out.
-- The official Plugins are gone, so the Catalog is empty until a new one ships.
+- The official Plugins of before are gone. Todos is the only Official Plugin for now.
 - The settings tab, a settings icon at the right end of the tab bar, now has two tabs at its top: Computers and Hub. The Hub remembers which of the two each Account last chose. A tab remembered as App opens the first Plugin instead.
 - The tab bar and the settings page are web-platform's `TabBar`, `Page` and `Header` blocks.
 - Swipe left or right anywhere on the settings tab's content to move between Computers and Hub. The content follows your finger, and scrolling up and down still works.
@@ -35,21 +35,28 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 **Minor**
 
 - Cloud keeps, per Computer, the Plugins it runs, each with its Runner and whether it runs, and the Plugins its User turned off. A Computer stored before keeps only each Plugin's `default` Instance, and the defaults its User deleted are turned off (`connections` v8).
-- Every Catalog Plugin that is on by default is on every Computer, unless its User turned it off there.
-- The Hub's calls turn a Plugin on, with a Runner, and off, stop and start it, and list a Computer's Plugins: `TurnOn`, `TurnOff`, `Stop`, `Start` and `Plugins`. They also list the `Catalog`.
+- Every Plugin of the Collection that is on by default is on every Computer, unless its User turned it off there.
+- The Hub's calls turn a Plugin on, with a Runner, and off, stop and start it, and list a Computer's Plugins: `TurnOn`, `TurnOff`, `Stop`, `Start` and `Plugins`. They also list the `Collection`.
+- Each User has a Collection: the Official Plugins, and Yours, the ones they Uploaded. Yours are private, kept per User in the new `ownPlugins` table with their latest and previous Version, and their files in the same bucket under `own/<owner tag>/`.
+- `Upload` takes a built Plugin's files and, for later, its table snapshots, and keeps it as the newest Version of one of Yours: `{ name, hash, owner }`. It is refused `UploadRefused` with why when the files are not a Plugin, the name can't name a Plugin UI, or it is an Official Plugin's.
+- `Yours` lists them, each with its title, about, hash, owner tag and when it was Uploaded. `Delete` deletes one: it stops on every Computer and its files go, but its data stays on each Computer. Deleting one that isn't Yours is refused `PluginNotFound`.
+- Each of Yours is on by default on every Computer, at its latest Version, and turned off per Computer like an Official Plugin. The CLI reads its files at `/own/<owner tag>/registry/packages/<hash>/<file>`.
+- A Plugin UI of Yours is at `[<stage>-]<plugin>--<owner tag>-plugin.<zone>`. The page server serves it, `/rpc/reach` answers it only for its owner, and it may not make the Hub's calls.
+- The Hub's Computers tab lists the Collection in two groups, Official and Yours, to turn on per Computer, and Yours on their own with Delete, after a confirm. One of Yours in use gets a tab like an Official Plugin.
+- In fake mode, the `computers` fake's `GiveYours` control Uploads a Plugin of your own, and Stories list, turn off and delete it.
 - These calls refuse an unknown Plugin with `PluginNotFound`, and a Plugin that is off with `PluginOff`. Turning on a Plugin already on changes its Runner.
 - The Catalog is read from each Plugin's Version Log, `versions.json`. Each entry has its `minCli`, `about` and `mcp`.
-- Each `Catalog` entry gives its `title` and what it `uses`.
+- Each `Collection` entry gives its `title`, what it `uses` and its `owner` tag, none for an Official Plugin.
 - The Heartbeat's answer lists every Computer of the User with its Plugins. For each Plugin it gives what it is about, whether it has an MCP, and its Status. The CLI builds the Directory from this.
-- `./app` is the contract of the Hub's calls, with `APP_PATH`. `Connection` is v7, with `plugins`, and `CatalogPlugin` is v4, with `minCli`.
+- `./app` is the contract of the Hub's calls, with `APP_PATH`. `Connection` is v7, with `plugins`, and `CollectionPlugin`, stored as `CatalogPlugin`, is v5, with `minCli` and `owner`.
 - `./server` exports `serveOver`, `serve` and its table `cloudTable`, stored as `connections`.
 - `./client` exports `CloudClient`.
 - `/rpc/version` returns the commit the Worker runs and `deployedAt`, when it was deployed.
 - The Hub's own build carries the deployed commit, from `CONNECT_COMMIT`, so it matches `/rpc/version`.
-- The `Catalog` call gives each Plugin's Version `line`.
+- The `Collection` call gives each Plugin's Version `line`.
 - In fake mode, a `versions` fake holds the build the page runs and the one Cloud serves. Its controls put out a newer build, finish downloading it, finish a reload, and make the version check slow or unreachable.
-- The `Catalog` call gives each Plugin's `title` and what it `uses`, read from its Version at deploy.
-- The Cloud API at `/rpc/reach` answers a Plugin UI, from its own origin `[<stage>-]<plugin>-plugin.<zone>`, signed in. A host with a Computer in it is no Plugin UI. It gives where the Plugin's Version is and each Computer it may reach, with a plugin key and the Plugins it uses there.
+- The `Collection` call gives each Official Plugin's `title` and what it `uses`, read from its Version at deploy.
+- The Cloud API at `/rpc/reach` answers a Plugin UI, from its own origin `[<stage>-]<plugin>-plugin.<zone>`, signed in. A host with anything but an owner tag in it is no Plugin UI. It gives where the Plugin's Version is and each Computer it may reach, with a plugin key and the Plugins it uses there.
 - A page of another stage or zone, or any other origin, is refused 403 before the call is read. A call with no page origin is refused `NotAPage`.
 - Requests to a Plugin UI's host, or under `/plugin-page/` with `ke-connect-page`, are handed to the page server.
 - The page server answers each Plugin UI on its own origin: the shell at any route, the page's script, styles and shared chunks under `/assets/` (kept a year), `/sw.js`, `/manifest.webmanifest` and `/icon.svg`. The shell is the Plugin's title, Connect's theme and the page runtime; a frame from anywhere but Connect is refused.

@@ -5,14 +5,14 @@ import type {
   KeptPlugins,
 } from '../../connections/contract/index.js';
 import type {
-  CatalogEntries,
-  CatalogEntry,
+  CollectionEntries,
+  CollectionEntry,
   OfferedPlugin,
   TurnedOn,
 } from '../contract/index.js';
 
-export const entryOf = (catalog: CatalogEntries, plugin: string) =>
-  Object.hasOwn(catalog, plugin) ? catalog[plugin]! : null;
+export const entryOf = (entries: CollectionEntries, plugin: string) =>
+  Object.hasOwn(entries, plugin) ? entries[plugin]! : null;
 
 const isOf = (plugin: string) => (kept: KeptPlugin) => kept.plugin === plugin;
 
@@ -25,8 +25,8 @@ const byDefault = (plugin: string): KeptPlugin => ({
   running: true,
 });
 
-const onByDefault = (catalog: CatalogEntries, kept: KeptPlugins) =>
-  Object.entries(catalog)
+const onByDefault = (entries: CollectionEntries, kept: KeptPlugins) =>
+  Object.entries(entries)
     .filter(
       ([plugin, entry]) =>
         entry.enabledByDefault &&
@@ -36,24 +36,24 @@ const onByDefault = (catalog: CatalogEntries, kept: KeptPlugins) =>
     .map(([plugin]) => byDefault(plugin));
 
 export const pluginsOn = (
-  catalog: CatalogEntries,
+  entries: CollectionEntries,
   kept: KeptPlugins,
 ): ReadonlyArray<OfferedPlugin> =>
-  [...kept.plugins, ...onByDefault(catalog, kept)]
+  [...kept.plugins, ...onByDefault(entries, kept)]
     .flatMap((plugin) => {
-      const entry = entryOf(catalog, plugin.plugin);
+      const entry = entryOf(entries, plugin.plugin);
       return entry === null ? [] : [{ ...plugin, entry }];
     })
     .sort(byPlugin);
 
 const found = (
-  catalog: CatalogEntries,
+  entries: CollectionEntries,
   kept: KeptPlugins,
   plugin: string,
 ): Result.Result<KeptPlugin, PluginNotFound | PluginOff> => {
-  if (entryOf(catalog, plugin) === null)
+  if (entryOf(entries, plugin) === null)
     return Result.fail(new PluginNotFound({ name: plugin }));
-  const on = pluginsOn(catalog, kept).find(isOf(plugin));
+  const on = pluginsOn(entries, kept).find(isOf(plugin));
   return on === undefined
     ? Result.fail(new PluginOff({ plugin }))
     : Result.succeed(on);
@@ -63,13 +63,13 @@ const without = (kept: KeptPlugins, plugin: string) =>
   kept.plugins.filter((each) => !isOf(plugin)(each));
 
 export const turnedOn = (
-  catalog: CatalogEntries,
+  entries: CollectionEntries,
   kept: KeptPlugins,
   { plugin, runner }: TurnedOn,
 ): Result.Result<KeptPlugins, PluginNotFound> => {
-  if (entryOf(catalog, plugin) === null)
+  if (entryOf(entries, plugin) === null)
     return Result.fail(new PluginNotFound({ name: plugin }));
-  const running = pluginsOn(catalog, kept).find(isOf(plugin))?.running ?? true;
+  const running = pluginsOn(entries, kept).find(isOf(plugin))?.running ?? true;
   return Result.succeed({
     plugins: [...without(kept, plugin), { plugin, runner, running }],
     turnedOff: kept.turnedOff.filter((each) => each !== plugin),
@@ -77,11 +77,11 @@ export const turnedOn = (
 };
 
 export const turnedOff = (
-  catalog: CatalogEntries,
+  entries: CollectionEntries,
   kept: KeptPlugins,
   plugin: string,
 ): Result.Result<KeptPlugins, PluginNotFound | PluginOff> =>
-  Result.map(found(catalog, kept, plugin), () => ({
+  Result.map(found(entries, kept, plugin), () => ({
     plugins: without(kept, plugin),
     turnedOff: kept.turnedOff.includes(plugin)
       ? kept.turnedOff
@@ -89,19 +89,19 @@ export const turnedOff = (
   }));
 
 export const ran = (
-  catalog: CatalogEntries,
+  entries: CollectionEntries,
   kept: KeptPlugins,
   plugin: string,
   running: boolean,
 ): Result.Result<KeptPlugins, PluginNotFound | PluginOff> =>
-  Result.map(found(catalog, kept, plugin), ({ runner }) => ({
+  Result.map(found(entries, kept, plugin), ({ runner }) => ({
     plugins: [...without(kept, plugin), { plugin, runner, running }],
     turnedOff: kept.turnedOff,
   }));
 
-export const pluginsOf = (catalog: CatalogEntries) =>
-  Object.entries(catalog)
-    .map(([name, entry]: readonly [string, CatalogEntry]) => ({
+export const pluginsOf = (entries: CollectionEntries) =>
+  Object.entries(entries)
+    .map(([name, entry]: readonly [string, CollectionEntry]) => ({
       name,
       enabledByDefault: entry.enabledByDefault,
       hash: entry.hash,
@@ -111,5 +111,6 @@ export const pluginsOf = (catalog: CatalogEntries) =>
       mcp: entry.mcp,
       title: entry.title ?? name,
       uses: entry.uses ?? [],
+      owner: entry.owner ?? null,
     }))
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));

@@ -6,9 +6,13 @@ const titleOf = (plugin: string) =>
 const escaped = (text: string) =>
   text.replace(/[&<>"]/g, (found) => `&#${found.charCodeAt(0)};`);
 
-export const placeholderOf = ({ plugin }: PageOf) => {
+export const placeholderOf = ({ plugin, owner }: PageOf) => {
   const title = escaped(titleOf(plugin));
-  const where = escaped(`${plugin}-plugin.<your domain>`);
+  const where = escaped(
+    owner === null
+      ? `${plugin}-plugin.<your domain>`
+      : `${plugin}--${owner}-plugin.<your domain>`,
+  );
   const html = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">

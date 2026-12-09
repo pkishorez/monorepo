@@ -26,15 +26,16 @@ export const Computer = Schema.Struct({
 });
 export type Computer = typeof Computer.Type;
 
-export const CatalogPlugin = Schema.Struct({
+export const CollectionPlugin = Schema.Struct({
   name: Schema.String,
   title: Schema.String,
   about: Schema.String,
   hash: Schema.String,
   line: Schema.String,
   minCli: Schema.String,
+  owner: Schema.NullOr(Schema.String),
 });
-export type CatalogPlugin = typeof CatalogPlugin.Type;
+export type CollectionPlugin = typeof CollectionPlugin.Type;
 
 const PluginAt = {
   computer: Schema.String,
@@ -56,6 +57,7 @@ export const Change = Schema.Union([
     displayName: Schema.NullOr(Schema.String),
   }),
   Schema.Struct({ _tag: Schema.Literal('Remove'), computer: Schema.String }),
+  Schema.Struct({ _tag: Schema.Literal('Delete'), plugin: Schema.String }),
 ]);
 export type Change = typeof Change.Type;
 
@@ -108,7 +110,7 @@ export const AccountShape = Actor.define('Account', {
     Onboarding: {},
     Connected: {
       computers: Schema.Array(Computer),
-      catalog: Schema.Array(CatalogPlugin),
+      collection: Schema.Array(CollectionPlugin),
       writes: Schema.Array(Write),
       stale: Schema.NullOr(Schema.String),
     },
@@ -117,7 +119,7 @@ export const AccountShape = Actor.define('Account', {
   message: {
     ComputersListed: {
       computers: Schema.Array(Computer),
-      catalog: Schema.Array(CatalogPlugin),
+      collection: Schema.Array(CollectionPlugin),
     },
     ComputersUnreachable: { reason: Schema.String },
     TabRemembered: { tab: Schema.NullOr(Schema.String) },
@@ -127,7 +129,7 @@ export const AccountShape = Actor.define('Account', {
     }),
     ChangeChosen: Schema.Struct({ change: Change }).annotate({
       description:
-        'Change a Computer or its Plugins: turn one on with its Runner (again, to change its Runner), stop, start or turn one off, rename the Computer or remove it. Shown at once, and taken back with why if Cloud refuses it',
+        'Change a Computer or its Plugins: turn one on with its Runner (again, to change its Runner), stop, start or turn one off, rename the Computer or remove it; or delete one of Yours from the Collection, which stops it on every Computer. Shown at once, and taken back with why if Cloud refuses it',
     }),
     ChangeEnded: { id: Schema.String, reason: Schema.NullOr(Schema.String) },
     FailureDismissed: Schema.Struct({ id: Schema.String }).annotate({

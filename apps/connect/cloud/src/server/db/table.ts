@@ -1,5 +1,6 @@
 import { StdTable } from '@kestack/std-toolkit/db';
 import { ConnectionRecord } from './connection.js';
+import { OwnPluginRecord } from './own-plugin.js';
 
 const table = StdTable.define('connections')
   .primary('pk', 'sk')
@@ -12,4 +13,9 @@ const connections = table
   .index('GSI1', 'byOwner', { pk: ['userId'], sk: ['id'] })
   .build();
 
-export const cloudTable = StdTable.make(table, { connections });
+const ownPlugins = table
+  .entity(OwnPluginRecord)
+  .primary({ pk: ['userId'] })
+  .build();
+
+export const cloudTable = StdTable.make(table, { connections, ownPlugins });

@@ -18,9 +18,10 @@ import {
 } from '@kestack/connect-plugin/page';
 import { NotAPage, ReachApi } from '../contract/index.js';
 import {
-  Catalog,
-  type CatalogCalls,
-} from '../../../services/catalog/contract/index.js';
+  Collection,
+  type CollectionCalls,
+  type CollectionEntry,
+} from '../../../services/collection/contract/index.js';
 import {
   Connections,
   type KeptConnection,
@@ -49,11 +50,19 @@ export const pageOfOrigin = (
     : page;
 };
 
-const packagesAt = (connect: string, hash: string) =>
-  `${connect.replace(/\/+$/, '')}${PACKAGES_PATH}/${hash}`;
+const packagesAt = (base: string, hash: string) =>
+  `${base.replace(/\/+$/, '')}${PACKAGES_PATH}/${hash}`;
+
+const pageEntry = (
+  page: PageAt,
+  catalog: CollectionCalls,
+): CollectionEntry | null => {
+  const entry = catalog.entry(page.plugin);
+  return entry === null || (entry.owner ?? null) !== page.owner ? null : entry;
+};
 
 const pluginsOf = (
-  catalog: CatalogCalls,
+  catalog: CollectionCalls,
   kept: KeptConnection,
   caller: string,
   uses: Uses,
@@ -88,18 +97,21 @@ const computerOf = (
 const official = (
   page: PageAt,
   connect: string,
-  catalog: CatalogCalls,
+  catalog: CollectionCalls,
   kept: ReadonlyArray<KeptConnection>,
   at: number,
 ): Effect.Effect<Reached> => {
-  const entry = catalog.entry(page.plugin);
+  const entry = pageEntry(page, catalog);
   const uses = entry?.uses ?? NO_USES;
   const code: PageCode | null =
     entry === null
       ? null
       : {
           hash: entry.hash,
-          base: packagesAt(connect, entry.hash),
+          base: packagesAt(
+            (entry.owner ?? null) === null ? connect : entry.url,
+            entry.hash,
+          ),
           withKey: false,
           files: { ...entry.files },
         };
@@ -132,8 +144,14 @@ export const reachHandlers = (asked: {
         if (page === null)
           return yield* new NotAPage({ origin: asked.origin ?? '' });
         const principal = yield* Authz.User;
+        const collection = yield* Collection;
+        if (
+          page.owner !== null &&
+          page.owner !== (yield* collection.owner(principal))
+        )
+          return yield* new NotAPage({ origin: asked.origin ?? '' });
         const connections = yield* Connections;
-        const catalog = yield* Catalog;
+        const catalog = yield* collection.of(principal);
         const kept = yield* connections.list(principal);
         const at = yield* Clock.currentTimeMillis;
         return yield* official(page, asked.connect, catalog, kept, at);

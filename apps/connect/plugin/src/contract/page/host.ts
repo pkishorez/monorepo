@@ -1,13 +1,15 @@
 export interface PageAt {
   readonly stage: string | null;
   readonly plugin: string;
+  readonly owner: string | null;
   readonly zone: string;
 }
 
 const STAGE = '(?:(pr\\d+|demo)-)?';
 const PLUGIN = '([a-z0-9](?:[a-z0-9]|-(?!-))*?)';
+const OWNER = '(?:--([a-f0-9]{10}))?';
 const PAGE_HOST = new RegExp(
-  `^${STAGE}${PLUGIN}-plugin\\.((?:[a-z0-9-]+\\.)*[a-z0-9-]+\\.[a-z]+)$`,
+  `^${STAGE}${PLUGIN}${OWNER}-plugin\\.((?:[a-z0-9-]+\\.)*[a-z0-9-]+\\.[a-z]+)$`,
 );
 const CONNECT_HOST = new RegExp(
   `^${STAGE}connect\\.((?:[a-z0-9-]+\\.)*[a-z0-9-]+\\.[a-z]+)$`,
@@ -27,12 +29,15 @@ export const pageOfHost = (host: string): PageAt | null => {
     : {
         stage: found[1] ?? null,
         plugin: found[2]!,
-        zone: found[3]!,
+        owner: found[3] ?? null,
+        zone: found[4]!,
       };
 };
 
 export const pageHost = (at: PageAt) =>
-  `${at.stage === null ? '' : `${at.stage}-`}${at.plugin}-plugin.${at.zone}`;
+  `${at.stage === null ? '' : `${at.stage}-`}${at.plugin}${
+    at.owner === null ? '' : `--${at.owner}`
+  }-plugin.${at.zone}`;
 
 export const connectHost = (at: Pick<PageAt, 'stage' | 'zone'>) =>
   `${at.stage === null ? '' : `${at.stage}-`}connect.${at.zone}`;
@@ -47,10 +52,26 @@ export const placeOfConnect = (
 export const pageOrigin = (
   connectOrigin: string,
   plugin: string,
+  owner: string | null = null,
 ): string | null => {
   const url = new URL(connectOrigin);
   const place = placeOfConnect(url.hostname);
-  return place === null ? null : `https://${pageHost({ ...place, plugin })}`;
+  return place === null
+    ? null
+    : `https://${pageHost({ ...place, plugin, owner })}`;
+};
+
+export const OWNER_TAG_LENGTH = 10;
+
+export const ownerTag = async (userId: string): Promise<string> => {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(userId),
+  );
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, OWNER_TAG_LENGTH);
 };
 
 export const samePlace = (

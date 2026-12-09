@@ -121,7 +121,7 @@ const answer = serveOver({
   authInfo: { url: 'https://auth.test' },
   origins: ['https://*.test'],
   driver,
-  catalog: {
+  official: {
     code: {
       hash: 'a'.repeat(64),
       url: 'https://files.test/code',
@@ -138,14 +138,16 @@ const response = await answer(new Request('https://connect.test/auth'));
 ```
 
 - `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/app`, `/rpc/reach`,
-  and each Version's files at `/registry/packages/<hash>/<file>`, as one
-  `(request) => Promise<Response>`.
+  each Official Version's files at `/registry/packages/<hash>/<file>`, and
+  each of a User's own at `/own/<owner tag>/registry/packages/<hash>/<file>`,
+  as one `(request) => Promise<Response>`.
 - `packages` is the Versions' bucket; the Worker passes
   `fromR2(env.PLUGIN_PACKAGES)`. Its files are served to any origin and
   cached for good, and without a bucket they answer 404.
-- `catalog` is the Catalog, each Plugin at its latest Version with what its
+- `official` is every Official Plugin at its latest Version with what its
   Version Log says it is about and whether it has an MCP; the Worker reads
-  it from `CATALOG`, which the deploy builds.
+  it from `CATALOG`, which the deploy builds. Each User's Collection is
+  these and the Plugins they Uploaded, kept in the table and the bucket.
 - The table must be set up first; a Worker's is set up at deploy.
 
 ### Deploy it
@@ -153,7 +155,7 @@ const response = await answer(new Request('https://connect.test/auth'));
 `pnpm deploy` runs `alchemy.run.ts`: the Worker at `connect.kishore.app`,
 its D1 database `connect-cloud-<stage>`, and the R2 bucket
 `connect-packages-<stage>` of every Official Plugin's Versions; the bucket
-keeps its old name so nothing stored in it is lost. The Catalog comes from
+keeps its old name so nothing stored in it is lost. The Official Plugins come from
 every `../plugins/*/versions.json`, read through the `VersionLog` Schema
 from `@kestack/connect-plugin/version-log`, each Plugin at its latest
 Version; no Plugin's code is imported. Each Version's `url` is Cloud's own
@@ -162,7 +164,8 @@ origin, where the CLI reads `/registry/packages/<hash>/<file>`.
 - The deploy publishes each Plugin's built Version, `dist/package/`, and
   refuses one whose `plugin.json` is not its latest Version; under
   `alchemy dev` it only warns.
-- It then deletes every Version that is not a Plugin's latest or previous.
+- It then deletes every Official Version that is not a Plugin's latest or
+  previous. The Plugins Users Uploaded, under `own/`, are never pruned.
 - The Minimum CLI comes from `minCli` in the connect package's
   `package.json`, when it names one. One newer than that package's version
   fails a `prod` deploy; any other stage warns and answers every CLI until

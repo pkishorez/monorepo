@@ -7,7 +7,7 @@ import {
   Computers,
   type Listing,
 } from '../contract/index.ts';
-import { CATALOG } from './catalog.ts';
+import { OFFICIAL } from './official.ts';
 
 const Status = Schema.Literals([
   'Preparing',
@@ -37,6 +37,14 @@ const FakeComputer = Schema.Struct({
 });
 type FakeComputer = typeof FakeComputer.Type;
 
+const FakeOwn = Schema.Struct({
+  name: Schema.String,
+  title: Schema.String,
+  about: Schema.String,
+  hash: Schema.String,
+});
+type FakeOwn = typeof FakeOwn.Type;
+
 const Cloud = Schema.Literals(['answering', 'slow', 'unreachable']);
 
 const Pace = Schema.Literals(['quick', 'held']);
@@ -44,6 +52,7 @@ type Pace = typeof Pace.Type;
 
 const ComputersFakeState = Schema.Struct({
   accounts: Schema.Record(Schema.String, Schema.Array(FakeComputer)),
+  yours: Schema.Record(Schema.String, Schema.Array(FakeOwn)),
   cloud: Cloud,
   pace: Pace,
 });
@@ -62,20 +71,35 @@ const accountOf = (email: string) =>
 
 const idOf = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
 
-const titleOf = (plugin: string) =>
-  CATALOG.find((entry) => entry.name === plugin)?.title ?? plugin;
+const OWNER_TAG = '0a1b2c3d4e';
+
+const titleOf = (plugin: string, yours: ReadonlyArray<FakeOwn>) =>
+  [...OFFICIAL, ...yours].find((entry) => entry.name === plugin)?.title ??
+  plugin;
+
+const yoursOf = (now: ComputersFakeState, account: string) =>
+  now.yours[account] ?? [];
 
 const startedAs = (pace: Pace): Status =>
   pace === 'quick' ? 'Ready' : 'Preparing';
 
-const defaultsOn = (pace: Pace): ReadonlyArray<FakePlugin> =>
-  CATALOG.filter((entry) => entry.enabledByDefault).map((entry) => ({
-    plugin: entry.name,
-    runner: 'process',
-    running: true,
-    status: startedAs(pace),
-    line: null,
-  }));
+const turnedOnAs = (plugin: string, pace: Pace): FakePlugin => ({
+  plugin,
+  runner: 'process',
+  running: true,
+  status: startedAs(pace),
+  line: null,
+});
+
+const defaultsOn = (
+  pace: Pace,
+  yours: ReadonlyArray<FakeOwn>,
+): ReadonlyArray<FakePlugin> => [
+  ...OFFICIAL.filter((entry) => entry.enabledByDefault).map((entry) =>
+    turnedOnAs(entry.name, pace),
+  ),
+  ...yours.map((own) => turnedOnAs(own.name, pace)),
+];
 
 const onAccount = (
   state: Ref,
@@ -83,6 +107,7 @@ const onAccount = (
   change: (
     listed: ReadonlyArray<FakeComputer>,
     now: ComputersFakeState,
+    account: string,
   ) => Effect.Effect<ReadonlyArray<FakeComputer>, string>,
 ) =>
   SubscriptionRef.updateEffect(state, (now) => {
@@ -91,10 +116,13 @@ const onAccount = (
       return Effect.fail(
         `Only an email at kestack.test signs in here, not ${email.trim()}.`,
       );
-    return Effect.map(change(now.accounts[account] ?? [], now), (listed) => ({
-      ...now,
-      accounts: { ...now.accounts, [account]: listed },
-    }));
+    return Effect.map(
+      change(now.accounts[account] ?? [], now, account),
+      (listed) => ({
+        ...now,
+        accounts: { ...now.accounts, [account]: listed },
+      }),
+    );
   });
 
 const onComputer = (
@@ -111,7 +139,7 @@ const onComputer = (
 };
 
 const reported = (state: Ref, { email, name }: Machine, online: boolean) =>
-  onAccount(state, email, (listed, now) => {
+  onAccount(state, email, (listed, now, account) => {
     const id = idOf(name);
     if (id === '') return Effect.fail('A Computer needs a name.');
     const found = listed.find((computer) => computer.id === id);
@@ -126,7 +154,7 @@ const reported = (state: Ref, { email, name }: Machine, online: boolean) =>
           displayName: null,
           online: true,
           lastSeen: Date.now(),
-          plugins: defaultsOn(now.pace),
+          plugins: defaultsOn(now.pace, yoursOf(now, account)),
         },
       ]);
     return Effect.succeed(
@@ -174,23 +202,32 @@ const listedStatus = (plugin: FakePlugin) => {
   }
 };
 
-const listingOf = (
-  { accounts, cloud }: ComputersFakeState,
-  account: string,
-): Listing =>
-  cloud === 'unreachable'
+const listingOf = (now: ComputersFakeState, account: string): Listing =>
+  now.cloud === 'unreachable'
     ? { _tag: 'Unreachable', reason: UNREACHABLE }
     : {
         _tag: 'Listed',
-        catalog: CATALOG.map(({ name, title, about, hash, line, minCli }) => ({
-          name,
-          title,
-          about,
-          hash,
-          line,
-          minCli,
-        })),
-        computers: (accounts[account] ?? []).map((computer) => ({
+        collection: [
+          ...OFFICIAL.map(({ name, title, about, hash, line, minCli }) => ({
+            name,
+            title,
+            about,
+            hash,
+            line,
+            minCli,
+            owner: null,
+          })),
+          ...yoursOf(now, account).map(({ name, title, about, hash }) => ({
+            name,
+            title,
+            about,
+            hash,
+            line: '',
+            minCli: '',
+            owner: OWNER_TAG,
+          })),
+        ],
+        computers: (now.accounts[account] ?? []).map((computer) => ({
           id: computer.id,
           name: computer.displayName ?? computer.name,
           reported: computer.name,
@@ -206,23 +243,26 @@ const listingOf = (
         })),
       };
 
-const knows = (plugin: string) =>
-  CATALOG.some((entry) => entry.name === plugin);
+const knows = (plugin: string, yours: ReadonlyArray<FakeOwn>) =>
+  [...OFFICIAL, ...yours].some((entry) => entry.name === plugin);
+
+type ComputerChange = Exclude<Change, { readonly _tag: 'Delete' }>;
 
 const changedOn = (
   computer: FakeComputer,
-  change: Change,
+  change: ComputerChange,
   pace: Pace,
+  yours: ReadonlyArray<FakeOwn>,
 ): Effect.Effect<FakeComputer | null, string> => {
   if (change._tag === 'Rename')
     return Effect.succeed({ ...computer, displayName: change.displayName });
   if (change._tag === 'Remove') return Effect.succeed(null);
-  if (!knows(change.plugin))
+  if (!knows(change.plugin, yours))
     return Effect.fail(`Cloud doesn't offer ${change.plugin}.`);
   const found = computer.plugins.find(
     (plugin) => plugin.plugin === change.plugin,
   );
-  const title = titleOf(change.plugin);
+  const title = titleOf(change.plugin, yours);
   if (change._tag === 'TurnOn')
     return Effect.succeed({
       ...computer,
@@ -262,6 +302,91 @@ const changedOn = (
   });
 };
 
+const deleted = (
+  now: ComputersFakeState,
+  account: string,
+  plugin: string,
+): Effect.Effect<ComputersFakeState, string> => {
+  const yours = yoursOf(now, account);
+  if (!yours.some((own) => own.name === plugin))
+    return Effect.fail('Cloud doesn’t offer this Plugin.');
+  return Effect.succeed({
+    ...now,
+    yours: {
+      ...now.yours,
+      [account]: yours.filter((own) => own.name !== plugin),
+    },
+    accounts: {
+      ...now.accounts,
+      [account]: (now.accounts[account] ?? []).map((computer) => ({
+        ...computer,
+        plugins: computer.plugins.filter((each) => each.plugin !== plugin),
+      })),
+    },
+  });
+};
+
+const GivenOwn = Schema.Struct({
+  email: Schema.String,
+  name: Schema.String,
+  title: Schema.String,
+  about: Schema.String,
+});
+
+const ownOf = ({ name, title, about }: typeof GivenOwn.Type): FakeOwn => ({
+  name: name.trim(),
+  title: title.trim() === '' ? name.trim() : title.trim(),
+  about: about.trim(),
+  hash: `${name.trim()}${'0'.repeat(64)}`.slice(0, 64),
+});
+
+const refusedName = (plugin: string) =>
+  !/^[a-z][a-z0-9]*$/.test(plugin)
+    ? `${plugin} is not a Plugin name: lowercase letters and digits, starting with a letter.`
+    : OFFICIAL.some((entry) => entry.name === plugin)
+      ? `${plugin} is an Official Plugin’s name.`
+      : null;
+
+const given = (state: Ref, chosen: typeof GivenOwn.Type) =>
+  SubscriptionRef.updateEffect(state, (now) => {
+    const account = accountOf(chosen.email);
+    if (account === null)
+      return Effect.fail(
+        `Only an email at kestack.test signs in here, not ${chosen.email.trim()}.`,
+      );
+    const own = ownOf(chosen);
+    const refused = refusedName(own.name);
+    if (refused !== null) return Effect.fail(refused);
+    const yours = yoursOf(now, account);
+    const known = yours.some((each) => each.name === own.name);
+    const onEach = (computer: FakeComputer): FakeComputer =>
+      known
+        ? computer
+        : {
+            ...computer,
+            plugins: [
+              ...computer.plugins,
+              {
+                ...turnedOnAs(own.name, now.pace),
+                status: computer.online ? startedAs(now.pace) : null,
+              },
+            ],
+          };
+    return Effect.succeed({
+      ...now,
+      yours: {
+        ...now.yours,
+        [account]: known
+          ? yours.map((each) => (each.name === own.name ? own : each))
+          : [...yours, own],
+      },
+      accounts: {
+        ...now.accounts,
+        [account]: (now.accounts[account] ?? []).map(onEach),
+      },
+    });
+  });
+
 const answered = (state: Ref) =>
   Stream.runHead(
     Stream.filter(
@@ -275,11 +400,13 @@ const changed = (state: Ref, account: string, change: Change) =>
     yield* answered(state);
     yield* SubscriptionRef.updateEffect(state, (now) => {
       if (now.cloud === 'unreachable') return Effect.fail(UNREACHABLE);
+      if (change._tag === 'Delete') return deleted(now, account, change.plugin);
       const listed = now.accounts[account] ?? [];
       const found = listed.find((computer) => computer.id === change.computer);
       if (found === undefined)
         return Effect.fail('Cloud no longer lists this Computer.');
-      return Effect.map(changedOn(found, change, now.pace), (next) => ({
+      const yours = yoursOf(now, account);
+      return Effect.map(changedOn(found, change, now.pace, yours), (next) => ({
         ...now,
         accounts: {
           ...now.accounts,
@@ -297,7 +424,7 @@ const changed = (state: Ref, account: string, change: Change) =>
 export const computers = Fake.make({
   name: 'computers',
   state: ComputersFakeState,
-  initial: { accounts: {}, cloud: 'answering', pace: 'quick' },
+  initial: { accounts: {}, yours: {}, cloud: 'answering', pace: 'quick' },
   controls: {
     ConnectComputer: Fake.control(
       ComputersFakeState,
@@ -334,6 +461,14 @@ export const computers = Fake.make({
               : Effect.fail(`${found.name} runs no ${plugin}.`),
           ),
         ),
+    ),
+    GiveYours: Fake.control(
+      ComputersFakeState,
+      GivenOwn.annotate({
+        description:
+          'Uploads a Plugin of the account at email’s own, by name, as `ke-connect upload` would: it joins Yours in the Collection and turns on on every Computer of that account. Again with the same name, a new Version of it.',
+      }),
+      (own, state) => given(state, own),
     ),
     SetPace: Fake.control(
       ComputersFakeState,

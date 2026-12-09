@@ -77,8 +77,17 @@ describe('servePage', () => {
     expect(await own.text()).toContain('<title>My Notes</title>');
   });
 
-  it('serves no page on a host naming a Computer', async () => {
-    const tagged = await forwarded('/', 'todos--0123456789-plugin.kishore.app');
+  it('serves one of Yours on its tagged host, named by its Plugin and not by an Official one', async () => {
+    const tagged = await forwarded('/', 'todos--0a1b2c3d4e-plugin.kishore.app');
+    expect(tagged.status).toBe(200);
+    expect(await tagged.text()).toContain('<title>Todos</title>');
+    expect(tagged.headers.get('content-security-policy')).toBe(
+      "frame-ancestors 'self' https://connect.kishore.app",
+    );
+  });
+
+  it('serves no page on a host whose tag is not ten hex digits', async () => {
+    const tagged = await forwarded('/', 'todos--0123-plugin.kishore.app');
     expect(tagged.status).toBe(404);
   });
 

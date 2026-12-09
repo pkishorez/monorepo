@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { expect, it } from 'vitest';
 import { expectUpgradable } from '@kestack/std-toolkit/eschema/testing';
 import { expectTableShippable } from '@kestack/std-toolkit/snapshot/vitest';
-import { ConnectionRecord, cloudTable } from '../index.js';
+import { ConnectionRecord, cloudTable, OwnPluginRecord } from '../index.js';
 
 it('keeps the cloud table safe to ship', async () => {
   await expectTableShippable(cloudTable, './table.snapshot.json');
@@ -10,6 +10,10 @@ it('keeps the cloud table safe to ship', async () => {
 
 it('reads a Connection at every version it could have been stored at', async () => {
   await expectUpgradable(ConnectionRecord);
+});
+
+it("reads one of a User's own Plugins at every version it could have been stored at", async () => {
+  await expectUpgradable(OwnPluginRecord);
 });
 
 it('keeps only each default Instance when a v7 Connection is read', () => {

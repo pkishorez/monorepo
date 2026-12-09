@@ -147,6 +147,36 @@ export function RemoveDialog({
   );
 }
 
+export function DeleteDialog({
+  opened,
+  title,
+  onDelete,
+}: {
+  readonly opened: Opened;
+  readonly title: string;
+  readonly onDelete: () => void;
+}) {
+  return (
+    <Sheet
+      opened={opened}
+      title={`Delete ${title}?`}
+      description="Cloud forgets it and it stops on every Computer. Its data stays on each Computer, so uploading it again picks up where it left off."
+    >
+      <DialogActions>
+        <DialogClose render={<Button variant="secondary" />}>
+          Cancel
+        </DialogClose>
+        <DialogClose
+          render={<Button variant="destructive" />}
+          onClick={onDelete}
+        >
+          Delete
+        </DialogClose>
+      </DialogActions>
+    </Sheet>
+  );
+}
+
 export function TurnOffDialog({
   opened,
   title,

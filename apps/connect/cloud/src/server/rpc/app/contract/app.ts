@@ -113,7 +113,7 @@ export const Connection = ESchema.make('Connection', {
   .build();
 export type Connection = typeof Connection.Type;
 
-export const CatalogPlugin = ESchema.make('CatalogPlugin', {
+export const CollectionPlugin = ESchema.make('CatalogPlugin', {
   name: PluginName,
   enabledByDefault: Schema.Boolean,
   hash: PluginHash,
@@ -132,8 +132,34 @@ export const CatalogPlugin = ESchema.make('CatalogPlugin', {
     { minConnect: null, minCli: Schema.String },
     ({ minConnect, ...v3 }) => ({ ...v3, minCli: minConnect }),
   )
+  .evolve('v5', { owner: Schema.NullOr(Schema.String) }, (v4) => ({
+    ...v4,
+    owner: null,
+  }))
   .build();
-export type CatalogPlugin = typeof CatalogPlugin.Type;
+export type CollectionPlugin = typeof CollectionPlugin.Type;
+
+export const OwnPlugin = Schema.Struct({
+  name: PluginName,
+  title: Schema.String,
+  about: Schema.String,
+  hash: PluginHash,
+  owner: Schema.String,
+  uploadedAt: Schema.Finite,
+});
+export type OwnPlugin = typeof OwnPlugin.Type;
+
+export const Uploaded = Schema.Struct({
+  name: PluginName,
+  hash: PluginHash,
+  owner: Schema.String,
+});
+export type Uploaded = typeof Uploaded.Type;
+
+export class UploadRefused extends Schema.TaggedError<UploadRefused>()(
+  'UploadRefused',
+  { why: Schema.String },
+) {}
 
 export class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()(
   'ConnectionNotFound',
@@ -173,6 +199,13 @@ const PluginPayload = ESchema.make('PluginPayload', {
 
 const Changed = Schema.Union([ConnectionNotFound, PluginNotFound, PluginOff]);
 
+const UploadPayload = Schema.Struct({
+  files: Schema.Record(Schema.String, Schema.Uint8Array),
+  tables: Schema.NullOr(Schema.String),
+});
+
+const DeletePayload = Schema.Struct({ name: Named });
+
 const Rpcs = RpcGroup.make(
   Rpc.make('List', {
     success: Schema.Array(Connection.schema),
@@ -186,8 +219,21 @@ const Rpcs = RpcGroup.make(
     payload: ById.schema,
     success: Schema.Void,
   }),
-  Rpc.make('Catalog', {
-    success: Schema.Array(CatalogPlugin.schema),
+  Rpc.make('Collection', {
+    success: Schema.Array(CollectionPlugin.schema),
+  }),
+  Rpc.make('Yours', {
+    success: Schema.Array(OwnPlugin),
+  }),
+  Rpc.make('Upload', {
+    payload: UploadPayload,
+    success: Uploaded,
+    error: UploadRefused,
+  }),
+  Rpc.make('Delete', {
+    payload: DeletePayload,
+    success: Schema.Void,
+    error: PluginNotFound,
   }),
   Rpc.make('Plugins', {
     payload: ById.schema,

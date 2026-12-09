@@ -20,7 +20,12 @@ import {
   type Report,
   VERSION_HEADER,
 } from '@kestack/connect/heartbeat';
-import { pluginKey, REACH_PATH, ReachApi } from '@kestack/connect-plugin/page';
+import {
+  ownerTag,
+  pluginKey,
+  REACH_PATH,
+  ReachApi,
+} from '@kestack/connect-plugin/page';
 import { APP_PATH } from '../rpc/app/contract/index.js';
 import { cloudTable, serveOver } from '../index.js';
 
@@ -54,6 +59,34 @@ const CATALOG = {
   },
   notes: { ...NOTES, enabledByDefault: false, about: 'Notes.', mcp: false },
 };
+
+const ownPackage = (
+  name: string,
+  about = `The ${name} Plugin.`,
+): Record<string, Uint8Array> => {
+  const ui = encoder.encode(`export const ui = '${name}';`);
+  const server = encoder.encode(`export default '${about}';`);
+  return {
+    'ui.mjs': ui,
+    'server.mjs': server,
+    'plugin.json': encoder.encode(
+      JSON.stringify({
+        name,
+        title: name.charAt(0).toUpperCase() + name.slice(1),
+        about,
+        mcp: false,
+        minCli: '0.0.6',
+        files: { 'ui.mjs': sha256(ui), 'server.mjs': sha256(server) },
+      }),
+    ),
+  };
+};
+
+const ownKeys = (tag: string) =>
+  [...packages.entries.keys()].filter((key) => key.startsWith(`own/${tag}/`));
+
+const ownHashes = (tag: string) =>
+  [...new Set(ownKeys(tag).map((key) => key.split('/')[2]))].sort();
 
 const running = (
   plugin: string,
@@ -123,7 +156,7 @@ const answerAs = (
     authInfo: AUTH_INFO,
     origins: ORIGINS,
     driver,
-    catalog: CATALOG,
+    official: CATALOG,
     packages,
     ...options,
   });
@@ -444,7 +477,7 @@ describe('Plugins', () => {
       authInfo: AUTH_INFO,
       origins: ORIGINS,
       driver,
-      catalog: { code: CATALOG.code },
+      official: { code: CATALOG.code },
     });
     expect(
       await callOn(narrower, (m) => pluginsBy(m, reportOf('older'))),
@@ -495,9 +528,9 @@ describe('Plugins', () => {
     });
   });
 
-  it('lists the Catalog, each Plugin at its latest Version with its line and Minimum CLI, its line empty when unknown', async () => {
+  it('lists the Collection, each Plugin at its latest Version with its line and Minimum CLI, its line empty when unknown', async () => {
     const ada = signIn('ada');
-    expect(await as(ada, (m) => m.Catalog())).toEqual([
+    expect(await as(ada, (m) => m.Collection())).toEqual([
       {
         name: 'code',
         enabledByDefault: true,
@@ -508,6 +541,7 @@ describe('Plugins', () => {
         mcp: true,
         title: 'Code',
         uses: '*',
+        owner: null,
       },
       {
         name: 'notes',
@@ -519,6 +553,7 @@ describe('Plugins', () => {
         mcp: false,
         title: 'notes',
         uses: [],
+        owner: null,
       },
     ]);
   });
@@ -757,7 +792,10 @@ describe('the routes', () => {
   it("refuses a Plugin page's App calls 403, though its origin is allowed, so no page acts as the User", async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('from-page')));
-    for (const page of ['https://todos-plugin.kishore.test']) {
+    for (const page of [
+      'https://todos-plugin.kishore.test',
+      'https://diary--0a1b2c3d4e-plugin.kishore.test',
+    ]) {
       const preflight = await answerAs(ada.principal)(
         new Request(`${CLOUD}${APP_PATH}`, {
           method: 'OPTIONS',
@@ -778,6 +816,163 @@ describe('the routes', () => {
     expect(await as(ada, (m) => m.List(), SITE)).toMatchObject([
       { id: 'from-page' },
     ]);
+  });
+});
+
+describe('Yours', () => {
+  it('keeps an upload as one of Yours, on by default on every Computer, only for its owner', async () => {
+    const ada = signIn('ada');
+    const bob = signIn('bob');
+    const tag = await ownerTag(ada.id);
+    await as(ada, (m) => m.Report(reportOf('yours-1')));
+    const uploaded = await as(ada, (m) =>
+      m.Upload({ files: ownPackage('diary'), tables: null }),
+    );
+    expect(uploaded).toEqual({
+      name: 'diary',
+      hash: sha256(ownPackage('diary')['plugin.json']!),
+      owner: tag,
+    });
+    expect(await as(ada, (m) => m.Yours())).toEqual([
+      {
+        name: 'diary',
+        title: 'Diary',
+        about: 'The diary Plugin.',
+        hash: uploaded.hash,
+        owner: tag,
+        uploadedAt: expect.any(Number),
+      },
+    ]);
+    expect(
+      (await as(ada, (m) => m.Collection())).map(({ name, owner }) => ({
+        name,
+        owner,
+      })),
+    ).toEqual([
+      { name: 'code', owner: null },
+      { name: 'diary', owner: tag },
+      { name: 'notes', owner: null },
+    ]);
+    expect(await as(ada, (m) => pluginsBy(m, reportOf('yours-1')))).toEqual([
+      running('code', CODE),
+      running('diary', {
+        hash: uploaded.hash,
+        url: `${CLOUD}/own/${tag}`,
+        minCli: '0.0.6',
+      }),
+    ]);
+    expect(await as(bob, (m) => m.Yours())).toEqual([]);
+    expect(
+      (await as(bob, (m) => m.Collection())).map(({ name }) => name),
+    ).toEqual(['code', 'notes']);
+  });
+
+  it('turns one of Yours off on one Computer like an Official Plugin', async () => {
+    const ada = signIn('ada');
+    await as(ada, (m) => m.Report(reportOf('yours-off')));
+    await as(ada, (m) =>
+      m.Upload({ files: ownPackage('diary'), tables: null }),
+    );
+    await as(ada, (m) => m.TurnOff({ id: 'yours-off', plugin: 'diary' }));
+    expect(
+      (await as(ada, (m) => pluginsBy(m, reportOf('yours-off')))).map(
+        ({ plugin }) => plugin,
+      ),
+    ).toEqual(['code']);
+  });
+
+  it('keeps the latest two Versions of one of Yours, and their files only', async () => {
+    const ada = signIn('ada');
+    const tag = await ownerTag(ada.id);
+    const hashes: Array<string> = [];
+    for (const about of ['First.', 'Second.', 'Third.'])
+      hashes.push(
+        (
+          await as(ada, (m) =>
+            m.Upload({ files: ownPackage('diary', about), tables: null }),
+          )
+        ).hash,
+      );
+    expect(ownHashes(tag)).toEqual([hashes[1], hashes[2]].sort());
+    expect(await as(ada, (m) => m.Yours())).toMatchObject([
+      { name: 'diary', about: 'Third.', hash: hashes[2] },
+    ]);
+  });
+
+  it("refuses an upload that is not a Plugin, or takes an Official Plugin's name", async () => {
+    const ada = signIn('ada');
+    const tag = await ownerTag(ada.id);
+    const bad = { ...ownPackage('diary'), 'server.mjs': encoder.encode('x') };
+    expect(
+      await as(ada, (m) => Effect.flip(m.Upload({ files: bad, tables: null }))),
+    ).toMatchObject({ _tag: 'UploadRefused' });
+    expect(
+      await as(ada, (m) =>
+        Effect.flip(m.Upload({ files: ownPackage('code'), tables: null })),
+      ),
+    ).toMatchObject({ _tag: 'UploadRefused' });
+    const { 'plugin.json': _, ...nameless } = ownPackage('diary');
+    expect(
+      await as(ada, (m) =>
+        Effect.flip(m.Upload({ files: nameless, tables: null })),
+      ),
+    ).toMatchObject({ _tag: 'UploadRefused' });
+    expect(ownKeys(tag)).toEqual([]);
+    expect(await as(ada, (m) => m.Yours())).toEqual([]);
+  });
+
+  it('deletes one of Yours: it stops on every Computer and its files go, and it can come back', async () => {
+    const ada = signIn('ada');
+    const tag = await ownerTag(ada.id);
+    await as(ada, (m) => m.Report(reportOf('yours-gone')));
+    await as(ada, (m) =>
+      m.Upload({ files: ownPackage('diary'), tables: null }),
+    );
+    await as(ada, (m) => m.Delete({ name: 'diary' }));
+    expect(await as(ada, (m) => m.Yours())).toEqual([]);
+    expect(ownKeys(tag)).toEqual([]);
+    expect(
+      (await as(ada, (m) => pluginsBy(m, reportOf('yours-gone')))).map(
+        ({ plugin }) => plugin,
+      ),
+    ).toEqual(['code']);
+    expect(
+      await as(ada, (m) => Effect.flip(m.Delete({ name: 'diary' }))),
+    ).toMatchObject({ _tag: 'PluginNotFound' });
+    expect(
+      await as(ada, (m) => Effect.flip(m.Delete({ name: 'code' }))),
+    ).toMatchObject({ _tag: 'PluginNotFound' });
+    await as(ada, (m) =>
+      m.Upload({ files: ownPackage('diary'), tables: null }),
+    );
+    expect((await as(ada, (m) => m.Yours())).map(({ name }) => name)).toEqual([
+      'diary',
+    ]);
+  });
+
+  it("serves the files of one of Yours by its owner's tag and hash", async () => {
+    const ada = signIn('ada');
+    const tag = await ownerTag(ada.id);
+    const { hash } = await as(ada, (m) =>
+      m.Upload({ files: ownPackage('diary'), tables: null }),
+    );
+    const answer = answerAs(null);
+    const found = await answer(
+      new Request(`${CLOUD}/own/${tag}/registry/packages/${hash}/ui.mjs`),
+    );
+    expect(found.status).toBe(200);
+    expect(await found.text()).toBe(`export const ui = 'diary';`);
+    expect(found.headers.get('access-control-allow-origin')).toBe('*');
+    for (const path of [
+      `/own/${'f'.repeat(10)}/registry/packages/${hash}/ui.mjs`,
+      `/registry/packages/${hash}/ui.mjs`,
+      `/own/${tag}/registry/packages/${hash}/secret.txt`,
+      `/own/${tag}/elsewhere`,
+      `/own/${tag.toUpperCase()}/registry/packages/${hash}/ui.mjs`,
+    ])
+      expect((await answer(new Request(`${CLOUD}${path}`))).status, path).toBe(
+        404,
+      );
   });
 });
 
@@ -967,7 +1162,6 @@ describe('the Reach API', () => {
       'https://evil.example',
       'https://pr4-code-plugin.kishore.test',
       'https://code-plugin.kishore.test',
-      'https://pr3-board--a1b2c3d4e5-plugin.kishore.test',
       'https://pr3-code-plugin.kishore.app',
       REACH_CLOUD,
     ])
@@ -978,6 +1172,34 @@ describe('the Reach API', () => {
     expect(
       await reachAs(ada, CODE_PAGE, (r) => Effect.flip(r.Reach()), CLOUD),
     ).toMatchObject({ _tag: 'RpcClientError' });
+  });
+
+  it("answers one of Yours only on its owner's tagged page, with its files under the owner's tag", async () => {
+    const ada = signIn('ada');
+    const bob = signIn('bob');
+    const tag = await ownerTag(ada.id);
+    await as(ada, (m) => m.Report(reportOf('reach-own')));
+    const { hash } = await as(ada, (m) =>
+      m.Upload({ files: ownPackage('diary'), tables: null }),
+    );
+    const page = `https://pr3-diary--${tag}-plugin.kishore.test`;
+    const reached = await reachAs(ada, page, (r) => r.Reach());
+    expect(reached).toMatchObject({ plugin: 'diary', title: 'Diary' });
+    expect(reached.code).toMatchObject({
+      hash,
+      base: `${REACH_CLOUD}/own/${tag}/registry/packages/${hash}`,
+    });
+    expect(reached.computers[0]!.key).toBe(
+      await pluginKey('key-reach-own', 'diary'),
+    );
+    expect(
+      await reachAs(bob, page, (r) => Effect.flip(r.Reach())),
+    ).toMatchObject({ _tag: 'NotAPage' });
+    expect(
+      await reachAs(ada, 'https://pr3-diary-plugin.kishore.test', (r) =>
+        r.Reach(),
+      ),
+    ).toMatchObject({ plugin: 'diary', code: null });
   });
 
   it('refuses a call with no Sign-in Unauthenticated', async () => {

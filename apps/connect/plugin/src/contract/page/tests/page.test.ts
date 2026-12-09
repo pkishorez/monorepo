@@ -3,6 +3,7 @@ import {
   callerOfKey,
   connectHost,
   mayReach,
+  ownerTag,
   pageHost,
   pageOfHost,
   pageOrigin,
@@ -14,6 +15,7 @@ describe('page hosts', () => {
     expect(pageOfHost('todos-plugin.kishore.app')).toEqual({
       stage: null,
       plugin: 'todos',
+      owner: null,
       zone: 'kishore.app',
     });
   });
@@ -22,15 +24,35 @@ describe('page hosts', () => {
     expect(pageOfHost('pr12-my-notes-plugin.kishore.app')).toEqual({
       stage: 'pr12',
       plugin: 'my-notes',
+      owner: null,
       zone: 'kishore.app',
     });
+  });
+
+  it("reads one of a User's own Plugins, tagged with its owner", () => {
+    expect(pageOfHost('notes--0a1b2c3d4e-plugin.kishore.app')).toEqual({
+      stage: null,
+      plugin: 'notes',
+      owner: '0a1b2c3d4e',
+      zone: 'kishore.app',
+    });
+    expect(
+      pageOrigin('https://pr7-connect.kishore.app', 'notes', '0a1b2c3d4e'),
+    ).toBe('https://pr7-notes--0a1b2c3d4e-plugin.kishore.app');
+  });
+
+  it('tags an owner with ten hex characters of their id', async () => {
+    const tag = await ownerTag('user-ada');
+    expect(tag).toMatch(/^[a-f0-9]{10}$/);
+    expect(await ownerTag('user-ada')).toBe(tag);
+    expect(await ownerTag('user-grace')).not.toBe(tag);
   });
 
   it('refuses hosts that are not a Plugin page', () => {
     expect(pageOfHost('connect.kishore.app')).toBeNull();
     expect(pageOfHost('-plugin.kishore.app')).toBeNull();
     expect(pageOfHost('todos-plugin')).toBeNull();
-    expect(pageOfHost('notes--0a1b2c3d4e-plugin.kishore.app')).toBeNull();
+    expect(pageOfHost('notes--0A1B-plugin.kishore.app')).toBeNull();
   });
 
   it("refuses a Plugin named after Connect, whose key would be Connect's", () => {

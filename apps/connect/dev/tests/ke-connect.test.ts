@@ -194,7 +194,7 @@ const startCloud = async (minCli?: string) => {
     authInfo: { url: authUrl },
     origins: [],
     driver,
-    catalog: {
+    official: {
       echo: { ...versionOf('echo'), ...about, enabledByDefault: true },
       notes: { ...versionOf('notes'), ...about, enabledByDefault: false },
     },

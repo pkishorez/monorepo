@@ -2,10 +2,15 @@ import { PlusIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { type AccountShape, computerRowsOf } from '../../logic/shared/index.ts';
+import {
+  type AccountShape,
+  computerRowsOf,
+  yoursOf,
+} from '../../logic/shared/index.ts';
 import type { Actions } from './actions.ts';
 import { ComputerSection } from './computer-section.tsx';
 import { ConnectDialog, useOpened } from './dialogs.tsx';
+import { YoursSection } from './yours-section.tsx';
 
 type Self = Extract<ViewPropsOf<typeof AccountShape>, { _tag: 'Connected' }>;
 
@@ -45,6 +50,7 @@ export function ComputersPanel({ self }: { readonly self: Self }) {
           actions={actions}
         />
       ))}
+      <YoursSection yours={yoursOf(self.state)} actions={actions} />
     </>
   );
 }

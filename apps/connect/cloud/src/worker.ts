@@ -11,7 +11,7 @@ import {
   samePlace,
 } from '@kestack/connect-plugin/page';
 import { PACKAGES_PATH } from '@kestack/connect-plugin/packages';
-import { fromR2, serve } from './server/index.js';
+import { fromR2, OWN_PATH, serve } from './server/index.js';
 import { servePage } from './server/page/index.js';
 
 interface Env {
@@ -51,7 +51,7 @@ const make = (env: Env) => {
     auth: { url: env.AUTH_URL },
     origins: env.ALLOWED_ORIGINS.split(','),
     database: env.DB,
-    catalog: env.CATALOG
+    official: env.CATALOG
       ? Schema.decodeUnknownSync(CatalogJson)(env.CATALOG)
       : {},
     ...(env.MIN_CLI ? { minCli: env.MIN_CLI } : {}),
@@ -65,7 +65,8 @@ const isCloudApi = (pathname: string) =>
   pathname === '/rpc' ||
   pathname.startsWith('/rpc/') ||
   pathname === AUTH_PATH ||
-  pathname.startsWith(`${PACKAGES_PATH}/`);
+  pathname.startsWith(`${PACKAGES_PATH}/`) ||
+  pathname.startsWith(`${OWN_PATH}/`);
 
 const VERSION_PATH = '/rpc/version';
 

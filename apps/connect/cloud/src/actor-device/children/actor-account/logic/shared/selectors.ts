@@ -4,6 +4,7 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountShape,
   type Change,
+  type CollectionPlugin,
   type Computer,
   COMPUTERS_TAB,
   HUB_TAB,
@@ -17,19 +18,30 @@ type Account = Pick<InstanceOf<typeof AccountShape>, 'model' | 'state'>;
 
 export type Pending = 'on' | 'stop' | 'start' | 'off';
 
-export const targetOf = (change: Change) =>
-  change._tag === 'Rename'
-    ? `${change.computer}#rename`
-    : change._tag === 'Remove'
-      ? `${change.computer}#remove`
-      : `${change.computer}/${change.plugin}`;
+export const targetOf = (change: Change) => {
+  switch (change._tag) {
+    case 'Rename':
+      return `${change.computer}#rename`;
+    case 'Remove':
+      return `${change.computer}#remove`;
+    case 'Delete':
+      return `#delete/${change.plugin}`;
+    default:
+      return `${change.computer}/${change.plugin}`;
+  }
+};
 
 const pluginAt = (plugin: string) => (on: Plugin) => on.plugin === plugin;
+
+const isOwn = (name: string) => (entry: CollectionPlugin) =>
+  entry.name === name && entry.owner !== null;
 
 export const confirmedBy = (
   change: Change,
   computers: ReadonlyArray<Computer>,
+  collection: ReadonlyArray<CollectionPlugin>,
 ) => {
+  if (change._tag === 'Delete') return !collection.some(isOwn(change.plugin));
   const computer = computers.find(({ id }) => id === change.computer);
   if (change._tag === 'Remove') return computer === undefined;
   if (computer === undefined) return false;
@@ -104,6 +116,15 @@ const renamedTo = (computer: Computer, writes: ReadonlyArray<Write>) => {
     : computer.name;
 };
 
+const deleteOf = (writes: ReadonlyArray<Write>, plugin: string) =>
+  pendingWrites(writes).find(({ id }) => id === `#delete/${plugin}`) ?? null;
+
+const shownCollection = ({ collection, writes }: Connected) =>
+  collection.filter(
+    (entry) =>
+      entry.owner === null || deleteOf(writes, entry.name)?.phase !== 'sent',
+  );
+
 const removing = (computer: Computer, writes: ReadonlyArray<Write>) =>
   pendingWrites(writes).find(
     ({ change }) => change._tag === 'Remove' && change.computer === computer.id,
@@ -175,6 +196,7 @@ export interface PluginRow {
   readonly plugin: string;
   readonly title: string;
   readonly about: string;
+  readonly yours: boolean;
   readonly on: OnRow | null;
   readonly failure: Write | null;
 }
@@ -190,17 +212,14 @@ export interface ComputerRow {
   readonly renaming: boolean;
   readonly failure: Write | null;
   readonly enabled: ReadonlyArray<PluginRow>;
-  readonly available: ReadonlyArray<PluginRow>;
+  readonly official: ReadonlyArray<PluginRow>;
+  readonly yours: ReadonlyArray<PluginRow>;
 }
 
 const rowOf = (
   computer: Computer,
   writes: ReadonlyArray<Write>,
-): ((plugin: {
-  readonly name: string;
-  readonly title: string;
-  readonly about: string;
-}) => PluginRow) => {
+): ((plugin: CollectionPlugin) => PluginRow) => {
   const plugins = [...computer.plugins, ...turningOnOf(computer, writes)];
   const onOf = (name: string): OnRow | null => {
     const found = plugins.find(pluginAt(name));
@@ -221,21 +240,22 @@ const rowOf = (
           pending,
         };
   };
-  return ({ name, title, about }) => ({
+  return ({ name, title, about, owner }) => ({
     plugin: name,
     title,
     about,
+    yours: owner !== null,
     on: onOf(name),
     failure: failureOf(writes, `${computer.id}/${name}`),
   });
 };
 
-export const computerRowsOf = ({
-  computers,
-  catalog,
-  writes,
-}: Connected): ReadonlyArray<ComputerRow> =>
-  computers
+export const computerRowsOf = (
+  state: Connected,
+): ReadonlyArray<ComputerRow> => {
+  const { computers, writes } = state;
+  const collection = shownCollection(state);
+  return computers
     .filter(
       (computer) =>
         !writes.some(
@@ -246,7 +266,7 @@ export const computerRowsOf = ({
         ),
     )
     .map((computer) => {
-      const rows = catalog.map(rowOf(computer, writes));
+      const rows = collection.map(rowOf(computer, writes));
       return {
         id: computer.id,
         name: renamedTo(computer, writes),
@@ -263,13 +283,39 @@ export const computerRowsOf = ({
           failureOf(writes, `${computer.id}#rename`) ??
           failureOf(writes, `${computer.id}#remove`),
         enabled: rows.filter((row) => row.on !== null),
-        available: rows.filter((row) => row.on === null),
+        official: rows.filter((row) => row.on === null && !row.yours),
+        yours: rows.filter((row) => row.on === null && row.yours),
       };
     });
+};
+
+export interface YoursRow {
+  readonly plugin: string;
+  readonly title: string;
+  readonly about: string;
+  readonly deleting: boolean;
+  readonly failure: Write | null;
+}
+
+export const yoursOf = (state: Connected): ReadonlyArray<YoursRow> =>
+  shownCollection(state).flatMap((entry) =>
+    entry.owner === null
+      ? []
+      : [
+          {
+            plugin: entry.name,
+            title: entry.title,
+            about: entry.about,
+            deleting: deleteOf(state.writes, entry.name) !== null,
+            failure: failureOf(state.writes, `#delete/${entry.name}`),
+          },
+        ],
+  );
 
 export interface PluginTab {
   readonly id: string;
   readonly plugin: string;
+  readonly owner: string | null;
   readonly title: string;
   readonly label: string;
   readonly description: string;
@@ -314,7 +360,7 @@ export const pluginTabsOf = (state: Connected): ReadonlyArray<PluginTab> => {
               ],
         ),
     );
-  return state.catalog.flatMap((entry) => {
+  return shownCollection(state).flatMap((entry) => {
     const places = placesOf(entry.name);
     return places.length === 0
       ? []
@@ -322,6 +368,7 @@ export const pluginTabsOf = (state: Connected): ReadonlyArray<PluginTab> => {
           {
             id: `plugin:${entry.name}`,
             plugin: entry.name,
+            owner: entry.owner,
             title: entry.title,
             label: entry.title,
             description: entry.title,
@@ -370,7 +417,7 @@ const tabOf = ({ state }: Account, key: string) =>
 
 export const pageOf = (account: Account, key: string) => {
   const tab = tabOf(account, key);
-  return { plugin: tab?.plugin ?? key };
+  return { plugin: tab?.plugin ?? key, owner: tab?.owner ?? null };
 };
 
 export const pageTitleOf = (account: Account, key: string) =>
@@ -402,6 +449,8 @@ export const attemptOf = (change: Change): string => {
       return 'Couldn’t rename this Computer.';
     case 'Remove':
       return 'Couldn’t remove this Computer.';
+    case 'Delete':
+      return 'Couldn’t delete it.';
   }
 };
 
@@ -422,7 +471,7 @@ export const pluginVersionsOf = (
   state: Connected,
 ): ReadonlyArray<PluginVersion> =>
   pluginTabsOf(state).flatMap((tab): ReadonlyArray<PluginVersion> => {
-    const entry = state.catalog.find(({ name }) => name === tab.plugin);
+    const entry = state.collection.find(({ name }) => name === tab.plugin);
     return entry === undefined
       ? []
       : [
