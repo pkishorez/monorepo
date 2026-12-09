@@ -70,7 +70,7 @@ export function Instances({
       </SidebarHeader>
       <div
         data-sidebar-scroll
-        className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-2 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-2 pt-2 pb-[calc(1rem+var(--safe-bottom,env(safe-area-inset-bottom)))]"
       >
         {groups.map((group) => (
           <SidebarSection

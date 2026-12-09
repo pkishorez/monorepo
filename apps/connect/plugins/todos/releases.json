@@ -141,6 +141,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "f56974c4713532ab9c2a78d4ff2352d832993ac2978d077e2ef426a607a82336",
+      "line": "The composer sits in the page shell's dock, so a Home Screen app leaves no gap above Connect's tab bar",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

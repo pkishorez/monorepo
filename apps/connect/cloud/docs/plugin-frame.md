@@ -1,23 +1,34 @@
-# The Plugin frame on iOS
+# Connect on an iPhone's Home Screen
 
-On iOS 26, a web app opened from the Home Screen draws a soft blur under
-the status bar over every scrolling area that starts at the top of the
-screen. A Plugin's frame starts just under the status bar, and a frame
-whose root can scroll is such an area, so iOS blurred the top strip of
-every Plugin's page, about one status bar tall.
+Two limits iOS 26 sets on a web app added to the Home Screen, both seen in
+the iOS Simulator and on a phone, never in Safari or on a desktop.
 
-So the frame's root never scrolls: the frame has `scrolling="no"`, and
-the page's `html` and `body` hide their overflow. Only the page's own
-lists scroll, below its bar.
+## The blur under the status bar
 
-In a Home Screen app, iOS also hands the frame the screen's safe areas
-when its page asks for `viewport-fit=cover`, though the frame touches
-neither the status bar nor the home indicator: the page drew 34px of
-home-indicator room above Connect's tab bar. Inside Connect, Connect
-keeps clear of the screen's edges itself. So a Plugin's page asks for
-`viewport-fit=cover` only when it is the top page, added to the Home
-Screen as an app of its own; in Connect's frame every
-`env(safe-area-inset-*)` in it is 0.
+iOS draws a soft blur over the top of the app that reaches about 8px
+past `env(safe-area-inset-top)`, so every page title just under the status
+bar looked out of focus, in Connect and in a Plugin's frame alike. iOS
+skips that blur when a fixed, opaque box covers the top edge. So the
+Device draws one, `env(safe-area-inset-top)` plus 8px tall, in the page's
+background. `@media (display-mode: standalone)` does not match there, so
+the box is always drawn; in a browser it is a strip of background.
+
+## A frame's safe areas
+
+iOS hands a frame the screen's safe areas, though the frame touches
+neither edge: inside Connect a Plugin's page reads 34px of
+`env(safe-area-inset-bottom)` and drew that room above Connect's tab bar,
+whatever its viewport asks for. Connect keeps clear of the screen's edges
+itself, so a Plugin's page must not add them again; added to the Home
+Screen on its own, it must.
+
+So the page's shell marks the page `data-framed` when it is in a frame,
+and the Plugin page stylesheet sets `--safe-top`, `--safe-right`,
+`--safe-bottom` and `--safe-left` to 0 there. The Plugin kit's
+`PageShell` pads with `var(--safe-*, env(safe-area-inset-*))`, so a page
+alone falls back to the screen's safe areas. A Plugin's page pads with
+these variables, never with `env()` directly, which is why the Todos
+composer sits in `PageShell`'s dock instead of web-platform's `Dock`.
 
 ## The pages Worker's name
 

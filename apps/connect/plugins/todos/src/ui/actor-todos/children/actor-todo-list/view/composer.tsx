@@ -1,5 +1,6 @@
+import { useRef } from 'react';
 import type { ReactNode } from 'react';
-import { Dock } from '@kestack/web-platform/ui/blocks/app-shell';
+import { useShortcut } from '@kestack/web-platform/ui/blocks/app-shell';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Input } from '@kestack/web-platform/ui/components/input';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
@@ -24,8 +25,10 @@ export function Composer({
   readonly onAdd: () => void;
 }) {
   const blocked = picked === null || !picked.reachable;
+  const field = useRef<HTMLInputElement>(null);
+  useShortcut('n', () => field.current?.focus());
   return (
-    <Dock shortcut="n" reason={reason}>
+    <>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -34,6 +37,8 @@ export function Composer({
         className="flex min-w-0 items-center gap-2"
       >
         <Input
+          ref={field}
+          aria-keyshortcuts="n"
           name="title"
           value={draft}
           onChange={(event) => onDraft(event.currentTarget.value)}
@@ -58,6 +63,11 @@ export function Composer({
           Add
         </Button>
       </form>
-    </Dock>
+      {reason !== null && reason !== undefined && reason !== false && (
+        <p className="text-center text-caption text-pretty text-muted-foreground">
+          {reason}
+        </p>
+      )}
+    </>
   );
 }
