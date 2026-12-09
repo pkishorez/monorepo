@@ -14,11 +14,11 @@ import { PLATFORMS, said, type Doc, type Level } from '../docs/index.ts';
 import { Screen } from './shell.tsx';
 
 /*
- * A feature's page: two views of it, picked with a pill. "Try it" says
- * what works on this device, from the service's own support, then lets
- * the person use it. "Docs" is the feature's Markdown, a part per `##`
- * section, with what works on each platform last; on a phone the parts
- * swipe from one to the next.
+ * A feature's page: two views of it, side by side, swiped or tapped
+ * between. "Try it" says what works on this device, from the service's
+ * own support, then lets the person use it. "Docs" is the feature's
+ * Markdown in one column, with what works on each platform last. A swipe
+ * right on "Try it" has nothing to its left, so it opens the sidebar.
  */
 
 const SHOWN: Record<
@@ -162,39 +162,25 @@ const partsOf = (markdown: string) =>
       return { heading: heading.trim(), body: rest.join('\n').trim() };
     });
 
-/** The docs, a part at a time, swiped between on a phone. */
+/** The docs in one column: each part under its heading, then what works where. */
 function Docs({ doc }: { readonly doc: Doc }) {
-  const parts = [...partsOf(doc.markdown), { heading: 'Platforms', body: '' }];
   return (
-    <Tabs defaultValue={parts[0]!.heading} className="gap-0">
-      <TabsList aria-label="Parts of the docs">
-        {parts.map(({ heading }) => (
-          <TabsTab key={heading} value={heading}>
-            {heading === 'What it is'
-              ? 'About'
-              : heading === 'Why it matters'
-                ? 'Why'
-                : heading === 'What it can do'
-                  ? 'Can do'
-                  : heading}
-          </TabsTab>
-        ))}
-      </TabsList>
-      <TabsPanels>
-        {parts.map(({ heading, body }) => (
-          <TabsPanel key={heading} value={heading} className="pt-5">
-            <h2 className="mb-3 text-lg font-semibold tracking-tight text-balance">
-              {heading === 'Platforms' ? 'What works where' : heading}
-            </h2>
-            {heading === 'Platforms' ? (
-              <PlatformTable doc={doc} />
-            ) : (
-              <Markdown>{body}</Markdown>
-            )}
-          </TabsPanel>
-        ))}
-      </TabsPanels>
-    </Tabs>
+    <article className="space-y-10">
+      {partsOf(doc.markdown).map(({ heading, body }) => (
+        <section key={heading} className="space-y-3">
+          <h2 className="text-lg font-semibold tracking-tight text-balance">
+            {heading}
+          </h2>
+          <Markdown>{body}</Markdown>
+        </section>
+      ))}
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold tracking-tight text-balance">
+          What works where
+        </h2>
+        <PlatformTable doc={doc} />
+      </section>
+    </article>
   );
 }
 
@@ -216,20 +202,20 @@ export function Feature({
 }) {
   return (
     <Screen title={title} subtitle={subtitle}>
-      <Tabs defaultValue="try" className="gap-0 pt-3">
-        <div className="flex">
-          <TabsList aria-label={`${title} views`} variant="pill">
-            <TabsTab value="try">Try it</TabsTab>
-            <TabsTab value="docs">Docs</TabsTab>
-          </TabsList>
-        </div>
-        <TabsPanel value="try" className="space-y-6 pt-6">
-          {support !== undefined && <SupportNote support={support} />}
-          {children}
-        </TabsPanel>
-        <TabsPanel value="docs" className="pt-4">
-          <Docs doc={doc} />
-        </TabsPanel>
+      <Tabs defaultValue="try" className="gap-0">
+        <TabsList aria-label={`${title} views`}>
+          <TabsTab value="try">Try it</TabsTab>
+          <TabsTab value="docs">Docs</TabsTab>
+        </TabsList>
+        <TabsPanels>
+          <TabsPanel value="try" className="space-y-6 pt-6">
+            {support !== undefined && <SupportNote support={support} />}
+            {children}
+          </TabsPanel>
+          <TabsPanel value="docs" className="pt-6">
+            <Docs doc={doc} />
+          </TabsPanel>
+        </TabsPanels>
       </Tabs>
     </Screen>
   );
