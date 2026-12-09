@@ -17,7 +17,7 @@ import { fakePrincipal } from './principal.js';
 import { cancel, signIn, signInAs, type SignInState } from './sign-in.js';
 import { fakeToken } from './token.js';
 
-/** Who to sign in as: an email at `kestack.test`, and optionally a name. */
+/** Who to sign in as: an email, or a bare name at `kestack.test`, and optionally a name. */
 export interface FakeChoice {
   readonly email: string;
   readonly name?: string;
@@ -26,9 +26,9 @@ export interface FakeChoice {
 /**
  * `Accounts` and the signing of every guarded call, over a Sign-in fake of
  * its own whose every sign-in `choose` answers (null for nobody): for
- * tests, and anywhere no person answers its controls. Only an email at
- * `kestack.test` signs in; any other is refused, and the sign-in ends with
- * nobody.
+ * tests, and anywhere no person answers its controls. Any email signs in;
+ * one with nothing either side of its `@` is refused, and the sign-in ends
+ * with nobody.
  */
 export const fakeAccounts = ({
   choose,
@@ -88,9 +88,9 @@ const resolverOf = ({ as }: FakeGuardOptions) =>
 
 /**
  * The Guard's server half with nobody behind it: it asks no one. Every fake
- * User is admitted, and only a fake User: a token is believed only for an
- * email at `kestack.test`, whose User is made from the email again. Still,
- * anyone may be any fake User, so it must never guard real data.
+ * User is admitted, and only a fake User: its User is made from the
+ * token's email again, so its id is never a real User's. Still, anyone may
+ * be anyone, so it must never guard real data.
  *
  * - `fakeGuard.rpc()`: for Effect RPC, given with the group's handlers. It
  *   reads the fake token the Sign-in fake's Accounts sign each call with.

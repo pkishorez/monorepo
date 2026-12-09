@@ -173,3 +173,12 @@ describe('its blocks', () => {
     expect(prose.lastElementChild?.textContent).toBe('Two.');
   });
 });
+
+describe('a single newline', () => {
+  it('runs on as a space, and breaks the line with breaks', () => {
+    draw('Dear Sam,\nI hope');
+    expect(host.querySelector('br')).toBeNull();
+    act(() => root.render(<Markdown breaks>{'Dear Sam,\nI hope'}</Markdown>));
+    expect(host.querySelector('p br')).not.toBeNull();
+  });
+});

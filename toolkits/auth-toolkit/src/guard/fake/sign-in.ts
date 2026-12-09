@@ -21,8 +21,8 @@ import { FAKE_DOMAIN, fakeUser } from './token.js';
  *            signed in, none active. The app sees it at its next check.
  *
  * A fake User's id and token come from the email alone (token.ts): the
- * same email is always the same User. Only an email at `kestack.test`
- * signs in; a bare name is taken as one there.
+ * same email is always the same User. Any email signs in; a bare name is
+ * taken as one at `kestack.test`.
  */
 
 /** Who a blank `SignInAs` signs in. */
@@ -55,14 +55,9 @@ type State = SubscriptionRef.SubscriptionRef<SignInState>;
 /** Nobody signed in, nothing asking. */
 const initial: SignInState = { accounts: [], active: null, asking: null };
 
-/** The fake User an email and name stand for: a bare name is one at kestack.test, blank is `SIGNED_IN_AS`. Null for an email elsewhere. */
-const userOf = (email: string, name: string): User | null => {
-  const given = email.trim() || SIGNED_IN_AS;
-  return fakeUser({
-    email: given.includes('@') ? given : `${given}@${FAKE_DOMAIN}`,
-    name,
-  });
-};
+/** The fake User an email and name stand for: any email, a bare name at kestack.test, blank `SIGNED_IN_AS`. Null for one with nothing either side of its `@`. */
+const userOf = (email: string, name: string): User | null =>
+  fakeUser({ email: email.trim() || SIGNED_IN_AS, name });
 
 const NOT_ASKING = 'No sign-in is asking who.';
 
@@ -74,10 +69,7 @@ export const signInAs = (
   SubscriptionRef.updateEffect(state, (now) => {
     if (now.asking === null) return Effect.fail(NOT_ASKING);
     const user = userOf(email, name);
-    if (user === null)
-      return Effect.fail(
-        `Only an email at @${FAKE_DOMAIN} signs in here, not ${email.trim()}.`,
-      );
+    if (user === null) return Effect.fail(`${email.trim()} is not an email.`);
     return Effect.succeed({
       accounts: [...now.accounts.filter(({ id }) => id !== user.id), user],
       active: user.id,
@@ -123,7 +115,7 @@ export const signIn = ({ cache }: SignInOptions = {}) =>
         SignInState,
         Schema.Struct({ email: Schema.String, name: Schema.String }).annotate({
           description:
-            "Answers the sign-in the app is asking (asking set): signs in this email at kestack.test, blank for you@, and name, blank for the email's first part.",
+            "Answers the sign-in the app is asking (asking set): signs in this email, a bare name at kestack.test, blank for you@kestack.test, and name, blank for the email's first part.",
         }),
         (who, state) => signInAs(state, who),
       ),

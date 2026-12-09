@@ -60,8 +60,7 @@ const onSignedIn = (control: (typeof signInFake.controls)[string]) =>
 
 const userOf = (email: string) => fakeSignIn(email.trim(), '')?.user ?? null;
 
-const notHere = (email: string) =>
-  `Only an email at kestack.test signs in here, not ${email.trim()}.`;
+const notHere = (email: string) => `${email.trim()} is not an email.`;
 
 const signedInElsewhere = (
   signedIn: Ref<SignInState>,
@@ -236,7 +235,7 @@ export const accounts = Fake.make({
       AccountsFakeState,
       Schema.Struct({ email: Schema.String, name: Schema.String }).annotate({
         description:
-          "Another tab of this browser signs this email at kestack.test in and makes it the Active Account, name blank for the email's first part: the Auth Worker and the Accounts last signed in are one for every tab, and tabs tell each other, so the app sees it at once.",
+          "Another tab of this browser signs this email (a bare name at kestack.test) in and makes it the Active Account, name blank for the email's first part: the Auth Worker and the Accounts last signed in are one for every tab, and tabs tell each other, so the app sees it at once.",
       }),
       (who, state) =>
         inTab(state, ({ signedIn, keep, told }) =>

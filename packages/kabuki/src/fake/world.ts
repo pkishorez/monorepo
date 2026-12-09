@@ -75,6 +75,8 @@ export interface FakeWorld<Out = never, E = any, R = any> {
   ): Effect.Effect<'done', string>;
   /** The app's openings, the root Actor's Stories, as `make` was given them. */
   readonly stories: ReadonlyArray<Opening>;
+  /** Where a routed app's Stories start, in a browser and headless alike; `undefined` where it is when one is played. */
+  readonly url: string | undefined;
 }
 
 // The name of a Fake, when it is known to the type: a wide `string` is
@@ -134,6 +136,7 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
   options: {
     readonly start?: StartOf<Fakes>;
     readonly stories?: ReadonlyArray<Opening>;
+    readonly url?: string;
   } = {},
 ): FakeWorld<
   OutOf<Fakes[number]>,
@@ -236,6 +239,7 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
     fakes: told,
     control,
     stories,
+    url: options.url,
   };
 };
 

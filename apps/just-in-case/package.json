@@ -1,0 +1,51 @@
+{
+  "name": "just-in-case",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Just in Case: letters to the people you love, sealed until the day you choose",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "deploy": "alchemy deploy",
+    "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' VITE_MODE=fake portless run --force vp dev",
+    "dev:real": "portless alias vault-jic.kishore 4591 --force && TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force alchemy dev",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit && node ../../devtools/monoverse/src/cli/main.ts lint",
+    "test": "vitest run",
+    "deploy:prod": "ALLOW_DEPLOY=true alchemy deploy --stage prod"
+  },
+  "dependencies": {
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/devtools-kabuki": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@tanstack/db": "catalog:",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "maplibre-gl": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@kestack/monoverse": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "alchemy": "catalog:",
+    "miniflare": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

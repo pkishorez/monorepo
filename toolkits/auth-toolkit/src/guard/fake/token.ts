@@ -1,12 +1,19 @@
 import { normalizeEmail, type User } from '../../contract/index.js';
 
-/** The one domain a fake User's email may be at. A `.test` domain, so no
- * real mailbox, and no Google account, has it. */
+/** The domain a bare name is taken at: `ada` is `ada@kestack.test`. A
+ * `.test` domain, so no real mailbox has it. */
 export const FAKE_DOMAIN = 'kestack.test';
 
-/** Whether `email` may be a fake User's: at `FAKE_DOMAIN`, nothing else. */
-export const isFakeEmail = (email: string): boolean =>
-  normalizeEmail(email).endsWith(`@${FAKE_DOMAIN}`);
+/** The email `given` stands for: itself, or a bare name at `FAKE_DOMAIN`;
+ * null for a blank one or one with nothing either side of its `@`. */
+const emailOf = (given: string): string | null => {
+  const trimmed = given.trim();
+  const email = normalizeEmail(
+    trimmed.includes('@') ? trimmed : `${trimmed}@${FAKE_DOMAIN}`,
+  );
+  const [local, domain, ...rest] = email.split('@');
+  return local && domain && rest.length === 0 ? email : null;
+};
 
 // A fake token's prefix and a fake user's id prefix are kept on devices,
 // and toolkits/ai-toolkit copies the token, so they never change.
@@ -57,15 +64,15 @@ export const fakeToken = {
 };
 
 /** The fake User an email names: the same email is always the same User,
- * and its id comes from the email alone. Only an email at `FAKE_DOMAIN`
- * names one; any other is null. The name defaults to the part before the
- * `@`. */
+ * and its id comes from the email alone, so it is never a real User's id.
+ * Any email names one, a bare name one at `FAKE_DOMAIN`; null for no
+ * email. The name defaults to the part before the `@`. */
 export const fakeUser = (input: {
   readonly email: string;
   readonly name?: string | undefined;
 }): User | null => {
-  if (!isFakeEmail(input.email)) return null;
-  const email = normalizeEmail(input.email);
+  const email = emailOf(input.email);
+  if (email === null) return null;
   return {
     id: `local_${toBase64Url(email)}`,
     email,

@@ -104,8 +104,8 @@ export const BUTTON_VARIANTS = [
     name: 'quiet',
     title: 'Quiet',
     className:
-      'text-muted-foreground not-data-disabled:not-data-pending:hover:bg-foreground/5 not-data-disabled:not-data-pending:hover:text-foreground not-data-disabled:not-data-pending:active:bg-foreground/5 not-data-disabled:not-data-pending:active:text-foreground aria-expanded:text-foreground',
-    what: 'A small action that sits under or beside content and should not compete with it: muted until the pointer is on it, then the text color on a faint wash.',
+      'text-muted-foreground not-data-disabled:not-data-pending:hover:bg-foreground/5 not-data-disabled:not-data-pending:hover:text-foreground not-data-disabled:not-data-pending:active:bg-foreground/5 not-data-disabled:not-data-pending:active:text-foreground aria-expanded:text-foreground aria-pressed:bg-foreground/8 aria-pressed:text-foreground',
+    what: 'A small action that sits under or beside content and should not compete with it: muted until the pointer is on it, then the text color on a faint wash. Pressed (`aria-pressed`), as a toolbar’s bold is while the text is bold, it keeps the text color on a firmer wash.',
     uses: ['Copy', 'Retry', 'Like', 'Actions under a message'],
   },
   {

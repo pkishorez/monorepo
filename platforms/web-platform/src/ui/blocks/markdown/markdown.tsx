@@ -12,6 +12,7 @@ import ReactMarkdown, {
   type Components,
   type ExtraProps,
 } from 'react-markdown';
+import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import { cn } from '../../foundations/index.ts';
 import { Code } from '../code/index.ts';
@@ -45,6 +46,9 @@ import {
  * list a model wrote straight under a label line is set apart from it
  * first (`listsApart`), so it reads as a list.
  *
+ * With `breaks`, a single newline breaks the line, as it does in a
+ * letter and in MarkdownEditor, instead of running on as a space.
+ *
  * Code is the Code block, highlighted once its block has finished
  * arriving. Pictures open in the Gallery; a picture whose address is a
  * video's plays where it is.
@@ -58,6 +62,11 @@ const LinkClick = createContext<OnLinkClick | undefined>(undefined);
 const Streaming = createContext(false);
 
 const remarkPlugins = [remarkGfm];
+
+const breakingPlugins = [remarkGfm, remarkBreaks];
+
+/** Whether a single newline breaks the line. */
+const Breaks = createContext(false);
 
 /** A link that leaves the app: it opens in a new tab, and tells the page nothing. */
 const AWAY = /^(?:[a-z][a-z\d+.-]*:)?\/\//i;
@@ -177,6 +186,8 @@ export type MarkdownProps = {
   readonly from?: number;
   /** More is arriving at its end: its last block's code stays plain until it stops. */
   readonly streaming?: boolean;
+  /** A single newline breaks the line, as in a letter, instead of running on. */
+  readonly breaks?: boolean;
 };
 
 export const Markdown = memo(function Markdown({
@@ -186,27 +197,30 @@ export const Markdown = memo(function Markdown({
   block,
   from = 0,
   streaming = false,
+  breaks = false,
 }: MarkdownProps) {
   const blocks = useMemo(() => blocksOf(listsApart(children)), [children]);
   const last = blocks.length - 1;
   return (
     <div className={cn(ROOT_CLASS, block && WRAPPED_CLASS, className)}>
       <LinkClick.Provider value={onLinkClick}>
-        <Gallery>
-          {blocks.slice(from).map((text, each) => {
-            const at = from + each;
-            const drawn = (
-              <Streaming.Provider key={at} value={streaming && at === last}>
-                <Block text={text} />
-              </Streaming.Provider>
-            );
-            return block ? (
-              <Fragment key={at}>{block(at, drawn)}</Fragment>
-            ) : (
-              drawn
-            );
-          })}
-        </Gallery>
+        <Breaks.Provider value={breaks}>
+          <Gallery>
+            {blocks.slice(from).map((text, each) => {
+              const at = from + each;
+              const drawn = (
+                <Streaming.Provider key={at} value={streaming && at === last}>
+                  <Block text={text} />
+                </Streaming.Provider>
+              );
+              return block ? (
+                <Fragment key={at}>{block(at, drawn)}</Fragment>
+              ) : (
+                drawn
+              );
+            })}
+          </Gallery>
+        </Breaks.Provider>
       </LinkClick.Provider>
     </div>
   );
@@ -214,8 +228,12 @@ export const Markdown = memo(function Markdown({
 
 /** One top-level block, parsed and drawn again only as its own text changes. */
 const Block = memo(function Block({ text }: { readonly text: string }) {
+  const breaks = useContext(Breaks);
   return (
-    <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
+    <ReactMarkdown
+      remarkPlugins={breaks ? breakingPlugins : remarkPlugins}
+      components={components}
+    >
       {text}
     </ReactMarkdown>
   );

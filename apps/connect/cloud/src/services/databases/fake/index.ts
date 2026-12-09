@@ -37,16 +37,13 @@ export const databases = Fake.make({
       Stored,
       Schema.Struct({ email: Schema.String }).annotate({
         description:
-          "An Account at kestack.test that was once signed in on this browser left its data here, its saved database, as the Account page keeps it; whether it is still signed in is the accounts fake's to say.",
+          "A fake Account that was once signed in on this browser left its data here, its saved database, as the Account page keeps it; whether it is still signed in is the accounts fake's to say.",
       }),
       ({ email }, state) => {
         const leave = opened.get(state);
         const id = fakeSignIn(email.trim(), '')?.user.id;
         if (!leave) return Effect.fail('Connect has not opened on this world.');
-        if (!id)
-          return Effect.fail(
-            `Only an email at kestack.test signs in here, not ${email.trim()}.`,
-          );
+        if (!id) return Effect.fail(`${email.trim()} is not an email.`);
         return leave(id);
       },
     ),

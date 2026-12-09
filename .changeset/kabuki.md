@@ -71,6 +71,7 @@ Kabuki is rebuilt around the Actor and its Blueprint. The app's data is now plai
 - An opening plays on the first Instance of its own Actor, searching from the root down. So a routed app's Stories play on its page.
 - `Story.stage(app, world)` is the Stage for an app in a browser. `Story.headless` is one for tests, from the root Actor or from a routed app's `Router.view` at a `url`.
 - `FakeWorld.make` takes the openings as `stories`.
+- `FakeWorld.make` takes a `url` too: where a routed app's Stories start. A Story played in a browser moves the browser there first, so it plays the same from any page, and `Story.headless` starts there unless given its own `url`. `reopen` on `useRuntime()` takes the `url` it opens the app at.
 - `FakeWorld.Playing` tells a Fake's Layer it is being built to play a Story. A Fake that remembers across page loads can then load nothing.
 - `AppRuntime.reopen({ before, provide, running })` opens the app again as a page load would, with its Attachments still attached. It lets go of the Runtime and its Layer, builds the Layer again, runs `before` on it, and starts a new Runtime from init with a new History.
 - If reopening fails once the last Runtime is let go, the app opens again on its own Layer.
@@ -93,6 +94,7 @@ Kabuki is rebuilt around the Actor and its Blueprint. The app's data is now plai
 
 **Patch**
 
+- A Route's path keeps an `@` in a segment as it is, so a page at `/@ada` is written `/@ada`, not `/%40ada`.
 - A Message costs far less in a large tree. An Instance is found by one walk down its Address, and only the Views whose Instance changed draw again.
 - `Router.Link` and `Router.Retry` no longer draw again on every move.
 - `useRouter` draws again only when what it holds changes.

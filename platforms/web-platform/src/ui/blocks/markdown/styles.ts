@@ -95,3 +95,48 @@ export const TH_CLASS =
 
 export const TD_CLASS =
   'border-b border-border/60 px-3 py-2 align-top first:ps-0 [tr:last-child>&]:border-b-0';
+
+/*
+ * MarkdownEditor: the same prose, written in. Its toolbar sits quietly
+ * above the words, on the page's color, and stays in reach as a long
+ * text scrolls under it. The words have no box around them: the caret
+ * shows where they go.
+ */
+
+/** Room to write, at least a few lines tall even while empty. */
+export const EDITOR_CLASS = cn(
+  'min-h-48 outline-none',
+  // TipTap holds a list item's words in a paragraph, which Markdown draws
+  // bare in a list without blank lines between its items.
+  '[&_li>p]:my-0',
+  // What it shows while empty, on its first line.
+  '[&_p.is-editor-empty:first-child]:before:pointer-events-none [&_p.is-editor-empty:first-child]:before:float-start [&_p.is-editor-empty:first-child]:before:h-0 [&_p.is-editor-empty:first-child]:before:text-muted-foreground [&_p.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]',
+);
+
+/** The plain textarea that stands in until the editor is fetched, drawn as it. */
+export const STAND_IN_CLASS = cn(
+  'block w-full resize-none bg-transparent p-0 outline-none placeholder:text-muted-foreground',
+  'field-sizing-content',
+);
+
+/** The editor, its toolbar above its words. */
+export const EDITOR_FRAME_CLASS = 'flex flex-col gap-4';
+
+/**
+ * The toolbar: one row of quiet buttons, scrolling sideways if the screen
+ * is narrower. Its height is kept while it waits for the editor.
+ */
+export const TOOLBAR_CLASS = cn(
+  'sticky top-0 z-sticky -mx-1 box-content flex min-h-control-sm items-center gap-0.5 overflow-x-auto bg-background px-1 py-1',
+  'border-b-(length:--hairline) border-border',
+  '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+);
+
+/** A thin line between groups of buttons in the toolbar. */
+export const TOOLBAR_DIVIDER_CLASS =
+  'mx-1 h-5 w-(--hairline) shrink-0 bg-border';
+
+/** The link's address, and what is done with it. */
+export const LINK_FORM_CLASS = 'flex flex-col gap-3';
+
+export const LINK_ACTIONS_CLASS = 'flex justify-end gap-2';
