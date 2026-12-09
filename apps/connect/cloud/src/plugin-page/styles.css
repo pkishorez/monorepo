@@ -10,6 +10,8 @@
   --failed-foreground: oklch(0.52 0.2 27);
   --failed-surface: oklch(0.975 0.015 27);
   --failed-border: oklch(0.9 0.05 27);
+  --stale-surface: oklch(0.97 0.012 85);
+  --stale-foreground: oklch(0.45 0.05 75);
 
   @variant dark {
     --status-ready: oklch(0.74 0.15 150);
@@ -19,6 +21,8 @@
     --failed-foreground: oklch(0.76 0.12 22);
     --failed-surface: oklch(0.21 0.035 25);
     --failed-border: oklch(0.33 0.07 25);
+    --stale-surface: oklch(0.21 0.02 80);
+    --stale-foreground: oklch(0.82 0.06 80);
   }
 }
 
@@ -66,6 +70,9 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-synthesis: none;
+  }
+  #root {
+    height: 100dvh;
   }
   button,
   [role='button'],
