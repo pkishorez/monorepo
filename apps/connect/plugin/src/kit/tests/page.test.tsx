@@ -360,4 +360,55 @@ describe('a Plugin page', () => {
     );
     await settled(() => expect(reloaded).toBe(1));
   });
+
+  it('keeps loading its code when Reach answers again before the code arrives', async () => {
+    const { source, reaching } = await sourceOf({
+      _tag: 'Reached',
+      reached: reachedOf([computer('ada', true)]),
+      live: false,
+      savedAt: 1,
+    });
+    let arrive = () => {};
+    const arrived = new Promise<void>((done) => {
+      arrive = done;
+    });
+    const slow: PageSource = {
+      ...source,
+      load: (code) =>
+        Effect.promise(() => arrived).pipe(
+          Effect.andThen(source.load(code, reachedOf([]))),
+        ),
+    };
+    act(() =>
+      root.render(<PageApp source={slow} Frame={TestFrame} chrome={chrome} />),
+    );
+    await settled(() => expect(container.textContent).toBe('Opening'));
+    await act(() =>
+      Effect.runPromise(
+        SubscriptionRef.set(reaching, {
+          _tag: 'Reached',
+          reached: reachedOf([computer('ada', true)]),
+          live: true,
+          savedAt: 2,
+        }),
+      ),
+    );
+    await act(async () => arrive());
+    await settled(() => expect(container.textContent).toBe('ReadyADA:1'));
+  });
+
+  it("says it can't reach the Computer when Reach has no code because it is away", async () => {
+    const { source } = await sourceOf({
+      _tag: 'Reached',
+      reached: { ...reachedOf([computer('ada', false)]), code: null },
+      live: true,
+      savedAt: 1,
+    });
+    act(() =>
+      root.render(
+        <PageApp source={source} Frame={TestFrame} chrome={chrome} />,
+      ),
+    );
+    await settled(() => expect(container.textContent).toBe('Unreachable'));
+  });
 });

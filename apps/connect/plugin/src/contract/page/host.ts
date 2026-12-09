@@ -15,8 +15,12 @@ const CONNECT_HOST = new RegExp(
   `^${STAGE}connect\\.((?:[a-z0-9-]+\\.)*[a-z0-9-]+\\.[a-z]+)$`,
 );
 
+const CONNECTS_OWN_CALLER_NAME = 'connect';
+
 const isPluginName = (name: string) =>
-  /^[a-z0-9][a-z0-9-]{0,62}$/.test(name) && !name.includes('--');
+  /^[a-z0-9][a-z0-9-]{0,62}$/.test(name) &&
+  !name.includes('--') &&
+  name !== CONNECTS_OWN_CALLER_NAME;
 
 export const pageOfHost = (host: string): PageAt | null => {
   const found = PAGE_HOST.exec(host.toLowerCase());

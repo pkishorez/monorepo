@@ -4,6 +4,7 @@ import {
   type ReactNode,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -121,6 +122,7 @@ const useLoading = (
   onReload: () => void,
 ) => {
   const [loading, setLoading] = useState<Loading>({ _tag: 'Idle' });
+  const latestWantedHash = useRef<string | null>(null);
   useEffect(() => {
     if (reaching._tag !== 'Reached' || reaching.reached.code === null) return;
     const code = reaching.reached.code;
@@ -128,9 +130,9 @@ const useLoading = (
       if (reaching.live && loading.loaded.hash !== code.hash) onReload();
       return;
     }
-    if (loading._tag === 'Loading') return;
+    if (loading._tag === 'Loading' && loading.hash === code.hash) return;
     if (loading._tag === 'Failed' && loading.crashed) return;
-    let current = true;
+    latestWantedHash.current = code.hash;
     setLoading({ _tag: 'Loading', hash: code.hash });
     void Effect.runPromise(
       source.load(code, reaching.reached).pipe(
@@ -146,11 +148,8 @@ const useLoading = (
         }),
       ),
     ).then((next) => {
-      if (current) setLoading(next);
+      if (latestWantedHash.current === code.hash) setLoading(next);
     });
-    return () => {
-      current = false;
-    };
   }, [source, reaching]);
   return [loading, setLoading] as const;
 };
