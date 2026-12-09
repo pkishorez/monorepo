@@ -45,6 +45,7 @@ export type {
   PluginAssets,
   PluginContract,
   PluginHandlers,
+  PluginRoutes,
   PluginServer,
   PluginTableSource,
   PluginTools,

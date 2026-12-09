@@ -15,11 +15,6 @@
       "types": "./dist/contract/index.d.ts",
       "default": "./dist/contract/index.js"
     },
-    "./sandbox-api": {
-      "@kestack/source": "./src/contract/sandbox-api/index.ts",
-      "types": "./dist/contract/sandbox-api/index.d.ts",
-      "default": "./dist/contract/sandbox-api/index.js"
-    },
     "./host": {
       "@kestack/source": "./src/contract/host/index.ts",
       "types": "./dist/contract/host/index.d.ts",
@@ -55,6 +50,11 @@
       "types": "./dist/kit/ui.d.ts",
       "default": "./dist/kit/ui.js"
     },
+    "./page-runtime": {
+      "@kestack/source": "./src/kit/page-runtime.ts",
+      "types": "./dist/kit/page-runtime.d.ts",
+      "default": "./dist/kit/page-runtime.js"
+    },
     "./testing": {
       "@kestack/source": "./src/kit/testing.ts",
       "types": "./dist/kit/testing.d.ts",
@@ -64,16 +64,6 @@
       "@kestack/source": "./src/kit/testing-node.ts",
       "types": "./dist/kit/testing-node.d.ts",
       "default": "./dist/kit/testing-node.js"
-    },
-    "./sandbox": {
-      "@kestack/source": "./src/kit/sandbox.ts",
-      "types": "./dist/kit/sandbox.d.ts",
-      "default": "./dist/kit/sandbox.js"
-    },
-    "./sandbox/react": {
-      "@kestack/source": "./src/kit/sandbox-react.tsx",
-      "types": "./dist/kit/sandbox-react.d.ts",
-      "default": "./dist/kit/sandbox-react.js"
     },
     "./build": {
       "@kestack/source": "./src/build/build.ts",
@@ -92,14 +82,15 @@
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
+    "@kestack/auth-toolkit": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
-    "@kestack/auth-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "effect": "catalog:",
     "react": "catalog:",
+    "react-dom": "catalog:",
     "tailwindcss": "catalog:",
     "tsx": "catalog:",
     "vite": "catalog:"
@@ -111,7 +102,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "jsdom": "catalog:",
-    "react-dom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

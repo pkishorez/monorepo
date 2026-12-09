@@ -1,11 +1,4 @@
-import {
-  Effect,
-  Layer,
-  Schedule,
-  type Scope,
-  Stream,
-  SubscriptionRef,
-} from 'effect';
+import { Effect, Layer, Schedule, type Scope, SubscriptionRef } from 'effect';
 import type { RpcClient } from 'effect/rpc';
 import { Runtime } from '@kestack/kabuki';
 import { QueryCache } from '@kestack/kabuki/query';
@@ -97,7 +90,6 @@ export const mount = (ui: MountedUi, options: MountOptions) =>
           Effect.sync(
             () => void moved.push({ _tag: 'Status', plugin: ui.name, at }),
           ),
-        state: Stream.never,
         toast: (text) =>
           Effect.sync(() => void moved.push({ _tag: 'Toast', text })),
         confirm: ({ title }) =>

@@ -38,6 +38,7 @@ import {
   type Directory,
   HOST_PATH,
   HostApi,
+  HTTP_PATH,
   type HostStatus,
   MCP_PATH,
   PluginEnv,
@@ -49,6 +50,7 @@ import {
   type AnyPluginServer,
   ConnectServerHost,
   PluginCannotRun,
+  type PluginRoutes,
 } from '../contract/index.js';
 import { ASSETS_DOOR } from '../contract/link/index.js';
 import { assetsAt } from './assets.js';
@@ -186,6 +188,11 @@ const mcpOf = (name: string, about: string) =>
     allowSessionTermination: true,
   });
 
+const httpOf = (routes: PluginRoutes) =>
+  routes.length === 0
+    ? Layer.empty
+    : HttpRouter.addAll(routes, { prefix: HTTP_PATH });
+
 const onlyWithToken = (token: string) =>
   HttpRouter.middleware(
     (httpEffect) =>
@@ -222,7 +229,10 @@ const handlersOf = (
     const made = yield* server.make.pipe(
       Effect.provideService(ConnectServerHost, host),
     );
-    const rpc = routesOf(contract.api, contract.api.toLayer(made.api));
+    const rpc = Layer.mergeAll(
+      routesOf(contract.api, contract.api.toLayer(made.api)),
+      httpOf(made.http ?? []),
+    );
     if (contract.tools === null || !('tools' in made)) return rpc;
     const toolkit: Toolkit.Toolkit<any> =
       contract.tools as Toolkit.Toolkit<any>;

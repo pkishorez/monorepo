@@ -92,7 +92,7 @@ export const buildPackage = async (options: {
   await buildServer(root, out);
   const described = describe(join(out, SERVER_FILE));
   const ui = hasUi(root)
-    ? await buildUi({ root, out, own: ownName(root), title: described.title })
+    ? await buildUi({ root, out, own: ownName(root) })
     : null;
   if (existsSync(join(root, ICON_FILE)))
     copyFileSync(join(root, ICON_FILE), join(out, ICON_FILE));

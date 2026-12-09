@@ -1,10 +1,12 @@
 import { Context, Data, Effect, type Scope, Stream } from 'effect';
 import type { Tool, Toolkit } from 'effect/ai';
+import { type HttpRouter, HttpServerRequest } from 'effect/http';
 import type { Rpc, RpcGroup } from 'effect/rpc';
 import { Stopped } from '@kestack/kabuki';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import type { IDBTableSource } from '@kestack/std-toolkit/db/idb';
 import type { Directory } from './host/index.js';
+import { CALLER_HEADER } from './link/index.js';
 import type { StatusKind } from './shared/index.js';
 
 export type PluginTableSource<Name extends string> = IDBTableSource<Name>;
@@ -46,8 +48,11 @@ export interface PluginContract<
   readonly mcp: boolean;
 }
 
+export type PluginRoutes = ReadonlyArray<HttpRouter.Route<any, never>>;
+
 export type PluginHandlers<Rpcs extends Rpc.Any, Tools extends PluginTools> = {
   readonly api: RpcGroup.HandlersFrom<Rpcs>;
+  readonly http?: PluginRoutes;
 } & ([Tools] extends [never]
   ? {}
   : { readonly tools: Toolkit.HandlersFrom<Tools> });
@@ -116,6 +121,15 @@ const directory: Effect.Effect<
 const assets: Effect.Effect<PluginAssets, never, ConnectServerHost> =
   Effect.map(ConnectServerHost, (host) => host.assets);
 
+const caller: Effect.Effect<
+  string | null,
+  never,
+  HttpServerRequest.HttpServerRequest
+> = Effect.map(
+  HttpServerRequest.HttpServerRequest,
+  (request) => request.headers[CALLER_HEADER] ?? null,
+);
+
 const cannotRun = (why: string) => new PluginCannotRun({ why });
 
 export interface PluginAnswer {
@@ -144,6 +158,7 @@ export const Plugin = {
   status,
   directory,
   assets,
+  caller,
   cannotRun,
   answer,
 } as const;
