@@ -235,22 +235,28 @@ function Mark() {
 /**
  * One page in the frame. A header bar, roomy enough to breathe, with the
  * sidebar's button, the page's title and the theme; then a line on what
- * the page is, what it says of this device, and the page.
+ * the page is, what it says of this device, and the page. A page that
+ * lays itself out and scrolls its own parts, as a feature's tabs do,
+ * says `fill` and gets the room under the header bare.
  */
 export function Screen({
   title,
   subtitle,
   status,
+  fill = false,
   children,
 }: {
   readonly title: string;
   readonly subtitle?: string;
   /** What the page says of this device, under its line. */
   readonly status?: ReactNode;
+  /** The content fills the room under the header and scrolls itself. */
+  readonly fill?: boolean;
   readonly children: ReactNode;
 }) {
   return (
     <Page
+      scroll={!fill}
       header={
         <Header className="[&>div]:h-14 [&>div]:px-2 md:[&>div]:px-4">
           <SidebarTrigger
@@ -268,19 +274,23 @@ export function Screen({
       }
     >
       <ShellUpdate shell={shell} />
-      <div className="space-y-8 pt-2 pb-4 sm:pt-4">
-        {(subtitle !== undefined || status !== undefined) && (
-          <header className="space-y-3">
-            {subtitle !== undefined && (
-              <p className="text-body text-pretty text-muted-foreground">
-                {subtitle}
-              </p>
-            )}
-            {status}
-          </header>
-        )}
-        {children}
-      </div>
+      {fill ? (
+        children
+      ) : (
+        <div className="space-y-8 pt-2 pb-4 sm:pt-4">
+          {(subtitle !== undefined || status !== undefined) && (
+            <header className="space-y-3">
+              {subtitle !== undefined && (
+                <p className="text-body text-pretty text-muted-foreground">
+                  {subtitle}
+                </p>
+              )}
+              {status}
+            </header>
+          )}
+          {children}
+        </div>
+      )}
     </Page>
   );
 }

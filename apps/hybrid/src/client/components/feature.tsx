@@ -11,13 +11,15 @@ import {
 } from '@kestack/web-platform/ui/components/tabs';
 import type { SupportShown } from '../../shared/pages/records/index.ts';
 import { PLATFORMS, said, type Doc, type Level } from '../docs/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { Screen } from './shell.tsx';
 import { Hint } from './surface.tsx';
 
 /*
- * A feature's page: its heading says what works on this device, from the
- * service's own support, then two views of it, side by side, swiped or
- * tapped between. "Try it" lets the person use it. "Docs" is the
+ * A feature's page: two views of it, side by side, swiped or tapped
+ * between, under pills that stay put. Each view scrolls on its own.
+ * "Try it" says what the feature is and what works on this device, from
+ * the service's own support, then lets the person use it. "Docs" is the
  * feature's Markdown in one column, with what works on each platform
  * last. A swipe right on "Try it" has nothing to its left, so it opens
  * the sidebar.
@@ -178,7 +180,17 @@ function Docs({ doc }: { readonly doc: Doc }) {
   );
 }
 
-/** A feature's page: its heading and what works here, then "Try it" and "Docs". */
+/** The page's column: centered, at most 768px, on the gutter clear of the notch. */
+const COLUMN =
+  'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8';
+
+/** A panel that scrolls on its own, so a swipe always meets the other at its top. */
+const PANEL = 'overflow-y-auto overscroll-contain';
+
+/** Room under a panel's end for the home indicator. */
+const PANEL_END = 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]';
+
+/** A feature's page: "Try it" and "Docs" as pills that stay put, each panel scrolling under them. */
 export function Feature({
   title,
   subtitle,
@@ -195,27 +207,44 @@ export function Feature({
   readonly children: ReactNode;
 }) {
   return (
-    <Screen
-      title={title}
-      subtitle={subtitle}
-      {...(support === undefined
-        ? {}
-        : { status: <SupportNote support={support} /> })}
-    >
-      <Tabs defaultValue="try" className="gap-0">
-        <TabsList aria-label={`${title} views`}>
-          <TabsTab value="try">Try it</TabsTab>
-          <TabsTab value="docs">Docs</TabsTab>
-        </TabsList>
-        <TabsPanels>
-          <TabsPanel value="try" className="pt-6">
-            {children}
+    <Screen title={title} fill>
+      <Tabs defaultValue="try" className="min-h-0 flex-1 gap-0">
+        <div className={cn(COLUMN, 'shrink-0 pt-1 pb-3')}>
+          <TabsList
+            variant="pill"
+            aria-label={`${title} views`}
+            className="rounded-full [&_[data-slot=tabs-indicator]]:rounded-full"
+          >
+            <TabsTab value="try" className={ROUND}>
+              Try it
+            </TabsTab>
+            <TabsTab value="docs" className={ROUND}>
+              Docs
+            </TabsTab>
+          </TabsList>
+        </div>
+        <TabsPanels className="min-h-0 flex-1 items-stretch">
+          <TabsPanel value="try" className={PANEL}>
+            <div className={cn(COLUMN, PANEL_END, 'space-y-8 pt-3')}>
+              <header className="space-y-3">
+                <p className="text-body text-pretty text-muted-foreground">
+                  {subtitle}
+                </p>
+                {support !== undefined && <SupportNote support={support} />}
+              </header>
+              {children}
+            </div>
           </TabsPanel>
-          <TabsPanel value="docs" className="pt-8">
-            <Docs doc={doc} />
+          <TabsPanel value="docs" className={PANEL}>
+            <div className={cn(COLUMN, PANEL_END, 'pt-5')}>
+              <Docs doc={doc} />
+            </div>
           </TabsPanel>
         </TabsPanels>
       </Tabs>
     </Screen>
   );
 }
+
+/** A tab as round as its track. */
+const ROUND = 'rounded-full [--tab-clip-round:9999px]';
