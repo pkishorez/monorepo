@@ -184,7 +184,7 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
     if (process.platform !== 'darwin') app.quit();
   });
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) open();
+    if (window === undefined || window.isDestroyed()) open();
   });
 
   void app.whenReady().then(() => {

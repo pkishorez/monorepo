@@ -10,3 +10,12 @@ export {
   runtime,
   upsert,
 } from './records.ts';
+export {
+  DURATIONS,
+  Duration,
+  TimerRecord,
+  timerFrom,
+  timerInit,
+  timerMessages,
+  timerModel,
+} from './timer.ts';

@@ -37,6 +37,8 @@ interface Item {
   readonly place: Place;
   readonly label: string;
   readonly to: ComponentProps<typeof Router.Link>['to'];
+  /** The one platform it works on, for a page that works on one only. */
+  readonly hint?: string;
 }
 
 interface Group {
@@ -97,6 +99,18 @@ export const GROUPS: ReadonlyArray<Group> = [
     ],
   },
   {
+    id: 'device-only',
+    label: 'This device only',
+    items: [
+      {
+        place: 'DeskIsland',
+        label: 'Desk Island',
+        hint: 'Desktop',
+        to: router.DeskIsland(),
+      },
+    ],
+  },
+  {
     id: 'account',
     label: 'Account',
     items: [
@@ -147,6 +161,11 @@ export function Shell({
                           render={<Router.Link to={item.to} />}
                         >
                           {item.label}
+                          {item.hint !== undefined && (
+                            <span className="ml-auto pl-3 text-caption text-muted-foreground/70">
+                              {item.hint}
+                            </span>
+                          )}
                         </SidebarLink>
                       ))}
                     </SidebarGroup>

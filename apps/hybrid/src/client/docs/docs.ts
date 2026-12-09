@@ -1,3 +1,4 @@
+import deskIsland from './desk-island.md?raw';
 import downloads from './downloads.md?raw';
 import haptics from './haptics.md?raw';
 import location from './location.md?raw';
@@ -143,6 +144,19 @@ export const DOCS = {
       { levels: ['yes', 'yes', 'no'] },
     ],
   },
+  deskIsland: {
+    markdown: deskIsland,
+    abilities: ['Show over every app', 'Counts with the window closed'],
+    platforms: [
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'], note: 'Live Update instead' },
+      { levels: ['no', 'no'], note: 'Live Activity instead' },
+      { levels: ['yes', 'yes'], note: 'A floating window' },
+      { levels: ['yes', 'yes'], note: 'A floating window' },
+    ],
+  },
   signIn: {
     markdown: signIn,
     abilities: ['Sign in', 'System sheet'],
@@ -194,6 +208,9 @@ const SAID: Record<string, string> = {
     'The app quits with its last window, and it waits until it opens again.',
   BackgroundSync: 'Background Sync sends it after the page closes.',
   WorkManager: 'WorkManager sends it after the app closes.',
+  'Floating window': 'A pill at the top of the screen, over every app.',
+  DesktopAppOnly:
+    'Only in the desktop app, on Mac, Windows and Linux. Phones have their own: Live Activity and Live Update.',
   BrowserLacksBackgroundSync:
     'This browser has no Background Sync: it sends while the page is open.',
 };

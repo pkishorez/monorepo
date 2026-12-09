@@ -1,0 +1,32 @@
+{
+  "name": "@hybrid/desk-island",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hybrid's own desktop-only plugin: a small pill over every app, at the top of the screen, counting down a timer while Hybrid sits in the background or its window is closed.",
+  "type": "module",
+  "kestack": {
+    "plugin": {
+      "desktop": "./desktop"
+    }
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./desktop": "./src/desktop.ts"
+  },
+  "scripts": {
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/desktop-shell": "workspace:*",
+    "electron": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
