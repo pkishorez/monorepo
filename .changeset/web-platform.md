@@ -50,7 +50,7 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
   - `code`: Lezer highlighting and diffs
   - `markdown`, `gallery` and `thumb-picker`
   - `status-dot`, `stale-banner` and `freshness`, which show how fresh saved data is
-  - `tab-shell`: a tab bar at a phone's foot and a rail from `md`, each panel kept once opened, hidden and inert while another shows. On a phone each tab is 80px wide and stands from the left, so a new tab moves none before it, the end tabs stay at the right, and the current tab is washed whole with a bar along its top.
+  - `tab-shell`: a tab bar at a phone's foot and a rail from `md`, each panel kept once opened, hidden and inert while another shows. On a phone the tabs are icons in a rounded capsule that hugs them from the left, so a new tab moves none before it, and the end tabs stand apart as a circle at the right. A darker pill slides to the current tab. Pressing and dragging along the capsule moves the pill and picks the tab it stops on. Once the tabs overflow, the capsule scrolls instead.
 - A `Dialog` shown as a drawer goes down with the keyboard when a field in it loses focus, instead of hanging where the keyboard was until the screen reports the keyboard gone.
 - The `prompt-editor`'s picker opens above the Composer's box, at the same width. It opens while the caret is in a trigger's word, whether typed or returned to.
 - The picker's header names the list and counts the matches. It can minimize the list to a bar until it is tapped or the prompt is sent.

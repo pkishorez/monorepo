@@ -14,7 +14,7 @@ import {
   type Standing,
   standingOf,
 } from '../logic/shared/index.ts';
-import { GlyphTile } from './shared/index.ts';
+import { CARD_CLASS, GlyphTile } from './shared/index.ts';
 
 const HEADLINE = {
   starting: (title: string) => `${title} is getting ready`,
@@ -59,7 +59,7 @@ export function NotRunning({
             </p>
           </div>
         </div>
-        <List aria-label={`Where ${tab.title} runs`}>
+        <List className={CARD_CLASS} aria-label={`Where ${tab.title} runs`}>
           {tab.places.map(({ computer, computerName, online, instance }) => (
             <ListItem key={`${computer}/${instance.name}`} divider="dot">
               <div className={rowClass({ lines: 2, press: false })}>

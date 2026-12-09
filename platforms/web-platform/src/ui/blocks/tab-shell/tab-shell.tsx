@@ -15,6 +15,7 @@ import {
   TAB_CLASS,
   WIDE,
 } from './styles.ts';
+import { CapsuleBar } from './capsule.tsx';
 
 /*
  * An app made of a few places side by side, as a phone app's tab bar has
@@ -120,22 +121,21 @@ export function TabShell({
 }: TabShellProps) {
   const start = tabs.filter((tab) => tab.end !== true);
   const end = tabs.filter((tab) => tab.end === true);
+  const { wide } = useTabShell();
   return (
     <div className={cn(FRAME_CLASS, className)}>
-      <nav aria-label={props['aria-label']} className={NAV_CLASS}>
-        <div className={START_CLASS}>
-          {start.map((tab) => (
-            <Tab
-              key={tab.id}
-              tab={tab}
-              current={tab.id === current}
-              onSelect={onSelect}
-            />
-          ))}
-        </div>
-        {end.length > 0 && (
-          <div className={END_CLASS}>
-            {end.map((tab) => (
+      {!wide ? (
+        <CapsuleBar
+          label={props['aria-label']}
+          start={start}
+          end={end}
+          current={current}
+          onSelect={onSelect}
+        />
+      ) : (
+        <nav aria-label={props['aria-label']} className={NAV_CLASS}>
+          <div className={START_CLASS}>
+            {start.map((tab) => (
               <Tab
                 key={tab.id}
                 tab={tab}
@@ -144,11 +144,23 @@ export function TabShell({
               />
             ))}
           </div>
-        )}
-        {foot !== undefined && foot !== null && (
-          <div className={FOOT_CLASS}>{foot}</div>
-        )}
-      </nav>
+          {end.length > 0 && (
+            <div className={END_CLASS}>
+              {end.map((tab) => (
+                <Tab
+                  key={tab.id}
+                  tab={tab}
+                  current={tab.id === current}
+                  onSelect={onSelect}
+                />
+              ))}
+            </div>
+          )}
+          {foot !== undefined && foot !== null && (
+            <div className={FOOT_CLASS}>{foot}</div>
+          )}
+        </nav>
+      )}
       <Current value={current}>
         <div className={PANELS_CLASS}>{children}</div>
       </Current>
