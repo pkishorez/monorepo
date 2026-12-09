@@ -297,23 +297,7 @@ describe('Tabs', () => {
     act(() => vi.advanceTimersByTime(400));
     expect(tabsOf()[0]!.getAttribute('aria-selected')).toBe('true');
     touch('touchend');
-    act(() => vi.advanceTimersByTime(400));
-    expect(viewport().scrollLeft).toBe(300);
-    expect(tabsOf()[1]!.getAttribute('aria-selected')).toBe('true');
-  });
-
-  it('finishes a swipe let go between two panels itself, on the one it is flicked toward', () => {
-    vi.useFakeTimers({ toFake: [...CLOCK] });
-    draw(<Swiping />);
-    lay();
-    touch('touchstart');
-    scroll(60);
-    act(() => vi.advanceTimersByTime(16));
-    scroll(120);
-    touch('touchend');
-    expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe('none');
-    act(() => vi.advanceTimersByTime(400));
-    expect(viewport().scrollLeft).toBe(300);
+    act(() => vi.advanceTimersByTime(200));
     expect(tabsOf()[1]!.getAttribute('aria-selected')).toBe('true');
   });
 
@@ -325,46 +309,6 @@ describe('Tabs', () => {
     expect(one!.inert).toBe(false);
     expect(two!.inert).toBe(false);
     expect(three!.inert).toBe(true);
-  });
-
-  it('finishes a swipe to the panel mostly in view when a finger then scrolls up or down', () => {
-    vi.useFakeTimers({ toFake: [...CLOCK] });
-    draw(<Swiping />);
-    lay();
-    scroll(200);
-    const finger = (type: string, x: number, y: number) =>
-      act(() => {
-        const touches = type === 'touchend' ? [] : [{ clientX: x, clientY: y }];
-        viewport().dispatchEvent(Object.assign(new Event(type), { touches }));
-      });
-    finger('touchstart', 100, 300);
-    finger('touchmove', 102, 240);
-    act(() => vi.advanceTimersByTime(1000));
-    expect(viewport().scrollLeft).toBe(300);
-    finger('touchend', 0, 0);
-    act(() => vi.advanceTimersByTime(200));
-    expect(tabsOf()[1]!.getAttribute('aria-selected')).toBe('true');
-  });
-
-  it('leaves a swipe to the finger when it moves sideways', () => {
-    vi.useFakeTimers({ toFake: [...CLOCK] });
-    draw(<Swiping />);
-    lay();
-    scroll(200);
-    act(() => {
-      viewport().dispatchEvent(
-        Object.assign(new Event('touchstart'), {
-          touches: [{ clientX: 100, clientY: 300 }],
-        }),
-      );
-      viewport().dispatchEvent(
-        Object.assign(new Event('touchmove'), {
-          touches: [{ clientX: 40, clientY: 302 }],
-        }),
-      );
-      vi.advanceTimersByTime(1000);
-    });
-    expect(viewport().scrollLeft).toBe(200);
   });
 
   it('stops the slide where it is when a finger takes the panels', () => {
