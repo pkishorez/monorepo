@@ -60,7 +60,7 @@ const open = Effect.gen(function* () {
 
 const add = (list: Handle, place: string, title: string) =>
   Effect.gen(function* () {
-    list.send({ _tag: 'Targeted', place });
+    list.send({ _tag: 'Picked', place });
     list.send({ _tag: 'Drafted', title });
     list.send({ _tag: 'AddAsked' });
     yield* list.until(
@@ -71,7 +71,7 @@ const add = (list: Handle, place: string, title: string) =>
 
 describe('todos', () => {
   it(
-    'shows the to-dos of every Computer in one list, each added to the one picked',
+    'adds each to-do to the Instance picked, and shows only its to-dos',
     () =>
       run(
         Effect.gen(function* () {
@@ -86,13 +86,14 @@ describe('todos', () => {
             'Restart the render queue @ studio/default',
           ]);
           expect(both.model.draft).toBe('');
+          expect(both.model.picked).toBe('studio/default');
         }),
       ),
     20_000,
   );
 
   it(
-    'keeps an away Computer’s to-dos, read-only, and adds to one still reachable',
+    'keeps an away Instance’s to-dos, read-only, and refuses to add to it',
     () =>
       run(
         Effect.gen(function* () {
@@ -118,9 +119,12 @@ describe('todos', () => {
 
           list.send({ _tag: 'Drafted', title: 'Back up photos' });
           list.send({ _tag: 'AddAsked' });
-          yield* list.until((now: any) =>
-            titlesOf(now).includes('Back up photos @ ada/default'),
+          const kept = yield* list.until(
+            (now: any) => now.model.draft === 'Back up photos',
           );
+          expect(kept.model.adding).toBe(false);
+
+          yield* add(list, 'ada/default', 'Back up photos');
         }),
       ),
     20_000,

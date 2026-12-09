@@ -1,16 +1,16 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { add, mark, remove } from './commands.ts';
+import { add, mark, remember, remove } from './commands.ts';
 import {
   canAddOf,
+  pickedOf,
   rowOf,
-  targetOf,
   type TodoListShape,
 } from './shared/index.ts';
 
 export const init: InitOf<typeof TodoListShape> = () => ({
   model: {
     draft: '',
-    target: null,
+    picked: null,
     adding: false,
     problem: null,
     returned: 0,
@@ -31,9 +31,12 @@ const argsOf = (row: NonNullable<ReturnType<typeof rowOf>>) => ({
 
 export const updates: UpdatesOf<typeof TodoListShape> = {
   Drafted: ({ title }) => ({ model: { draft: title } }),
-  Targeted: ({ place }) => ({ model: { target: place } }),
+  Picked: ({ place }) => ({
+    model: { picked: place, problem: null },
+    command: remember({ place }),
+  }),
   AddAsked: (_, data) => {
-    const target = targetOf(data);
+    const target = pickedOf(data);
     return target === null || !canAddOf(data)
       ? {}
       : {

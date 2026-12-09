@@ -30,6 +30,7 @@
     "@kestack/connect-plugin": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
+    "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@tanstack/db": "catalog:",
     "effect": "catalog:",

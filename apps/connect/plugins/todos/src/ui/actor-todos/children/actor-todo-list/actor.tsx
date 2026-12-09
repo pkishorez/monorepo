@@ -3,6 +3,7 @@ import {
   init,
   PlacedTodos,
   placeKeysOf,
+  Remembered,
   TodoListShape,
   updates,
 } from './logic/index.ts';
@@ -18,6 +19,7 @@ export const TodoList = TodoListShape.build({
     away: PlacedTodos.follow(({ props }) => ({
       places: placeKeysOf(props.instances, false),
     })),
+    remembered: Remembered,
   },
 });
 

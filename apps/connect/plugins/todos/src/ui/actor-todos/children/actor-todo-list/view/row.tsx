@@ -1,7 +1,6 @@
 import { XIcon } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import {
-  ListCaption,
   ListCheck,
   ListItem,
   ListText,
@@ -60,7 +59,7 @@ export function Row({
       >
         <div
           onKeyDown={removeOn}
-          className={`group/row ${rowClass({ lines: 2, press: false })}`}
+          className={`group/row ${rowClass({ press: false })}`}
         >
           <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 has-data-disabled:cursor-default">
             <ListCheck line="body">
@@ -80,15 +79,6 @@ export function Row({
               >
                 {todo.title}
               </span>
-              <ListCaption>
-                {todo.where}
-                {!todo.writable && (
-                  <>
-                    <span aria-hidden> · </span>
-                    read-only
-                  </>
-                )}
-              </ListCaption>
             </ListText>
           </label>
           <span className="flex items-center self-center transition-opacity duration-150 ease-out pointer-fine:opacity-0 pointer-fine:group-focus-within/row:opacity-100 pointer-fine:group-hover/row:opacity-100">

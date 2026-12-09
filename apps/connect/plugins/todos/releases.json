@@ -120,6 +120,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "e2588a03cc9c41438a2f2ad4bfdd5114fa14c516c1a350d8313113dba7e2ff2e",
+      "line": "each Instance in a sidebar",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

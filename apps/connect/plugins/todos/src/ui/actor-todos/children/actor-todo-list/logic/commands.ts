@@ -1,10 +1,11 @@
-import { Cause, Effect, Exit } from 'effect';
+import { Cause, Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { atOf, PluginUi } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import {
   AddArgs,
+  PICKED_KEY,
   rowIdOf,
   TodoArgs,
   TodosReplica,
@@ -94,4 +95,16 @@ export const mark = Command.make('mark', {
 export const remove = Command.make('remove', {
   args: TodoArgs,
   run: (args) => Effect.map(Effect.exit(Remove(args)), ended),
+});
+
+export const remember = Command.make('remember', {
+  args: Schema.Struct({ place: Schema.String }),
+  run: ({ place }) =>
+    Effect.sync(() => {
+      try {
+        globalThis.localStorage?.setItem(PICKED_KEY, place);
+      } catch {
+        return;
+      }
+    }),
 });

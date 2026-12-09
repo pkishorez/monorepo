@@ -143,31 +143,53 @@ const asked = <F extends Schema.Struct.Fields>(
   description: string,
 ) => Schema.Struct(fields).annotate({ description });
 
+export const PICKED_KEY = 'todos:picked';
+
+const keptPick = () => {
+  try {
+    return globalThis.localStorage?.getItem(PICKED_KEY) ?? null;
+  } catch {
+    return null;
+  }
+};
+
+export const Remembered = {
+  read: ({
+    set,
+  }: {
+    readonly set: (place: string | null) => Effect.Effect<void>;
+  }) => Effect.flatMap(Effect.sync(keptPick), set),
+};
+
 export const TodoListShape = Actor.define('TodoList', {
   description:
-    'Every to-do of every Todos Instance on every Computer, in one list: each labeled with its Computer, saved on this device, and writable while its Computer is reachable.',
+    'The to-dos of one Todos Instance at a time, picked from every Instance on every Computer: saved on this device, and writable while its Computer is reachable.',
   requires: [ConnectUiHost, TodosReplica],
   model: {
     draft: Schema.String,
-    target: Schema.NullOr(Schema.String),
+    picked: Schema.NullOr(Schema.String),
     adding: Schema.Boolean,
     problem: Schema.NullOr(Schema.String),
     returned: Schema.Finite,
   },
   props: Schema.Struct({ instances: Schema.NullOr(PluginInstances) }),
-  data: { live: PlacedTodos.result, away: PlacedTodos.result },
+  data: {
+    live: PlacedTodos.result,
+    away: PlacedTodos.result,
+    remembered: { schema: Schema.NullOr(Schema.String), initial: null },
+  },
   message: {
     Drafted: asked(
       { title: Schema.String.check(Schema.isMaxLength(TITLE_MAX)) },
       'Type the title of the next to-do',
     ),
-    Targeted: asked(
+    Picked: asked(
       { place: Schema.String },
-      'Pick the Instance, as computer/name, the next to-do is added to',
+      'Show one Instance, as computer/name, and add the next to-do to it; this device remembers it for next time',
     ),
     AddAsked: asked(
       {},
-      'Add the typed to-do to the picked Instance; refused while it or this device is offline',
+      'Add the typed to-do to the Instance shown; refused while it or this device is offline',
     ),
     Marked: asked(
       { id: Schema.String, done: Schema.Boolean },
