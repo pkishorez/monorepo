@@ -3,11 +3,13 @@ import type { StatusTone } from '@kestack/connect-plugin';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountShape,
+  APP_TAB,
   type CatalogPlugin,
   type Change,
   type Computer,
   COMPUTERS_TAB,
   type Instance,
+  type SettingsTab,
   type Write,
 } from './shape.ts';
 
@@ -396,11 +398,17 @@ export const computersBadgeOf = (state: Connected): 'failed' | null =>
 export const stoppedTabOf = (state: Connected, key: string): PluginTab | null =>
   pluginTabsOf(state).find((tab) => tab.id === key && !tab.running) ?? null;
 
+export const isSettingsTab = (tab: string): tab is SettingsTab =>
+  tab === COMPUTERS_TAB || tab === APP_TAB;
+
+export const settingsTabOf = ({ model }: Pick<Account, 'model'>): SettingsTab =>
+  model.settings;
+
 export const currentTabOf = ({ state, model }: Account): string => {
   if (state._tag !== 'Connected') return COMPUTERS_TAB;
   const tabs = pluginTabsOf(state);
   const chosen = model.tab;
-  if (chosen === COMPUTERS_TAB) return COMPUTERS_TAB;
+  if (chosen !== null && isSettingsTab(chosen)) return chosen;
   if (chosen !== null && tabs.some(({ id }) => id === chosen)) return chosen;
   return tabs[0]?.id ?? COMPUTERS_TAB;
 };
@@ -471,3 +479,54 @@ export const attemptOf = (change: Change): string => {
       return 'Couldn’t remove this Computer.';
   }
 };
+
+export interface PluginRelease {
+  readonly id: string;
+  readonly plugin: string;
+  readonly title: string;
+  readonly place: string | null;
+  readonly hash: string;
+  readonly line: string | null;
+  readonly minConnect: string | null;
+}
+
+const SHORT_HASH = 7;
+
+const shortHashOf = (hash: string) => hash.slice(0, SHORT_HASH);
+
+export const pluginReleasesOf = (
+  state: Connected,
+): ReadonlyArray<PluginRelease> =>
+  pluginTabsOf(state).flatMap((tab): ReadonlyArray<PluginRelease> => {
+    if (tab.computer === null) {
+      const entry = state.catalog.find(({ name }) => name === tab.plugin);
+      return entry === undefined
+        ? []
+        : [
+            {
+              id: tab.id,
+              plugin: tab.plugin,
+              title: tab.title,
+              place: null,
+              hash: shortHashOf(entry.hash),
+              line: entry.line === '' ? null : entry.line,
+              minConnect: entry.minConnect === '' ? null : entry.minConnect,
+            },
+          ];
+    }
+    const computer = state.computers.find(({ id }) => id === tab.computer);
+    const local = computer?.locals.find(({ name }) => name === tab.plugin);
+    return computer === undefined || local === undefined
+      ? []
+      : [
+          {
+            id: tab.id,
+            plugin: tab.plugin,
+            title: tab.title,
+            place: computer.name,
+            hash: shortHashOf(local.hash),
+            line: null,
+            minConnect: null,
+          },
+        ];
+  });

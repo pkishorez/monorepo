@@ -7,8 +7,11 @@ export {
   nameProblemOf,
   pageKeysOf,
   pageOf,
+  isSettingsTab,
   pageTitleOf,
+  pluginReleasesOf,
   pluginTabsOf,
+  settingsTabOf,
   shownOf,
   standingOf,
   stoppedTabOf,
@@ -16,6 +19,7 @@ export {
 } from './selectors.ts';
 export {
   AccountShape,
+  APP_TAB,
   CatalogPlugin,
   Change,
   Computer,
@@ -28,6 +32,7 @@ export type {
   ComputerRow,
   InstanceRow,
   Pending,
+  PluginRelease,
   PluginRow,
   PluginTab,
   Shown,

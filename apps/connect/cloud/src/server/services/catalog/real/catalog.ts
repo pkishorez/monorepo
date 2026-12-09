@@ -20,9 +20,10 @@ export const catalogEntryOf = (
   origin: string,
   pkg: PluginPackage | null = null,
 ): CatalogEntry => {
-  const { hash, minConnect, about, mcp } = latestOf(log);
+  const { hash, line, minConnect, about, mcp } = latestOf(log);
   return {
     hash,
+    line,
     url: origin.replace(/\/+$/, ''),
     minConnect,
     enabledByDefault: log.enabledByDefault,

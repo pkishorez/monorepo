@@ -20,6 +20,7 @@ export const LocalPlugin = Schema.Struct({
   name: Schema.String,
   title: Schema.String,
   about: Schema.String,
+  hash: Schema.String,
 });
 
 export const Computer = Schema.Struct({
@@ -38,6 +39,9 @@ export const CatalogPlugin = Schema.Struct({
   name: Schema.String,
   title: Schema.String,
   about: Schema.String,
+  hash: Schema.String,
+  line: Schema.String,
+  minConnect: Schema.String,
 });
 export type CatalogPlugin = typeof CatalogPlugin.Type;
 
@@ -80,9 +84,14 @@ export type Person = typeof Person.Type;
 
 export const COMPUTERS_TAB = 'computers';
 
+export const APP_TAB = 'app';
+
+export const SettingsTab = Schema.Literals([COMPUTERS_TAB, APP_TAB]);
+export type SettingsTab = typeof SettingsTab.Type;
+
 export const AccountShape = Actor.define('Account', {
   description:
-    'Everything of one Account the App shows: its Computers with the Plugins each runs, a tab per Plugin in use with its page, and the changes made to them',
+    'Everything of one Account the App shows: its Computers with the Plugins each runs, a tab per Plugin in use with its page, the changes made to them, and which build of Connect and of each Plugin it is on',
   requires: [Computers, Tabs],
   input: Schema.Struct({ id: Schema.String }),
   props: {
@@ -97,6 +106,7 @@ export const AccountShape = Actor.define('Account', {
   model: Schema.Struct({
     id: Schema.String,
     tab: Schema.NullOr(Schema.String),
+    settings: SettingsTab,
     visited: Schema.Array(Schema.String),
   }),
   state: {
@@ -119,7 +129,7 @@ export const AccountShape = Actor.define('Account', {
     TabRemembered: { tab: Schema.NullOr(Schema.String) },
     TabChosen: Schema.Struct({ tab: Schema.String }).annotate({
       description:
-        'Show a tab: a Plugin in use, by plugin:<name> or local:<computer id>:<name>, or computers; its page stays loaded once shown',
+        'Show a tab: a Plugin in use, by plugin:<name> or local:<computer id>:<name>, or one of the settings tab’s two, computers or app; a Plugin’s page stays loaded once shown',
     }),
     ChangeChosen: Schema.Struct({ change: Change }).annotate({
       description:

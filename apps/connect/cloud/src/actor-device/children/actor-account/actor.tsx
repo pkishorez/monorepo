@@ -4,6 +4,7 @@ import {
   PluginPage,
   PluginPageView,
 } from './children/actor-plugin-page/index.ts';
+import { Version, VersionView } from './children/actor-version/index.ts';
 import {
   AccountShape,
   connectedUpdates,
@@ -35,6 +36,7 @@ export const Account = AccountShape.build({
           input: (self, key) => pageOf(self, key),
           props: (self, key) => ({ title: pageTitleOf(self, key) }),
         }),
+        version: Actor.child(Version, {}),
       },
     },
   },
@@ -50,6 +52,11 @@ export const AccountView = View.make(Account, (self) => (
             view: <PluginPageView key={page.address} instance={page} />,
           }))
         : []
+    }
+    version={
+      self._tag === 'Connected' ? (
+        <VersionView instance={self.children.version} />
+      ) : null
     }
   />
 ));

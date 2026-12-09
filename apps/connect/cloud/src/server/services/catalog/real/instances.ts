@@ -148,6 +148,7 @@ export const pluginsOf = (catalog: CatalogEntries) =>
       name,
       enabledByDefault: entry.enabledByDefault,
       hash: entry.hash,
+      line: entry.line ?? '',
       minConnect: entry.minConnect,
       about: entry.about,
       mcp: entry.mcp,

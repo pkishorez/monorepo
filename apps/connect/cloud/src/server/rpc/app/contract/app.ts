@@ -100,6 +100,7 @@ export const CatalogPlugin = ESchema.make('CatalogPlugin', {
     title: v1.name,
     uses: [],
   }))
+  .evolve('v3', { line: Schema.String }, (v2) => ({ ...v2, line: '' }))
   .build();
 export type CatalogPlugin = typeof CatalogPlugin.Type;
 

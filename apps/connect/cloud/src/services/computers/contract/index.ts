@@ -32,6 +32,7 @@ export interface LocalPlugin {
   readonly name: string;
   readonly title: string;
   readonly about: string;
+  readonly hash: string;
 }
 
 export interface Computer {
@@ -49,6 +50,9 @@ export interface CatalogPlugin {
   readonly name: string;
   readonly title: string;
   readonly about: string;
+  readonly hash: string;
+  readonly line: string;
+  readonly minConnect: string;
 }
 
 export type Listing =

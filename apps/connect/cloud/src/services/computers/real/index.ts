@@ -38,15 +38,23 @@ const computerOf = (connection: Connection, now: number) => ({
       status,
     }),
   ),
-  locals: connection.locals.map(({ name, title, about }) => ({
+  locals: connection.locals.map(({ name, title, about, hash }) => ({
     name,
     title,
     about,
+    hash,
   })),
 });
 
 const catalogOf = (plugins: ReadonlyArray<CatalogPlugin>) =>
-  plugins.map(({ name, title, about }) => ({ name, title, about }));
+  plugins.map(({ name, title, about, hash, line, minConnect }) => ({
+    name,
+    title,
+    about,
+    hash,
+    line,
+    minConnect,
+  }));
 
 interface Refusal {
   readonly _tag: string;

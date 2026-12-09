@@ -229,9 +229,10 @@ describe('the Catalog', () => {
     }),
   );
 
-  it('offers a Plugin at its latest Release, in the Cloud registry at the origin, with its minConnect, about and MCP', () => {
+  it('offers a Plugin at its latest Release, in the Cloud registry at the origin, with its line, minConnect, about and MCP', () => {
     expect(catalogEntryOf(LOG, 'https://connect.test/')).toEqual({
       hash: 'b'.repeat(64),
+      line: 'Needs a newer ke-connect',
       url: 'https://connect.test',
       minConnect: '0.1.0',
       enabledByDefault: true,

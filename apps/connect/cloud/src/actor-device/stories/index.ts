@@ -2,7 +2,10 @@ import { Schema } from 'effect';
 import { Story } from '@kestack/kabuki/fake';
 import type { World } from '@kestack/kabuki/fake/types';
 import type { Instance } from '@kestack/kabuki/types';
-import { stories as accountStories } from '../children/actor-account/stories/index.ts';
+import {
+  stories as accountStories,
+  checkingVersionStories,
+} from '../children/actor-account/stories/index.ts';
 import { Device } from '../index.ts';
 import type { Failure, Who } from '../logic/shared/index.ts';
 
@@ -392,6 +395,33 @@ export const stories = [
       device._tag === 'SignedIn' &&
       device.children.account.model.tab === 'computers',
   }),
+  story('Opens Connect already signed in, last left on the App', {
+    steps: [
+      Story.control('tabs', 'LeftOn', { email: ada.email, tab: 'app' }),
+      inAnotherTab(ada),
+      connectComputer(ada, 'Ada-MacBook'),
+    ],
+    expect: (device) =>
+      onAccount('Connected', signedIn(ada))(device) &&
+      device._tag === 'SignedIn' &&
+      device.children.account.model.tab === 'app' &&
+      device.children.account.model.settings === 'app',
+  }),
+  story(
+    'Opens Connect already signed in while Connect Cloud is slow to say which build is live',
+    {
+      steps: [
+        Story.control('versions', 'SetCloud', { cloud: 'slow' }),
+        inAnotherTab(ada),
+        connectComputer(ada, 'Ada-MacBook'),
+      ],
+      expect: (device) =>
+        device._tag === 'SignedIn' &&
+        device.children.account._tag === 'Connected' &&
+        device.children.account.children.version._tag === 'Checking',
+      next: [story.child('account', checkingVersionStories)],
+    },
+  ),
   story('Opens Connect already signed in while Connect Cloud is slow', {
     steps: [inAnotherTab(ada), cloud('slow')],
     expect: onAccount('Loading', signedIn(ada)),

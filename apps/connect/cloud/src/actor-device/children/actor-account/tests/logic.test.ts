@@ -5,6 +5,7 @@ import {
   confirmedBy,
   currentTabOf,
   nameProblemOf,
+  pluginReleasesOf,
   pluginTabsOf,
   shownOf,
   standingOf,
@@ -35,7 +36,16 @@ const ready = {
   status: { _tag: 'Ready' as const },
 };
 
-const catalog = [{ name: 'todos', title: 'Todos', about: 'Things to do.' }];
+const catalog = [
+  {
+    name: 'todos',
+    title: 'Todos',
+    about: 'Things to do.',
+    hash: 'abcdef0123456789',
+    line: 'Lists that sync',
+    minConnect: '0.4.0',
+  },
+];
 
 const connected = (
   computers: ReadonlyArray<Computer>,
@@ -83,7 +93,7 @@ describe('pluginTabsOf', () => {
   });
 
   it('names a Local Plugin by its Computer only when titles clash', () => {
-    const notes = { name: 'notes', title: 'Notes', about: '' };
+    const notes = { name: 'notes', title: 'Notes', about: '', hash: '0' };
     const on = { ...ready, plugin: 'notes' };
     const tabs = pluginTabsOf(
       connected([
@@ -141,7 +151,12 @@ describe('currentTabOf', () => {
     expect(
       currentTabOf({
         state,
-        model: { id: 'ada', tab: 'plugin:gone', visited: [] },
+        model: {
+          id: 'ada',
+          tab: 'plugin:gone',
+          settings: 'computers',
+          visited: [],
+        },
       }),
     ).toBe('plugin:todos');
   });
@@ -149,8 +164,63 @@ describe('currentTabOf', () => {
   it('shows Computers when no Plugin is in use', () => {
     const state = connected([computer('a', 'Ada-MacBook')]);
     expect(
-      currentTabOf({ state, model: { id: 'ada', tab: null, visited: [] } }),
+      currentTabOf({
+        state,
+        model: { id: 'ada', tab: null, settings: 'computers', visited: [] },
+      }),
     ).toBe('computers');
+  });
+
+  it('shows the App tab when it was the last one chosen', () => {
+    const state = connected([
+      computer('a', 'Ada-MacBook', { instances: [ready] }),
+    ]);
+    expect(
+      currentTabOf({
+        state,
+        model: { id: 'ada', tab: 'app', settings: 'app', visited: [] },
+      }),
+    ).toBe('app');
+  });
+});
+
+describe('pluginReleasesOf', () => {
+  it('gives each Plugin in use its release: a short hash, its line and minConnect, or where a Local one lives', () => {
+    const notes = {
+      name: 'notes',
+      title: 'Notes',
+      about: '',
+      hash: '9876543210fedcba',
+    };
+    expect(
+      pluginReleasesOf(
+        connected([
+          computer('a', 'Ada-MacBook', {
+            locals: [notes],
+            instances: [ready, { ...ready, plugin: 'notes' }],
+          }),
+        ]),
+      ),
+    ).toEqual([
+      {
+        id: 'plugin:todos',
+        plugin: 'todos',
+        title: 'Todos',
+        place: null,
+        hash: 'abcdef0',
+        line: 'Lists that sync',
+        minConnect: '0.4.0',
+      },
+      {
+        id: 'local:a:notes',
+        plugin: 'notes',
+        title: 'Notes',
+        place: 'Ada-MacBook',
+        hash: '9876543',
+        line: null,
+        minConnect: null,
+      },
+    ]);
   });
 });
 
