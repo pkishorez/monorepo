@@ -271,7 +271,7 @@ describe('Tabs', () => {
     const style = viewport().style;
     expect(style.getPropertyValue('scroll-snap-type')).toBe('none');
     // It starts on its first frame, 16ms after the press, fast, and
-    // slows to a stop on the panel 250ms on, every frame nearer than the
+    // slows to a stop on the panel 200ms on, every frame nearer than the
     // last and none past it: no bounce.
     const seen: number[] = [];
     for (let frame = 0; frame < 20; frame++) {
