@@ -1,0 +1,30 @@
+export {
+  AddArgs,
+  changesOf,
+  PlacedTodos,
+  rowIdOf,
+  TodoArgs,
+  TodoRow,
+  TodosReplica,
+  TodoListShape,
+  wireOf,
+} from './shape.ts';
+export {
+  awayOf,
+  canAddOf,
+  computerCountOf,
+  doneOf,
+  heardOf,
+  isPending,
+  onlineOf,
+  openOf,
+  placeKeysOf,
+  placesOf,
+  rowOf,
+  savedAtOf,
+  shownOf,
+  targetOf,
+  targetsOf,
+  whyNotAddOf,
+} from './selectors.ts';
+export type { Place, Shown } from './selectors.ts';
