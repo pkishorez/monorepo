@@ -31,7 +31,6 @@ const clearCookies = () => {
 
 beforeEach(() => {
   clearCookies();
-  localStorage.clear();
   const html = document.documentElement;
   html.removeAttribute('data-ui-theme');
   html.removeAttribute('style');
@@ -65,23 +64,14 @@ describe('before the first paint', () => {
     expect(shown()).toBe('light');
   });
 
-  it('reads local storage where there is no cookie', () => {
-    localStorage.setItem('kui-theme', 'forest');
-    run(window, themeScript());
-    expect(shown()).toBe('forest');
-  });
-
-  it('prefers the cookie, which every app on the site shares', () => {
-    localStorage.setItem('kui-theme', 'forest');
+  it('reads the cookie, which every app on the site shares', () => {
     document.cookie = 'kui-theme=paper; Path=/';
     run(window, themeScript());
     expect(shown()).toBe('paper');
   });
 
   it('never breaks the page, whatever it finds', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
+    document.cookie = 'kui-theme=sepia; Path=/';
     expect(() =>
       run(window, themeScript({ defaultTheme: 'dark' })),
     ).not.toThrow();
@@ -91,12 +81,11 @@ describe('before the first paint', () => {
 });
 
 describe('a switch', () => {
-  it('shows the theme and keeps it in the cookie and in local storage', () => {
+  it('shows the theme and keeps it in the cookie', () => {
     run(window, themeScript());
     switchTo('midnight');
     expect(shown()).toBe('midnight');
     expect(document.cookie).toContain('kui-theme=midnight');
-    expect(localStorage.getItem('kui-theme')).toBe('midnight');
   });
 
   it('ignores a name that is no theme', () => {
@@ -108,9 +97,12 @@ describe('a switch', () => {
   it('is handled once, by the latest runtime on the page', () => {
     run(window, themeScript());
     run(window, themeScript());
-    const write = vi.spyOn(Storage.prototype, 'setItem');
+    const write = vi.spyOn(document, 'cookie', 'set');
     switchTo('dark');
-    expect(write).toHaveBeenCalledOnce();
+    const kept = write.mock.calls.filter(([value]) =>
+      value.startsWith('kui-theme=dark'),
+    );
+    expect(kept).toHaveLength(1);
     vi.restoreAllMocks();
   });
 });
@@ -121,13 +113,6 @@ describe('a pick made elsewhere', () => {
     document.cookie = 'kui-theme=forest; Path=/';
     window.dispatchEvent(new Event('focus'));
     expect(shown()).toBe('forest');
-  });
-
-  it('shows when another tab keeps it in local storage', () => {
-    run(window, themeScript());
-    localStorage.setItem('kui-theme', 'paper');
-    window.dispatchEvent(new StorageEvent('storage', { key: 'kui-theme' }));
-    expect(shown()).toBe('paper');
   });
 });
 
@@ -176,7 +161,7 @@ describe('a frame', () => {
     expect(shown(child)).toBe('paper');
     receive(child, { type: 'ui-theme', theme: 'midnight' }, child.parent);
     expect(shown(child)).toBe('midnight');
-    child.localStorage.setItem('kui-theme', 'forest');
+    child.document.cookie = 'kui-theme=forest; Path=/';
     child.dispatchEvent(new child.Event('focus'));
     expect(shown(child)).toBe('midnight');
   });

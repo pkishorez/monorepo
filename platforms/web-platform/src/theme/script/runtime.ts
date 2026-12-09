@@ -6,7 +6,7 @@ import type { Theme } from '../../ui/foundations/tokens/index.ts';
  * life:
  *
  * 1. Read   the pick from the cookie, which every app on the site shares,
- *           else from local storage, else the default.
+ *           else the default.
  * 2. Paint  it on `<html>`: the name every token reads, the color scheme
  *           for the browser's own controls, and the background, on the
  *           page and in the `theme-color` meta.
@@ -33,7 +33,7 @@ import type { Theme } from '../../ui/foundations/tokens/index.ts';
 
 /** The names the runtime and the React side agree on. */
 export const NAMES = {
-  /** The cookie, and the local storage key, the pick is kept in. */
+  /** The cookie the pick is kept in. */
   cookie: 'kui-theme',
   /** The window event that asks the runtime to switch, with the theme as its detail. */
   switch: 'ui-theme:switch',
@@ -82,19 +82,9 @@ export function runtime(config: RuntimeConfig): void {
     return found === undefined ? undefined : found.slice(prefix.length);
   };
 
-  const inStorage = (): string | null => {
-    try {
-      return localStorage.getItem(names.cookie);
-    } catch {
-      return null;
-    }
-  };
-
   const kept = (): Theme => {
     const fromCookie = inCookie();
-    if (known(fromCookie)) return fromCookie;
-    const fromStorage = inStorage();
-    return known(fromStorage) ? fromStorage : fallback;
+    return known(fromCookie) ? fromCookie : fallback;
   };
 
   const sharedDomain = (): string | undefined => {
@@ -116,11 +106,6 @@ export function runtime(config: RuntimeConfig): void {
     const scope = domain === undefined ? '' : `; Domain=${domain}`;
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${names.cookie}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${scope}${secure}`;
-    try {
-      localStorage.setItem(names.cookie, theme);
-    } catch {
-      return;
-    }
   };
 
   const freezeTransitions = (): (() => void) => {
@@ -223,13 +208,6 @@ export function runtime(config: RuntimeConfig): void {
   );
   window.addEventListener('focus', refresh, on);
   document.addEventListener('visibilitychange', refresh, on);
-  window.addEventListener(
-    'storage',
-    (event) => {
-      if (event.key === names.cookie) refresh();
-    },
-    on,
-  );
   window.cookieStore?.addEventListener(
     'change',
     (event) => {
