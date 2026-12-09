@@ -66,9 +66,13 @@
   html {
     color-scheme: light dark;
     -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+    height: 100%;
   }
   body {
     @apply bg-background text-foreground antialiased;
+    overflow: hidden;
+    height: 100%;
     font-synthesis: none;
   }
   #root {
