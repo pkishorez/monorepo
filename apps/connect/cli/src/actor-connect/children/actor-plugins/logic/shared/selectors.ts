@@ -1,11 +1,9 @@
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { Schema } from 'effect';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type Instance,
   directoryFrom,
-  type LocalPlugin,
 } from '../../../../../server/rpc/heartbeat/contract/index.js';
 import {
   InstanceName,
@@ -15,7 +13,6 @@ import {
 } from '@kestack/connect-plugin';
 import { type Directory } from '@kestack/connect-plugin/host';
 import { assetsPath } from '@kestack/connect-plugin/link';
-import type { Listing, Listings } from '@kestack/connect-registry';
 import type { PluginsShape } from './shape.js';
 
 type Data = InstanceOf<typeof PluginsShape>;
@@ -139,29 +136,23 @@ export const instanceInputOf = (model: Model, key: string) => {
 
 const NO_USES: ReadonlyArray<string> = [];
 
-export const routesOf = (model: Model) => {
-  const isLocal = isLocalIn(model);
-  return Object.fromEntries(
+export const routesOf = (model: Model) =>
+  Object.fromEntries(
     Object.entries(model.instances)
       .filter(([, instance]) => instance.running)
       .map(([id, instance]) => {
         const place = model.places[keyOf(instance, model.restarts[id] ?? 0)];
-        const local = isLocal(instance);
         return [
           id,
           {
             hash: instance.release.hash,
             port: place?.port ?? null,
             token: place?.token ?? null,
-            uses: local
-              ? (localListingOf(model, instance.plugin)?.uses ?? NO_USES)
-              : (place?.uses ?? NO_USES),
-            local,
+            uses: place?.uses ?? NO_USES,
           },
         ];
       }),
   );
-};
 
 type Listed = Pick<
   Seen,
@@ -175,87 +166,6 @@ export const directoryOf = (model: Listed, selfId: string): Directory =>
     answeredAt: model.answeredAt,
     at: model.checkedAt,
   });
-
-const LOCAL_INSTANCE = 'default';
-
-export const localUrlOf = (model: Pick<Model, 'home'>) =>
-  pathToFileURL(join(model.home, 'registry')).href;
-
-const isLocalIn = (model: Pick<Model, 'home'>) => {
-  const url = localUrlOf(model);
-  return (instance: Instance) => instance.release.url === url;
-};
-
-export const officialOf = (
-  model: Pick<Model, 'instances' | 'home'>,
-): ReadonlyArray<Instance> => {
-  const isLocal = isLocalIn(model);
-  return Object.values(model.instances).filter(
-    (instance) => !isLocal(instance),
-  );
-};
-
-export const officialNamesOf = (
-  model: Pick<Seen, 'computers' | 'refused'>,
-  official: ReadonlyArray<Instance>,
-): ReadonlyArray<string> =>
-  [
-    ...new Set([
-      ...official.map(({ plugin }) => plugin),
-      ...Object.keys(model.refused).map((id) => partsOf(id).plugin),
-      ...model.computers.flatMap(({ instances }) =>
-        instances.map(({ plugin }) => plugin),
-      ),
-    ]),
-  ].sort();
-
-const localInstanceOf =
-  (url: string) =>
-  ({ name, hash, minConnect }: Listing): Instance => ({
-    plugin: name,
-    name: LOCAL_INSTANCE,
-    runner: 'process',
-    running: true,
-    release: { hash, url, minConnect },
-  });
-
-export const withLocals = (
-  model: Pick<Seen, 'computers' | 'refused' | 'home'>,
-  official: ReadonlyArray<Instance>,
-  locals: Listings,
-): ReadonlyArray<Instance> => {
-  const taken = new Set(officialNamesOf(model, official));
-  return [
-    ...official,
-    ...locals
-      .filter(({ name }) => !taken.has(name))
-      .map(localInstanceOf(localUrlOf(model))),
-  ];
-};
-
-const localListingOf = (model: Pick<Model, 'locals'>, name: string) =>
-  model.locals.find((listing) => listing.name === name) ?? null;
-
-const NO_FILES: LocalPlugin['files'] = {};
-
-export const localsOf = (
-  model: Pick<Model, 'locals' | 'instances' | 'home'>,
-): ReadonlyArray<LocalPlugin> => {
-  const isLocal = isLocalIn(model);
-  return model.locals
-    .filter(({ name, hash }) => {
-      const run = model.instances[idOf(name, LOCAL_INSTANCE)];
-      return run !== undefined && isLocal(run) && run.release.hash === hash;
-    })
-    .map(({ name, title, about, hash, uses, files }) => ({
-      name,
-      title: title ?? name,
-      about,
-      hash,
-      uses: uses ?? NO_USES,
-      files: files ?? NO_FILES,
-    }));
-};
 
 export const keptHashesOf = (model: Pick<Model, 'instances'>) => [
   ...new Set(Object.values(model.instances).map(({ release }) => release.hash)),

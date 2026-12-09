@@ -57,7 +57,6 @@ const children: Array<ChildProcess> = [];
 const releases = {
   echo: packageOf('echo.mjs', '', 'echo'),
   notes: packageOf('echo.mjs', '// notes\n', 'notes'),
-  mine: packageOf('echo.mjs', '// mine\n', 'mine'),
 };
 
 const startRegistry = async () => {
@@ -424,20 +423,6 @@ describe('ke-connect, end to end', () => {
       timeout: 30_000,
       interval: 250,
     });
-
-    const added = await runToEnd([
-      'plugin',
-      'add',
-      releases.mine.folder,
-      'e2e',
-    ]);
-    expect(added.code).toBe(0);
-    await vi.waitFor(() => echoAt(port, connection.key, 'mine'), {
-      timeout: 30_000,
-      interval: 250,
-    });
-    const locals = await runToEnd(['plugin', 'list', 'e2e']);
-    expect(locals.output).toContain(`mine\t${releases.mine.hash.slice(0, 12)}`);
 
     await app(cloud.url, (api) =>
       api.DeleteInstance({

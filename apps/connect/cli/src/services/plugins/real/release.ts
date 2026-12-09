@@ -17,7 +17,7 @@ import {
   SERVER_FILE,
 } from '@kestack/connect-plugin';
 import type { Locks } from '../../locks/contract/index.js';
-import type { Registry } from '../../registry/contract/index.js';
+import type { Packages } from '../../packages/contract/index.js';
 import {
   type Fetched,
   type ReleaseAsked,
@@ -117,15 +117,14 @@ const fromSource = (file: string): Fetched => ({ file, uses: NO_USES });
 export const release = (options: {
   readonly cache: string;
   readonly sources: string;
-  readonly registry: Registry['Service'];
+  readonly packages: Packages['Service'];
   readonly locks: Locks['Service'];
 }) => {
-  const { cache, sources, registry, locks } = options;
+  const { cache, sources, packages, locks } = options;
   return (asked: ReleaseAsked): Effect.Effect<Fetched, ReleaseUnavailable> => {
     const folder = join(sources, asked.plugin);
     const server = join(folder, 'src', 'server.ts');
-    const local = asked.release.url.startsWith('file:');
-    if (sources !== '' && !local && existsSync(server))
+    if (sources !== '' && existsSync(server))
       return Effect.log(`${asked.plugin} runs from source: ${server}`).pipe(
         Effect.andThen(
           asked.runner === 'docker'
@@ -134,7 +133,7 @@ export const release = (options: {
         ),
         Effect.map(fromSource),
       );
-    return registry.package(asked.plugin, asked.release).pipe(
+    return packages.package(asked.plugin, asked.release).pipe(
       Effect.flatMap((kept) =>
         Effect.map(usesIn(kept), (uses) => ({
           file: join(kept, SERVER_FILE),

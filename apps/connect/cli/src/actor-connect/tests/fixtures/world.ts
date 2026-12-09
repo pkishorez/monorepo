@@ -10,7 +10,6 @@ import {
 import { vi } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
 import type { PluginUses } from '@kestack/connect-plugin';
-import type { Listing, Listings } from '@kestack/connect-registry';
 import type {
   Instance,
   Report,
@@ -38,10 +37,7 @@ import {
   Plugins,
   ReleaseUnavailable,
 } from '../../../services/plugins/contract/index.js';
-import {
-  Registry,
-  RegistryRefused,
-} from '../../../services/registry/contract/index.js';
+import { Packages } from '../../../services/packages/contract/index.js';
 import {
   PortFailed,
   Server,
@@ -94,19 +90,8 @@ export interface WorldOptions {
   readonly hostFails?: number;
   readonly dockerDown?: boolean;
   readonly noRelease?: (plugin: string) => boolean;
-  readonly locals?: Listings;
-  readonly pages?: Readonly<Record<string, string>>;
   readonly uses?: Readonly<Record<string, PluginUses>>;
 }
-
-export const local = (name: string, letter: string): Listing => ({
-  name,
-  about: `${name}, kept here`,
-  mcp: false,
-  hash: hash(letter),
-  minConnect: '0.0.0',
-  ui: { component: false, html: true },
-});
 
 export const world = (options: WorldOptions = {}) => {
   const events: Array<string> = [];
@@ -300,33 +285,7 @@ export const world = (options: WorldOptions = {}) => {
       ),
   });
 
-  const locals = Effect.runSync(
-    SubscriptionRef.make<Listings>(options.locals ?? []),
-  );
-  const reserved: Array<ReadonlyArray<string>> = [];
-
-  const registry = Registry.of({
-    locals: SubscriptionRef.changes(locals),
-    reserve: (names) => Effect.sync(() => void reserved.push(names)),
-    add: () =>
-      Effect.fail(new RegistryRefused({ why: 'it has no plugin.json' })),
-    remove: (name) =>
-      SubscriptionRef.modify(locals, (now) => [
-        now.some((each) => each.name === name),
-        now.filter((each) => each.name !== name),
-      ]),
-    file: (at, file) =>
-      Effect.sync(() => {
-        const text = file === 'ui.html' ? options.pages?.[at] : undefined;
-        if (text === undefined) return null;
-        const body = new TextEncoder().encode(text);
-        return {
-          body,
-          size: body.byteLength,
-          contentType: 'text/html; charset=utf-8',
-          cacheControl: 'no-store',
-        };
-      }),
+  const packages = Packages.of({
     package: (_, asked) => Effect.succeed(`/cache/packages/${asked.hash}`),
     prune: () => Effect.succeed([]),
   });
@@ -354,7 +313,7 @@ export const world = (options: WorldOptions = {}) => {
     Layer.succeed(Server, listening),
     Layer.succeed(Cloudflared, cloudflared),
     Layer.succeed(Plugins, plugins),
-    Layer.succeed(Registry, registry),
+    Layer.succeed(Packages, packages),
     Layer.succeed(Computer, computer),
     Logger.layer(
       [
@@ -380,8 +339,6 @@ export const world = (options: WorldOptions = {}) => {
     server: () => server,
     answers: () => answers,
     computer: () => ({ socket: computerAt, answers: computerAnswers }),
-    setLocals: (next: Listings) => SubscriptionRef.set(locals, next),
-    reserved: () => reserved.at(-1) ?? null,
     host: () => host,
     hostPort: () => hostPort,
     token: (key: string) => tokens.get(key) ?? null,

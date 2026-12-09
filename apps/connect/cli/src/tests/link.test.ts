@@ -32,19 +32,13 @@ import {
   TOKEN_HEADER,
   UnknownToken,
 } from '@kestack/connect-plugin/host';
-import {
-  ComputerApi,
-  PluginNotAdded,
-  PluginNotRemoved,
-} from '../server/rpc/computer/contract/index.js';
-import { RegistryClient } from '@kestack/connect-registry';
+import { ComputerApi } from '../server/rpc/computer/contract/index.js';
 import type { Runner } from '../server/rpc/heartbeat/contract/index.js';
 import { Computer } from '../services/computer/contract/index.js';
 import { layer as computerLayer } from '../services/computer/real/index.js';
 import { layer as locksLayer } from '../services/locks/real/index.js';
 import { Plugins } from '../services/plugins/contract/index.js';
-import { Registry } from '../services/registry/contract/index.js';
-import { layer as registryLayer } from '../services/registry/real/index.js';
+import { layer as packagesLayer } from '../services/packages/real/index.js';
 import {
   layer as pluginsLayer,
   SOURCES_ENV,
@@ -57,10 +51,10 @@ import {
 import { layer as serverLayer } from '../services/server/real/index.js';
 import { Echo } from './fixtures/echo.js';
 import {
+  cacheFolder,
   cleanUp,
   folder,
   packageOf,
-  registryFolder,
 } from './fixtures/releases.js';
 
 afterEach(cleanUp);
@@ -97,21 +91,13 @@ const dockerUp = (() => {
   }
 })();
 
-const NO_CLOUD = 'http://127.0.0.1:9';
-
 const services = () =>
   Layer.mergeAll(pluginsLayer(folder()), serverLayer, computerLayer).pipe(
-    Layer.provideMerge(
-      registryLayer({
-        folder: registryFolder(),
-        cache: folder(),
-        cloud: NO_CLOUD,
-      }),
-    ),
+    Layer.provideMerge(packagesLayer({ cache: cacheFolder() })),
     Layer.provideMerge(locksLayer),
   );
 
-type Live = Plugins | Registry | Server | Computer | Scope.Scope;
+type Live = Plugins | Server | Computer | Scope.Scope;
 
 const live = <A, E>(effect: Effect.Effect<A, E, Live>) =>
   Effect.runPromise(
@@ -217,7 +203,7 @@ const routed = (
           ? null
           : found.route;
       },
-      caller: (plugin) => callers[plugin] ?? { uses: [], package: null },
+      caller: (plugin) => callers[plugin] ?? { uses: [] },
     });
     return {
       port,
@@ -227,7 +213,7 @@ const routed = (
     };
   });
 
-const servedRegistry = (from: string) =>
+const servedPackages = (from: string) =>
   Effect.acquireRelease(
     Effect.callback<{
       readonly url: string;
@@ -267,7 +253,6 @@ const linkedWith = (callers: Readonly<Record<string, Caller>> = {}) =>
   Effect.gen(function* () {
     const host = yield* hosted;
     const release = packageOf('echo.mjs');
-    const registry = yield* Registry;
     const { file } = yield* Effect.orDie(
       (yield* Plugins).release({
         plugin: 'echo',
@@ -283,10 +268,6 @@ const linkedWith = (callers: Readonly<Record<string, Caller>> = {}) =>
       statuses: Stream.succeed({ echo: { default: { _tag: 'Ready' } } }),
       logFile: () => Effect.succeed(echo.log),
       restart: () => Effect.void,
-      addPlugin: () => Effect.fail(new PluginNotAdded({ why: 'not here' })),
-      removePlugin: (name) =>
-        Effect.fail(new PluginNotRemoved({ name, why: 'not here' })),
-      registry: { list: registry.locals, file: registry.file },
     });
     const router = yield* routed(
       () => ({
@@ -410,55 +391,6 @@ const rawGet = (port: number, path: string) =>
         asked.end();
       }),
   );
-
-describe('the Computer registry through the tunnel', () => {
-  it(
-    'serves each file of a local Package and lists them, only with the key',
-    () =>
-      live(
-        Effect.gen(function* () {
-          const at = yield* linked;
-          const base = `http://127.0.0.1:${at.port}`;
-          const manifest = yield* get(
-            `${base}/registry/packages/${at.hash}/plugin.json`,
-            { [KEY_HEADER]: 'first-key', origin: 'https://app.kishore.app' },
-          );
-          expect(manifest.status).toBe(200);
-          expect(manifest.headers.get('access-control-allow-origin')).toBe(
-            'https://app.kishore.app',
-          );
-          expect(yield* Effect.promise(() => manifest.json())).toMatchObject({
-            name: 'echo',
-          });
-          expect(
-            (yield* get(`${base}/registry/packages/${at.hash}/plugin.json`))
-              .status,
-          ).toBe(401);
-          expect(
-            (yield* get(`${base}/registry/packages/${at.hash}/ui.html`, {
-              [KEY_HEADER]: 'first-key',
-            })).status,
-          ).toBe(404);
-          const listed = yield* Effect.flatMap(RegistryClient, (client) =>
-            client.list.pipe(
-              Stream.filter((listings) => listings.length > 0),
-              Stream.runHead,
-            ),
-          ).pipe(
-            Effect.provide(
-              RegistryClient.layer(base, {
-                headers: { [KEY_HEADER]: 'first-key' },
-              }),
-            ),
-          );
-          expect(listed).toMatchObject({
-            value: [{ name: 'echo', hash: at.hash }],
-          });
-        }),
-      ),
-    30_000,
-  );
-});
 
 describe('Plugin Assets through the Computer', () => {
   it(
@@ -1032,7 +964,7 @@ describe('a Plugin page calling an Instance with its plugin key', () => {
   );
 
   it(
-    'never opens the Computer API or the Registry API, and only its own Package',
+    'never opens the Computer API',
     () =>
       live(
         Effect.gen(function* () {
@@ -1042,41 +974,6 @@ describe('a Plugin page calling an Instance with its plugin key', () => {
           expect(
             (yield* post(`${base}${COMPUTER_PATH}`, { [KEY_HEADER]: key }))
               .status,
-          ).toBe(403);
-          expect(
-            (yield* post(`${base}/registry/rpc`, { [KEY_HEADER]: key })).status,
-          ).toBe(403);
-          expect(
-            (yield* get(`${base}/registry/packages/${at.hash}/plugin.json`, {
-              [KEY_HEADER]: key,
-            })).status,
-          ).toBe(403);
-        }),
-      ),
-    30_000,
-  );
-
-  it(
-    'reads the files of its own Local Plugin Package from the Computer registry',
-    () =>
-      live(
-        Effect.gen(function* () {
-          const at = yield* linkedWith({
-            echo: { uses: [], package: packageOf('echo.mjs').hash },
-          });
-          const base = `http://127.0.0.1:${at.port}`;
-          const own = yield* get(
-            `${base}/registry/packages/${at.hash}/plugin.json`,
-            { [KEY_HEADER]: yield* keyOf('echo'), origin: PAGE_ORIGIN },
-          );
-          expect(own.status).toBe(200);
-          expect(own.headers.get('access-control-allow-origin')).toBe(
-            PAGE_ORIGIN,
-          );
-          expect(
-            (yield* get(`${base}/registry/packages/${at.hash}/plugin.json`, {
-              [KEY_HEADER]: yield* keyOf('board'),
-            })).status,
           ).toBe(403);
         }),
       ),
@@ -1089,7 +986,7 @@ describe('a Plugin page calling an Instance with its plugin key', () => {
       live(
         Effect.gen(function* () {
           const at = yield* linkedWith({
-            board: { uses: ['echo'], package: null },
+            board: { uses: ['echo'] },
           });
           const echo = yield* overHttp(at.http, yield* keyOf('board'));
           expect(yield* echo.echo({ text: 'used' })).toBe('used');
@@ -1106,7 +1003,7 @@ describe('what an Instance is told of its caller', () => {
       live(
         Effect.gen(function* () {
           const at = yield* headersRouted({
-            board: { uses: ['headers'], package: null },
+            board: { uses: ['headers'] },
           });
           const asMaster = yield* seen(at.rpc, {
             method: 'POST',
@@ -1438,7 +1335,7 @@ describe('an Instance and the Host API', () => {
   );
 
   it(
-    'refuses a local Package that changed since it was listed',
+    'refuses a Package it has not cached and cannot fetch',
     () =>
       live(
         Effect.gen(function* () {
@@ -1450,43 +1347,49 @@ describe('an Instance and the Host API', () => {
               runner: 'process',
             }),
           );
-          expect(refused.why).toMatch(/changed in the registry/);
+          expect(refused.why).toMatch(/Could not fetch/);
         }),
       ),
     30_000,
   );
 
   it(
-    'fetches an official Package from its registry once, checks it, and runs it from the cache',
+    'fetches an official Package from Connect Cloud once, checks it, and runs it from the cache',
     () =>
       live(
         Effect.gen(function* () {
           const host = yield* hosted;
-          const official = packageOf('echo.mjs', '// official\n', 'todos');
-          const registry = yield* servedRegistry(official.folder);
+          const official = packageOf(
+            'echo.mjs',
+            '// official\n',
+            'todos',
+            undefined,
+            folder(),
+          );
+          const cloud = yield* servedPackages(official.folder);
           const plugins = yield* Plugins;
           const { file } = yield* Effect.orDie(
             plugins.release({
               plugin: 'todos',
-              release: { ...official, url: registry.url, minConnect: '0.0.0' },
+              release: { ...official, url: cloud.url, minConnect: '0.0.0' },
               runner: 'process',
             }),
           );
           expect(file).toMatch(
             new RegExp(`packages/${official.hash}/server.mjs$`),
           );
-          expect(registry.asked).toEqual([
+          expect(cloud.asked).toEqual([
             `/registry/packages/${official.hash}/plugin.json`,
             `/registry/packages/${official.hash}/server.mjs`,
           ]);
           yield* Effect.orDie(
             plugins.release({
               plugin: 'todos',
-              release: { ...official, url: registry.url, minConnect: '0.0.0' },
+              release: { ...official, url: cloud.url, minConnect: '0.0.0' },
               runner: 'process',
             }),
           );
-          expect(registry.asked).toHaveLength(2);
+          expect(cloud.asked).toHaveLength(2);
           const echo = yield* started(host, file);
           expect(echo.told.at(-1)).toEqual({ _tag: 'Ready' });
           const refused = yield* Effect.flip(
@@ -1494,7 +1397,7 @@ describe('an Instance and the Host API', () => {
               plugin: 'todos',
               release: {
                 hash: 'b'.repeat(64),
-                url: registry.url,
+                url: cloud.url,
                 minConnect: '0.0.0',
               },
               runner: 'process',

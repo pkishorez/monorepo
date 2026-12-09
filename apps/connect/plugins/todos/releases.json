@@ -162,6 +162,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "0debd29a0692ac33b218aeff3f334d3cc0dbcd17fae92c4606143ed65e6ba695",
+      "line": "Built on the Connect kit that no longer knows a ui.html page",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

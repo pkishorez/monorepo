@@ -28,13 +28,6 @@ export interface Instance {
   readonly status: PluginStatus | null;
 }
 
-export interface LocalPlugin {
-  readonly name: string;
-  readonly title: string;
-  readonly about: string;
-  readonly hash: string;
-}
-
 export interface Computer {
   readonly id: string;
   readonly name: string;
@@ -43,7 +36,6 @@ export interface Computer {
   readonly lastSeen: number;
   readonly outdated: boolean;
   readonly instances: ReadonlyArray<Instance>;
-  readonly locals: ReadonlyArray<LocalPlugin>;
 }
 
 export interface CatalogPlugin {

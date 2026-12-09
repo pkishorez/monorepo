@@ -26,7 +26,7 @@ export const routeOf = (
     : { port: route.port, token: route.token };
 };
 
-const UNKNOWN: Caller = { uses: [], package: null };
+const UNKNOWN: Caller = { uses: [] };
 
 export const callerOf = (
   routes: Data['props']['routes'],
@@ -35,14 +35,10 @@ export const callerOf = (
   const own = Object.entries(routes)
     .filter(([id]) => id.startsWith(`${plugin}/`))
     .map(([, route]) => route);
-  const local = own.find((route) => route.local);
-  if (local !== undefined) return { uses: local.uses, package: local.hash };
-  const official = own.find(
+  const using = own.find(
     (route) => route.uses === '*' || route.uses.length > 0,
   );
-  return official === undefined
-    ? UNKNOWN
-    : { uses: official.uses, package: null };
+  return using === undefined ? UNKNOWN : { uses: using.uses };
 };
 
 export const keysOf = ({ model }: Pick<Data, 'model'>): ReadonlyArray<string> =>

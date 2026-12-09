@@ -24,11 +24,6 @@ import type { AssetsAt, PluginHttpAt } from '@kestack/connect-plugin/link';
 import { TOKEN_HEADER } from '@kestack/connect-plugin/host';
 import { mayReach } from '@kestack/connect-plugin/page';
 import {
-  fileOfPath,
-  isRpcPath,
-  REGISTRY_RPC_PATH,
-} from '@kestack/connect-registry';
-import {
   corsOf,
   type Door,
   doorOf,
@@ -137,15 +132,6 @@ const keyedTargetOf = (
   if (path === COMPUTER_PATH || path === `${COMPUTER_PATH}/`)
     return master
       ? onComputer(options, `${COMPUTER_PATH}${query}`, caller)
-      : NOT_REACHED;
-  if (isRpcPath(path))
-    return master
-      ? onComputer(options, `${REGISTRY_RPC_PATH}${query}`, caller)
-      : NOT_REACHED;
-  const file = fileOfPath(path);
-  if (file !== null)
-    return master || options.caller(caller).package === file.hash
-      ? onComputer(options, `${path}${query}`, caller)
       : NOT_REACHED;
   const asked = pluginOfPath(path);
   if (asked === null) return { status: 404, text: 'Not found' };

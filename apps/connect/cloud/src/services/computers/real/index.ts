@@ -38,12 +38,6 @@ const computerOf = (connection: Connection, now: number) => ({
       status,
     }),
   ),
-  locals: connection.locals.map(({ name, title, about, hash }) => ({
-    name,
-    title,
-    about,
-    hash,
-  })),
 });
 
 const catalogOf = (plugins: ReadonlyArray<CatalogPlugin>) =>

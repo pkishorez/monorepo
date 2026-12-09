@@ -5,10 +5,6 @@ import {
   InstanceStatuses,
   PluginName,
 } from '@kestack/connect-plugin';
-import { Listing } from '@kestack/connect-registry';
-import { PluginNotAdded, PluginNotRemoved, PluginSource } from './local.js';
-
-export { PluginNotAdded, PluginNotRemoved, PluginSource } from './local.js';
 
 export class NoSuchInstance extends Schema.TaggedError<NoSuchInstance>()(
   'NoSuchInstance',
@@ -32,16 +28,6 @@ export const ComputerApi = RpcGroup.make(
     payload: OfInstance,
     success: Schema.Void,
     error: NoSuchInstance,
-  }),
-  Rpc.make('AddPlugin', {
-    payload: { source: PluginSource },
-    success: Listing,
-    error: PluginNotAdded,
-  }),
-  Rpc.make('RemovePlugin', {
-    payload: { name: PluginName },
-    success: Schema.Void,
-    error: PluginNotRemoved,
   }),
 );
 

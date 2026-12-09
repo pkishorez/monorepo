@@ -3,18 +3,16 @@ import { Actor } from '@kestack/kabuki';
 import {
   Instance,
   ListedComputer,
-  LocalPlugin,
 } from '../../../../../server/rpc/heartbeat/contract/index.js';
 import {
   InstanceStatuses,
   PluginStatus,
   PluginUses,
 } from '@kestack/connect-plugin';
-import { Listings } from '@kestack/connect-registry';
 import { HostStatus } from '@kestack/connect-plugin/host';
 import { Computer } from '../../../../../services/computer/contract/index.js';
 import { Plugins } from '../../../../../services/plugins/contract/index.js';
-import { Registry } from '../../../../../services/registry/contract/index.js';
+import { Packages } from '../../../../../services/packages/contract/index.js';
 
 const Input = Schema.Struct({
   home: Schema.String,
@@ -35,13 +33,12 @@ export const Route = Schema.Struct({
   port: Schema.NullOr(Schema.Finite),
   token: Schema.NullOr(Schema.String),
   uses: PluginUses,
-  local: Schema.Boolean,
 });
 
 export const PluginsShape = Actor.define('Plugins', {
   description:
-    'Every Plugin this Computer runs: one Instance child per Instance Connect Cloud lists and per local Plugin in its own registry, the Host API they tell their Status to, and the Computer API',
-  requires: [Plugins, Registry, Computer],
+    'Every Plugin this Computer runs: one Instance child per Instance Connect Cloud lists, the Host API they tell their Status to, and the Computer API',
+  requires: [Plugins, Packages, Computer],
   input: Input,
   props: {
     official: Schema.Array(Instance),
@@ -61,11 +58,9 @@ export const PluginsShape = Actor.define('Plugins', {
     hostPort: Schema.NullOr(Schema.Finite),
     places: Schema.Record(Schema.String, Place),
     said: Schema.Record(Schema.String, HostStatus),
-    locals: Listings,
   },
   message: {
     InstancesChanged: { instances: Schema.Array(Instance) },
-    LocalsListed: { locals: Listings },
     HostOpened: { port: Schema.Finite },
     InstancePrepared: {
       key: Schema.String,
@@ -81,7 +76,6 @@ export const PluginsShape = Actor.define('Plugins', {
   emits: {
     Changed: {
       statuses: InstanceStatuses,
-      locals: Schema.Array(LocalPlugin),
       routes: Schema.Record(Schema.String, Route),
     },
     ReportRequested: {},

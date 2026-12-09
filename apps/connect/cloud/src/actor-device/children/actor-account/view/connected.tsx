@@ -46,13 +46,7 @@ export function Connected({
           id: tab.id,
           label: tab.label,
           description: tab.description,
-          icon: (
-            <Glyph
-              plugin={tab.plugin}
-              title={tab.title}
-              local={tab.computer !== null}
-            />
-          ),
+          icon: <Glyph plugin={tab.plugin} title={tab.title} />,
           badge: tab.badge === null ? null : <StatusDot tone={tab.badge} />,
         })),
         {

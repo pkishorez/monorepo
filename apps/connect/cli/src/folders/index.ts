@@ -82,7 +82,6 @@ export const computerFolders = (name: string, where: Where = {}) => {
     backups: base.join(home, 'backups'),
     log: base.join(home, 'connect.log'),
     plugins: base.join(home, 'plugins'),
-    registry: base.join(home, 'registry'),
     cache: base.cache,
     downloads: base.join(base.cache, 'downloads'),
     sockets: socketsOf(base, name),

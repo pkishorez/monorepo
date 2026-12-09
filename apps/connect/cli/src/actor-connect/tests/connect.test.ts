@@ -14,7 +14,6 @@ import {
   eventually,
   hash,
   instance,
-  local,
   start,
   world,
 } from './fixtures/world.js';
@@ -1027,217 +1026,24 @@ describe('stopping', () => {
     ));
 });
 
-describe('local Plugins', () => {
-  const notes = local('notes', 'c');
-  const pages = { [hash('c')]: '<h1>Notes</h1>' };
-
-  it('runs each one in its registry beside the Instances Connect Cloud lists, and reports it with its Status', () =>
+describe('the Computer API Statuses', () => {
+  it('tells the Status of each listed Instance', () =>
     run(
       Effect.gen(function* () {
         const host = world({
           saved: ADA,
-          answer: answering(instance('code', 'a')),
-          locals: [notes],
+          answer: answering(instance('notes', 'c')),
         });
-        const { now } = yield* start(host);
-        yield* eventually(() =>
-          expect(host.running()).toEqual(['code/default@a', 'notes/default@c']),
-        );
-        expect(pluginsOf(now()).model.instances['notes/default']).toMatchObject(
-          {
-            runner: 'process',
-            running: true,
-            release: {
-              hash: hash('c'),
-              url: 'file:///share/kestack/connect/main/registry',
-            },
-          },
-        );
-        const before = host.reports.length;
-        yield* host.computer().answers!.reportNow;
-        yield* eventually(() =>
-          expect(host.reports.length).toBeGreaterThan(before),
-        );
-        yield* eventually(() =>
-          expect(host.reports.at(-1)?.locals).toEqual([
-            {
-              name: 'notes',
-              title: 'notes',
-              about: 'notes, kept here',
-              hash: hash('c'),
-              uses: [],
-              files: {},
-            },
-          ]),
-        );
-        expect(host.reports.at(-1)?.statuses['code']).toBeDefined();
-        expect(host.reports.at(-1)?.statuses['notes']).toBeDefined();
-      }),
-    ));
-
-  it('reports a Local Plugin with its title, what it uses and its files, and none named as an official Plugin', () =>
-    run(
-      Effect.gen(function* () {
-        const board = {
-          ...local('board', 'd'),
-          title: 'Board',
-          uses: ['todos'],
-          files: { 'ui.mjs': hash('e') },
-        };
-        const host = world({
-          saved: ADA,
-          answer: answering(instance('code', 'a')),
-          locals: [local('code', 'b'), board],
-        });
-        yield* start(host);
-        yield* eventually(() =>
-          expect(host.reports.at(-1)?.locals).toEqual([
-            {
-              name: 'board',
-              title: 'Board',
-              about: 'board, kept here',
-              hash: hash('d'),
-              uses: ['todos'],
-              files: { 'ui.mjs': hash('e') },
-            },
-          ]),
-        );
-      }),
-    ));
-
-  it('tells the Tunnel what each Plugin uses, and which Package is a Local Plugin’s own', () =>
-    run(
-      Effect.gen(function* () {
-        const board = { ...local('board', 'd'), uses: ['todos'] };
-        const host = world({
-          saved: ADA,
-          answer: answering(instance('bot', 'a'), instance('todos', 'b')),
-          locals: [board],
-          uses: { bot: '*' },
-        });
-        yield* start(host);
-        yield* eventually(() =>
-          expect(host.running()).toEqual([
-            'board/default@d',
-            'bot/default@a',
-            'todos/default@b',
-          ]),
-        );
-        yield* eventually(() =>
-          expect(host.server()!.caller('bot')).toEqual({
-            uses: '*',
-            package: null,
-          }),
-        );
-        expect(host.server()!.caller('board')).toEqual({
-          uses: ['todos'],
-          package: hash('d'),
-        });
-        expect(host.server()!.caller('todos')).toEqual({
-          uses: [],
-          package: null,
-        });
-        expect(host.server()!.caller('nobody')).toEqual({
-          uses: [],
-          package: null,
-        });
-      }),
-    ));
-
-  it('starts one again at its new hash, and stops one removed', () =>
-    run(
-      Effect.gen(function* () {
-        const host = world({ saved: ADA, locals: [notes] });
         yield* start(host);
         yield* eventually(() =>
           expect(host.running()).toEqual(['notes/default@c']),
         );
-        yield* host.setLocals([local('notes', 'e')]);
-        yield* eventually(() =>
-          expect(host.running()).toEqual(['notes/default@e']),
-        );
-        yield* host.computer().answers!.removePlugin('notes');
-        yield* eventually(() => expect(host.running()).toEqual([]));
-        const missing = yield* Effect.flip(
-          host.computer().answers!.removePlugin('notes'),
-        );
-        expect(missing._tag).toBe('PluginNotRemoved');
-      }),
-    ));
-
-  it('runs none named as an official Plugin, and reserves every official name', () =>
-    run(
-      Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: answering(instance('code', 'a')),
-          locals: [local('code', 'b'), notes],
-        });
-        yield* start(host);
-        yield* eventually(() =>
-          expect(host.running()).toEqual(['code/default@a', 'notes/default@c']),
-        );
-        yield* eventually(() => expect(host.reserved()).toEqual(['code']));
-      }),
-    ));
-
-  it('keeps saying why an Instance is not run when one appears', () =>
-    run(
-      Effect.gen(function* () {
-        const host = world({
-          saved: ADA,
-          answer: answering(instance('code', 'b', { name: '../escape' })),
-        });
-        const { now } = yield* start(host);
-        yield* eventually(() =>
-          expect(pluginsOf(now()).model.refused).toHaveProperty([
-            'code/../escape',
-          ]),
-        );
-        yield* host.setLocals([notes]);
-        yield* eventually(() =>
-          expect(host.running()).toEqual(['notes/default@c']),
-        );
-        expect(pluginsOf(now()).model.refused).toHaveProperty([
-          'code/../escape',
-        ]);
-        expect(now().model.statuses['code']?.['../escape']?._tag).toBe(
-          'Failed',
-        );
-      }),
-    ));
-
-  it('tells its Status on the Computer API, and serves its page from its registry', () =>
-    run(
-      Effect.gen(function* () {
-        const host = world({ saved: ADA, locals: [notes], pages });
-        yield* start(host);
-        yield* eventually(() =>
-          expect(host.running()).toEqual(['notes/default@c']),
-        );
-        const answers = host.computer().answers!;
-        const statuses = yield* answers.statuses.pipe(Stream.runHead);
+        const statuses = yield* host
+          .computer()
+          .answers!.statuses.pipe(Stream.runHead);
         expect(Option.getOrThrow(statuses)['notes']?.['default']).toEqual(
           expect.objectContaining({ _tag: expect.any(String) }),
         );
-        expect(
-          Option.getOrThrow(yield* answers.registry.list.pipe(Stream.runHead)),
-        ).toEqual([
-          expect.objectContaining({ name: 'notes', hash: hash('c') }),
-        ]);
-        const page = yield* answers.registry.file(hash('c'), 'ui.html');
-        expect(
-          page?.body instanceof Uint8Array
-            ? new TextDecoder().decode(page.body)
-            : null,
-        ).toBe('<h1>Notes</h1>');
-        const refused = yield* Effect.flip(
-          answers.addPlugin({ path: '/nowhere' }),
-        );
-        expect(refused).toMatchObject({
-          _tag: 'PluginNotAdded',
-          why: 'it has no plugin.json',
-        });
       }),
     ));
 });

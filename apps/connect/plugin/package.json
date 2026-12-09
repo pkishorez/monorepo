@@ -30,6 +30,11 @@
       "types": "./dist/contract/link/index.d.ts",
       "default": "./dist/contract/link/index.js"
     },
+    "./packages": {
+      "@kestack/source": "./src/packages/packages.ts",
+      "types": "./dist/packages/packages.d.ts",
+      "default": "./dist/packages/packages.js"
+    },
     "./release-log": {
       "@kestack/source": "./src/contract/release-log/index.ts",
       "types": "./dist/contract/release-log/index.d.ts",

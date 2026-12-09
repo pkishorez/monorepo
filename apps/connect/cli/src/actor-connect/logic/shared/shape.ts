@@ -3,7 +3,6 @@ import { Actor } from '@kestack/kabuki';
 import {
   Instance,
   ListedComputer,
-  LocalPlugin,
 } from '../../../server/rpc/heartbeat/contract/index.js';
 import { InstanceStatuses, PluginUses } from '@kestack/connect-plugin';
 import { Cloud } from '../../../services/cloud/contract/index.js';
@@ -65,7 +64,6 @@ const Route = Schema.Struct({
   port: Schema.NullOr(Schema.Finite),
   token: Schema.NullOr(Schema.String),
   uses: PluginUses,
-  local: Schema.Boolean,
 });
 
 export const ConnectShape = Actor.define('Connect', {
@@ -78,7 +76,6 @@ export const ConnectShape = Actor.define('Connect', {
     address: Schema.NullOr(Address),
     official: Schema.Array(Instance),
     statuses: InstanceStatuses,
-    locals: Schema.Array(LocalPlugin),
     routes: Schema.Record(Schema.String, Route),
     computers: Schema.Array(ListedComputer),
     answeredAt: Schema.NullOr(Schema.Finite),
@@ -107,7 +104,6 @@ export const ConnectShape = Actor.define('Connect', {
     TunnelFailed: { reason: Schema.String },
     PluginsChanged: {
       statuses: InstanceStatuses,
-      locals: Schema.Array(LocalPlugin),
       routes: Schema.Record(Schema.String, Route),
     },
     ReportRequested: {},

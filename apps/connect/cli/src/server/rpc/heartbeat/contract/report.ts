@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 import {
   InstanceStatuses,
-  PackageFiles,
   PluginHash,
   PluginName,
   PluginStatus,
@@ -58,15 +57,22 @@ export const ListedComputer = Schema.Struct({
 });
 export type ListedComputer = typeof ListedComputer.Type;
 
-export const LocalPlugin = Schema.Struct({
+const OldPackageFiles = Schema.Struct({
+  'server.mjs': Schema.optionalKey(PluginHash),
+  'ui.mjs': Schema.optionalKey(PluginHash),
+  'ui.css': Schema.optionalKey(PluginHash),
+  'ui.html': Schema.optionalKey(PluginHash),
+  'icon.svg': Schema.optionalKey(PluginHash),
+});
+
+const LocalPlugin = Schema.Struct({
   name: PluginName,
   title: Schema.String,
   about: Schema.String,
   hash: PluginHash,
   uses: PluginUses,
-  files: PackageFiles,
+  files: OldPackageFiles,
 });
-export type LocalPlugin = typeof LocalPlugin.Type;
 
 const DEFAULT = 'default';
 
@@ -159,6 +165,18 @@ export const Report = ESchema.make('Report', {
     ...v3,
     locals: [],
   }))
+  .evolve(
+    'v5',
+    { locals: null },
+    ({ id, name, version, url, key, statuses }) => ({
+      id,
+      name,
+      version,
+      url,
+      key,
+      statuses,
+    }),
+  )
   .build();
 export type Report = typeof Report.Type;
 

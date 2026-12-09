@@ -8,14 +8,10 @@ export {
   keptHashesOf,
   keyOf,
   listedOf,
-  localsOf,
-  officialNamesOf,
-  officialOf,
   routesOf,
   saidOf,
   seenOf,
   statusesAfter,
-  withLocals,
   withStatus,
 } from './selectors.js';
 export { PluginsShape, Route } from './shape.js';

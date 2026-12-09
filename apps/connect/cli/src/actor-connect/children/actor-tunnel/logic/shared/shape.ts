@@ -9,7 +9,6 @@ export const InstanceRoute = Schema.Struct({
   port: Schema.NullOr(Schema.Finite),
   token: Schema.NullOr(Schema.String),
   uses: PluginUses,
-  local: Schema.Boolean,
 });
 
 const Input = Schema.Struct({

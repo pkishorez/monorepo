@@ -19,7 +19,6 @@ export type Route =
   | 'starting';
 export interface Caller {
   readonly uses: PluginUses;
-  readonly package: string | null;
 }
 
 export interface ServerOptions {

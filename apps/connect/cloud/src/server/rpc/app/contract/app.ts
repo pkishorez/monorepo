@@ -34,13 +34,12 @@ export const ComputerInstance = Schema.Struct({
 });
 export type ComputerInstance = typeof ComputerInstance.Type;
 
-export const ComputerLocal = Schema.Struct({
+const ComputerLocal = Schema.Struct({
   name: PluginName,
   title: Schema.String,
   about: Schema.String,
   hash: PluginHash,
 });
-export type ComputerLocal = typeof ComputerLocal.Type;
 
 export const Connection = ESchema.make('Connection', {
   id: Schema.String,
@@ -84,6 +83,9 @@ export const Connection = ESchema.make('Connection', {
     ...v4,
     locals: [],
   }))
+  .evolve('v6', { trusted: null, locals: null }, (v5) =>
+    Struct.omit(v5, ['trusted', 'locals']),
+  )
   .build();
 export type Connection = typeof Connection.Type;
 
@@ -140,12 +142,6 @@ const RenamePayload = ESchema.make('RenamePayload', {
 
 const Named = Schema.String.check(Schema.isMaxLength(128));
 
-const TrustPayload = ESchema.make('TrustPayload', {
-  id: Schema.NonEmptyString,
-  plugin: PluginName,
-  trusted: Schema.Boolean,
-}).build();
-
 const AddPayload = ESchema.make('AddPayload', {
   id: Schema.NonEmptyString,
   plugin: Named,
@@ -177,11 +173,6 @@ const Rpcs = RpcGroup.make(
   Rpc.make('Remove', {
     payload: ById.schema,
     success: Schema.Void,
-  }),
-  Rpc.make('Trust', {
-    payload: TrustPayload.schema,
-    success: Schema.Void,
-    error: ConnectionNotFound,
   }),
   Rpc.make('Catalog', {
     success: Schema.Array(CatalogPlugin.schema),

@@ -16,9 +16,9 @@ import {
 import {
   type Bucket,
   BucketFailed,
-  cloudRegistry,
-} from '@kestack/connect-registry/bucket';
-import { catalogEntryOf } from '../src/server/index.ts';
+  catalogEntryOf,
+  cloudPackages,
+} from '../src/server/index.ts';
 import { where } from './stage.ts';
 
 const PLUGINS = fileURLToPath(new URL('../../plugins/', import.meta.url));
@@ -132,7 +132,7 @@ export const PluginPackages = R2.Bucket(
 const PublishPackages = Action(
   'PublishPackages',
   Effect.gen(function* () {
-    const registry = cloudRegistry(
+    const store = cloudPackages(
       bucketOver(yield* R2.ReadWriteBucket(yield* PluginPackages)),
     );
     return Effect.fn(function* ({
@@ -144,7 +144,7 @@ const PublishPackages = Action(
     }) {
       const published = yield* Effect.forEach(packages, ({ name, hash }) =>
         Effect.gen(function* () {
-          const done = yield* registry.publish(filesIn(packageFolder(name)));
+          const done = yield* store.publish(filesIn(packageFolder(name)));
           if (done.hash !== hash)
             return yield* Effect.die(
               new Error(
@@ -154,8 +154,7 @@ const PublishPackages = Action(
           return done;
         }),
       );
-      yield* registry.writeIndex(published.map(({ listing }) => listing));
-      const pruned = yield* registry.prune(keep);
+      const pruned = yield* store.prune(keep);
       return {
         published: published.map(({ hash }) => hash),
         pruned,

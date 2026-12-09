@@ -16,19 +16,13 @@ import {
 } from '../shared/index.ts';
 
 const captionOf = (release: PluginRelease) =>
-  release.place !== null
-    ? `Local on ${release.place}`
-    : (release.line ?? 'Its release has no line');
+  release.line ?? 'Its release has no line';
 
 function ReleaseRow({ release }: { readonly release: PluginRelease }) {
   return (
     <ListItem divider="glyph" className={INSET_ITEM_CLASS}>
       <div className={rowClass({ lines: 2, press: false })}>
-        <GlyphTile
-          plugin={release.plugin}
-          title={release.title}
-          local={release.place !== null}
-        />
+        <GlyphTile plugin={release.plugin} title={release.title} />
         <ListText>
           <ListTitle>{release.title}</ListTitle>
           <ListCaption>{captionOf(release)}</ListCaption>

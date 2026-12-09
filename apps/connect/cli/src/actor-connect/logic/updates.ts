@@ -9,7 +9,6 @@ export const init: InitOf<typeof ConnectShape> = (input) => ({
     address: null,
     official: [],
     statuses: {},
-    locals: [],
     routes: {},
     computers: [],
     answeredAt: null,
@@ -43,7 +42,6 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
       address: null,
       official: [],
       statuses: {},
-      locals: [],
       routes: {},
       computers: [],
       answeredAt: null,
@@ -70,8 +68,8 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
       : { computers, answeredAt: at, checkedAt: at },
   }),
   AnswerAged: (_, { at }) => ({ model: { checkedAt: at } }),
-  PluginsChanged: ({ statuses, locals, routes }) => ({
-    model: { statuses, locals, routes },
+  PluginsChanged: ({ statuses, routes }) => ({
+    model: { statuses, routes },
   }),
   ReportRequested: (_, { model }) => ({
     model: { reportsAsked: model.reportsAsked + 1 },

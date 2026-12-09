@@ -4,7 +4,6 @@ import type { Principal } from '@kestack/auth-toolkit';
 import type {
   ConnectionRemoved,
   ConnectionTaken,
-  LocalPlugin,
   Report,
   Runner,
 } from '@kestack/connect/heartbeat';
@@ -35,8 +34,6 @@ export interface KeptConnection extends KeptInstances {
   readonly key: string;
   readonly lastSeen: number;
   readonly statuses: InstanceStatuses;
-  readonly trusted: ReadonlyArray<string>;
-  readonly locals: ReadonlyArray<LocalPlugin>;
 }
 export type InstancesChange<E> = (
   kept: KeptInstances,
@@ -59,12 +56,6 @@ export interface ConnectionsCalls {
     displayName: string | null,
   ) => Effect.Effect<void, ConnectionNotFound>;
   readonly remove: (principal: Principal, id: string) => Effect.Effect<void>;
-  readonly trust: (
-    principal: Principal,
-    id: string,
-    plugin: string,
-    trusted: boolean,
-  ) => Effect.Effect<void, ConnectionNotFound>;
   readonly change: <E>(
     principal: Principal,
     id: string,

@@ -38,7 +38,6 @@
     "@effect/platform-node": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
-    "@kestack/connect-registry": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",

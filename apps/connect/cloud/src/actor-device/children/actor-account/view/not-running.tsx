@@ -48,12 +48,7 @@ export function NotRunning({
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-[max(1rem,env(safe-area-inset-left))] py-10">
         <div className="flex flex-col items-center gap-4 text-center">
-          <GlyphTile
-            plugin={tab.plugin}
-            title={tab.title}
-            local={tab.computer !== null}
-            muted
-          />
+          <GlyphTile plugin={tab.plugin} title={tab.title} muted />
           <div className="flex flex-col gap-1.5">
             <h1 className="text-screen text-balance">
               {HEADLINE[standing](tab.title)}

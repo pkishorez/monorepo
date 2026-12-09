@@ -1749,6 +1749,318 @@
               }
             ]
           }
+        },
+        {
+          "version": "v7",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "deletedDefaults",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "instances",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "plugin",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "runner",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "process"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "docker"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "running",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "statuses",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "record",
+                    "value": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Preparing"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Starting"
+                              }
+                            },
+                            {
+                              "name": "line",
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 2000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Ready"
+                              }
+                            },
+                            {
+                              "name": "kind",
+                              "optional": true,
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "literal",
+                                    "value": "success"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "warning"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "danger"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "line",
+                              "optional": true,
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 2000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Failed"
+                              }
+                            },
+                            {
+                              "name": "why",
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "maxLength",
+                                    "maxLength": 2000
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Stopped"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
         }
       ]
     },

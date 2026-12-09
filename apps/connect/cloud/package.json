@@ -37,7 +37,6 @@
     "@kestack/connect": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
     "@kestack/connect-plugin-todos": "workspace:*",
-    "@kestack/connect-registry": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",

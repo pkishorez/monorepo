@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const made: Array<string> = [];
 
-let registry: string | null = null;
+let cache: string | null = null;
 
 export const folder = (prefix = 'kc2-') => {
   const at = mkdtempSync(join(tmpdir(), prefix));
@@ -15,11 +15,13 @@ export const folder = (prefix = 'kc2-') => {
 };
 
 export const cleanUp = () => {
-  registry = null;
+  cache = null;
   for (const at of made.splice(0)) rmSync(at, { recursive: true, force: true });
 };
 
-export const registryFolder = () => (registry ??= folder('kc2-registry-'));
+export const cacheFolder = () => (cache ??= folder('kc2-cache-'));
+
+export const NO_CLOUD = 'http://127.0.0.1:9';
 
 const fixture = (name: string) =>
   fileURLToPath(new URL(`./${name}`, import.meta.url));
@@ -32,6 +34,7 @@ export const packageOf = (
   salt = '',
   plugin = 'echo',
   uses?: ReadonlyArray<string> | '*',
+  into?: string,
 ) => {
   const server = `${salt}await import(${JSON.stringify(pathToFileURL(fixture(name)).href)});\n`;
   const manifest = JSON.stringify({
@@ -42,13 +45,10 @@ export const packageOf = (
     files: { 'server.mjs': sha256(server) },
     ...(uses === undefined ? {} : { uses }),
   });
-  const at = join(registryFolder(), plugin);
+  const hash = sha256(manifest);
+  const at = into ?? join(cacheFolder(), 'packages', hash);
   mkdirSync(at, { recursive: true });
   writeFileSync(join(at, 'plugin.json'), manifest);
   writeFileSync(join(at, 'server.mjs'), server);
-  return {
-    hash: sha256(manifest),
-    url: pathToFileURL(registryFolder()).href,
-    folder: at,
-  };
+  return { hash, url: NO_CLOUD, folder: at };
 };

@@ -13,7 +13,7 @@
 - Rename `Host` to `ConnectUiHost` and `HostService` to `ConnectUiHostService` for a page's host.
 - `ConnectUiHost` now holds what a page took from `PluginLinks`, for this Plugin only: `instances`, `link(at)` and `showStatus(at)`.
 - A Plugin page runs on its own origin, `<plugin>-plugin.<zone>`, booted by `bootPage` from the new `./page-runtime`. There is no Sandbox and no component mode: `./sandbox`, `./sandbox/react`, `./sandbox-api`, `HostProvider`, `PluginLinks` and `AccountHost` are gone.
-- `connect-plugin build` no longer writes `ui.html`. `ui.mjs` and `ui.css` are the page.
+- `connect-plugin build` no longer writes `ui.html`, and `UI_HTML_FILE` is gone. `ui.mjs` and `ui.css` are the page.
 - `ConnectUiHost` no longer has `state`: a page owns its URL and reads the theme from the shared theme cookie.
 - `PluginUi.tree` takes no `Nested` view: a page has no panel beside it.
 - `PluginUi.tree` and `mount` no longer take `replicas`. The page's root Provides its Replicas as Capabilities.
@@ -34,6 +34,7 @@
 - `./host` is the Host API, with the five variables a Plugin Server is given.
 - `./link` has the paths and Key rules on a Computer's tunnel.
 - `./release-log` has the `ReleaseLog` Schema.
+- `./packages` has the paths Connect Cloud serves each Package file at, `/registry/packages/<hash>/<file>`, and `loadPackage`, `verify` and `fetchBytes`, which read a Package and check every file by its sha256.
 - `./node` serves a Plugin Server under `ke-connect`.
 - `./tab` runs a Plugin Server in a browser tab for fake mode.
 - `./testing` mounts a Plugin's Kabuki page under its own router for a test, over a fake `ConnectUiHost`. Its `host` option can replace any of the fake's fields.
@@ -47,7 +48,6 @@
 - A page's Actors reach their host through `ConnectUiHost`: `toast`, `confirm`, `copy` and `open`.
 - `ConnectUiHost` also gives this Plugin's own Instances: `instances`, a `link` to one, and `showStatus`.
 - A page cannot reach any other Plugin.
-- On a Local Plugin's page, `InstanceApi` with `PluginUi.api` also reaches its one Instance.
 - The root page Provides its own Replicas, on a `Store` in the page's own IndexedDB.
 - `./page-runtime` runs a page: `bootPage` asks its Connect's Reach API, with the sign-in cookie, for every Computer and Instance of the Plugin and a plugin key for each, then loads `ui.mjs` and `ui.css` by sha256 and links their shared modules.
 - It links to each Instance over its Computer's tunnel with the plugin key, and asks Reach again every 10 seconds, and at once when a link closes with 4401, 4409 or 1006, so a new key, a moved tunnel or a new Release heals itself. A new Release reloads the page.

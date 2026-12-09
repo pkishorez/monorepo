@@ -73,7 +73,6 @@ const report = (self: SignedInSelf) =>
       url: model.address.url,
       key: model.address.key,
       statuses: model.statuses,
-      locals: model.locals,
     });
     switch (answer._tag) {
       case 'Answered': {
@@ -119,15 +118,9 @@ const heartbeat = (self: SignedInSelf) =>
       Stream.filter((now) => !Equal.equals(now, model.statuses)),
       Stream.changes,
     );
-    const listed = self.changes.pipe(
-      Stream.map(({ model: now }) => now.locals),
-      Stream.filter((now) => !Equal.equals(now, model.locals)),
-      Stream.changes,
-    );
     return ticks.pipe(
       Stream.merge(asked),
       Stream.merge(moved),
-      Stream.merge(listed),
       Stream.buffer({ capacity: 1, strategy: 'sliding' }),
       Stream.runForEach(() => report(self)),
     );
