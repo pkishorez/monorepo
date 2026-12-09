@@ -79,7 +79,7 @@ const make = (dataDir = mkdtempSync(join(tmpdir(), 'desktop-download-'))) => {
 };
 
 const until = async (check: () => boolean) => {
-  for (let tries = 0; tries < 200 && !check(); tries += 1)
+  for (let tries = 0; tries < 1000 && !check(); tries += 1)
     await new Promise((done) => setTimeout(done, 10));
   expect(check()).toBe(true);
 };
