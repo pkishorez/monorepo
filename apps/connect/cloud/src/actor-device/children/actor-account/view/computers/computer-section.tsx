@@ -116,18 +116,41 @@ export function ComputerSection({
             </List>
           </Reveal>
         )}
-        {computer.available.length > 0 && (
-          <Reveal key="available">
+        {computer.official.length > 0 && (
+          <Reveal key="official">
             <ListSection
-              title={computer.enabled.length > 0 ? 'More Plugins' : 'Plugins'}
+              title="Official"
               className={computer.enabled.length > 0 ? 'mt-0 pt-6' : 'mt-0'}
             >
               <List
                 className={INSET_LIST_CLASS}
-                aria-label={`More Plugins for ${computer.name}`}
+                aria-label={`Official Plugins for ${computer.name}`}
               >
                 <AnimatePresence initial={false}>
-                  {computer.available.map((row) => (
+                  {computer.official.map((row) => (
+                    <AvailableRow key={row.plugin} row={row} place={place} />
+                  ))}
+                </AnimatePresence>
+              </List>
+            </ListSection>
+          </Reveal>
+        )}
+        {computer.yours.length > 0 && (
+          <Reveal key="yours">
+            <ListSection
+              title="Yours"
+              className={
+                computer.enabled.length > 0 || computer.official.length > 0
+                  ? 'mt-0 pt-6'
+                  : 'mt-0'
+              }
+            >
+              <List
+                className={INSET_LIST_CLASS}
+                aria-label={`Your Plugins for ${computer.name}`}
+              >
+                <AnimatePresence initial={false}>
+                  {computer.yours.map((row) => (
                     <AvailableRow key={row.plugin} row={row} place={place} />
                   ))}
                 </AnimatePresence>

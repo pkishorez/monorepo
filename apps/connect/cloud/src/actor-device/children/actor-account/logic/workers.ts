@@ -16,7 +16,7 @@ export const workers: WorkersOf<typeof AccountShape> = {
               ? {
                   _tag: 'ComputersListed',
                   computers: listing.computers,
-                  catalog: listing.catalog,
+                  collection: listing.collection,
                 }
               : { _tag: 'ComputersUnreachable', reason: listing.reason },
           ),

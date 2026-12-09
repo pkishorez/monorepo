@@ -4,9 +4,9 @@ import { belowMinimum } from '@kestack/connect-plugin/version-log';
 import { statusOf } from '@kestack/connect-plugin';
 import { AppApi, type ComputerPlugin } from '../contract/index.js';
 import {
-  Catalog,
-  type CatalogCalls,
-} from '../../../services/catalog/contract/index.js';
+  Collection,
+  type CollectionCalls,
+} from '../../../services/collection/contract/index.js';
 import {
   Connections,
   type KeptConnection,
@@ -14,7 +14,7 @@ import {
 } from '../../../services/connections/contract/index.js';
 
 const pluginsOf = (
-  catalog: CatalogCalls,
+  catalog: CollectionCalls,
   kept: KeptConnection,
 ): ReadonlyArray<ComputerPlugin> =>
   catalog.pluginsOn(kept).map(({ plugin, runner, running, entry }) => ({
@@ -27,12 +27,12 @@ const pluginsOf = (
 
 const change = <E>(
   id: string,
-  rule: (catalog: CatalogCalls) => PluginsChange<E>,
+  rule: (catalog: CollectionCalls) => PluginsChange<E>,
 ) =>
   Effect.gen(function* () {
     const principal = yield* Authz.User;
     const connections = yield* Connections;
-    const catalog = yield* Catalog;
+    const catalog = yield* (yield* Collection).of(principal);
     yield* connections.change(principal, id, rule(catalog));
   });
 
@@ -42,7 +42,7 @@ export const appHandlers = (minCli: string | null) =>
       Effect.gen(function* () {
         const principal = yield* Authz.User;
         const connections = yield* Connections;
-        const catalog = yield* Catalog;
+        const catalog = yield* (yield* Collection).of(principal);
         const kept = yield* connections.list(principal);
         return kept.map((connection) => ({
           id: connection.id,
@@ -68,16 +68,32 @@ export const appHandlers = (minCli: string | null) =>
         const connections = yield* Connections;
         yield* connections.remove(principal, id);
       }),
-    Catalog: () =>
+    Collection: () =>
       Effect.gen(function* () {
-        const catalog = yield* Catalog;
+        const principal = yield* Authz.User;
+        const catalog = yield* (yield* Collection).of(principal);
         return catalog.plugins;
+      }),
+    Yours: () =>
+      Effect.gen(function* () {
+        const principal = yield* Authz.User;
+        return yield* (yield* Collection).yours(principal);
+      }),
+    Upload: ({ files, tables }) =>
+      Effect.gen(function* () {
+        const principal = yield* Authz.User;
+        return yield* (yield* Collection).upload(principal, { files, tables });
+      }),
+    Delete: ({ name }) =>
+      Effect.gen(function* () {
+        const principal = yield* Authz.User;
+        yield* (yield* Collection).remove(principal, name);
       }),
     Plugins: ({ id }) =>
       Effect.gen(function* () {
         const principal = yield* Authz.User;
         const connections = yield* Connections;
-        const catalog = yield* Catalog;
+        const catalog = yield* (yield* Collection).of(principal);
         return pluginsOf(catalog, yield* connections.find(principal, id));
       }),
     TurnOn: ({ id, plugin, runner }) =>

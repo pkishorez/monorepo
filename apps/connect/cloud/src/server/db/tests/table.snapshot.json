@@ -41,6 +41,24 @@
       ]
     },
     {
+      "name": "OwnPlugin",
+      "kind": "keyed",
+      "schema": "OwnPlugin",
+      "idField": "name",
+      "primary": {
+        "pk": ["userId"],
+        "sk": ["name"]
+      },
+      "accessPatterns": [
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": ["userId"],
+          "sk": ["name"]
+        }
+      ]
+    },
+    {
       "name": "__snapshot",
       "kind": "single",
       "schema": "__snapshot",
@@ -2360,6 +2378,214 @@
                 "name": "version",
                 "type": {
                   "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "OwnPlugin",
+      "kind": "entity",
+      "idField": "name",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "deletedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "versions",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "about",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "files",
+                        "type": {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "icon.svg",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "server.mjs",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.css",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.mjs",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "hash",
+                        "type": {
+                          "type": "string",
+                          "checks": [
+                            {
+                              "check": "pattern",
+                              "source": "^[a-f0-9]{64}$",
+                              "flags": ""
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "mcp",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      },
+                      {
+                        "name": "minCli",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "tables",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "title",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "uploadedAt",
+                        "type": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "check": "finite"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "uses",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "*"
+                            },
+                            {
+                              "type": "array",
+                              "element": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
                 }
               }
             ]

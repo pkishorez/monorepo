@@ -15,10 +15,11 @@ export {
   standingOf,
   stoppedTabOf,
   targetOf,
+  yoursOf,
 } from './selectors.ts';
 export {
   AccountShape,
-  CatalogPlugin,
+  CollectionPlugin,
   Change,
   Computer,
   COMPUTERS_TAB,
@@ -36,4 +37,5 @@ export type {
   PluginTab,
   Shown,
   Standing,
+  YoursRow,
 } from './selectors.ts';

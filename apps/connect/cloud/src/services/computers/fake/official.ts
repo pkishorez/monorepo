@@ -1,4 +1,4 @@
-export const CATALOG = [
+export const OFFICIAL = [
   {
     name: 'todos',
     title: 'Todos',

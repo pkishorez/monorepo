@@ -8,16 +8,16 @@ import {
 } from '@kestack/connect/heartbeat';
 import { statusOf } from '@kestack/connect-plugin';
 import {
-  Catalog,
-  type CatalogCalls,
-} from '../../../services/catalog/contract/index.js';
+  Collection,
+  type CollectionCalls,
+} from '../../../services/collection/contract/index.js';
 import {
   Connections,
   type KeptConnection,
 } from '../../../services/connections/contract/index.js';
 
 const pluginsOf = (
-  catalog: CatalogCalls,
+  catalog: CollectionCalls,
   kept: KeptConnection,
 ): ReadonlyArray<Plugin> =>
   catalog.pluginsOn(kept).map(({ plugin, runner, running, entry }) => ({
@@ -28,7 +28,7 @@ const pluginsOf = (
   }));
 
 const listedOf =
-  (catalog: CatalogCalls, at: number) =>
+  (catalog: CollectionCalls, at: number) =>
   (kept: KeptConnection): ListedComputer => ({
     id: kept.id,
     name: kept.displayName ?? kept.name,
@@ -50,7 +50,7 @@ export const heartbeatHandlers = HeartbeatApi.toLayer({
     Effect.gen(function* () {
       const principal = yield* Authz.User;
       const connections = yield* Connections;
-      const catalog = yield* Catalog;
+      const catalog = yield* (yield* Collection).of(principal);
       const self = yield* connections.report(principal, report);
       const kept = yield* connections.list(principal);
       const at = yield* Clock.currentTimeMillis;

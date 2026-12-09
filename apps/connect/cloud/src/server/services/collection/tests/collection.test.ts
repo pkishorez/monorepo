@@ -2,7 +2,7 @@ import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { VersionLogJson } from '@kestack/connect-plugin/version-log';
 import {
-  catalogEntryOf,
+  officialEntryOf,
   pluginsOf,
   pluginsOn,
   ran,
@@ -61,7 +61,7 @@ describe('the Plugins on a Computer', () => {
     ]);
   });
 
-  it('ignores a Plugin no longer in the Catalog', () => {
+  it('ignores a Plugin no longer in the Collection', () => {
     expect(
       listed({
         plugins: [
@@ -102,7 +102,7 @@ describe('turning a Plugin on', () => {
     ]);
   });
 
-  it('refuses a Plugin not in the Catalog', () => {
+  it('refuses a Plugin not in the Collection', () => {
     expect(
       failed(turnedOn(CATALOG, NOTHING, { plugin: 'gone', runner: 'process' })),
     ).toMatchObject({ _tag: 'PluginNotFound', name: 'gone' });
@@ -129,7 +129,7 @@ describe('stopping, starting and turning off a Plugin', () => {
     expect(off.turnedOff).toEqual(['notes']);
   });
 
-  it('refuses a Plugin that is off, or not in the Catalog', () => {
+  it('refuses a Plugin that is off, or not in the Collection', () => {
     for (const change of [
       turnedOff(CATALOG, NOTHING, 'notes'),
       ran(CATALOG, NOTHING, 'notes', false),
@@ -142,7 +142,7 @@ describe('stopping, starting and turning off a Plugin', () => {
   });
 });
 
-describe('the Catalog', () => {
+describe('the Collection', () => {
   const LOG = Schema.decodeUnknownSync(VersionLogJson)(
     JSON.stringify({
       name: 'notes',
@@ -167,7 +167,7 @@ describe('the Catalog', () => {
   );
 
   it('offers a Plugin at its latest Version, in the Cloud registry at the origin, with its line, Minimum CLI, about and MCP', () => {
-    expect(catalogEntryOf(LOG, 'https://connect.test/')).toEqual({
+    expect(officialEntryOf(LOG, 'https://connect.test/')).toEqual({
       hash: 'b'.repeat(64),
       line: 'Needs a newer CLI',
       url: 'https://connect.test',
@@ -178,12 +178,13 @@ describe('the Catalog', () => {
       title: 'notes',
       uses: [],
       files: {},
+      owner: null,
     });
   });
 
   it('takes its title, what it uses and its files from its build', () => {
     expect(
-      catalogEntryOf(LOG, 'https://connect.test', {
+      officialEntryOf(LOG, 'https://connect.test', {
         name: 'notes',
         title: 'Notes',
         about: 'Notes kept on each Computer.',
@@ -212,7 +213,7 @@ describe('the Catalog', () => {
     ]);
   });
 
-  it('lists each Plugin with its title and what it uses, its name and nothing when the Catalog has neither', () => {
+  it('lists each Plugin with its title and what it uses, its name and nothing when the Collection has neither', () => {
     expect(
       pluginsOf({
         ...CATALOG,

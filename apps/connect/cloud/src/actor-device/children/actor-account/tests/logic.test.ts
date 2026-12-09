@@ -9,6 +9,7 @@ import {
   shownOf,
   standingOf,
   type Write,
+  yoursOf,
 } from '../logic/shared/index.ts';
 
 const computer = (
@@ -33,7 +34,7 @@ const ready = {
   status: { _tag: 'Ready' as const },
 };
 
-const catalog = [
+const collection = [
   {
     name: 'todos',
     title: 'Todos',
@@ -41,18 +42,38 @@ const catalog = [
     hash: 'abcdef0123456789',
     line: 'Lists that sync',
     minCli: '0.4.0',
+    owner: null,
   },
 ];
+
+const notes = {
+  name: 'notes',
+  title: 'Notes',
+  about: 'Notes of my own.',
+  hash: '0123456789abcdef',
+  line: '',
+  minCli: '',
+  owner: '0a1b2c3d4e',
+};
 
 const connected = (
   computers: ReadonlyArray<Computer>,
   writes: ReadonlyArray<Write> = [],
+  more: ReadonlyArray<typeof notes> = [],
 ) => ({
   _tag: 'Connected' as const,
   computers,
-  catalog,
+  collection: [...collection, ...more],
   writes,
   stale: null,
+});
+
+const deleting = (phase: Write['phase']): Write => ({
+  id: '#delete/notes',
+  change: { _tag: 'Delete', plugin: 'notes' },
+  phase,
+  reason: phase === 'failed' ? 'Cloud is down.' : null,
+  seen: 0,
 });
 
 describe('shownOf', () => {
@@ -114,13 +135,67 @@ describe('pluginTabsOf', () => {
     ]);
     expect(tabs[0] && standingOf(tabs[0])).toBe('starting');
   });
+
+  it('gives one of Yours a tab with its owner, and none once it is deleted', () => {
+    const on = { ...ready, plugin: 'notes' };
+    const at = [computer('a', 'Ada-MacBook', { plugins: [on] })];
+    expect(
+      pluginTabsOf(connected(at, [], [notes])).map(({ id, owner }) => ({
+        id,
+        owner,
+      })),
+    ).toEqual([{ id: 'plugin:notes', owner: '0a1b2c3d4e' }]);
+    expect(pluginTabsOf(connected(at, [deleting('sent')], [notes]))).toEqual(
+      [],
+    );
+  });
 });
 
 describe('computerRowsOf', () => {
   it('keeps a Plugin that is off among those to turn on', () => {
     const [row] = computerRowsOf(connected([computer('a', 'Ada-MacBook')]));
     expect(row?.enabled).toEqual([]);
-    expect(row?.available.map(({ plugin }) => plugin)).toEqual(['todos']);
+    expect(row?.official.map(({ plugin }) => plugin)).toEqual(['todos']);
+  });
+
+  it('groups the Collection into Official and Yours', () => {
+    const [row] = computerRowsOf(
+      connected([computer('a', 'Ada-MacBook')], [], [notes]),
+    );
+    expect(row?.official.map(({ plugin }) => plugin)).toEqual(['todos']);
+    expect(row?.yours.map(({ plugin }) => plugin)).toEqual(['notes']);
+  });
+});
+
+describe('yoursOf', () => {
+  it('lists only the Plugins of Yours', () => {
+    expect(
+      yoursOf(connected([computer('a', 'Ada-MacBook')], [], [notes])),
+    ).toEqual([
+      {
+        plugin: 'notes',
+        title: 'Notes',
+        about: 'Notes of my own.',
+        deleting: false,
+        failure: null,
+      },
+    ]);
+  });
+
+  it('dims one being deleted, and hides it once Cloud took the delete', () => {
+    const at = [computer('a', 'Ada-MacBook')];
+    expect(
+      yoursOf(connected(at, [deleting('pending')], [notes]))[0]?.deleting,
+    ).toBe(true);
+    expect(yoursOf(connected(at, [deleting('sent')], [notes]))).toEqual([]);
+  });
+
+  it('keeps one whose delete failed, with why', () => {
+    const [row] = yoursOf(
+      connected([computer('a', 'Ada-MacBook')], [deleting('failed')], [notes]),
+    );
+    expect(row?.deleting).toBe(false);
+    expect(row?.failure?.reason).toBe('Cloud is down.');
   });
 });
 
@@ -187,9 +262,17 @@ describe('pluginVersionsOf', () => {
 describe('confirmedBy', () => {
   it('confirms a rename back to the name the Computer reports', () => {
     expect(
-      confirmedBy({ _tag: 'Rename', computer: 'a', displayName: null }, [
-        computer('a', 'Ada-MacBook'),
-      ]),
+      confirmedBy(
+        { _tag: 'Rename', computer: 'a', displayName: null },
+        [computer('a', 'Ada-MacBook')],
+        collection,
+      ),
     ).toBe(true);
+  });
+
+  it('confirms a delete once the Collection no longer has it among Yours', () => {
+    const change = { _tag: 'Delete', plugin: 'notes' } as const;
+    expect(confirmedBy(change, [], [...collection, notes])).toBe(false);
+    expect(confirmedBy(change, [], collection)).toBe(true);
   });
 });

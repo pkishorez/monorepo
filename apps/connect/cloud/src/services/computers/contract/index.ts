@@ -37,20 +37,21 @@ export interface Computer {
   readonly plugins: ReadonlyArray<Plugin>;
 }
 
-export interface CatalogPlugin {
+export interface CollectionPlugin {
   readonly name: string;
   readonly title: string;
   readonly about: string;
   readonly hash: string;
   readonly line: string;
   readonly minCli: string;
+  readonly owner: string | null;
 }
 
 export type Listing =
   | {
       readonly _tag: 'Listed';
       readonly computers: ReadonlyArray<Computer>;
-      readonly catalog: ReadonlyArray<CatalogPlugin>;
+      readonly collection: ReadonlyArray<CollectionPlugin>;
     }
   | { readonly _tag: 'Unreachable'; readonly reason: string };
 
@@ -69,4 +70,5 @@ export type Change =
       readonly computer: string;
       readonly displayName: string | null;
     }
-  | { readonly _tag: 'Remove'; readonly computer: string };
+  | { readonly _tag: 'Remove'; readonly computer: string }
+  | { readonly _tag: 'Delete'; readonly plugin: string };

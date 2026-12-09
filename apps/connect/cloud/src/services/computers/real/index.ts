@@ -1,11 +1,11 @@
-import { Effect, Layer, Option, Ref, Schedule, Stream } from 'effect';
+import { Effect, Layer, Schedule, Stream } from 'effect';
 import { isOnline } from '@kestack/connect/heartbeat';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import {
   AppApi,
   APP_PATH,
-  type CatalogPlugin,
+  type CollectionPlugin,
   type Connection,
 } from '../../../server/rpc/app/contract/index.ts';
 import {
@@ -37,14 +37,15 @@ const computerOf = (connection: Connection, now: number) => ({
   })),
 });
 
-const catalogOf = (plugins: ReadonlyArray<CatalogPlugin>) =>
-  plugins.map(({ name, title, about, hash, line, minCli }) => ({
+const collectionOf = (plugins: ReadonlyArray<CollectionPlugin>) =>
+  plugins.map(({ name, title, about, hash, line, minCli, owner }) => ({
     name,
     title,
     about,
     hash,
     line,
     minCli,
+    owner,
   }));
 
 interface Refusal {
@@ -69,26 +70,16 @@ export const computersLayer = Layer.effect(
   Computers,
   Effect.gen(function* () {
     const cloud = yield* versionedClient(AppApi);
-    const catalog = yield* Ref.make(
-      Option.none<ReturnType<typeof catalogOf>>(),
-    );
-    const known = Effect.gen(function* () {
-      const kept = yield* Ref.get(catalog);
-      if (Option.isSome(kept)) return kept.value;
-      const plugins = catalogOf(yield* cloud.Catalog());
-      yield* Ref.set(catalog, Option.some(plugins));
-      return plugins;
-    });
     const listed: Effect.Effect<Listing> = Effect.all([
       cloud.List(),
-      known,
+      Effect.map(cloud.Collection(), collectionOf),
     ]).pipe(
       Effect.map(([connections, plugins]) => ({
         _tag: 'Listed' as const,
         computers: connections.map((connection) =>
           computerOf(connection, Date.now()),
         ),
-        catalog: plugins,
+        collection: plugins,
       })),
       Effect.catch((error) =>
         Effect.succeed({
@@ -118,6 +109,8 @@ export const computersLayer = Layer.effect(
           });
         case 'Remove':
           return cloud.Remove({ id: change.computer });
+        case 'Delete':
+          return cloud.Delete({ name: change.plugin });
       }
     };
     return Computers.of({

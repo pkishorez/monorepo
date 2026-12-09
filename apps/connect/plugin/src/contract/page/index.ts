@@ -1,6 +1,8 @@
 export {
   connectHost,
   isPagePluginName,
+  OWNER_TAG_LENGTH,
+  ownerTag,
   pageHost,
   pageOfHost,
   pageOrigin,

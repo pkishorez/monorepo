@@ -213,7 +213,7 @@ Every Computer of the User from the last answer, with its URL, Key and whether i
 _Avoid_: catalog
 
 **Version**:
-What a Plugin runs: the sha256 of its `plugin.json`, the base URL holding it, Cloud's, and the Minimum CLI it needs; `plugin.json` and the files it names by sha256, `server.mjs` among them. Kept once in the shared cache, `~/.cache/kestack/connect/packages/<hash>/`, fetched from Cloud and checked. Process runs its `server.mjs`; Docker mounts its folder read-only. Pruned once no Plugin here runs it and it has gone unused for a day. A new Version is a new Plugin child; the old one stops first, so two never share a data folder.
+What a Plugin runs: the sha256 of its `plugin.json`, the base URL holding it, Cloud's for an Official Plugin and `<Cloud>/own/<owner tag>` for one of the User's own, and the Minimum CLI it needs; `plugin.json` and the files it names by sha256, `server.mjs` among them. Kept once in the shared cache, `~/.cache/kestack/connect/packages/<hash>/`, fetched from Cloud and checked. Process runs its `server.mjs`; Docker mounts its folder read-only. Pruned once no Plugin here runs it and it has gone unused for a day. A new Version is a new Plugin child; the old one stops first, so two never share a data folder.
 _Avoid_: Release, Package, bundle, download
 
 **Plugin data**:

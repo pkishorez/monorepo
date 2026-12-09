@@ -16,7 +16,7 @@ import {
 import {
   type Bucket,
   BucketFailed,
-  catalogEntryOf,
+  officialEntryOf,
   cloudPackages,
 } from '../src/server/index.ts';
 import { where } from './stage.ts';
@@ -216,7 +216,7 @@ export const catalog = Effect.gen(function* () {
   const entries = Object.fromEntries(
     plugins.map((plugin) => [
       plugin.log.name,
-      catalogEntryOf(plugin.log, origin, packageOf(plugin)),
+      officialEntryOf(plugin.log, origin, packageOf(plugin)),
     ]),
   );
   return Output.map(published, () => JSON.stringify(entries));

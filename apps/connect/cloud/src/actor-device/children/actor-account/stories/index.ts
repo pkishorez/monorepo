@@ -14,6 +14,7 @@ import {
   pluginTabsOf,
   settingsTabOf,
   standingOf,
+  yoursOf,
 } from '../logic/shared/index.ts';
 
 const story = Story.for(Account);
@@ -40,6 +41,9 @@ const pace = (state: 'quick' | 'held') =>
 
 const pageHost = (state: 'answering' | 'slow' | 'unreachable') =>
   Story.control('pages', 'SetPageHost', { host: state });
+
+const giveYours = (name: string, title: string, about: string) =>
+  Story.control('computers', 'GiveYours', { email: ADA, name, title, about });
 
 const report = (
   plugin: string,
@@ -136,6 +140,82 @@ const pending = (account: Connected) =>
 
 const stale = (reason: string | null) => (account: Connected) =>
   account.state.stale === reason;
+
+const yours =
+  (...names: ReadonlyArray<string>) =>
+  (account: Connected) =>
+    yoursOf(account.state)
+      .map(({ plugin }) => plugin)
+      .join() === names.join();
+
+const grouped =
+  (official: ReadonlyArray<string>, mine: ReadonlyArray<string>) =>
+  (account: Connected) => {
+    const row = computerRowsOf(account.state).find(({ id }) => id === MACBOOK);
+    return (
+      row !== undefined &&
+      row.official.map(({ plugin }) => plugin).join() === official.join() &&
+      row.yours.map(({ plugin }) => plugin).join() === mine.join()
+    );
+  };
+
+const ownTab = (account: Connected) =>
+  pluginTabsOf(account.state).find(({ id }) => id === 'plugin:diary')?.owner !==
+  null;
+
+const yoursStories = [
+  story('uploads Diary', {
+    steps: [giveYours('diary', 'Diary', 'A page a day, kept at home.')],
+    expect: connected(
+      yours('diary'),
+      tabs('Todos', 'Diary'),
+      ownTab,
+      grouped(['bot', 'code', 'video'], []),
+    ),
+    next: [
+      story('turns Diary off on this Computer', {
+        steps: [chosen({ _tag: 'TurnOff', ...at('diary') })],
+        expect: connected(
+          yours('diary'),
+          tabs('Todos'),
+          grouped(['bot', 'code', 'video'], ['diary']),
+        ),
+        next: [
+          story('turns it on again', {
+            steps: [turnOn('diary')],
+            expect: connected(tabs('Todos', 'Diary')),
+          }),
+        ],
+      }),
+      story('deletes Diary', {
+        steps: [chosen({ _tag: 'Delete', plugin: 'diary' })],
+        expect: connected(yours(), tabs('Todos'), settled),
+        next: [
+          story('uploads it again', {
+            steps: [giveYours('diary', 'Diary', 'Back again.')],
+            expect: connected(yours('diary'), tabs('Todos', 'Diary')),
+          }),
+        ],
+      }),
+      story('deletes Diary while Cloud is down', {
+        steps: [
+          cloud('unreachable'),
+          chosen({ _tag: 'Delete', plugin: 'diary' }),
+        ],
+        expect: connected(yours('diary'), failed(UNREACHABLE)),
+        next: [
+          story('Cloud comes back, and the delete is tried again', {
+            steps: [
+              cloud('answering'),
+              chosen({ _tag: 'Delete', plugin: 'diary' }),
+            ],
+            expect: connected(yours(), tabs('Todos')),
+          }),
+        ],
+      }),
+    ],
+  }),
+];
 
 const changes = [
   story('runs Todos differently', {
@@ -249,6 +329,7 @@ export const stories = [
         ),
         next: [
           story('changes its Plugins', { next: changes }),
+          story('has Plugins of its own', { next: yoursStories }),
           story('grows', {
             next: [
               story('connects another Computer', {
