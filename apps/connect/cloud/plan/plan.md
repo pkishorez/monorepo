@@ -1,5 +1,7 @@
 # Plan: the App's tree, from the Device down
 
+> **Status:** the plan as it was before ADRs 0036–0040, kept for history; its words (App, Instance, Status Page) are the old ones.
+
 What we agreed on for the Connect App (`apps/connect/cloud`), level by
 level, and how far the work has got. Start a new session by reading
 **Progress** at the end.
