@@ -1,5 +1,5 @@
 {
-  "name": "@kestack/capacitor-background-download",
+  "name": "@kestack/capability-background-download",
   "version": "0.0.0",
   "private": false,
   "description": "Large downloads that finish while the app sleeps: one Effect service over Background Fetch in a PWA, URLSession on iOS and DownloadManager on Android.",
@@ -16,7 +16,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
-    "directory": "capacitor/background-download"
+    "directory": "capabilities/background-download"
   },
   "type": "module",
   "files": [
@@ -36,6 +36,11 @@
     },
     "android": {
       "src": "android"
+    }
+  },
+  "kestack": {
+    "capability": {
+      "worker": "./worker"
     }
   },
   "exports": {
@@ -58,10 +63,12 @@
   },
   "peerDependencies": {
     "@capacitor/core": "^9.1.0",
+    "@kestack/web-platform": "workspace:*",
     "effect": "^4.1.5"
   },
   "devDependencies": {
     "@capacitor/core": "catalog:",
+    "@kestack/web-platform": "workspace:*",
     "effect": "catalog:",
     "fake-indexeddb": "catalog:",
     "laymos": "workspace:*",

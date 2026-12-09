@@ -1,5 +1,5 @@
 {
-  "name": "@kestack/capacitor-background-sync",
+  "name": "@kestack/capability-background-sync",
   "version": "0.0.0",
   "private": false,
   "description": "A durable HTTP outbox: requests queued once are sent when the network allows, through the service worker in a PWA, URLSession on iOS and WorkManager on Android.",
@@ -17,7 +17,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
-    "directory": "capacitor/background-sync"
+    "directory": "capabilities/background-sync"
   },
   "type": "module",
   "files": [
@@ -36,6 +36,11 @@
     },
     "android": {
       "src": "android"
+    }
+  },
+  "kestack": {
+    "capability": {
+      "worker": "./worker"
     }
   },
   "exports": {
@@ -58,10 +63,12 @@
   },
   "peerDependencies": {
     "@capacitor/core": "^9.1.0",
+    "@kestack/web-platform": "workspace:*",
     "effect": "^4.1.5"
   },
   "devDependencies": {
     "@capacitor/core": "catalog:",
+    "@kestack/web-platform": "workspace:*",
     "effect": "catalog:",
     "fake-indexeddb": "catalog:",
     "laymos": "workspace:*",

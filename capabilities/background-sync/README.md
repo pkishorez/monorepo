@@ -1,4 +1,4 @@
-# @kestack/capacitor-background-sync
+# @kestack/capability-background-sync
 
 A durable HTTP outbox: requests queued once are sent when the network allows, through the service worker in a PWA, URLSession on iOS and WorkManager on Android.
 
@@ -32,7 +32,7 @@ is open. `support.background` reports this.
 
 It plugs into [`@kestack/web-platform`](../../platforms/web-platform)'s
 service worker as a worker plugin. Its sibling
-[`@kestack/capacitor-background-download`](../background-download) does the
+[`@kestack/capability-background-download`](../background-download) does the
 same for large downloads.
 
 Every package in `capacitor/` has the same shape and rules:
@@ -43,7 +43,7 @@ shows the layout and how to add one.
 ## Install
 
 ```sh
-pnpm add @kestack/capacitor-background-sync @capacitor/core effect
+pnpm add @kestack/capability-background-sync @capacitor/core effect
 ```
 
 - `@capacitor/core`: `registerPlugin` picks the native or web implementation.
@@ -51,7 +51,7 @@ pnpm add @kestack/capacitor-background-sync @capacitor/core effect
 
 ## Exports
 
-### `@kestack/capacitor-background-sync`
+### `@kestack/capability-background-sync`
 
 | Export                 | What it does                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ pnpm add @kestack/capacitor-background-sync @capacitor/core effect
 | `BackgroundSync.layer` | Provides the service over the Capacitor plugin and starts sending pending jobs when it is built.        |
 | `SyncError`            | The error `enqueue` fails with: `reason` is `Exists` for a taken id and `Failed` for a refused request. |
 
-### `@kestack/capacitor-background-sync/worker`
+### `@kestack/capability-background-sync/worker`
 
 | Export    | What it does                                                                                                                                             |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,7 +74,7 @@ and reads progress from `changes`. Enqueueing the same id twice fails with
 `Exists` rather than sending twice.
 
 ```ts
-import { BackgroundSync } from '@kestack/capacitor-background-sync';
+import { BackgroundSync } from '@kestack/capability-background-sync';
 import { Effect, Stream } from 'effect';
 
 const save = (note: { id: string; text: string }) =>
@@ -117,10 +117,10 @@ sent after the page closes.
 
 ```ts
 // vite.config.ts
-app({ pwa: { plugins: ['@kestack/capacitor-background-sync/worker'] } });
+app({ pwa: { plugins: ['@kestack/capability-background-sync/worker'] } });
 
 // or, in an app-owned src/sw.ts
-import backgroundSync from '@kestack/capacitor-background-sync/worker';
+import backgroundSync from '@kestack/capability-background-sync/worker';
 import { runServiceWorker } from '@kestack/web-platform/pwa/worker';
 
 runServiceWorker({ plugins: [backgroundSync] });

@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "KestackCapacitorBackgroundDownload",
+    name: "KestackCapabilityBackgroundDownload",
     platforms: [.iOS(.v16)],
     products: [
         .library(
-            name: "KestackCapacitorBackgroundDownload",
+            name: "KestackCapabilityBackgroundDownload",
             targets: ["BackgroundDownloadPlugin"])
     ],
     dependencies: [

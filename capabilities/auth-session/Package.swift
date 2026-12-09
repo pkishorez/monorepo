@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "KestackCapacitorAuthSession",
+    name: "KestackCapabilityAuthSession",
     platforms: [.iOS(.v16)],
     products: [
         .library(
-            name: "KestackCapacitorAuthSession",
+            name: "KestackCapabilityAuthSession",
             targets: ["AuthSessionPlugin"])
     ],
     dependencies: [

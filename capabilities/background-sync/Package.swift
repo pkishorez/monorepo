@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "KestackCapacitorBackgroundSync",
+    name: "KestackCapabilityBackgroundSync",
     platforms: [.iOS(.v16)],
     products: [
         .library(
-            name: "KestackCapacitorBackgroundSync",
+            name: "KestackCapabilityBackgroundSync",
             targets: ["BackgroundSyncPlugin"])
     ],
     dependencies: [

@@ -1,4 +1,4 @@
-import { registerPlugin } from '@capacitor/core';
+import { plugin as pluginFor } from '@kestack/web-platform/capabilities';
 import { Context, Layer, type Effect, type Option, type Stream } from 'effect';
 import type {
   BackgroundDownloadPlugin,
@@ -12,23 +12,18 @@ import { DownloadError } from './error.ts';
 export { DownloadError };
 export type { Download, DownloadState, Support } from '../plugin/index.ts';
 
-let registered: BackgroundDownloadPlugin | undefined;
-
 /**
- * Capacitor picks the implementation: native inside an Android or iOS app,
- * the web one (Background Fetch, or a foreground fetch) in a browser.
- * Registered once, however many times the layer is built.
+ * The raw plugin for where the page runs: native code inside an Android or
+ * iOS app, the desktop shell's main process, and the web one (Background
+ * Fetch, or a foreground fetch) in a browser, loaded only there.
  */
 const plugin = (): BackgroundDownloadPlugin =>
-  (registered ??= registerPlugin<BackgroundDownloadPlugin>(
-    'BackgroundDownload',
-    {
-      web: () =>
-        import('../web/page/index.ts').then(
-          (page) => new page.BackgroundDownloadWeb(),
-        ),
-    },
-  ));
+  pluginFor<BackgroundDownloadPlugin>('BackgroundDownload', {
+    web: () =>
+      import('../web/page/index.ts').then(
+        (page) => new page.BackgroundDownloadWeb(),
+      ),
+  });
 
 /** Large downloads that keep going while the app sleeps, on every platform. */
 export class BackgroundDownload extends Context.Service<
@@ -56,7 +51,7 @@ export class BackgroundDownload extends Context.Service<
     /** Every state and progress change, from any source. */
     readonly changes: Stream.Stream<Download>;
   }
->()('@kestack/capacitor-background-download') {
+>()('@kestack/capability-background-download') {
   static readonly layer: Layer.Layer<BackgroundDownload> = Layer.sync(
     BackgroundDownload,
     () => bridge(plugin()),

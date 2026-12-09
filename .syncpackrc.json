@@ -15,7 +15,7 @@
         "@kestack/kabuki",
         "@kestack/auth-toolkit",
         "@kestack/cli-platform",
-        "@kestack/capacitor-*",
+        "@kestack/capability-*",
         "@kestack/connect",
         "@kestack/connect-cloud",
         "@kestack/connect-plugin",

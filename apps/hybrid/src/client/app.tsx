@@ -1,8 +1,8 @@
 import { Effect, Layer } from 'effect';
 import { browser } from '@kestack/auth-toolkit/client/browser';
-import { AuthSession } from '@kestack/capacitor-auth-session';
-import { BackgroundDownload } from '@kestack/capacitor-background-download';
-import { BackgroundSync } from '@kestack/capacitor-background-sync';
+import { AuthSession } from '@kestack/capability-auth-session';
+import { BackgroundDownload } from '@kestack/capability-background-download';
+import { BackgroundSync } from '@kestack/capability-background-sync';
 import { Start } from '@kestack/kabuki/start';
 import { document } from '@kestack/web-platform/app/document';
 import { Api } from '../apis/api/index.ts';

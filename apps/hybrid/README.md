@@ -5,9 +5,9 @@ One app, three shells: a PWA, an Android app and an iOS app on the same live sit
 ## Big picture
 
 Hybrid is the proving ground for the Capacitor packages:
-[`@kestack/capacitor-background-download`](../../capacitor/background-download),
-[`@kestack/capacitor-background-sync`](../../capacitor/background-sync)
-and [`@kestack/capacitor-auth-session`](../../capacitor/auth-session).
+[`@kestack/capability-background-download`](../../capabilities/background-download),
+[`@kestack/capability-background-sync`](../../capabilities/background-sync)
+and [`@kestack/capability-auth-session`](../../capabilities/auth-session).
 Each is one Effect service whose Capacitor plugin picks the code that does
 the work: Background Fetch and Background Sync in the service worker of a
 PWA, `DownloadManager` and WorkManager on Android, background `URLSession`s
