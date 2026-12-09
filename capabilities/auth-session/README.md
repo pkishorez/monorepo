@@ -1,14 +1,14 @@
 # @kestack/capability-auth-session
 
-Signs a native app in through the system's sign-in sheet: opens a URL in ASWebAuthenticationSession on iOS or a Custom Tab on Android and returns the callback URL it ends on.
+Signs an app's shell in through the system: opens a URL in ASWebAuthenticationSession on iOS, a Custom Tab on Android or the system browser on desktop, and returns the callback URL it ends on.
 
 ## Big picture
 
 Google refuses to sign anyone in inside an app's web view. A Capacitor app
 whose pages are a live website still has to sign in somewhere Google
 accepts: the operating system's sign-in sheet, which is a real browser.
-This package is one Effect service, `AuthSession`, over one Capacitor
-plugin. The app's page calls `open` with the URL that starts sign-in (the
+This package is one Effect service, `AuthSession`, over one plugin
+contract. The app's page calls `open` with the URL that starts sign-in (the
 Auth Worker) and its own URL scheme. When a page in the sheet redirects to
 `<scheme>://signed-in?code=...`, the sheet closes and `open` succeeds with
 that URL. The app then trades the code for a session, as it would after a
@@ -16,7 +16,10 @@ normal redirect.
 
 iOS uses `ASWebAuthenticationSession`, which shares Safari's cookies, so a
 person already signed in there taps once. Android uses a Custom Tab, and the
-app's `MainActivity` catches the redirect through an intent-filter. A
+app's `MainActivity` catches the redirect through an intent-filter. The
+desktop app opens the person's default browser, and the operating system
+hands the redirect back to the running app, which the desktop shell
+registers for its scheme. A
 browser has no such sheet and needs none: there the app signs in by leaving
 the page and coming back, so `support` answers `available: false` and `open`
 fails with `Unsupported`. Per-platform behaviour, setup and limits are in
@@ -26,35 +29,67 @@ Unlike its siblings
 [`@kestack/capability-background-download`](../background-download) and
 [`@kestack/capability-background-sync`](../background-sync), it has no
 `./worker` export: nothing here runs in a service worker or outlives the
-page.
+page. Its `./desktop` door is the desktop version, which the desktop shell
+runs.
 
-Every package in `capacitor/` has the same shape and rules:
-[ADR 0018](../../docs/adr/0018-a-device-capability-is-one-effect-service-capacitor-picks-the-code.md)
-says why, and [docs/capacitor-plugins.md](../../docs/capacitor-plugins.md)
+Every package in `capabilities/` has the same shape and rules:
+[ADR 0018](../../docs/adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
+says why, and [docs/capabilities.md](../../docs/capabilities.md)
 shows the layout and how to add one.
 
 ## Install
 
 ```sh
-pnpm add @kestack/capability-auth-session @capacitor/core effect
+pnpm add @kestack/capability-auth-session @kestack/web-platform @kestack/auth-toolkit @capacitor/core effect
 ```
 
-- `@capacitor/core`: `registerPlugin` picks the native or web implementation.
+- `@capacitor/core`: runs the native version on iOS and Android, and the
+  web version's plugin class.
+- `@kestack/web-platform`: `plugin()` picks the version for where the page
+  runs.
+- `@kestack/auth-toolkit`: `accounts` is its `browser()` with the sheet wired in.
+- `@kestack/desktop-shell` and `electron` (optional): for the desktop half.
 - `effect`: the service and its error are Effect values.
 
 ## Exports
 
 ### `@kestack/capability-auth-session`
 
-| Export              | What it does                                                                                 |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| `AuthSession`       | The sign-in sheet service: `support`, and `open`, which succeeds with the callback URL.      |
-| `AuthSession.layer` | Provides the service over the Capacitor plugin.                                              |
-| `AuthSessionError`  | The error `open` fails with: `reason` is `Cancelled`, `Unsupported` (a browser) or `Failed`. |
+| Export                    | What it does                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `AuthSession`             | The sign-in sheet service: `support`, and `open`, which succeeds with the callback URL.                 |
+| `AuthSession.layer`       | Provides the service over the plugin for where the page runs.                                           |
+| `AuthSession.signInSheet` | The service in the shape of auth-toolkit's `SignInSheet`, for a scheme.                                 |
+| `accounts`                | auth-toolkit's Accounts that sign in through the sheet inside any shell: the one Layer an app provides. |
+| `AuthSessionError`        | The error `open` fails with: `reason` is `Cancelled`, `Unsupported` (a browser) or `Failed`.            |
+
+### `@kestack/capability-auth-session/desktop`
+
+| Export    | What it does                                                                    |
+| --------- | ------------------------------------------------------------------------------- |
+| `default` | The desktop version, run by the desktop shell: the system browser as the sheet. |
 
 ## Usage
 
-### Sign in from a native app
+### Sign in on every platform
+
+An app provides one Layer. In a browser sign-in leaves the page as usual;
+inside any shell it goes through the sheet and completes in place.
+
+```ts
+import { accounts } from '@kestack/capability-auth-session';
+import shell from '../../shell.config.ts';
+
+const layer = Layer.mergeAll(
+  Api.layer,
+  accounts({ url: import.meta.env.VITE_AUTH_URL, shell }),
+);
+```
+
+- `shell.id` is the scheme the sheet ends on; the Auth Worker lists it in `nativeSchemes`.
+- Under it is auth-toolkit's `browser({ url, sheet })`, with `AuthSession.signInSheet(shell.id)`.
+
+### Use the sheet directly
 
 The page asks whether there is a sheet. In the Android or iOS app it opens
 the Auth Worker there and reads the code from the callback URL; in a

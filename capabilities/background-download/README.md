@@ -1,6 +1,6 @@
 # @kestack/capability-background-download
 
-Large downloads that finish while the app sleeps: one Effect service over Background Fetch in a PWA, URLSession on iOS and DownloadManager on Android.
+Large downloads that finish while the app sleeps: one Effect service over Background Fetch in a PWA, URLSession on iOS, DownloadManager on Android and the main process on desktop.
 
 ## Big picture
 
@@ -8,39 +8,44 @@ An app that downloads a film, a map or a course has to survive the phone
 locking, the tab closing and the app being swapped out. Each platform has
 its own way to do that, and none of them looks like the others. This
 package gives app code one `BackgroundDownload` Effect service for all of
-them. Capacitor's `registerPlugin` picks the implementation: the native one
-inside the Android or iOS app, the web one in a browser or PWA. App code
-never checks the platform.
+them. The platform picks the implementation: the native one inside the
+Android or iOS app, the Electron main process in the desktop app, the web
+one in a browser or PWA. App code never checks the platform.
 
 On the web, Chromium's Background Fetch carries the download after the tab
 closes, and the package's service-worker plugin stores the file in Cache
 Storage. Browsers without it (Safari, Firefox) download in the foreground,
 and `support.background` says so. On iOS a background `URLSession` runs the
 download while the app is suspended or terminated; on Android the system
-`DownloadManager` does. Every platform keeps the download records on disk,
+`DownloadManager` does; in the desktop app the shell's main process
+downloads with the app's own cookies, and goes on while the window is
+closed for as long as the app runs. Every platform keeps the download records on disk,
 so a reload or relaunch picks up where it stopped, and nothing stays
 `running` forever.
 
 What each platform guarantees, where it stops, and how to set it up are in
-[docs/platforms.md](./docs/platforms.md). The web half's worker plugin
-plugs into [`@kestack/web-platform`](../../platforms/web-platform)'s
-`pwa({ plugins })`. The sibling
+[docs/platforms.md](./docs/platforms.md). The PWA of an app that depends
+on this package starts its worker half, and the desktop shell runs its
+desktop half, with nothing to list. The sibling
 [`@kestack/capability-background-sync`](../background-sync) sends requests
 the same way.
 
-Every package in `capacitor/` has the same shape and rules:
-[ADR 0018](../../docs/adr/0018-a-device-capability-is-one-effect-service-capacitor-picks-the-code.md)
-says why, and [docs/capacitor-plugins.md](../../docs/capacitor-plugins.md)
+Every package in `capabilities/` has the same shape and rules:
+[ADR 0018](../../docs/adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
+says why, and [docs/capabilities.md](../../docs/capabilities.md)
 shows the layout and how to add one.
 
 ## Install
 
 ```sh
-pnpm add @kestack/capability-background-download @capacitor/core effect
+pnpm add @kestack/capability-background-download @kestack/web-platform @capacitor/core effect
 ```
 
-- `@capacitor/core`: registers the plugin and picks the native or web
-  implementation.
+- `@capacitor/core`: runs the native version on iOS and Android, and the
+  web version's plugin class.
+- `@kestack/web-platform`: `plugin()` picks the version for where the page
+  runs.
+- `@kestack/desktop-shell` and `electron` (optional): for the desktop half.
 - `effect`: the service, its errors and its stream of changes are Effect
   values.
 
@@ -59,6 +64,12 @@ pnpm add @kestack/capability-background-download @capacitor/core effect
 | Export    | What it does                                                                                                              |
 | --------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `default` | The service-worker plugin that finishes Background Fetch downloads, stores their files and tells open pages what changed. |
+
+### `@kestack/capability-background-download/desktop`
+
+| Export    | What it does                                                       |
+| --------- | ------------------------------------------------------------------ |
+| `default` | The desktop version, run by the desktop shell in its main process. |
 
 ## Usage
 

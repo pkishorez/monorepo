@@ -2,7 +2,7 @@
   "name": "@kestack/capability-background-download",
   "version": "0.0.0",
   "private": false,
-  "description": "Large downloads that finish while the app sleeps: one Effect service over Background Fetch in a PWA, URLSession on iOS and DownloadManager on Android.",
+  "description": "Large downloads that finish while the app sleeps: one Effect service over Background Fetch in a PWA, URLSession on iOS, DownloadManager on Android and the main process on desktop.",
   "keywords": [
     "capacitor",
     "capacitor-plugin",
@@ -40,7 +40,8 @@
   },
   "kestack": {
     "capability": {
-      "worker": "./worker"
+      "worker": "./worker",
+      "desktop": "./desktop"
     }
   },
   "exports": {
@@ -53,6 +54,11 @@
       "@kestack/source": "./src/web/worker/index.ts",
       "types": "./dist/web/worker/index.d.ts",
       "default": "./dist/web/worker/index.js"
+    },
+    "./desktop": {
+      "@kestack/source": "./src/desktop/index.ts",
+      "types": "./dist/desktop/index.d.ts",
+      "default": "./dist/desktop/index.js"
     }
   },
   "scripts": {
@@ -63,17 +69,30 @@
   },
   "peerDependencies": {
     "@capacitor/core": "^9.1.0",
+    "@kestack/desktop-shell": "workspace:*",
     "@kestack/web-platform": "workspace:*",
-    "effect": "^4.1.5"
+    "effect": "^4.1.5",
+    "electron": ">=45.6.1"
   },
   "devDependencies": {
     "@capacitor/core": "catalog:",
+    "@kestack/desktop-shell": "workspace:*",
     "@kestack/web-platform": "workspace:*",
+    "@types/node": "catalog:",
     "effect": "catalog:",
+    "electron": "catalog:",
     "fake-indexeddb": "catalog:",
     "laymos": "workspace:*",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@kestack/desktop-shell": {
+      "optional": true
+    },
+    "electron": {
+      "optional": true
+    }
   }
 }

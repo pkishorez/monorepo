@@ -15,12 +15,21 @@ const WHERE = [
     web: 'Background Fetch in the service worker; a streamed fetch while open without it',
     android: 'DownloadManager, into the app’s files',
     ios: 'A background URLSession, into Application Support',
+    desktop: 'The main process, into the app’s folder, while the app runs',
   },
   {
     what: 'Sync',
     web: 'An IndexedDB outbox, drained by Background Sync in the service worker, or by the page',
     android: 'WorkManager, one unique job per entry, waiting for a network',
     ios: 'Background URLSession uploads, retried at launch and on completion',
+    desktop: 'The web’s outbox, sent by the page while the window is open',
+  },
+  {
+    what: 'Sign-in',
+    web: 'Leaves the page for the Auth Worker and comes back',
+    android: 'A Custom Tab, back through the app’s scheme',
+    ios: 'ASWebAuthenticationSession, back through the app’s scheme',
+    desktop: 'The system browser, back through the app’s scheme',
   },
 ] as const;
 
@@ -51,9 +60,9 @@ const support = (value: { readonly background: boolean } | null) =>
 export const OverviewView = View.make(Pages.OverviewLive, ({ root, model }) => (
   <div {...root} className="space-y-10">
     <PageIntro title="Overview">
-      One app in three shells: a PWA, an Android app and an iOS app. The pages
-      call the same two Effect services everywhere; Capacitor picks the code
-      that does the work.
+      One app on the web and in three shells: an Android app, an iOS app and a
+      desktop app, each loading this same site. The pages call the same Effect
+      services everywhere; the platform picks the code that does the work.
     </PageIntro>
     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Fact label="Platform">
@@ -74,13 +83,14 @@ export const OverviewView = View.make(Pages.OverviewLive, ({ root, model }) => (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold tracking-tight">What runs where</h2>
       <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[40rem] text-left text-sm">
+        <table className="w-full min-w-[52rem] text-left text-sm">
           <thead className="text-xs text-muted-foreground">
             <tr className="border-b border-border">
               <th className="p-3 font-medium">Service</th>
               <th className="p-3 font-medium">Web (PWA)</th>
               <th className="p-3 font-medium">Android</th>
               <th className="p-3 font-medium">iOS</th>
+              <th className="p-3 font-medium">Desktop</th>
             </tr>
           </thead>
           <tbody>
@@ -93,6 +103,7 @@ export const OverviewView = View.make(Pages.OverviewLive, ({ root, model }) => (
                 <td className="p-3 text-muted-foreground">{row.web}</td>
                 <td className="p-3 text-muted-foreground">{row.android}</td>
                 <td className="p-3 text-muted-foreground">{row.ios}</td>
+                <td className="p-3 text-muted-foreground">{row.desktop}</td>
               </tr>
             ))}
           </tbody>

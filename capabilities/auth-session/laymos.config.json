@@ -3,6 +3,7 @@
   "sourceRoots": ["src"],
   "rules": {
     "src/service": ["src/plugin"],
-    "src/web": ["src/plugin"]
+    "src/web": ["src/plugin"],
+    "src/desktop": ["src/plugin"]
   }
 }

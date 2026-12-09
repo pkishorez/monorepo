@@ -49,6 +49,13 @@ kept across restarts. It also covers what each platform cannot do.
   Capacitor app: WorkManager sent it within seconds. If the worker plugin is missing,
   jobs are still sent the next time the app is open.
 
+## Desktop
+
+There is no desktop version: the desktop app runs the web one. Electron
+has the Background Sync API but refuses every registration ("Background
+Sync is disabled"), so jobs are sent by the page while the window is
+open, and on every launch, and `support.background` is false.
+
 ## iOS
 
 - **Store.** `Application Support/kestack-background-sync/jobs.json`, written

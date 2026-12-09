@@ -6,11 +6,11 @@ A durable HTTP outbox: requests queued once are sent when the network allows, th
 
 An app that saves a form, a like or a log line while the phone is in a
 tunnel should not lose it, and should not make the user wait. This package
-is one Effect service, `BackgroundSync`, over one Capacitor plugin. The app
+is one Effect service, `BackgroundSync`, over one plugin contract. The app
 enqueues a request with an id it chooses and moves on. The job is kept on
 disk and sent when the network allows. Jobs survive reloads, app kills and
-reboots. Capacitor picks the implementation: the web one in a browser or
-PWA, native code inside the Android or iOS app. The app never checks which
+reboots. The platform picks the implementation: the web one in a browser,
+a PWA or the desktop app, native code inside the Android or iOS app. The app never checks which
 platform it runs on.
 
 Every platform follows the same rules. A job is sent **at least once**, with
@@ -28,25 +28,29 @@ two never send the same job at once. iOS uses background `URLSession`
 upload tasks, and Android uses WorkManager. Each platform's mechanics,
 limits and setup are in [docs/platforms.md](./docs/platforms.md). The Safari
 PWA on iOS has no Background Sync, so there jobs are sent only while the app
-is open. `support.background` reports this.
+is open. So does the desktop app, whose Electron disables Background Sync.
+`support.background` reports this.
 
 It plugs into [`@kestack/web-platform`](../../platforms/web-platform)'s
 service worker as a worker plugin. Its sibling
 [`@kestack/capability-background-download`](../background-download) does the
 same for large downloads.
 
-Every package in `capacitor/` has the same shape and rules:
-[ADR 0018](../../docs/adr/0018-a-device-capability-is-one-effect-service-capacitor-picks-the-code.md)
-says why, and [docs/capacitor-plugins.md](../../docs/capacitor-plugins.md)
+Every package in `capabilities/` has the same shape and rules:
+[ADR 0018](../../docs/adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
+says why, and [docs/capabilities.md](../../docs/capabilities.md)
 shows the layout and how to add one.
 
 ## Install
 
 ```sh
-pnpm add @kestack/capability-background-sync @capacitor/core effect
+pnpm add @kestack/capability-background-sync @kestack/web-platform @capacitor/core effect
 ```
 
-- `@capacitor/core`: `registerPlugin` picks the native or web implementation.
+- `@capacitor/core`: runs the native version on iOS and Android, and the
+  web version's plugin class.
+- `@kestack/web-platform`: `plugin()` picks the version for where the page
+  runs.
 - `effect`: the service, its errors and the `changes` stream are Effect values.
 
 ## Exports

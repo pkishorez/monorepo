@@ -13,8 +13,16 @@ A kestack package covering one area of an app (data, AI, RPC, auth), named `@kes
 _Avoid_: kai-toolkit, kui-toolkit, unscoped toolkit names, web-toolkit (now the Web Platform), platform-toolkit (folded into the Web Platform)
 
 **Web Platform**:
-The one way to build a kestack app, `@kestack/web-platform`: a PWA on Kabuki Start, with its APIs, the two Backends, the Gate and a Session per Account when auth is configured, the Theme, the opinionated server, and the UI, input, Recipes, gestures and keys to build screens. The web is the only platform; a native app, if one comes, wraps this one. It decides what every app gets without asking; an author who wants none of it uses the Toolkits directly. Replaces the Web Toolkit and the Platform Toolkit.
+The one way to build a kestack app, `@kestack/web-platform`: a PWA on Kabuki Start, with its APIs, the two Backends, the Gate and a Session per Account when auth is configured, the Theme, the opinionated server, and the UI, input, Recipes, gestures and keys to build screens. The web is the only platform; a Shell wraps this one. It decides what every app gets without asking; an author who wants none of it uses the Toolkits directly. Replaces the Web Toolkit and the Platform Toolkit.
 _Avoid_: platform (as a kind of package: there is one), web-toolkit, platform-toolkit, ui-toolkit, pwa-toolkit, frontend, framework, starter
+
+**Shell**:
+A native window that loads an app's live site, as a browser does: the iOS and Android apps (`@kestack/mobile-shell`, through Capacitor) and the desktop app (`@kestack/desktop-shell`, through Electron). An app describes all of them once, in its `shell.config.ts`. A browser has none.
+_Avoid_: wrapper, native app (for the shell itself), container, host
+
+**Capability**:
+An Effect service that works on every platform and that a Shell can do better, such as `BackgroundDownload`: one package in `capabilities/` with one plugin contract and a version per platform. The page's **Platform** (`web`, `ios`, `android` or `desktop`) picks the version, and the web one stands in wherever a Shell has none.
+_Avoid_: plugin (that is the contract under it), native module, bridge, Capacitor plugin
 
 **Door**:
 One subpath of a Toolkit, named for the side that imports it, such as auth-toolkit's `worker`, `guard`, `server` and `client`. What a door exports is assembled from parts that stay exported underneath for the unusual app.
