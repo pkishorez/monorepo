@@ -3,6 +3,7 @@ import {
   browser,
   type BrowserOptions,
 } from '@kestack/auth-toolkit/client/browser';
+import type { AccountsLayer } from '@kestack/auth-toolkit/client';
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
 import { AuthSession } from './service.ts';
 
@@ -18,7 +19,10 @@ export interface AccountsOptions extends Omit<BrowserOptions, 'sheet'> {
  * refuses, every sign-in goes through the system's sign-in sheet and
  * completes in place. The app provides this one Layer everywhere.
  */
-export const accounts = ({ shell, ...options }: AccountsOptions) =>
+export const accounts = ({
+  shell,
+  ...options
+}: AccountsOptions): AccountsLayer =>
   Layer.unwrap(
     Effect.map(AuthSession.signInSheet(shell.id), (sheet) =>
       browser({ ...options, sheet }),
