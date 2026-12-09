@@ -30,24 +30,26 @@ export const NARROW_ONLY = {
 } as const satisfies Record<SidebarBreakpoint, string>;
 
 /**
- * The black behind the open drawer, as dark as `DIM` when it is all the
- * way out. It is an image, not a background color, so iOS Safari never
- * paints its bars solid black from it (see `DIM` in shared/surfaces).
+ * The black behind the open drawer, at its darkest once the drawer is all
+ * the way out: 45% in a light theme, 70% in a dark one, where black over
+ * a near-black page needs more to read as set aside. It is an image, not a
+ * background color, so iOS Safari never paints its bars solid black from
+ * it (see `DIM` in shared/surfaces).
  */
 export const SCRIM_CLASS =
-  'fixed inset-0 z-overlay bg-transparent bg-[linear-gradient(black,black)]';
-
-/** How dark the scrim gets: the docs' and Connect's `drawer-dim` in light. */
-export const DIM = 0.45;
+  'fixed inset-0 z-overlay bg-transparent bg-[linear-gradient(light-dark(oklch(0_0_0/0.45),oklch(0_0_0/0.7)),light-dark(oklch(0_0_0/0.45),oklch(0_0_0/0.7)))]';
 
 /**
  * The drawer: pinned to the left edge, as wide as `--sidebar-width` but
  * never more than 85% of the screen, over everything with a shadow along
- * its open side. Its background runs 40px past its left edge, so a pull
- * past open never shows a gap.
+ * its open side. In a light theme it is the page's background; in a dark
+ * one, where no shadow shows, it is the card's, a step lighter than the
+ * page, so it stands out from the dimmed page by its own surface. Its
+ * background runs 40px past its left edge, so a pull past open never
+ * shows a gap.
  */
 export const DRAWER_CLASS =
-  'fixed inset-y-0 left-0 z-overlay flex w-[min(var(--sidebar-width),85vw)] flex-col border-r border-border bg-background shadow-[16px_0_48px_-12px_rgb(0_0_0/0.45)] before:absolute before:inset-y-0 before:right-full before:w-10 before:bg-background';
+  'fixed inset-y-0 left-0 z-overlay flex w-[min(var(--sidebar-width),85vw)] flex-col border-r border-border [--drawer-surface:light-dark(var(--color-background),var(--color-card))] bg-(--drawer-surface) shadow-[16px_0_48px_-12px_rgb(0_0_0/0.45)] before:absolute before:inset-y-0 before:right-full before:w-10 before:bg-(--drawer-surface)';
 
 /**
  * What a panel undoes from its breakpoint up, to stand as a column in the
@@ -55,8 +57,8 @@ export const DRAWER_CLASS =
  * app's, through `className`.
  */
 export const COLUMN = {
-  md: 'md:static md:z-auto md:w-auto md:shadow-none md:before:hidden md:transform-none! md:visible!',
-  lg: 'lg:static lg:z-auto lg:w-auto lg:shadow-none lg:before:hidden lg:transform-none! lg:visible!',
+  md: 'md:static md:z-auto md:w-auto md:bg-background md:shadow-none md:before:hidden md:transform-none! md:visible!',
+  lg: 'lg:static lg:z-auto lg:w-auto lg:bg-background lg:shadow-none lg:before:hidden lg:transform-none! lg:visible!',
   none: '',
 } as const satisfies Record<SidebarBreakpoint, string>;
 
@@ -92,12 +94,14 @@ export const CONTENT_FLAT = {
 /** What the page's content fills: all of it, as a column. */
 export const CONTENT_INNER_CLASS = 'flex min-h-0 flex-1 flex-col';
 
-/** The page's own dim as it moves aside, under every effect but `overlay`, which dims behind the drawer instead. */
+/**
+ * The page's own dim as it moves aside, under every effect but `overlay`,
+ * which dims behind the drawer instead: lighter than the scrim, as it is
+ * still the page and not behind a drawer, 25% in a light theme and 50% in
+ * a dark one.
+ */
 export const PAGE_DIM_CLASS =
-  'absolute inset-0 z-overlay bg-transparent bg-[linear-gradient(black,black)]';
-
-/** How dark the page gets as it moves aside: lighter than `DIM`, as it is still the page and not behind a drawer. */
-export const PAGE_DIM = 0.25;
+  'absolute inset-0 z-overlay bg-transparent bg-[linear-gradient(light-dark(oklch(0_0_0/0.25),oklch(0_0_0/0.5)),light-dark(oklch(0_0_0/0.25),oklch(0_0_0/0.5)))]';
 
 /**
  * A section's heading: its title in full-strength text, an import path or
