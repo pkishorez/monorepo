@@ -2,6 +2,7 @@ packages:
   - apps/*
   - apps/connect/*
   - apps/connect/plugins/*
+  - apps/hybrid/plugins/*
   - devtools/*
   - packages/*
   - toolkits/*

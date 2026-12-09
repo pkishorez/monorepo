@@ -16,6 +16,7 @@
         "@kestack/auth-toolkit",
         "@kestack/cli-platform",
         "@kestack/plugin-*",
+        "@hybrid/*",
         "@kestack/*-shell",
         "@kestack/connect",
         "@kestack/connect-cloud",

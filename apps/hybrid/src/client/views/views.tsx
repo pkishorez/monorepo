@@ -4,6 +4,7 @@ import { AccountSwitcherRail } from '@kestack/web-platform/recipes/account-switc
 import { Pages, router } from '../../shared/pages/index.ts';
 import { Screen, Shell } from '../components/index.ts';
 import { AuthView } from './auth.tsx';
+import { DeskIslandView } from './desk-island.tsx';
 import { DownloadsView } from './downloads.tsx';
 import { HapticsView } from './haptics.tsx';
 import { LocationView } from './location.tsx';
@@ -51,6 +52,9 @@ export const AppView = View.make(Pages.AppLive, ({ root, props, children }) => (
           <NotificationsView instance={children.Notifications} />
         )) ??
         (children.Share && <ShareView instance={children.Share} />) ??
+        (children.DeskIsland && (
+          <DeskIslandView instance={children.DeskIsland} />
+        )) ??
         (children.Auth && <AuthView instance={children.Auth} />))
       )}
     </Shell>

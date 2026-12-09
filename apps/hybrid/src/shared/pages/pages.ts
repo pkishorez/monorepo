@@ -5,6 +5,7 @@ import {
   CurrentAccount,
 } from '@kestack/web-platform/recipes/account-switcher';
 import { Auth, AuthLive } from './auth.ts';
+import { DeskIslandLive, DeskIslandPage } from './desk-island.ts';
 import { Downloads, DownloadsLive } from './downloads.ts';
 import { HapticsLive, HapticsPage } from './haptics.ts';
 import { LocationLive, LocationPage } from './location.ts';
@@ -33,6 +34,7 @@ const App = Page.define({
     Location: LocationPage,
     Notifications: NotificationsPage,
     Share: SharePage,
+    DeskIsland: DeskIslandPage,
     Auth,
   },
 });
@@ -47,6 +49,7 @@ const AppLive = App.build({
     Location: LocationLive,
     Notifications: NotificationsLive,
     Share: ShareLive,
+    DeskIsland: DeskIslandLive,
     Auth: AuthLive,
   },
   provides: {
@@ -78,6 +81,7 @@ export const Pages = {
   LocationLive,
   NotificationsLive,
   ShareLive,
+  DeskIslandLive,
 };
 
 /** A place's dotted name, as the router writes it: `Downloads`. */
