@@ -1,9 +1,16 @@
 import { AccountMenu as Menu } from '@kestack/web-platform/recipes/account-switcher';
-import type { Failure, Who } from '../../logic/shared/index.ts';
 
 const MAX_ACCOUNTS = 5;
 
+interface Person {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly image: string | null;
+}
+
 export function AccountMenu({
+  opens = 'below',
   active,
   others,
   busy,
@@ -14,11 +21,12 @@ export function AccountMenu({
   onSignOut,
   onSignOutAll,
 }: {
-  readonly active: Who;
-  readonly others: ReadonlyArray<Who>;
+  readonly opens?: 'below' | 'beside';
+  readonly active: Person;
+  readonly others: ReadonlyArray<Person>;
   readonly busy: string | null;
   readonly switching: { readonly id: string; readonly shown: boolean } | null;
-  readonly failed: Failure | null;
+  readonly failed: string | null;
   readonly onSwitch: (id: string) => void;
   readonly onAdd: () => void;
   readonly onSignOut: () => void;
@@ -26,12 +34,13 @@ export function AccountMenu({
 }) {
   return (
     <Menu
+      opens={opens}
       active={active}
       accounts={[active, ...others]}
       maxAccounts={MAX_ACCOUNTS}
       busy={busy}
       switching={switching}
-      failed={failed?.reason ?? null}
+      failed={failed}
       onSwitch={onSwitch}
       onAdd={onAdd}
       onSignOut={onSignOut}

@@ -1,27 +1,33 @@
-import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
-import { Frame } from '../../../view/shared/index.ts';
+import type { ReactNode } from 'react';
+import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
+import { ConnectCommand } from './shared/index.ts';
+import { Screen } from './screen.tsx';
 
-const COMMAND = 'npx @kestack/connect serve';
-
-export function Onboarding() {
+export function Onboarding({
+  email,
+  menus,
+}: {
+  readonly email: string;
+  readonly menus: ReactNode;
+}) {
   return (
-    <Frame logo="busy">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-body font-semibold">Connect your first Computer</h2>
+    <Screen logo="busy" end={menus}>
+      <div className="flex flex-col gap-3">
+        <h1 className="text-title text-balance">Connect your first Computer</h1>
         <p className="text-body text-pretty text-muted-foreground">
-          Run this on the computer you want to reach from anywhere, then sign in
-          with this account.
+          Run this in a terminal on the computer you want to reach from
+          anywhere. When it asks, sign in as{' '}
+          <span className="font-medium text-foreground">{email}</span>.
         </p>
       </div>
-      <div className="flex items-center gap-2 rounded-md border py-1 pr-1 pl-3">
-        <code className="min-w-0 flex-1 truncate font-mono text-body">
-          {COMMAND}
-        </code>
-        <CopyButton text={COMMAND} label="Copy the command" />
-      </div>
-      <p role="status" className="text-body text-muted-foreground">
-        Waiting for it to connect…
+      <ConnectCommand />
+      <p
+        role="status"
+        className="flex items-center gap-2.5 text-label text-muted-foreground"
+      >
+        <StatusDot tone="busy" />
+        Waiting for your Computer…
       </p>
-    </Frame>
+    </Screen>
   );
 }

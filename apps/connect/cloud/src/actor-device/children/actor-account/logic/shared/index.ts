@@ -1,1 +1,37 @@
-export { AccountShape, Computer } from './shape.ts';
+export {
+  attemptOf,
+  computerRowsOf,
+  computersBadgeOf,
+  confirmedBy,
+  currentTabOf,
+  nameProblemOf,
+  pageKeysOf,
+  pageOf,
+  pageTitleOf,
+  pendingWrites,
+  pluginTabsOf,
+  shownOf,
+  standingOf,
+  targetOf,
+} from './selectors.ts';
+export {
+  AccountShape,
+  CatalogPlugin,
+  Change,
+  Computer,
+  COMPUTERS_TAB,
+  Instance,
+  LocalPlugin,
+  Person,
+  Runner,
+  Write,
+} from './shape.ts';
+export type {
+  ComputerRow,
+  InstanceRow,
+  Pending,
+  PluginRow,
+  PluginTab,
+  Shown,
+  Standing,
+} from './selectors.ts';

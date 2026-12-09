@@ -1,36 +1,57 @@
+import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { AccountShape } from '../logic/shared/index.ts';
-import { Frame } from '../../../view/shared/index.ts';
-import { Computers } from './computers.tsx';
+import { Connected } from './connected.tsx';
+import { Menus } from './menus.tsx';
 import { Onboarding } from './onboarding.tsx';
+import { Screen } from './screen.tsx';
 
-export function Body(self: ViewPropsOf<typeof AccountShape>) {
+export interface PageView {
+  readonly key: string;
+  readonly view: ReactNode;
+}
+
+export function Body(
+  self: ViewPropsOf<typeof AccountShape> & {
+    readonly pages: ReadonlyArray<PageView>;
+  },
+) {
   switch (self._tag) {
     case 'Loading':
       return (
-        <Frame logo="busy">
+        <Screen logo="busy" end={<Menus self={self} />}>
           <p
             role="status"
-            className="animate-arrive text-body text-muted-foreground motion-reduce:animate-none"
+            className="flex animate-arrive items-center justify-center gap-2 text-label text-muted-foreground motion-reduce:animate-none"
           >
+            <Spinner aria-hidden />
             Finding your Computers…
           </p>
-        </Frame>
+        </Screen>
       );
     case 'Onboarding':
-      return <Onboarding />;
-    case 'Connected':
-      return <Computers computers={self.state.computers} />;
+      return (
+        <Onboarding
+          email={self.props.active.email}
+          menus={<Menus self={self} />}
+        />
+      );
     case 'Unreachable':
       return (
-        <Frame logo="offline">
-          <div role="status" className="flex flex-col gap-1">
-            <p className="text-body">Connect Cloud isn’t answering</p>
+        <Screen logo="offline" end={<Menus self={self} />}>
+          <div role="status" className="flex flex-col gap-2 text-center">
+            <h1 className="text-screen text-balance">
+              Connect Cloud isn’t answering
+            </h1>
             <p className="text-body text-pretty text-muted-foreground">
-              {self.state.reason} Connect tries again by itself.
+              {self.state.reason} Connect keeps trying, and shows your Computers
+              as soon as it hears back.
             </p>
           </div>
-        </Frame>
+        </Screen>
       );
+    case 'Connected':
+      return <Connected self={self} pages={self.pages} />;
   }
 }

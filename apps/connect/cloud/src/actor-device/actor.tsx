@@ -11,7 +11,7 @@ import {
   updates,
   workers,
 } from './logic/index.ts';
-import { DeviceShape } from './logic/shared/index.ts';
+import { DeviceShape, peopleOf } from './logic/shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const Device = DeviceShape.build({
@@ -29,6 +29,13 @@ export const Device = DeviceShape.build({
         account: Actor.child(Account, {
           key: ({ state }) => state.active.id,
           input: ({ state }) => ({ id: state.active.id }),
+          props: ({ state }) => peopleOf(state),
+          emits: {
+            AccountChosen: ({ id }) => ({ _tag: 'AccountChosen', id }),
+            GoogleChosen: () => ({ _tag: 'GoogleChosen' }),
+            SignOutChosen: () => ({ _tag: 'SignOutChosen' }),
+            SignOutAllChosen: () => ({ _tag: 'SignOutAllChosen' }),
+          },
         }),
       },
     },
