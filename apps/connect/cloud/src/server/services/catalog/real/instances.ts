@@ -22,7 +22,7 @@ export const DEFAULT = 'default';
 
 const isInstanceName = Schema.is(InstanceName);
 
-const entryOf = (catalog: CatalogEntries, plugin: string) =>
+export const entryOf = (catalog: CatalogEntries, plugin: string) =>
   Object.hasOwn(catalog, plugin) ? catalog[plugin]! : null;
 
 const isAt = (at: InstanceAt) => (instance: InstanceAt) =>
@@ -151,5 +151,7 @@ export const pluginsOf = (catalog: CatalogEntries) =>
       minConnect: entry.minConnect,
       about: entry.about,
       mcp: entry.mcp,
+      title: entry.title ?? name,
+      uses: entry.uses ?? [],
     }))
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));

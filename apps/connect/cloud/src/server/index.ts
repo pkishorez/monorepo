@@ -33,6 +33,8 @@ import { cloudTable } from './db/index.js';
 import { AppApi, APP_PATH } from './rpc/app/contract/index.js';
 import { appHandlers } from './rpc/app/real/index.js';
 import { heartbeatHandlers } from './rpc/heartbeat/real/index.js';
+import { REACH_PATH, ReachApi } from './rpc/reach/contract/index.js';
+import { pageOfOrigin, reachHandlers } from './rpc/reach/real/index.js';
 import type {
   CatalogEntries,
   CatalogEntry,
@@ -48,6 +50,7 @@ export {
   catalogLayer,
   connectionsOver,
   heartbeatHandlers,
+  reachHandlers,
 };
 
 const notFound = () => new Response('Not found', { status: 404 });
@@ -141,6 +144,17 @@ export const serveOver = (options: {
       options.guard,
     ),
   );
+  const reach = (request: Request) =>
+    server(
+      ReachApi,
+      Layer.mergeAll(
+        reachHandlers({
+          connect: new URL(request.url).origin,
+          origin: request.headers.get('origin'),
+        }).pipe(Layer.provide(services)),
+        options.guard,
+      ),
+    )(request);
   const allowed = allowsOrigin(options.origins);
   const authBody = JSON.stringify(
     Schema.encodeSync(AuthInfo.schema)(options.authInfo),
@@ -173,6 +187,17 @@ export const serveOver = (options: {
     return withHeaders(await app(request), cors);
   };
 
+  const reachCall = async (request: Request) => {
+    const origin = request.headers.get('origin');
+    if (origin !== null && pageOfOrigin(request.url, origin) === null)
+      return forbidden({ vary: 'Origin' });
+    const cors: Record<string, string> =
+      origin === null ? { vary: 'Origin' } : corsFor(request, origin);
+    if (request.method === 'OPTIONS')
+      return new Response(null, { status: 204, headers: cors });
+    return withHeaders(await reach(request), cors);
+  };
+
   return async (request: Request): Promise<Response> => {
     if (isRegistryPath(new URL(request.url).pathname)) return registry(request);
     const pathname = new URL(request.url).pathname.replace(/\/+$/, '');
@@ -185,6 +210,7 @@ export const serveOver = (options: {
       });
     if (pathname === HEARTBEAT_PATH) return heartbeatCall(request);
     if (pathname === APP_PATH) return appCall(request);
+    if (pathname === REACH_PATH) return reachCall(request);
     return notFound();
   };
 };

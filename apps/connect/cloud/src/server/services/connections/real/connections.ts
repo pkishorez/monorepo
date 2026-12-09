@@ -35,6 +35,7 @@ const kept = (record: ConnectionRecord): KeptConnection => ({
   deletedDefaults: record.deletedDefaults,
   statuses: record.statuses,
   trusted: record.trusted,
+  locals: record.locals,
 });
 
 const everyOwnedBy = (userId: string) =>
@@ -87,6 +88,7 @@ const report = (principal: Principal, input: Report) =>
       key: input.key,
       lastSeen,
       statuses: input.statuses,
+      locals: input.locals,
     };
     const written =
       existing === null

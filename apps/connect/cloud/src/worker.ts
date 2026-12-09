@@ -1,9 +1,19 @@
 import { Schema } from 'effect';
 import start from 'virtual:kabuki-start/worker';
 import { AUTH_PATH, Release } from '@kestack/connect/heartbeat';
+import { PackageFiles, PluginUses } from '@kestack/connect-plugin';
+import { allowsOrigin } from '@kestack/connect-plugin/link';
+import {
+  PAGE_HEADER,
+  PAGE_PREFIX,
+  pageOfHost,
+  placeOfConnect,
+  samePlace,
+} from '@kestack/connect-plugin/page';
 import { PACKAGES_PATH, REGISTRY_RPC_PATH } from '@kestack/connect-registry';
 import { fromR2 } from '@kestack/connect-registry/bucket';
 import { serve } from './server/index.js';
+import { servePage } from './server/page/index.js';
 
 interface Env {
   readonly AUTH_URL: string;
@@ -23,6 +33,9 @@ const CatalogJson = Schema.fromJsonString(
       enabledByDefault: Schema.Boolean,
       about: Schema.String,
       mcp: Schema.Boolean,
+      title: Schema.optionalKey(Schema.String),
+      uses: Schema.optionalKey(PluginUses),
+      files: Schema.optionalKey(PackageFiles),
     }),
   ),
 );
@@ -56,9 +69,29 @@ const isCloudApi = (pathname: string) =>
 
 const VERSION_PATH = '/rpc/version';
 
+const isPageHost = (url: URL, env: Env) =>
+  pageOfHost(url.hostname) !== null &&
+  allowsOrigin(env.ALLOWED_ORIGINS.split(','))(url.origin);
+
+const isPageAsked = (request: Request, url: URL) => {
+  const asked = request.headers.get(PAGE_HEADER);
+  const page = asked === null ? null : pageOfHost(asked);
+  const place = placeOfConnect(url.hostname);
+  return (
+    (url.pathname === PAGE_PREFIX ||
+      url.pathname.startsWith(`${PAGE_PREFIX}/`)) &&
+    page !== null &&
+    place !== null &&
+    samePlace(place, page)
+  );
+};
+
 export default {
   fetch: (request: Request, env: Env) => {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    if (isPageHost(url, env) || isPageAsked(request, url))
+      return servePage(request, env);
+    const { pathname } = url;
     if (pathname === VERSION_PATH)
       return Response.json({ commit: env.COMMIT ?? null });
     return isCloudApi(pathname)

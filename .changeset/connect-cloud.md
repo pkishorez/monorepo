@@ -36,6 +36,11 @@ Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each 
 - `./server` exports `serveOver`, `serve` and its table `cloudTable`, stored as `connections`.
 - `./client` exports `CloudClient`.
 - `/rpc/version` returns the commit the Worker runs.
+- The Heartbeat keeps each Computer's Local Plugins from its v4 Report. The App API's `List` gives each Computer's `locals`, with their name, title, about and hash.
+- The `Catalog` call gives each Plugin's `title` and what it `uses`, read from its Package at deploy.
+- The Reach API at `/rpc/reach` answers a Plugin's page, from its own origin `[<stage>-]<plugin>[--<computer tag>]-plugin.<zone>`, signed in. It gives where the page's Package is and each Computer it may reach, with a plugin key and the Instances of the Plugins it uses.
+- A page of another stage or zone, or any other origin, is refused 403 before the call is read. A call with no page origin is refused `NotAPage`.
+- Requests to a Plugin page's host, or under `/plugin-page/` with `ke-connect-page`, are handed to the page server.
 - The same Worker serves the Connect App, a Kabuki Start app on the Web Platform.
 - The deploy publishes every official Plugin's latest Package to the Cloud registry and writes its `index.json`.
 - The deploy deletes every Package that is not a Plugin's latest or previous Release.

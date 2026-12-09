@@ -13,11 +13,15 @@ The part of the Cloud API only `ke-connect` calls, at `/rpc/heartbeat`: a Report
 _Avoid_: poll, ping, health check
 
 **Report**:
-What a Heartbeat carries: the Computer's id, name, version, address, key and each Instance's Status. It is answered with the Computer's Instances, each with its Runner, whether it runs, and its Plugin's Release with its `minConnect`, and with every one of the User's Computers that is not Removed, this one too: its Display Name or else its name, address, key, Last Seen, whether it is Reachable, its Instances with what their Release Log says the Plugin is about and whether it has an MCP, and their Statuses. `ke-connect` builds the Directory from it.
+What a Heartbeat carries: the Computer's id, name, version, address, key, each Instance's Status, and each Local Plugin it runs with its title, what it is about, its hash, what it uses and its files, kept with the Computer. It is answered with the Computer's Instances, each with its Runner, whether it runs, and its Plugin's Release with its `minConnect`, and with every one of the User's Computers that is not Removed, this one too: its Display Name or else its name, address, key, Last Seen, whether it is Reachable, its Instances with what their Release Log says the Plugin is about and whether it has an MCP, and their Statuses. `ke-connect` builds the Directory from it.
 _Avoid_: update, status message
 
+**Reach API**:
+The one call a Plugin's page makes to Connect Cloud, at `/rpc/reach`, signed in as the App is: where its Package is, and every Computer it may reach, each with a Plugin key, the HMAC of the Plugin's name under the Computer's Key, and the Instances of the Plugins it may reach. Its caller is the page's origin, `[<stage>-]<plugin>[--<computer tag>]-plugin.<zone>`, which must be of this Connect's own stage and zone, or it is refused. An official Plugin's Package is the Catalog's, in the Cloud registry, over every Computer; a Local Plugin's is on its own Computer's tunnel, read with the Plugin key, and that Computer is the only one.
+_Avoid_: page API, bootstrap
+
 **Catalog**:
-Every Plugin Connect Cloud offers, each with its latest Release and whether it is enabled by default. The deploy builds it from each Plugin's Release Log, `releases.json`, read through the `ReleaseLog` Schema; Connect Cloud imports no Plugin's code to learn what it is.
+Every Plugin Connect Cloud offers, each with its latest Release and whether it is enabled by default, and its title, what it uses and its files from its Package. The deploy builds it from each Plugin's Release Log, `releases.json`, read through the `ReleaseLog` Schema; Connect Cloud imports no Plugin's code to learn what it is.
 _Avoid_: manifest, store
 
 **Instance**:

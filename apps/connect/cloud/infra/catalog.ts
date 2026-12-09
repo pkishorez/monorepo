@@ -7,7 +7,7 @@ import type { RuntimeContext } from 'alchemy/RuntimeContext';
 import { R2 } from '@alchemy.run/cloudflare';
 import * as Output from 'alchemy/Output';
 import { Effect, Schema, Stream } from 'effect';
-import { PACKAGE_FILE } from '@kestack/connect-plugin';
+import { PACKAGE_FILE, PluginPackage } from '@kestack/connect-plugin';
 import {
   belowMinimum,
   latestOf,
@@ -173,6 +173,13 @@ const whyUnpublishable = (name: string, hash: string, folder: string) => {
       : null;
 };
 
+const packageOf = ({ log, folder }: Offered) => {
+  const manifest = join(folder, PACKAGE_FILE);
+  return existsSync(manifest) && sha256(manifest) === latestOf(log).hash
+    ? readJson(PluginPackage, manifest)
+    : null;
+};
+
 const keptOf = ({ log }: Offered) =>
   log.releases.slice(-KEPT_RELEASES).map(({ hash }) => hash);
 
@@ -208,7 +215,10 @@ export const catalog = Effect.gen(function* () {
     keep: [...new Set(plugins.flatMap(keptOf))].sort(),
   });
   const entries = Object.fromEntries(
-    plugins.map(({ log }) => [log.name, catalogEntryOf(log, origin)]),
+    plugins.map((plugin) => [
+      plugin.log.name,
+      catalogEntryOf(plugin.log, origin, packageOf(plugin)),
+    ]),
   );
   return Output.map(published, () => JSON.stringify(entries));
 });

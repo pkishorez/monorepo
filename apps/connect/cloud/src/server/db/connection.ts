@@ -1,7 +1,7 @@
 import { Schema, Struct } from 'effect';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { InstanceStatuses } from '@kestack/connect-plugin';
-import { Runner } from '@kestack/connect/heartbeat';
+import { LocalPlugin, Runner } from '@kestack/connect/heartbeat';
 
 const DEFAULT = 'default';
 
@@ -95,6 +95,10 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
     trusted: [],
   }))
   .evolve('v5', { statuses: InstanceStatuses }, (v4) => v4)
+  .evolve('v6', { locals: Schema.Array(LocalPlugin) }, (v5) => ({
+    ...v5,
+    locals: [],
+  }))
   .build();
 
 export type ConnectionRecord = typeof ConnectionRecord.Type;

@@ -4,6 +4,7 @@ import type { Principal } from '@kestack/auth-toolkit';
 import type {
   ConnectionRemoved,
   ConnectionTaken,
+  LocalPlugin,
   Report,
   Runner,
 } from '@kestack/connect/heartbeat';
@@ -35,6 +36,7 @@ export interface KeptConnection extends KeptInstances {
   readonly lastSeen: number;
   readonly statuses: InstanceStatuses;
   readonly trusted: ReadonlyArray<string>;
+  readonly locals: ReadonlyArray<LocalPlugin>;
 }
 export type InstancesChange<E> = (
   kept: KeptInstances,
