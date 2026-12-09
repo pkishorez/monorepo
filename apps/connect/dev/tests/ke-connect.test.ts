@@ -525,6 +525,7 @@ describe('ke-connect, end to end', () => {
     const expected = [
       'Connect: SignedIn',
       'Tunnel: Active',
+      'Plugins: Single',
       `Instance echo/default@${releases.echo.hash}#0: Ready`,
     ];
     const shown = await Effect.runPromise(

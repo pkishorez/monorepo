@@ -86,7 +86,8 @@ export const keyCheck = (keys: () => ReadonlyArray<string>) => {
       return MASTER;
     for (const each of given) {
       const caller = callerOfKey(each);
-      if (caller === null || !isPagePluginName(caller)) continue;
+      if (caller === null || caller === MASTER || !isPagePluginName(caller))
+        continue;
       for (const key of held)
         if (sameSecret(each, await expected(key, caller))) return caller;
     }

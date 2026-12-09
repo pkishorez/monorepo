@@ -35,6 +35,11 @@ describe('page hosts', () => {
     expect(pageOfHost('todos-plugin')).toBeNull();
   });
 
+  it("refuses a Plugin named after Connect, whose key would be Connect's", () => {
+    expect(pageOfHost('connect-plugin.kishore.app')).toBeNull();
+    expect(pageOfHost('connect--0a1b2c3d4e-plugin.kishore.app')).toBeNull();
+  });
+
   it('writes back the host it reads', () => {
     const host = 'pr3-todos--0123456789-plugin.kishore.computer';
     expect(pageHost(pageOfHost(host)!)).toBe(host);

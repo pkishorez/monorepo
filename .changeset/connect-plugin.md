@@ -51,6 +51,7 @@
 - The root page Provides its own Replicas, on a `Store` in the page's own IndexedDB.
 - `./page-runtime` runs a page: `bootPage` asks its Connect's Reach API, with the sign-in cookie, for every Computer and Instance of the Plugin and a plugin key for each, then loads `ui.mjs` and `ui.css` by sha256 and links their shared modules.
 - It links to each Instance over its Computer's tunnel with the plugin key, and asks Reach again every 10 seconds, and at once when a link closes with 4401, 4409 or 1006, so a new key, a moved tunnel or a new Release heals itself. A new Release reloads the page.
+- `connect` is not a Plugin name a page can have: it is Connect's own caller name, so no page is served at `connect-plugin.<zone>` and no plugin key named `connect` is accepted.
 - Its last answer and code are kept on the page's origin, so the page opens offline with what its Plugin keeps in the browser.
 - The host draws its own screens for each phase: opening, signed out, no Computer runs the Plugin, its Computers cannot be reached, failed and ready.
 - The page is drawn inside a `GestureProvider`, so `SwipeRow` and the other gesture parts work in it.

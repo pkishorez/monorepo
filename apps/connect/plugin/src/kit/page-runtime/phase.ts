@@ -68,6 +68,16 @@ export const phaseOf = (
       const { reached } = reaching;
       const title = reached.title;
       if (instanceCount(reached) === 0) return { _tag: 'NoComputer', title };
+      if (
+        reached.code === null &&
+        !reached.computers.some((computer) => computer.reachable)
+      )
+        return {
+          _tag: 'Unreachable',
+          title,
+          computers: computersOf(reached),
+          retry: actions.retry,
+        };
       if (reached.code === null)
         return {
           _tag: 'Failed',
