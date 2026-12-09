@@ -108,6 +108,12 @@ export const GROUPS: ReadonlyArray<Group> = [
         hint: 'Desktop',
         to: router.DeskIsland(),
       },
+      {
+        place: 'LiveActivity',
+        label: 'Live Activity',
+        hint: 'iOS',
+        to: router.LiveActivity(),
+      },
     ],
   },
   {

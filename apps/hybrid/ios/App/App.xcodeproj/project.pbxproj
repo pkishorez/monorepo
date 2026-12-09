@@ -7,20 +7,54 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1015C1405D21825E651BB5D1 /* HybridWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EABCEB67EFF42A9B616151A /* HybridWidgets.swift */; };
+		248FEFDD4027BFCB6D0D7FAD /* TimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC766BB17848B95A88C83F27 /* TimerAttributes.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
+		31CD0A17F7B8A883A114FD73 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 394864A1CEC0B7A8FF5C05B5 /* ActivityKit.framework */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		5D5E53EC2D40B29314254CF4 /* HybridWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E055476DC75135F4CBB36F11 /* HybridWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeaderMirrorOnCopy, ); }; };
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
+		A1270B888EC060F5D2AE9098 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 23B5F3336C52E19796DD9E98 /* SwiftUI.framework */; };
+		CF970C574C8B813D52968026 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BA5B1CCCD19BDE96DD2480B5 /* WidgetKit.framework */; };
+		FDCA50C954C11E73D0B376AF /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB0B98E11FECB2DC40CB8E3 /* Foundation.framework */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		7D5AEA369E07F4937E9EFF27 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 61B40C3290B9A32F1209877B;
+			remoteInfo = HybridWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AFA54B1595F167DCCCE81A44 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5D5E53EC2D40B29314254CF4 /* HybridWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		1EABCEB67EFF42A9B616151A /* HybridWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HybridWidgets.swift; path = Widget/HybridWidgets.swift; sourceTree = "<group>"; };
+		23B5F3336C52E19796DD9E98 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		394864A1CEC0B7A8FF5C05B5 /* ActivityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ActivityKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/ActivityKit.framework; sourceTree = DEVELOPER_DIR; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -31,9 +65,25 @@
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		BA5B1CCCD19BDE96DD2480B5 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/WidgetKit.framework; sourceTree = DEVELOPER_DIR; };
+		BBB0B98E11FECB2DC40CB8E3 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		E055476DC75135F4CBB36F11 /* HybridWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HybridWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F3D5B2FEEADED437130AC4D6 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = Widget/Info.plist; sourceTree = "<group>"; };
+		FC766BB17848B95A88C83F27 /* TimerAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TimerAttributes.swift; path = Shared/TimerAttributes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		28728DE3C3B90DDF49518F3E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FDCA50C954C11E73D0B376AF /* Foundation.framework in Frameworks */,
+				CF970C574C8B813D52968026 /* WidgetKit.framework in Frameworks */,
+				A1270B888EC060F5D2AE9098 /* SwiftUI.framework in Frameworks */,
+				31CD0A17F7B8A883A114FD73 /* ActivityKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3011FED79650016851F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -50,6 +100,8 @@
 			children = (
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
+				7D851A56C4E649D20141F50B /* Frameworks */,
+				F44835331A8F6CC3D67E9D84 /* HybridWidgets */,
 			);
 			sourceTree = "<group>";
 		};
@@ -57,6 +109,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				E055476DC75135F4CBB36F11 /* HybridWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -78,6 +131,36 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		7D851A56C4E649D20141F50B /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				9024732568CC7A1BEA9EDF6C /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		9024732568CC7A1BEA9EDF6C /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				BBB0B98E11FECB2DC40CB8E3 /* Foundation.framework */,
+				BA5B1CCCD19BDE96DD2480B5 /* WidgetKit.framework */,
+				23B5F3336C52E19796DD9E98 /* SwiftUI.framework */,
+				394864A1CEC0B7A8FF5C05B5 /* ActivityKit.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		F44835331A8F6CC3D67E9D84 /* HybridWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				1EABCEB67EFF42A9B616151A /* HybridWidgets.swift */,
+				FC766BB17848B95A88C83F27 /* TimerAttributes.swift */,
+				F3D5B2FEEADED437130AC4D6 /* Info.plist */,
+			);
+			name = HybridWidgets;
+			path = "../../plugins/live-activity/ios";
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -88,10 +171,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				AFA54B1595F167DCCCE81A44 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				884C85F38B759ACE1CFEC293 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -100,6 +185,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		61B40C3290B9A32F1209877B /* HybridWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A5D8C8950076F57B8EB6989F /* Build configuration list for PBXNativeTarget "HybridWidgets" */;
+			buildPhases = (
+				E4164C314546CB3BE4E3D232 /* Sources */,
+				28728DE3C3B90DDF49518F3E /* Frameworks */,
+				2A81017358323004E13B52EE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HybridWidgets;
+			productName = HybridWidgets;
+			productReference = E055476DC75135F4CBB36F11 /* HybridWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -134,11 +236,19 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				61B40C3290B9A32F1209877B /* HybridWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		2A81017358323004E13B52EE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3021FED79650016851F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -165,7 +275,25 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E4164C314546CB3BE4E3D232 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1015C1405D21825E651BB5D1 /* HybridWidgets.swift in Sources */,
+				248FEFDD4027BFCB6D0D7FAD /* TimerAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		884C85F38B759ACE1CFEC293 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = HybridWidgets;
+			target = 61B40C3290B9A32F1209877B /* HybridWidgets */;
+			targetProxy = 7D5AEA369E07F4937E9EFF27 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC3101FED79650016851F /* LaunchScreen.storyboard */ = {
@@ -332,6 +460,59 @@
 			};
 			name = Release;
 		};
+		825CAABC3D2FA2363BE8F634 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "../../plugins/live-activity/ios/Widget/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Hybrid;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kishore.hybrid.HybridWidgets;
+				PRODUCT_NAME = HybridWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		FD72AE15E45A822C3B01C68E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "../../plugins/live-activity/ios/Widget/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Hybrid;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kishore.hybrid.HybridWidgets;
+				PRODUCT_NAME = HybridWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -349,6 +530,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A5D8C8950076F57B8EB6989F /* Build configuration list for PBXNativeTarget "HybridWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				825CAABC3D2FA2363BE8F634 /* Release */,
+				FD72AE15E45A822C3B01C68E /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

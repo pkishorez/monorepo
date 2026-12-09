@@ -50,14 +50,21 @@ export const checkAndroidManifest = (
     );
 };
 
-/** iOS's `project.pbxproj` with every `CURRENT_PROJECT_VERSION` set to `build`. */
+/**
+ * iOS's `project.pbxproj` with every `CURRENT_PROJECT_VERSION` set to
+ * `build`. The app's bundle id is the shell's id, and an extension's, such
+ * as a widget's, starts with it, as iOS requires.
+ */
 export const stampIos = (project: string, shell: ShellConfig): string => {
   const ids = [
     ...project.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;/g),
-  ].map((match) => match[1]);
-  if (ids.length === 0 || ids.some((id) => id !== shell.id))
+  ].map((match) => match[1] ?? '');
+  const stray = ids.find(
+    (id) => id !== shell.id && !id.startsWith(`${shell.id}.`),
+  );
+  if (!ids.includes(shell.id) || stray !== undefined)
     throw new NativeProjectError(
-      `ios/App/App.xcodeproj: the bundle id is "${ids[0] ?? '(none)'}", but the shell's id is "${shell.id}". Set it in Xcode under Signing & Capabilities.`,
+      `ios/App/App.xcodeproj: the bundle id is "${stray ?? ids[0] ?? '(none)'}", but the shell's id is "${shell.id}". Set it in Xcode under Signing & Capabilities.`,
     );
   if (!/CURRENT_PROJECT_VERSION = \d+;/.test(project))
     throw new NativeProjectError(

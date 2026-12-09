@@ -1,5 +1,6 @@
 import { Effect, Layer } from 'effect';
 import { DeskIsland } from '@hybrid/desk-island';
+import { LiveActivity } from '@hybrid/live-activity';
 import { accounts } from '@kestack/plugin-auth-session';
 import { BackgroundDownload } from '@kestack/plugin-background-download';
 import { BackgroundSync } from '@kestack/plugin-background-sync';
@@ -38,6 +39,7 @@ const layer = Layer.mergeAll(
   Notifications.layer,
   Share.layer,
   DeskIsland.layer,
+  LiveActivity.layer,
   accounts({ url: import.meta.env.VITE_AUTH_URL, shell }),
 );
 
