@@ -13,6 +13,7 @@
 @import './motion/motion.css';
 @import './layers/layers.css';
 @import './depth/depth.css';
+@import './focus/focus.css';
 @source '../components';
 @source '../shared';
 @source '../blocks';

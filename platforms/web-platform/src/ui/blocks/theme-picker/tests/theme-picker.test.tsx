@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { THEMES } from '../../../foundations/index.ts';
+import { THEMES, THEME_DEFINITIONS } from '../../../foundations/index.ts';
 import type { Theme } from '../../../foundations/index.ts';
 import { ThemePicker } from '../index.ts';
 
@@ -39,19 +39,27 @@ const choices = () => [
 ];
 
 describe('ThemePicker', () => {
-  it('offers every theme, each painted in its own colors, the shown one pressed', () => {
+  it('offers every theme, each with a window in its own colors, the shown one pressed', () => {
     act(() =>
       root.render(<ThemePicker value="dark" onValueChange={() => {}} />),
     );
     act(() => trigger().click());
     expect(choices().map((choice) => choice.textContent)).toEqual(
-      THEMES.map((theme) => `Aa${theme[0]!.toUpperCase()}${theme.slice(1)}`),
+      THEMES.map((theme) => {
+        const { scheme } = THEME_DEFINITIONS.find(
+          (entry) => entry.name === theme,
+        )!;
+        return `${theme[0]!.toUpperCase()}${theme.slice(1)}${scheme === 'dark' ? 'Dark' : 'Light'}`;
+      }),
     );
     const pressed = choices().filter(
       (choice) => choice.getAttribute('aria-pressed') === 'true',
     );
-    expect(pressed.map((choice) => choice.textContent)).toEqual(['AaDark']);
-    expect(choices()[0]!.style.background).not.toBe('');
+    expect(pressed.map((choice) => choice.textContent)).toEqual(['DarkDark']);
+    expect(
+      choices()[0]!.querySelector<HTMLElement>('[aria-hidden]')!.style
+        .background,
+    ).not.toBe('');
   });
 
   it('offers only the themes given, passes the pick on, and shuts', () => {
