@@ -45,6 +45,9 @@ Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each 
 - The Reach API at `/rpc/reach` answers a Plugin's page, from its own origin `[<stage>-]<plugin>[--<computer tag>]-plugin.<zone>`, signed in. It gives where the page's Package is and each Computer it may reach, with a plugin key and the Instances of the Plugins it uses.
 - A page of another stage or zone, or any other origin, is refused 403 before the call is read. A call with no page origin is refused `NotAPage`.
 - Requests to a Plugin page's host, or under `/plugin-page/` with `ke-connect-page`, are handed to the page server.
+- The page server answers each Plugin page on its own origin: the shell at any route, the page's script, styles and shared chunks under `/assets/` (kept a year), `/sw.js`, `/manifest.webmanifest` and `/icon.svg`. The shell is the Plugin's title, Connect's theme and the page runtime; a frame from anywhere but Connect is refused.
+- The shell says what's wrong when it can't show a Plugin: opening, signed out, offline, no Computer runs it yet, its Computer can't be reached, or it failed. It lends the Plugin Connect's React, Effect, Kabuki and Web Platform modules, and its toasts and confirm dialog.
+- The service worker keeps the shell and its files, so a page added to the Home Screen opens offline.
 - The same Worker serves the Connect App, a Kabuki Start app on the Web Platform.
 - The deploy publishes every official Plugin's latest Package to the Cloud registry and writes its `index.json`.
 - The deploy deletes every Package that is not a Plugin's latest or previous Release.

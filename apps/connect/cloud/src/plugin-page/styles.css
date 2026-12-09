@@ -1,0 +1,79 @@
+@import '@kestack/web-platform/ui-deprecated/theme/global.css';
+@import '@kestack/web-platform/ui/fonts.css';
+@import '@kestack/web-platform/ui/foundations.css';
+
+:root {
+  --status-ready: oklch(0.6 0.15 150);
+  --status-busy: oklch(0.65 0.13 70);
+  --status-failed: oklch(0.577 0.245 27.3);
+  --status-idle: oklch(0.708 0 0);
+  --failed-foreground: oklch(0.52 0.2 27);
+  --failed-surface: oklch(0.975 0.015 27);
+  --failed-border: oklch(0.9 0.05 27);
+
+  @variant dark {
+    --status-ready: oklch(0.74 0.15 150);
+    --status-busy: oklch(0.8 0.13 75);
+    --status-failed: oklch(0.704 0.191 22.2);
+    --status-idle: oklch(0.556 0 0);
+    --failed-foreground: oklch(0.76 0.12 22);
+    --failed-surface: oklch(0.21 0.035 25);
+    --failed-border: oklch(0.33 0.07 25);
+  }
+}
+
+@theme inline {
+  --color-status-ready: var(--status-ready);
+  --color-status-idle: var(--status-idle);
+  --color-failed-foreground: var(--failed-foreground);
+  --color-failed-surface: var(--failed-surface);
+  --color-failed-border: var(--failed-border);
+}
+
+@theme {
+  --animate-arrive: arrive 200ms cubic-bezier(0.32, 0.72, 0, 1) 400ms both;
+  --animate-joining: joining 1.4s cubic-bezier(0.645, 0.045, 0.355, 1) infinite;
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  @keyframes joining {
+    0% {
+      transform: scaleX(0);
+      opacity: 1;
+    }
+    55% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    85%,
+    100% {
+      transform: scaleX(1);
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-synthesis: none;
+  }
+  button,
+  [role='button'],
+  a,
+  label,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+  }
+}
