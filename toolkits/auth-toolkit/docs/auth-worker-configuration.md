@@ -19,23 +19,26 @@ const { handler } = authWorker({
 
 ## Options
 
-| Option         | Effect                                                                                                                                                                                                    |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`          | The Auth Worker's own public URL. Its host must be under `cookieDomain`.                                                                                                                                  |
-| `secret`       | The better-auth secret. Rotating it signs every User out.                                                                                                                                                 |
-| `google`       | Google OAuth client id and secret. Google is the only identity provider.                                                                                                                                  |
-| `database`     | The Primary Database: `d1(env.DB)` in production, `memory()` from `@kestack/auth-toolkit/worker/memory` in tests. Sessions and verification records live here.                                            |
-| `cookieDomain` | Required. The Shared Cookie Domain, for example `.example.com`. The session cookie is scoped to it, and it is the only trust rule: any origin under it is trusted, no other origin is. See "Trust" below. |
-| `brand`        | What the pages show: `name` ("Sign in to {name}"), an optional `logo` URL (also the favicon), and an optional `accent`, one CSS colour for the primary button and the focus ring.                         |
-| `maxAccounts`  | Accounts one browser may hold. Defaults to 5. Must be a positive integer.                                                                                                                                 |
-| `admit`        | The User Admission Policy: `(user: { email, name }) => boolean`, sync or async. See below.                                                                                                                |
-| `dashApiKey`   | Connects the Worker to better-auth's hosted dashboard. Absent or blank leaves it off.                                                                                                                     |
-| `oauth`        | Turns on the Authorization Server Role: `{ resources: { [url]: { [scope]: description } } }`. See below.                                                                                                  |
+| Option          | Effect                                                                                                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`           | The Auth Worker's own public URL. Its host must be under `cookieDomain`.                                                                                                                                  |
+| `secret`        | The better-auth secret. Rotating it signs every User out.                                                                                                                                                 |
+| `google`        | Google OAuth client id and secret. Google is the only identity provider.                                                                                                                                  |
+| `database`      | The Primary Database: `d1(env.DB)` in production, `memory()` from `@kestack/auth-toolkit/worker/memory` in tests. Sessions and verification records live here.                                            |
+| `cookieDomain`  | Required. The Shared Cookie Domain, for example `.example.com`. The session cookie is scoped to it, and it is the only trust rule: any origin under it is trusted, no other origin is. See "Trust" below. |
+| `brand`         | What the pages show: `name` ("Sign in to {name}"), an optional `logo` URL (also the favicon), and an optional `accent`, one CSS colour for the primary button and the focus ring.                         |
+| `maxAccounts`   | Accounts one browser may hold. Defaults to 5. Must be a positive integer.                                                                                                                                 |
+| `admit`         | The User Admission Policy: `(user: { email, name }) => boolean`, sync or async. See below.                                                                                                                |
+| `dashApiKey`    | Connects the Worker to better-auth's hosted dashboard. Absent or blank leaves it off.                                                                                                                     |
+| `oauth`         | Turns on the Authorization Server Role: `{ resources: { [url]: { [scope]: description } } }`. See below.                                                                                                  |
+| `nativeSchemes` | The custom schemes a native app is opened with when its sign-in sheet ends, such as `['app.example.notes']`. Absent or empty, native sign-in is off. See "Native sign-in" below.                          |
 
 `authWorker` throws at startup on a missing `secret` or `brand.name`, a `url`
 that is not absolute or not under `cookieDomain`, a `cookieDomain` that is
 not a bare domain, a bad `maxAccounts`, a resource key that is not a URL, an invalid
-scope name, or one scope described two different ways.
+scope name, one scope described two different ways, or a native scheme that
+is not a custom scheme (`http`, `https`, `javascript`, `data`, `file` and
+`blob` are refused).
 
 It returns `{ auth, handler }`: the better-auth instance, for server-side
 calls, and the fetch handler that serves `/api/auth/*`, the pages, and their
@@ -143,6 +146,24 @@ own `GET /device`, so the Device Screen reads a code with
 `/device/request` and claims it only at `/device/answer`, for the chosen
 Account. A code another Account of this same browser claimed is handed to
 the chosen one; a code claimed by anyone else stays theirs (403).
+
+## Native sign-in
+
+A native app that shows the site in a web view is a Browser, but Google
+refuses to sign in inside a web view. With `nativeSchemes`, the app signs in
+in the system's sign-in sheet and hands the web view a one-time code bound to
+a PKCE challenge. `browser({ sheet })` does the page's side. See
+[ADR 0025](./adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md).
+
+| Endpoint              | Does                                                                                                                                                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /native/start`   | Opened in the sheet with `challenge` (S256, 43 characters), `scheme` and an optional `provider=google`. Sends it to sign in, to Google or the Login Screen, and back to `/native/finish`. An unlisted scheme gets the Error Page. |
+| `GET /native/finish`  | Once someone has signed in in the sheet since its start, sends the sheet to `<scheme>://signed-in?code=…`. The code lasts three minutes and works once.                                                                           |
+| `POST /native/redeem` | `{ code, verifier }` from a trusted origin. Makes a new Sign-in for that User in this browser's cookie, beside its other Accounts, and answers `{ active }`. A wrong verifier, a used code or an old one gets 400 `invalid_code`. |
+
+- The sheet always signs someone in afresh: an app that claims the same scheme cannot take whoever is already signed in there without the person seeing it.
+- The web view's Sign-in is its own. Signing out there leaves the sheet's.
+- Codes are stored hashed in the verification table, so a database read gives nothing that redeems.
 
 ## Consumer Backend behaviour worth knowing
 

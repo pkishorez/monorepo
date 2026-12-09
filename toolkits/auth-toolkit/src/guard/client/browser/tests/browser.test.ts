@@ -26,7 +26,12 @@ import {
   AccountChanged,
 } from '../../../authz/middleware/index.js';
 import { Accounts, AccountsState } from '../../accounts/index.js';
-import { browser, browserAccountsTable, rememberedAccounts } from '../index.js';
+import {
+  browser,
+  browserAccountsTable,
+  rememberedAccounts,
+  type SignInSheet,
+} from '../index.js';
 
 const url = 'https://auth.example.com';
 const ada = {
@@ -40,6 +45,12 @@ const bob = {
   email: 'bob@x.com',
   name: 'Bob',
   image: 'b.png',
+};
+const carol = {
+  id: 'carol',
+  email: 'carol@x.com',
+  name: 'Carol',
+  image: null,
 };
 type Account = {
   readonly id: string;
@@ -113,6 +124,11 @@ const fakeAuthWorker = (
           url: 'https://accounts.google.com/o/oauth2/auth?state=s',
           redirect: true,
         });
+      // The code the sheet ended on signs Carol in here.
+      case 'POST /native/redeem':
+        cookie.accounts = [...cookie.accounts, carol];
+        cookie.active = carol.id;
+        return json({ active: carol.id });
       case 'POST /sign-out':
         cookie.accounts = [];
         cookie.active = null;
@@ -587,6 +603,150 @@ describe('browser', () => {
       ),
     );
     expect(other._tag).toBe('Some');
+  });
+});
+
+describe('browser with a sign-in sheet', () => {
+  const scheme = 'app.example.notes';
+  /** A sheet that ends as `ends` says, recording each URL it opened. */
+  const sheetOf = (
+    ends: Effect.Effect<string, 'Cancelled' | 'Failed'>,
+    available = true,
+  ) => {
+    const opened: string[] = [];
+    const sheet: SignInSheet = {
+      scheme,
+      available: Effect.succeed(available),
+      open: (to, asked) => {
+        opened.push(to);
+        expect(asked).toBe(scheme);
+        return ends;
+      },
+    };
+    return { sheet, opened };
+  };
+  const signedInAs = Effect.succeed(`${scheme}://signed-in?code=c0de`);
+
+  const runWith = <A, E>(
+    worker: Pick<Worker, 'fetch'>,
+    sheet: SignInSheet,
+    effect: Effect.Effect<A, E, Accounts | Scope.Scope>,
+    maxAccounts?: number,
+  ) =>
+    Effect.runPromiseExit(
+      Effect.scoped(effect).pipe(
+        Effect.provide(
+          browser({ url, sheet, ...(maxAccounts ? { maxAccounts } : {}) }).pipe(
+            Layer.provide(Layer.succeed(FetchHttpClient.Fetch, worker.fetch)),
+          ),
+        ),
+      ),
+    );
+
+  const signIn = (options?: { readonly provider: 'google' }) =>
+    Effect.gen(function* () {
+      const accounts = yield* Accounts;
+      yield* settled;
+      yield* accounts.signIn(options);
+      return yield* accounts.current;
+    });
+
+  it('signs in through the sheet and completes in place, with a PKCE-bound code', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('window', { location: { href: 'https://x/', assign } });
+    const worker = fakeAuthWorker();
+    const { sheet, opened } = sheetOf(signedInAs);
+
+    const exit = await runWith(worker, sheet, signIn());
+    expect(exit).toEqual(
+      Exit.succeed(
+        AccountsState.SignedIn({ active: carol, accounts: [ada, bob, carol] }),
+      ),
+    );
+    expect(assign).not.toHaveBeenCalled();
+
+    const start = new URL(opened[0]!);
+    expect(start.origin + start.pathname).toBe(`${url}/api/auth/native/start`);
+    expect(start.searchParams.get('scheme')).toBe(scheme);
+    expect(start.searchParams.has('provider')).toBe(false);
+    const redeemed = worker.calls.find(
+      ({ path }) => path === '/native/redeem',
+    )!;
+    expect(redeemed.credentials).toBe('include');
+    const { code, verifier } = redeemed.body as {
+      code: string;
+      verifier: string;
+    };
+    expect(code).toBe('c0de');
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(verifier),
+    );
+    expect(Buffer.from(digest).toString('base64url')).toBe(
+      start.searchParams.get('challenge'),
+    );
+  });
+
+  it('asks the sheet for Google straight away with a provider', async () => {
+    const { sheet, opened } = sheetOf(signedInAs);
+    await runWith(fakeAuthWorker(), sheet, signIn({ provider: 'google' }));
+    expect(new URL(opened[0]!).searchParams.get('provider')).toBe('google');
+  });
+
+  it('fails SignInCancelled when the sheet is closed, leaving the state as it was', async () => {
+    const worker = fakeAuthWorker();
+    const { sheet } = sheetOf(Effect.fail('Cancelled'));
+    const exit = await runWith(
+      worker,
+      sheet,
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        const before = yield* settled;
+        const failed = yield* Effect.flip(accounts.signIn());
+        return [failed, before, yield* accounts.current] as const;
+      }),
+    );
+    if (exit._tag !== 'Success') throw new Error('expected the run to end');
+    const [failed, before, after] = exit.value;
+    expect(failed._tag).toBe('SignInCancelled');
+    expect(after).toEqual(before);
+    expect(worker.calls.some(({ path }) => path === '/native/redeem')).toBe(
+      false,
+    );
+  });
+
+  it('opens no sheet past the most the Auth Worker holds', async () => {
+    const { sheet, opened } = sheetOf(signedInAs);
+    const exit = await runWith(fakeAuthWorker(), sheet, signIn(), 2);
+    expect(exit).toMatchObject(
+      Exit.fail({ _tag: 'AccountLimitReached', limit: 2 }),
+    );
+    expect(opened).toEqual([]);
+  });
+
+  it('leaves the page as before when no sheet is available here', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('window', {
+      location: { href: 'https://app.example.com/', assign },
+    });
+    const { sheet, opened } = sheetOf(signedInAs, false);
+    const worker = fakeAuthWorker();
+    await runWith(
+      worker,
+      sheet,
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        yield* settled;
+        const fiber = yield* Effect.forkChild(accounts.signIn(), {
+          startImmediately: true,
+        });
+        yield* Effect.sleep(1);
+        expect(fiber.pollUnsafe()).toBeUndefined();
+        yield* Fiber.interrupt(fiber);
+      }),
+    );
+    expect(opened).toEqual([]);
+    expect(assign.mock.calls[0]?.[0]).toMatch(`${url}/login?`);
   });
 });
 

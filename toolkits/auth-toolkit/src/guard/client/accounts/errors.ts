@@ -64,9 +64,18 @@ export class AccountLimitReached extends Data.TaggedError(
   }
 }
 
+/** The person closed the sign-in sheet before signing in. Nothing
+ * changed. */
+export class SignInCancelled extends Data.TaggedError('SignInCancelled') {
+  override get message() {
+    return 'Sign-in was cancelled.';
+  }
+}
+
 /** Why an `Accounts` action failed. */
 export type AccountsError =
   | AuthWorkerUnavailable
   | AuthWorkerRejected
   | DeviceLoginFailed
-  | AccountLimitReached;
+  | AccountLimitReached
+  | SignInCancelled;

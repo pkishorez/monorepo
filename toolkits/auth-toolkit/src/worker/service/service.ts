@@ -4,6 +4,11 @@ import { authorizationServerOptions } from './authorization-server/authorization
 import { identityOptions } from './identity/identity.js';
 import { browserApi, type AuthApi } from './browser/browser-api.js';
 import { refuseCaller } from './browser/callers.js';
+import {
+  nativeSignIn,
+  nativeSignInPlugin,
+  type NativeAuthApi,
+} from './browser/native-sign-in.js';
 import { normalizeClientRegistration } from './authorization-server/client-registration.js';
 import {
   resolveConfig,
@@ -109,6 +114,7 @@ export const makeAuthWorker = (
       ...(model.plugins ?? []),
       ...(authorizationServer?.plugins ?? []),
       ...(dashApiKey ? [dash({ apiKey: dashApiKey })] : []),
+      ...(resolved.nativeSchemes.size > 0 ? [nativeSignInPlugin()] : []),
     ],
     disabledPaths: authorizationServer?.disabledPaths,
     advanced: {
@@ -117,6 +123,10 @@ export const makeAuthWorker = (
   }) as Auth<BetterAuthOptions>;
 
   const browser = browserApi(auth as unknown as AuthApi, resolved);
+  const native =
+    resolved.nativeSchemes.size > 0
+      ? nativeSignIn(auth as unknown as NativeAuthApi, resolved)
+      : undefined;
   const pagesContext: PagesContext = {
     brand: config.brand,
     maxAccounts: resolved.maxAccounts,
@@ -150,7 +160,10 @@ export const makeAuthWorker = (
       ? refuseCaller(request, apiPath, resolved.origin)
       : undefined;
     if (refusal) return withCorsHeaders(refusal, cors);
-    const own = isApiPath ? await browser.handle(request, apiPath) : undefined;
+    const own = isApiPath
+      ? ((await browser.handle(request, apiPath)) ??
+        (await native?.handle(request, apiPath)))
+      : undefined;
     const response =
       own ??
       (await withoutSessionTokens(

@@ -15,6 +15,8 @@ export default {
       },
       cookieDomain: env.COOKIE_DOMAIN,
       dashApiKey: env.BETTER_AUTH_API_KEY,
+      // The hybrid app signs its web view in through the system's sheet.
+      nativeSchemes: ['app.kishore.hybrid'],
       brand: {
         name: 'kishore-app',
         logo: 'https://kishore.app/web-app-manifest-192x192.png',

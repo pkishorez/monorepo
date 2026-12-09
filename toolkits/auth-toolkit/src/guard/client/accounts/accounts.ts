@@ -7,6 +7,7 @@ export {
   AuthWorkerRejected,
   AuthWorkerUnavailable,
   DeviceLoginFailed,
+  SignInCancelled,
   type AccountsError,
 } from './errors.js';
 
@@ -42,7 +43,8 @@ export type AccountsState = Data.TaggedEnum<{
 export const AccountsState = /*#__PURE__*/ Data.taggedEnum<AccountsState>();
 
 /** How to sign one more Account in. A Browser uses `provider` and
- * `returnTo`; a Device uses `account` and `open`. Each ignores the rest. */
+ * `returnTo` (a sign-in sheet needs no `returnTo`); a Device uses `account`
+ * and `open`. Each ignores the rest. */
 export interface SignInOptions {
   /** Browser: signs in with this identity provider at once, from the
    * app's own screen, without the Login Screen: the page leaves for it,
@@ -75,8 +77,10 @@ export class Accounts
       readonly check: Effect.Effect<AccountsState, AccountsError>;
       /** Signs one more Account in and makes it active. A Browser leaves the
        * page for the Login Screen, or for the identity provider at once
-       * (`provider`), so it never completes; a Device completes once its
-       * Device Login is approved. */
+       * (`provider`), so it never completes, unless it has a sign-in sheet
+       * (a native app's), where it completes in place once the person
+       * signs in there, or fails `SignInCancelled` when they close it; a
+       * Device completes once its Device Login is approved. */
       readonly signIn: (
         options?: SignInOptions,
       ) => Effect.Effect<void, AccountsError>;

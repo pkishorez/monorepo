@@ -43,6 +43,10 @@ export interface AuthWorkerConfig {
   dashApiKey?: string | undefined;
   /** Turns on the Authorization Server Role. */
   oauth?: { resources: OAuthResources } | undefined;
+  /** The schemes a native app is opened with when its sign-in sheet ends,
+   * such as `app.example.notes`: only these get a native sign-in's code.
+   * Absent or empty, native sign-in is off. */
+  nativeSchemes?: ReadonlyArray<string> | undefined;
 }
 
 export const DEFAULT_MAX_ACCOUNTS = 5;
@@ -84,6 +88,9 @@ export interface Resolved {
    * undefined when the role is off. */
   scopes: Readonly<Record<string, string>> | undefined;
   resources: string[];
+  /** The native app schemes, lower-cased; empty when native sign-in is
+   * off. */
+  nativeSchemes: ReadonlySet<string>;
   isTrustedOrigin: (origin: string | null) => boolean;
 }
 
@@ -125,6 +132,20 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
     }
   }
 
+  // A custom scheme of its own (RFC 8252 §7.1), never a web one.
+  const nativeSchemes = new Set(
+    (config.nativeSchemes ?? []).map((scheme) => {
+      const name = scheme.toLowerCase();
+      if (
+        !/^[a-z][a-z0-9+.-]*$/.test(name) ||
+        ['http', 'https', 'javascript', 'data', 'file', 'blob'].includes(name)
+      ) {
+        fail(`"${scheme}" is not a native app scheme.`);
+      }
+      return name;
+    }),
+  );
+
   // http only when the worker itself runs on http (local development).
   const protocols = new Set(['https:', url.protocol]);
   const isTrustedOrigin = (origin: string | null) => {
@@ -148,6 +169,7 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
     maxAccounts,
     scopes,
     resources,
+    nativeSchemes,
     isTrustedOrigin,
   };
 };
