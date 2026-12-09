@@ -1,0 +1,57 @@
+{
+  "name": "@kestack/mobile-shell",
+  "version": "0.0.0",
+  "private": false,
+  "description": "The iOS and Android shells of a kestack app: Capacitor's config, the shell's own offline page and its build number, made from the app's one shell.config.ts.",
+  "keywords": [
+    "capacitor",
+    "ios",
+    "android",
+    "pwa",
+    "shell"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "shells/mobile"
+  },
+  "type": "module",
+  "bin": {
+    "kestack-mobile": "bin/kestack-mobile.mjs"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/capacitor/index.ts",
+      "types": "./dist/capacitor/index.d.ts",
+      "default": "./dist/capacitor/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit && laymos lint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "tsx": "catalog:"
+  },
+  "peerDependencies": {
+    "@capacitor/cli": "^9.1.0",
+    "@kestack/web-platform": "workspace:*"
+  },
+  "devDependencies": {
+    "@kestack/web-platform": "workspace:*",
+    "@types/node": "catalog:",
+    "laymos": "workspace:*",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

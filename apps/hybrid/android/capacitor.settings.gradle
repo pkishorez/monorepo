@@ -6,11 +6,11 @@ project(':capacitor-android').projectDir = new File('../../../node_modules/.pnpm
 include ':capacitor-app'
 project(':capacitor-app').projectDir = new File('../../../node_modules/.pnpm/@capacitor+app@9.0.2_@capacitor+core@9.1.0/node_modules/@capacitor/app/android')
 
-include ':kestack-capacitor-auth-session'
-project(':kestack-capacitor-auth-session').projectDir = new File('../node_modules/@kestack/capability-auth-session/android')
+include ':kestack-capability-auth-session'
+project(':kestack-capability-auth-session').projectDir = new File('../node_modules/@kestack/capability-auth-session/android')
 
-include ':kestack-capacitor-background-download'
-project(':kestack-capacitor-background-download').projectDir = new File('../node_modules/@kestack/capability-background-download/android')
+include ':kestack-capability-background-download'
+project(':kestack-capability-background-download').projectDir = new File('../node_modules/@kestack/capability-background-download/android')
 
-include ':kestack-capacitor-background-sync'
-project(':kestack-capacitor-background-sync').projectDir = new File('../node_modules/@kestack/capability-background-sync/android')
+include ':kestack-capability-background-sync'
+project(':kestack-capability-background-sync').projectDir = new File('../node_modules/@kestack/capability-background-sync/android')
