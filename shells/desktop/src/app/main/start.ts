@@ -193,7 +193,7 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
         callback(sameSite(details.requestingUrl)),
     );
     session.defaultSession.setPermissionCheckHandler(
-      (_contents, _permission, requestingOrigin) => requestingOrigin === origin,
+      (_contents, _permission, requestingOrigin) => sameSite(requestingOrigin),
     );
     host = pluginHost({
       shell,
