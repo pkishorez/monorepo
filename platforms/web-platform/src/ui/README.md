@@ -32,8 +32,8 @@ Four parts, the first three each built only from the ones before it:
 Twenty-four components so far: Button, Menu and Command; Copy button;
 Tabs; Field, Input and Select; Checkbox, Radio group and Switch; Segmented
 control; Popover, Dialog and Drawer; Tooltip and Collapsible; Toast and
-Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Thirteen blocks:
-the App Shell, the Tab Shell, the Gallery, the List and the Sidebar; Code and Markdown;
+Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Twelve blocks:
+the App Shell, the Gallery, the List and the Sidebar; Code and Markdown;
 Chat and the Prompt editor; Status dot, Freshness and Stale banner; the
 Thumb Picker.
 

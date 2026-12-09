@@ -83,9 +83,6 @@ import freshness, {
 import staleBanner, {
   headings as staleBannerHeadings,
 } from './blocks/stale-banner/stale-banner.mdx';
-import tabShell, {
-  headings as tabShellHeadings,
-} from './blocks/tab-shell/tab-shell.mdx';
 import copyButton, {
   headings as copyButtonHeadings,
 } from './components/copy-button/copy-button.mdx';
@@ -153,7 +150,6 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   gallery: page(gallery, galleryHeadings),
   list: page(list, listHeadings),
   'app-shell': page(appShell, appShellHeadings),
-  'tab-shell': page(tabShell, tabShellHeadings),
   sidebar: page(sidebar, sidebarHeadings),
   markdown: page(markdown, markdownHeadings),
   code: page(code, codeHeadings),

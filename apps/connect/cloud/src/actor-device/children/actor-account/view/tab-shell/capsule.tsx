@@ -37,14 +37,6 @@ function Icon({ tab }: { readonly tab: TabShellTab }) {
   );
 }
 
-/**
- * The tabs on a phone: the start tabs in a capsule, as wide as they
- * need, the current one in a darker pill that slides to it; the end tabs
- * each a circle at the right. While every start tab fits, a press may
- * slide along the capsule: the pill follows the finger and the tab under
- * it on release becomes current. When more tabs than fit, the capsule
- * scrolls sideways instead, so a slide is never both.
- */
 export function CapsuleBar({
   label,
   start,

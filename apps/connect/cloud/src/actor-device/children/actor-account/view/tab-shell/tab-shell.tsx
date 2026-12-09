@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { cn } from '../../foundations/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   BADGE_CLASS,
   END_CLASS,
@@ -17,45 +17,22 @@ import {
 } from './styles.ts';
 import { CapsuleBar } from './capsule.tsx';
 
-/*
- * An app made of a few places side by side, as a phone app's tab bar has
- * them: a bar of tabs at the foot of a phone, a rail of them down the left
- * from `md`, and the current tab's panel filling the rest.
- *
- * The app says which tab is current and which panels exist. A panel stays
- * drawn while its tab is not current, only hidden and inert, so what it
- * holds, such as a frame, keeps its place and is never loaded again; the
- * app decides which panels to keep, and draws one only once it is wanted.
- */
-
 export type TabShellTab = {
-  /** What `current` names it by, and its `TabShellPanel`'s `id`. */
   readonly id: string;
-  /** Its name, under its icon. */
   readonly label: string;
-  /** What a screen reader and a pointer's `title` say, when more than the label: "Notes on Ada-MacBook". */
   readonly description?: string;
-  /** A Lucide icon, or anything as small, drawn at 20px. */
   readonly icon: ReactNode;
-  /** A StatusDot on the icon's corner, only for a state worth saying. */
   readonly badge?: ReactNode;
-  /** Whether it sits at the end, always in view: at the bar's end on a phone, at the rail's foot from `md`. */
   readonly end?: boolean;
 };
 
 export type TabShellProps = {
-  /** What a screen reader calls the tabs: "Connect". */
   readonly 'aria-label': string;
   readonly tabs: ReadonlyArray<TabShellTab>;
-  /** The id of the tab whose panel shows. */
   readonly current: string;
-  /** A tab was pressed. */
   readonly onSelect: (id: string) => void;
-  /** Under the rail's last tab from `md`, such as the account's avatar; not drawn on a phone. */
   readonly foot?: ReactNode;
-  /** Added to the frame, to size it other than to the screen, as a preview does. */
   readonly className?: string;
-  /** The panels: `TabShellPanel`s, one for each tab the app keeps. */
   readonly children: ReactNode;
 };
 
@@ -71,7 +48,6 @@ const subscribeWidth = (onChange: () => void) => {
 const wideNow = () =>
   typeof matchMedia === 'function' && matchMedia(WIDE).matches;
 
-/** Whether the tabs stand in a rail at the left, from `md`, rather than in a bar at the foot. */
 export function useTabShell(): { readonly wide: boolean } {
   return {
     wide: useSyncExternalStore(subscribeWidth, wideNow, () => false),
@@ -109,7 +85,6 @@ function Tab({
   );
 }
 
-/** The frame: the tabs, and the panels the app keeps. */
 export function TabShell({
   tabs,
   current,
@@ -168,18 +143,12 @@ export function TabShell({
   );
 }
 
-/**
- * One tab's panel. Drawn while its tab is current; kept, hidden and inert,
- * while another is, so nothing in it starts again when it is current once
- * more.
- */
 export function TabShellPanel({
   id,
   className,
   children,
 }: {
   readonly id: string;
-  /** Added to the panel, to lay out what it holds. */
   readonly className?: string;
   readonly children: ReactNode;
 }) {
