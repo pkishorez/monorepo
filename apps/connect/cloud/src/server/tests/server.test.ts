@@ -21,6 +21,12 @@ import {
   type Report,
   VERSION_HEADER,
 } from '@kestack/connect/heartbeat';
+import {
+  computerTag,
+  pluginKey,
+  REACH_PATH,
+  ReachApi,
+} from '@kestack/connect-plugin/page';
 import { APP_PATH } from '../rpc/app/contract/index.js';
 import { cloudTable, serveOver } from '../index.js';
 
@@ -40,8 +46,17 @@ const NOTES = {
   url: 'https://files.test/notes',
   minConnect: '0.1.0',
 };
+const CODE_FILES = { 'ui.mjs': 'e'.repeat(64), 'server.mjs': 'f'.repeat(64) };
 const CATALOG = {
-  code: { ...CODE, enabledByDefault: true, about: 'Writes code.', mcp: true },
+  code: {
+    ...CODE,
+    enabledByDefault: true,
+    about: 'Writes code.',
+    mcp: true,
+    title: 'Code',
+    uses: '*' as const,
+    files: CODE_FILES,
+  },
   notes: { ...NOTES, enabledByDefault: false, about: 'Notes.', mcp: false },
 };
 
@@ -182,6 +197,7 @@ const reportOf = (id: string, name = 'laptop'): Report => ({
   version: MIN_CONNECT,
   statuses: {},
   url: `https://${id}.tunnel.test`,
+  locals: [],
 });
 
 const instancesBy = (m: Both, report: Report) =>
@@ -523,6 +539,8 @@ describe('Instances', () => {
         minConnect: '0.0.6',
         about: 'Writes code.',
         mcp: true,
+        title: 'Code',
+        uses: '*',
       },
       {
         name: 'notes',
@@ -531,6 +549,8 @@ describe('Instances', () => {
         minConnect: '0.1.0',
         about: 'Notes.',
         mcp: false,
+        title: 'notes',
+        uses: [],
       },
     ]);
   });
@@ -851,5 +871,277 @@ describe('a ke-connect below the Minimum Connect', () => {
     const response = await raw(answerAs(null), {}, APP_PATH);
     expect(response.status).toBe(200);
     expect(await response.text()).not.toMatch(/older than Connect Cloud/);
+  });
+});
+
+const REACH_CLOUD = 'https://pr3-connect.kishore.test';
+const CODE_PAGE = 'https://pr3-code-plugin.kishore.test';
+const BOARD = {
+  name: 'board',
+  title: 'Board',
+  about: 'A board of my own.',
+  hash: 'c'.repeat(64),
+  uses: ['code'],
+  files: { 'ui.mjs': 'd'.repeat(64) },
+};
+
+type Reach = RpcClient.FromGroup<
+  typeof ReachApi,
+  RpcClientError.RpcClientError | VersionGap
+>;
+
+const reachAs = <A, E>(
+  user: { readonly principal: Principal } | null,
+  origin: string | null,
+  program: (reach: Reach) => Effect.Effect<A, E>,
+  connect = REACH_CLOUD,
+) => {
+  const answer = answerAs(user?.principal ?? null);
+  const fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    if (origin !== null) request.headers.set('origin', origin);
+    return answer(request);
+  };
+  return Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const protocol = yield* Layer.build(
+          client(ReachApi, { url: `${connect}${REACH_PATH}` }),
+        );
+        const reach = yield* Effect.provideContext(
+          versionedClient(ReachApi),
+          protocol,
+        );
+        return yield* program(reach);
+      }),
+    ).pipe(
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        fetch as typeof globalThis.fetch,
+      ),
+    ),
+  );
+};
+
+describe('Local Plugins in the Heartbeat', () => {
+  it('keeps what a Report says of its Local Plugins, and lists them to the App without what they use', async () => {
+    const ada = signIn('ada');
+    await as(ada, (m) => m.Report({ ...reportOf('lp-1'), locals: [BOARD] }));
+    const [listed] = await as(ada, (m) => m.List());
+    expect(listed!.locals).toEqual([
+      {
+        name: 'board',
+        title: 'Board',
+        about: 'A board of my own.',
+        hash: BOARD.hash,
+      },
+    ]);
+    await as(ada, (m) => m.Report(reportOf('lp-1')));
+    const [after] = await as(ada, (m) => m.List());
+    expect(after!.locals).toEqual([]);
+  });
+});
+
+describe('the Reach API', () => {
+  it("answers an official Plugin's page with its Package in the Cloud registry, and a plugin key for every Computer", async () => {
+    const ada = signIn('ada');
+    await as(ada, (m) => m.Report(reportOf('reach-1')));
+    await as(ada, (m) => m.Report({ ...reportOf('reach-2'), url: null }));
+    await as(ada, (m) =>
+      m.AddInstance({
+        id: 'reach-2',
+        plugin: 'notes',
+        name: 'work',
+        runner: 'process',
+      }),
+    );
+    const reached = await reachAs(ada, CODE_PAGE, (r) => r.Reach());
+    expect(reached.plugin).toBe('code');
+    expect(reached.title).toBe('Code');
+    expect(reached.code).toEqual({
+      hash: CODE.hash,
+      base: `${REACH_CLOUD}/registry/packages/${CODE.hash}`,
+      withKey: false,
+      files: CODE_FILES,
+    });
+    const computers = [...reached.computers].sort((a, b) =>
+      a.id.localeCompare(b.id),
+    );
+    expect(computers).toEqual([
+      {
+        id: 'reach-1',
+        name: 'laptop',
+        reachable: true,
+        url: 'https://reach-1.tunnel.test',
+        key: await pluginKey('key-reach-1', 'code'),
+        instances: [
+          { plugin: 'code', name: 'default', hash: CODE.hash, status: null },
+        ],
+      },
+      {
+        id: 'reach-2',
+        name: 'laptop',
+        reachable: false,
+        url: null,
+        key: await pluginKey('key-reach-2', 'code'),
+        instances: [
+          { plugin: 'code', name: 'default', hash: CODE.hash, status: null },
+          { plugin: 'notes', name: 'work', hash: NOTES.hash, status: null },
+        ],
+      },
+    ]);
+  });
+
+  it('gives an official Plugin only the Instances it may reach, and no Package when the Catalog has none', async () => {
+    const ada = signIn('ada');
+    await as(ada, (m) => m.Report(reportOf('reach-3')));
+    await as(ada, (m) =>
+      m.AddInstance({
+        id: 'reach-3',
+        plugin: 'notes',
+        name: 'default',
+        runner: 'process',
+      }),
+    );
+    const notes = await reachAs(
+      ada,
+      'https://pr3-notes-plugin.kishore.test',
+      (r) => r.Reach(),
+    );
+    expect(notes.title).toBe('notes');
+    expect(notes.code).toMatchObject({ hash: NOTES.hash, files: {} });
+    expect(notes.computers[0]!.instances).toEqual([
+      { plugin: 'notes', name: 'default', hash: NOTES.hash, status: null },
+    ]);
+    const unknown = await reachAs(
+      ada,
+      'https://pr3-nothing-plugin.kishore.test',
+      (r) => r.Reach(),
+    );
+    expect(unknown).toMatchObject({ plugin: 'nothing', code: null });
+    expect(unknown.computers[0]!.instances).toEqual([]);
+  });
+
+  it("answers a Local Plugin's page with its Package on its own Computer, and only that Computer", async () => {
+    const ada = signIn('ada');
+    const ready = { _tag: 'Ready' } as const;
+    await as(ada, (m) =>
+      m.Report({
+        ...reportOf('reach-4'),
+        locals: [BOARD],
+        statuses: { board: { default: ready } },
+      }),
+    );
+    await as(ada, (m) => m.Report(reportOf('reach-5')));
+    const tag = await computerTag('reach-4');
+    const reached = await reachAs(
+      ada,
+      `https://pr3-board--${tag}-plugin.kishore.test`,
+      (r) => r.Reach(),
+    );
+    expect(reached).toEqual({
+      plugin: 'board',
+      title: 'Board',
+      code: {
+        hash: BOARD.hash,
+        base: `https://reach-4.tunnel.test/registry/packages/${BOARD.hash}`,
+        withKey: true,
+        files: BOARD.files,
+      },
+      computers: [
+        {
+          id: 'reach-4',
+          name: 'laptop',
+          reachable: true,
+          url: 'https://reach-4.tunnel.test',
+          key: await pluginKey('key-reach-4', 'board'),
+          instances: [
+            {
+              plugin: 'board',
+              name: 'default',
+              hash: BOARD.hash,
+              status: ready,
+            },
+            { plugin: 'code', name: 'default', hash: CODE.hash, status: null },
+          ],
+        },
+      ],
+    });
+    const elsewhere = await reachAs(
+      ada,
+      `https://pr3-board--${await computerTag('reach-5')}-plugin.kishore.test`,
+      (r) => r.Reach(),
+    );
+    expect(elsewhere).toMatchObject({ code: null, computers: [] });
+  });
+
+  it("never answers another User's Local Plugin", async () => {
+    const ada = signIn('ada');
+    const bob = signIn('bob');
+    await as(ada, (m) => m.Report({ ...reportOf('reach-6'), locals: [BOARD] }));
+    const page = `https://pr3-board--${await computerTag('reach-6')}-plugin.kishore.test`;
+    expect(await reachAs(bob, page, (r) => r.Reach())).toMatchObject({
+      code: null,
+      computers: [],
+    });
+  });
+
+  it('refuses a call from no page NotAPage, and one from another origin or another stage 403', async () => {
+    const ada = signIn('ada');
+    expect(
+      await reachAs(ada, null, (r) => Effect.flip(r.Reach())),
+    ).toMatchObject({ _tag: 'NotAPage', origin: '' });
+    for (const origin of [
+      'https://evil.example',
+      'https://pr4-code-plugin.kishore.test',
+      'https://code-plugin.kishore.test',
+      'https://pr3-code-plugin.kishore.app',
+      REACH_CLOUD,
+    ])
+      expect(
+        await reachAs(ada, origin, (r) => Effect.flip(r.Reach())),
+        origin,
+      ).toMatchObject({ _tag: 'RpcClientError' });
+    expect(
+      await reachAs(ada, CODE_PAGE, (r) => Effect.flip(r.Reach()), CLOUD),
+    ).toMatchObject({ _tag: 'RpcClientError' });
+  });
+
+  it('refuses a call with no Sign-in Unauthenticated', async () => {
+    expect(
+      await reachAs(null, CODE_PAGE, (r) => Effect.flip(r.Reach())),
+    ).toMatchObject({ _tag: 'Unauthenticated' });
+  });
+
+  it("answers a page's preflight with credentials, and refuses another origin's", async () => {
+    const answer = answerAs(null);
+    const preflight = await answer(
+      new Request(`${REACH_CLOUD}${REACH_PATH}`, {
+        method: 'OPTIONS',
+        headers: {
+          origin: CODE_PAGE,
+          'access-control-request-method': 'POST',
+          'access-control-request-headers': 'content-type, traceparent, b3',
+        },
+      }),
+    );
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-origin')).toBe(
+      CODE_PAGE,
+    );
+    expect(preflight.headers.get('access-control-allow-credentials')).toBe(
+      'true',
+    );
+    expect(preflight.headers.get('access-control-allow-headers')).toBe(
+      'content-type, traceparent, b3',
+    );
+    const other = await answer(
+      new Request(`${REACH_CLOUD}${REACH_PATH}`, {
+        method: 'OPTIONS',
+        headers: { origin: 'https://pr4-code-plugin.kishore.test' },
+      }),
+    );
+    expect(other.status).toBe(403);
+    expect(other.headers.get('access-control-allow-origin')).toBeNull();
   });
 });

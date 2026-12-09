@@ -233,15 +233,16 @@ _Avoid_: CDN, store, bucket (that is where it is kept)
 **Computer registry**:
 One Computer's own Packages, `registry/<name>/` in its folder, answering
 the same Registry API as the Cloud registry on that Computer's tunnel,
-behind the Key. The App reaches it directly; it is never reported to
-Connect Cloud. `ke-connect plugin add`, which takes a folder or the URL of
+behind the Key. The App reaches it directly; each Local Plugin it runs is
+reported to Connect Cloud in the Heartbeat, so its page can find it. `ke-connect plugin add`, which takes a folder or the URL of
 a `plugin.json`, is how a Plugin gets there, from anywhere.
 _Avoid_: custom folder, local registry
 
 **Local Plugin**:
 A Plugin in one Computer's registry rather than the Catalog, such as one a
 User makes for themselves. `ke-connect` runs it as `<name>/default` and
-reports nothing of it; a name an official Plugin has is refused. The App
+reports its title, what it uses and its files; a name an official Plugin
+has is refused. The App
 lists it in the rail from that Computer's registry, at
 `/plugins/<name>?on=<computer>`, and draws it in iframe mode until the User
 trusts it.

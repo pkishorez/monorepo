@@ -56,6 +56,12 @@ export const appHandlers = (minConnect: string | null) =>
           outdated: belowMinimum(connection.version, minConnect),
           instances: instancesOf(catalog, connection),
           trusted: connection.trusted,
+          locals: connection.locals.map(({ name, title, about, hash }) => ({
+            name,
+            title,
+            about,
+            hash,
+          })),
         }));
       }),
     Rename: ({ id, displayName }) =>

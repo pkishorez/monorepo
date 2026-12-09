@@ -3,7 +3,12 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 import { Authz, type Guarded } from '@kestack/auth-toolkit';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 import { Address, Runner } from '@kestack/connect/heartbeat';
-import { PluginHash, PluginName, PluginStatus } from '@kestack/connect-plugin';
+import {
+  PluginHash,
+  PluginName,
+  PluginStatus,
+  PluginUses,
+} from '@kestack/connect-plugin';
 
 export const APP_PATH = '/rpc/app';
 
@@ -28,6 +33,14 @@ export const ComputerInstance = Schema.Struct({
   status: Schema.NullOr(PluginStatus),
 });
 export type ComputerInstance = typeof ComputerInstance.Type;
+
+export const ComputerLocal = Schema.Struct({
+  name: PluginName,
+  title: Schema.String,
+  about: Schema.String,
+  hash: PluginHash,
+});
+export type ComputerLocal = typeof ComputerLocal.Type;
 
 export const Connection = ESchema.make('Connection', {
   id: Schema.String,
@@ -67,6 +80,10 @@ export const Connection = ESchema.make('Connection', {
     ...v3,
     trusted: [],
   }))
+  .evolve('v5', { locals: Schema.Array(ComputerLocal) }, (v4) => ({
+    ...v4,
+    locals: [],
+  }))
   .build();
 export type Connection = typeof Connection.Type;
 
@@ -77,7 +94,13 @@ export const CatalogPlugin = ESchema.make('CatalogPlugin', {
   minConnect: Schema.String,
   about: Schema.String,
   mcp: Schema.Boolean,
-}).build();
+})
+  .evolve('v2', { title: Schema.String, uses: PluginUses }, (v1) => ({
+    ...v1,
+    title: v1.name,
+    uses: [],
+  }))
+  .build();
 export type CatalogPlugin = typeof CatalogPlugin.Type;
 
 export class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()(

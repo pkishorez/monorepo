@@ -237,6 +237,27 @@ describe('the Catalog', () => {
       enabledByDefault: true,
       about: 'Notes kept on each Computer.',
       mcp: true,
+      title: 'notes',
+      uses: [],
+      files: {},
+    });
+  });
+
+  it('takes its title, what it uses and its files from its Package', () => {
+    expect(
+      catalogEntryOf(LOG, 'https://connect.test', {
+        name: 'notes',
+        title: 'Notes',
+        about: 'Notes kept on each Computer.',
+        uses: ['todos'],
+        mcp: true,
+        minConnect: '0.1.0',
+        files: { 'ui.mjs': 'c'.repeat(64) },
+      }),
+    ).toMatchObject({
+      title: 'Notes',
+      uses: ['todos'],
+      files: { 'ui.mjs': 'c'.repeat(64) },
     });
   });
 
@@ -250,6 +271,19 @@ describe('the Catalog', () => {
     ).toEqual([
       { name: 'code', minConnect: '0.0.6', about: 'About a.' },
       { name: 'notes', minConnect: '0.0.6', about: 'About b.' },
+    ]);
+  });
+
+  it('lists each Plugin with its title and what it uses, its name and nothing when the Catalog has neither', () => {
+    expect(
+      pluginsOf({
+        ...CATALOG,
+        board: { ...entry('c', false), title: 'Board', uses: '*' },
+      }).map(({ name, title, uses }) => ({ name, title, uses })),
+    ).toEqual([
+      { name: 'board', title: 'Board', uses: '*' },
+      { name: 'code', title: 'code', uses: [] },
+      { name: 'notes', title: 'notes', uses: [] },
     ]);
   });
 });

@@ -1,6 +1,7 @@
 import { Context } from 'effect';
 import type { Result } from 'effect';
 import type { Runner } from '@kestack/connect/heartbeat';
+import type { PackageFiles, PluginUses } from '@kestack/connect-plugin';
 import type {
   CatalogPlugin,
   InstanceExists,
@@ -24,6 +25,9 @@ export interface CatalogEntry {
   readonly enabledByDefault: boolean;
   readonly about: string;
   readonly mcp: boolean;
+  readonly title?: string;
+  readonly uses?: PluginUses;
+  readonly files?: PackageFiles;
 }
 export type CatalogEntries = Readonly<Record<string, CatalogEntry>>;
 export interface OfferedInstance extends KeptInstance {
@@ -39,6 +43,7 @@ export interface NewInstance extends InstanceAt {
 export type Changed<E> = Result.Result<KeptInstances, E>;
 export interface CatalogCalls {
   readonly plugins: ReadonlyArray<CatalogPlugin>;
+  readonly entry: (plugin: string) => CatalogEntry | null;
   readonly instancesOn: (kept: KeptInstances) => ReadonlyArray<OfferedInstance>;
   readonly add: (
     kept: KeptInstances,
