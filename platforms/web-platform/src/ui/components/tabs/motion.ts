@@ -758,14 +758,18 @@ export function createTabsMotion(): TabsMotion {
       // `scrollend` where the browser has it, and a rest in the scroll
       // events everywhere, for the browsers that miss it after a swipe.
       const native = 'onscrollend' in element;
+      // Where the finger had the panels, and when: the last two, for the
+      // speed it lets them go at.
+      let samples: Array<{ readonly at: number; readonly time: number }> = [];
       const onScroll = (event: Event) => {
         place();
         wake();
+        const at = position();
+        if (holding && at !== undefined)
+          samples = [...samples.slice(-1), { at, time: performance.now() }];
         clearTimeout(timer);
         timer = setTimeout(() => settle(event), REST);
       };
-      // A finger lifting may leave the panels still, with no scroll after
-      // it to say so: look again once they have had time to rest.
       // A finger that goes down while the panels are between two of them,
       // then moves up or down, means to scroll the panel coming in, not
       // to stop the swipe halfway: the panels finish going to the one
@@ -773,6 +777,7 @@ export function createTabsMotion(): TabsMotion {
       let between: { x: number; y: number } | undefined;
       const onDown = (event: TouchEvent) => {
         holding = true;
+        samples = [];
         const at = position();
         const touch = event.touches[0];
         between =
@@ -792,10 +797,43 @@ export function createTabsMotion(): TabsMotion {
         const at = position();
         if (dy > dx && at !== undefined) glide(Math.round(at), at);
       };
+      // A finger lifting may leave the panels still, with no scroll after
+      // it to say so: look again once they have had time to rest.
       const onUp = (event: TouchEvent) => {
         if (event.touches.length > 0) return;
         holding = false;
         between = undefined;
+        // A swipe let go between two panels is finished here, on the
+        // panel its speed carries it to, rather than by the browser's
+        // snap: a touch while the browser's own snap still runs goes to
+        // stopping it, so the finger could not scroll the panel coming in
+        // until it ended. One that rests already, or lifted from a scroll
+        // up or down, is left alone; so is one with motion reduced.
+        const at = position();
+        const [first, last] = samples;
+        samples = [];
+        if (
+          at !== undefined &&
+          Math.abs(at - Math.round(at)) > 0.01 &&
+          gliding === undefined &&
+          !reducedMotion()
+        ) {
+          const speed =
+            first !== undefined &&
+            last !== undefined &&
+            performance.now() - last.time < STILL_MS &&
+            last.time > first.time
+              ? (last.at - first.at) / (last.time - first.time)
+              : 0;
+          const ahead = at + speed * FLICK_MS;
+          const index = Math.min(
+            Math.ceil(at),
+            Math.max(Math.floor(at), Math.round(ahead)),
+            panels().length - 1,
+          );
+          glide(index, at);
+          return;
+        }
         clearTimeout(timer);
         timer = setTimeout(() => settle(event), REST);
       };

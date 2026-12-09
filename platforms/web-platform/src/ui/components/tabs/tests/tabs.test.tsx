@@ -297,7 +297,23 @@ describe('Tabs', () => {
     act(() => vi.advanceTimersByTime(400));
     expect(tabsOf()[0]!.getAttribute('aria-selected')).toBe('true');
     touch('touchend');
-    act(() => vi.advanceTimersByTime(200));
+    act(() => vi.advanceTimersByTime(400));
+    expect(viewport().scrollLeft).toBe(300);
+    expect(tabsOf()[1]!.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('finishes a swipe let go between two panels itself, on the one it is flicked toward', () => {
+    vi.useFakeTimers({ toFake: [...CLOCK] });
+    draw(<Swiping />);
+    lay();
+    touch('touchstart');
+    scroll(60);
+    act(() => vi.advanceTimersByTime(16));
+    scroll(120);
+    touch('touchend');
+    expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe('none');
+    act(() => vi.advanceTimersByTime(400));
+    expect(viewport().scrollLeft).toBe(300);
     expect(tabsOf()[1]!.getAttribute('aria-selected')).toBe('true');
   });
 
