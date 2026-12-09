@@ -92,7 +92,9 @@ const useStyles = (css: string | null) => {
     style.dataset['connectPlugin'] = '';
     style.textContent = css;
     document.head.appendChild(style);
-    return () => style.remove();
+    return () => {
+      style.remove();
+    };
   }, [css]);
 };
 
