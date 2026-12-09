@@ -85,4 +85,10 @@ describe('the API Worker', () => {
     expect(response.headers.get('content-type')).toContain('text/html');
     expect(await response.text()).toContain('could not be reached');
   });
+
+  it('shows the theme of the page it is framed in', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    const page = await (await get('/whoami')).text();
+    expect(page).toContain('ui-theme:ask');
+  });
 });

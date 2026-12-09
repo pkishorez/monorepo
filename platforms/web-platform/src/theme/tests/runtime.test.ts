@@ -1,0 +1,191 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { THEME_DEFINITIONS } from '../../ui/foundations/tokens/index.ts';
+import { themeScript } from '../script/index.ts';
+
+/*
+ * The script in the head, run as a page runs it: from its text alone.
+ */
+
+const background = (name: string) =>
+  THEME_DEFINITIONS.find((entry) => entry.name === name)!.values.background;
+
+type Page = Window & typeof globalThis;
+
+const run = (target: Page, source: string) => target.eval(source);
+
+const shown = (target: Page = window) =>
+  target.document.documentElement.getAttribute('data-ui-theme');
+
+const switchTo = (theme: string, target: Page = window) =>
+  target.dispatchEvent(
+    new target.CustomEvent('ui-theme:switch', { detail: theme }),
+  );
+
+const clearCookies = () => {
+  for (const part of document.cookie.split(';')) {
+    const name = part.split('=')[0]?.trim();
+    if (name) document.cookie = `${name}=; Max-Age=0; Path=/`;
+  }
+};
+
+beforeEach(() => {
+  clearCookies();
+  localStorage.clear();
+  const html = document.documentElement;
+  html.removeAttribute('data-ui-theme');
+  html.removeAttribute('style');
+  document.body.removeAttribute('style');
+  document.head.innerHTML = '';
+  document.body.innerHTML = '';
+});
+
+afterEach(() => {
+  window.dispatchEvent(new Event('ui-theme:stop'));
+  vi.restoreAllMocks();
+});
+
+describe('before the first paint', () => {
+  it('puts the kept theme on <html>, with its scheme and background', () => {
+    document.cookie = 'kui-theme=paper; Path=/';
+    run(window, themeScript({ defaultTheme: 'dark' }));
+    expect(shown()).toBe('paper');
+    expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(
+      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+        ?.content,
+    ).toBe(background('paper'));
+  });
+
+  it('falls back when nothing is kept, or what is kept is no theme', () => {
+    run(window, themeScript({ defaultTheme: 'midnight' }));
+    expect(shown()).toBe('midnight');
+    document.cookie = 'kui-theme=sepia; Path=/';
+    run(window, themeScript());
+    expect(shown()).toBe('light');
+  });
+
+  it('reads local storage where there is no cookie', () => {
+    localStorage.setItem('kui-theme', 'forest');
+    run(window, themeScript());
+    expect(shown()).toBe('forest');
+  });
+
+  it('prefers the cookie, which every app on the site shares', () => {
+    localStorage.setItem('kui-theme', 'forest');
+    document.cookie = 'kui-theme=paper; Path=/';
+    run(window, themeScript());
+    expect(shown()).toBe('paper');
+  });
+
+  it('never breaks the page, whatever it finds', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(() =>
+      run(window, themeScript({ defaultTheme: 'dark' })),
+    ).not.toThrow();
+    expect(shown()).toBe('dark');
+    vi.restoreAllMocks();
+  });
+});
+
+describe('a switch', () => {
+  it('shows the theme and keeps it in the cookie and in local storage', () => {
+    run(window, themeScript());
+    switchTo('midnight');
+    expect(shown()).toBe('midnight');
+    expect(document.cookie).toContain('kui-theme=midnight');
+    expect(localStorage.getItem('kui-theme')).toBe('midnight');
+  });
+
+  it('ignores a name that is no theme', () => {
+    run(window, themeScript());
+    switchTo('sepia');
+    expect(shown()).toBe('light');
+  });
+
+  it('is handled once, by the latest runtime on the page', () => {
+    run(window, themeScript());
+    run(window, themeScript());
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+    switchTo('dark');
+    expect(write).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+  });
+});
+
+describe('a pick made elsewhere', () => {
+  it('shows when the page is focused again', () => {
+    run(window, themeScript());
+    document.cookie = 'kui-theme=forest; Path=/';
+    window.dispatchEvent(new Event('focus'));
+    expect(shown()).toBe('forest');
+  });
+
+  it('shows when another tab keeps it in local storage', () => {
+    run(window, themeScript());
+    localStorage.setItem('kui-theme', 'paper');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'kui-theme' }));
+    expect(shown()).toBe('paper');
+  });
+});
+
+describe('a frame', () => {
+  const frame = () => {
+    const element = document.createElement('iframe');
+    document.body.append(element);
+    return element.contentWindow as Page;
+  };
+  const receive = (target: Page, data: unknown, source: Window | null) =>
+    target.dispatchEvent(new target.MessageEvent('message', { data, source }));
+
+  it('asks its parent for the theme as it starts', () => {
+    const child = frame();
+    const ask = vi.spyOn(child.parent, 'postMessage');
+    run(child, themeScript());
+    expect(ask).toHaveBeenCalledWith({ type: 'ui-theme:ask' }, '*');
+  });
+
+  it('is answered by its parent with the theme it shows', () => {
+    document.cookie = 'kui-theme=dark; Path=/';
+    run(window, themeScript());
+    const child = frame();
+    const answer = vi.spyOn(child, 'postMessage');
+    receive(window, { type: 'ui-theme:ask' }, child);
+    expect(answer).toHaveBeenCalledWith(
+      { type: 'ui-theme', theme: 'dark' },
+      '*',
+    );
+  });
+
+  it('is told of every switch its parent makes', () => {
+    run(window, themeScript());
+    const child = frame();
+    const told = vi.spyOn(child, 'postMessage');
+    switchTo('forest');
+    expect(told).toHaveBeenCalledWith(
+      { type: 'ui-theme', theme: 'forest' },
+      '*',
+    );
+  });
+
+  it('shows what its parent says, and keeps to it over its own pick', () => {
+    const child = frame();
+    run(child, themeScript({ defaultTheme: 'paper' }));
+    expect(shown(child)).toBe('paper');
+    receive(child, { type: 'ui-theme', theme: 'midnight' }, child.parent);
+    expect(shown(child)).toBe('midnight');
+    child.localStorage.setItem('kui-theme', 'forest');
+    child.dispatchEvent(new child.Event('focus'));
+    expect(shown(child)).toBe('midnight');
+  });
+
+  it('takes a theme only from its own parent', () => {
+    const child = frame();
+    run(child, themeScript());
+    receive(child, { type: 'ui-theme', theme: 'forest' }, null);
+    receive(child, { type: 'ui-theme', theme: 'forest' }, child);
+    expect(shown(child)).toBe('light');
+  });
+});

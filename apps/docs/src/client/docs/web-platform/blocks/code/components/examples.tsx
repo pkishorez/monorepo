@@ -320,11 +320,10 @@ export function LongLine() {
 
 const STREAMED = SOURCES[1]!.code;
 
-const STREAMED_PATCH = `@@ -1,4 +1,5 @@
+const STREAMED_PATCH = `@@ -1,3 +1,3 @@
  export const Theme = createTheme({
 -  defaultTheme: 'dark',
 +  defaultTheme: 'light',
-+  cookie: 'docs-theme',
  });`;
 
 /** How far along the stream is, from 0 to 1, and a press that starts it again. */
@@ -395,7 +394,6 @@ const AFTER = `import { createTheme } from './theme';
 
 export const Theme = createTheme({
   defaultTheme: 'light',
-  cookie: 'docs-theme',
 });
 
 export const name = 'docs';

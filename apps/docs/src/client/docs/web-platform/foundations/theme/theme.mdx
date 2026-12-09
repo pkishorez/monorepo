@@ -4,8 +4,10 @@ import { Themes } from './components/themes.tsx';
 <ThemeSwitch />
 
 The theme an app shows, for the whole page. A person picks it once, it
-is kept in a cookie, and it is on the page before the first paint, so
-a dark page never flashes white while it loads.
+is kept in a cookie the whole site shares, and it is on the page before
+the first paint, so a dark page never flashes white while it loads.
+Every page on the site, and every frame inside one, follows a pick at
+once.
 
 ## The themes
 
@@ -20,7 +22,7 @@ every one.
 Make the app's theme once, and hand it to the Document:
 
 ```tsx
-import { createTheme } from '@kestack/web-platform/ui/foundations';
+import { createTheme } from '@kestack/web-platform/theme';
 import { document } from '@kestack/web-platform/app/document';
 
 export const Theme = createTheme({ defaultTheme: 'dark' });
@@ -28,8 +30,9 @@ export const Theme = createTheme({ defaultTheme: 'dark' });
 Start.app({ document: document({ theme: Theme }), … });
 ```
 
-`document()` puts the theme's `Script` in the head. It reads the cookie
-and puts the theme on `<html>` before the body paints: its name in
+`document()` puts the theme's `Script` in the head. It reads the
+cookie, else local storage, and puts the theme on `<html>` before the
+body paints: its name in
 `data-ui-theme`, which every token reads, its color scheme, for the
 browser's own controls, and its background, so the page and a phone's
 browser bar are the theme's color before any stylesheet loads.
@@ -59,22 +62,40 @@ until the page runs, `theme` is the default.
 
 ## Options
 
-| Option         | Default    | What it does                                                    |
-| -------------- | ---------- | --------------------------------------------------------------- |
-| `cookie`       | `ui-theme` | The cookie the pick is kept in.                                 |
-| `cookieDomain` | none       | The domain the cookie belongs to, so its apps share one pick.   |
-| `defaultTheme` | `light`    | The theme shown until one is picked, or when the cookie is bad. |
+| Option         | Default | What it does                                            |
+| -------------- | ------- | ------------------------------------------------------- |
+| `defaultTheme` | `light` | The theme shown until one is picked, or when it is bad. |
 
-With `cookieDomain: 'example.com'`, a pick made on `docs.example.com`
-is the pick on `app.example.com` too. On a host outside the domain, such
-as `localhost`, the cookie is the host's alone.
+The pick is kept in the `kui-theme` cookie, on the site's own domain:
+the widest one the browser accepts for the host. A pick made on
+`docs.example.com` is the pick on `app.example.com` too; on `localhost`
+the cookie is the host's alone.
 
-## Across tabs
+## Across apps and frames
 
-A switch reaches every theme on the page at once. Another tab, or
-another app sharing the cookie, follows when it is next focused or
-shown, and at once where the browser reports cookie changes. Only a
-theme kept in the same cookie follows.
+The head script stays for the page's life and follows every pick: a
+switch on the page, another tab or app on the site, at once where the
+browser reports cookie changes and otherwise when the page is next
+focused or shown.
+
+A page in a frame follows the page it is framed in, whatever its
+origin. As it starts it asks its parent for the theme, and the parent
+sends every switch after to its frames. A frame takes a theme only from
+its own parent, and once its parent has spoken it follows the parent
+over its own pick.
+
+## A page with no React
+
+The same script, alone, themes any page, such as one a Worker writes:
+
+```ts
+import { themeScript } from '@kestack/web-platform/theme/script';
+
+const html = `<!doctype html>
+<html>
+<script>${themeScript({ defaultTheme: 'dark' })}</script>
+…`;
+```
 
 ## Light or dark
 
