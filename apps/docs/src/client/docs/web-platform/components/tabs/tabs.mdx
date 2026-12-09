@@ -85,12 +85,9 @@ middle, so the next one is always in view. Pressing a tab scrolls the
 panels to it, and the rest rides along. When the swipe comes to rest on
 a panel, its tab is selected.
 
-A panel takes a touch as soon as it is on screen, before it is selected,
-so a finger can go straight from a swipe to scrolling the panel coming
-in. A finger that goes down while the panels are still between two, then
-moves up or down, finishes the swipe to the panel mostly in view and
-scrolls it. Give each panel its own `overflow-y-auto` and a height, as a
-page with tabs that stay put does, and each keeps its own place.
+A panel takes a touch as soon as it is on screen, before it is selected.
+Give each panel its own `overflow-y-auto` and a height, as a page with
+tabs that stay put does, and each keeps its own place.
 
 When the tabs don't fit, the row fades out at an end with more tabs past
 it, so it is clear there is more. The fade is a `mask-image`, so it
