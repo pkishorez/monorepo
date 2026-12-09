@@ -34,7 +34,6 @@ const watch = (theme: ReturnType<typeof createTheme>) => {
 
 beforeEach(() => {
   document.cookie = 'kui-theme=; Max-Age=0; Path=/';
-  localStorage.clear();
   document.documentElement.removeAttribute('data-ui-theme');
   document.head.innerHTML = '';
   host = document.createElement('div');
