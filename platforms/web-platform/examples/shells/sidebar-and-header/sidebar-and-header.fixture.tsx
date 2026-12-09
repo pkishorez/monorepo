@@ -47,7 +47,7 @@ export default function SidebarAndHeader() {
   const [current, setCurrent] = useState('Overview');
   return (
     <GestureZone className="h-dvh">
-      <Sidebar effect="reveal">
+      <Sidebar effect="push">
         <div className="flex h-dvh overflow-hidden bg-muted">
           <SidebarPanel
             aria-label="Menu"

@@ -13,56 +13,36 @@ import type { MotionStyle, MotionValue } from 'motion/react';
 /**
  * - `overlay`: the drawer slides in over the page, which dims.
  * - `push`: the drawer and the page slide right together.
- * - `reveal`: the drawer waits under the page, which slides right off it.
- * - `scale`: as `reveal`, and the page shrinks back into a card as the
- *   drawer drifts in from a little to its left.
- * - `door`: the page swings open on its right edge, like a door, off the
- *   drawer behind it.
- * - `stage`: the drawer is the room the page stands in: the page shrinks
- *   into a card and turns a little away in depth as it moves aside, while
- *   the drawer fades and settles in behind it.
+ * - `zoom`: as if the eye steps back: the page shrinks away to the right
+ *   as the drawer settles into place from a little larger.
+ * - `tilt`: as `zoom`, and the page turns away in depth on its left edge.
+ *
+ * Under every effect but `overlay`, the drawer and all around the page are
+ * one surface, with no shadow or border between them.
  */
-export type SidebarEffect =
-  | 'overlay'
-  | 'push'
-  | 'reveal'
-  | 'scale'
-  | 'door'
-  | 'stage';
+export type SidebarEffect = 'overlay' | 'push' | 'zoom' | 'tilt';
 
 /** Whether the drawer sits under the page, which moves off it. */
 export const isUnder = (effect: SidebarEffect): boolean =>
-  effect === 'reveal' ||
-  effect === 'scale' ||
-  effect === 'door' ||
-  effect === 'stage';
+  effect === 'zoom' || effect === 'tilt';
 
-/** How far left of its place a drawer under the page starts, as a share of its width, under `scale` and `door`. */
-const DRIFT = 0.3;
+/** How much larger the drawer starts under `zoom` and `tilt`. */
+const GROW = 0.08;
 
-/** How much smaller the page gets under `scale`, all the way open. */
-const SHRINK = 0.1;
+/** How far left of its place that drawer starts, as a share of its width. */
+const DRIFT = 0.15;
 
-/** The page's corners, all the way open, in px. */
-const CORNER = 24;
+/** How much smaller the page gets under `zoom` and `tilt`, all the way open. */
+const SHRINK = 0.14;
 
-/** How far the page turns under `door`, all the way open, in degrees. */
-const SWING = 28;
+/** The page's corners under `zoom` and `tilt`, all the way open, in px. */
+const CORNER = 28;
 
-/** How far the page moves under `door`, as a share of the drawer's width: less than all, as it turns away too. */
-const DOOR_SHIFT = 0.55;
+/** How far the page turns under `tilt`, all the way open, in degrees. */
+const TURN = 18;
 
-/** The depth `door` turns in, in px: smaller is steeper. */
-const PERSPECTIVE = 1100;
-
-/** How much smaller the page gets under `stage`, all the way open. */
-const STAGE_SHRINK = 0.16;
-
-/** How far the page turns away under `stage`, all the way open, in degrees. */
-const STAGE_TURN = 8;
-
-/** The page's corners under `stage`, all the way open, in px: a phone's own. */
-const STAGE_CORNER = 32;
+/** The depth `tilt` turns in, in px: smaller is steeper. */
+const PERSPECTIVE = 900;
 
 /**
  * Every property an effect moves, at rest. Each effect's motion starts
@@ -79,9 +59,9 @@ const STILL = {
 } as const satisfies MotionStyle;
 
 /**
- * The drawer's motion: where it is, and for `scale` and `door` how near
- * its place it has drifted. `x` is `useSidebar`'s, past open by its
- * stretch; `travel` is the drawer's width in px.
+ * The drawer's motion: where it is, and under `zoom` and `tilt` how near
+ * its place and size it has settled. `x` is `useSidebar`'s, past open by
+ * its stretch; `travel` is the drawer's width in px.
  */
 export function useDrawerMotion(
   effect: SidebarEffect,
@@ -90,23 +70,16 @@ export function useDrawerMotion(
   travel: number,
 ): MotionStyle {
   const drift = useTransform(progress, (p) => -(1 - p) * travel * DRIFT);
-  const settle = useTransform(progress, [0, 1], [0.96, 1]);
-  const fade = useTransform(progress, [0, 0.6, 1], [0, 0.7, 1]);
-  return { ...STILL, ...drawerMotion() };
-  function drawerMotion(): MotionStyle {
-    switch (effect) {
-      case 'overlay':
-      case 'push':
-        return { x };
-      case 'reveal':
-        return { x: 0 };
-      case 'scale':
-      case 'door':
-        return { x: drift, scale: settle };
-      case 'stage':
-        return { x: drift, scale: settle, opacity: fade, originX: 0 };
-    }
-  }
+  const settle = useTransform(progress, [0, 1], [1 + GROW, 1]);
+  const fade = useTransform(progress, [0, 0.7, 1], [0, 0.85, 1]);
+  const under = { x: drift, scale: settle, opacity: fade, originX: 0 };
+  const motion: Record<SidebarEffect, MotionStyle> = {
+    overlay: { x },
+    push: { x },
+    zoom: under,
+    tilt: under,
+  };
+  return { ...STILL, ...motion[effect] };
 }
 
 /** The page's motion, for each effect. Nothing under `overlay`. */
@@ -120,44 +93,13 @@ export function usePageMotion(
   const off = useTransform(progress, (p) => p * travel);
   const shrink = useTransform(progress, [0, 1], [1, 1 - SHRINK]);
   const corner = useTransform(progress, [0, 1], [0, CORNER]);
-  const doorX = useTransform(progress, (p) => p * travel * DOOR_SHIFT);
-  const swing = useTransform(progress, [0, 1], [0, -SWING]);
-  const stageShrink = useTransform(progress, [0, 1], [1, 1 - STAGE_SHRINK]);
-  const turn = useTransform(progress, [0, 1], [0, -STAGE_TURN]);
-  const stageCorner = useTransform(progress, [0, 1], [0, STAGE_CORNER]);
-  return { ...STILL, ...pageMotion() };
-  function pageMotion(): MotionStyle {
-    switch (effect) {
-      case 'overlay':
-        return {};
-      case 'push':
-        return { x: along };
-      case 'reveal':
-        return { x: off };
-      case 'scale':
-        return {
-          x: off,
-          scale: shrink,
-          originX: 0,
-          borderRadius: corner,
-        };
-      case 'door':
-        return {
-          x: doorX,
-          rotateY: swing,
-          originX: 1,
-          transformPerspective: PERSPECTIVE,
-          borderRadius: corner,
-        };
-      case 'stage':
-        return {
-          x: off,
-          scale: stageShrink,
-          rotateY: turn,
-          originX: 0,
-          transformPerspective: PERSPECTIVE,
-          borderRadius: stageCorner,
-        };
-    }
-  }
+  const turn = useTransform(progress, [0, 1], [0, TURN]);
+  const away = { x: off, scale: shrink, originX: 0, borderRadius: corner };
+  const motion: Record<SidebarEffect, MotionStyle> = {
+    overlay: {},
+    push: { x: along },
+    zoom: away,
+    tilt: { ...away, rotateY: turn, transformPerspective: PERSPECTIVE },
+  };
+  return { ...STILL, ...motion[effect] };
 }

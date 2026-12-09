@@ -31,7 +31,7 @@ import { Button } from '@kestack/web-platform/ui/components/button';
  *
  * Phone: the tab bar sits at the foot of the page, the header's button
  * opens the sidebar, and the page shrinks back into a card as it does
- * (`effect="scale"`), the tab bar going with it. Desktop: the sidebar is a
+ * (`effect="zoom"`), the tab bar going with it. Desktop: the sidebar is a
  * column, and the tab bar stays at the foot of the page beside it.
  *
  * The sidebar is not navigation here: it is the app's own list, of to-do
@@ -59,7 +59,7 @@ export default function SidebarAndTabs() {
   const [view, setView] = useState('inbox');
   return (
     <GestureZone className="h-dvh">
-      <Sidebar effect="scale">
+      <Sidebar effect="zoom">
         <div className="flex h-dvh overflow-hidden bg-muted">
           <SidebarPanel
             aria-label="Lists"

@@ -40,6 +40,15 @@ export const SCRIM_CLASS =
   'fixed inset-0 z-overlay bg-transparent bg-[linear-gradient(light-dark(oklch(0_0_0/0.45),oklch(0_0_0/0.7)),light-dark(oklch(0_0_0/0.45),oklch(0_0_0/0.7)))]';
 
 /**
+ * The surface the drawer and all around the page share under every effect
+ * but `overlay`: the page's background a step toward its ink in a light
+ * theme, and a step toward black in a dark one, so the page stands out
+ * from it by its own color, with no shadow or border.
+ */
+const ROOM =
+  '[--sidebar-room:light-dark(color-mix(in_oklch,var(--color-foreground)_7%,var(--color-background)),color-mix(in_oklch,black_35%,var(--color-background)))]';
+
+/**
  * The drawer: pinned to the left edge, as wide as `--sidebar-width` but
  * never more than 85% of the screen, over everything with a shadow along
  * its open side. In a light theme it is the page's background; in a dark
@@ -62,42 +71,30 @@ export const COLUMN = {
   none: '',
 } as const satisfies Record<SidebarBreakpoint, string>;
 
+/** The drawer under every effect but `overlay`: the room's surface, with no border or shadow. */
+export const DRAWER_ROOM_CLASS = `${ROOM} border-r-0 shadow-none bg-(--sidebar-room) before:bg-(--sidebar-room)`;
+
 /**
- * A drawer under the page, for `reveal`, `scale` and `door`: on no layer,
- * below the page, with no shadow, as the page casts its own.
+ * A drawer under the page, for `zoom` and `tilt`: on no layer, below the
+ * page, its surface running on past its right edge under the whole page,
+ * so wherever the page goes it stands on the room.
  */
 export const DRAWER_UNDER_CLASS =
-  'z-auto! shadow-none border-r-0 before:hidden';
-
-/**
- * The drawer under `stage`: the room the page stands in, a step off the
- * page's background in both themes, and running on past its right edge
- * under the whole page, so the page's card stands on it wherever it goes.
- */
-export const DRAWER_STAGE_CLASS =
-  '[--drawer-surface:light-dark(var(--color-muted),var(--color-card))] after:absolute after:inset-y-0 after:left-full after:w-screen after:bg-(--drawer-surface)';
-
-/**
- * The page under `stage`: a card lifted off the room, its shadow in a
- * light theme, and in a dark one, where no shadow shows, a hairline ring.
- */
-export const CONTENT_STAGE_CLASS =
-  'shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35),0_0_0_1px_light-dark(transparent,oklch(1_0_0/0.12))]';
+  'z-auto! before:hidden after:absolute after:inset-y-0 after:left-full after:w-screen after:bg-(--sidebar-room)';
 
 /**
  * The page beside a sidebar: its own box, clipped to its corners as they
- * round under `scale` and `door`. It takes the page's size from the app.
+ * round under `zoom` and `tilt`. It takes the page's size from the app.
  */
-export const CONTENT_CLASS =
-  'relative flex min-w-0 flex-col overflow-hidden bg-background';
+export const CONTENT_CLASS = `${ROOM} relative flex min-w-0 flex-col overflow-hidden bg-background`;
 
 /**
  * The page over a drawer under it: on the sticky layer, so above it
- * wherever the drawer is drawn, its own sticky bars kept inside it, with a
- * shadow along its open edge.
+ * wherever the drawer is drawn, its own sticky bars kept inside it. A
+ * clear outline and a hidden back keep its edges smooth as it turns.
  */
 export const CONTENT_UNDER_CLASS =
-  'z-sticky shadow-[-16px_0_48px_-12px_rgb(0_0_0/0.45)]';
+  'z-sticky outline outline-transparent backface-hidden';
 
 /** What the page undoes from its breakpoint up: still, square, in the flow. */
 export const CONTENT_FLAT = {
@@ -111,12 +108,11 @@ export const CONTENT_INNER_CLASS = 'flex min-h-0 flex-1 flex-col';
 
 /**
  * The page's own dim as it moves aside, under every effect but `overlay`,
- * which dims behind the drawer instead: lighter than the scrim, as it is
- * still the page and not behind a drawer, 25% in a light theme and 50% in
- * a dark one.
+ * which dims behind the drawer instead: the room's surface at 30%, so the
+ * page fades a little into the room rather than going grey.
  */
 export const PAGE_DIM_CLASS =
-  'absolute inset-0 z-overlay bg-transparent bg-[linear-gradient(light-dark(oklch(0_0_0/0.25),oklch(0_0_0/0.5)),light-dark(oklch(0_0_0/0.25),oklch(0_0_0/0.5)))]';
+  'absolute inset-0 z-overlay bg-transparent bg-[linear-gradient(color-mix(in_oklch,var(--sidebar-room)_30%,transparent),color-mix(in_oklch,var(--sidebar-room)_30%,transparent))]';
 
 /**
  * A section's heading: its title in full-strength text, an import path or
