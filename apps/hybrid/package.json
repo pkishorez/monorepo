@@ -28,6 +28,7 @@
     "@capacitor/share": "catalog:",
     "@hybrid/desk-island": "workspace:*",
     "@hybrid/live-activity": "workspace:*",
+    "@hybrid/live-update": "workspace:*",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",

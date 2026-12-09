@@ -1,0 +1,29 @@
+{
+  "name": "@hybrid/live-update",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hybrid's own Android-only plugin: a timer as a Live Update, an ongoing notification Android counts down with the app in the background or closed.",
+  "type": "module",
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

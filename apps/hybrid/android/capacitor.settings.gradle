@@ -18,6 +18,9 @@ project(':capacitor-local-notifications').projectDir = new File('../../../node_m
 include ':capacitor-share'
 project(':capacitor-share').projectDir = new File('../../../node_modules/.pnpm/@capacitor+share@9.0.2_@capacitor+core@9.1.0/node_modules/@capacitor/share/android')
 
+include ':hybrid-live-update'
+project(':hybrid-live-update').projectDir = new File('../node_modules/@hybrid/live-update/android')
+
 include ':kestack-plugin-auth-session'
 project(':kestack-plugin-auth-session').projectDir = new File('../node_modules/@kestack/plugin-auth-session/android')
 
