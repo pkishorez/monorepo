@@ -10,19 +10,26 @@ import {
   PopoverTrigger,
 } from '../../components/popover/index.ts';
 import {
-  ACCENT_CLASS,
   CHECK_CLASS,
-  EDGE,
+  NAME_CLASS,
+  NAME_SCHEME_CLASS,
+  NAME_TITLE_CLASS,
   OPTION_CLASS,
   PANEL_CLASS,
+  PREVIEW_ACCENT_CLASS,
+  PREVIEW_BODY_CLASS,
+  PREVIEW_CLASS,
+  PREVIEW_EDGE,
+  PREVIEW_LINE_CLASS,
+  PREVIEW_SIDEBAR_CLASS,
   SWATCH_CLASS,
   TITLE_CLASS,
 } from './styles.ts';
 
 /*
- * A button that opens the themes to pick from, each a row painted in its
- * own background and ink with its accent at the start, the one shown
- * ringed. A pick shows at once and shuts the panel. It holds no theme
+ * A button that opens the themes to pick from, each a row with a small
+ * window of the app in that theme, its name, and whether it is light or
+ * dark, the one shown ticked. A pick shows at once and shuts the panel. It holds no theme
  * itself: give it the one shown and what to do with a pick, such as an
  * app's `useTheme().setTheme`.
  */
@@ -77,7 +84,7 @@ export function ThemePicker<Picked extends Theme = Theme>({
       <PopoverContent align="end" className={PANEL_CLASS}>
         <PopoverTitle className={TITLE_CLASS}>{label}</PopoverTitle>
         {themes.map((theme) => {
-          const { scheme, values } = definitionOf(theme);
+          const { scheme } = definitionOf(theme);
           const current = theme === value;
           return (
             <button
@@ -88,29 +95,56 @@ export function ThemePicker<Picked extends Theme = Theme>({
                 onValueChange(theme);
                 setOpen(false);
               }}
-              className={cn(OPTION_CLASS, EDGE[scheme])}
-              style={{
-                background: values.background,
-                color: values.foreground,
-                colorScheme: scheme,
-              }}
+              className={OPTION_CLASS}
             >
-              <span
-                aria-hidden
-                className={ACCENT_CLASS}
-                style={{
-                  background: values.primary,
-                  color: values['primary-foreground'],
-                }}
-              >
-                Aa
+              <Preview theme={theme} />
+              <span className={NAME_CLASS}>
+                <span className={NAME_TITLE_CLASS}>{titleOf(theme)}</span>
+                <span className={NAME_SCHEME_CLASS}>
+                  {scheme === 'dark' ? 'Dark' : 'Light'}
+                </span>
               </span>
-              {titleOf(theme)}
               {current && <CheckIcon aria-hidden className={CHECK_CLASS} />}
             </button>
           );
         })}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** A small window of the app in `theme`: its background, sidebar, color and ink. */
+function Preview({ theme }: { readonly theme: Theme }) {
+  const { scheme, values } = definitionOf(theme);
+  return (
+    <span
+      aria-hidden
+      className={cn(PREVIEW_CLASS, PREVIEW_EDGE[scheme])}
+      style={{ background: values.background }}
+    >
+      <span
+        className={PREVIEW_SIDEBAR_CLASS}
+        style={{ background: values.sidebar }}
+      >
+        <span
+          className={PREVIEW_ACCENT_CLASS}
+          style={{ background: values['sidebar-primary'] }}
+        />
+      </span>
+      <span className={PREVIEW_BODY_CLASS}>
+        <span
+          className={cn(PREVIEW_LINE_CLASS, 'w-4')}
+          style={{ background: values.foreground }}
+        />
+        <span
+          className={cn(PREVIEW_LINE_CLASS, 'w-5.5')}
+          style={{ background: values['muted-foreground'] }}
+        />
+        <span
+          className={cn(PREVIEW_LINE_CLASS, 'w-3')}
+          style={{ background: values['muted-foreground'] }}
+        />
+      </span>
+    </span>
   );
 }

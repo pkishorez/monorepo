@@ -1,0 +1,16 @@
+/*
+ * Focus rings are for the keyboard. A phone or tablet with only a touch
+ * screen, nothing that hovers and no fine pointer, never draws them: its
+ * browser still marks focus as shown when a popup or drawer moves it, and
+ * a ring then flashes around what a finger just touched. A tablet with a
+ * keyboard and trackpad attached still draws them. A field keeps its
+ * focused border, which shows where the typing goes.
+ */
+@layer base {
+  @media (any-hover: none) and (any-pointer: coarse) {
+    :focus-visible {
+      outline: none !important;
+      --tw-ring-shadow: 0 0 #0000 !important;
+    }
+  }
+}
