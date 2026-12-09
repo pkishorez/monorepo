@@ -38,7 +38,7 @@ import { computerFolders } from '../../cli/src/folders/index.ts';
 import { KEY_HEADER, pluginPath } from '@kestack/connect-plugin/link';
 import { CLOUDFLARED_FILE } from '../../cli/src/services/cloudflared/real/index.ts';
 import { Echo } from '../../cli/src/tests/fixtures/echo.ts';
-import { cleanUp, packageOf } from '../../cli/src/tests/fixtures/releases.ts';
+import { cleanUp, packageOf } from '../../cli/src/tests/fixtures/versions.ts';
 
 const ROOT = fileURLToPath(new URL('../../cli/', import.meta.url));
 const KE_CONNECT = fileURLToPath(
@@ -54,14 +54,14 @@ let authUrl: string;
 let registry: { readonly server: Server; readonly url: string };
 let deviceCodes = 0;
 const children: Array<ChildProcess> = [];
-const releases = {
+const versions = {
   echo: packageOf('echo.mjs', '', 'echo'),
   notes: packageOf('echo.mjs', '// notes\n', 'notes'),
 };
 
 const startRegistry = async () => {
   const folders = new Map(
-    Object.values(releases).map(({ hash, folder }) => [hash, folder]),
+    Object.values(versions).map(({ hash, folder }) => [hash, folder]),
   );
   const server = createServer((request, response) => {
     const [hash = '', file = ''] = (request.url ?? '')
@@ -84,8 +84,8 @@ const startRegistry = async () => {
   };
 };
 
-const releaseOf = (name: keyof typeof releases) => ({
-  hash: releases[name].hash,
+const versionOf = (name: keyof typeof versions) => ({
+  hash: versions[name].hash,
   url: registry.url,
 });
 
@@ -179,12 +179,12 @@ const startAuthWorker = async () => {
 };
 
 const about = {
-  minConnect: '0.0.0',
+  minCli: '0.0.0',
   about: 'Says back what it is told.',
   mcp: true,
 };
 
-const startCloud = async (minConnect?: string) => {
+const startCloud = async (minCli?: string) => {
   const driver = makeNodeSQLite({ path: ':memory:' });
   await Effect.runPromise(
     SQLite.bind(cloudTable, { database: driver, mode: 'persistent' }).setup,
@@ -195,10 +195,10 @@ const startCloud = async (minConnect?: string) => {
     origins: [],
     driver,
     catalog: {
-      echo: { ...releaseOf('echo'), ...about, enabledByDefault: true },
-      notes: { ...releaseOf('notes'), ...about, enabledByDefault: false },
+      echo: { ...versionOf('echo'), ...about, enabledByDefault: true },
+      notes: { ...versionOf('notes'), ...about, enabledByDefault: false },
     },
-    ...(minConnect === undefined ? {} : { minConnect }),
+    ...(minCli === undefined ? {} : { minCli }),
   });
   const server = createServer(async (request, response) => {
     const chunks: Array<Buffer> = [];
@@ -252,14 +252,14 @@ const app = <A, E>(
 const echoAt = (
   port: number,
   key: string,
-  name: keyof typeof releases = 'echo',
+  name: keyof typeof versions = 'echo',
 ) =>
   Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
         const context = yield* Layer.build(
           httpClient(Echo, {
-            url: `http://127.0.0.1:${port}${pluginPath(name, 'default', releases[name].hash)}`,
+            url: `http://127.0.0.1:${port}${pluginPath(name, versions[name].hash)}`,
             headers: { [KEY_HEADER]: key },
           }),
         );
@@ -370,8 +370,8 @@ afterAll(async () => {
   rmSync(runtime, { recursive: true, force: true });
 });
 
-describe('ke-connect, end to end', () => {
-  it('signs in, opens its tunnel, reports, runs what Connect Cloud enables, and stops', async () => {
+describe('the CLI, end to end', () => {
+  it('signs in, opens its tunnel, reports, runs what Cloud turns on, and stops', async () => {
     const cloud = await startCloud();
     const port = await freePort();
     const serving = keConnect([
@@ -387,13 +387,12 @@ describe('ke-connect, end to end', () => {
 
     const connection = await theConnection(cloud.url);
     expect(connection).toMatchObject({ url: TUNNEL, outdated: false });
-    expect(connection.instances).toMatchObject([
+    expect(connection.plugins).toMatchObject([
       {
         plugin: 'echo',
-        name: 'default',
         runner: 'process',
         running: true,
-        hash: releases.echo.hash,
+        hash: versions.echo.hash,
       },
     ]);
     expect(deviceCodes).toBe(1);
@@ -412,12 +411,7 @@ describe('ke-connect, end to end', () => {
     expect(listed.output).toMatch(new RegExp(`e2e\\trunning\\t${TUNNEL}`));
 
     await app(cloud.url, (api) =>
-      api.AddInstance({
-        id: connection.id,
-        plugin: 'notes',
-        name: 'default',
-        runner: 'process',
-      }),
+      api.TurnOn({ id: connection.id, plugin: 'notes', runner: 'process' }),
     );
     await vi.waitFor(() => echoAt(port, connection.key, 'notes'), {
       timeout: 30_000,
@@ -425,16 +419,12 @@ describe('ke-connect, end to end', () => {
     });
 
     await app(cloud.url, (api) =>
-      api.DeleteInstance({
-        id: connection.id,
-        plugin: 'echo',
-        name: 'default',
-      }),
+      api.TurnOff({ id: connection.id, plugin: 'echo' }),
     );
     await vi.waitFor(
       async () => {
         const answered = await fetch(
-          `http://127.0.0.1:${port}${pluginPath('echo', 'default', releases.echo.hash)}`,
+          `http://127.0.0.1:${port}${pluginPath('echo', versions.echo.hash)}`,
           {
             method: 'POST',
             body: '',
@@ -472,21 +462,21 @@ describe('ke-connect, end to end', () => {
 
     await app(cloud.url, (api) => api.Remove({ id: connection.id }));
     expect(await restarted.exited).toBe(1);
-    expect(restarted.output()).toContain('e2e was removed from the app');
+    expect(restarted.output()).toContain('e2e was removed in the Hub');
 
     const own = computerFolders('e2e', where());
     expect(
-      readFileSync(join(own.plugins, 'notes', 'default', 'plugin.log'), 'utf8'),
+      readFileSync(join(own.plugins, 'notes', 'plugin.log'), 'utf8'),
     ).not.toBe('');
     const removed = await runToEnd(['remove', 'e2e']);
     expect(removed.code).toBe(0);
     expect(removed.output).toContain(
-      `its Instances' data is kept in ${own.plugins}`,
+      `its Plugins' data is kept in ${own.plugins}`,
     );
     expect(existsSync(own.db)).toBe(false);
-    expect(
-      existsSync(join(own.plugins, 'notes', 'default', 'data', 'plugin.db')),
-    ).toBe(true);
+    expect(existsSync(join(own.plugins, 'notes', 'data', 'plugin.db'))).toBe(
+      true,
+    );
     const deleted = await runToEnd(['remove', '--delete-data', 'e2e']);
     expect(deleted.code).toBe(0);
     expect(existsSync(own.home)).toBe(false);
@@ -511,7 +501,7 @@ describe('ke-connect, end to end', () => {
       'Connect: SignedIn',
       'Tunnel: Active',
       'Plugins: Single',
-      `Instance echo/default@${releases.echo.hash}#0: Ready`,
+      `Plugin echo@${versions.echo.hash}#0: Ready`,
     ];
     const shown = await Effect.runPromise(
       Effect.scoped(
@@ -552,7 +542,7 @@ describe('ke-connect, end to end', () => {
     await new Promise((resolve) => cloud.server.close(resolve));
   }, 120_000);
 
-  it('exits with its own code, saying why, when Connect Cloud finds it too old', async () => {
+  it('exits with its own code, saying why, when Cloud finds it too old', async () => {
     const cloud = await startCloud('99.0.0');
     const run = await runToEnd([
       'serve',
@@ -564,9 +554,7 @@ describe('ke-connect, end to end', () => {
     ]);
     console.log(run.output);
     expect(run.code).toBe(OUTDATED_EXIT);
-    expect(run.output).toContain(
-      'is older than Connect Cloud accepts (99.0.0)',
-    );
+    expect(run.output).toContain('is older than Cloud accepts (99.0.0)');
     await new Promise((resolve) => cloud.server.close(resolve));
   }, 120_000);
 });

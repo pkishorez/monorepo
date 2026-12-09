@@ -4,7 +4,7 @@ import { devServer } from './dev.js';
 import { buildPackage } from './package.js';
 
 const USAGE = [
-  'Usage: connect-plugin build [dir] [--min-connect <version>]',
+  'Usage: connect-plugin build [dir] [--min-cli <version>]',
   '       connect-plugin dev [dir] [--port <port>]',
   '',
   'build: builds the Plugin in dir (default: the current folder) into',
@@ -12,7 +12,7 @@ const USAGE = [
   'src/ui/page.tsx, then plugin.json with the sha256 of each.',
   '',
   'dev: opens its page in fake mode, its real Plugin Server running in the',
-  'tab on a few fake Computers, with no ke-connect and no Connect Cloud.',
+  'tab on a few fake Computers, with no CLI and no Cloud.',
 ].join('\n');
 
 const stop = (line: string): never => {
@@ -36,11 +36,11 @@ const failed = (error: unknown) =>
   );
 
 const build = async (args: ReadonlyArray<string>) => {
-  const { value: minConnect, rest } = flagged(args, '--min-connect');
+  const { value: minCli, rest } = flagged(args, '--min-cli');
   const [dir, ...extra] = rest;
   if (extra.length > 0) stop(USAGE);
   const root = resolve(dir ?? '.');
-  const built = await buildPackage({ root, minConnect }).catch(failed);
+  const built = await buildPackage({ root, minCli }).catch(failed);
   for (const specifier of built.bundled)
     process.stderr.write(
       `connect-plugin: warning: ${specifier} is bundled into ui.mjs, as it is not in SHARED_MODULES: the page carries its own copy.\n`,

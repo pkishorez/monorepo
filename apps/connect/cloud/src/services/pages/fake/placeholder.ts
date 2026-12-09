@@ -6,13 +6,9 @@ const titleOf = (plugin: string) =>
 const escaped = (text: string) =>
   text.replace(/[&<>"]/g, (found) => `&#${found.charCodeAt(0)};`);
 
-export const placeholderOf = ({ plugin, computer }: PageOf) => {
+export const placeholderOf = ({ plugin }: PageOf) => {
   const title = escaped(titleOf(plugin));
-  const where = escaped(
-    computer === null
-      ? `${plugin}-plugin.<your domain>`
-      : `${plugin}--<computer>-plugin.<your domain>`,
-  );
+  const where = escaped(`${plugin}-plugin.<your domain>`);
   const html = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -31,7 +27,7 @@ export const placeholderOf = ({ plugin, computer }: PageOf) => {
 </style>
 <main>
   <h1>${title}’s own page</h1>
-  <p>In fake mode no Plugin runs. A real one draws here, from <code>${where}</code>, and talks to its Instances itself.</p>
+  <p>In fake mode no Plugin runs. A real one draws here, from <code>${where}</code>, and talks to its Computers itself.</p>
 </main>
 </html>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;

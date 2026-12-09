@@ -9,8 +9,6 @@ export const PluginName = Schema.String.check(
   Schema.isPattern(/^[a-z0-9][a-z0-9-]{0,62}$/),
 );
 
-export const InstanceName = PluginName;
-
 export const PluginHash = Schema.String.check(
   Schema.isPattern(/^[a-f0-9]{64}$/),
 );
@@ -74,17 +72,11 @@ export const statusLine = (status: PluginStatus | null): string => {
   }
 };
 
-export const InstanceStatuses = Schema.Record(
-  Schema.String,
-  Schema.Record(Schema.String, PluginStatus),
-);
-export type InstanceStatuses = typeof InstanceStatuses.Type;
+export const Statuses = Schema.Record(Schema.String, PluginStatus);
+export type Statuses = typeof Statuses.Type;
 
 export const statusOf = (
-  statuses: InstanceStatuses,
+  statuses: Statuses,
   plugin: string,
-  name: string,
-): PluginStatus | null => {
-  const of = Object.hasOwn(statuses, plugin) ? statuses[plugin]! : {};
-  return Object.hasOwn(of, name) ? of[name]! : null;
-};
+): PluginStatus | null =>
+  Object.hasOwn(statuses, plugin) ? statuses[plugin]! : null;

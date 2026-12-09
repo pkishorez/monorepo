@@ -14,10 +14,10 @@ export const TodoList = TodoListShape.build({
   on: updates,
   data: {
     live: PlacedTodos.follow(({ props }) => ({
-      places: placeKeysOf(props.instances, true),
+      places: placeKeysOf(props.computers, true),
     })),
     away: PlacedTodos.follow(({ props }) => ({
-      places: placeKeysOf(props.instances, false),
+      places: placeKeysOf(props.computers, false),
     })),
     remembered: Remembered,
   },

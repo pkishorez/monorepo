@@ -11,8 +11,8 @@ import { PACKAGE_FILE, PluginPackage } from '@kestack/connect-plugin';
 import {
   belowMinimum,
   latestOf,
-  ReleaseLog,
-} from '@kestack/connect-plugin/release-log';
+  VersionLog,
+} from '@kestack/connect-plugin/version-log';
 import {
   type Bucket,
   BucketFailed,
@@ -23,17 +23,17 @@ import { where } from './stage.ts';
 
 const PLUGINS = fileURLToPath(new URL('../../plugins/', import.meta.url));
 
-const CONNECT_PACKAGE = new URL('../../cli/package.json', import.meta.url);
+const CLI_PACKAGE = new URL('../../cli/package.json', import.meta.url);
 
-const KEPT_RELEASES = 2;
+const KEPT_VERSIONS = 2;
 
-const ConnectPackage = Schema.Struct({
+const CliPackage = Schema.Struct({
   version: Schema.String,
-  minConnect: Schema.optional(Schema.String),
+  minCli: Schema.optional(Schema.String),
 });
 
 interface Offered {
-  readonly log: ReleaseLog;
+  readonly log: VersionLog;
   readonly folder: string;
 }
 
@@ -50,10 +50,10 @@ const readJson = <T, E>(schema: Schema.Codec<T, E>, file: string): T =>
 const packageFolder = (name: string) => join(PLUGINS, name, 'dist', 'package');
 
 const offeredFrom = (folder: string): Offered => {
-  const log = readJson(ReleaseLog, join(PLUGINS, folder, 'releases.json'));
+  const log = readJson(VersionLog, join(PLUGINS, folder, 'versions.json'));
   if (log.name !== folder)
     throw new Error(
-      `${folder}/releases.json names the Plugin ${log.name}, not its folder's name`,
+      `${folder}/versions.json names the Plugin ${log.name}, not its folder's name`,
     );
   return { log, folder: packageFolder(folder) };
 };
@@ -61,7 +61,7 @@ const offeredFrom = (folder: string): Offered => {
 const offered = (): ReadonlyArray<Offered> =>
   existsSync(PLUGINS)
     ? readdirSync(PLUGINS)
-        .filter((name) => existsSync(join(PLUGINS, name, 'releases.json')))
+        .filter((name) => existsSync(join(PLUGINS, name, 'versions.json')))
         .map(offeredFrom)
     : [];
 
@@ -148,7 +148,7 @@ const PublishPackages = Action(
           if (done.hash !== hash)
             return yield* Effect.die(
               new Error(
-                `The ${name} Package published as ${done.hash}, not its latest Release, ${hash}`,
+                `The ${name} Version published as ${done.hash}, not its latest Version, ${hash}`,
               ),
             );
           return done;
@@ -168,7 +168,7 @@ const whyUnpublishable = (name: string, hash: string, folder: string) => {
   return !existsSync(manifest)
     ? `${manifest} is missing: build the ${name} Plugin before deploying`
     : sha256(manifest) !== hash
-      ? `The ${name} Package in ${folder} is not the latest Release in its releases.json, ${hash}`
+      ? `The build of ${name} in ${folder} is not the latest Version in its versions.json, ${hash}`
       : null;
 };
 
@@ -180,7 +180,7 @@ const packageOf = ({ log, folder }: Offered) => {
 };
 
 const keptOf = ({ log }: Offered) =>
-  log.releases.slice(-KEPT_RELEASES).map(({ hash }) => hash);
+  log.versions.slice(-KEPT_VERSIONS).map(({ hash }) => hash);
 
 const publishable = (plugin: Offered, dev: boolean) =>
   Effect.gen(function* () {
@@ -190,7 +190,7 @@ const publishable = (plugin: Offered, dev: boolean) =>
     if (why === null) return [{ name, hash }];
     if (!dev) return yield* Effect.die(new Error(why));
     yield* Effect.logWarning(
-      `${why}. Offered unpublished: ke-connect runs it from source under dev:real.`,
+      `${why}. Offered unpublished: the CLI runs it from source under dev:real.`,
     );
     return [];
   });
@@ -222,15 +222,15 @@ export const catalog = Effect.gen(function* () {
   return Output.map(published, () => JSON.stringify(entries));
 });
 
-export const minConnect = Effect.gen(function* () {
-  const pkg = readJson(ConnectPackage, fileURLToPath(CONNECT_PACKAGE));
-  if (pkg.minConnect === undefined) return '';
-  if (!belowMinimum(pkg.version, pkg.minConnect)) return pkg.minConnect;
+export const minCli = Effect.gen(function* () {
+  const pkg = readJson(CliPackage, fileURLToPath(CLI_PACKAGE));
+  if (pkg.minCli === undefined) return '';
+  if (!belowMinimum(pkg.version, pkg.minCli)) return pkg.minCli;
   const at = yield* where;
-  const unreleased = `The connect package's \`minConnect\`, ${pkg.minConnect}, is newer than its version, ${pkg.version}`;
-  if (at.stage === 'prod') return yield* Effect.die(new Error(unreleased));
+  const unpublished = `The CLI package's \`minCli\`, ${pkg.minCli}, is newer than its version, ${pkg.version}`;
+  if (at.stage === 'prod') return yield* Effect.die(new Error(unpublished));
   yield* Effect.logWarning(
-    `${unreleased}: until that ke-connect is released, stage ${at.stage} answers every ke-connect.`,
+    `${unpublished}: until that CLI is published, stage ${at.stage} answers every CLI.`,
   );
   return '';
 });

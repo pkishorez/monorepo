@@ -17,23 +17,20 @@ import {
 
 const HASH = 'a'.repeat(64);
 
-describe('the Link', () => {
-  it('reads a Plugin, its Instance, its Release and its door from the path, with or without a trailing slash', () => {
-    expect(pluginOfPath(pluginPath('code', 'default', HASH))).toEqual({
+describe("a call to a Plugin's path", () => {
+  it('reads a Plugin, its Version and its door from the path, with or without a trailing slash', () => {
+    expect(pluginOfPath(pluginPath('code', HASH))).toEqual({
       plugin: 'code',
-      instance: 'default',
       hash: HASH,
       door: 'rpc',
     });
-    expect(pluginOfPath(pluginPath('code', 'work', HASH, 'mcp'))).toEqual({
+    expect(pluginOfPath(pluginPath('code', HASH, 'mcp'))).toEqual({
       plugin: 'code',
-      instance: 'work',
       hash: HASH,
       door: 'mcp',
     });
-    expect(pluginOfPath(`/plugins/code/default/${HASH}/rpc/`)).toEqual({
+    expect(pluginOfPath(`/plugins/code/${HASH}/rpc/`)).toEqual({
       plugin: 'code',
-      instance: 'default',
       hash: HASH,
       door: 'rpc',
     });
@@ -42,15 +39,14 @@ describe('the Link', () => {
   it('reads no other path', () => {
     for (const path of [
       COMPUTER_PATH,
-      `/code/default/${HASH}/rpc`,
-      `/plugins/code/${HASH}/rpc`,
-      `/plugins/code/default/${HASH}`,
-      `/plugins/code/default/${HASH}/rpc/more`,
-      `/plugins/code/default/${HASH}/sse`,
-      `/plugins/Code/default/${HASH}/rpc`,
-      `/plugins/code/Work/${HASH}/rpc`,
-      `/plugins/code/default/${'a'.repeat(63)}/rpc`,
-      `//plugins/code/default/${HASH}/rpc`,
+      `/code/${HASH}/rpc`,
+      `/plugins/code/default/${HASH}/rpc`,
+      `/plugins/code/${HASH}`,
+      `/plugins/code/${HASH}/rpc/more`,
+      `/plugins/code/${HASH}/sse`,
+      `/plugins/Code/${HASH}/rpc`,
+      `/plugins/code/${'a'.repeat(63)}/rpc`,
+      `//plugins/code/${HASH}/rpc`,
       '/health',
     ])
       expect(pluginOfPath(path)).toBeNull();
@@ -78,25 +74,24 @@ describe('the Link', () => {
   });
 });
 
-describe('Plugin Assets', () => {
-  const ref = `${assetsPath('c1', 'todos', 'default')}/photos/cat.jpg`;
+describe('Assets', () => {
+  const ref = `${assetsPath('c1', 'todos')}/photos/cat.jpg`;
 
-  it('names a file by its Computer, Plugin and Instance, which never change', () => {
-    expect(ref).toBe('/plugin-assets/c1/todos/default/photos/cat.jpg');
+  it('names a file by its Computer and Plugin, which never change', () => {
+    expect(ref).toBe('/plugin-assets/c1/todos/photos/cat.jpg');
     expect(assetsOfPath(ref)).toEqual({
       computer: 'c1',
       plugin: 'todos',
-      instance: 'default',
       file: '/photos/cat.jpg',
     });
   });
 
   it('reads no path without a file, or outside the prefix', () => {
     for (const path of [
-      '/plugin-assets/c1/todos/default',
-      '/plugin-assets/c1/todos/default/',
       '/plugin-assets/c1/todos',
-      `/plugins/todos/default/${HASH}/rpc`,
+      '/plugin-assets/c1/todos/',
+      '/plugin-assets/c1',
+      `/plugins/todos/${HASH}/rpc`,
       '/assets/cat.jpg',
     ])
       expect(assetsOfPath(path)).toBeNull();
@@ -105,14 +100,10 @@ describe('Plugin Assets', () => {
   it("puts the Computer's tunnel URL in front, and gives nothing while it cannot be reached", () => {
     const origins = { c1: 'https://a.trycloudflare.com/', c2: null };
     expect(resolveAsset(origins, ref)).toBe(
-      'https://a.trycloudflare.com/plugin-assets/c1/todos/default/photos/cat.jpg',
+      'https://a.trycloudflare.com/plugin-assets/c1/todos/photos/cat.jpg',
     );
-    expect(
-      resolveAsset(origins, '/plugin-assets/c2/todos/default/a.png'),
-    ).toBeNull();
-    expect(
-      resolveAsset(origins, '/plugin-assets/c3/todos/default/a.png'),
-    ).toBeNull();
+    expect(resolveAsset(origins, '/plugin-assets/c2/todos/a.png')).toBeNull();
+    expect(resolveAsset(origins, '/plugin-assets/c3/todos/a.png')).toBeNull();
     expect(resolveAsset(origins, './assets/a.png')).toBeNull();
   });
 
@@ -121,10 +112,10 @@ describe('Plugin Assets', () => {
     expect(
       resolveAssets(
         origins,
-        `See ![cat](${ref}) and (/plugin-assets/c9/todos/default/x.mp4).`,
+        `See ![cat](${ref}) and (/plugin-assets/c9/todos/x.mp4).`,
       ),
     ).toBe(
-      'See ![cat](https://a.trycloudflare.com/plugin-assets/c1/todos/default/photos/cat.jpg) and (/plugin-assets/c9/todos/default/x.mp4).',
+      'See ![cat](https://a.trycloudflare.com/plugin-assets/c1/todos/photos/cat.jpg) and (/plugin-assets/c9/todos/x.mp4).',
     );
   });
 });

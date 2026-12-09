@@ -14,11 +14,9 @@ export {
 export {
   canAddOf,
   doneOf,
-  groupsOf,
   heardOf,
-  instanceLabelOf,
-  instanceShownOf,
   isPending,
+  listedOf,
   onlineOf,
   openOf,
   pickedOf,
@@ -31,4 +29,4 @@ export {
   switchesOf,
   whyNotAddOf,
 } from './selectors.ts';
-export type { Group, Listed, Place, Shown } from './selectors.ts';
+export type { Listed, Place, Shown } from './selectors.ts';

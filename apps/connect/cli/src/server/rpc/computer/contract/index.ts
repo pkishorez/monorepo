@@ -1,34 +1,27 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import {
-  InstanceName,
-  InstanceStatuses,
-  PluginName,
-} from '@kestack/connect-plugin';
+import { PluginName, Statuses } from '@kestack/connect-plugin';
 
-export class NoSuchInstance extends Schema.TaggedError<NoSuchInstance>()(
-  'NoSuchInstance',
-  { plugin: Schema.String, name: Schema.String },
+export class NoSuchPlugin extends Schema.TaggedError<NoSuchPlugin>()(
+  'NoSuchPlugin',
+  { plugin: Schema.String },
 ) {}
 
-export const OfInstance = Schema.Struct({
-  plugin: PluginName,
-  name: InstanceName,
-});
+export const OfPlugin = Schema.Struct({ plugin: PluginName });
 
 export const ComputerApi = RpcGroup.make(
   Rpc.make('ReportNow', { success: Schema.Void }),
-  Rpc.make('Statuses', { success: InstanceStatuses, stream: true }),
+  Rpc.make('Statuses', { success: Statuses, stream: true }),
   Rpc.make('Log', {
-    payload: OfInstance,
+    payload: OfPlugin,
     success: Schema.Array(Schema.String),
-    error: NoSuchInstance,
+    error: NoSuchPlugin,
   }),
   Rpc.make('Restart', {
-    payload: OfInstance,
+    payload: OfPlugin,
     success: Schema.Void,
-    error: NoSuchInstance,
+    error: NoSuchPlugin,
   }),
 );
 
-export type OfInstance = typeof OfInstance.Type;
+export type OfPlugin = typeof OfPlugin.Type;

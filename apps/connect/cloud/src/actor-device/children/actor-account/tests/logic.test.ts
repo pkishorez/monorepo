@@ -4,8 +4,7 @@ import {
   computerRowsOf,
   confirmedBy,
   currentTabOf,
-  nameProblemOf,
-  pluginReleasesOf,
+  pluginVersionsOf,
   pluginTabsOf,
   shownOf,
   standingOf,
@@ -23,13 +22,12 @@ const computer = (
   online: true,
   lastSeen: 0,
   outdated: false,
-  instances: [],
+  plugins: [],
   ...overrides,
 });
 
 const ready = {
   plugin: 'todos',
-  name: 'default',
   runner: 'process' as const,
   running: true,
   status: { _tag: 'Ready' as const },
@@ -42,7 +40,7 @@ const catalog = [
     about: 'Things to do.',
     hash: 'abcdef0123456789',
     line: 'Lists that sync',
-    minConnect: '0.4.0',
+    minCli: '0.4.0',
   },
 ];
 
@@ -72,7 +70,7 @@ describe('shownOf', () => {
     });
   });
 
-  it('waits for the first report of a running Instance', () => {
+  it('waits for the first report of a running Plugin', () => {
     expect(shownOf({ ...ready, status: null }, true, null).line).toBe(
       'Waiting for its first report',
     );
@@ -83,26 +81,25 @@ describe('pluginTabsOf', () => {
   it('gives an official Plugin one tab on any number of Computers', () => {
     const tabs = pluginTabsOf(
       connected([
-        computer('a', 'Ada-MacBook', { instances: [ready] }),
-        computer('b', 'Ada-Mac-mini', { instances: [ready] }),
+        computer('a', 'Ada-MacBook', { plugins: [ready] }),
+        computer('b', 'Ada-Mac-mini', { plugins: [ready] }),
       ]),
     );
     expect(tabs.map(({ id }) => id)).toEqual(['plugin:todos']);
     expect(tabs[0]?.places).toHaveLength(2);
   });
 
-  it('shows a tab at once for a Plugin being enabled', () => {
+  it('shows a tab at once for a Plugin being turned on', () => {
     const tabs = pluginTabsOf(
       connected(
         [computer('a', 'Ada-MacBook')],
         [
           {
-            id: 'a/todos/default',
+            id: 'a/todos',
             change: {
-              _tag: 'Add',
+              _tag: 'TurnOn',
               computer: 'a',
               plugin: 'todos',
-              name: 'default',
               runner: 'process',
             },
             phase: 'pending',
@@ -120,7 +117,7 @@ describe('pluginTabsOf', () => {
 });
 
 describe('computerRowsOf', () => {
-  it('keeps a Plugin with no Instance among those to enable', () => {
+  it('keeps a Plugin that is off among those to turn on', () => {
     const [row] = computerRowsOf(connected([computer('a', 'Ada-MacBook')]));
     expect(row?.enabled).toEqual([]);
     expect(row?.available.map(({ plugin }) => plugin)).toEqual(['todos']);
@@ -130,7 +127,7 @@ describe('computerRowsOf', () => {
 describe('currentTabOf', () => {
   it('falls back to the first Plugin when the remembered tab is gone', () => {
     const state = connected([
-      computer('a', 'Ada-MacBook', { instances: [ready] }),
+      computer('a', 'Ada-MacBook', { plugins: [ready] }),
     ]);
     expect(
       currentTabOf({
@@ -155,24 +152,24 @@ describe('currentTabOf', () => {
     ).toBe('computers');
   });
 
-  it('shows the App tab when it was the last one chosen', () => {
+  it('shows the Hub tab when it was the last one chosen', () => {
     const state = connected([
-      computer('a', 'Ada-MacBook', { instances: [ready] }),
+      computer('a', 'Ada-MacBook', { plugins: [ready] }),
     ]);
     expect(
       currentTabOf({
         state,
-        model: { id: 'ada', tab: 'app', settings: 'app', visited: [] },
+        model: { id: 'ada', tab: 'hub', settings: 'hub', visited: [] },
       }),
-    ).toBe('app');
+    ).toBe('hub');
   });
 });
 
-describe('pluginReleasesOf', () => {
-  it('gives each Plugin in use its release: a short hash, its line and minConnect', () => {
+describe('pluginVersionsOf', () => {
+  it('gives each Plugin in use its Version: a short hash, its line and Minimum CLI', () => {
     expect(
-      pluginReleasesOf(
-        connected([computer('a', 'Ada-MacBook', { instances: [ready] })]),
+      pluginVersionsOf(
+        connected([computer('a', 'Ada-MacBook', { plugins: [ready] })]),
       ),
     ).toEqual([
       {
@@ -181,7 +178,7 @@ describe('pluginReleasesOf', () => {
         title: 'Todos',
         hash: 'abcdef0',
         line: 'Lists that sync',
-        minConnect: '0.4.0',
+        minCli: '0.4.0',
       },
     ]);
   });
@@ -194,19 +191,5 @@ describe('confirmedBy', () => {
         computer('a', 'Ada-MacBook'),
       ]),
     ).toBe(true);
-  });
-});
-
-describe('nameProblemOf', () => {
-  it('accepts lowercase letters, digits and dashes', () => {
-    expect(nameProblemOf('work-2', ['default'])).toBeNull();
-  });
-
-  it('refuses a taken name', () => {
-    expect(nameProblemOf('default', ['default'])).toMatch(/already/);
-  });
-
-  it('refuses capitals and spaces', () => {
-    expect(nameProblemOf('My Work', [])).toMatch(/lowercase/);
   });
 });

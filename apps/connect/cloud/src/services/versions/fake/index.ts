@@ -96,7 +96,7 @@ export const versions = Fake.make({
       VersionsFakeState,
       Schema.Struct({ cloud: Cloud }).annotate({
         description:
-          'Makes Connect Cloud’s version check slow, so nothing about the builds is known until it answers, unreachable, so the page knows only its own build, or answering again.',
+          'Makes Cloud’s version check slow, so nothing about the builds is known until it answers, unreachable, so the page knows only its own build, or answering again.',
       }),
       ({ cloud }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, cloud })),

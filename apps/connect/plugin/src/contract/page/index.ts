@@ -1,5 +1,4 @@
 export {
-  computerTag,
   connectHost,
   isPagePluginName,
   pageHost,
@@ -18,7 +17,7 @@ export {
   ReachApi,
   Reached,
   ReachedComputer,
-  ReachedInstance,
+  ReachedPlugin,
 } from './reach.js';
 export type { PageAt } from './host.js';
 export type { Uses } from './key.js';

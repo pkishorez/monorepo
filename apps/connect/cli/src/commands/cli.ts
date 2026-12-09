@@ -24,9 +24,7 @@ const port = Flag.Int('port').pipe(
 );
 
 const cloud = Flag.String('cloud').pipe(
-  Flag.withDescription(
-    `Connect Cloud; KE_CONNECT_CLOUD, else ${DEFAULT_CLOUD}`,
-  ),
+  Flag.withDescription(`Cloud; KE_CONNECT_CLOUD, else ${DEFAULT_CLOUD}`),
   Flag.withFallbackConfig(Config.String('KE_CONNECT_CLOUD')),
   Flag.withDefault(DEFAULT_CLOUD),
 );
@@ -108,7 +106,7 @@ const root = (commands: Commands) =>
           commands.remove(removed, everything).pipe(Effect.catch(exitWith)),
       ).pipe(
         Command.withDescription(
-          "Stop a Connection, remove it from Connect Cloud, sign it out and delete its files, keeping its Plugins' data",
+          "Stop a Connection, remove it from Cloud, sign it out and delete its files, keeping its Plugins' data",
         ),
       ),
     ]),

@@ -1,10 +1,10 @@
 import { Schema } from 'effect';
 import {
-  InstanceStatuses,
   PluginHash,
   PluginName,
   PluginStatus,
   PluginUses,
+  Statuses,
 } from '@kestack/connect-plugin';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 
@@ -20,31 +20,29 @@ export const Address = Bounded(256).check(
 export const Runner = Schema.Literals(['process', 'docker']);
 export type Runner = typeof Runner.Type;
 
-export const Release = Schema.Struct({
+export const Version = Schema.Struct({
   hash: PluginHash,
   url: Schema.String,
-  minConnect: Schema.String,
+  minCli: Schema.String,
 });
-export type Release = typeof Release.Type;
+export type Version = typeof Version.Type;
 
-export const Instance = Schema.Struct({
+export const Plugin = Schema.Struct({
   plugin: Schema.String,
-  name: Schema.String,
   runner: Runner,
   running: Schema.Boolean,
-  release: Release,
+  version: Version,
 });
-export type Instance = typeof Instance.Type;
+export type Plugin = typeof Plugin.Type;
 
-export const ListedInstance = Schema.Struct({
+export const ListedPlugin = Schema.Struct({
   plugin: Schema.String,
-  name: Schema.String,
   hash: PluginHash,
   about: Schema.String,
   mcp: Schema.Boolean,
   status: Schema.NullOr(PluginStatus),
 });
-export type ListedInstance = typeof ListedInstance.Type;
+export type ListedPlugin = typeof ListedPlugin.Type;
 
 export const ListedComputer = Schema.Struct({
   id: Schema.String,
@@ -53,9 +51,50 @@ export const ListedComputer = Schema.Struct({
   key: Schema.String,
   lastSeen: Schema.Finite,
   reachable: Schema.Boolean,
-  instances: Schema.Array(ListedInstance),
+  plugins: Schema.Array(ListedPlugin),
 });
 export type ListedComputer = typeof ListedComputer.Type;
+
+const OldInstanceStatuses = Schema.Record(
+  Schema.String,
+  Schema.Record(Schema.String, PluginStatus),
+);
+type OldInstanceStatuses = typeof OldInstanceStatuses.Type;
+
+const OldRelease = Schema.Struct({
+  hash: PluginHash,
+  url: Schema.String,
+  minConnect: Schema.String,
+});
+
+const OldInstance = Schema.Struct({
+  plugin: Schema.String,
+  name: Schema.String,
+  runner: Runner,
+  running: Schema.Boolean,
+  release: OldRelease,
+});
+type OldInstance = typeof OldInstance.Type;
+
+const OldListedInstance = Schema.Struct({
+  plugin: Schema.String,
+  name: Schema.String,
+  hash: PluginHash,
+  about: Schema.String,
+  mcp: Schema.Boolean,
+  status: Schema.NullOr(PluginStatus),
+});
+
+const OldListedComputer = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  url: Schema.NullOr(Schema.String),
+  key: Schema.String,
+  lastSeen: Schema.Finite,
+  reachable: Schema.Boolean,
+  instances: Schema.Array(OldListedInstance),
+});
+type OldListedComputer = typeof OldListedComputer.Type;
 
 const OldPackageFiles = Schema.Struct({
   'server.mjs': Schema.optionalKey(PluginHash),
@@ -106,6 +145,43 @@ const OldComputer = Schema.Struct({
 });
 type OldComputer = typeof OldComputer.Type;
 
+const isDefault = ({ name }: { readonly name: string }) => name === DEFAULT;
+
+const flatStatuses = (old: OldInstanceStatuses): Statuses =>
+  Object.fromEntries(
+    Object.entries(old).flatMap(([plugin, named]) =>
+      Object.hasOwn(named, DEFAULT) ? [[plugin, named[DEFAULT]!]] : [],
+    ),
+  );
+
+const pluginOf = ({
+  plugin,
+  runner,
+  running,
+  release: { hash, url, minConnect },
+}: OldInstance): Plugin => ({
+  plugin,
+  runner,
+  running,
+  version: { hash, url, minCli: minConnect },
+});
+
+const listedOf = ({
+  instances,
+  ...computer
+}: OldListedComputer): ListedComputer => ({
+  ...computer,
+  plugins: instances
+    .filter(isDefault)
+    .map(({ plugin, hash, about, mcp, status }) => ({
+      plugin,
+      hash,
+      about,
+      mcp,
+      status,
+    })),
+});
+
 const fromOld = ({ state, detail }: OldStatus): PluginStatus => {
   switch (state) {
     case 'Downloading':
@@ -119,7 +195,7 @@ const fromOld = ({ state, detail }: OldStatus): PluginStatus => {
   }
 };
 
-const statusesOf = (old: OldStatuses): InstanceStatuses =>
+const statusesOf = (old: OldStatuses): OldInstanceStatuses =>
   Object.fromEntries(
     Object.entries(old).map(([plugin, status]) => [
       plugin,
@@ -131,7 +207,7 @@ const computerOf = ({
   plugins,
   statuses,
   ...rest
-}: OldComputer): ListedComputer => ({
+}: OldComputer): OldListedComputer => ({
   ...rest,
   instances: Object.entries(plugins).map(([plugin, listed]) => {
     const status = Object.hasOwn(statuses, plugin)
@@ -157,7 +233,7 @@ export const Report = ESchema.make('Report', {
     ...v1,
     statuses: {},
   }))
-  .evolve('v3', { statuses: InstanceStatuses }, (v2) => ({
+  .evolve('v3', { statuses: OldInstanceStatuses }, (v2) => ({
     ...v2,
     statuses: statusesOf(v2.statuses),
   }))
@@ -177,6 +253,10 @@ export const Report = ESchema.make('Report', {
       statuses,
     }),
   )
+  .evolve('v6', { statuses: Statuses }, (v5) => ({
+    ...v5,
+    statuses: flatStatuses(v5.statuses),
+  }))
   .build();
 export type Report = typeof Report.Type;
 
@@ -194,8 +274,8 @@ export const Answer = ESchema.make('Answer', {
     'v3',
     {
       plugins: null,
-      instances: Schema.Array(Instance),
-      computers: Schema.Array(ListedComputer),
+      instances: Schema.Array(OldInstance),
+      computers: Schema.Array(OldListedComputer),
     },
     ({ plugins, computers }) => ({
       instances: Object.entries(plugins).map(([plugin, release]) => ({
@@ -206,6 +286,18 @@ export const Answer = ESchema.make('Answer', {
         release: { ...release, minConnect: UNKNOWN_MIN_CONNECT },
       })),
       computers: computers.map(computerOf),
+    }),
+  )
+  .evolve(
+    'v4',
+    {
+      instances: null,
+      plugins: Schema.Array(Plugin),
+      computers: Schema.Array(ListedComputer),
+    },
+    ({ instances, computers }) => ({
+      plugins: instances.filter(isDefault).map(pluginOf),
+      computers: computers.map(listedOf),
     }),
   )
   .build();

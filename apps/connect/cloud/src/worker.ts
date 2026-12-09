@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import start from 'virtual:kabuki-start/worker';
-import { AUTH_PATH, Release } from '@kestack/connect/heartbeat';
+import { AUTH_PATH, Version } from '@kestack/connect/heartbeat';
 import { PackageFiles, PluginUses } from '@kestack/connect-plugin';
 import { allowsOrigin } from '@kestack/connect-plugin/link';
 import {
@@ -18,7 +18,7 @@ interface Env {
   readonly AUTH_URL: string;
   readonly ALLOWED_ORIGINS: string;
   readonly CATALOG?: string;
-  readonly MIN_CONNECT?: string;
+  readonly MIN_CLI?: string;
   readonly DB: D1Database;
   readonly PLUGIN_PACKAGES?: R2Bucket;
   readonly COMMIT?: string;
@@ -29,7 +29,7 @@ const CatalogJson = Schema.fromJsonString(
   Schema.Record(
     Schema.String,
     Schema.Struct({
-      ...Release.fields,
+      ...Version.fields,
       line: Schema.optionalKey(Schema.String),
       enabledByDefault: Schema.Boolean,
       about: Schema.String,
@@ -45,7 +45,7 @@ let served: ((request: Request) => Promise<Response>) | undefined;
 
 const make = (env: Env) => {
   if (!env.AUTH_URL || !env.ALLOWED_ORIGINS) {
-    throw new Error('Connect Cloud needs AUTH_URL and ALLOWED_ORIGINS');
+    throw new Error('Cloud needs AUTH_URL and ALLOWED_ORIGINS');
   }
   return serve({
     auth: { url: env.AUTH_URL },
@@ -54,7 +54,7 @@ const make = (env: Env) => {
     catalog: env.CATALOG
       ? Schema.decodeUnknownSync(CatalogJson)(env.CATALOG)
       : {},
-    ...(env.MIN_CONNECT ? { minConnect: env.MIN_CONNECT } : {}),
+    ...(env.MIN_CLI ? { minCli: env.MIN_CLI } : {}),
     ...(env.PLUGIN_PACKAGES === undefined
       ? {}
       : { packages: fromR2(env.PLUGIN_PACKAGES) }),

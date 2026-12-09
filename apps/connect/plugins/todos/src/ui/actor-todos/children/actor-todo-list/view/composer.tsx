@@ -54,9 +54,7 @@ export function Composer({
           value={draft}
           onChange={(event) => onDraft(event.currentTarget.value)}
           aria-label={
-            picked === null
-              ? 'New to-do'
-              : `New to-do on ${picked.computer}, ${picked.name}`
+            picked === null ? 'New to-do' : `New to-do on ${picked.computer}`
           }
           placeholder="Add a to-do"
           autoComplete="off"

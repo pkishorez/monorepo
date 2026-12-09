@@ -9,8 +9,8 @@ import {
 import { ConnectionNotFound } from '../../../rpc/app/contract/index.js';
 import {
   Connections,
-  type InstancesChange,
   type KeptConnection,
+  type PluginsChange,
 } from '../contract/index.js';
 import {
   cloudTable,
@@ -31,8 +31,8 @@ const kept = (record: ConnectionRecord): KeptConnection => ({
   url: record.url,
   key: record.key,
   lastSeen: record.lastSeen,
-  instances: record.instances,
-  deletedDefaults: record.deletedDefaults,
+  plugins: record.plugins,
+  turnedOff: record.turnedOff,
   statuses: record.statuses,
 });
 
@@ -96,8 +96,8 @@ const report = (principal: Principal, input: Report) =>
             signInId,
             removedAt: null,
             displayName: null,
-            instances: [],
-            deletedDefaults: [],
+            plugins: [],
+            turnedOff: [],
           })
         : yield* cloudTable.connections.getAndUpdate(
             { id: input.id },
@@ -158,11 +158,7 @@ const rename = (principal: Principal, id: string, displayName: string | null) =>
     );
   });
 
-const change = <E>(
-  principal: Principal,
-  id: string,
-  rule: InstancesChange<E>,
-) =>
+const change = <E>(principal: Principal, id: string, rule: PluginsChange<E>) =>
   Effect.gen(function* () {
     yield* Effect.fromResult(rule(yield* find(principal, id)));
     yield* Effect.orDie(

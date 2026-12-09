@@ -1,5 +1,5 @@
 import { Effect, Schema } from 'effect';
-import { Version } from './release-log/index.js';
+import { SemVer } from './version-log/index.js';
 import { PluginHash, PluginName } from './shared/index.js';
 
 export const PACKAGE_FILE = 'plugin.json';
@@ -128,7 +128,7 @@ export const PluginPackage = Schema.Struct({
   about: Schema.String,
   uses: Schema.optionalKey(PluginUses),
   mcp: Schema.Boolean,
-  minConnect: Version,
+  minCli: SemVer,
   files: PackageFiles,
   shared: Schema.optionalKey(Schema.Array(SharedModule)),
 });

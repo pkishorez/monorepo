@@ -1,19 +1,19 @@
 import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { ReleaseLogJson } from '@kestack/connect-plugin/release-log';
+import { VersionLogJson } from '@kestack/connect-plugin/version-log';
 import {
-  added,
   catalogEntryOf,
-  instancesOn,
   pluginsOf,
+  pluginsOn,
   ran,
-  removed,
+  turnedOff,
+  turnedOn,
 } from '../real/index.js';
 
 const entry = (letter: string, enabledByDefault: boolean) => ({
   hash: letter.repeat(64),
   url: `https://files.test/${letter}`,
-  minConnect: '0.0.6',
+  minCli: '0.0.6',
   enabledByDefault,
   about: `About ${letter}.`,
   mcp: letter === 'a',
@@ -21,12 +21,11 @@ const entry = (letter: string, enabledByDefault: boolean) => ({
 
 const CATALOG = { code: entry('a', true), notes: entry('b', false) };
 
-const NOTHING = { instances: [], deletedDefaults: [] };
+const NOTHING = { plugins: [], turnedOff: [] };
 
-const named = (kept: Parameters<typeof instancesOn>[1]) =>
-  instancesOn(CATALOG, kept).map(({ plugin, name, runner, running }) => ({
+const listed = (kept: Parameters<typeof pluginsOn>[1]) =>
+  pluginsOn(CATALOG, kept).map(({ plugin, runner, running }) => ({
     plugin,
-    name,
     runner,
     running,
   }));
@@ -42,186 +41,124 @@ const failed = <A, E>(result: Result.Result<A, E>): E => {
   return result.failure;
 };
 
-describe('the Instances on a Computer', () => {
-  it('are the default Instance of every Plugin enabled by default, with nothing kept', () => {
-    expect(named(NOTHING)).toEqual([
-      { plugin: 'code', name: 'default', runner: 'process', running: true },
+describe('the Plugins on a Computer', () => {
+  it('are every Plugin on by default, with nothing kept', () => {
+    expect(listed(NOTHING)).toEqual([
+      { plugin: 'code', runner: 'process', running: true },
     ]);
   });
 
-  it('keeps a deleted default deleted, and brings it back when added again', () => {
-    const deleted = ok(
-      removed(CATALOG, NOTHING, { plugin: 'code', name: 'default' }),
-    );
-    expect(deleted.deletedDefaults).toEqual(['code']);
-    expect(named(deleted)).toEqual([]);
+  it('keeps one turned off off, and brings it back when turned on again', () => {
+    const off = ok(turnedOff(CATALOG, NOTHING, 'code'));
+    expect(off.turnedOff).toEqual(['code']);
+    expect(listed(off)).toEqual([]);
     const back = ok(
-      added(CATALOG, deleted, {
-        plugin: 'code',
-        name: 'default',
-        runner: 'docker',
-      }),
+      turnedOn(CATALOG, off, { plugin: 'code', runner: 'docker' }),
     );
-    expect(back.deletedDefaults).toEqual([]);
-    expect(named(back)).toEqual([
-      { plugin: 'code', name: 'default', runner: 'docker', running: true },
+    expect(back.turnedOff).toEqual([]);
+    expect(listed(back)).toEqual([
+      { plugin: 'code', runner: 'docker', running: true },
     ]);
   });
 
-  it('ignores an Instance of a Plugin no longer in the Catalog', () => {
+  it('ignores a Plugin no longer in the Catalog', () => {
     expect(
-      named({
-        instances: [
-          { plugin: 'gone', name: 'default', runner: 'process', running: true },
-          { plugin: 'notes', name: 'work', runner: 'process', running: true },
+      listed({
+        plugins: [
+          { plugin: 'gone', runner: 'process', running: true },
+          { plugin: 'notes', runner: 'process', running: true },
         ],
-        deletedDefaults: [],
+        turnedOff: [],
       }),
     ).toEqual([
-      { plugin: 'code', name: 'default', runner: 'process', running: true },
-      { plugin: 'notes', name: 'work', runner: 'process', running: true },
+      { plugin: 'code', runner: 'process', running: true },
+      { plugin: 'notes', runner: 'process', running: true },
     ]);
   });
 
-  it('carries each one’s Release', () => {
-    expect(instancesOn(CATALOG, NOTHING)[0]!.entry).toBe(CATALOG.code);
+  it('carries each one’s Version', () => {
+    expect(pluginsOn(CATALOG, NOTHING)[0]!.entry).toBe(CATALOG.code);
   });
 });
 
-describe('adding an Instance', () => {
-  it('adds it running, on the Runner asked for', () => {
+describe('turning a Plugin on', () => {
+  it('turns it on running, on the Runner asked for', () => {
     const kept = ok(
-      added(CATALOG, NOTHING, {
-        plugin: 'notes',
-        name: 'work-2',
-        runner: 'docker',
-      }),
+      turnedOn(CATALOG, NOTHING, { plugin: 'notes', runner: 'docker' }),
     );
-    expect(named(kept)).toEqual([
-      { plugin: 'code', name: 'default', runner: 'process', running: true },
-      { plugin: 'notes', name: 'work-2', runner: 'docker', running: true },
+    expect(listed(kept)).toEqual([
+      { plugin: 'code', runner: 'process', running: true },
+      { plugin: 'notes', runner: 'docker', running: true },
     ]);
   });
 
-  it('refuses a name that is not lowercase letters, digits and dashes', () => {
-    for (const name of ['', 'Work', 'my work', '-work', 'a/b', 'x'.repeat(64)])
-      expect(
-        failed(
-          added(CATALOG, NOTHING, { plugin: 'notes', name, runner: 'process' }),
-        ),
-      ).toMatchObject({ _tag: 'InvalidInstanceName', name });
-  });
-
-  it('refuses a name its Plugin already has on the Computer, the implicit default too', () => {
-    const kept = ok(
-      added(CATALOG, NOTHING, {
-        plugin: 'notes',
-        name: 'work',
-        runner: 'process',
-      }),
+  it('changes the Runner of one already on, keeping it stopped if it was', () => {
+    const stopped = ok(ran(CATALOG, NOTHING, 'code', false));
+    const moved = ok(
+      turnedOn(CATALOG, stopped, { plugin: 'code', runner: 'docker' }),
     );
-    expect(
-      failed(
-        added(CATALOG, kept, {
-          plugin: 'notes',
-          name: 'work',
-          runner: 'docker',
-        }),
-      ),
-    ).toMatchObject({ _tag: 'InstanceExists', plugin: 'notes', name: 'work' });
-    expect(
-      failed(
-        added(CATALOG, kept, {
-          plugin: 'code',
-          name: 'default',
-          runner: 'process',
-        }),
-      ),
-    ).toMatchObject({ _tag: 'InstanceExists', plugin: 'code' });
-    expect(
-      Result.isSuccess(
-        added(CATALOG, kept, {
-          plugin: 'code',
-          name: 'work',
-          runner: 'process',
-        }),
-      ),
-    ).toBe(true);
+    expect(listed(moved)).toEqual([
+      { plugin: 'code', runner: 'docker', running: false },
+    ]);
   });
 
   it('refuses a Plugin not in the Catalog', () => {
     expect(
-      failed(
-        added(CATALOG, NOTHING, {
-          plugin: 'gone',
-          name: 'a',
-          runner: 'process',
-        }),
-      ),
+      failed(turnedOn(CATALOG, NOTHING, { plugin: 'gone', runner: 'process' })),
     ).toMatchObject({ _tag: 'PluginNotFound', name: 'gone' });
   });
 });
 
-describe('stopping, starting and deleting an Instance', () => {
-  it('stops and starts one, the implicit default too, keeping its Runner', () => {
-    const stopped = ok(
-      ran(CATALOG, NOTHING, { plugin: 'code', name: 'default' }, false),
-    );
-    expect(named(stopped)).toEqual([
-      { plugin: 'code', name: 'default', runner: 'process', running: false },
+describe('stopping, starting and turning off a Plugin', () => {
+  it('stops and starts one, one on by default too, keeping its Runner', () => {
+    const stopped = ok(ran(CATALOG, NOTHING, 'code', false));
+    expect(listed(stopped)).toEqual([
+      { plugin: 'code', runner: 'process', running: false },
     ]);
-    expect(instancesOn(CATALOG, stopped)).toHaveLength(1);
-    const started = ok(
-      ran(CATALOG, stopped, { plugin: 'code', name: 'default' }, true),
-    );
-    expect(named(started)[0]!.running).toBe(true);
-    expect(started.instances[0]).not.toHaveProperty('entry');
+    const started = ok(ran(CATALOG, stopped, 'code', true));
+    expect(listed(started)[0]!.running).toBe(true);
+    expect(started.plugins[0]).not.toHaveProperty('entry');
   });
 
-  it('deletes one, leaving the others', () => {
+  it('turns one off, leaving the others', () => {
     const kept = ok(
-      added(CATALOG, NOTHING, {
-        plugin: 'notes',
-        name: 'work',
-        runner: 'process',
-      }),
+      turnedOn(CATALOG, NOTHING, { plugin: 'notes', runner: 'process' }),
     );
-    const deleted = ok(
-      removed(CATALOG, kept, { plugin: 'notes', name: 'work' }),
-    );
-    expect(named(deleted)).toEqual(named(NOTHING));
-    expect(deleted.deletedDefaults).toEqual([]);
+    const off = ok(turnedOff(CATALOG, kept, 'notes'));
+    expect(listed(off)).toEqual(listed(NOTHING));
+    expect(off.turnedOff).toEqual(['notes']);
   });
 
-  it('refuses an Instance the Computer does not have, or a Plugin not in the Catalog', () => {
+  it('refuses a Plugin that is off, or not in the Catalog', () => {
     for (const change of [
-      removed(CATALOG, NOTHING, { plugin: 'notes', name: 'default' }),
-      ran(CATALOG, NOTHING, { plugin: 'code', name: 'work' }, false),
+      turnedOff(CATALOG, NOTHING, 'notes'),
+      ran(CATALOG, NOTHING, 'notes', false),
     ])
-      expect(failed(change)).toMatchObject({ _tag: 'InstanceNotFound' });
-    expect(
-      failed(ran(CATALOG, NOTHING, { plugin: 'gone', name: 'default' }, true)),
-    ).toMatchObject({ _tag: 'PluginNotFound', name: 'gone' });
+      expect(failed(change)).toMatchObject({ _tag: 'PluginOff' });
+    expect(failed(ran(CATALOG, NOTHING, 'gone', true))).toMatchObject({
+      _tag: 'PluginNotFound',
+      name: 'gone',
+    });
   });
 });
 
 describe('the Catalog', () => {
-  const LOG = Schema.decodeUnknownSync(ReleaseLogJson)(
+  const LOG = Schema.decodeUnknownSync(VersionLogJson)(
     JSON.stringify({
       name: 'notes',
       enabledByDefault: true,
-      releases: [
+      versions: [
         {
           hash: 'a'.repeat(64),
           line: 'The first',
-          minConnect: '0.0.6',
+          minCli: '0.0.6',
           about: 'Old notes.',
           mcp: false,
         },
         {
           hash: 'b'.repeat(64),
-          line: 'Needs a newer ke-connect',
-          minConnect: '0.1.0',
+          line: 'Needs a newer CLI',
+          minCli: '0.1.0',
           about: 'Notes kept on each Computer.',
           mcp: true,
         },
@@ -229,12 +166,12 @@ describe('the Catalog', () => {
     }),
   );
 
-  it('offers a Plugin at its latest Release, in the Cloud registry at the origin, with its line, minConnect, about and MCP', () => {
+  it('offers a Plugin at its latest Version, in the Cloud registry at the origin, with its line, Minimum CLI, about and MCP', () => {
     expect(catalogEntryOf(LOG, 'https://connect.test/')).toEqual({
       hash: 'b'.repeat(64),
-      line: 'Needs a newer ke-connect',
+      line: 'Needs a newer CLI',
       url: 'https://connect.test',
-      minConnect: '0.1.0',
+      minCli: '0.1.0',
       enabledByDefault: true,
       about: 'Notes kept on each Computer.',
       mcp: true,
@@ -244,7 +181,7 @@ describe('the Catalog', () => {
     });
   });
 
-  it('takes its title, what it uses and its files from its Package', () => {
+  it('takes its title, what it uses and its files from its build', () => {
     expect(
       catalogEntryOf(LOG, 'https://connect.test', {
         name: 'notes',
@@ -252,7 +189,7 @@ describe('the Catalog', () => {
         about: 'Notes kept on each Computer.',
         uses: ['todos'],
         mcp: true,
-        minConnect: '0.1.0',
+        minCli: '0.1.0',
         files: { 'ui.mjs': 'c'.repeat(64) },
       }),
     ).toMatchObject({
@@ -262,16 +199,16 @@ describe('the Catalog', () => {
     });
   });
 
-  it('lists every Plugin by name, as the App sees it', () => {
+  it('lists every Plugin by name, as the Hub sees it', () => {
     expect(
-      pluginsOf(CATALOG).map(({ name, minConnect, about }) => ({
+      pluginsOf(CATALOG).map(({ name, minCli, about }) => ({
         name,
-        minConnect,
+        minCli,
         about,
       })),
     ).toEqual([
-      { name: 'code', minConnect: '0.0.6', about: 'About a.' },
-      { name: 'notes', minConnect: '0.0.6', about: 'About b.' },
+      { name: 'code', minCli: '0.0.6', about: 'About a.' },
+      { name: 'notes', minCli: '0.0.6', about: 'About b.' },
     ]);
   });
 

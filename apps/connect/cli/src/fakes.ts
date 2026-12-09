@@ -5,7 +5,7 @@ import { cloudflared } from './services/cloudflared/fake/index.js';
 import { computer } from './services/computer/fake/index.js';
 import { control } from './services/control/fake/index.js';
 import { plugins } from './services/plugins/fake/index.js';
-import { packages } from './services/packages/fake/index.js';
+import { versions } from './services/versions/fake/index.js';
 import { server } from './services/server/fake/index.js';
 import { signIn } from './services/sign-in/fake/index.js';
 import { store } from './services/store/fake/index.js';
@@ -15,7 +15,7 @@ export const fakes = [
   cloud,
   cloudflared,
   plugins,
-  packages,
+  versions,
   server,
   control,
   computer,

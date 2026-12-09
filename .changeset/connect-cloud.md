@@ -2,63 +2,63 @@
 '@kestack/connect-cloud': patch
 ---
 
-Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer sends its Heartbeat, every official Plugin Package, and the Connect App. The App is being rebuilt: for now it signs you in and helps you connect your first Computer.
+Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer sends its Heartbeat, every Official Plugin's Versions, and the Hub, Connect's web UI. The Hub is being rebuilt: for now it signs you in, connects your Computers and turns their Plugins on and off.
 
 **Breaking**
 
-- The Connect App is being rebuilt from its root, one Actor at a time. For now it is only the Device.
+- The Hub, once the Connect App, is being rebuilt from its root, one Actor at a time. For now it is only the Device.
 - The Device checks who is signed in on this browser and signs in with Google.
 - It shows each Account still signed in on this browser as a card, and says why a sign-in failed.
 - Once signed in, it shows your Computers. With none yet, it shows the command that connects one, and waits for it.
 - A theme menu and an account menu sit in the Computers bar on a phone and at the foot of the rail on a wider screen: switch accounts, add one, sign out of one or all, and pick a theme, which closes the menu.
-- A tab bar runs along the foot of a phone, and becomes a rail on a wider screen. Each Plugin in use has its own tab. An official Plugin on several Computers is one tab. The Computers tab, a settings icon, stays at the right end, and each new Plugin's tab is added after the last from the left. With one Plugin, its capsule fills with the current tab, as the Computers circle does, instead of ringing it. The App remembers each Account's last tab on this browser.
+- A tab bar runs along the foot of a phone, and becomes a rail on a wider screen. Each Plugin in use has its own tab. An official Plugin on several Computers is one tab. The Computers tab, a settings icon, stays at the right end, and each new Plugin's tab is added after the last from the left. With one Plugin, its capsule fills with the current tab, as the Computers circle does, instead of ringing it. The Hub remembers each Account's last tab on this browser.
 - A Plugin's tab shows its page in a frame from the Plugin's own address, at full height. On an iPhone Home Screen app, page titles are no longer blurred under the status bar, and a Plugin's page leaves no gap above the tab bar: the page's shell marks it `data-framed`, and its `--safe-*` variables are 0 there.
-- The Computers tab lists each Computer: online or last seen, every Plugin it can run, and each Instance with its Status. From it you enable a Plugin, add a named Instance, stop, start or delete one, rename the Computer or remove it. A change shows at once, and if Connect Cloud refuses it, it is taken back with the reason. Each list of Plugins is a plain list inside the screen's 16px margin, with hairlines that stop at the margin and no card around it. A Plugin you enable slides into its list, and the one it leaves slides out.
+- The Computers tab lists each Computer: online or last seen, and every Plugin it can run, each on with its Status or off. A Plugin runs at most once on a Computer. From it you turn a Plugin on or off, stop, start or restart it, pick its Runner, rename the Computer or remove it. A change shows at once, and if Cloud refuses it, it is taken back with the reason. Each list of Plugins is a plain list inside the screen's 16px margin, with hairlines that stop at the margin and no card around it. A Plugin you turn on slides into its list, and the one it leaves slides out.
 - The official Plugins are gone, so the Catalog is empty until a new one ships.
-- The settings tab, a settings icon at the right end of the tab bar, now has two tabs at its top: Computers and App. The App remembers which of the two each Account last chose.
+- The settings tab, a settings icon at the right end of the tab bar, now has two tabs at its top: Computers and Hub. The Hub remembers which of the two each Account last chose. A tab remembered as App opens the first Plugin instead.
 - The tab bar and the settings page are web-platform's `TabBar`, `Page` and `Header` blocks.
-- Swipe left or right anywhere on the settings tab's content to move between Computers and App. The content follows your finger, and scrolling up and down still works.
-- The App tab shows the build of Connect this page runs, by its short commit, and when it was deployed: tap the row for the exact time. When Connect Cloud serves a newer build, it shows that one too.
-- The App tab says whether Connect is up to date. When a newer build is waiting, it says so, with a Reload button.
-- The App tab lists each Plugin in use with its release: its short package hash, its release line and its `minConnect`. It says that a Plugin's page loads its latest release each time it opens, while the frame around it ships with Connect.
+- Swipe left or right anywhere on the settings tab's content to move between Computers and Hub. The content follows your finger, and scrolling up and down still works.
+- The Hub tab shows the build of Connect this page runs, by its short commit, and when it was deployed: tap the row for the exact time. When Cloud serves a newer build, it shows that one too.
+- The Hub tab says whether Connect is up to date. When a newer build is waiting, it says so, with a Reload button.
+- The Hub tab lists each Plugin in use with its Version: its short hash, its line and the Minimum CLI it needs. It says that a Plugin UI loads its latest Version each time it opens, while the frame around it ships with Connect.
 - You will be asked for your Account once more after this release. The Account last signed in now lives in IndexedDB `connect:device`.
-- Every database the App keeps is listed in one place. An Account's databases are deleted once it is no longer signed in on this browser.
-- The old `connect` database is deleted the first time the App opens.
-- The Cloud API now answers under `/rpc`: the Heartbeat at `/rpc/heartbeat` and the App's calls at `/rpc/app`. This puts the App's pages on the Worker's own origin.
-- Update `ke-connect`. An older one calls the old `/heartbeat` and reaches nothing.
-- The Heartbeat is now v5. A Report carries the Status of every Instance. A v4 Report's Local Plugins are dropped.
-- The Heartbeat's answer lists the Computer's Instances, each with its Release's `minConnect`.
-- A Release is now a Package served by Connect Cloud, not single files under `/releases/`.
-- Connect Cloud serves `/registry/packages/<hash>/<file>` from the R2 bucket `connect-packages-<stage>` (`PLUGIN_PACKAGES`).
-- The Minimum Connect is now 0.0.7, the first `ke-connect` that reads Packages.
+- Every database the Hub keeps is listed in one place. An Account's databases are deleted once it is no longer signed in on this browser.
+- The old `connect` database is deleted the first time the Hub opens.
+- The Cloud API now answers under `/rpc`: the Heartbeat at `/rpc/heartbeat` and the Hub's calls at `/rpc/app`. This puts the Hub on the Worker's own origin.
+- Update the CLI. An older one calls the old `/heartbeat` and reaches nothing.
+- The Heartbeat is now v6. It carries one Status per Plugin; an older one's Statuses keep only each Plugin's `default`. Its Local Plugins are dropped.
+- The Heartbeat's answer is now v4. It lists the Plugins the Computer runs, each with its Runner, whether it runs, and its Version with the Minimum CLI it needs.
+- A Version is served by Cloud as `plugin.json` and the files it names, not single files under `/releases/`.
+- Cloud serves `/registry/packages/<hash>/<file>` from the R2 bucket `connect-packages-<stage>` (`PLUGIN_PACKAGES`), which keeps its name.
+- The Minimum CLI is 0.0.7, the first CLI that reads Versions this way. It is read from `minCli` in the connect package's `package.json`, and the Worker's env is `MIN_CLI`.
 
 **Minor**
 
-- Connect Cloud keeps Instances per Computer.
-- Every Catalog Plugin that is on by default has a `default` Instance on every Computer, unless its User deleted it.
-- The App API adds, deletes, stops, starts and lists Instances: `AddInstance`, `DeleteInstance`, `StopInstance`, `StartInstance` and `Instances`. It also lists the `Catalog`.
-- These calls refuse a bad name, a name already taken and an unknown Plugin, each with a typed error.
-- The Catalog is read from each Plugin's Release Log. Each entry has its `minConnect`, `about` and `mcp`.
+- Cloud keeps, per Computer, the Plugins it runs, each with its Runner and whether it runs, and the Plugins its User turned off. A Computer stored before keeps only each Plugin's `default` Instance, and the defaults its User deleted are turned off (`connections` v8).
+- Every Catalog Plugin that is on by default is on every Computer, unless its User turned it off there.
+- The Hub's calls turn a Plugin on, with a Runner, and off, stop and start it, and list a Computer's Plugins: `TurnOn`, `TurnOff`, `Stop`, `Start` and `Plugins`. They also list the `Catalog`.
+- These calls refuse an unknown Plugin with `PluginNotFound`, and a Plugin that is off with `PluginOff`. Turning on a Plugin already on changes its Runner.
+- The Catalog is read from each Plugin's Version Log, `versions.json`. Each entry has its `minCli`, `about` and `mcp`.
 - Each `Catalog` entry gives its `title` and what it `uses`.
-- The Heartbeat's answer lists every Computer of the User with its Instances. For each Instance it gives what it is about, whether it has an MCP, and its Status. `ke-connect` builds the Directory from this.
-- `./app` is the App API's contract, with `APP_PATH`.
+- The Heartbeat's answer lists every Computer of the User with its Plugins. For each Plugin it gives what it is about, whether it has an MCP, and its Status. The CLI builds the Directory from this.
+- `./app` is the contract of the Hub's calls, with `APP_PATH`. `Connection` is v7, with `plugins`, and `CatalogPlugin` is v4, with `minCli`.
 - `./server` exports `serveOver`, `serve` and its table `cloudTable`, stored as `connections`.
 - `./client` exports `CloudClient`.
 - `/rpc/version` returns the commit the Worker runs and `deployedAt`, when it was deployed.
-- The App's own build carries the deployed commit, from `CONNECT_COMMIT`, so it matches `/rpc/version`.
-- The `Catalog` call gives each Plugin's release `line`. The `CatalogPlugin` schema is now v3.
-- In fake mode, a `versions` fake holds the build the page runs and the one Connect Cloud serves. Its controls put out a newer build, finish downloading it, finish a reload, and make the version check slow or unreachable.
-- The `Catalog` call gives each Plugin's `title` and what it `uses`, read from its Package at deploy.
-- The Reach API at `/rpc/reach` answers a Plugin's page, from its own origin `[<stage>-]<plugin>-plugin.<zone>`, signed in. A page host that names a Computer is `NotAPage`. It gives where the page's Package is and each Computer it may reach, with a plugin key and the Instances of the Plugins it uses.
+- The Hub's own build carries the deployed commit, from `CONNECT_COMMIT`, so it matches `/rpc/version`.
+- The `Catalog` call gives each Plugin's Version `line`.
+- In fake mode, a `versions` fake holds the build the page runs and the one Cloud serves. Its controls put out a newer build, finish downloading it, finish a reload, and make the version check slow or unreachable.
+- The `Catalog` call gives each Plugin's `title` and what it `uses`, read from its Version at deploy.
+- The Cloud API at `/rpc/reach` answers a Plugin UI, from its own origin `[<stage>-]<plugin>-plugin.<zone>`, signed in. A host with a Computer in it is no Plugin UI. It gives where the Plugin's Version is and each Computer it may reach, with a plugin key and the Plugins it uses there.
 - A page of another stage or zone, or any other origin, is refused 403 before the call is read. A call with no page origin is refused `NotAPage`.
-- Requests to a Plugin page's host, or under `/plugin-page/` with `ke-connect-page`, are handed to the page server.
-- The page server answers each Plugin page on its own origin: the shell at any route, the page's script, styles and shared chunks under `/assets/` (kept a year), `/sw.js`, `/manifest.webmanifest` and `/icon.svg`. The shell is the Plugin's title, Connect's theme and the page runtime; a frame from anywhere but Connect is refused.
+- Requests to a Plugin UI's host, or under `/plugin-page/` with `ke-connect-page`, are handed to the page server.
+- The page server answers each Plugin UI on its own origin: the shell at any route, the page's script, styles and shared chunks under `/assets/` (kept a year), `/sw.js`, `/manifest.webmanifest` and `/icon.svg`. The shell is the Plugin's title, Connect's theme and the page runtime; a frame from anywhere but Connect is refused.
 - The shell says what's wrong when it can't show a Plugin: opening, signed out, offline, no Computer runs it yet, its Computer can't be reached, or it failed. It lends the Plugin Connect's React, Effect, Kabuki, gesture and Web Platform modules, and its toasts and confirm dialog.
 - The service worker keeps the shell and its files, so a page added to the Home Screen opens offline.
-- The same Worker serves the Connect App, a Kabuki Start app on the Web Platform.
-- The deploy publishes every official Plugin's latest Package to R2.
-- The deploy deletes every Package that is not a Plugin's latest or previous Release.
-- `pnpm dev` runs the App in fake mode.
+- The same Worker serves the Hub, a Kabuki Start app on the Web Platform.
+- The deploy publishes every Official Plugin's latest Version to R2.
+- The deploy deletes every Version that is not a Plugin's latest or previous.
+- `pnpm dev` runs the Hub in fake mode.
 - `pnpm dev:real` runs the Worker under `alchemy dev`.
 - In fake mode, every moment of the Device is a Story. There are five starting points: first visit, sign-in service slow, offline, already signed in, and already signed in with the sign-in service slow.
 - The last three start with data another Account left behind. They check that this data is kept until the signed-in Accounts are confirmed, then deleted.
@@ -67,11 +67,11 @@ Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each 
 - The `accounts` fake remembers nothing while a Story plays.
 - A new `databases` fake shows the databases kept. Its LeaveData control leaves an Account's data behind.
 - Each pull request gets its own Connect.
-- Production Connect deploys only while the repository variable `CONNECT_PROD_DEPLOYS` is `on`, and only once the `ke-connect` it expects is on npm as latest, and installs and runs.
+- Production Connect deploys only while the repository variable `CONNECT_PROD_DEPLOYS` is `on`, and only once the CLI it expects is on npm as latest, and installs and runs.
 
 **Patch**
 
 - Signing in, leaving for Google and coming back with Back now works again.
 - You can pick an Account while Google is opening.
 - Each attempt to add an Account is tied to that Account.
-- When R2 cannot read a Package file, the answer is a 503 with the App's CORS headers. Before, it was an error the App could not read.
+- When R2 cannot read a Version's file, the answer is a 503 with the Hub's CORS headers. Before, it was an error the Hub could not read.

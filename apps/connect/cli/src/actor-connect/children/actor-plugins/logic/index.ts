@@ -1,6 +1,6 @@
 export {
-  instanceInputOf,
-  instanceKeys,
+  pluginInputOf,
+  pluginKeys,
   PluginsShape,
   saidOf,
 } from './shared/index.js';

@@ -1,30 +1,17 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import {
-  flatOf,
-  keyOf,
-  type PluginInstances,
-} from '@kestack/connect-plugin/ui';
+import type { PluginComputers } from '@kestack/connect-plugin/ui';
 import type { TodoListShape } from './shape.ts';
 
 type Data = InstanceOf<typeof TodoListShape>;
 
 export interface Place {
   readonly key: string;
-  readonly name: string;
   readonly computer: string;
-  readonly computerId: string;
   readonly reachable: boolean;
 }
 
 export interface Listed extends Place {
   readonly open: number;
-}
-
-export interface Group {
-  readonly id: string;
-  readonly computer: string;
-  readonly away: boolean;
-  readonly places: ReadonlyArray<Listed>;
 }
 
 export interface Shown {
@@ -38,23 +25,21 @@ export interface Shown {
 }
 
 export const placesOf = (
-  instances: PluginInstances | null,
+  computers: PluginComputers | null,
 ): ReadonlyArray<Place> =>
-  instances === null
+  computers === null
     ? []
-    : flatOf(instances).map((instance) => ({
-        key: keyOf(instance),
-        name: instance.name,
-        computer: instance.computerName,
-        computerId: instance.computer,
-        reachable: instances.online && instance.reachable,
+    : computers.computers.map((computer) => ({
+        key: computer.id,
+        computer: computer.name,
+        reachable: computers.online && computer.reachable,
       }));
 
 export const placeKeysOf = (
-  instances: PluginInstances | null,
+  computers: PluginComputers | null,
   reachable: boolean,
 ) =>
-  placesOf(instances)
+  placesOf(computers)
     .filter((place) => place.reachable === reachable)
     .map((place) => place.key);
 
@@ -69,31 +54,18 @@ export const pickOf = (
   return places.find((place) => place.reachable) ?? places[0] ?? null;
 };
 
-const places = ({ props }: Data) => placesOf(props.instances);
+const places = ({ props }: Data) => placesOf(props.computers);
 
-export const heardOf = ({ props }: Data) => props.instances !== null;
+export const heardOf = ({ props }: Data) => props.computers !== null;
 
-export const onlineOf = ({ props }: Data) => props.instances?.online ?? true;
+export const onlineOf = ({ props }: Data) => props.computers?.online ?? true;
 
-export const savedAtOf = ({ props }: Data) => props.instances?.savedAt ?? null;
+export const savedAtOf = ({ props }: Data) => props.computers?.savedAt ?? null;
 
 export const pickedOf = (data: Data) =>
   pickOf(places(data), [data.model.picked, data.data.remembered.value]);
 
 export const switchesOf = (data: Data) => places(data).length > 1;
-
-export const instanceLabelOf = (
-  all: ReadonlyArray<Place>,
-  picked: Place,
-): string | null =>
-  all.filter((place) => place.computerId === picked.computerId).length > 1
-    ? picked.name
-    : null;
-
-export const instanceShownOf = (data: Data): string | null => {
-  const picked = pickedOf(data);
-  return picked === null ? null : instanceLabelOf(places(data), picked);
-};
 
 type Read = Data['data']['live']['value'];
 
@@ -130,26 +102,13 @@ export const openOf = (data: Data) =>
 
 export const doneOf = (data: Data) => shownOf(data).filter((todo) => todo.done);
 
-export const groupsOf = (data: Data): ReadonlyArray<Group> => {
+export const listedOf = (data: Data): ReadonlyArray<Listed> => {
   const open = new Map<string, number>();
   for (const row of everyRowOf(data))
     if (!row.done) open.set(row.place, (open.get(row.place) ?? 0) + 1);
-  const groups = new Map<string, Group>();
-  for (const place of places(data)) {
-    const group = groups.get(place.computerId) ?? {
-      id: place.computerId,
-      computer: place.computer,
-      away: false,
-      places: [],
-    };
-    groups.set(place.computerId, {
-      ...group,
-      places: [...group.places, { ...place, open: open.get(place.key) ?? 0 }],
-    });
-  }
-  return [...groups.values()].map((group) => ({
-    ...group,
-    away: onlineOf(data) && group.places.every((place) => !place.reachable),
+  return places(data).map((place) => ({
+    ...place,
+    open: open.get(place.key) ?? 0,
   }));
 };
 

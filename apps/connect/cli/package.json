@@ -1,8 +1,8 @@
 {
   "name": "@kestack/connect",
   "version": "0.0.6",
-  "minConnect": "0.0.7",
-  "description": "Connects a computer to the cloud so its User reaches it from anywhere: ke-connect signs in, opens a Cloudflare tunnel, reports its Heartbeat and runs the Instances Connect Cloud lists for it and the Local Plugins in its own registry",
+  "minCli": "0.0.7",
+  "description": "Connects a computer to the cloud so its User reaches it from anywhere: ke-connect signs in, opens a Cloudflare tunnel, reports its Heartbeat and runs the Plugins Cloud lists for it",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",

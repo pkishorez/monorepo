@@ -1,8 +1,4 @@
-export {
-  Directory,
-  DirectoryComputer,
-  DirectoryInstance,
-} from './host/index.js';
+export { Directory, DirectoryComputer, DirectoryPlugin } from './host/index.js';
 export { assetsPath, resolveAsset, resolveAssets } from './link/index.js';
 export {
   ICON_FILE,
@@ -25,8 +21,7 @@ export {
 } from './package.js';
 export { ConnectServerHost, Plugin, PluginCannotRun } from './plugin.js';
 export {
-  InstanceName,
-  InstanceStatuses,
+  Statuses,
   PluginHash,
   PluginName,
   PluginStatus,

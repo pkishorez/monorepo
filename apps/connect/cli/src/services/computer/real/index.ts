@@ -32,8 +32,8 @@ const handlers = (answers: ComputerAnswers) =>
   ComputerApi.toLayer({
     ReportNow: () => answers.reportNow,
     Statuses: () => answers.statuses,
-    Log: (instance) => Effect.flatMap(answers.logFile(instance), lastLines),
-    Restart: (instance) => answers.restart(instance),
+    Log: (plugin) => Effect.flatMap(answers.logFile(plugin), lastLines),
+    Restart: (plugin) => answers.restart(plugin),
   });
 
 const routes = (answers: ComputerAnswers) =>

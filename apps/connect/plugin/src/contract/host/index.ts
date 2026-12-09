@@ -1,7 +1,7 @@
 export {
   Directory,
   DirectoryComputer,
-  DirectoryInstance,
+  DirectoryPlugin,
   HOST_PATH,
   HostApi,
   HostStatus,

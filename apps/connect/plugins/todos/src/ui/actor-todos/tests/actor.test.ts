@@ -17,8 +17,8 @@ import { Todos, TodosShape } from '../index.ts';
 const computer = (id: string, name: string, reachable = true): UiComputer => ({
   id,
   name,
+  status: { _tag: 'Ready' },
   reachable,
-  instances: [{ name: 'default', status: { _tag: 'Ready' }, reachable }],
 });
 
 const ada = (reachable = true) => computer('ada', 'Ada-MacBook', reachable);
@@ -48,13 +48,13 @@ const open = Effect.gen(function* () {
     { name: 'todos', page: TodosShape, live: Todos },
     {
       computers: [ada(), studio()],
-      protocol: (at) => protocols.get(at.computer) as never,
+      protocol: (computer) => protocols.get(computer) as never,
       layer: MemoryStore.make(),
     },
   );
   mounted.go();
   const list = yield* handle(() => mounted.page()?.children.list);
-  yield* list.until(({ props }: any) => props.instances !== null);
+  yield* list.until(({ props }: any) => props.computers !== null);
   return { ...mounted, list };
 });
 
@@ -71,51 +71,49 @@ const add = (list: Handle, place: string, title: string) =>
 
 describe('todos', () => {
   it(
-    'adds each to-do to the Instance picked, and shows only its to-dos',
+    'adds each to-do to the Computer picked, and shows only its to-dos',
     () =>
       run(
         Effect.gen(function* () {
           const { list } = yield* open;
-          yield* add(list, 'ada/default', 'Renew the passport');
-          yield* add(list, 'studio/default', 'Restart the render queue');
+          yield* add(list, 'ada', 'Renew the passport');
+          yield* add(list, 'studio', 'Restart the render queue');
           const both = yield* list.until(
             (now: any) => titlesOf(now).length === 2,
           );
           expect(titlesOf(both)).toEqual([
-            'Renew the passport @ ada/default',
-            'Restart the render queue @ studio/default',
+            'Renew the passport @ ada',
+            'Restart the render queue @ studio',
           ]);
           expect(both.model.draft).toBe('');
-          expect(both.model.picked).toBe('studio/default');
+          expect(both.model.picked).toBe('studio');
         }),
       ),
     20_000,
   );
 
   it(
-    'keeps an away Instance’s to-dos, read-only, and refuses to add to it',
+    'keeps an away Computer’s to-dos, read-only, and refuses to add to it',
     () =>
       run(
         Effect.gen(function* () {
           const mounted = yield* open;
           const { list } = mounted;
-          yield* add(list, 'studio/default', 'Clear old exports');
+          yield* add(list, 'studio', 'Clear old exports');
           yield* mounted.setComputers([ada(), studio(false)]);
           yield* list.until(
             (now: any) =>
-              now.props.instances.computers[1].reachable === false &&
-              titlesOf(now).includes('Clear old exports @ studio/default'),
+              now.props.computers.computers[1].reachable === false &&
+              titlesOf(now).includes('Clear old exports @ studio'),
           );
           const row = shownOf(list).find(
-            (each: any) => each.place === 'studio/default',
+            (each: any) => each.place === 'studio',
           );
           list.send({ _tag: 'Removed', id: row.id });
           const refused = yield* list.until(
             (now: any) => now.model.returned === 1,
           );
-          expect(titlesOf(refused)).toContain(
-            'Clear old exports @ studio/default',
-          );
+          expect(titlesOf(refused)).toContain('Clear old exports @ studio');
 
           list.send({ _tag: 'Drafted', title: 'Back up photos' });
           list.send({ _tag: 'AddAsked' });
@@ -124,7 +122,7 @@ describe('todos', () => {
           );
           expect(kept.model.adding).toBe(false);
 
-          yield* add(list, 'ada/default', 'Back up photos');
+          yield* add(list, 'ada', 'Back up photos');
         }),
       ),
     20_000,
@@ -136,7 +134,7 @@ describe('todos', () => {
         const mounted = yield* open;
         const { list } = mounted;
         yield* mounted.setComputers([ada(), studio()], { online: false });
-        yield* list.until((now: any) => now.props.instances.online === false);
+        yield* list.until((now: any) => now.props.computers.online === false);
         list.send({ _tag: 'Drafted', title: 'Later' });
         list.send({ _tag: 'AddAsked' });
         const after = yield* list.until(

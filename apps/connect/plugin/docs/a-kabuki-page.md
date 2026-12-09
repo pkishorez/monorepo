@@ -1,16 +1,15 @@
 # A page that is a Kabuki tree
 
-How a Plugin's page runs its own Kabuki tree on its own origin. Every
-Plugin's page is one: official ones, as todos, drawn on every Instance of
-the Account, and Local ones, drawn on the one Instance they are opened on.
+How a Plugin UI runs its own Kabuki tree on its own origin. Every Plugin
+UI is one, drawn over every Computer of the Account that runs its Plugin.
 The reference is todos: `apps/connect/plugins/todos/src/ui/`.
 
 ## How it is made
 
-A page lives at `[<stage>-]<plugin>[--<computer tag>]-plugin.<zone>`. Its
-Connect serves the shell there, through the shared Worker on
+A Plugin UI lives at `[<stage>-]<plugin>-plugin.<zone>`. Cloud serves the
+shell there, through the shared Worker on
 `*-plugin.<zone>`; the shell calls `bootPage` from
-`@kestack/connect-plugin/page-runtime`, which asks Connect's Reach API who
+`@kestack/connect-plugin/page-runtime`, which asks the Cloud API who
 is signed in, where the page's code is and which Computers it may reach,
 then loads `ui.mjs` and `ui.css`. `PluginUi.tree` makes a root above the
 Plugin's root page and routes it by the page's own URL: its root page is
@@ -33,14 +32,14 @@ export default PluginUi.define(
 
 // src/ui/actor-todos/actor.tsx: the root Provides its Replica
 export const Todos = TodosShape.build({
-  data: { instances: PluginUi.readInstances(TodosPlugin) },
+  data: { computers: PluginUi.readComputers(TodosPlugin) },
   provides: {
     capabilities: [TodosReplica],
     layer: () => Replicas.layer([TodosReplica]),
   },
   children: {
     list: Actor.child(TodoList, {
-      props: ({ data }) => ({ instances: data.instances.value }),
+      props: ({ data }) => ({ computers: data.computers.value }),
     }),
   },
 });
@@ -53,29 +52,22 @@ export const Todos = TodosShape.build({
 - Its title is in its Contract; the shell and the page's manifest read it
   from the Catalog, or from Reach.
 - What else the page may reach is its Contract's `uses`: `[]`, the
-  default, is its own Instances only.
-
-## On one Instance
-
-A Local Plugin's page is opened on one Instance. Its `ConnectUiHost` lists
-no Instances (one empty, offline list); it has `InstanceApi` instead, and
-`PluginUi.api(<Contract>)` is the typed client of that Instance, for its
-Commands and Workers. The rest of `ConnectUiHost` and the router are the
-same as on every Instance. In a test, `mount` takes no `computers` and
-`layer: instanceApi(<Contract>, protocol)`, the protocol from `inTab`.
+  default, is its own Plugin only.
+- A Plugin runs at most once on a Computer, so a Computer's id names the
+  Plugin there: `PluginUi.rpc(<Contract>).at(computer)`.
 
 ## Tests
 
 `mount` from `@kestack/connect-plugin/testing` takes `{ name, page, live }`
 and runs the root page under a router of its own, over a fake
-`ConnectUiHost`: `computers` and `setComputers` are its Instances,
+`ConnectUiHost`: `computers` and `setComputers` are the Computers that run the Plugin,
 `protocol` a link to one, `confirm` its answer, `moved` what the page asked
 of its host, and `host` replaces any of its fields. See
 `plugins/todos/src/ui/actor-todos/tests/actor.test.ts`. A test of the page
 as it runs draws `PageApp` over a `PageSource` of its own, as
 `plugin/src/kit/tests/page.test.tsx` does.
 
-## Building and releasing
+## Building and adding a Version
 
 `pnpm -F @kestack/connect-plugin-<name> build` writes `ui.mjs` and `ui.css`.
 It warns of each `@kestack/`, `react` or `effect` module it bundled because
@@ -91,17 +83,17 @@ or in tests, which are never drawn. Colors the page's host defines, as
 `--failed-foreground`, are written as `text-(--failed-foreground,var(--destructive))`
 so they have a fallback.
 
-`pnpm -F connect-dev release:plugin <name> "<what changed>"`, then
-`pnpm -F connect-dev lint`. Cut the Release last: any change to the kit
-changes the Package, and so its hash.
+`pnpm -F connect-dev version:plugin <name> "<what changed>"`, then
+`pnpm -F connect-dev lint`. Add the Version last: any change to the kit
+changes the build, and so its hash.
 
 ## What the page gets, and what it does not
 
 - Through `PluginUi.tree`, the tree's Layer has `ConnectUiHost` (`toast`,
-  `confirm`, `copy`, `open`, and every Computer with this Plugin's
-  Instances, a link to each, the Status Page), the page's `Store`, and the
-  router. So `PluginUi.instances`, `readInstances`, `rpc`, `gate` and
-  `status` work, on this Plugin's Instances only.
+  `confirm`, `copy`, `open`, and every Computer that runs this Plugin, a
+  link to each, its Status in the Hub), the page's `Store`, and the router.
+  So `PluginUi.computers`, `readComputers`, `rpc`, `gate` and `status`
+  work, on this Plugin only.
 - It is drawn inside a `GestureProvider`, so `SwipeRow` works.
 - The theme is Connect's: its cookie is shared by every host under the
   zone.

@@ -20,33 +20,14 @@ const ComputersState = Schema.Struct({
 
 type ComputersState = typeof ComputersState.Type;
 
-const ready = (name: string, reachable = true) => ({
-  name,
-  status: { _tag: 'Ready' as const },
-  reachable,
-});
+const READY = { _tag: 'Ready' as const };
 
 const initial: ComputersState = {
   online: true,
   computers: [
-    {
-      id: 'ada',
-      name: 'Ada-MacBook',
-      reachable: true,
-      instances: [ready('default'), ready('work')],
-    },
-    {
-      id: 'studio',
-      name: 'Studio',
-      reachable: true,
-      instances: [ready('default')],
-    },
-    {
-      id: 'nas',
-      name: 'Basement NAS',
-      reachable: false,
-      instances: [ready('default', false)],
-    },
+    { id: 'ada', name: 'Ada-MacBook', status: READY, reachable: true },
+    { id: 'studio', name: 'Studio', status: READY, reachable: true },
+    { id: 'nas', name: 'Basement NAS', status: READY, reachable: false },
   ],
 };
 
@@ -69,44 +50,24 @@ const computers = Fake.make({
   state: ComputersState,
   initial,
   controls: {
-    InstanceDeleted: Fake.control(
+    PluginTurnedOff: Fake.control(
       ComputersState,
-      Schema.Struct({ computer: Schema.String, name: Schema.String }),
-      ({ computer, name }, state) =>
-        change(
-          state,
-          computer,
-        )((each) => ({
-          ...each,
-          instances: each.instances.filter((one) => one.name !== name),
-        })).pipe(
-          Effect.andThen(
-            Effect.flatMap(SubscriptionRef.get(state), (now) =>
-              SubscriptionRef.set(state, {
+      Schema.Struct({ computer: Schema.String }),
+      ({ computer }, state) =>
+        Effect.flatMap(SubscriptionRef.get(state), (now) =>
+          now.computers.some(({ id }) => id === computer)
+            ? SubscriptionRef.set(state, {
                 ...now,
-                computers: now.computers.filter(
-                  (each) => each.instances.length > 0,
-                ),
-              }),
-            ),
-          ),
+                computers: now.computers.filter(({ id }) => id !== computer),
+              })
+            : Effect.fail(`no Computer ${computer}`),
         ),
     ),
     ComputerGoesAway: Fake.control(
       ComputersState,
       Schema.Struct({ computer: Schema.String }),
       ({ computer }, state) =>
-        change(
-          state,
-          computer,
-        )((each) => ({
-          ...each,
-          reachable: false,
-          instances: each.instances.map((one) => ({
-            ...one,
-            reachable: false,
-          })),
-        })),
+        change(state, computer)((each) => ({ ...each, reachable: false })),
     ),
   },
   layer: (state) =>
@@ -123,7 +84,7 @@ const computers = Fake.make({
             }).pipe(Effect.orDie),
           );
         return ConnectUiHost.of({
-          instances: Stream.map(
+          computers: Stream.map(
             SubscriptionRef.changes(state),
             ({ online, computers }) => ({
               online,
@@ -133,7 +94,7 @@ const computers = Fake.make({
               computers,
             }),
           ),
-          link: (at) => protocols.get(at.computer) as never,
+          link: (computer) => protocols.get(computer) as never,
           showStatus: () => Effect.void,
           toast: () => Effect.void,
           confirm: () => Effect.succeed(true),

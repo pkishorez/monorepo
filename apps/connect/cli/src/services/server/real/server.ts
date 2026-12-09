@@ -52,7 +52,7 @@ interface Passed {
 
 const STARTING: Refusal = {
   status: 503,
-  text: 'This Instance is starting; try again shortly',
+  text: 'This Plugin is starting; try again shortly',
 };
 
 const READS = new Set(['GET', 'HEAD']);
@@ -69,16 +69,13 @@ const assetTargetOf = (
   options: ServerOptions,
 ): Passed | Refusal => {
   if (!READS.has(method ?? ''))
-    return { status: 405, text: 'Plugin Assets are only read' };
+    return { status: 405, text: 'Assets are only read' };
   if (climbs(asset.file)) return { status: 404, text: 'Not found' };
   if (asset.computer !== options.self())
     return { status: 404, text: 'These assets are on another Computer' };
-  const route = options.route(asset.plugin, asset.instance, null);
+  const route = options.route(asset.plugin, null);
   if (route === null)
-    return {
-      status: 404,
-      text: `This Computer runs no ${asset.plugin}/${asset.instance}`,
-    };
+    return { status: 404, text: `This Computer runs no ${asset.plugin}` };
   if (route === 'starting') return STARTING;
   return {
     to: { port: route.port },
@@ -95,12 +92,9 @@ const httpTargetOf = (
   caller: string | null,
 ): Passed | Refusal => {
   if (climbs(at.rest)) return { status: 404, text: 'Not found' };
-  const route = options.route(at.plugin, at.instance, null);
+  const route = options.route(at.plugin, null);
   if (route === null)
-    return {
-      status: 404,
-      text: `This Computer runs no ${at.plugin}/${at.instance}`,
-    };
+    return { status: 404, text: `This Computer runs no ${at.plugin}` };
   if (route === 'starting') return STARTING;
   return {
     to: { port: route.port },
@@ -137,11 +131,11 @@ const keyedTargetOf = (
   if (asked === null) return { status: 404, text: 'Not found' };
   if (!master && !mayReach(caller, options.caller(caller).uses, asked.plugin))
     return NOT_REACHED;
-  const route = options.route(asked.plugin, asked.instance, asked.hash);
+  const route = options.route(asked.plugin, asked.hash);
   if (route === null)
     return {
       status: 404,
-      text: `This Computer runs no ${asked.plugin}/${asked.instance} at ${asked.hash}`,
+      text: `This Computer runs no ${asked.plugin} at ${asked.hash}`,
     };
   if (route === 'starting') return STARTING;
   return {
@@ -396,7 +390,7 @@ export const listen = (options: ServerOptions) =>
           if (door === 'asset')
             return answerRaw(socket, {
               status: 404,
-              text: 'Plugin Assets are not served over a WebSocket',
+              text: 'Assets are not served over a WebSocket',
             });
           const refused = refusedOrigin(door, request.headers.origin);
           if (refused !== null) return answerRaw(socket, refused);

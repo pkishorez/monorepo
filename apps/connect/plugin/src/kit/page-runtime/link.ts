@@ -12,7 +12,6 @@ import {
   pluginPath,
 } from '../../contract/link/index.js';
 import type { Reached, ReachedComputer } from '../../contract/page/index.js';
-import type { InstanceAt } from '../links.js';
 import type { Reaching } from './reach.js';
 
 const ABNORMAL = 1006;
@@ -29,17 +28,17 @@ const socketOf = (url: string) =>
 
 export const linkUrl = (
   reached: Reached,
-  at: InstanceAt,
+  id: string,
   hash: string,
 ): string | null => {
-  const computer = computerOf(reached, at.computer);
+  const computer = computerOf(reached, id);
   return computer === null || !computer.reachable || computer.url === null
     ? null
-    : `${socketOf(computer.url)}${pluginPath(reached.plugin, at.name, hash)}`;
+    : `${socketOf(computer.url)}${pluginPath(reached.plugin, hash)}`;
 };
 
-export const linkKey = (reached: Reached, at: InstanceAt): string | null =>
-  computerOf(reached, at.computer)?.key ?? null;
+export const linkKey = (reached: Reached, id: string): string | null =>
+  computerOf(reached, id)?.key ?? null;
 
 const once = <A>(
   reaching: SubscriptionRef.SubscriptionRef<Reaching>,
@@ -64,11 +63,13 @@ export interface LinkOptions {
 
 export const linkOver =
   (options: LinkOptions) =>
-  (at: InstanceAt, hash: string): Layer.Layer<RpcClient.Protocol> =>
+  (computer: string, hash: string): Layer.Layer<RpcClient.Protocol> =>
     socketClient(AnyPluginApi, {
-      url: once(options.reaching, (reached) => linkUrl(reached, at, hash)),
+      url: once(options.reaching, (reached) =>
+        linkUrl(reached, computer, hash),
+      ),
       protocols: once(options.reaching, (reached) => {
-        const key = linkKey(reached, at);
+        const key = linkKey(reached, computer);
         return key === null ? null : keyProtocols(key);
       }),
       watch: {

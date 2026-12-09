@@ -1,7 +1,6 @@
 export {
   Detail,
-  InstanceName,
-  InstanceStatuses,
+  Statuses,
   PluginHash,
   PluginName,
   PluginStatus,

@@ -1,18 +1,13 @@
 import { Effect, Layer } from 'effect';
-import { computerTag, pageOrigin } from '@kestack/connect-plugin/page';
+import { pageOrigin } from '@kestack/connect-plugin/page';
 import { Pages } from '../contract/index.ts';
-
-const tagOf = (computer: string | null): Effect.Effect<string | null> =>
-  computer === null
-    ? Effect.succeed(null)
-    : Effect.promise(() => computerTag(computer));
 
 export const pagesLayer = Layer.succeed(
   Pages,
   Pages.of({
-    url: ({ plugin, computer }) =>
-      Effect.map(tagOf(computer), (tag) => {
-        const found = pageOrigin(location.origin, plugin, tag);
+    url: ({ plugin }) =>
+      Effect.sync(() => {
+        const found = pageOrigin(location.origin, plugin);
         return found === null ? null : `${found}/`;
       }),
   }),

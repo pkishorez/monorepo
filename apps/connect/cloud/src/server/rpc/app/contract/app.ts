@@ -24,7 +24,7 @@ const OldStatuses = Schema.Record(
   }),
 );
 
-export const ComputerInstance = Schema.Struct({
+const ComputerInstance = Schema.Struct({
   plugin: Schema.String,
   name: Schema.String,
   runner: Runner,
@@ -32,7 +32,15 @@ export const ComputerInstance = Schema.Struct({
   hash: PluginHash,
   status: Schema.NullOr(PluginStatus),
 });
-export type ComputerInstance = typeof ComputerInstance.Type;
+
+export const ComputerPlugin = Schema.Struct({
+  plugin: Schema.String,
+  runner: Runner,
+  running: Schema.Boolean,
+  hash: PluginHash,
+  status: Schema.NullOr(PluginStatus),
+});
+export type ComputerPlugin = typeof ComputerPlugin.Type;
 
 const ComputerLocal = Schema.Struct({
   name: PluginName,
@@ -86,6 +94,22 @@ export const Connection = ESchema.make('Connection', {
   .evolve('v6', { trusted: null, locals: null }, (v5) =>
     Struct.omit(v5, ['trusted', 'locals']),
   )
+  .evolve(
+    'v7',
+    { instances: null, plugins: Schema.Array(ComputerPlugin) },
+    (v6) => ({
+      ...Struct.omit(v6, ['instances']),
+      plugins: v6.instances
+        .filter(({ name }) => name === DEFAULT)
+        .map(({ plugin, runner, running, hash, status }) => ({
+          plugin,
+          runner,
+          running,
+          hash,
+          status,
+        })),
+    }),
+  )
   .build();
 export type Connection = typeof Connection.Type;
 
@@ -103,6 +127,11 @@ export const CatalogPlugin = ESchema.make('CatalogPlugin', {
     uses: [],
   }))
   .evolve('v3', { line: Schema.String }, (v2) => ({ ...v2, line: '' }))
+  .evolve(
+    'v4',
+    { minConnect: null, minCli: Schema.String },
+    ({ minConnect, ...v3 }) => ({ ...v3, minCli: minConnect }),
+  )
   .build();
 export type CatalogPlugin = typeof CatalogPlugin.Type;
 
@@ -116,20 +145,9 @@ export class PluginNotFound extends Schema.TaggedError<PluginNotFound>()(
   { name: Schema.String },
 ) {}
 
-export class InvalidInstanceName extends Schema.TaggedError<InvalidInstanceName>()(
-  'InvalidInstanceName',
-  { name: Schema.String },
-) {}
-
-export class InstanceExists extends Schema.TaggedError<InstanceExists>()(
-  'InstanceExists',
-  { plugin: Schema.String, name: Schema.String },
-) {}
-
-export class InstanceNotFound extends Schema.TaggedError<InstanceNotFound>()(
-  'InstanceNotFound',
-  { plugin: Schema.String, name: Schema.String },
-) {}
+export class PluginOff extends Schema.TaggedError<PluginOff>()('PluginOff', {
+  plugin: Schema.String,
+}) {}
 
 const ById = ESchema.make('ById', { id: Schema.NonEmptyString }).build();
 
@@ -142,24 +160,18 @@ const RenamePayload = ESchema.make('RenamePayload', {
 
 const Named = Schema.String.check(Schema.isMaxLength(128));
 
-const AddPayload = ESchema.make('AddPayload', {
+const TurnOnPayload = ESchema.make('TurnOnPayload', {
   id: Schema.NonEmptyString,
   plugin: Named,
-  name: Named,
   runner: Runner,
 }).build();
 
-const InstancePayload = ESchema.make('InstancePayload', {
+const PluginPayload = ESchema.make('PluginPayload', {
   id: Schema.NonEmptyString,
   plugin: Named,
-  name: Named,
 }).build();
 
-const Changed = Schema.Union([
-  ConnectionNotFound,
-  PluginNotFound,
-  InstanceNotFound,
-]);
+const Changed = Schema.Union([ConnectionNotFound, PluginNotFound, PluginOff]);
 
 const Rpcs = RpcGroup.make(
   Rpc.make('List', {
@@ -177,33 +189,28 @@ const Rpcs = RpcGroup.make(
   Rpc.make('Catalog', {
     success: Schema.Array(CatalogPlugin.schema),
   }),
-  Rpc.make('Instances', {
+  Rpc.make('Plugins', {
     payload: ById.schema,
-    success: Schema.Array(ComputerInstance),
+    success: Schema.Array(ComputerPlugin),
     error: ConnectionNotFound,
   }),
-  Rpc.make('AddInstance', {
-    payload: AddPayload.schema,
+  Rpc.make('TurnOn', {
+    payload: TurnOnPayload.schema,
     success: Schema.Void,
-    error: Schema.Union([
-      ConnectionNotFound,
-      PluginNotFound,
-      InvalidInstanceName,
-      InstanceExists,
-    ]),
+    error: Schema.Union([ConnectionNotFound, PluginNotFound]),
   }),
-  Rpc.make('DeleteInstance', {
-    payload: InstancePayload.schema,
+  Rpc.make('TurnOff', {
+    payload: PluginPayload.schema,
     success: Schema.Void,
     error: Changed,
   }),
-  Rpc.make('StopInstance', {
-    payload: InstancePayload.schema,
+  Rpc.make('Stop', {
+    payload: PluginPayload.schema,
     success: Schema.Void,
     error: Changed,
   }),
-  Rpc.make('StartInstance', {
-    payload: InstancePayload.schema,
+  Rpc.make('Start', {
+    payload: PluginPayload.schema,
     success: Schema.Void,
     error: Changed,
   }),

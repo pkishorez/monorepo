@@ -13,12 +13,12 @@ export {
   AuthInfo,
   ConnectionRemoved,
   ConnectionTaken,
-  Instance,
   ListedComputer,
-  ListedInstance,
-  Release,
+  ListedPlugin,
+  Plugin,
   Report,
   Runner,
+  Version,
 } from './report.js';
 export { isOnline, ONLINE_WITHIN } from './online.js';
 export { outdatedLine } from './versions.js';

@@ -1,20 +1,19 @@
 import { Duration, Effect, Equal, Schedule, Stream } from 'effect';
 import type { InstanceOf, SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import {
-  NoSuchInstance,
-  type OfInstance,
+  NoSuchPlugin,
+  type OfPlugin,
 } from '../../../../server/rpc/computer/contract/index.js';
 import { sameSecret, UnknownToken } from '@kestack/connect-plugin/host';
 import { Computer } from '../../../../services/computer/contract/index.js';
 import { Plugins } from '../../../../services/plugins/contract/index.js';
-import { Packages } from '../../../../services/packages/contract/index.js';
+import { Versions } from '../../../../services/versions/contract/index.js';
 import {
   directoryOf,
   homeOf,
-  idOf,
-  instanceKeys,
   keptHashesOf,
   listedOf,
+  pluginKeys,
   type PluginsShape,
   seenOf,
 } from './shared/index.js';
@@ -26,18 +25,18 @@ type PluginsSelf = SelfOf<typeof PluginsShape>;
 const officialChanged = (data: Data) => {
   const next = listedOf(data.props.official);
   return (
-    !Equal.equals(data.model.instances, next.instances) ||
+    !Equal.equals(data.model.plugins, next.plugins) ||
     !Equal.equals(data.model.refused, next.refused)
   );
 };
 
 const official = (self: PluginsSelf) =>
   Effect.flatMap(self.get, ({ props }) =>
-    self.send({ _tag: 'InstancesChanged', instances: [...props.official] }),
+    self.send({ _tag: 'PluginsChanged', plugins: [...props.official] }),
   );
 
 const ownerOf = (model: Model, token: string): string | null => {
-  for (const key of instanceKeys(model)) {
+  for (const key of pluginKeys(model)) {
     const held = model.places[key]?.token;
     if (held !== undefined && sameSecret(token, held)) return key;
   }
@@ -46,7 +45,7 @@ const ownerOf = (model: Model, token: string): string | null => {
 
 const refusal = (self: PluginsSelf, id: string) =>
   Effect.flatMap(self.get, ({ model }) =>
-    Effect.logWarning(`Instance ${id} is not run: ${model.refused[id]}`),
+    Effect.logWarning(`Plugin ${id} is not run: ${model.refused[id]}`),
   );
 
 const HOST_AGAIN = Schedule.min([
@@ -54,8 +53,28 @@ const HOST_AGAIN = Schedule.min([
   Schedule.spaced('10 seconds'),
 ]);
 
+const moveDefaults = (self: PluginsSelf) =>
+  Effect.gen(function* () {
+    const plugins = yield* Plugins;
+    const { model } = yield* self.get;
+    const { moved, left } = yield* plugins.moveDefaults(model.home).pipe(
+      Effect.tapError((failed) =>
+        Effect.logWarning(`${failed.message}; trying again`),
+      ),
+      Effect.retry(HOST_AGAIN),
+      Effect.orDie,
+    );
+    for (const path of moved)
+      yield* Effect.log(`Moved ${path} up into its Plugin's folder`);
+    for (const path of left)
+      yield* Effect.logWarning(
+        `Left ${path} alone: a Plugin runs once per Computer now, so only its default folder was kept`,
+      );
+  });
+
 const host = (self: PluginsSelf) =>
   Effect.gen(function* () {
+    yield* moveDefaults(self);
     const plugins = yield* Plugins;
     const known = (token: string) =>
       Effect.flatMap(self.get, ({ model }) => {
@@ -97,11 +116,11 @@ const computer = (self: PluginsSelf) =>
     const api = yield* Computer;
     const { model } = yield* self.get;
     const socket = model.computerSocket;
-    const known = ({ plugin, name }: OfInstance) =>
+    const known = ({ plugin }: OfPlugin) =>
       Effect.flatMap(self.get, ({ model: now }) =>
-        Object.hasOwn(now.instances, idOf(plugin, name))
+        Object.hasOwn(now.plugins, plugin)
           ? Effect.succeed(now)
-          : Effect.fail(new NoSuchInstance({ plugin, name })),
+          : Effect.fail(new NoSuchPlugin({ plugin })),
       );
     const answering = yield* Effect.result(
       api.answer(socket, {
@@ -110,15 +129,14 @@ const computer = (self: PluginsSelf) =>
           Stream.map(({ model: now }) => now.statuses),
           Stream.changes,
         ),
-        logFile: (instance) =>
-          Effect.map(
-            known(instance),
-            (now) => homeOf(now, instance.plugin, instance.name).log,
-          ),
-        restart: (instance) =>
+        logFile: (asked) =>
+          Effect.map(known(asked), (now) => homeOf(now, asked.plugin).log),
+        restart: (asked) =>
           Effect.andThen(
-            known(instance),
-            Effect.asVoid(self.send({ _tag: 'RestartRequested', ...instance })),
+            known(asked),
+            Effect.asVoid(
+              self.send({ _tag: 'RestartRequested', plugin: asked.plugin }),
+            ),
           ),
       }),
     );
@@ -132,12 +150,12 @@ const PRUNE_EVERY = Duration.hours(1);
 
 const prune = (self: PluginsSelf) =>
   Effect.gen(function* () {
-    const packages = yield* Packages;
+    const versions = yield* Versions;
     const { model } = yield* self.get;
-    const removed = yield* packages.prune(keptHashesOf(model));
+    const removed = yield* versions.prune(keptHashesOf(model));
     if (removed.length > 0)
       yield* Effect.log(
-        `Deleted unused cached Packages: ${removed.join(', ')}`,
+        `Deleted unused cached Versions: ${removed.join(', ')}`,
       );
   }).pipe(Effect.delay(PRUNE_EVERY), Effect.forever);
 

@@ -1,9 +1,10 @@
 import { Schema, Struct } from 'effect';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import {
-  InstanceStatuses,
   PluginHash,
   PluginName,
+  PluginStatus,
+  Statuses,
 } from '@kestack/connect-plugin';
 import { Runner } from '@kestack/connect/heartbeat';
 
@@ -41,6 +42,18 @@ const StatusesV3 = Schema.Record(
   ),
 );
 
+const InstanceStatuses = Schema.Record(
+  Schema.String,
+  Schema.Record(Schema.String, PluginStatus),
+);
+type InstanceStatuses = typeof InstanceStatuses.Type;
+
+const KeptPlugin = Schema.Struct({
+  plugin: Schema.String,
+  runner: Runner,
+  running: Schema.Boolean,
+});
+
 const KeptInstance = Schema.Struct({
   plugin: Schema.String,
   name: Schema.String,
@@ -64,6 +77,13 @@ const LocalPlugin = Schema.Struct({
   uses: Schema.Union([Schema.Literal('*'), Schema.Array(PluginName)]),
   files: OldPackageFiles,
 });
+
+const defaultStatuses = (statuses: InstanceStatuses): Statuses =>
+  Object.fromEntries(
+    Object.entries(statuses).flatMap(([plugin, named]) =>
+      Object.hasOwn(named, DEFAULT) ? [[plugin, named[DEFAULT]!]] : [],
+    ),
+  );
 
 export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
   name: Schema.String,
@@ -122,6 +142,24 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
   }))
   .evolve('v7', { trusted: null, locals: null }, (v6) =>
     Struct.omit(v6, ['trusted', 'locals']),
+  )
+  .evolve(
+    'v8',
+    {
+      instances: null,
+      deletedDefaults: null,
+      statuses: Statuses,
+      plugins: Schema.Array(KeptPlugin),
+      turnedOff: Schema.Array(Schema.String),
+    },
+    (v7) => ({
+      ...Struct.omit(v7, ['instances', 'deletedDefaults', 'statuses']),
+      statuses: defaultStatuses(v7.statuses),
+      plugins: v7.instances
+        .filter(({ name }) => name === DEFAULT)
+        .map(({ plugin, runner, running }) => ({ plugin, runner, running })),
+      turnedOff: v7.deletedDefaults,
+    }),
   )
   .build();
 

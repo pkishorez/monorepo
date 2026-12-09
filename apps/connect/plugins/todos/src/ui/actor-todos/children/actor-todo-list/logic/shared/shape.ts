@@ -2,9 +2,8 @@ import { Effect, Schedule, Schema, Stream } from 'effect';
 import { inArray } from '@tanstack/db';
 import { Actor } from '@kestack/kabuki';
 import {
-  atOf,
   ConnectUiHost,
-  PluginInstances,
+  PluginComputers,
   PluginUi,
 } from '@kestack/connect-plugin/ui';
 import { nextUlid } from '@kestack/std-toolkit/core';
@@ -92,9 +91,7 @@ const watching = (
       });
     const watched = Stream.unwrap(
       Effect.map(PluginUi.rpc(TodosPlugin), (rpc) =>
-        Stream.unwrap(
-          Effect.map(rpc.need(atOf(place)), (todos) => todos.Watch()),
-        ),
+        Stream.unwrap(Effect.map(rpc.need(place), (todos) => todos.Watch())),
       ),
     ).pipe(Stream.mapEffect(heard), Stream.retry(RETRY));
     return PluginUi.gate(TodosPlugin)({ key: place }).pipe(
@@ -163,7 +160,7 @@ export const Remembered = {
 
 export const TodoListShape = Actor.define('TodoList', {
   description:
-    'The to-dos of one Todos Instance at a time, picked from every Instance on every Computer: saved on this device, and writable while its Computer is reachable.',
+    'The to-dos of one Computer at a time, picked from every Computer that runs Todos: saved on this device, and writable while that Computer is reachable.',
   requires: [ConnectUiHost, TodosReplica],
   model: {
     draft: Schema.String,
@@ -172,7 +169,7 @@ export const TodoListShape = Actor.define('TodoList', {
     problem: Schema.NullOr(Schema.String),
     returned: Schema.Finite,
   },
-  props: Schema.Struct({ instances: Schema.NullOr(PluginInstances) }),
+  props: Schema.Struct({ computers: Schema.NullOr(PluginComputers) }),
   data: {
     live: PlacedTodos.result,
     away: PlacedTodos.result,
@@ -185,11 +182,11 @@ export const TodoListShape = Actor.define('TodoList', {
     ),
     Picked: asked(
       { place: Schema.String },
-      'Show one Instance, as computer/name, and add the next to-do to it; this device remembers it for next time',
+      'Show one Computer, by its id, and add the next to-do to it; this device remembers it for next time',
     ),
     AddAsked: asked(
       {},
-      'Add the typed to-do to the Instance shown; refused while it or this device is offline',
+      'Add the typed to-do to the Computer shown; refused while it or this device is offline',
     ),
     Marked: asked(
       { id: Schema.String, done: Schema.Boolean },

@@ -20,9 +20,8 @@ export class ChangeRefused extends Schema.TaggedError<ChangeRefused>()(
 
 export type Runner = 'process' | 'docker';
 
-export interface Instance {
+export interface Plugin {
   readonly plugin: string;
-  readonly name: string;
   readonly runner: Runner;
   readonly running: boolean;
   readonly status: PluginStatus | null;
@@ -35,7 +34,7 @@ export interface Computer {
   readonly online: boolean;
   readonly lastSeen: number;
   readonly outdated: boolean;
-  readonly instances: ReadonlyArray<Instance>;
+  readonly plugins: ReadonlyArray<Plugin>;
 }
 
 export interface CatalogPlugin {
@@ -44,7 +43,7 @@ export interface CatalogPlugin {
   readonly about: string;
   readonly hash: string;
   readonly line: string;
-  readonly minConnect: string;
+  readonly minCli: string;
 }
 
 export type Listing =
@@ -55,17 +54,16 @@ export type Listing =
     }
   | { readonly _tag: 'Unreachable'; readonly reason: string };
 
-interface InstanceAt {
+interface PluginAt {
   readonly computer: string;
   readonly plugin: string;
-  readonly name: string;
 }
 
 export type Change =
-  | ({ readonly _tag: 'Add'; readonly runner: Runner } & InstanceAt)
-  | ({ readonly _tag: 'Stop' } & InstanceAt)
-  | ({ readonly _tag: 'Start' } & InstanceAt)
-  | ({ readonly _tag: 'Delete' } & InstanceAt)
+  | ({ readonly _tag: 'TurnOn'; readonly runner: Runner } & PluginAt)
+  | ({ readonly _tag: 'Stop' } & PluginAt)
+  | ({ readonly _tag: 'Start' } & PluginAt)
+  | ({ readonly _tag: 'TurnOff' } & PluginAt)
   | {
       readonly _tag: 'Rename';
       readonly computer: string;

@@ -64,6 +64,6 @@ export const remove = (wiring: Wiring) => (name: string, deleteData: boolean) =>
     yield* Console.log(
       deleteData || !existsSync(own.plugins)
         ? `Removed ${name}`
-        : `Removed ${name}; its Instances' data is kept in ${own.plugins}`,
+        : `Removed ${name}; its Plugins' data is kept in ${own.plugins}`,
     );
   });

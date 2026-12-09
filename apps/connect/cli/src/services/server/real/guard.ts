@@ -21,7 +21,7 @@ export interface Refusal {
 
 export const EXPIRED: Refusal = {
   status: 401,
-  text: 'That key has expired; ask Connect Cloud for this Connection’s key',
+  text: 'That key has expired; ask Cloud for this Connection’s key',
 };
 
 export const NEEDS_KEY: Refusal = {

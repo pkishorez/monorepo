@@ -4,9 +4,8 @@ Connect lets one person reach their own Computers from any of their
 Devices, and use the Plugins those Computers run. It has two parts: the CLI
 on each Computer, and Cloud, which serves the Hub and the Cloud API.
 
-These are the words Connect uses from ADR 0036 on. The code is being
-renamed to match; until it is, the old word is listed under _Avoid_. The
-CLI's own words are in [cli/CONTEXT.md](cli/CONTEXT.md) and Cloud's in
+These are the words Connect uses from ADR 0036 on; an old word is listed
+under _Avoid_. The CLI's own words are in [cli/CONTEXT.md](cli/CONTEXT.md) and Cloud's in
 [cloud/CONTEXT.md](cloud/CONTEXT.md); decisions are in [docs/adr/](docs/adr/).
 
 ## Language
@@ -205,7 +204,9 @@ _Avoid_: tools server, agent API
 **Plugin data**:
 A Plugin's own folder on a Computer, kept across every Version and after the
 Plugin is turned off or deleted. It is the Plugin's alone: the CLI never
-reads or changes it, and how the Plugin keeps it safe is the Plugin's job.
+reads or changes it, but for moving each Plugin's old `default` folder up
+into the Plugin's own folder once, and how the Plugin keeps it safe is the
+Plugin's job.
 _Avoid_: storage, cache, Instance data
 
 **Assets**:

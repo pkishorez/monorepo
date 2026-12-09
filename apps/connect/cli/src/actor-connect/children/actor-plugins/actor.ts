@@ -1,9 +1,9 @@
 import { Actor } from '@kestack/kabuki';
-import { Instance } from './children/actor-instance/index.js';
+import { Plugin } from './children/actor-plugin/index.js';
 import {
   init,
-  instanceInputOf,
-  instanceKeys,
+  pluginInputOf,
+  pluginKeys,
   PluginsShape,
   saidOf,
   updates,
@@ -15,16 +15,16 @@ export const Plugins = PluginsShape.build({
   on: updates,
   workers,
   children: {
-    instances: Actor.child(Instance, {
-      each: ({ model }) => instanceKeys(model),
-      input: ({ model }, key) => instanceInputOf(model, key),
+    plugins: Actor.child(Plugin, {
+      each: ({ model }) => pluginKeys(model),
+      input: ({ model }, key) => pluginInputOf(model, key),
       props: ({ model }, key) => ({
         hostPort: model.hostPort,
         said: saidOf(model, key),
       }),
       emits: {
         Prepared: ({ port, token, uses }, key) => ({
-          _tag: 'InstancePrepared',
+          _tag: 'PluginPrepared',
           key,
           port,
           token,

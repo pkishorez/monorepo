@@ -171,12 +171,13 @@ export function PageApp({
   useEffect(() => {
     if (title !== null) document.title = title;
   }, [title]);
+  const opened = reached !== null;
   const host = useMemo<PageHost | null>(
     () =>
-      loaded === null || reached === null
+      loaded === null || !opened
         ? null
-        : { layer: pageLayer(source, chrome, loaded, reached) },
-    [loaded, source, chrome, reached?.computers[0]?.id],
+        : { layer: pageLayer(source, chrome, loaded) },
+    [loaded, source, chrome, opened],
   );
   const phase = phaseOf(reaching, loading, {
     signIn: (url) => {

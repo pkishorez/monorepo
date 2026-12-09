@@ -72,11 +72,14 @@ describe('servePage', () => {
     expect(await response.text()).toContain('<title>To-dos</title>');
   });
 
-  it('names a page by its Plugin when the Catalog does not, and per Computer', async () => {
-    const own = await forwarded('/', 'my-notes--0123456789-plugin.kishore.app');
+  it('names a page by its Plugin when the Catalog does not', async () => {
+    const own = await forwarded('/', 'my-notes-plugin.kishore.app');
     expect(await own.text()).toContain('<title>My Notes</title>');
+  });
+
+  it('serves no page on a host naming a Computer', async () => {
     const tagged = await forwarded('/', 'todos--0123456789-plugin.kishore.app');
-    expect(await tagged.text()).toContain('<title>Todos</title>');
+    expect(tagged.status).toBe(404);
   });
 
   it('keeps hashed files for a year, and the rest fresh', async () => {

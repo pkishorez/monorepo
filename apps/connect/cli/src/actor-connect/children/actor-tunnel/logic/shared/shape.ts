@@ -4,7 +4,7 @@ import { PluginUses } from '@kestack/connect-plugin';
 import { Cloudflared } from '../../../../../services/cloudflared/contract/index.js';
 import { Server } from '../../../../../services/server/contract/index.js';
 
-export const InstanceRoute = Schema.Struct({
+export const PluginRoute = Schema.Struct({
   hash: Schema.String,
   port: Schema.NullOr(Schema.Finite),
   token: Schema.NullOr(Schema.String),
@@ -24,7 +24,7 @@ export const TunnelShape = Actor.define('Tunnel', {
   requires: [Server, Cloudflared],
   input: Input,
   props: {
-    routes: Schema.Record(Schema.String, InstanceRoute),
+    routes: Schema.Record(Schema.String, PluginRoute),
     computer: Schema.String,
     computerId: Schema.String,
   },

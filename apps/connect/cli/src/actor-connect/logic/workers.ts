@@ -26,8 +26,8 @@ const signIn = (self: SigningInSelf) =>
     if (state.who !== null)
       yield* Effect.logWarning(
         wait === 0
-          ? 'Connect Cloud says the Sign-in is gone: the Tunnel and every Plugin are stopped until you sign in again.'
-          : `Connect Cloud refused the Sign-in again: signing in again in ${Duration.format(Duration.millis(wait))}.`,
+          ? 'Cloud says the Sign-in is gone: the Tunnel and every Plugin are stopped until you sign in again.'
+          : `Cloud refused the Sign-in again: signing in again in ${Duration.format(Duration.millis(wait))}.`,
       );
     yield* Effect.sleep(Duration.millis(wait));
     const user =
@@ -77,8 +77,8 @@ const report = (self: SignedInSelf) =>
     switch (answer._tag) {
       case 'Answered': {
         yield* self.send({
-          _tag: 'InstancesChanged',
-          instances: [...answer.instances],
+          _tag: 'OfficialChanged',
+          plugins: [...answer.plugins],
         });
         return yield* self.send({
           _tag: 'CloudAnswered',

@@ -27,10 +27,6 @@ export interface ServerOptions {
   readonly keys: () => ReadonlyArray<string>;
   readonly computer: () => string;
   readonly self: () => string;
-  readonly route: (
-    plugin: string,
-    instance: string,
-    hash: string | null,
-  ) => Route | null;
+  readonly route: (plugin: string, hash: string | null) => Route | null;
   readonly caller: (plugin: string) => Caller;
 }

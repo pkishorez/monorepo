@@ -2,7 +2,6 @@ import { EllipsisIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   ListCaption,
-  ListDot,
   ListItem,
   ListText,
   ListTitle,
@@ -17,14 +16,10 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
-import type {
-  InstanceRow,
-  PluginRow,
-  Write,
-} from '../../logic/shared/index.ts';
+import type { OnRow, PluginRow, Write } from '../../logic/shared/index.ts';
 import { GlyphTile, INSET_ITEM_CLASS } from '../shared/index.ts';
 import type { Actions } from './actions.ts';
-import { AddInstanceDialog, DeleteDialog, useOpened } from './dialogs.tsx';
+import { RunnerDialog, TurnOffDialog, useOpened } from './dialogs.tsx';
 import { Failure } from './failure.tsx';
 import { Reveal } from './reveal.tsx';
 
@@ -39,11 +34,14 @@ const retried = (write: Write, { actions }: Place) => ({
   onDismiss: () => actions.dismiss(write.id),
 });
 
-function Status({ instance }: { readonly instance: InstanceRow }) {
+function Status({ on }: { readonly on: OnRow }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <StatusDot tone={instance.shown.tone} stale={instance.shown.stale} />
-      <span className="truncate">{instance.shown.line}</span>
+      <StatusDot tone={on.shown.tone} stale={on.shown.stale} />
+      <span className="truncate">
+        {on.shown.line}
+        {on.runner === 'docker' ? ' · Docker' : ''}
+      </span>
     </span>
   );
 }
@@ -70,100 +68,6 @@ function More({
   );
 }
 
-function InstanceItems({
-  plugin,
-  instance,
-  place,
-  onDelete,
-}: {
-  readonly plugin: string;
-  readonly instance: InstanceRow;
-  readonly place: Place;
-  readonly onDelete: () => void;
-}) {
-  const at = { computer: place.computer, plugin, name: instance.name };
-  const busy = instance.pending !== null;
-  return (
-    <>
-      {instance.running ? (
-        <MenuItem
-          disabled={busy}
-          onClick={() => place.actions.change({ _tag: 'Stop', ...at })}
-        >
-          Stop
-        </MenuItem>
-      ) : (
-        <MenuItem
-          disabled={busy}
-          onClick={() => place.actions.change({ _tag: 'Start', ...at })}
-        >
-          Start
-        </MenuItem>
-      )}
-      <MenuItem disabled={busy} destructive onClick={onDelete}>
-        {instance.name === 'default' ? 'Turn off…' : 'Delete…'}
-      </MenuItem>
-    </>
-  );
-}
-
-function NestedInstance({
-  row,
-  instance,
-  place,
-}: {
-  readonly row: PluginRow;
-  readonly instance: InstanceRow;
-  readonly place: Place;
-}) {
-  const deleting = useOpened();
-  return (
-    <li className="relative before:absolute before:top-0 before:right-2 before:left-[calc(var(--gutter)+48px+20px)] before:border-t-(length:--hairline) before:border-border before:content-['']">
-      <div className={rowClass({ lines: 2, press: false })}>
-        <span aria-hidden className="w-9 shrink-0" />
-        <ListDot tone={instance.shown.tone} stale={instance.shown.stale} />
-        <ListText>
-          <ListTitle>{instance.name}</ListTitle>
-          <ListCaption>
-            {instance.shown.line}
-            {instance.runner === 'docker' ? ' · Docker' : ''}
-          </ListCaption>
-        </ListText>
-        <More label={`More for ${instance.name}`}>
-          <InstanceItems
-            plugin={row.plugin}
-            instance={instance}
-            place={place}
-            onDelete={() => deleting.onOpenChange(true)}
-          />
-        </More>
-      </div>
-      {instance.failure !== null && (
-        <Failure
-          className="mr-(--gutter) mb-2 ml-[calc(var(--gutter)+48px)]"
-          write={instance.failure}
-          {...retried(instance.failure, place)}
-        />
-      )}
-      <DeleteDialog
-        key={deleting.round}
-        opened={deleting}
-        title={row.title}
-        name={instance.name}
-        computer={place.computerName}
-        onDelete={() =>
-          place.actions.change({
-            _tag: 'Delete',
-            computer: place.computer,
-            plugin: row.plugin,
-            name: instance.name,
-          })
-        }
-      />
-    </li>
-  );
-}
-
 export function EnabledRow({
   row,
   place,
@@ -171,9 +75,12 @@ export function EnabledRow({
   readonly row: PluginRow;
   readonly place: Place;
 }) {
-  const adding = useOpened();
-  const deleting = useOpened();
-  const { single } = row;
+  const choosing = useOpened();
+  const turningOff = useOpened();
+  const { on } = row;
+  if (on === null) return null;
+  const at = { computer: place.computer, plugin: row.plugin };
+  const busy = on.pending !== null;
   return (
     <ListItem divider="glyph" className={INSET_ITEM_CLASS}>
       <Reveal>
@@ -182,37 +89,41 @@ export function EnabledRow({
           <ListText>
             <ListTitle>{row.title}</ListTitle>
             <ListCaption>
-              {single !== null ? (
-                <Status instance={single} />
-              ) : (
-                `${row.instances.length} instances`
-              )}
+              <Status on={on} />
             </ListCaption>
           </ListText>
           <More label={`More for ${row.title}`}>
-            {single !== null && (
-              <>
-                <InstanceItems
-                  plugin={row.plugin}
-                  instance={single}
-                  place={place}
-                  onDelete={() => deleting.onOpenChange(true)}
-                />
-                <MenuSeparator />
-              </>
+            {on.running ? (
+              <MenuItem
+                disabled={busy}
+                onClick={() => place.actions.change({ _tag: 'Stop', ...at })}
+              >
+                Stop
+              </MenuItem>
+            ) : (
+              <MenuItem
+                disabled={busy}
+                onClick={() => place.actions.change({ _tag: 'Start', ...at })}
+              >
+                Start
+              </MenuItem>
             )}
-            <MenuItem onClick={() => adding.onOpenChange(true)}>
-              Add an instance…
+            <MenuItem
+              disabled={busy}
+              onClick={() => choosing.onOpenChange(true)}
+            >
+              Change Runner…
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem
+              disabled={busy}
+              destructive
+              onClick={() => turningOff.onOpenChange(true)}
+            >
+              Turn off…
             </MenuItem>
           </More>
         </div>
-        {single !== null && single.failure !== null && (
-          <Failure
-            className="mr-(--gutter) mb-2 ml-[calc(var(--gutter)+48px)]"
-            write={single.failure}
-            {...retried(single.failure, place)}
-          />
-        )}
         {row.failure !== null && (
           <Failure
             className="mr-(--gutter) mb-2 ml-[calc(var(--gutter)+48px)]"
@@ -220,50 +131,22 @@ export function EnabledRow({
             {...retried(row.failure, place)}
           />
         )}
-        {single === null && (
-          <ul aria-label={`Instances of ${row.title}`}>
-            {row.instances.map((instance) => (
-              <NestedInstance
-                key={instance.name}
-                row={row}
-                instance={instance}
-                place={place}
-              />
-            ))}
-          </ul>
-        )}
-        <AddInstanceDialog
-          key={`add-${adding.round}`}
-          opened={adding}
+        <RunnerDialog
+          key={`runner-${choosing.round}`}
+          opened={choosing}
           title={row.title}
-          taken={row.instances.map(({ name }) => name)}
-          onAdd={(name, runner) =>
-            place.actions.change({
-              _tag: 'Add',
-              computer: place.computer,
-              plugin: row.plugin,
-              name,
-              runner,
-            })
+          runner={on.runner}
+          onChoose={(runner) =>
+            place.actions.change({ _tag: 'TurnOn', ...at, runner })
           }
         />
-        {single !== null && (
-          <DeleteDialog
-            key={`delete-${deleting.round}`}
-            opened={deleting}
-            title={row.title}
-            name={single.name}
-            computer={place.computerName}
-            onDelete={() =>
-              place.actions.change({
-                _tag: 'Delete',
-                computer: place.computer,
-                plugin: row.plugin,
-                name: single.name,
-              })
-            }
-          />
-        )}
+        <TurnOffDialog
+          key={`off-${turningOff.round}`}
+          opened={turningOff}
+          title={row.title}
+          computer={place.computerName}
+          onTurnOff={() => place.actions.change({ _tag: 'TurnOff', ...at })}
+        />
       </Reveal>
     </ListItem>
   );
@@ -288,18 +171,17 @@ export function AvailableRow({
           <Button
             variant="secondary"
             size="sm"
-            aria-label={`Enable ${row.title}`}
+            aria-label={`Turn on ${row.title}`}
             onClick={() =>
               place.actions.change({
-                _tag: 'Add',
+                _tag: 'TurnOn',
                 computer: place.computer,
                 plugin: row.plugin,
-                name: 'default',
                 runner: 'process',
               })
             }
           >
-            Enable
+            Turn on
           </Button>
         </div>
         {row.failure !== null && (

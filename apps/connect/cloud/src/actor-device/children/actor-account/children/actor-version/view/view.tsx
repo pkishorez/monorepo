@@ -83,7 +83,7 @@ function Live({ live }: { readonly live: NonNullable<VersionRows['live']> }) {
         className={cn(rowClass({ lines: 2 }), 'w-full text-left')}
       >
         <ListText>
-          <ListTitle>Live on Connect Cloud</ListTitle>
+          <ListTitle>Live on Cloud</ListTitle>
           <ListCaption>
             {moment === null ? (
               'Deployed at a time it doesn’t say'
@@ -114,7 +114,7 @@ const SAID: Record<
   },
   unchecked: {
     title: 'Couldn’t check for updates',
-    caption: 'Connect Cloud didn’t answer. Connect tries again in a minute.',
+    caption: 'Cloud didn’t answer. Connect tries again in a minute.',
   },
 };
 

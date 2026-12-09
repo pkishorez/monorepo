@@ -17,7 +17,7 @@ const json = {
   name: 'todos',
   about: 'A short list of to-dos.',
   mcp: true,
-  minConnect: '0.0.6',
+  minCli: '0.0.6',
   files: { 'server.mjs': HASH, 'ui.mjs': HASH },
 };
 
@@ -47,7 +47,7 @@ describe('a Plugin Package', () => {
     const decode = Schema.decodeUnknownSync(PluginPackage);
     for (const wrong of [
       { ...json, name: 'Todos' },
-      { ...json, minConnect: 'latest' },
+      { ...json, minCli: 'latest' },
       { ...json, files: { 'server.mjs': 'nope' } },
       { ...json, shared: ['left-pad'] },
     ])
