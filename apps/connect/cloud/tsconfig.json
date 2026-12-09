@@ -5,6 +5,12 @@
     "target": "ESNext",
     "rootDir": "."
   },
-  "include": ["src/**/*", "infra/**/*", "alchemy.run.ts"],
+  "include": [
+    "src/**/*",
+    "infra/**/*",
+    "pages/**/*",
+    "alchemy.run.ts",
+    "pages.run.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }
