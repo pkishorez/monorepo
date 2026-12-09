@@ -27,7 +27,7 @@ import { cn } from '../../foundations/index.ts';
  * frame, so nothing transitions: the row is marked `data-tracking`. So
  * does a finger scrubbing a row that fits, once it moves; the press that
  * brings the mark to it transitions. With no panels to swipe, the mark and the clips change together, on the
- * in-out curve in 250ms, as the panels glide to a pressed tab: something
+ * in-out curve in 200ms, as the panels glide to a pressed tab: something
  * on screen that moves.
  */
 
@@ -51,7 +51,7 @@ const LIST = cn(
 );
 
 const MOVES =
-  'duration-250 ease-in-out group-data-tracking/tabs-list:transition-none motion-reduce:transition-none';
+  'duration-200 ease-in-out group-data-tracking/tabs-list:transition-none motion-reduce:transition-none';
 
 const INDICATOR = cn(
   'pointer-events-none absolute left-0 w-0 opacity-0 data-visible:opacity-100',

@@ -96,8 +96,9 @@ const reducedMotion = () =>
 
 const valueOf = (element: HTMLElement) => element.dataset['value'];
 
-// How long the panels slide to a pressed tab: the panel duration, 250ms.
-const SETTLE_MS = DURATIONS.find((duration) => duration.title === 'Panel')!.ms;
+// How long the panels slide to a pressed tab: the float duration, 200ms,
+// quick enough that a press feels answered at once.
+const SETTLE_MS = DURATIONS.find((duration) => duration.title === 'Float')!.ms;
 
 // The curve they slide on: out, fast at first and slowing to a stop on
 // the panel, never past it, so nothing bounces. `t` and what it returns

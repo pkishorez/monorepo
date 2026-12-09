@@ -339,7 +339,7 @@ const EXAMPLES = [
   {
     title: 'A view switcher',
     about:
-      'variant="pill", with no panels: the pill slides to the pressed tab on the in-out curve, in 250ms.',
+      'variant="pill", with no panels: the pill slides to the pressed tab on the in-out curve, in 200ms.',
     tabs: <Calendar />,
   },
 ];
