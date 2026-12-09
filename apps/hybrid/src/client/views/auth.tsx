@@ -4,10 +4,10 @@ import {
   IFrame,
   KestackLoading,
 } from '@kestack/web-platform/ui/components/iframe';
-import { LogInIcon, LogOutIcon } from 'lucide-react';
+import { LogInIcon, LogOutIcon, UserRoundIcon } from 'lucide-react';
 import { Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Feature } from '../components/index.ts';
+import { Card, Feature, ICONS, Section } from '../components/index.ts';
 
 /*
  * Who is signed in, with a button to sign in or out, and below it the API
@@ -16,49 +16,48 @@ import { Feature } from '../components/index.ts';
  * changes, so it loads once and always shows what the cookie says now.
  */
 
-const FRAME = 'h-28 w-full rounded-xl border border-border bg-background';
+const FRAME = 'h-28 w-full rounded-2xl bg-card shadow-card';
 
 export const AuthView = View.make(Pages.AuthLive, ({ root, model, send }) => (
   <Feature
     title="Sign-in"
-    subtitle="One sign-in for every page on the domain"
+    subtitle="One sign-in for every page on the domain."
+    icon={ICONS.Auth}
     doc={DOCS.signIn}
   >
     <div {...root} className="space-y-8">
-      <section
-        aria-label="This page"
-        className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4"
-      >
-        <div className="min-w-0 flex-1">
-          <p className="text-sm text-muted-foreground">This page</p>
-          <p className="truncate font-medium">
-            {model.checking
-              ? 'Checking…'
-              : model.person === null
-                ? 'Signed out'
-                : `${model.person.name} · ${model.person.email}`}
-          </p>
-        </div>
-        {model.person === null ? (
-          <Button
-            disabled={model.checking}
-            onClick={() => send({ _tag: 'SignInPressed' })}
-          >
-            <LogInIcon aria-hidden /> Sign in
-          </Button>
-        ) : (
-          <Button
-            variant="secondary"
-            onClick={() => send({ _tag: 'SignOutPressed' })}
-          >
-            <LogOutIcon aria-hidden /> Sign out
-          </Button>
-        )}
-      </section>
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">
-          Another origin, in a frame
-        </h2>
+      <Section title="This page">
+        <Card className="flex flex-wrap items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+            <UserRoundIcon aria-hidden className="size-5" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-control font-medium">
+              {model.checking
+                ? 'Checking…'
+                : model.person === null
+                  ? 'Signed out'
+                  : `${model.person.name} · ${model.person.email}`}
+            </p>
+          </div>
+          {model.person === null ? (
+            <Button
+              disabled={model.checking}
+              onClick={() => send({ _tag: 'SignInPressed' })}
+            >
+              <LogInIcon aria-hidden /> Sign in
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              onClick={() => send({ _tag: 'SignOutPressed' })}
+            >
+              <LogOutIcon aria-hidden /> Sign out
+            </Button>
+          )}
+        </Card>
+      </Section>
+      <Section title="Another origin, in a frame">
         {model.whoami === null || model.checking ? (
           <div className={`grid place-items-center ${FRAME}`}>
             <KestackLoading />
@@ -71,7 +70,7 @@ export const AuthView = View.make(Pages.AuthLive, ({ root, model, send }) => (
             className={FRAME}
           />
         )}
-      </section>
+      </Section>
     </div>
   </Feature>
 ));

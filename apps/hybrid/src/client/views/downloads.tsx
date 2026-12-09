@@ -16,7 +16,15 @@ import {
 } from 'lucide-react';
 import { Pages, SIZES, SPEEDS } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Feature } from '../components/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import {
+  CARD,
+  Empty,
+  Feature,
+  Hint,
+  ICONS,
+  Section,
+} from '../components/index.ts';
 
 /*
  * The size and speed of the next download, its Start button, then every
@@ -50,9 +58,9 @@ function Row({
   const share = total ? Math.min(1, received / total) : null;
   const open = state === 'queued' || state === 'running' || state === 'paused';
   return (
-    <li className="space-y-3 rounded-xl border border-border p-4">
+    <li className={cn(CARD, 'space-y-3')}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{title}</span>
+        <span className="text-control font-medium">{title}</span>
         <Badge
           variant={
             state === 'done'
@@ -64,9 +72,6 @@ function Row({
         >
           {state}
         </Badge>
-        <span className="ml-auto font-mono text-xs text-muted-foreground">
-          {id}
-        </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted">
         <div
@@ -76,15 +81,20 @@ function Row({
           }}
         />
       </div>
-      <p className="text-sm text-muted-foreground tabular-nums">
-        {megabytes(received)}
-        {total !== null && ` of ${megabytes(total)}`}
-        {error !== null && <span className="text-destructive"> · {error}</span>}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <Hint className="flex gap-2 tabular-nums">
+        <span>
+          {megabytes(received)}
+          {total !== null && ` of ${megabytes(total)}`}
+          {error !== null && (
+            <span className="text-destructive"> · {error}</span>
+          )}
+        </span>
+        <span className="ml-auto truncate font-mono">{id}</span>
+      </Hint>
+      <div className="-mx-1 flex flex-wrap items-center gap-1">
         {open && (
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
             onClick={() => send({ _tag: 'Cancelled', id })}
           >
@@ -94,14 +104,14 @@ function Row({
         {src !== undefined && (
           <>
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
               render={<a href={src} target="_blank" rel="noreferrer" />}
             >
               <ExternalLinkIcon aria-hidden /> Open
             </Button>
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
               disabled={check?._tag === 'Checking'}
               onClick={() => send({ _tag: 'Checked', id })}
@@ -123,17 +133,15 @@ function Row({
           <Trash2Icon aria-hidden /> Remove
         </Button>
         {check?._tag === 'Matched' && (
-          <span role="status" className="text-sm">
+          <Hint role="status" className="w-full px-1">
             Size and SHA-256 match{' '}
-            <span className="font-mono text-xs text-muted-foreground">
-              {check.sha256.slice(0, 16)}…
-            </span>
-          </span>
+            <span className="font-mono">{check.sha256.slice(0, 16)}…</span>
+          </Hint>
         )}
         {check?._tag === 'Mismatched' && (
-          <span role="status" className="text-sm text-destructive">
+          <Hint role="status" tone="error" className="w-full px-1">
             {check.reason}
-          </span>
+          </Hint>
         )}
       </div>
     </li>
@@ -145,73 +153,78 @@ export const DownloadsView = View.make(
   ({ root, model, send }) => (
     <Feature
       title="Downloads"
-      subtitle="Big files that finish with the app closed"
+      subtitle="Big files that finish with the app closed."
+      icon={ICONS.Downloads}
       support={model.support}
       doc={DOCS.downloads}
     >
       <div {...root} className="space-y-8">
-        <section
-          aria-label="Start a download"
-          className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4"
-        >
-          <SegmentedControl
-            aria-label="Size"
-            size="sm"
-            value={String(model.size)}
-            onValueChange={(value) =>
-              send({
-                _tag: 'SizePicked',
-                size: Number(value) as (typeof SIZES)[number],
-              })
-            }
-          >
-            {SIZES.map((size) => (
-              <SegmentedControlItem key={size} value={String(size)}>
-                {size} MB
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-          <SegmentedControl
-            aria-label="Speed"
-            size="sm"
-            value={String(model.kbps)}
-            onValueChange={(value) =>
-              send({
-                _tag: 'SpeedPicked',
-                kbps: Number(value) as (typeof SPEEDS)[number],
-              })
-            }
-          >
-            {SPEEDS.map((kbps) => (
-              <SegmentedControlItem key={kbps} value={String(kbps)}>
-                {SPEED_LABEL[kbps]}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-          <Button size="sm" onClick={() => send({ _tag: 'Started' })}>
-            <DownloadIcon aria-hidden /> Start
-          </Button>
-          {model.refused !== null && (
-            <p role="alert" className="w-full text-sm text-destructive">
-              {model.refused}
-            </p>
+        <Section title="New download">
+          <div className={cn(CARD, 'flex flex-wrap items-center gap-3')}>
+            <SegmentedControl
+              aria-label="Size"
+              size="sm"
+              value={String(model.size)}
+              onValueChange={(value) =>
+                send({
+                  _tag: 'SizePicked',
+                  size: Number(value) as (typeof SIZES)[number],
+                })
+              }
+            >
+              {SIZES.map((size) => (
+                <SegmentedControlItem key={size} value={String(size)}>
+                  {size} MB
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+            <SegmentedControl
+              aria-label="Speed"
+              size="sm"
+              value={String(model.kbps)}
+              onValueChange={(value) =>
+                send({
+                  _tag: 'SpeedPicked',
+                  kbps: Number(value) as (typeof SPEEDS)[number],
+                })
+              }
+            >
+              {SPEEDS.map((kbps) => (
+                <SegmentedControlItem key={kbps} value={String(kbps)}>
+                  {SPEED_LABEL[kbps]}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+            <Button
+              className="w-full sm:ml-auto sm:w-auto"
+              onClick={() => send({ _tag: 'Started' })}
+            >
+              <DownloadIcon aria-hidden /> Start
+            </Button>
+            {model.refused !== null && (
+              <Hint role="alert" tone="error" className="w-full">
+                {model.refused}
+              </Hint>
+            )}
+          </div>
+        </Section>
+        <Section title="Downloads">
+          {model.downloads.length === 0 ? (
+            <Empty>Nothing downloaded yet.</Empty>
+          ) : (
+            <ul className="space-y-3">
+              {model.downloads.map((download) => (
+                <Row
+                  key={download.id}
+                  download={download}
+                  src={model.srcs[download.id]}
+                  check={model.checks[download.id]}
+                  send={send}
+                />
+              ))}
+            </ul>
           )}
-        </section>
-        {model.downloads.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No downloads yet.</p>
-        ) : (
-          <ul className="space-y-3">
-            {model.downloads.map((download) => (
-              <Row
-                key={download.id}
-                download={download}
-                src={model.srcs[download.id]}
-                check={model.checks[download.id]}
-                send={send}
-              />
-            ))}
-          </ul>
-        )}
+        </Section>
       </div>
     </Feature>
   ),

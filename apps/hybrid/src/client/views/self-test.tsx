@@ -9,7 +9,7 @@ import {
   PlayIcon,
 } from 'lucide-react';
 import { CASE_NAMES, Pages } from '../../shared/pages/index.ts';
-import { Screen } from '../components/index.ts';
+import { Card, Hint, ICONS, Screen } from '../components/index.ts';
 
 /*
  * The suite, one row per case with its outcome, and the run's id and
@@ -62,12 +62,39 @@ export const SelfTestView = View.make(
     return (
       <Screen
         title="Self-test"
-        subtitle="Every promise, checked on this device"
+        subtitle="Every promise, checked on this device."
+        icon={ICONS.SelfTest}
       >
         <div {...root} data-self-test={verdict} className="space-y-8">
-          <div className="flex flex-wrap items-center gap-3">
+          <Card className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="text-title font-semibold tracking-tight tabular-nums">
+                {_tag === 'Idle'
+                  ? `${CASE_NAMES.length} checks`
+                  : `${passed} of ${CASE_NAMES.length} passed`}
+              </p>
+              <Hint
+                role="status"
+                tone={
+                  verdict === 'failed' || model.reported._tag === 'Unreported'
+                    ? 'error'
+                    : 'muted'
+                }
+              >
+                {verdict === 'idle'
+                  ? 'Ready when you are.'
+                  : verdict === 'running'
+                    ? 'Running…'
+                    : `${verdict === 'passed' ? 'All passed' : 'Some failed'}${
+                        model.reported._tag === 'Sent'
+                          ? ', reported.'
+                          : model.reported._tag === 'Unreported'
+                            ? `, not reported: ${model.reported.reason}`
+                            : '.'
+                      }`}
+              </Hint>
+            </div>
             <Button
-              size="sm"
               disabled={_tag === 'Running'}
               onClick={() => send({ _tag: 'Started' })}
             >
@@ -75,24 +102,12 @@ export const SelfTestView = View.make(
               {_tag === 'Idle' ? 'Run' : 'Run again'}
             </Button>
             {model.runId !== null && (
-              <span className="font-mono text-xs text-muted-foreground">
+              <p className="w-full truncate font-mono text-caption text-muted-foreground">
                 {model.runId}
-              </span>
+              </p>
             )}
-            {_tag !== 'Idle' && (
-              <span role="status" className="text-sm tabular-nums">
-                {passed} of {CASE_NAMES.length} passed
-                {model.reported._tag === 'Sent' && ' · reported'}
-                {model.reported._tag === 'Unreported' && (
-                  <span className="text-destructive">
-                    {' '}
-                    · not reported: {model.reported.reason}
-                  </span>
-                )}
-              </span>
-            )}
-          </div>
-          <ol className="divide-y divide-border rounded-xl border border-border">
+          </Card>
+          <ol className="divide-y divide-border rounded-2xl bg-card shadow-card">
             {CASE_NAMES.map((name, index) => {
               const outcome = model.outcomes[index] ?? {
                 _tag: 'Waiting' as const,
@@ -107,20 +122,16 @@ export const SelfTestView = View.make(
                     <Mark outcome={outcome} />
                   </span>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-sm font-medium">{name}</p>
-                    {outcome._tag === 'Passed' && (
-                      <p className="text-sm text-muted-foreground">
-                        {outcome.detail}
-                      </p>
-                    )}
+                    <p className="text-label font-medium">{name}</p>
+                    {outcome._tag === 'Passed' && <Hint>{outcome.detail}</Hint>}
                     {outcome._tag === 'Failed' && (
-                      <p className="text-sm break-words text-destructive">
+                      <Hint tone="error" className="break-words">
                         {outcome.reason}
-                      </p>
+                      </Hint>
                     )}
                   </div>
                   {(outcome._tag === 'Passed' || outcome._tag === 'Failed') && (
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
                       {(outcome.ms / 1000).toFixed(1)} s
                     </span>
                   )}

@@ -28,3 +28,14 @@
   --status-busy: oklch(0.8 0.13 75);
   --status-idle: oklch(0.556 0 0);
 }
+
+/*
+ * A raised card: a hairline ring and a soft drop in a light theme; in a
+ * dark one, where no shadow shows, the ring alone, in white.
+ */
+@utility shadow-card {
+  box-shadow:
+    0 0 0 1px light-dark(oklch(0 0 0 / 0.07), oklch(1 0 0 / 0.08)),
+    0 1px 2px light-dark(oklch(0 0 0 / 0.05), transparent),
+    0 4px 12px -6px light-dark(oklch(0 0 0 / 0.08), transparent);
+}

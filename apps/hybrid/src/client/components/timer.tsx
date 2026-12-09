@@ -8,6 +8,8 @@ import {
 } from '@kestack/web-platform/ui/components/segmented-control';
 import { PlayIcon, SquareIcon } from 'lucide-react';
 import { DURATIONS } from '../../shared/pages/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import { CARD, Hint } from './surface.tsx';
 
 /*
  * A timer to hand to the device: what it is for, how long, and Start.
@@ -70,7 +72,7 @@ export function TimerControls({
     <div className="space-y-6">
       {running === null ? (
         <form
-          className="space-y-4"
+          className={cn(CARD, 'space-y-5')}
           onSubmit={(event) => {
             event.preventDefault();
             onStart();
@@ -107,20 +109,20 @@ export function TimerControls({
       ) : (
         <section
           aria-label="The timer"
-          className="space-y-4 rounded-xl border border-border p-4"
+          className={cn(CARD, 'space-y-5 text-center')}
         >
-          <div className="flex items-baseline justify-between gap-4">
-            <p className="min-w-0 truncate text-control font-medium">
+          <div className="space-y-1 pt-2">
+            <p className="truncate text-label text-muted-foreground">
               {running.title}
             </p>
             <p
               aria-live="off"
-              className="text-2xl font-semibold tracking-tight tabular-nums"
+              className="text-display font-semibold tracking-tight tabular-nums"
             >
               {left > 0 ? clock(left) : 'Done'}
             </p>
           </div>
-          <p className="text-sm text-pretty text-muted-foreground">{tryNow}</p>
+          <Hint className="mx-auto max-w-xs text-balance">{tryNow}</Hint>
           <Button variant="secondary" onClick={onEnd}>
             <SquareIcon aria-hidden />
             End
@@ -128,9 +130,9 @@ export function TimerControls({
         </section>
       )}
       {failure !== null && (
-        <p aria-live="polite" className="text-sm text-destructive">
+        <Hint aria-live="polite" tone="error">
           {failure}
-        </p>
+        </Hint>
       )}
     </div>
   );
