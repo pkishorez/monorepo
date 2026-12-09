@@ -13,6 +13,8 @@ lists scroll, below its bar.
 In a Home Screen app, iOS also hands the frame the screen's safe areas
 when its page asks for `viewport-fit=cover`, though the frame touches
 neither the status bar nor the home indicator: the page drew 34px of
-home-indicator room above Connect's tab bar. Connect keeps clear of the
-screen's edges itself, so a Plugin's page does not ask for
-`viewport-fit=cover`, and every `env(safe-area-inset-*)` in it is 0.
+home-indicator room above Connect's tab bar. Inside Connect, Connect
+keeps clear of the screen's edges itself. So a Plugin's page asks for
+`viewport-fit=cover` only when it is the top page, added to the Home
+Screen as an app of its own; in Connect's frame every
+`env(safe-area-inset-*)` in it is 0.
