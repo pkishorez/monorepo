@@ -1,0 +1,44 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Fallbacks, Live } from './components/fallbacks.tsx';
+
+<ThemeSwitch />
+
+An iframe shows another page in a box, and only once that page has
+loaded. Until then the box shows the page's own background with a
+fallback at its center, so it never shows the white a browser, iOS
+above all, paints into a frame whose page has not drawn yet.
+
+## Using it
+
+```tsx
+import { IFrame } from '@kestack/web-platform/ui/components/iframe';
+
+<IFrame
+  src="https://api.example.com/whoami"
+  title="Who the API sees"
+  className="h-28 rounded-xl border border-border"
+/>;
+```
+
+`className` goes on the box, which sizes the page. Every other prop an
+`<iframe>` takes, such as `allow` or `sandbox`, goes on the frame.
+
+<Live />
+
+When the page loads, the fallback fades out and is gone, and the page
+fades in. A new `src` hides the page again until it has loaded.
+
+## Fallbacks
+
+<Fallbacks />
+
+With no `fallback`, the box shows kestack's mark, its layers lighting up
+from the bottom. `fallback={null}` shows nothing, and any element shows
+in its place, such as a [spinner](/web-platform/spinner).
+`KestackLoading` is the default on its own, for anywhere else.
+
+## In a frame
+
+A page in the frame that runs web-platform's theme follows the theme of
+the page around it, whatever its origin; see
+[Theme](/web-platform/theme).

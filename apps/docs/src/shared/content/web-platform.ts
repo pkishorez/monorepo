@@ -202,6 +202,11 @@ const TABLE = [
             title: 'Spinner',
             summary: 'Work under way, for an unknown time.',
           },
+          {
+            slug: 'iframe',
+            title: 'IFrame',
+            summary: 'Another page, shown once it has loaded.',
+          },
         ],
       },
       {
