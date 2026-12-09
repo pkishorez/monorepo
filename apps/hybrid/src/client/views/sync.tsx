@@ -9,7 +9,15 @@ import {
 import { RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react';
 import { FAILS, Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Feature } from '../components/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import {
+  CARD,
+  Empty,
+  Feature,
+  Hint,
+  ICONS,
+  Section,
+} from '../components/index.ts';
 
 /*
  * A note and how the API Worker should treat it, then two columns: the
@@ -22,14 +30,15 @@ const time = (at: number) => new Date(at).toLocaleTimeString();
 export const SyncView = View.make(Pages.SyncLive, ({ root, model, send }) => (
   <Feature
     title="Sync"
-    subtitle="An outbox that sends when the network allows"
+    subtitle="An outbox that sends when the network allows."
+    icon={ICONS.Sync}
     support={model.support}
     doc={DOCS.sync}
   >
     <div {...root} className="space-y-8">
       <form
         aria-label="Send a note"
-        className="space-y-3 rounded-xl border border-border p-4"
+        className={cn(CARD, 'space-y-4')}
         onSubmit={(event) => {
           event.preventDefault();
           send({ _tag: 'Enqueued' });
@@ -50,10 +59,8 @@ export const SyncView = View.make(Pages.SyncLive, ({ root, model, send }) => (
             }
           }}
         />
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-muted-foreground">
-            Server refuses the first
-          </span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+          <span className="text-label text-muted-foreground">Refuse</span>
           <SegmentedControl
             aria-label="Tries refused"
             size="sm"
@@ -71,7 +78,7 @@ export const SyncView = View.make(Pages.SyncLive, ({ root, model, send }) => (
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
-          <span className="text-sm text-muted-foreground">with</span>
+          <span className="text-label text-muted-foreground">with</span>
           <SegmentedControl
             aria-label="Refused with"
             size="sm"
@@ -88,41 +95,39 @@ export const SyncView = View.make(Pages.SyncLive, ({ root, model, send }) => (
               400, give up
             </SegmentedControlItem>
           </SegmentedControl>
-          <Button type="submit" size="sm" className="ml-auto">
+          <Button type="submit" className="w-full sm:ml-auto sm:w-auto">
             <SendIcon aria-hidden /> Enqueue
           </Button>
         </div>
         {model.refused !== null && (
-          <p role="alert" className="text-sm text-destructive">
+          <Hint role="alert" tone="error">
             {model.refused}
-          </p>
+          </Hint>
         )}
       </form>
       <div className="grid gap-8 xl:grid-cols-2">
-        <section className="space-y-3">
-          <header className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-tight">Outbox</h2>
+        <Section
+          title="Outbox"
+          action={
             <Button
-              variant="secondary"
+              variant="ghost"
               size="xs"
-              className="ml-auto"
               onClick={() => send({ _tag: 'Flushed' })}
             >
               <RotateCwIcon aria-hidden /> Flush
             </Button>
-          </header>
+          }
+        >
           {model.jobs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nothing in the outbox.
-            </p>
+            <Empty>The outbox is empty.</Empty>
           ) : (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-border rounded-2xl bg-card shadow-card">
               {model.jobs.map((job) => (
                 <li
                   key={job.id}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm"
+                  className="flex flex-wrap items-center gap-2 py-2 pr-2 pl-4 text-label"
                 >
-                  <span className="font-mono text-xs">{job.id}</span>
+                  <span className="font-mono text-caption">{job.id}</span>
                   <Badge
                     variant={
                       job.state === 'sent'
@@ -134,7 +139,7 @@ export const SyncView = View.make(Pages.SyncLive, ({ root, model, send }) => (
                   >
                     {job.state}
                   </Badge>
-                  <span className="text-muted-foreground tabular-nums">
+                  <span className="text-caption text-muted-foreground tabular-nums">
                     {job.attempts} {job.attempts === 1 ? 'attempt' : 'attempts'}
                     {job.status !== null && ` · last ${job.status}`}
                   </span>
@@ -148,49 +153,45 @@ export const SyncView = View.make(Pages.SyncLive, ({ root, model, send }) => (
                     <Trash2Icon aria-hidden />
                   </Button>
                   {job.error !== null && (
-                    <p className="w-full text-xs text-destructive">
+                    <Hint tone="error" className="w-full pb-1">
                       {job.error}
-                    </p>
+                    </Hint>
                   )}
                 </li>
               ))}
             </ul>
           )}
-        </section>
-        <section className="space-y-3">
-          <header className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-tight">
-              Received by the server
-            </h2>
+        </Section>
+        <Section
+          title="Received by the server"
+          action={
             <Button
               variant="ghost"
               size="xs"
-              className="ml-auto"
               onClick={() => send({ _tag: 'ServerReset' })}
             >
               Reset
             </Button>
-          </header>
+          }
+        >
           {model.received === null ? (
-            <p className="text-sm text-muted-foreground">
-              Asking the API Worker…
-            </p>
+            <Empty>Asking the API Worker…</Empty>
           ) : model.received.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing received.</p>
+            <Empty>Nothing received yet.</Empty>
           ) : (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-border rounded-2xl bg-card shadow-card">
               {model.received.map((receipt) => (
                 <li
                   key={receipt.key}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm"
+                  className="flex flex-wrap items-center gap-2 px-4 py-3 text-label"
                 >
-                  <span className="font-mono text-xs">{receipt.key}</span>
+                  <span className="font-mono text-caption">{receipt.key}</span>
                   {receipt.deliveries > 1 && (
                     <Badge variant="secondary">
-                      {receipt.deliveries - 1} duplicate(s) dropped
+                      {receipt.deliveries - 1} dropped
                     </Badge>
                   )}
-                  <span className="ml-auto text-muted-foreground tabular-nums">
+                  <span className="ml-auto text-caption text-muted-foreground tabular-nums">
                     {receipt.attempts} tried · {receipt.deliveries} delivered ·{' '}
                     {time(receipt.lastAt)}
                   </span>
@@ -198,7 +199,7 @@ export const SyncView = View.make(Pages.SyncLive, ({ root, model, send }) => (
               ))}
             </ul>
           )}
-        </section>
+        </Section>
       </div>
     </div>
   </Feature>

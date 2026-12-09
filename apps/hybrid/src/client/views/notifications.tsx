@@ -9,7 +9,16 @@ import {
 import { BellIcon, XIcon } from 'lucide-react';
 import { DELAYS, Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Feature } from '../components/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import {
+  CARD,
+  Card,
+  Empty,
+  Feature,
+  Hint,
+  ICONS,
+  Section,
+} from '../components/index.ts';
 
 /*
  * Allow, then a note to send now or in a few seconds, and the ones still
@@ -31,23 +40,24 @@ export const NotificationsView = View.make(
     return (
       <Feature
         title="Notifications"
-        subtitle="A note now, or later with the app closed"
+        subtitle="A note now, or later with the app closed."
+        icon={ICONS.Notifications}
         support={model.support}
         doc={DOCS.notifications}
       >
         <div {...root} className="space-y-6">
           {level === 'permission' && (
-            <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-body text-pretty">
+            <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-label text-pretty">
                 Asked only when you press, never on the way in.
               </p>
               <Button onClick={() => send({ _tag: 'AllowPressed' })}>
                 Allow notifications
               </Button>
-            </div>
+            </Card>
           )}
           <form
-            className="space-y-4"
+            className={cn(CARD, 'space-y-4')}
             onSubmit={(event) => {
               event.preventDefault();
               send({ _tag: 'SendPressed' });
@@ -84,61 +94,54 @@ export const NotificationsView = View.make(
               <Button
                 type="submit"
                 disabled={!sends || model.title.trim() === ''}
-                className="sm:ml-auto"
+                className="w-full sm:ml-auto sm:w-auto"
               >
                 <BellIcon aria-hidden /> Send
               </Button>
             </div>
-            {!later && sends && (
-              <p className="text-sm text-muted-foreground">
-                Later needs the iOS or Android app; here a note shows at once.
-              </p>
-            )}
           </form>
           {model.failure !== null && (
-            <p role="alert" className="text-sm text-destructive">
+            <Hint role="alert" tone="error">
               {model.failure}
-            </p>
+            </Hint>
           )}
-          <section className="space-y-2" aria-live="polite">
-            <h2 className="text-sm font-medium text-muted-foreground tabular-nums">
-              Waiting · {model.pending.length}
-              {model.sent > 0 && ` · ${model.sent} sent`}
-            </h2>
-            {model.pending.length === 0 ? (
-              <p className="flex min-h-row items-center rounded-xl border border-dashed border-border px-4 text-sm text-muted-foreground">
-                Nothing waiting. Send one for later, then close the app.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border rounded-xl border border-border">
-                {model.pending.map((note) => (
-                  <li
-                    key={note.id}
-                    className="flex min-h-row items-center gap-3 py-1 pl-4 pr-2"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-control">
-                      {note.title}
-                    </span>
-                    {note.at !== null && (
-                      <span className="text-sm text-muted-foreground tabular-nums">
-                        {new Date(note.at).toLocaleTimeString()}
-                      </span>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Cancel ${note.title}`}
-                      onClick={() =>
-                        send({ _tag: 'CancelPressed', id: note.id })
-                      }
+          <Section
+            title={`Waiting · ${model.pending.length}${model.sent > 0 ? ` · ${model.sent} sent` : ''}`}
+          >
+            <div aria-live="polite">
+              {model.pending.length === 0 ? (
+                <Empty>Nothing waiting. Send one for later.</Empty>
+              ) : (
+                <ul className="divide-y divide-border rounded-2xl bg-card shadow-card">
+                  {model.pending.map((note) => (
+                    <li
+                      key={note.id}
+                      className="flex min-h-row items-center gap-3 py-1 pl-4 pr-2"
                     >
-                      <XIcon aria-hidden />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                      <span className="min-w-0 flex-1 truncate text-control">
+                        {note.title}
+                      </span>
+                      {note.at !== null && (
+                        <span className="text-caption text-muted-foreground tabular-nums">
+                          {new Date(note.at).toLocaleTimeString()}
+                        </span>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Cancel ${note.title}`}
+                        onClick={() =>
+                          send({ _tag: 'CancelPressed', id: note.id })
+                        }
+                      >
+                        <XIcon aria-hidden />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Section>
         </div>
       </Feature>
     );

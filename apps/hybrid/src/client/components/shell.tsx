@@ -19,9 +19,10 @@ import {
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { ShellUpdate } from '@kestack/web-platform/shell';
-import { PanelLeftIcon } from 'lucide-react';
+import { PanelLeftIcon, type LucideIcon } from 'lucide-react';
 import shell from '../../../shell.config.ts';
 import { router, type Place } from '../../shared/pages/index.ts';
+import { ICONS } from './icons.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
 
 /*
@@ -172,7 +173,9 @@ export function Shell({
                           key={item.place}
                           current={route._tag === item.place}
                           render={<Router.Link to={item.to} />}
+                          className="gap-2.5"
                         >
+                          <ItemIcon place={item.place} />
                           {item.label}
                           {item.hint !== undefined && (
                             <span className="ml-auto pl-3 text-caption text-muted-foreground/70">
@@ -197,6 +200,18 @@ export function Shell({
   );
 }
 
+/** A page's icon, beside its name in the sidebar. */
+function ItemIcon({ place }: { readonly place: Place }) {
+  const Icon = ICONS[place];
+  return (
+    <Icon
+      aria-hidden
+      strokeWidth={1.75}
+      className="size-4 shrink-0 text-muted-foreground [[aria-current=page]>&]:text-foreground"
+    />
+  );
+}
+
 /** The app's mark, as its icon draws it: two arrows passing, one up and one down. */
 function Mark() {
   return (
@@ -217,20 +232,30 @@ function Mark() {
   );
 }
 
-/** One page in the frame: its title, a line under it, and its content. */
+/**
+ * One page in the frame. A header bar with the sidebar's button and the
+ * theme, roomy enough to breathe, whose small title fades in only once the
+ * page has scrolled under it; then the page's own heading, large, with its
+ * icon, a line under it, and what it says of this device; then the page.
+ */
 export function Screen({
   title,
   subtitle,
+  icon: Icon,
+  status,
   children,
 }: {
   readonly title: string;
   readonly subtitle?: string;
+  readonly icon?: LucideIcon;
+  /** What the page says of this device, under its heading. */
+  readonly status?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
     <Page
       header={
-        <Header>
+        <Header className="[&>div]:h-14 [&>div]:px-2 md:[&>div]:px-4">
           <SidebarTrigger
             aria-label="Open menu"
             className="md:hidden"
@@ -238,10 +263,7 @@ export function Screen({
           >
             <PanelLeftIcon aria-hidden />
           </SidebarTrigger>
-          <HeaderTitle
-            {...(subtitle === undefined ? {} : { subtitle })}
-            className="md:pl-3"
-          >
+          <HeaderTitle className="opacity-0 transition-opacity duration-200 ease-out md:pl-1 [[data-under]_&]:opacity-100">
             {title}
           </HeaderTitle>
           <HeaderActions>
@@ -251,7 +273,27 @@ export function Screen({
       }
     >
       <ShellUpdate shell={shell} />
-      {children}
+      <div className="space-y-8 pt-2 pb-4 sm:pt-6">
+        <header className="space-y-4">
+          {Icon !== undefined && (
+            <span className="grid size-11 place-items-center rounded-2xl bg-card text-foreground shadow-card">
+              <Icon aria-hidden className="size-5" strokeWidth={1.75} />
+            </span>
+          )}
+          <div className="space-y-1.5">
+            <h1 className="text-screen font-semibold tracking-tight text-balance">
+              {title}
+            </h1>
+            {subtitle !== undefined && (
+              <p className="text-body text-pretty text-muted-foreground">
+                {subtitle}
+              </p>
+            )}
+          </div>
+          {status}
+        </header>
+        {children}
+      </div>
     </Page>
   );
 }

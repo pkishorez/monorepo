@@ -2,7 +2,7 @@ import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { FEELS, Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Feature } from '../components/index.ts';
+import { Card, Feature, Hint, ICONS, Section } from '../components/index.ts';
 
 /*
  * A button for each kind of feedback, grouped as the service groups them,
@@ -27,40 +27,35 @@ export const HapticsView = View.make(
     return (
       <Feature
         title="Haptics"
-        subtitle="Taps, outcomes and ticks you feel"
+        subtitle="Taps, outcomes and ticks you feel."
+        icon={ICONS.Haptics}
         support={model.support}
         doc={DOCS.haptics}
       >
         <div {...root} className="space-y-6">
           {GROUPS.map((group) => (
-            <section key={group.title} className="space-y-2">
-              <h2 className="text-sm font-medium text-muted-foreground">
-                {group.title}
-              </h2>
-              <div className="grid grid-cols-3 gap-2">
+            <Section key={group.title} title={group.title}>
+              <Card className="grid grid-cols-3 gap-2 p-2 sm:p-2">
                 {group.feels.map((feel) => (
                   <Button
                     key={feel}
-                    variant="secondary"
+                    variant="ghost"
                     disabled={none}
                     onClick={() => send({ _tag: 'Pressed', feel })}
                   >
                     {label(feel)}
                   </Button>
                 ))}
-              </div>
-            </section>
+              </Card>
+            </Section>
           ))}
-          <p
-            aria-live="polite"
-            className="text-sm text-muted-foreground tabular-nums"
-          >
+          <Hint aria-live="polite" className="tabular-nums">
             {none
-              ? 'Nothing to feel on this device: the buttons wait for one that can.'
+              ? 'Nothing to feel on this device.'
               : model.played === null
-                ? 'Press one, with the phone in your hand.'
+                ? 'Press one with the phone in your hand.'
                 : `Played ${label(model.played)} · ${model.count} so far`}
-          </p>
+          </Hint>
         </div>
       </Feature>
     );

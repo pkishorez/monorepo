@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import type { StatusTone } from '@kestack/web-platform/ui/blocks/status-dot';
@@ -12,13 +13,15 @@ import {
 import type { SupportShown } from '../../shared/pages/records/index.ts';
 import { PLATFORMS, said, type Doc, type Level } from '../docs/index.ts';
 import { Screen } from './shell.tsx';
+import { Hint } from './surface.tsx';
 
 /*
- * A feature's page: two views of it, side by side, swiped or tapped
- * between. "Try it" says what works on this device, from the service's
- * own support, then lets the person use it. "Docs" is the feature's
- * Markdown in one column, with what works on each platform last. A swipe
- * right on "Try it" has nothing to its left, so it opens the sidebar.
+ * A feature's page: its heading says what works on this device, from the
+ * service's own support, then two views of it, side by side, swiped or
+ * tapped between. "Try it" lets the person use it. "Docs" is the
+ * feature's Markdown in one column, with what works on each platform
+ * last. A swipe right on "Try it" has nothing to its left, so it opens
+ * the sidebar.
  */
 
 const SHOWN: Record<
@@ -31,7 +34,11 @@ const SHOWN: Record<
   unavailable: { tone: 'idle', title: 'Not available here' },
 };
 
-/** What works on this device, as the service says. */
+/**
+ * What works on this device, as the service says: a pill with its mark
+ * and a word or two, and only when it is not simply working, why, in a
+ * line under it.
+ */
 export function SupportNote({
   support,
 }: {
@@ -39,26 +46,14 @@ export function SupportNote({
 }) {
   const shown = support === null ? null : SHOWN[support.level];
   return (
-    <div
-      aria-live="polite"
-      className="flex min-h-row-2 items-start gap-3 rounded-xl border border-border px-4 py-3"
-    >
-      <span className="flex h-6 items-center">
+    <div aria-live="polite" className="space-y-2">
+      <span className="inline-flex h-7 items-center gap-2 rounded-full bg-card pr-3 pl-2.5 text-caption font-medium shadow-card">
         <StatusDot tone={shown?.tone ?? 'idle'} />
+        {shown?.title ?? 'Asking the device…'}
       </span>
-      <div className="min-w-0 space-y-0.5">
-        <p className="text-control font-medium">
-          {shown?.title ?? 'Asking the device…'}
-        </p>
-        {support !== null && (
-          <p className="text-sm text-pretty text-muted-foreground">
-            {said(support.variant, support.detail)}{' '}
-            <span className="whitespace-nowrap">
-              <code className="font-mono text-xs">{support.variant}</code>
-            </span>
-          </p>
-        )}
-      </div>
+      {support !== null && support.level !== 'ready' && (
+        <Hint>{said(support.variant, support.detail)}</Hint>
+      )}
     </div>
   );
 }
@@ -90,7 +85,7 @@ function PlatformTable({ doc }: { readonly doc: Doc }) {
       <div
         role="table"
         aria-label="What works where"
-        className="divide-y divide-border rounded-xl border border-border"
+        className="divide-y divide-border rounded-2xl bg-card shadow-card"
       >
         <div role="rowgroup" className="sr-only">
           <div role="row">
@@ -168,14 +163,14 @@ function Docs({ doc }: { readonly doc: Doc }) {
     <article className="space-y-10">
       {partsOf(doc.markdown).map(({ heading, body }) => (
         <section key={heading} className="space-y-3">
-          <h2 className="text-lg font-semibold tracking-tight text-balance">
+          <h2 className="text-bar font-semibold tracking-tight text-balance">
             {heading}
           </h2>
           <Markdown>{body}</Markdown>
         </section>
       ))}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight text-balance">
+        <h2 className="text-bar font-semibold tracking-tight text-balance">
           What works where
         </h2>
         <PlatformTable doc={doc} />
@@ -184,16 +179,18 @@ function Docs({ doc }: { readonly doc: Doc }) {
   );
 }
 
-/** A feature's page: "Try it" and "Docs". */
+/** A feature's page: its heading and what works here, then "Try it" and "Docs". */
 export function Feature({
   title,
   subtitle,
+  icon,
   support,
   doc,
   children,
 }: {
   readonly title: string;
   readonly subtitle: string;
+  readonly icon: LucideIcon;
   /** What works here, for a feature whose service says; absent for one that has no support to read. */
   readonly support?: SupportShown | null;
   readonly doc: Doc;
@@ -201,22 +198,24 @@ export function Feature({
   readonly children: ReactNode;
 }) {
   return (
-    <Screen title={title} subtitle={subtitle}>
-      <Tabs defaultValue="try" className="gap-0 pt-2">
-        <TabsList
-          variant="pill"
-          className="sm:w-72 sm:self-start"
-          aria-label={`${title} views`}
-        >
+    <Screen
+      title={title}
+      subtitle={subtitle}
+      icon={icon}
+      {...(support === undefined
+        ? {}
+        : { status: <SupportNote support={support} /> })}
+    >
+      <Tabs defaultValue="try" className="gap-0">
+        <TabsList aria-label={`${title} views`}>
           <TabsTab value="try">Try it</TabsTab>
           <TabsTab value="docs">Docs</TabsTab>
         </TabsList>
         <TabsPanels>
-          <TabsPanel value="try" className="space-y-6 pt-6">
-            {support !== undefined && <SupportNote support={support} />}
+          <TabsPanel value="try" className="pt-6">
             {children}
           </TabsPanel>
-          <TabsPanel value="docs" className="pt-6">
+          <TabsPanel value="docs" className="pt-8">
             <Docs doc={doc} />
           </TabsPanel>
         </TabsPanels>

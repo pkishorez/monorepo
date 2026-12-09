@@ -1,14 +1,15 @@
 import { View } from '@kestack/kabuki/react';
 import { Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Feature, TimerControls } from '../components/index.ts';
+import { Feature, ICONS, TimerControls } from '../components/index.ts';
 
 export const LiveActivityView = View.make(
   Pages.LiveActivityLive,
   ({ root, model, send }) => (
     <Feature
       title="Live Activity"
-      subtitle="A timer in the Dynamic Island · iOS app only"
+      subtitle="A timer in the Dynamic Island. iOS app only."
+      icon={ICONS.LiveActivity}
       support={model.support}
       doc={DOCS.liveActivity}
     >
@@ -19,7 +20,7 @@ export const LiveActivityView = View.make(
           duration={model.duration}
           running={model.running}
           failure={model.failure}
-          tryNow="Go to the Home Screen, or lock the phone: the Dynamic Island and the Lock Screen keep counting, even with Hybrid closed. Tap it to come back here."
+          tryNow="Lock the phone or go Home: the Dynamic Island keeps counting. Tap it to come back."
           onTitle={(title) => send({ _tag: 'TitleTyped', title })}
           onDuration={(duration) => send({ _tag: 'DurationPicked', duration })}
           onStart={() => send({ _tag: 'StartPressed' })}
