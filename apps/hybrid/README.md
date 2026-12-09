@@ -123,6 +123,14 @@ the API Worker and Auth Worker that site was deployed with:
 SHELL_URL=https://pr12-hybrid.kishore.app pnpm --filter hybrid mobile
 ```
 
+`pnpm dev:mobile` points them at the dev server instead, at its Portless
+URL, so run `pnpm dev` first. Only the iOS simulator reaches it, as it
+shares the Mac's network; trust Portless's certificate in it once:
+
+```bash
+xcrun simctl keychain booted add-root-cert ~/.portless/ca.pem
+```
+
 A native change ships in a new build: raise `build` in `shell.config.ts`
 (`pnpm mobile` stamps it on both projects, and the desktop build carries
 it), then raise `minBuild` once that build is out, so older apps say to
