@@ -1,3 +1,5 @@
 # Native builds and the APK / IPA files handed to testers.
 /artifacts/
 /ios/build-device/
+# Where the native shells load the site from, written by `pnpm native`.
+/native/url.js

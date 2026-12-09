@@ -1,17 +1,25 @@
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { serve } from './worker.server.ts';
 
 /*
  * The API Worker's files answered in-process: the same bytes for every
  * range, their SHA-256 agreeing with the Worker's, and CORS open to any
  * origin. The sync and report endpoints need D1, which a deploy checks.
+ * `/whoami` asks the Auth Worker, which a test cannot reach.
  */
 
-const db = null as unknown as D1Database;
+const env = {
+  DB: null as unknown as D1Database,
+  AUTH_URL: 'https://auth.test',
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const get = (path: string, headers: Record<string, string> = {}) =>
-  serve(new Request(`https://api.test${path}`, { headers }), db);
+  serve(new Request(`https://api.test${path}`, { headers }), env);
 
 describe('the API Worker', () => {
   it('sends a whole file, its length said, with CORS for anyone', async () => {
@@ -58,7 +66,7 @@ describe('the API Worker', () => {
           'access-control-request-headers': 'idempotency-key',
         },
       }),
-      db,
+      env,
     );
     expect(response.status).toBe(204);
     expect(response.headers.get('access-control-allow-headers')).toContain(
@@ -68,5 +76,13 @@ describe('the API Worker', () => {
 
   it('refuses a size it cannot make', async () => {
     expect((await get('/files/abc')).status).toBe(400);
+  });
+
+  it('says who the cookie is for, and that it cannot tell when the Auth Worker is down', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    const response = await get('/whoami', { cookie: 'session=x' });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/html');
+    expect(await response.text()).toContain('could not be reached');
   });
 });

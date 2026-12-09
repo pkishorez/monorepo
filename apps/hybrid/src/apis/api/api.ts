@@ -31,6 +31,9 @@ const call = <A>(path: string, init?: RequestInit) =>
       }),
   });
 
+/** The API Worker's `/whoami` page, which says who its cookie belongs to. */
+export const whoamiUrl = () => `${base()}/whoami`;
+
 const make = () => ({
   /** A made-up file of `bytes`, sent at `kbps` kilobits a second if set. */
   file: (bytes: number, kbps: number | null = null) =>

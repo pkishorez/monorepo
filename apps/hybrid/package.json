@@ -1,6 +1,6 @@
 {
   "name": "hybrid",
-  "description": "One app, three shells: a PWA, a Capacitor Android app and a Capacitor iOS app, each showing background downloads and background sync through the same Effect services, published at hybrid.kishore.app.",
+  "description": "One app, three shells: a PWA, an Android app and an iOS app on the same live site, showing background downloads, background sync and sign-in through the same Effect services, published at hybrid.kishore.app.",
   "private": true,
   "type": "module",
   "sideEffects": false,
@@ -14,10 +14,13 @@
     "deploy:prod": "ALLOW_DEPLOY=true alchemy deploy --stage prod",
     "android:apk": "cd android && ./gradlew assembleDebug",
     "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
-    "native": "VITE_API_URL=${HYBRID_API_URL:-https://api-hybrid.kishore.app} vp build && cap sync"
+    "native": "export HYBRID_URL=${HYBRID_URL:-https://hybrid.kishore.app} && printf 'window.HYBRID_URL = \"%s\";\\n' \"$HYBRID_URL\" > native/url.js && cap sync"
   },
   "dependencies": {
+    "@capacitor/app": "catalog:",
     "@capacitor/core": "catalog:",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/capacitor-auth-session": "workspace:*",
     "@kestack/capacitor-background-download": "workspace:*",
     "@kestack/capacitor-background-sync": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
