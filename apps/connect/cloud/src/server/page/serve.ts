@@ -7,11 +7,7 @@ import {
   type PageAt,
   pageOfHost,
 } from '@kestack/connect-plugin/page';
-import {
-  cloudRegistry,
-  fromR2,
-  type R2Like,
-} from '@kestack/connect-registry/bucket';
+import { cloudPackages, fromR2, type R2Like } from '../db/index.js';
 import type { PageBuild } from './build.ts';
 import { WORKER_PATH, workerScript } from './offline.ts';
 import { ICON_PATH, MANIFEST_PATH, shellHtml } from './shell.tsx';
@@ -133,7 +129,7 @@ const iconOf = async (
   )
     return null;
   const found = await Effect.runPromise(
-    cloudRegistry(fromR2(env.PLUGIN_PACKAGES))
+    cloudPackages(fromR2(env.PLUGIN_PACKAGES))
       .file(entry.hash, ICON_FILE)
       .pipe(Effect.orElseSucceed(() => null)),
   );

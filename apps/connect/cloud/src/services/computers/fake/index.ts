@@ -28,13 +28,6 @@ const FakeInstance = Schema.Struct({
 });
 type FakeInstance = typeof FakeInstance.Type;
 
-const FakeLocal = Schema.Struct({
-  name: Schema.String,
-  title: Schema.String,
-  about: Schema.String,
-  hash: Schema.String,
-});
-
 const FakeComputer = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -42,7 +35,6 @@ const FakeComputer = Schema.Struct({
   online: Schema.Boolean,
   lastSeen: Schema.Number,
   instances: Schema.Array(FakeInstance),
-  locals: Schema.Array(FakeLocal),
 });
 type FakeComputer = typeof FakeComputer.Type;
 
@@ -72,17 +64,6 @@ const accountOf = (email: string) =>
   fakeSignIn(email.trim(), '')?.user.id ?? null;
 
 const idOf = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
-
-const fnv1a = (text: string) =>
-  Array.from(text).reduce(
-    (hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0,
-    2166136261,
-  );
-
-const localHashOf = (computer: string, name: string) =>
-  Array.from({ length: 8 }, (_, round) =>
-    fnv1a(`${computer}/${name}#${round}`).toString(16).padStart(8, '0'),
-  ).join('');
 
 const titleOf = (plugin: string) =>
   CATALOG.find((entry) => entry.name === plugin)?.title ?? plugin;
@@ -150,7 +131,6 @@ const reported = (state: Ref, { email, name }: Machine, online: boolean) =>
           online: true,
           lastSeen: Date.now(),
           instances: defaultsOn(now.pace),
-          locals: [],
         },
       ]);
     return Effect.succeed(
@@ -224,7 +204,6 @@ const listingOf = (
           online: computer.online,
           lastSeen: computer.lastSeen,
           outdated: false,
-          locals: computer.locals,
           instances: computer.instances.map((instance) => ({
             plugin: instance.plugin,
             name: instance.name,
@@ -235,9 +214,8 @@ const listingOf = (
         })),
       };
 
-const knows = (computer: FakeComputer, plugin: string) =>
-  CATALOG.some((entry) => entry.name === plugin) ||
-  computer.locals.some((local) => local.name === plugin);
+const knows = (plugin: string) =>
+  CATALOG.some((entry) => entry.name === plugin);
 
 const changedOn = (
   computer: FakeComputer,
@@ -247,7 +225,7 @@ const changedOn = (
   if (change._tag === 'Rename')
     return Effect.succeed({ ...computer, displayName: change.displayName });
   if (change._tag === 'Remove') return Effect.succeed(null);
-  if (!knows(computer, change.plugin))
+  if (!knows(change.plugin))
     return Effect.fail(`Connect Cloud doesn't offer ${change.plugin}.`);
   const found = computer.instances.find(
     (instance) =>
@@ -357,33 +335,6 @@ export const computers = Fake.make({
           'Stops ke-connect on a Computer already connected to the account at email: Connect Cloud lists it offline, seen when it last reported.',
       }),
       (machine, state) => reported(state, machine, false),
-    ),
-    AddLocalPlugin: Fake.control(
-      ComputersFakeState,
-      Schema.Struct({
-        email: Schema.String,
-        computer: Schema.String,
-        name: Schema.String,
-        title: Schema.String,
-        about: Schema.String,
-      }).annotate({
-        description:
-          'Runs `ke-connect plugin add` on a Computer of the account at email: its registry holds a Local Plugin called name, listed with its title and what it is about, with no Instance yet.',
-      }),
-      ({ email, computer, name, title, about }, state) =>
-        onAccount(state, email, (listed) =>
-          onComputer(listed, computer, (found) =>
-            found.locals.some((local) => local.name === name)
-              ? Effect.fail(`${found.name} already has ${name}.`)
-              : Effect.succeed({
-                  ...found,
-                  locals: [
-                    ...found.locals,
-                    { name, title, about, hash: localHashOf(found.id, name) },
-                  ],
-                }),
-          ),
-        ),
     ),
     ReportStatus: Fake.control(
       ComputersFakeState,

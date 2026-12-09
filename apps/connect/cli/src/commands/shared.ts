@@ -7,7 +7,7 @@ import type { Computer } from '../services/computer/contract/index.js';
 import type { Downloads } from '../services/downloads/contract/index.js';
 import type { Locks } from '../services/locks/contract/index.js';
 import type { Plugins } from '../services/plugins/contract/index.js';
-import type { Registry } from '../services/registry/contract/index.js';
+import type { Packages } from '../services/packages/contract/index.js';
 import type { Server } from '../services/server/contract/index.js';
 import type { SignIn } from '../services/sign-in/contract/index.js';
 import type { Store } from '../services/store/contract/index.js';
@@ -24,7 +24,7 @@ export interface Wiring {
     own: ComputerFolders,
     cloud: string,
   ) => Layer.Layer<
-    Server | Cloudflared | Plugins | Computer | Registry | Downloads | Locks,
+    Server | Cloudflared | Plugins | Computer | Packages | Downloads | Locks,
     unknown
   >;
 }

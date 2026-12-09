@@ -32,32 +32,11 @@ pnpm -F connect-dev dev:real second  # another Computer, dev-second, beside the 
 - Given a name, it runs the Computer `dev-<name>` instead. When Connect
   Cloud already answers, it runs only the Computer against it, so a second
   run sits beside the first. Each Computer signs in on its own.
-- It first builds `notes`, `habits` and `board` and adds them to the
-  Computer as Local Plugins.
 - `ke-connect` runs each official Plugin from its source in `apps/connect/plugins/`, not from its
   Release, so a change shows on its Status Page's Restart.
 - The Computer `dev` keeps its data in `apps/connect/dev/.dev/`, git-ignored, never in
   the folders a Computer of the User's own uses.
 - Ctrl-C stops both; either one stopping stops the other.
-
-### Add a Local Plugin to a Computer
-
-```sh
-pnpm -F connect-dev plugin:add notes             # dev:real's Computer dev
-pnpm -F connect-dev plugin:add all dev-second
-```
-
-- It builds `apps/connect/plugins/<name>` with `connect-plugin build`, then
-  runs `ke-connect plugin add` on its `dist/package/`, which copies the
-  Package into the Computer's `registry/<name>/`, where `ke-connect` runs it
-  as `<name>/default` within three seconds.
-- The Computer is one of `dev:real`'s, in `apps/connect/dev/.dev/`. For one
-  of yours, run `ke-connect plugin add apps/connect/plugins/<name> <computer>`
-  after the build.
-- `all` is every Plugin with no `releases.json`: `notes`, `habits` and
-  `board`. `dev:real` adds them all before it starts the Computer.
-- Fake mode needs none of this: `pnpm -F @kestack/connect-cloud dev` builds
-  `notes`, `board` and `habits` and runs each on every fake Computer.
 
 ### Run Connect against a pull request's preview
 
@@ -68,8 +47,8 @@ pnpm dev:pr second  # another Computer, pr<N>-second, beside the first
 ```
 
 - Every pull request that touches Connect gets its own Connect at
-  `pr<N>-connect.kishore.app`, with its own database and its own Cloud
-  registry, signed in through the production Auth Worker, and removed when
+  `pr<N>-connect.kishore.app`, with its own database and its own
+  Packages, signed in through the production Auth Worker, and removed when
   the pull request closes (`deploy-connect.yml`, `cleanup-connect.yml`).
 - `dev:pr` finds this branch's pull request and stops, saying why, unless
   the branch, the pull request and its preview are all on one commit; the
@@ -102,7 +81,7 @@ pnpm -F connect-dev release:plugin todos "Asks for the Directory" --min-connect 
   ([ADR 0024](../docs/adr/0024-the-release-log-describes-the-plugin-and-each-release.md)).
 - `pnpm lint` runs `check:plugins`, which builds every official Plugin and
   fails when its Package is not the latest in its Release Log, or the Log
-  does not match the Plugin, so a deploy publishes to the Cloud registry
+  does not match the Plugin, so a deploy publishes to Connect Cloud
   exactly the Releases Computers are told to run
   ([ADR 0014](../docs/adr/0014-a-plugin-server-ships-as-one-file-checked-by-ci.md),
   [ADR 0033](../docs/adr/0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md)).

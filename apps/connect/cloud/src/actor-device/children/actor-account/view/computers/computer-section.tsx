@@ -110,11 +110,7 @@ export function ComputerSection({
             >
               <AnimatePresence initial={false}>
                 {computer.enabled.map((row) => (
-                  <EnabledRow
-                    key={`${row.local ? 'local' : 'plugin'}:${row.plugin}`}
-                    row={row}
-                    place={place}
-                  />
+                  <EnabledRow key={row.plugin} row={row} place={place} />
                 ))}
               </AnimatePresence>
             </List>
@@ -132,11 +128,7 @@ export function ComputerSection({
               >
                 <AnimatePresence initial={false}>
                   {computer.available.map((row) => (
-                    <AvailableRow
-                      key={`${row.local ? 'local' : 'plugin'}:${row.plugin}`}
-                      row={row}
-                      place={place}
-                    />
+                    <AvailableRow key={row.plugin} row={row} place={place} />
                   ))}
                 </AnimatePresence>
               </List>

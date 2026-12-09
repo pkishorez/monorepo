@@ -2,7 +2,6 @@ export {
   AppApi,
   CatalogPlugin,
   ComputerInstance,
-  ComputerLocal,
   Connection,
   ConnectionNotFound,
   DISPLAY_NAME_MAX,

@@ -23,7 +23,6 @@ type Connected = Extract<Seen, { readonly _tag: 'Connected' }>;
 
 const ADA = 'ada@kestack.test';
 const MACBOOK = 'ada-macbook';
-const MINI = 'ada-mac-mini';
 const UNREACHABLE =
   'Could not reach Connect Cloud at https://connect.fake. Check your connection.';
 
@@ -54,15 +53,6 @@ const report = (
     instance: 'default',
     status,
     line,
-  });
-
-const addLocal = (computer: string, name: string, title: string) =>
-  Story.control('computers', 'AddLocalPlugin', {
-    email: ADA,
-    computer,
-    name,
-    title,
-    about: `${title}, made on this Computer.`,
   });
 
 const chosen = (change: Change) => story.send({ _tag: 'ChangeChosen', change });
@@ -295,40 +285,6 @@ export const stories = [
                   computers('Ada-MacBook online', 'Ada-Mac-mini online'),
                   tabs('Todos'),
                 ),
-                next: [
-                  story('adds a Local Plugin called Notes to both', {
-                    steps: [
-                      addLocal(MACBOOK, 'notes', 'Notes'),
-                      addLocal(MINI, 'notes', 'Notes'),
-                    ],
-                    expect: connected(tabs('Todos')),
-                    next: [
-                      story('enables Notes on both', {
-                        steps: [enable('notes'), enable('notes', MINI)],
-                        expect: connected(
-                          tabs(
-                            'Todos',
-                            'Notes · Ada-MacBook',
-                            'Notes · Ada-Mac-mini',
-                          ),
-                        ),
-                      }),
-                    ],
-                  }),
-                ],
-              }),
-              story('adds a Local Plugin called Notes', {
-                steps: [addLocal(MACBOOK, 'notes', 'Notes')],
-                expect: connected(tabs('Todos')),
-                next: [
-                  story('enables it', {
-                    steps: [enable('notes')],
-                    expect: connected(
-                      tabs('Todos', 'Notes'),
-                      standing(`local:${MACBOOK}:notes`, 'running'),
-                    ),
-                  }),
-                ],
               }),
               story('stops ke-connect on it', {
                 steps: [stop('Ada-MacBook')],

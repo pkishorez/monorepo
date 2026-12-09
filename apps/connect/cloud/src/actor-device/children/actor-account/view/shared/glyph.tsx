@@ -17,13 +17,11 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
 export function Glyph({
   plugin,
   title,
-  local,
 }: {
   readonly plugin: string;
   readonly title: string;
-  readonly local: boolean;
 }) {
-  const Icon = local ? undefined : ICONS[plugin];
+  const Icon = ICONS[plugin];
   return Icon ? (
     <Icon aria-hidden />
   ) : (
@@ -39,12 +37,10 @@ export function Glyph({
 export function GlyphTile({
   plugin,
   title,
-  local,
   muted = false,
 }: {
   readonly plugin: string;
   readonly title: string;
-  readonly local: boolean;
   readonly muted?: boolean;
 }) {
   return (
@@ -55,7 +51,7 @@ export function GlyphTile({
         muted ? 'text-muted-foreground' : 'text-foreground',
       )}
     >
-      <Glyph plugin={plugin} title={title} local={local} />
+      <Glyph plugin={plugin} title={title} />
     </span>
   );
 }

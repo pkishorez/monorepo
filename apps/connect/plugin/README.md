@@ -79,7 +79,6 @@ pnpm add -D @kestack/connect-plugin effect react
 | `SERVER_FILE`       | `server.mjs`, the Plugin Server.                                                                                |
 | `UI_FILE`           | `ui.mjs`, the Plugin UI.                                                                                        |
 | `UI_CSS_FILE`       | `ui.css`, the Plugin UI's styles.                                                                               |
-| `UI_HTML_FILE`      | `ui.html`, which older Packages shipped; nothing builds it now.                                                 |
 | `PackageFiles`      | The Schema of `plugin.json`'s `files`: each file's sha256.                                                      |
 | `PluginUses`        | The Schema of the Plugins a page may reach: a list of names, or `*`.                                            |
 | `ICON_FILE`         | `icon.svg`, the Plugin's icon, copied from the Plugin's folder.                                                 |
@@ -146,6 +145,21 @@ pnpm add -D @kestack/connect-plugin effect react
 | `latestOf`       | The latest Release of a log.                                                       |
 | `minConnectFor`  | The `minConnect` of a new Release, or why it is refused.                           |
 | `belowMinimum`   | Whether a version is older than a minimum.                                         |
+
+### `@kestack/connect-plugin/packages`
+
+| Export            | What it does                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `PACKAGES_PATH`   | `/registry/packages`, where Connect Cloud serves each Package file.                              |
+| `filePath`        | A Package file's path, `/registry/packages/<hash>/<file>`.                                       |
+| `fileUrl`         | That path under a base URL.                                                                      |
+| `fileOfPath`      | Reads a path back into its hash and file, or `null`.                                             |
+| `PackageFileName` | The Schema of the files a Package may be asked for: `plugin.json` and the files it names.        |
+| `contentTypeOf`   | The content type a file is served with.                                                          |
+| `fileResponse`    | A file as a `Response`, cached for good, or 404.                                                 |
+| `loadPackage`     | Reads a Package file by file, checking each against `plugin.json` and `plugin.json` by its hash. |
+| `verify`          | Checks bytes against a sha256.                                                                   |
+| `fetchBytes`      | Fetches a file, failing with `FetchFailed`.                                                      |
 
 ### `@kestack/connect-plugin/page`
 
@@ -423,10 +437,6 @@ connect-plugin build apps/connect/plugins/todos --min-connect 0.0.6
   `releases.json`, else `0.0.0`.
 - A Plugin's own `vite.config.ts`, `defineConfig(pluginVite())` with more
   on it, replaces the page's default config.
-- `ke-connect plugin add <folder> [computer]` adds a built Package to a
-  Computer's own registry, where it runs as a Local Plugin;
-  `pnpm -F connect-dev plugin:add <name>` builds one of
-  `apps/connect/plugins/` and adds it to `dev:real`'s Computer.
 
 ### Test it
 
@@ -437,4 +447,4 @@ pnpm -F @kestack/connect-plugin test
 - `src/kit/tests/node.test.ts` runs a sample Plugin Server as `ke-connect` would, against a Host API played by the test.
 - `src/kit/tests/runtime.test.ts` checks the page runtime: Reach asked again on a closed link, link URLs and keys, code checked by sha256, shared modules lent.
 - `src/kit/tests/page.test.tsx` draws a page over a page source: every Instance, Reach's changes, one Instance's API, each phase, and a reload on a new Release.
-- The contracts' tests check the Link paths, the Release Log, `plugin.json` and the token check.
+- The contracts' tests check the Link paths, the Release Log, `plugin.json` and the token check; `src/packages/tests/` checks Package paths and loading.

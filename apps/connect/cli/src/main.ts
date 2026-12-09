@@ -4,7 +4,6 @@ import { Layer } from 'effect';
 import {
   type Commands,
   list,
-  plugin,
   remove,
   run,
   serve,
@@ -18,7 +17,7 @@ import { layer as computerLayer } from './services/computer/real/index.js';
 import { layer as downloadsLayer } from './services/downloads/real/index.js';
 import { layer as locksLayer } from './services/locks/real/index.js';
 import { layer as pluginsLayer } from './services/plugins/real/index.js';
-import { layer as registryLayer } from './services/registry/real/index.js';
+import { layer as packagesLayer } from './services/packages/real/index.js';
 import { layer as serverLayer } from './services/server/real/index.js';
 import { layer as signInLayer } from './services/sign-in/real/index.js';
 import { layer as storeLayer } from './services/store/real/index.js';
@@ -43,21 +42,17 @@ const accountLayer = (own: ComputerFolders, cloud: string) => {
   return cloudLayer({ cloud, version }).pipe(Layer.provideMerge(signIn));
 };
 
-const runningLayer = (own: ComputerFolders, cloud: string) => {
+const runningLayer = (own: ComputerFolders) => {
   const downloads = downloadsLayer(own.downloads).pipe(
     Layer.provideMerge(locksLayer),
   );
-  const registry = registryLayer({
-    folder: own.registry,
-    cache: own.cache,
-    cloud,
-  });
+  const packages = packagesLayer({ cache: own.cache });
   return Layer.mergeAll(
     serverLayer,
     cloudflaredLayer,
     pluginsLayer(own.cache),
     computerLayer,
-  ).pipe(Layer.provideMerge(registry), Layer.provideMerge(downloads));
+  ).pipe(Layer.provideMerge(packages), Layer.provideMerge(downloads));
 };
 
 const wiring: Wiring = {
@@ -71,7 +66,6 @@ export const commands: Commands = {
   list,
   stop,
   remove: remove(wiring),
-  plugin,
 };
 
 export const main = () => run(commands, version);

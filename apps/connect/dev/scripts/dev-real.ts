@@ -1,4 +1,4 @@
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 
 const AUTH = 'https://auth.kishore.computer/api/auth/ok';
 
@@ -77,19 +77,6 @@ if (await answers(cloud)) {
   }
   console.log(`connect dev:real: Connect Cloud answers at ${cloud}`);
 }
-
-console.log(
-  `connect dev:real: building notes, habits and board, and adding them to ${computer}`,
-);
-const added = spawnSync(
-  'node',
-  [new URL('./plugin-add.ts', import.meta.url).pathname, 'all', computer],
-  { stdio: 'inherit' },
-);
-if (added.status !== 0)
-  console.warn(
-    `connect dev:real: could not add the local Plugins to ${computer}; it starts without the ones that failed`,
-  );
 
 console.log(
   `connect dev:real: starting the Computer ${computer}; \`pnpm -F connect-dev dev:real <name>\` runs another beside it.`,

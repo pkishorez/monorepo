@@ -30,9 +30,27 @@ describe('the Heartbeat', () => {
     });
   });
 
-  it('reads a v3 Report as one with no Local Plugins', () => {
+  it('reads a v4 Report and drops its Local Plugins', () => {
     const report = Schema.decodeUnknownSync(Report.schema)({
-      _v: 'v3',
+      _v: 'v4',
+      id: 'c1',
+      name: 'main',
+      version: '0.0.7',
+      url: null,
+      key: 'k',
+      statuses: {},
+      locals: [
+        {
+          name: 'notes',
+          title: 'Notes',
+          about: 'My notes.',
+          hash: HASH,
+          uses: ['todos'],
+          files: { 'ui.html': HASH },
+        },
+      ],
+    });
+    expect(report).toEqual({
       id: 'c1',
       name: 'main',
       version: '0.0.7',
@@ -40,30 +58,6 @@ describe('the Heartbeat', () => {
       key: 'k',
       statuses: {},
     });
-    expect(report.locals).toEqual([]);
-  });
-
-  it('carries each Local Plugin with what it uses and its files', () => {
-    const local = {
-      name: 'notes',
-      title: 'Notes',
-      about: 'My notes.',
-      hash: HASH,
-      uses: ['todos'],
-      files: { 'ui.mjs': HASH },
-    };
-    const report = Schema.decodeUnknownSync(Report.schema)(
-      Schema.encodeSync(Report.schema)({
-        id: 'c1',
-        name: 'main',
-        version: '0.0.7',
-        url: null,
-        key: 'k',
-        statuses: {},
-        locals: [local],
-      }),
-    );
-    expect(report.locals).toEqual([local]);
   });
 
   it('reads a v2 Answer: each Plugin runs as its default Instance', () => {

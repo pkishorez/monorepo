@@ -3,13 +3,11 @@ import type { InstanceOf, SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import {
   NoSuchInstance,
   type OfInstance,
-  PluginNotAdded,
-  PluginNotRemoved,
 } from '../../../../server/rpc/computer/contract/index.js';
 import { sameSecret, UnknownToken } from '@kestack/connect-plugin/host';
 import { Computer } from '../../../../services/computer/contract/index.js';
 import { Plugins } from '../../../../services/plugins/contract/index.js';
-import { Registry } from '../../../../services/registry/contract/index.js';
+import { Packages } from '../../../../services/packages/contract/index.js';
 import {
   directoryOf,
   homeOf,
@@ -17,11 +15,8 @@ import {
   instanceKeys,
   keptHashesOf,
   listedOf,
-  officialNamesOf,
-  officialOf,
   type PluginsShape,
   seenOf,
-  withLocals,
 } from './shared/index.js';
 
 type Data = InstanceOf<typeof PluginsShape>;
@@ -29,9 +24,7 @@ type Model = Data['model'];
 type PluginsSelf = SelfOf<typeof PluginsShape>;
 
 const officialChanged = (data: Data) => {
-  const next = listedOf(
-    withLocals(seenOf(data), data.props.official, data.model.locals),
-  );
+  const next = listedOf(data.props.official);
   return (
     !Equal.equals(data.model.instances, next.instances) ||
     !Equal.equals(data.model.refused, next.refused)
@@ -102,7 +95,6 @@ const host = (self: PluginsSelf) =>
 const computer = (self: PluginsSelf) =>
   Effect.gen(function* () {
     const api = yield* Computer;
-    const registry = yield* Registry;
     const { model } = yield* self.get;
     const socket = model.computerSocket;
     const known = ({ plugin, name }: OfInstance) =>
@@ -128,25 +120,6 @@ const computer = (self: PluginsSelf) =>
             known(instance),
             Effect.asVoid(self.send({ _tag: 'RestartRequested', ...instance })),
           ),
-        addPlugin: (source) =>
-          registry
-            .add(source)
-            .pipe(Effect.mapError(({ why }) => new PluginNotAdded({ why }))),
-        removePlugin: (name) =>
-          registry.remove(name).pipe(
-            Effect.mapError(({ why }) => new PluginNotRemoved({ name, why })),
-            Effect.flatMap((removed) =>
-              removed
-                ? Effect.void
-                : Effect.fail(
-                    new PluginNotRemoved({
-                      name,
-                      why: `This Computer has no local Plugin ${name}`,
-                    }),
-                  ),
-            ),
-          ),
-        registry: { list: registry.locals, file: registry.file },
       }),
     );
     if (answering._tag === 'Failure')
@@ -155,31 +128,13 @@ const computer = (self: PluginsSelf) =>
     return yield* Effect.never;
   }).pipe(Effect.scoped);
 
-const locals = (self: PluginsSelf) =>
-  Effect.flatMap(Registry, (registry) =>
-    Stream.runForEach(registry.locals, (listed) =>
-      self.send({ _tag: 'LocalsListed', locals: [...listed] }),
-    ),
-  );
-
-const NAMES = ',';
-
-const reservedKeys = (data: Data) => [
-  officialNamesOf(seenOf(data), officialOf(data.model)).join(NAMES),
-];
-
-const reserve = (_: PluginsSelf, key: string) =>
-  Effect.flatMap(Registry, (registry) =>
-    registry.reserve(key === '' ? [] : key.split(NAMES)),
-  );
-
 const PRUNE_EVERY = Duration.hours(1);
 
 const prune = (self: PluginsSelf) =>
   Effect.gen(function* () {
-    const registry = yield* Registry;
+    const packages = yield* Packages;
     const { model } = yield* self.get;
-    const removed = yield* registry.prune(keptHashesOf(model));
+    const removed = yield* packages.prune(keptHashesOf(model));
     if (removed.length > 0)
       yield* Effect.log(
         `Deleted unused cached Packages: ${removed.join(', ')}`,
@@ -198,7 +153,5 @@ export const workers: WorkersOf<typeof PluginsShape> = {
   },
   host: { run: host },
   computer: { run: computer },
-  locals: { run: locals },
-  reserve: { each: reservedKeys, run: reserve },
   prune: { run: prune },
 };

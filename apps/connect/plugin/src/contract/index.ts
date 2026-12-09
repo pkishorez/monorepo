@@ -22,7 +22,6 @@ export {
   sharedSpecifier,
   UI_CSS_FILE,
   UI_FILE,
-  UI_HTML_FILE,
 } from './package.js';
 export { ConnectServerHost, Plugin, PluginCannotRun } from './plugin.js';
 export {

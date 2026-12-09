@@ -5,7 +5,7 @@ The Cloud API and its data: where every Computer reports itself, and what decide
 ## Language
 
 **Computer**:
-One running `ke-connect`, signed in as one User; two on one machine are two Computers. Its id belongs to the first User who reports it; another User reporting the same id is refused `ConnectionTaken`. It keeps the names of its Local Plugins the User Trusted, which only the App's `Trust` call sets; a Report never names them.
+One running `ke-connect`, signed in as one User; two on one machine are two Computers. Its id belongs to the first User who reports it; another User reporting the same id is refused `ConnectionTaken`.
 _Avoid_: Connection, machine, server, host, device, instance
 
 **Heartbeat**:
@@ -13,11 +13,11 @@ The part of the Cloud API only `ke-connect` calls, at `/rpc/heartbeat`: a Report
 _Avoid_: poll, ping, health check
 
 **Report**:
-What a Heartbeat carries: the Computer's id, name, version, address, key, each Instance's Status, and each Local Plugin it runs with its title, what it is about, its hash, what it uses and its files, kept with the Computer. It is answered with the Computer's Instances, each with its Runner, whether it runs, and its Plugin's Release with its `minConnect`, and with every one of the User's Computers that is not Removed, this one too: its Display Name or else its name, address, key, Last Seen, whether it is Reachable, its Instances with what their Release Log says the Plugin is about and whether it has an MCP, and their Statuses. `ke-connect` builds the Directory from it.
+What a Heartbeat carries: the Computer's id, name, version, address, key, and each Instance's Status, kept with the Computer. It is answered with the Computer's Instances, each with its Runner, whether it runs, and its Plugin's Release with its `minConnect`, and with every one of the User's Computers that is not Removed, this one too: its Display Name or else its name, address, key, Last Seen, whether it is Reachable, its Instances with what their Release Log says the Plugin is about and whether it has an MCP, and their Statuses. `ke-connect` builds the Directory from it.
 _Avoid_: update, status message
 
 **Reach API**:
-The one call a Plugin's page makes to Connect Cloud, at `/rpc/reach`, signed in as the App is: where its Package is, and every Computer it may reach, each with a Plugin key, the HMAC of the Plugin's name under the Computer's Key, and the Instances of the Plugins it may reach. Its caller is the page's origin, `[<stage>-]<plugin>[--<computer tag>]-plugin.<zone>`, which must be of this Connect's own stage and zone, or it is refused. An official Plugin's Package is the Catalog's, in the Cloud registry, over every Computer; a Local Plugin's is on its own Computer's tunnel, read with the Plugin key, and that Computer is the only one.
+The one call a Plugin's page makes to Connect Cloud, at `/rpc/reach`, signed in as the App is: where its Package is, and every Computer it may reach, each with a Plugin key, the HMAC of the Plugin's name under the Computer's Key, and the Instances of the Plugins it may reach. Its caller is the page's origin, `[<stage>-]<plugin>-plugin.<zone>`, which must be of this Connect's own stage and zone, or it is refused; a page host naming a Computer is not a page. Its Package is the Catalog's, over every Computer.
 _Avoid_: page API, bootstrap
 
 **Catalog**:
@@ -29,11 +29,11 @@ One Plugin a Computer runs under a name, with its Runner, Process or Docker, and
 _Avoid_: Enabled Plugin, installed, active, wanted
 
 **Release**:
-One Package of a Plugin, named by the sha256 of its `plugin.json`, the URL of the registry it is read from, Connect Cloud's own origin, and its `minConnect`, the oldest `ke-connect` that can run it.
+One Package of a Plugin, named by the sha256 of its `plugin.json`, the URL it is read from, Connect Cloud's own origin, and its `minConnect`, the oldest `ke-connect` that can run it.
 _Avoid_: version, build, deploy
 
-**Cloud registry**:
-Every official Plugin's Package, kept in R2 as `packages/<sha256>/<file>` with an `index.json` of their Listings, and served to anyone at `/registry/packages/<sha256>/<file>` and `/registry/rpc`, never changed. The deploy publishes each Plugin's latest Release and keeps only its latest and previous.
+**Packages**:
+Every official Plugin's Package, kept in R2 as `packages/<sha256>/<file>`, and served to anyone at `/registry/packages/<sha256>/<file>`, never changed. The deploy publishes each Plugin's latest Release and keeps only its latest and previous.
 _Avoid_: artifact, bundle, CDN
 
 **Minimum Connect**:

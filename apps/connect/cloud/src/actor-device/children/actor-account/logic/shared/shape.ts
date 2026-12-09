@@ -16,13 +16,6 @@ export const Instance = Schema.Struct({
 });
 export type Instance = typeof Instance.Type;
 
-export const LocalPlugin = Schema.Struct({
-  name: Schema.String,
-  title: Schema.String,
-  about: Schema.String,
-  hash: Schema.String,
-});
-
 export const Computer = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -31,7 +24,6 @@ export const Computer = Schema.Struct({
   lastSeen: Schema.Finite,
   outdated: Schema.Boolean,
   instances: Schema.Array(Instance),
-  locals: Schema.Array(LocalPlugin),
 });
 export type Computer = typeof Computer.Type;
 
@@ -129,7 +121,7 @@ export const AccountShape = Actor.define('Account', {
     TabRemembered: { tab: Schema.NullOr(Schema.String) },
     TabChosen: Schema.Struct({ tab: Schema.String }).annotate({
       description:
-        'Show a tab: a Plugin in use, by plugin:<name> or local:<computer id>:<name>, or one of the settings tab’s two, computers or app; a Plugin’s page stays loaded once shown',
+        'Show a tab: a Plugin in use, by plugin:<name>, or one of the settings tab’s two, computers or app; a Plugin’s page stays loaded once shown',
     }),
     ChangeChosen: Schema.Struct({ change: Change }).annotate({
       description:

@@ -5,13 +5,9 @@ import {
   idOfKey,
   instanceKeys,
   listedOf,
-  localsOf,
-  officialOf,
   type PluginsShape,
   routesOf,
-  seenOf,
   statusesAfter,
-  withLocals,
   withStatus,
 } from './shared/index.js';
 
@@ -26,13 +22,8 @@ const keptFor = <A>(
     Object.entries(record).filter(([key]) => keys.includes(key)),
   );
 
-const running = (
-  model: Model,
-  instances: ReadonlyArray<Instance>,
-  refused: Model['refused'] = {},
-) => {
-  const listed = listedOf(instances);
-  const next = { ...listed, refused: { ...refused, ...listed.refused } };
+const running = (model: Model, instances: ReadonlyArray<Instance>) => {
+  const next = listedOf(instances);
   const keys = instanceKeys({ ...model, ...next });
   return {
     ...next,
@@ -49,7 +40,6 @@ const told = (model: Model, next: Partial<Model>) => {
     emit: {
       _tag: 'Changed',
       statuses: now.statuses,
-      locals: localsOf(now),
       routes: routesOf(now),
     } as const,
   };
@@ -68,28 +58,12 @@ export const init: InitOf<typeof PluginsShape> = (input) => ({
     hostPort: null,
     places: {},
     said: {},
-    locals: [],
   },
 });
 
 export const updates: UpdatesOf<typeof PluginsShape> = {
-  InstancesChanged: ({ instances }, data) =>
-    told(
-      data.model,
-      running(
-        data.model,
-        withLocals(seenOf(data), instances, data.model.locals),
-      ),
-    ),
-  LocalsListed: ({ locals }, data) =>
-    told(data.model, {
-      ...running(
-        data.model,
-        withLocals(seenOf(data), officialOf(data.model), locals),
-        data.model.refused,
-      ),
-      locals,
-    }),
+  InstancesChanged: ({ instances }, { model }) =>
+    told(model, running(model, instances)),
   HostOpened: ({ port }) => ({ model: { hostPort: port } }),
   InstancePrepared: ({ key, port, token, uses }, { model }) =>
     isCurrent(model, key)

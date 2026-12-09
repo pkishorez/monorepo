@@ -1,7 +1,11 @@
 import { Schema, Struct } from 'effect';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
-import { InstanceStatuses } from '@kestack/connect-plugin';
-import { LocalPlugin, Runner } from '@kestack/connect/heartbeat';
+import {
+  InstanceStatuses,
+  PluginHash,
+  PluginName,
+} from '@kestack/connect-plugin';
+import { Runner } from '@kestack/connect/heartbeat';
 
 const DEFAULT = 'default';
 
@@ -42,6 +46,23 @@ const KeptInstance = Schema.Struct({
   name: Schema.String,
   runner: Runner,
   running: Schema.Boolean,
+});
+
+const OldPackageFiles = Schema.Struct({
+  'server.mjs': Schema.optionalKey(PluginHash),
+  'ui.mjs': Schema.optionalKey(PluginHash),
+  'ui.css': Schema.optionalKey(PluginHash),
+  'ui.html': Schema.optionalKey(PluginHash),
+  'icon.svg': Schema.optionalKey(PluginHash),
+});
+
+const LocalPlugin = Schema.Struct({
+  name: PluginName,
+  title: Schema.String,
+  about: Schema.String,
+  hash: PluginHash,
+  uses: Schema.Union([Schema.Literal('*'), Schema.Array(PluginName)]),
+  files: OldPackageFiles,
 });
 
 export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
@@ -99,6 +120,9 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
     ...v5,
     locals: [],
   }))
+  .evolve('v7', { trusted: null, locals: null }, (v6) =>
+    Struct.omit(v6, ['trusted', 'locals']),
+  )
   .build();
 
 export type ConnectionRecord = typeof ConnectionRecord.Type;

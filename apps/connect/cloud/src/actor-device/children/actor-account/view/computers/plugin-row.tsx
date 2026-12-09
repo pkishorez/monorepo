@@ -178,7 +178,7 @@ export function EnabledRow({
     <ListItem divider="glyph" className={INSET_ITEM_CLASS}>
       <Reveal>
         <div className={rowClass({ lines: 2, press: false })}>
-          <GlyphTile plugin={row.plugin} title={row.title} local={row.local} />
+          <GlyphTile plugin={row.plugin} title={row.title} />
           <ListText>
             <ListTitle>{row.title}</ListTitle>
             <ListCaption>
@@ -280,17 +280,10 @@ export function AvailableRow({
     <ListItem divider="glyph" className={INSET_ITEM_CLASS}>
       <Reveal>
         <div className={rowClass({ lines: 2, press: false })}>
-          <GlyphTile
-            plugin={row.plugin}
-            title={row.title}
-            local={row.local}
-            muted
-          />
+          <GlyphTile plugin={row.plugin} title={row.title} muted />
           <ListText>
             <ListTitle>{row.title}</ListTitle>
-            <ListCaption>
-              {row.local ? `On this Computer only · ${row.about}` : row.about}
-            </ListCaption>
+            <ListCaption>{row.about}</ListCaption>
           </ListText>
           <Button
             variant="secondary"

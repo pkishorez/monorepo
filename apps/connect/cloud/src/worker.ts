@@ -10,9 +10,8 @@ import {
   placeOfConnect,
   samePlace,
 } from '@kestack/connect-plugin/page';
-import { PACKAGES_PATH, REGISTRY_RPC_PATH } from '@kestack/connect-registry';
-import { fromR2 } from '@kestack/connect-registry/bucket';
-import { serve } from './server/index.js';
+import { PACKAGES_PATH } from '@kestack/connect-plugin/packages';
+import { fromR2, serve } from './server/index.js';
 import { servePage } from './server/page/index.js';
 
 interface Env {
@@ -66,7 +65,6 @@ const isCloudApi = (pathname: string) =>
   pathname === '/rpc' ||
   pathname.startsWith('/rpc/') ||
   pathname === AUTH_PATH ||
-  pathname.startsWith(REGISTRY_RPC_PATH) ||
   pathname.startsWith(`${PACKAGES_PATH}/`);
 
 const VERSION_PATH = '/rpc/version';

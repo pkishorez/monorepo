@@ -1,9 +1,9 @@
 import { Clock, Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
-import { isOnline, type LocalPlugin } from '@kestack/connect/heartbeat';
+import { isOnline } from '@kestack/connect/heartbeat';
 import { statusOf } from '@kestack/connect-plugin';
+import { PACKAGES_PATH } from '@kestack/connect-plugin/packages';
 import {
-  computerTag,
   mayReach,
   type PageAt,
   type PageCode,
@@ -25,8 +25,6 @@ import {
   Connections,
   type KeptConnection,
 } from '../../../services/connections/contract/index.js';
-
-const LOCAL_INSTANCE = 'default';
 
 const NO_USES: Uses = [];
 
@@ -51,8 +49,8 @@ export const pageOfOrigin = (
     : page;
 };
 
-const packagesAt = (registry: string, hash: string) =>
-  `${registry.replace(/\/+$/, '')}/registry/packages/${hash}`;
+const packagesAt = (connect: string, hash: string) =>
+  `${connect.replace(/\/+$/, '')}${PACKAGES_PATH}/${hash}`;
 
 const instancesOf = (
   catalog: CatalogCalls,
@@ -124,67 +122,6 @@ const official = (
   );
 };
 
-const findLocal = (
-  tag: string,
-  name: string,
-  kept: ReadonlyArray<KeptConnection>,
-) =>
-  Effect.gen(function* () {
-    for (const connection of kept) {
-      if ((yield* Effect.promise(() => computerTag(connection.id))) !== tag)
-        continue;
-      const local = connection.locals.find((each) => each.name === name);
-      return local === undefined ? null : { connection, local };
-    }
-    return null;
-  });
-
-const ownInstance = (
-  connection: KeptConnection,
-  local: LocalPlugin,
-): ReachedInstance => ({
-  plugin: local.name,
-  name: LOCAL_INSTANCE,
-  hash: local.hash,
-  status: statusOf(connection.statuses, local.name, LOCAL_INSTANCE),
-});
-
-const localPage = (
-  page: PageAt & { readonly computer: string },
-  catalog: CatalogCalls,
-  kept: ReadonlyArray<KeptConnection>,
-  at: number,
-): Effect.Effect<Reached> =>
-  Effect.gen(function* () {
-    const found = yield* findLocal(page.computer, page.plugin, kept);
-    if (found === null)
-      return {
-        plugin: page.plugin,
-        title: page.plugin,
-        code: null,
-        computers: [],
-      };
-    const { connection, local } = found;
-    const computer = yield* computerOf(connection, local.name, at, [
-      ownInstance(connection, local),
-      ...instancesOf(catalog, connection, local.name, local.uses),
-    ]);
-    return {
-      plugin: local.name,
-      title: local.title,
-      code:
-        connection.url === null
-          ? null
-          : {
-              hash: local.hash,
-              base: packagesAt(connection.url, local.hash),
-              withKey: true,
-              files: { ...local.files },
-            },
-      computers: [computer],
-    };
-  });
-
 export const reachHandlers = (asked: {
   readonly connect: string;
   readonly origin: string | null;
@@ -193,20 +130,13 @@ export const reachHandlers = (asked: {
     Reach: () =>
       Effect.gen(function* () {
         const page = pageOfOrigin(asked.connect, asked.origin);
-        if (page === null)
+        if (page === null || page.computer !== null)
           return yield* new NotAPage({ origin: asked.origin ?? '' });
         const principal = yield* Authz.User;
         const connections = yield* Connections;
         const catalog = yield* Catalog;
         const kept = yield* connections.list(principal);
         const at = yield* Clock.currentTimeMillis;
-        return page.computer === null
-          ? yield* official(page, asked.connect, catalog, kept, at)
-          : yield* localPage(
-              { ...page, computer: page.computer },
-              catalog,
-              kept,
-              at,
-            );
+        return yield* official(page, asked.connect, catalog, kept, at);
       }),
   });

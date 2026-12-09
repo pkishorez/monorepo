@@ -174,7 +174,7 @@ describe('Connect in DevTools, on its Fakes', () => {
             'cloud',
             'cloudflared',
             'plugins',
-            'registry',
+            'packages',
             'server',
             'control',
             'computer',

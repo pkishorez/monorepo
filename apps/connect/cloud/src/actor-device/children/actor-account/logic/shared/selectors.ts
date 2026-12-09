@@ -4,7 +4,6 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountShape,
   APP_TAB,
-  type CatalogPlugin,
   type Change,
   type Computer,
   COMPUTERS_TAB,
@@ -181,7 +180,6 @@ export interface PluginRow {
   readonly plugin: string;
   readonly title: string;
   readonly about: string;
-  readonly local: boolean;
   readonly instances: ReadonlyArray<InstanceRow>;
   readonly failure: Write | null;
 }
@@ -200,14 +198,6 @@ export interface ComputerRow {
   readonly available: ReadonlyArray<PluginRow>;
 }
 
-const pluginsOf = (
-  computer: Computer,
-  catalog: ReadonlyArray<CatalogPlugin>,
-) => [
-  ...catalog.map((entry) => ({ ...entry, local: false })),
-  ...computer.locals.map((local) => ({ ...local, local: true })),
-];
-
 const rowOf = (
   computer: Computer,
   writes: ReadonlyArray<Write>,
@@ -215,7 +205,6 @@ const rowOf = (
   readonly name: string;
   readonly title: string;
   readonly about: string;
-  readonly local: boolean;
 }) => PluginRow) => {
   const instances = [...computer.instances, ...addedOn(computer, writes)];
   const instancesOf = (name: string): ReadonlyArray<InstanceRow> =>
@@ -250,14 +239,13 @@ const rowOf = (
         write.change.plugin === name &&
         !instances.some(instanceAt(name, write.change.name)),
     ) ?? null;
-  return ({ name, title, about, local }) => {
+  return ({ name, title, about }) => {
     const rows = instancesOf(name);
     return {
       single: rows.length === 1 && rows[0]?.name === 'default' ? rows[0] : null,
       plugin: name,
       title,
       about,
-      local,
       instances: rows,
       failure: addFailureOf(name),
     };
@@ -280,7 +268,7 @@ export const computerRowsOf = ({
         ),
     )
     .map((computer) => {
-      const rows = pluginsOf(computer, catalog).map(rowOf(computer, writes));
+      const rows = catalog.map(rowOf(computer, writes));
       return {
         id: computer.id,
         name: renamedTo(computer, writes),
@@ -304,7 +292,6 @@ export const computerRowsOf = ({
 export interface PluginTab {
   readonly id: string;
   readonly plugin: string;
-  readonly computer: string | null;
   readonly title: string;
   readonly label: string;
   readonly description: string;
@@ -330,66 +317,36 @@ const badgeOf = (
 
 export const pluginTabsOf = (state: Connected): ReadonlyArray<PluginTab> => {
   const rows = computerRowsOf(state);
-  const placesOf = (plugin: string, local: boolean, only: string | null) =>
+  const placesOf = (plugin: string) =>
     rows.flatMap((computer) =>
-      only !== null && computer.id !== only
-        ? []
-        : computer.enabled
-            .filter((row) => row.plugin === plugin && row.local === local)
-            .flatMap((row) =>
-              row.instances.map((instance) => ({
-                computer: computer.id,
-                computerName: computer.name,
-                online: computer.online,
-                instance,
-              })),
-            ),
+      computer.enabled
+        .filter((row) => row.plugin === plugin)
+        .flatMap((row) =>
+          row.instances.map((instance) => ({
+            computer: computer.id,
+            computerName: computer.name,
+            online: computer.online,
+            instance,
+          })),
+        ),
     );
-  const official = state.catalog.flatMap((entry) => {
-    const places = placesOf(entry.name, false, null);
+  return state.catalog.flatMap((entry) => {
+    const places = placesOf(entry.name);
     return places.length === 0
       ? []
       : [
           {
             id: `plugin:${entry.name}`,
             plugin: entry.name,
-            computer: null,
             title: entry.title,
+            label: entry.title,
+            description: entry.title,
+            badge: badgeOf(places),
+            running: places.some(({ instance }) => instance.shown.ready),
             places,
           },
         ];
   });
-  const locals = rows.flatMap((computer) =>
-    computer.enabled
-      .filter((row) => row.local)
-      .map((row) => ({
-        id: `local:${computer.id}:${row.plugin}`,
-        plugin: row.plugin,
-        computer: computer.id,
-        computerName: computer.name,
-        title: row.title,
-        places: placesOf(row.plugin, true, computer.id),
-      })),
-  );
-  const titles = [...official, ...locals].map(({ title }) => title);
-  const clashes = (title: string) =>
-    titles.filter((each) => each === title).length > 1;
-  return [
-    ...official.map((tab) => ({
-      ...tab,
-      label: tab.title,
-      description: tab.title,
-      badge: badgeOf(tab.places),
-      running: tab.places.some(({ instance }) => instance.shown.ready),
-    })),
-    ...locals.map(({ computerName, ...tab }) => ({
-      ...tab,
-      label: clashes(tab.title) ? `${tab.title} · ${computerName}` : tab.title,
-      description: `${tab.title} on ${computerName}`,
-      badge: badgeOf(tab.places),
-      running: tab.places.some(({ instance }) => instance.shown.ready),
-    })),
-  ];
 };
 
 export const computersBadgeOf = (state: Connected): 'failed' | null =>
@@ -429,7 +386,7 @@ const tabOf = ({ state }: Account, key: string) =>
 
 export const pageOf = (account: Account, key: string) => {
   const tab = tabOf(account, key);
-  return { plugin: tab?.plugin ?? key, computer: tab?.computer ?? null };
+  return { plugin: tab?.plugin ?? key, computer: null };
 };
 
 export const pageTitleOf = (account: Account, key: string) =>
@@ -484,7 +441,6 @@ export interface PluginRelease {
   readonly id: string;
   readonly plugin: string;
   readonly title: string;
-  readonly place: string | null;
   readonly hash: string;
   readonly line: string | null;
   readonly minConnect: string | null;
@@ -498,35 +454,17 @@ export const pluginReleasesOf = (
   state: Connected,
 ): ReadonlyArray<PluginRelease> =>
   pluginTabsOf(state).flatMap((tab): ReadonlyArray<PluginRelease> => {
-    if (tab.computer === null) {
-      const entry = state.catalog.find(({ name }) => name === tab.plugin);
-      return entry === undefined
-        ? []
-        : [
-            {
-              id: tab.id,
-              plugin: tab.plugin,
-              title: tab.title,
-              place: null,
-              hash: shortHashOf(entry.hash),
-              line: entry.line === '' ? null : entry.line,
-              minConnect: entry.minConnect === '' ? null : entry.minConnect,
-            },
-          ];
-    }
-    const computer = state.computers.find(({ id }) => id === tab.computer);
-    const local = computer?.locals.find(({ name }) => name === tab.plugin);
-    return computer === undefined || local === undefined
+    const entry = state.catalog.find(({ name }) => name === tab.plugin);
+    return entry === undefined
       ? []
       : [
           {
             id: tab.id,
             plugin: tab.plugin,
             title: tab.title,
-            place: computer.name,
-            hash: shortHashOf(local.hash),
-            line: null,
-            minConnect: null,
+            hash: shortHashOf(entry.hash),
+            line: entry.line === '' ? null : entry.line,
+            minConnect: entry.minConnect === '' ? null : entry.minConnect,
           },
         ];
   });

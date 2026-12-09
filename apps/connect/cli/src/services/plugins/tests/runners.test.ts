@@ -10,7 +10,7 @@ import { TOKEN_HEADER } from '@kestack/connect-plugin/host';
 import type { Runner } from '../../../server/rpc/heartbeat/contract/index.js';
 import { cleanUp, folder } from '../../../tests/fixtures/releases.js';
 import { layer as locksLayer } from '../../locks/real/index.js';
-import { layer as registryLayer } from '../../registry/real/index.js';
+import { layer as packagesLayer } from '../../packages/real/index.js';
 import { Plugins, type RunnerStart } from '../contract/index.js';
 import { containerOf, IMAGE } from '../real/docker/runner.js';
 import { hostAddress } from '../real/host.js';
@@ -67,13 +67,7 @@ const live = <A, E>(effect: Effect.Effect<A, E, Plugins | Scope.Scope>) =>
       effect.pipe(
         Effect.provide(
           pluginsLayer(folder()).pipe(
-            Layer.provide(
-              registryLayer({
-                folder: folder(),
-                cache: folder(),
-                cloud: 'http://127.0.0.1:9',
-              }),
-            ),
+            Layer.provide(packagesLayer({ cache: folder() })),
             Layer.provide(locksLayer),
           ),
         ),

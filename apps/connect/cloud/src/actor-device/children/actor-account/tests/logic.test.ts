@@ -24,7 +24,6 @@ const computer = (
   lastSeen: 0,
   outdated: false,
   instances: [],
-  locals: [],
   ...overrides,
 });
 
@@ -90,21 +89,6 @@ describe('pluginTabsOf', () => {
     );
     expect(tabs.map(({ id }) => id)).toEqual(['plugin:todos']);
     expect(tabs[0]?.places).toHaveLength(2);
-  });
-
-  it('names a Local Plugin by its Computer only when titles clash', () => {
-    const notes = { name: 'notes', title: 'Notes', about: '', hash: '0' };
-    const on = { ...ready, plugin: 'notes' };
-    const tabs = pluginTabsOf(
-      connected([
-        computer('a', 'Ada-MacBook', { locals: [notes], instances: [on] }),
-        computer('b', 'Ada-Mac-mini', { locals: [notes], instances: [on] }),
-      ]),
-    );
-    expect(tabs.map(({ label }) => label)).toEqual([
-      'Notes · Ada-MacBook',
-      'Notes · Ada-Mac-mini',
-    ]);
   });
 
   it('shows a tab at once for a Plugin being enabled', () => {
@@ -185,40 +169,19 @@ describe('currentTabOf', () => {
 });
 
 describe('pluginReleasesOf', () => {
-  it('gives each Plugin in use its release: a short hash, its line and minConnect, or where a Local one lives', () => {
-    const notes = {
-      name: 'notes',
-      title: 'Notes',
-      about: '',
-      hash: '9876543210fedcba',
-    };
+  it('gives each Plugin in use its release: a short hash, its line and minConnect', () => {
     expect(
       pluginReleasesOf(
-        connected([
-          computer('a', 'Ada-MacBook', {
-            locals: [notes],
-            instances: [ready, { ...ready, plugin: 'notes' }],
-          }),
-        ]),
+        connected([computer('a', 'Ada-MacBook', { instances: [ready] })]),
       ),
     ).toEqual([
       {
         id: 'plugin:todos',
         plugin: 'todos',
         title: 'Todos',
-        place: null,
         hash: 'abcdef0',
         line: 'Lists that sync',
         minConnect: '0.4.0',
-      },
-      {
-        id: 'local:a:notes',
-        plugin: 'notes',
-        title: 'Notes',
-        place: 'Ada-MacBook',
-        hash: '9876543',
-        line: null,
-        minConnect: null,
       },
     ]);
   });

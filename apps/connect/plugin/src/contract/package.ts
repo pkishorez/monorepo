@@ -10,15 +10,12 @@ export const UI_FILE = 'ui.mjs';
 
 export const UI_CSS_FILE = 'ui.css';
 
-export const UI_HTML_FILE = 'ui.html';
-
 export const ICON_FILE = 'icon.svg';
 
 export const PackageFile = Schema.Literals([
   SERVER_FILE,
   UI_FILE,
   UI_CSS_FILE,
-  UI_HTML_FILE,
   ICON_FILE,
 ]);
 export type PackageFile = typeof PackageFile.Type;
@@ -121,7 +118,6 @@ export const PackageFiles = Schema.Struct({
   [SERVER_FILE]: Schema.optionalKey(PluginHash),
   [UI_FILE]: Schema.optionalKey(PluginHash),
   [UI_CSS_FILE]: Schema.optionalKey(PluginHash),
-  [UI_HTML_FILE]: Schema.optionalKey(PluginHash),
   [ICON_FILE]: Schema.optionalKey(PluginHash),
 });
 export type PackageFiles = typeof PackageFiles.Type;

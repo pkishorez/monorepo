@@ -55,13 +55,6 @@ export const appHandlers = (minConnect: string | null) =>
           lastSeen: connection.lastSeen,
           outdated: belowMinimum(connection.version, minConnect),
           instances: instancesOf(catalog, connection),
-          trusted: connection.trusted,
-          locals: connection.locals.map(({ name, title, about, hash }) => ({
-            name,
-            title,
-            about,
-            hash,
-          })),
         }));
       }),
     Rename: ({ id, displayName }) =>
@@ -75,12 +68,6 @@ export const appHandlers = (minConnect: string | null) =>
         const principal = yield* Authz.User;
         const connections = yield* Connections;
         yield* connections.remove(principal, id);
-      }),
-    Trust: ({ id, plugin, trusted }) =>
-      Effect.gen(function* () {
-        const principal = yield* Authz.User;
-        const connections = yield* Connections;
-        yield* connections.trust(principal, id, plugin, trusted);
       }),
     Catalog: () =>
       Effect.gen(function* () {

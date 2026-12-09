@@ -21,16 +21,15 @@ import { pageOfHost } from '@kestack/connect-plugin/page';
 import {
   fileOfPath,
   fileResponse,
-  isRpcPath,
   PACKAGES_PATH,
-  RegistryApi,
-} from '@kestack/connect-registry';
+} from '@kestack/connect-plugin/packages';
 import {
   type Bucket,
-  cloudRegistry,
-  handlers as registryHandlers,
-} from '@kestack/connect-registry/bucket';
-import { cloudTable } from './db/index.js';
+  BucketFailed,
+  cloudPackages,
+  cloudTable,
+  fromR2,
+} from './db/index.js';
 import { AppApi, APP_PATH } from './rpc/app/contract/index.js';
 import { appHandlers } from './rpc/app/real/index.js';
 import { heartbeatHandlers } from './rpc/heartbeat/real/index.js';
@@ -47,7 +46,10 @@ export { cloudTable };
 
 export {
   appHandlers,
+  BucketFailed,
   catalogEntryOf,
+  cloudPackages,
+  fromR2,
   catalogLayer,
   connectionsOver,
   heartbeatHandlers,
@@ -79,7 +81,7 @@ const corsFor = (request: Request, origin: string): Record<string, string> => ({
 
 const PUBLIC_CORS: Record<string, string> = {
   'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST',
+  'access-control-allow-methods': 'GET',
   'access-control-max-age': '600',
 };
 
@@ -89,13 +91,12 @@ const withHeaders = (response: Response, more: Record<string, string>) => {
   return new Response(response.body, { status: response.status, headers });
 };
 
-const isRegistryPath = (pathname: string) =>
-  isRpcPath(pathname) || pathname.startsWith(`${PACKAGES_PATH}/`);
+const isPackagesPath = (pathname: string) =>
+  pathname.startsWith(`${PACKAGES_PATH}/`);
 
-const registryOver = (packages: Bucket | undefined) => {
-  if (packages === undefined) return () => Promise.resolve(notFound());
-  const registry = cloudRegistry(packages);
-  const rpc = server(RegistryApi, registryHandlers(registry));
+const packagesOver = (bucket: Bucket | undefined) => {
+  if (bucket === undefined) return () => Promise.resolve(notFound());
+  const packages = cloudPackages(bucket);
   return async (request: Request): Promise<Response> => {
     const cors = {
       ...PUBLIC_CORS,
@@ -104,17 +105,15 @@ const registryOver = (packages: Bucket | undefined) => {
     };
     if (request.method === 'OPTIONS')
       return new Response(null, { status: 204, headers: cors });
-    const { pathname } = new URL(request.url);
-    if (isRpcPath(pathname)) return withHeaders(await rpc(request), cors);
-    const at = fileOfPath(pathname);
+    const at = fileOfPath(new URL(request.url).pathname);
     if (at === null || request.method !== 'GET')
       return withHeaders(fileResponse(null), cors);
     const file = await Effect.runPromise(
-      registry.file(at.hash, at.file).pipe(
+      packages.file(at.hash, at.file).pipe(
         Effect.map(fileResponse),
         Effect.catchTag('BucketFailed', () =>
           Effect.succeed(
-            new Response('The registry could not be read', { status: 503 }),
+            new Response('The Packages could not be read', { status: 503 }),
           ),
         ),
       ),
@@ -169,7 +168,7 @@ export const serveOver = (options: {
     Schema.encodeSync(AuthInfo.schema)(options.authInfo),
   );
 
-  const registry = registryOver(options.packages);
+  const packageFiles = packagesOver(options.packages);
 
   const heartbeatCall = (request: Request) => {
     if (request.headers.get('origin') !== null) return forbidden();
@@ -208,7 +207,8 @@ export const serveOver = (options: {
   };
 
   return async (request: Request): Promise<Response> => {
-    if (isRegistryPath(new URL(request.url).pathname)) return registry(request);
+    if (isPackagesPath(new URL(request.url).pathname))
+      return packageFiles(request);
     const pathname = new URL(request.url).pathname.replace(/\/+$/, '');
     if (pathname === AUTH_PATH && request.method === 'GET')
       return new Response(authBody, {
@@ -241,5 +241,6 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   });
 };
 
+export type { Bucket };
 export type Catalog = CatalogEntries;
 export type { CatalogEntry };
