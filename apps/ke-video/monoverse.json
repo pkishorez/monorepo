@@ -1,0 +1,46 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "sourceRoots": ["src"],
+  "ignore": ["**/tests/**", "**/*.test.ts", "src/web/client/styles.css"],
+  "rules": {
+    "imports": {
+      "doors": [
+        "shared",
+        "video/library",
+        "client/format",
+        "client/keep",
+        "client/touch",
+        "views/parts"
+      ]
+    }
+  },
+  "exceptions": [
+    {
+      "from": "src/cli/",
+      "to": "src/video/worker/index.ts",
+      "reason": "The CLI starts and stops each video's worker."
+    },
+    {
+      "from": "src/cli/",
+      "to": "src/video/pipeline/index.ts",
+      "reason": "The CLI's worker command runs the pipeline in its own process."
+    },
+    {
+      "from": "src/video/worker/",
+      "to": "src/video/pipeline/index.ts",
+      "reason": "A worker exists to run the pipeline on one video."
+    },
+    {
+      "from": "src/web/",
+      "to": "src/video/library/schema.ts",
+      "reason": "The web app shares the library's record shapes, and only them: the library's index brings Node code the browser cannot load."
+    }
+  ],
+  "restrictions": [
+    {
+      "from": "src/web/",
+      "to": "src/video/library/index.ts",
+      "reason": "The library's index brings Node code the browser cannot load; the web app reads src/video/library/schema.ts alone."
+    }
+  ]
+}
