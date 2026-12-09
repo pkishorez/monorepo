@@ -12,6 +12,8 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "capacitor-ios", path: "../../../node_modules/@capacitor/ios"),
+        .package(name: "CapacitorApp", path: "../../../../../node_modules/.pnpm/@capacitor+app@9.0.2_@capacitor+core@9.1.0/node_modules/@capacitor/app"),
+        .package(name: "KestackCapacitorAuthSession", path: "../../../node_modules/@kestack/capacitor-auth-session"),
         .package(name: "KestackCapacitorBackgroundDownload", path: "../../../node_modules/@kestack/capacitor-background-download"),
         .package(name: "KestackCapacitorBackgroundSync", path: "../../../node_modules/@kestack/capacitor-background-sync")
     ],
@@ -20,6 +22,8 @@ let package = Package(
             name: "CapApp-SPM",
             dependencies: [
                 .product(name: "Capacitor", package: "capacitor-ios"),
+                .product(name: "CapacitorApp", package: "CapacitorApp"),
+                .product(name: "KestackCapacitorAuthSession", package: "KestackCapacitorAuthSession"),
                 .product(name: "KestackCapacitorBackgroundDownload", package: "KestackCapacitorBackgroundDownload"),
                 .product(name: "KestackCapacitorBackgroundSync", package: "KestackCapacitorBackgroundSync")
             ]

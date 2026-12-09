@@ -48,11 +48,12 @@ export const Auth = Page.define({
   model: {
     checking: Schema.Boolean,
     person: Schema.NullOr(Person),
-    whoami: Schema.String,
+    whoami: Schema.NullOr(Schema.String),
   },
   message: {
     SignInPressed: asked({}, 'Sign in with Google, adding an Account'),
     SignOutPressed: asked({}, 'Sign the active Account out'),
+    Opened: { whoami: Schema.String },
     AccountShown: { checking: Schema.Boolean, person: Schema.NullOr(Person) },
     Settled: {},
   },
@@ -60,21 +61,28 @@ export const Auth = Page.define({
 
 export const AuthLive = Auth.build({
   init: () => ({
-    model: { checking: true, person: null, whoami: whoamiUrl() },
+    model: { checking: true, person: null, whoami: null },
   }),
   workers: {
     account: {
       run: (self) =>
-        CurrentAccount.use(({ state }) =>
-          Stream.runForEach(state, ({ account }) =>
-            self.send({
-              _tag: 'AccountShown',
-              checking: account._tag === 'Checking',
-              person:
-                account._tag === 'SignedIn'
-                  ? { name: account.active.name, email: account.active.email }
-                  : null,
-            }),
+        self.send({ _tag: 'Opened', whoami: whoamiUrl() }).pipe(
+          Effect.andThen(
+            CurrentAccount.use(({ state }) =>
+              Stream.runForEach(state, ({ account }) =>
+                self.send({
+                  _tag: 'AccountShown',
+                  checking: account._tag === 'Checking',
+                  person:
+                    account._tag === 'SignedIn'
+                      ? {
+                          name: account.active.name,
+                          email: account.active.email,
+                        }
+                      : null,
+                }),
+              ),
+            ),
           ),
         ),
     },
@@ -82,6 +90,7 @@ export const AuthLive = Auth.build({
   on: {
     SignInPressed: () => ({ command: signIn() }),
     SignOutPressed: () => ({ command: signOut() }),
+    Opened: ({ whoami }) => ({ model: { whoami } }),
     AccountShown: ({ checking, person }) => ({ model: { checking, person } }),
     Settled: () => ({}),
   },

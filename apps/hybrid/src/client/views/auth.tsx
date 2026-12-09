@@ -52,12 +52,14 @@ export const AuthView = View.make(Pages.AuthLive, ({ root, model, send }) => (
       <h2 className="text-lg font-semibold tracking-tight">
         Another origin, in a frame
       </h2>
-      <iframe
-        key={model.checking ? 'checking' : (model.person?.email ?? 'nobody')}
-        title="Who the API Worker sees"
-        src={model.whoami}
-        className="h-28 w-full rounded-xl border border-border bg-background"
-      />
+      {model.whoami !== null && (
+        <iframe
+          key={model.checking ? 'checking' : (model.person?.email ?? 'nobody')}
+          title="Who the API Worker sees"
+          src={model.whoami}
+          className="h-28 w-full rounded-xl border border-border bg-background"
+        />
+      )}
     </section>
   </div>
 ));

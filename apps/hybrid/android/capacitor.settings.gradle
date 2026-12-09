@@ -3,6 +3,12 @@ include ':capacitor-android'
 project(':capacitor-android').projectDir = new File('../../../node_modules/.pnpm/@capacitor+android@9.1.0_@capacitor+core@9.1.0/node_modules/@capacitor/android/capacitor')
 
 
+include ':capacitor-app'
+project(':capacitor-app').projectDir = new File('../../../node_modules/.pnpm/@capacitor+app@9.0.2_@capacitor+core@9.1.0/node_modules/@capacitor/app/android')
+
+include ':kestack-capacitor-auth-session'
+project(':kestack-capacitor-auth-session').projectDir = new File('../node_modules/@kestack/capacitor-auth-session/android')
+
 include ':kestack-capacitor-background-download'
 project(':kestack-capacitor-background-download').projectDir = new File('../node_modules/@kestack/capacitor-background-download/android')
 
