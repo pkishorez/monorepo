@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import {
+  callerOfKey,
+  computerTag,
+  connectHost,
+  mayReach,
+  pageHost,
+  pageOfHost,
+  pageOrigin,
+  pluginKey,
+} from '../index.js';
+
+describe('page hosts', () => {
+  it('reads an official Plugin in production', () => {
+    expect(pageOfHost('todos-plugin.kishore.app')).toEqual({
+      stage: null,
+      plugin: 'todos',
+      computer: null,
+      zone: 'kishore.app',
+    });
+  });
+
+  it('reads a Local Plugin in a pull request', () => {
+    expect(pageOfHost('pr12-my-notes--0a1b2c3d4e-plugin.kishore.app')).toEqual({
+      stage: 'pr12',
+      plugin: 'my-notes',
+      computer: '0a1b2c3d4e',
+      zone: 'kishore.app',
+    });
+  });
+
+  it('refuses hosts that are not a Plugin page', () => {
+    expect(pageOfHost('connect.kishore.app')).toBeNull();
+    expect(pageOfHost('-plugin.kishore.app')).toBeNull();
+    expect(pageOfHost('todos-plugin')).toBeNull();
+  });
+
+  it('writes back the host it reads', () => {
+    const host = 'pr3-todos--0123456789-plugin.kishore.computer';
+    expect(pageHost(pageOfHost(host)!)).toBe(host);
+  });
+
+  it("finds a page's Connect and a Connect's page", () => {
+    expect(connectHost({ stage: 'pr7', zone: 'kishore.app' })).toBe(
+      'pr7-connect.kishore.app',
+    );
+    expect(pageOrigin('https://pr7-connect.kishore.app', 'todos', null)).toBe(
+      'https://pr7-todos-plugin.kishore.app',
+    );
+    expect(
+      pageOrigin('https://connect.kishore.app', 'notes', 'abcdef0123'),
+    ).toBe('https://notes--abcdef0123-plugin.kishore.app');
+  });
+
+  it('tags a Computer with ten lowercase characters', async () => {
+    const tag = await computerTag('K5njUfJ9uW8Y');
+    expect(tag).toMatch(/^[a-f0-9]{10}$/);
+    expect(await computerTag('K5njUfJ9uW8Y')).toBe(tag);
+  });
+});
+
+describe('plugin keys', () => {
+  it('names its caller and differs per Plugin and Computer Key', async () => {
+    const todos = await pluginKey('secret', 'todos');
+    expect(callerOfKey(todos)).toBe('todos');
+    expect(todos).toBe(await pluginKey('secret', 'todos'));
+    expect(todos).not.toBe(await pluginKey('secret', 'board'));
+    expect(todos).not.toBe(await pluginKey('other', 'todos'));
+  });
+
+  it('lets a Plugin reach itself and what it uses', () => {
+    expect(mayReach('todos', [], 'todos')).toBe(true);
+    expect(mayReach('todos', [], 'board')).toBe(false);
+    expect(mayReach('board', ['todos'], 'todos')).toBe(true);
+    expect(mayReach('bot', '*', 'anything')).toBe(true);
+  });
+});

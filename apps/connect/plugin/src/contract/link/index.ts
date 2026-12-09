@@ -1,6 +1,7 @@
 export {
   ASSETS_DOOR,
   ASSETS_PREFIX,
+  CALLER_HEADER,
   assetsOfPath,
   assetsPath,
   COMPUTER_PATH,
@@ -14,6 +15,8 @@ export {
   mismatchReason,
   PLUGIN_MISMATCH,
   PluginMismatch,
+  pluginHttpOfPath,
+  pluginHttpPath,
   pluginOfPath,
   pluginPath,
   PROTOCOL,
@@ -21,4 +24,10 @@ export {
   resolveAssets,
 } from './link.js';
 export { allowsOrigin, DEFAULT_ORIGINS } from './origins.js';
-export type { AssetsAt, Origins, PluginAt, PluginDoor } from './link.js';
+export type {
+  AssetsAt,
+  Origins,
+  PluginAt,
+  PluginDoor,
+  PluginHttpAt,
+} from './link.js';
