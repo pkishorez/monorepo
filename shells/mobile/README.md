@@ -18,11 +18,11 @@ keeps the app's iOS and Android projects in step with it: it writes
 network, stamps the `build` on both projects, checks each one against the
 config (its id, iOS's App-Bound Domains, Android's sign-in scheme) with a
 message saying what to change, and runs `cap sync`, which adds the native
-half of every capability the app depends on. The desktop shell,
+half of every plugin the app depends on. The desktop shell,
 [`@kestack/desktop-shell`](../desktop), is made from the same file.
 
-How capabilities, platforms and shells fit together is in
-[docs/capabilities.md](../../docs/capabilities.md).
+How plugins, platforms and shells fit together is in
+[docs/plugins.md](../../docs/plugins.md).
 
 ## Install
 
@@ -31,7 +31,7 @@ pnpm add -D @kestack/mobile-shell @capacitor/cli
 pnpm add @kestack/web-platform @capacitor/app
 ```
 
-- `@capacitor/cli`: `cap sync` adds each capability's native half to the projects.
+- `@capacitor/cli`: `cap sync` adds each plugin's native half to the projects.
 - `@kestack/web-platform`: `defineShell`, which `shell.config.ts` is written with.
 - `@capacitor/app`: its native half tells the page the installed build, for `ShellUpdate`.
 
@@ -53,7 +53,7 @@ The `kestack-mobile` command is the usual way in; these are what it writes.
 ### Make an app's iOS and Android shells
 
 Describe the shells once, add the projects with Capacitor, then sync
-whenever the config, a capability or the native code changes:
+whenever the config, a plugin or the native code changes:
 
 ```ts
 // shell.config.ts

@@ -1,11 +1,11 @@
 import { Effect, Layer } from 'effect';
-import { accounts } from '@kestack/capability-auth-session';
-import { BackgroundDownload } from '@kestack/capability-background-download';
-import { BackgroundSync } from '@kestack/capability-background-sync';
-import { Haptics } from '@kestack/capability-haptics';
-import { Location } from '@kestack/capability-location';
-import { Notifications } from '@kestack/capability-notifications';
-import { Share } from '@kestack/capability-share';
+import { accounts } from '@kestack/plugin-auth-session';
+import { BackgroundDownload } from '@kestack/plugin-background-download';
+import { BackgroundSync } from '@kestack/plugin-background-sync';
+import { Haptics } from '@kestack/plugin-haptics';
+import { Location } from '@kestack/plugin-location';
+import { Notifications } from '@kestack/plugin-notifications';
+import { Share } from '@kestack/plugin-share';
 import { Start } from '@kestack/kabuki/start';
 import { document } from '@kestack/web-platform/app/document';
 import shell from '../../shell.config.ts';

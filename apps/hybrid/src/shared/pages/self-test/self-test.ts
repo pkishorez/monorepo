@@ -1,7 +1,7 @@
 import { Clock, Effect, Schema } from 'effect';
 import { Page } from '@kestack/kabuki/routing';
-import { BackgroundDownload } from '@kestack/capability-background-download';
-import { BackgroundSync } from '@kestack/capability-background-sync';
+import { BackgroundDownload } from '@kestack/plugin-background-download';
+import { BackgroundSync } from '@kestack/plugin-background-sync';
 import { Api } from '../../../apis/api/index.ts';
 import { about } from '../metadata/index.ts';
 import { freshId, runtime } from '../records/index.ts';

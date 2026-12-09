@@ -359,25 +359,25 @@ One path per block of the new UI: a whole interaction built from its components,
 | `chat`: `Transcript`, `Message`, `MessageActions`, `Writing`, `Composer`, `ComposerTextarea`                                                                                                   | A conversation: thousands of messages drawn a few at a time, opening at the end, paging older ones in above and never scrolling by itself; a message’s frame; and the composer with an editor, attachments, chips and Send or Stop.   |
 | `prompt-editor`: `PromptEditor`, `PromptAttach`                                                                                                                                                | Where a prompt is written, in the Composer: plain text in CodeMirror, fetched once the page is up; a character such as `/` opens a picker at the caret whose pick goes in as a chip; files pasted, dropped or attached are handed on. |
 
-### `@kestack/web-platform/capabilities`
+### `@kestack/web-platform/plugins`
 
-What a capability package builds on; see [docs/capabilities.md](../../docs/capabilities.md).
+What a plugin package builds on; see [docs/plugins.md](../../docs/plugins.md).
 
 | Export                    | What it does                                                                                                                                              |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `platform`                | Where the page runs: `{ shell, os }`, such as `{ shell: 'desktop', os: 'linux' }`, read before any script.                                                |
 | `Platform`, `Shell`, `Os` | Schemas of that answer and its parts: shells `web`, `ios`, `android`, `desktop`; OSes `macos`, `windows`, `linux`, `ios`, `android`, `chromeos`, `other`. |
-| `Unavailable`             | The variant of a capability's support union where it cannot work: `{ _tag: 'Unavailable', reason, platform }`.                                            |
+| `Unavailable`             | The variant of a plugin's support union where it cannot work: `{ _tag: 'Unavailable', reason, platform }`.                                                |
 | `unavailable`             | Makes an `Unavailable` for a reason, on the platform the page runs on unless given one.                                                                   |
-| `plugin`                  | A capability's plugin for there: Capacitor's native one, the desktop shell's, or the web one, made once.                                                  |
+| `plugin`                  | A plugin's plugin for there: Capacitor's native one, the desktop shell's, or the web one, made once.                                                      |
 | `desktopBridge`           | The desktop shell's `kestackShell` bridge, when the page runs inside it.                                                                                  |
 | `DesktopPluginError`      | The Error a desktop plugin's refusal becomes, keeping its `code`.                                                                                         |
 
-### `@kestack/web-platform/capabilities/node`
+### `@kestack/web-platform/plugins/node`
 
-| Export             | What it does                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| `capabilityHalves` | The `worker` or `desktop` half of every capability an app depends on, as module specifiers. |
+| Export         | What it does                                                                            |
+| -------------- | --------------------------------------------------------------------------------------- |
+| `pluginHalves` | The `worker` or `desktop` half of every plugin an app depends on, as module specifiers. |
 
 ### `@kestack/web-platform/shell`
 

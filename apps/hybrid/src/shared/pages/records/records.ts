@@ -1,4 +1,4 @@
-import { Platform, platform } from '@kestack/web-platform/capabilities';
+import { Platform, platform } from '@kestack/web-platform/plugins';
 import { Effect, Schema } from 'effect';
 
 /*

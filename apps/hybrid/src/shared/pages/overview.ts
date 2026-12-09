@@ -3,11 +3,8 @@ import { Page } from '@kestack/kabuki/routing';
 import {
   BackgroundDownload,
   DownloadSupport,
-} from '@kestack/capability-background-download';
-import {
-  BackgroundSync,
-  SyncSupport,
-} from '@kestack/capability-background-sync';
+} from '@kestack/plugin-background-download';
+import { BackgroundSync, SyncSupport } from '@kestack/plugin-background-sync';
 import { about } from './metadata/index.ts';
 import { RuntimeRecord, runtime } from './records/index.ts';
 

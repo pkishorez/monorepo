@@ -28,7 +28,7 @@ person is asked first, and can say no.
 - Once denied, only the person can turn it back on, in the browser's or the
   system's settings. The app can't ask again.
 - Following stops when the app is closed or in the background. Tracking a
-  route with the app closed needs a background location capability, which
+  route with the app closed needs a background location plugin, which
   this isn't.
 - On a computer without GPS, the position comes from Wi-Fi and can be off
   by hundreds of metres.

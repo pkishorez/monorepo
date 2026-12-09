@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Page } from '@kestack/kabuki/routing';
-import { Share, type ShareSupport } from '@kestack/capability-share';
+import { Share, type ShareSupport } from '@kestack/plugin-share';
 import { about } from './metadata/index.ts';
 import { SupportShown } from './records/index.ts';
 

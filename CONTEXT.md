@@ -20,9 +20,9 @@ _Avoid_: platform (as a kind of package: there is one), web-toolkit, platform-to
 A native window that loads an app's live site, as a browser does: the iOS and Android apps (`@kestack/mobile-shell`, through Capacitor) and the desktop app (`@kestack/desktop-shell`, through Electron). An app describes all of them once, in its `shell.config.ts`. A browser has none.
 _Avoid_: wrapper, native app (for the shell itself), container, host
 
-**Capability**:
-An Effect service that works on every platform and that a Shell can do better, such as `BackgroundDownload`: one package in `capabilities/` with one plugin contract and a version per platform. The page's **Platform** (`web`, `ios`, `android` or `desktop`) picks the version, and the web one stands in wherever a Shell has none.
-_Avoid_: plugin (that is the contract under it), native module, bridge, Capacitor plugin
+**Plugin**:
+An Effect service that works on every platform and that a Shell can do better, such as `BackgroundDownload`, with one native contract and a version per platform. The page's **Platform** (`web`, `ios`, `android` or `desktop`) picks the version, and the web one stands in wherever a Shell has none. One that many apps use is a package in `plugins/`; one only an app uses is a package in that app's own `plugins/`, and may run on one platform only.
+_Avoid_: capability (in Kabuki, a Capability is what an Actor provides), native module, bridge
 
 **Door**:
 One subpath of a Toolkit, named for the side that imports it, such as auth-toolkit's `worker`, `guard`, `server` and `client`. What a door exports is assembled from parts that stay exported underneath for the unusual app.

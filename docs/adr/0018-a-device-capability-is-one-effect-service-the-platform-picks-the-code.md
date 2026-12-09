@@ -14,7 +14,7 @@ Each capability is one package in `capabilities/` with one Effect Service
 (`BackgroundDownload`, `BackgroundSync`, `AuthSession`) over one plugin
 contract (`src/plugin`): the methods and JSON shapes every version agrees
 on. The service gets its plugin from `plugin(name, { web })` in
-`@kestack/web-platform/capabilities`, which picks the version for where the
+`@kestack/web-platform/plugins`, which picks the version for where the
 page runs: Capacitor's native plugin on iOS and Android, the desktop
 shell's main process on the desktop, and the web version everywhere else,
 or wherever a shell has none. App code provides `X.layer` everywhere and
@@ -59,4 +59,4 @@ which cannot reach native code; there the web implementation runs, with
 its limits.
 
 How a package is laid out, and how to add another, is in
-[docs/capabilities.md](../capabilities.md).
+[docs/plugins.md](../plugins.md).

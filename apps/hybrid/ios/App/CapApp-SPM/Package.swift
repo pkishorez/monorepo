@@ -17,9 +17,9 @@ let package = Package(
         .package(name: "CapacitorHaptics", path: "../../../../../node_modules/.pnpm/@capacitor+haptics@9.0.0_@capacitor+core@9.1.0/node_modules/@capacitor/haptics"),
         .package(name: "CapacitorLocalNotifications", path: "../../../../../node_modules/.pnpm/@capacitor+local-notifications@9.0.0_@capacitor+core@9.1.0/node_modules/@capacitor/local-notifications"),
         .package(name: "CapacitorShare", path: "../../../../../node_modules/.pnpm/@capacitor+share@9.0.2_@capacitor+core@9.1.0/node_modules/@capacitor/share"),
-        .package(name: "KestackCapabilityAuthSession", path: "../../../node_modules/@kestack/capability-auth-session"),
-        .package(name: "KestackCapabilityBackgroundDownload", path: "../../../node_modules/@kestack/capability-background-download"),
-        .package(name: "KestackCapabilityBackgroundSync", path: "../../../node_modules/@kestack/capability-background-sync")
+        .package(name: "KestackPluginAuthSession", path: "../../../node_modules/@kestack/plugin-auth-session"),
+        .package(name: "KestackPluginBackgroundDownload", path: "../../../node_modules/@kestack/plugin-background-download"),
+        .package(name: "KestackPluginBackgroundSync", path: "../../../node_modules/@kestack/plugin-background-sync")
     ],
     targets: [
         .target(
@@ -31,9 +31,9 @@ let package = Package(
                 .product(name: "CapacitorHaptics", package: "CapacitorHaptics"),
                 .product(name: "CapacitorLocalNotifications", package: "CapacitorLocalNotifications"),
                 .product(name: "CapacitorShare", package: "CapacitorShare"),
-                .product(name: "KestackCapabilityAuthSession", package: "KestackCapabilityAuthSession"),
-                .product(name: "KestackCapabilityBackgroundDownload", package: "KestackCapabilityBackgroundDownload"),
-                .product(name: "KestackCapabilityBackgroundSync", package: "KestackCapabilityBackgroundSync")
+                .product(name: "KestackPluginAuthSession", package: "KestackPluginAuthSession"),
+                .product(name: "KestackPluginBackgroundDownload", package: "KestackPluginBackgroundDownload"),
+                .product(name: "KestackPluginBackgroundSync", package: "KestackPluginBackgroundSync")
             ]
         )
     ]

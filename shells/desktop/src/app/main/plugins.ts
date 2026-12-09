@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { IpcMainInvokeEvent } from 'electron';
-import type { DesktopAnswer } from '@kestack/web-platform/capabilities';
+import type { DesktopAnswer } from '@kestack/web-platform/plugins';
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
 import type {
   DesktopContext,
@@ -63,7 +63,7 @@ export const pluginHost = (options: PluginHostOptions) => {
     if (plugin.os !== undefined && !plugin.os.includes(options.os)) continue;
     if (made.has(plugin.name))
       throw new Error(
-        `desktop-shell: two capabilities give the plugin "${plugin.name}".`,
+        `desktop-shell: two plugins give the plugin "${plugin.name}".`,
       );
     const dataDir = join(options.dataRoot, plugin.name);
     mkdirSync(dataDir, { recursive: true });

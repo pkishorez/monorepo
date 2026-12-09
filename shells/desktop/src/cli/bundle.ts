@@ -2,14 +2,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join } from 'node:path';
 import { build, type Plugin } from 'vite';
-import { capabilityHalves } from '@kestack/web-platform/capabilities/node';
+import { pluginHalves } from '@kestack/web-platform/plugins/node';
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
 
 /*
  * The desktop app as Electron runs it, written to `<app>/.shell/desktop`:
  *
  * - `main.mjs`     the shell's main process with the app's shell config
- *                  and the `desktop` half of every capability the app
+ *                  and the `desktop` half of every plugin the app
  *                  depends on, found as the PWA's worker finds the
  *                  `worker` halves;
  * - `preload.cjs`  the page's bridge, one CommonJS file, as a sandboxed
@@ -127,7 +127,7 @@ export const bundleDesktop = async ({
     'module',
     'default',
   ];
-  const halves = capabilityHalves(root, 'desktop');
+  const halves = pluginHalves(root, 'desktop');
   await bundle({
     root,
     outDir,

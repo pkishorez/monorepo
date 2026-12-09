@@ -1,4 +1,4 @@
-// What a capability's desktop version is written with.
+// What a plugin's desktop version is written with.
 export { desktopPlugin } from './plugin.ts';
 
 export type {

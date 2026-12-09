@@ -29,5 +29,5 @@ The person is asked first, and can say no.
   first.
 - These are local notifications, made by the app on the device. Ones sent
   from a server while the app is closed are push notifications, which need
-  a server and are a separate capability.
+  a server and are a separate plugin.
 - Once denied, only the person can turn them back on, in settings.

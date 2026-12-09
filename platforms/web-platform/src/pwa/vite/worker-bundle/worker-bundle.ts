@@ -1,6 +1,6 @@
 import { type AliasOptions, build, type Rolldown } from 'vite';
 import type { WorkerBuildInfo } from '../../contract/config/index.js';
-import { capabilityHalves } from '../../../capabilities/node/index.ts';
+import { pluginHalves } from '../../../plugins/node/index.ts';
 import { buildModulePlugin } from './build-module.js';
 import { resolveWorkerEntry } from './entry.js';
 import { killSwitchSource } from './kill-switch.js';
@@ -16,7 +16,7 @@ type WorkerScriptInput =
       readonly worker: string | null;
       /**
        * Worker plugin specifiers the built-in entry imports, before the
-       * `worker` halves of every capability the app depends on.
+       * `worker` halves of every plugin the app depends on.
        */
       readonly plugins: ReadonlyArray<string>;
       readonly mode: string;
@@ -51,10 +51,10 @@ export const workerScript = async (
   input: WorkerScriptInput,
 ): Promise<string> => {
   if (input.killSwitch) return killSwitchSource();
-  const capabilities = capabilityHalves(input.root, 'worker');
+  const halves = pluginHalves(input.root, 'worker');
   const plugins = [
     ...input.plugins,
-    ...capabilities.filter((specifier) => !input.plugins.includes(specifier)),
+    ...halves.filter((specifier) => !input.plugins.includes(specifier)),
   ];
   const output = await build({
     configFile: false,
