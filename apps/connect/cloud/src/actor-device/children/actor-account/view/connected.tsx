@@ -1,10 +1,6 @@
-import { MonitorIcon } from 'lucide-react';
+import { SettingsIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import {
-  TabShell,
-  TabShellPanel,
-  useTabShell,
-} from '@kestack/web-platform/ui/blocks/tab-shell';
+import { TabShell, TabShellPanel, useTabShell } from './tab-shell/index.ts';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import {
   type AccountShape,
@@ -57,7 +53,7 @@ export function Connected({
         {
           id: COMPUTERS_TAB,
           label: 'Computers',
-          icon: <MonitorIcon aria-hidden />,
+          icon: <SettingsIcon aria-hidden />,
           badge:
             computersBadge === null ? null : (
               <StatusDot tone={computersBadge} />
