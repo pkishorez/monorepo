@@ -16,7 +16,6 @@ import {
   Empty,
   Feature,
   Hint,
-  ICONS,
   Section,
 } from '../components/index.ts';
 
@@ -41,7 +40,6 @@ export const NotificationsView = View.make(
       <Feature
         title="Notifications"
         subtitle="A note now, or later with the app closed."
-        icon={ICONS.Notifications}
         support={model.support}
         doc={DOCS.notifications}
       >

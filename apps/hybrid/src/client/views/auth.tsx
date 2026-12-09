@@ -7,7 +7,7 @@ import {
 import { LogInIcon, LogOutIcon, UserRoundIcon } from 'lucide-react';
 import { Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Card, Feature, ICONS, Section } from '../components/index.ts';
+import { Card, Feature, Section } from '../components/index.ts';
 
 /*
  * Who is signed in, with a button to sign in or out, and below it the API
@@ -22,7 +22,6 @@ export const AuthView = View.make(Pages.AuthLive, ({ root, model, send }) => (
   <Feature
     title="Sign-in"
     subtitle="One sign-in for every page on the domain."
-    icon={ICONS.Auth}
     doc={DOCS.signIn}
   >
     <div {...root} className="space-y-8">

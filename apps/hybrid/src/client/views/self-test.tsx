@@ -9,7 +9,7 @@ import {
   PlayIcon,
 } from 'lucide-react';
 import { CASE_NAMES, Pages } from '../../shared/pages/index.ts';
-import { Card, Hint, ICONS, Screen } from '../components/index.ts';
+import { Card, Hint, Screen } from '../components/index.ts';
 
 /*
  * The suite, one row per case with its outcome, and the run's id and
@@ -63,7 +63,6 @@ export const SelfTestView = View.make(
       <Screen
         title="Self-test"
         subtitle="Every promise, checked on this device."
-        icon={ICONS.SelfTest}
       >
         <div {...root} data-self-test={verdict} className="space-y-8">
           <Card className="flex flex-wrap items-center gap-x-4 gap-y-3">
