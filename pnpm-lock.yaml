@@ -48,9 +48,21 @@ catalogs:
     '@capacitor/core':
       specifier: 9.1.0
       version: 9.1.0
+    '@capacitor/geolocation':
+      specifier: 9.0.0
+      version: 9.0.0
+    '@capacitor/haptics':
+      specifier: 9.0.0
+      version: 9.0.0
     '@capacitor/ios':
       specifier: 9.1.0
       version: 9.1.0
+    '@capacitor/local-notifications':
+      specifier: 9.0.0
+      version: 9.0.0
+    '@capacitor/share':
+      specifier: 9.0.2
+      version: 9.0.2
     '@changesets/changelog-github':
       specifier: 1.0.1
       version: 1.0.1
@@ -924,6 +936,18 @@ importers:
       '@capacitor/app':
         specifier: 'catalog:'
         version: 9.0.2(@capacitor/core@9.1.0)
+      '@capacitor/geolocation':
+        specifier: 'catalog:'
+        version: 9.0.0(@capacitor/core@9.1.0)
+      '@capacitor/haptics':
+        specifier: 'catalog:'
+        version: 9.0.0(@capacitor/core@9.1.0)
+      '@capacitor/local-notifications':
+        specifier: 'catalog:'
+        version: 9.0.0(@capacitor/core@9.1.0)
+      '@capacitor/share':
+        specifier: 'catalog:'
+        version: 9.0.2(@capacitor/core@9.1.0)
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../toolkits/auth-toolkit
@@ -936,6 +960,18 @@ importers:
       '@kestack/capability-background-sync':
         specifier: workspace:*
         version: link:../../capabilities/background-sync
+      '@kestack/capability-haptics':
+        specifier: workspace:*
+        version: link:../../capabilities/haptics
+      '@kestack/capability-location':
+        specifier: workspace:*
+        version: link:../../capabilities/location
+      '@kestack/capability-notifications':
+        specifier: workspace:*
+        version: link:../../capabilities/notifications
+      '@kestack/capability-share':
+        specifier: workspace:*
+        version: link:../../capabilities/share
       '@kestack/devtools-kabuki':
         specifier: workspace:*
         version: link:../../devtools/devtools-kabuki
@@ -1181,6 +1217,124 @@ importers:
       fake-indexeddb:
         specifier: 'catalog:'
         version: 6.2.6
+      laymos:
+        specifier: workspace:*
+        version: link:../../devtools/laymos
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
+        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
+
+  capabilities/haptics:
+    dependencies:
+      '@capacitor/haptics':
+        specifier: ^9.0.0
+        version: 9.0.0(@capacitor/core@9.1.0)
+    devDependencies:
+      '@capacitor/core':
+        specifier: 'catalog:'
+        version: 9.1.0
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../platforms/web-platform
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+      laymos:
+        specifier: workspace:*
+        version: link:../../devtools/laymos
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
+        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
+
+  capabilities/location:
+    dependencies:
+      '@capacitor/geolocation':
+        specifier: ^9.0.0
+        version: 9.0.0(@capacitor/core@9.1.0)
+    devDependencies:
+      '@capacitor/core':
+        specifier: 'catalog:'
+        version: 9.1.0
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../platforms/web-platform
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+      laymos:
+        specifier: workspace:*
+        version: link:../../devtools/laymos
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
+        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
+
+  capabilities/notifications:
+    dependencies:
+      '@capacitor/local-notifications':
+        specifier: ^9.0.0
+        version: 9.0.0(@capacitor/core@9.1.0)
+    devDependencies:
+      '@capacitor/core':
+        specifier: 'catalog:'
+        version: 9.1.0
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../platforms/web-platform
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+      laymos:
+        specifier: workspace:*
+        version: link:../../devtools/laymos
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
+        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
+
+  capabilities/share:
+    dependencies:
+      '@capacitor/share':
+        specifier: ^9.0.0
+        version: 9.0.2(@capacitor/core@9.1.0)
+    devDependencies:
+      '@capacitor/core':
+        specifier: 'catalog:'
+        version: 9.1.0
+      '@kestack/desktop-shell':
+        specifier: workspace:*
+        version: link:../../shells/desktop
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../platforms/web-platform
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+      electron:
+        specifier: 'catalog:'
+        version: 45.6.1(supports-color@10.2.2)
       laymos:
         specifier: workspace:*
         version: link:../../devtools/laymos
@@ -2944,10 +3098,33 @@ packages:
   '@capacitor/core@9.1.0':
     resolution: {integrity: sha512-vX7+XBqmgvg3y2ouMonbKV22lix8+L0kVMKzKL/Hb/UZ+iM9Nsku3UuTc/acin2G2StFMD9Q38qWkFhCfn67cw==}
 
+  '@capacitor/geolocation@9.0.0':
+    resolution: {integrity: sha512-ii1GpUdW6FwmBjyHWhHmOm/lrt4F0k697WC0bcC1yAwM2V7uvvWhAHQfxHSDYxcs1xG7oreb2A8eGlJhtmbRHg==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/haptics@9.0.0':
+    resolution: {integrity: sha512-WQCYaUm8Mq84JeB7vhfnChZuNjSZsTMa8hYRNhsEVwPKCuToMx3kKe3E2l6p21PjA1eeaEpbG2WXIf3uXjhIbw==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
   '@capacitor/ios@9.1.0':
     resolution: {integrity: sha512-FQOCG0GtZwruzYdzopJcuR9tGXsTArd9Iv6FT5gjt1HOPYLj1Xj2r9XpfWdmxL1uAefVBzADgx4UdEbqsERAZw==}
     peerDependencies:
       '@capacitor/core': ^9.1.0
+
+  '@capacitor/local-notifications@9.0.0':
+    resolution: {integrity: sha512-yWewzHPjC/RK6Uw/plFL94p5mUCS9is3SdEhBXnqBnq7VPyzzTq+IhUR28iFeEWNpQFMuvuN0rQF4WKBuMTeNw==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/share@9.0.2':
+    resolution: {integrity: sha512-xWbMyQNSSXX+FXGjJJoYClf86xFlVDjl40A6ucjJmK8h55eFwYA7DobuENOO2EGPYQwEHmPoMa/GFT1DlutAwg==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/synapse@1.0.4':
+    resolution: {integrity: sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw==}
 
   '@changesets/apply-release-plan@8.1.1':
     resolution: {integrity: sha512-nk2Hbq3M9NeHMdaIRBDvawKrQJzXB9sGyBUE5yWnIKtvdcNCPj75zBekJYr0gTT2ecJH3eFeTrc8eisPImcv0Q==}
@@ -12561,9 +12738,28 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
+  '@capacitor/geolocation@9.0.0(@capacitor/core@9.1.0)':
+    dependencies:
+      '@capacitor/core': 9.1.0
+      '@capacitor/synapse': 1.0.4
+
+  '@capacitor/haptics@9.0.0(@capacitor/core@9.1.0)':
+    dependencies:
+      '@capacitor/core': 9.1.0
+
   '@capacitor/ios@9.1.0(@capacitor/core@9.1.0)':
     dependencies:
       '@capacitor/core': 9.1.0
+
+  '@capacitor/local-notifications@9.0.0(@capacitor/core@9.1.0)':
+    dependencies:
+      '@capacitor/core': 9.1.0
+
+  '@capacitor/share@9.0.2(@capacitor/core@9.1.0)':
+    dependencies:
+      '@capacitor/core': 9.1.0
+
+  '@capacitor/synapse@1.0.4': {}
 
   '@changesets/apply-release-plan@8.1.1':
     dependencies:

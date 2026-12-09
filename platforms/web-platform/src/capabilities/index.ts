@@ -2,7 +2,7 @@
 // version of a plugin for there. See docs/capabilities.md at the root.
 export { Os, Platform, Shell, platform } from './platform.ts';
 export { unavailable } from './unavailable.ts';
-export { plugin } from './plugin.ts';
+export { hasNativeVersion, plugin } from './plugin.ts';
 export { desktopBridge, DesktopPluginError } from './desktop.ts';
 
 export type { Unavailable } from './unavailable.ts';
