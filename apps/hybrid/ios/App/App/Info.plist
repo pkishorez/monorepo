@@ -49,6 +49,7 @@
 	<key>WKAppBoundDomains</key>
 	<array>
 		<string>kishore.app</string>
+		<string>kishore.computer</string>
 		<string>localhost</string>
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>

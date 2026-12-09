@@ -1,6 +1,6 @@
 # Native builds and the APK / IPA files handed to testers.
 /artifacts/
 /ios/build-device/
-# Made from shell.config.ts by `pnpm mobile` and `pnpm desktop`.
+# Made from shell.config.ts by `pnpm mobile`, `pnpm dev:mobile` and the desktop scripts.
 /capacitor.config.json
 /.shell/

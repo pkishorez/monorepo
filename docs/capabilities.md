@@ -137,10 +137,10 @@ Errors are one tagged error per package with a `reason`
    Android, `src/desktop` for the desktop. A desktop-only capability (a
    tray, a global shortcut) has a web version that says it is not
    supported, and a desktop one.
-6. Check them in `apps/hybrid`: `pnpm mobile`, then `pnpm android:apk` and
-   `pnpm ios:sim`; `pnpm dev:desktop`. The shells load the site from
-   `SHELL_URL`, so deploy the web half first (a PR's preview) or point
-   them at the dev server.
+6. Check them in `apps/hybrid` against the dev server (`pnpm dev`):
+   `pnpm dev:mobile`, then `pnpm ios:sim`; `pnpm dev:desktop`. For the
+   Android emulator and devices, deploy the web half first (a PR's
+   preview) and point `pnpm mobile` at it with `SHELL_URL`.
 7. Add a page and self-test cases to `apps/hybrid`, and run the self-test
    in a browser, the Android app, the iOS app and the desktop app.
 
