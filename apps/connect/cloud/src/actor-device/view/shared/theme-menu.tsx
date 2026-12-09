@@ -45,9 +45,11 @@ export function ThemeMenu({
             <MenuRadioItem key={name} value={name}>
               <span className="flex flex-1 items-center justify-between gap-3">
                 {named(name)}
-                <span className="text-caption text-muted-foreground">
-                  {schemeOf(name) === 'dark' ? 'Dark' : 'Light'}
-                </span>
+                {name !== schemeOf(name) && (
+                  <span className="text-caption text-muted-foreground">
+                    {named(schemeOf(name))}
+                  </span>
+                )}
               </span>
             </MenuRadioItem>
           ))}

@@ -6,10 +6,7 @@ import {
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import type { PluginPageShape } from '../logic/shared/index.ts';
-
-const urlOf = (self: ViewPropsOf<typeof PluginPageShape>) =>
-  self._tag === 'Loading' || self._tag === 'Shown' ? self.state.url : null;
+import { type PluginPageShape, urlOf } from '../logic/shared/index.ts';
 
 export function Body(self: ViewPropsOf<typeof PluginPageShape>) {
   const { title } = self.props;

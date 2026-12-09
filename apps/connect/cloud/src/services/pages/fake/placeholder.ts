@@ -10,8 +10,8 @@ export const placeholderOf = ({ plugin, computer }: PageOf) => {
   const title = escaped(titleOf(plugin));
   const where = escaped(
     computer === null
-      ? `${plugin}-plugin.kishore.app`
-      : `${plugin}--<computer>-plugin.kishore.app`,
+      ? `${plugin}-plugin.<your domain>`
+      : `${plugin}--<computer>-plugin.<your domain>`,
   );
   const html = `<!doctype html>
 <html lang="en">

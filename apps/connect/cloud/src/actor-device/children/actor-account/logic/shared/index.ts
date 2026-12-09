@@ -8,10 +8,10 @@ export {
   pageKeysOf,
   pageOf,
   pageTitleOf,
-  pendingWrites,
   pluginTabsOf,
   shownOf,
   standingOf,
+  stoppedTabOf,
   targetOf,
 } from './selectors.ts';
 export {
@@ -21,8 +21,6 @@ export {
   Computer,
   COMPUTERS_TAB,
   Instance,
-  LocalPlugin,
-  Person,
   Runner,
   Write,
 } from './shape.ts';

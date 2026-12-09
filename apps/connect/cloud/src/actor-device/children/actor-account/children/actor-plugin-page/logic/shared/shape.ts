@@ -23,9 +23,6 @@ export const PluginPageShape = Actor.define('PluginPage', {
   },
   message: {
     Found: { url: Schema.NullOr(Schema.String) },
-    Loaded: Schema.Struct({}).annotate({
-      description:
-        'The page finished loading in its frame; the frame itself says so',
-    }),
+    Loaded: {},
   },
 });
