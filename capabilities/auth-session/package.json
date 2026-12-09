@@ -1,5 +1,5 @@
 {
-  "name": "@kestack/capacitor-auth-session",
+  "name": "@kestack/capability-auth-session",
   "version": "0.0.0",
   "private": false,
   "description": "Signs a native app in through the system's sign-in sheet: opens a URL in ASWebAuthenticationSession on iOS or a Custom Tab on Android and returns the callback URL it ends on.",
@@ -16,7 +16,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
-    "directory": "capacitor/auth-session"
+    "directory": "capabilities/auth-session"
   },
   "type": "module",
   "files": [
@@ -37,6 +37,9 @@
       "src": "android"
     }
   },
+  "kestack": {
+    "capability": {}
+  },
   "exports": {
     ".": {
       "@kestack/source": "./src/service/index.ts",
@@ -52,10 +55,14 @@
   },
   "peerDependencies": {
     "@capacitor/core": "^9.1.0",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
     "effect": "^4.1.5"
   },
   "devDependencies": {
     "@capacitor/core": "catalog:",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
     "effect": "catalog:",
     "laymos": "workspace:*",
     "typescript": "catalog:",

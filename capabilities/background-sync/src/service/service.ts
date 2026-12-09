@@ -38,7 +38,7 @@ export class BackgroundSync extends Context.Service<
     /** Every change to any job, from any context. */
     readonly changes: Stream.Stream<Job>;
   }
->()('@kestack/capacitor-background-sync') {
+>()('@kestack/capability-background-sync') {
   /** Over the Capacitor plugin; the web implementation starts sending on load. */
   static readonly layer: Layer.Layer<BackgroundSync> = Layer.effect(
     this,

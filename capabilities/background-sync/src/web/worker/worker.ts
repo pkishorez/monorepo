@@ -21,7 +21,7 @@ const BUDGET = 60_000;
  * still pending at the end, the event fails, so the browser fires it again later.
  */
 export const backgroundSync: WorkerPlugin = {
-  name: '@kestack/capacitor-background-sync',
+  name: '@kestack/capability-background-sync',
   start: (global) => {
     let outbox: Outbox | undefined;
     global.addEventListener('sync', (event) => {

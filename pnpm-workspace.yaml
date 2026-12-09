@@ -6,7 +6,7 @@ packages:
   - packages/*
   - toolkits/*
   - platforms/*
-  - capacitor/*
+  - capabilities/*
 
 # Hold new releases for 24 hours (in minutes) so compromised versions have time to be reported.
 minimumReleaseAge: 1440

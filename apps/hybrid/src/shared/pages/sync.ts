@@ -1,7 +1,7 @@
 import { Effect, Schedule, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Page } from '@kestack/kabuki/routing';
-import { BackgroundSync } from '@kestack/capacitor-background-sync';
+import { BackgroundSync } from '@kestack/capability-background-sync';
 import { Api } from '../../apis/api/index.ts';
 import { about } from './metadata/index.ts';
 import { JobRecord, freshId, upsert } from './records/index.ts';

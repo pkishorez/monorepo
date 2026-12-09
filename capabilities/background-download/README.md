@@ -1,4 +1,4 @@
-# @kestack/capacitor-background-download
+# @kestack/capability-background-download
 
 Large downloads that finish while the app sleeps: one Effect service over Background Fetch in a PWA, URLSession on iOS and DownloadManager on Android.
 
@@ -25,7 +25,7 @@ What each platform guarantees, where it stops, and how to set it up are in
 [docs/platforms.md](./docs/platforms.md). The web half's worker plugin
 plugs into [`@kestack/web-platform`](../../platforms/web-platform)'s
 `pwa({ plugins })`. The sibling
-[`@kestack/capacitor-background-sync`](../background-sync) sends requests
+[`@kestack/capability-background-sync`](../background-sync) sends requests
 the same way.
 
 Every package in `capacitor/` has the same shape and rules:
@@ -36,7 +36,7 @@ shows the layout and how to add one.
 ## Install
 
 ```sh
-pnpm add @kestack/capacitor-background-download @capacitor/core effect
+pnpm add @kestack/capability-background-download @capacitor/core effect
 ```
 
 - `@capacitor/core`: registers the plugin and picks the native or web
@@ -46,7 +46,7 @@ pnpm add @kestack/capacitor-background-download @capacitor/core effect
 
 ## Exports
 
-### `@kestack/capacitor-background-download`
+### `@kestack/capability-background-download`
 
 | Export                     | What it does                                                                                                   |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -54,7 +54,7 @@ pnpm add @kestack/capacitor-background-download @capacitor/core effect
 | `BackgroundDownload.layer` | Provides the service over the Capacitor plugin, native in the apps and web in a browser.                       |
 | `DownloadError`            | The error a refused call fails with; `reason` is `Unsupported`, `Exists`, `NotFound` or `Failed`.              |
 
-### `@kestack/capacitor-background-download/worker`
+### `@kestack/capability-background-download/worker`
 
 | Export    | What it does                                                                                                              |
 | --------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -69,7 +69,7 @@ is `done`. The same code runs in the PWA and in both apps.
 
 ```ts
 import { Effect, Stream } from 'effect';
-import { BackgroundDownload } from '@kestack/capacitor-background-download';
+import { BackgroundDownload } from '@kestack/capability-background-download';
 
 const play = (video: HTMLVideoElement) =>
   Effect.gen(function* () {
@@ -119,7 +119,7 @@ Effect.runPromise(
 ### Set up each platform
 
 The PWA names the worker plugin in its service worker,
-`pwa({ plugins: ['@kestack/capacitor-background-download/worker'] })`. iOS
+`pwa({ plugins: ['@kestack/capability-background-download/worker'] })`. iOS
 forwards its background-session events from the app delegate. Android needs
 nothing.
 

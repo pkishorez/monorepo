@@ -37,7 +37,7 @@ const fakeWorker = (
 describe('worker plugin', () => {
   it('is named and listens for sync', () => {
     const { global, sync } = fakeWorker();
-    expect(plugin.name).toBe('@kestack/capacitor-background-sync');
+    expect(plugin.name).toBe('@kestack/capability-background-sync');
     plugin.start(global);
     expect(sync('other-tag')).toHaveLength(0);
   });

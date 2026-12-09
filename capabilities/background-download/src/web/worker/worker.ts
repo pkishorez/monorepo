@@ -1,6 +1,6 @@
 /**
  * The service-worker half of the web implementation. Named in
- * `pwa({ plugins: ['@kestack/capacitor-background-download/worker'] })`, it
+ * `pwa({ plugins: ['@kestack/capability-background-download/worker'] })`, it
  * finishes Background Fetch downloads while no page is open.
  *
  * Imports nothing that touches `window` or `@capacitor/core`.
@@ -38,7 +38,7 @@ const isPing = (data: unknown): boolean =>
   data !== null &&
   (data as { type?: unknown }).type === PING;
 
-const NAME = '@kestack/capacitor-background-download';
+const NAME = '@kestack/capability-background-download';
 
 /** Logs a handler's failure; the event still ends, so the browser is not kept waiting. */
 const settle = (promise: Promise<void>): Promise<void> =>

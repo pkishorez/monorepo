@@ -1,4 +1,4 @@
-# @kestack/capacitor-auth-session
+# @kestack/capability-auth-session
 
 Signs a native app in through the system's sign-in sheet: opens a URL in ASWebAuthenticationSession on iOS or a Custom Tab on Android and returns the callback URL it ends on.
 
@@ -23,8 +23,8 @@ fails with `Unsupported`. Per-platform behaviour, setup and limits are in
 [docs/platforms.md](./docs/platforms.md).
 
 Unlike its siblings
-[`@kestack/capacitor-background-download`](../background-download) and
-[`@kestack/capacitor-background-sync`](../background-sync), it has no
+[`@kestack/capability-background-download`](../background-download) and
+[`@kestack/capability-background-sync`](../background-sync), it has no
 `./worker` export: nothing here runs in a service worker or outlives the
 page.
 
@@ -36,7 +36,7 @@ shows the layout and how to add one.
 ## Install
 
 ```sh
-pnpm add @kestack/capacitor-auth-session @capacitor/core effect
+pnpm add @kestack/capability-auth-session @capacitor/core effect
 ```
 
 - `@capacitor/core`: `registerPlugin` picks the native or web implementation.
@@ -44,7 +44,7 @@ pnpm add @kestack/capacitor-auth-session @capacitor/core effect
 
 ## Exports
 
-### `@kestack/capacitor-auth-session`
+### `@kestack/capability-auth-session`
 
 | Export              | What it does                                                                                 |
 | ------------------- | -------------------------------------------------------------------------------------------- |
@@ -61,7 +61,7 @@ the Auth Worker there and reads the code from the callback URL; in a
 browser it leaves the page as usual.
 
 ```ts
-import { AuthSession } from '@kestack/capacitor-auth-session';
+import { AuthSession } from '@kestack/capability-auth-session';
 import { Effect } from 'effect';
 
 const scheme = 'app.kishore.hybrid';

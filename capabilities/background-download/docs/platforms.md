@@ -95,7 +95,7 @@ Limits:
 Setup: name the worker plugin in the PWA's service worker.
 
 ```ts
-pwa({ plugins: ['@kestack/capacitor-background-download/worker'] });
+pwa({ plugins: ['@kestack/capability-background-download/worker'] });
 ```
 
 An app with its own `src/sw.ts` passes it to `runServiceWorker({ plugins })`.

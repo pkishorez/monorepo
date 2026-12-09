@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { Page } from '@kestack/kabuki/routing';
-import { BackgroundDownload } from '@kestack/capacitor-background-download';
-import { BackgroundSync } from '@kestack/capacitor-background-sync';
+import { BackgroundDownload } from '@kestack/capability-background-download';
+import { BackgroundSync } from '@kestack/capability-background-sync';
 import { about } from './metadata/index.ts';
 import { RuntimeRecord, SupportRecord, runtime } from './records/index.ts';
 

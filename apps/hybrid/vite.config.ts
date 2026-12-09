@@ -18,8 +18,8 @@ export default defineConfig({
         // The worker runs under `pnpm dev` too: it is half of what this app shows.
         dev: true,
         plugins: [
-          '@kestack/capacitor-background-download/worker',
-          '@kestack/capacitor-background-sync/worker',
+          '@kestack/capability-background-download/worker',
+          '@kestack/capability-background-sync/worker',
         ],
       },
     }),

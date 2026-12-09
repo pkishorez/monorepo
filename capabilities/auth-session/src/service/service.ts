@@ -1,4 +1,4 @@
-import { registerPlugin } from '@capacitor/core';
+import { plugin as pluginFor } from '@kestack/web-platform/capabilities';
 import { Context, Effect, Layer } from 'effect';
 import {
   PLUGIN_NAME,
@@ -11,18 +11,16 @@ import { AuthSessionError } from './error.ts';
 export { AuthSessionError };
 export type { Reason, Support } from '../plugin/index.ts';
 
-let registered: AuthSessionPlugin | undefined;
-
 /**
- * Capacitor picks the implementation: ASWebAuthenticationSession on iOS, a
- * Custom Tab on Android, and in a browser the web one, which has no sheet.
- * Registered once, however many times the layer is built.
+ * The raw plugin for where the page runs: ASWebAuthenticationSession on
+ * iOS, a Custom Tab on Android, the system browser from the desktop shell,
+ * and in a browser the web one, which has no sheet.
  */
 const plugin = (): AuthSessionPlugin =>
-  (registered ??= registerPlugin<AuthSessionPlugin>(PLUGIN_NAME, {
+  pluginFor<AuthSessionPlugin>(PLUGIN_NAME, {
     web: () =>
       import('../web/page/index.ts').then((page) => new page.AuthSessionWeb()),
-  }));
+  });
 
 /** Sign-in through the operating system's sign-in sheet, in a native app. */
 export class AuthSession extends Context.Service<
@@ -40,7 +38,7 @@ export class AuthSession extends Context.Service<
       scheme: string,
     ) => Effect.Effect<string, AuthSessionError>;
   }
->()('@kestack/capacitor-auth-session/AuthSession') {
+>()('@kestack/capability-auth-session/AuthSession') {
   static readonly layer: Layer.Layer<AuthSession> = Layer.sync(
     AuthSession,
     () => bridge(plugin()),
