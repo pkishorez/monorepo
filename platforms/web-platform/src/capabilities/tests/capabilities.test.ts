@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopAnswer, DesktopBridge } from '../desktop.ts';
 import { DesktopPluginError } from '../desktop.ts';
 import { platform } from '../platform.ts';
+import { unavailable } from '../unavailable.ts';
 import { plugin } from '../plugin.ts';
 
 /*
@@ -46,6 +47,7 @@ const desktop = (
   }>();
   const bridge: DesktopBridge = {
     platform: 'desktop',
+    os: 'linux',
     build: 7,
     plugins,
     call: (plugin, method, options) =>
@@ -66,21 +68,54 @@ const desktop = (
 };
 
 describe('platform', () => {
-  it('is web in a browser', () => {
-    expect(platform()).toBe('web');
+  it('is web in a browser, on the OS the browser reports', () => {
+    expect(platform().shell).toBe('web');
+    const agent = (userAgent: string, maxTouchPoints = 0) => {
+      vi.stubGlobal('navigator', { userAgent, maxTouchPoints });
+      return platform();
+    };
+    expect(agent('Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0)')).toEqual({
+      shell: 'web',
+      os: 'macos',
+    });
+    expect(agent('Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0)', 5).os).toBe(
+      'ios',
+    );
+    expect(agent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)').os).toBe(
+      'windows',
+    );
+    expect(agent('Mozilla/5.0 (X11; Linux x86_64)').os).toBe('linux');
+    expect(agent('Mozilla/5.0 (Linux; Android 15; Pixel 9)').os).toBe(
+      'android',
+    );
+    expect(agent('Mozilla/5.0 (X11; CrOS x86_64 16000.0.0)').os).toBe(
+      'chromeos',
+    );
+    expect(agent('curl/8').os).toBe('other');
+    vi.unstubAllGlobals();
   });
 
-  it('is desktop inside the desktop shell', () => {
+  it('is desktop inside the desktop shell, on the OS the shell says', () => {
     desktop([], () => ({ ok: true, value: null }));
-    expect(platform()).toBe('desktop');
+    expect(platform()).toEqual({ shell: 'desktop', os: 'linux' });
   });
 
   it('is android or ios inside a Capacitor shell', () => {
     page['androidBridge'] = {};
-    expect(platform()).toBe('android');
+    expect(platform()).toEqual({ shell: 'android', os: 'android' });
     delete page['androidBridge'];
     page['webkit'] = { messageHandlers: { bridge: {} } };
-    expect(platform()).toBe('ios');
+    expect(platform()).toEqual({ shell: 'ios', os: 'ios' });
+  });
+});
+
+describe('unavailable', () => {
+  it('says why, and where', () => {
+    expect(unavailable('NotMacOS')).toEqual({
+      _tag: 'Unavailable',
+      reason: 'NotMacOS',
+      platform: platform(),
+    });
   });
 });
 

@@ -1,9 +1,15 @@
 import { Effect, Schema } from 'effect';
 import { Page } from '@kestack/kabuki/routing';
-import { BackgroundDownload } from '@kestack/capability-background-download';
-import { BackgroundSync } from '@kestack/capability-background-sync';
+import {
+  BackgroundDownload,
+  DownloadSupport,
+} from '@kestack/capability-background-download';
+import {
+  BackgroundSync,
+  SyncSupport,
+} from '@kestack/capability-background-sync';
 import { about } from './metadata/index.ts';
-import { RuntimeRecord, SupportRecord, runtime } from './records/index.ts';
+import { RuntimeRecord, runtime } from './records/index.ts';
 
 /*
  * The Overview: where the app runs (web, ios, android or desktop, and whether the
@@ -21,14 +27,14 @@ export const Overview = Page.define({
   ),
   model: {
     runtime: Schema.NullOr(RuntimeRecord),
-    download: Schema.NullOr(SupportRecord),
-    sync: Schema.NullOr(SupportRecord),
+    download: Schema.NullOr(DownloadSupport),
+    sync: Schema.NullOr(SyncSupport),
   },
   message: {
     Read: {
       runtime: RuntimeRecord,
-      download: SupportRecord,
-      sync: SupportRecord,
+      download: DownloadSupport,
+      sync: SyncSupport,
     },
   },
 });

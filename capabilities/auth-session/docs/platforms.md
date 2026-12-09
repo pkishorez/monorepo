@@ -70,8 +70,8 @@ with that URL and the window comes to the front.
 
 ## Web and PWA
 
-- `support` is `{ available: false }` and `open` rejects with
-  `Unsupported`. A browser signs in by leaving the page and being
+- `support` is `Unavailable` with reason `Browser`, which has no `open`.
+  A browser signs in by leaving the page and being
   redirected back, which needs no plugin. The web does not fake a sheet
   with a popup.
 

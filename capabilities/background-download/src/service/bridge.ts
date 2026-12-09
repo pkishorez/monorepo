@@ -1,12 +1,16 @@
+import {
+  platform as here,
+  type Platform,
+} from '@kestack/web-platform/capabilities';
 import { Effect, Option, Queue, Stream } from 'effect';
 import {
   type BackgroundDownloadPlugin,
   type Download,
   fromBase64,
   type StartRequest,
-  type Support,
 } from '../plugin/index.ts';
 import { type DownloadError, toDownloadError } from './error.ts';
+import { type DownloadSupport, supportOf } from './support.ts';
 
 /** Copies only the contract's fields, so the service hands out exactly a `Download`. */
 const toDownload = (raw: Download): Download => ({
@@ -49,8 +53,11 @@ const readAll = (
     }
   });
 
-/** The service's members over any raw plugin: web, native, or a test fake. */
-export const bridge = (plugin: BackgroundDownloadPlugin) => {
+/** The service's members over any raw plugin (web, native, or a test fake), on `on`. */
+export const bridge = (
+  plugin: BackgroundDownloadPlugin,
+  on: Platform = here(),
+) => {
   /** Blob URLs `src` built from `read`, revoked when replaced or removed, as the web page does. */
   const urls = new Map<string, string>();
   const revoke = (id: string) => {
@@ -60,8 +67,9 @@ export const bridge = (plugin: BackgroundDownloadPlugin) => {
   };
   return {
     support: attempt(() => plugin.support()).pipe(
-      Effect.map((support): Support => ({ background: support.background })),
-      Effect.orElseSucceed((): Support => ({ background: false })),
+      Effect.map(({ background }) => background),
+      Effect.orElseSucceed(() => false),
+      Effect.map((background): DownloadSupport => supportOf(background, on)),
     ),
 
     start: (request: StartRequest): Effect.Effect<Download, DownloadError> =>

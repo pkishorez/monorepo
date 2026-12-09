@@ -363,12 +363,15 @@ One path per block of the new UI: a whole interaction built from its components,
 
 What a capability package builds on; see [docs/capabilities.md](../../docs/capabilities.md).
 
-| Export               | What it does                                                                                             |
-| -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `platform`           | Where the page runs: `web`, `ios`, `android` or `desktop`, from what each shell puts in the page first.  |
-| `plugin`             | A capability's plugin for there: Capacitor's native one, the desktop shell's, or the web one, made once. |
-| `desktopBridge`      | The desktop shell's `kestackShell` bridge, when the page runs inside it.                                 |
-| `DesktopPluginError` | The Error a desktop plugin's refusal becomes, keeping its `code`.                                        |
+| Export                    | What it does                                                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform`                | Where the page runs: `{ shell, os }`, such as `{ shell: 'desktop', os: 'linux' }`, read before any script.                                                |
+| `Platform`, `Shell`, `Os` | Schemas of that answer and its parts: shells `web`, `ios`, `android`, `desktop`; OSes `macos`, `windows`, `linux`, `ios`, `android`, `chromeos`, `other`. |
+| `Unavailable`             | The variant of a capability's support union where it cannot work: `{ _tag: 'Unavailable', reason, platform }`.                                            |
+| `unavailable`             | Makes an `Unavailable` for a reason, on the platform the page runs on unless given one.                                                                   |
+| `plugin`                  | A capability's plugin for there: Capacitor's native one, the desktop shell's, or the web one, made once.                                                  |
+| `desktopBridge`           | The desktop shell's `kestackShell` bridge, when the page runs inside it.                                                                                  |
+| `DesktopPluginError`      | The Error a desktop plugin's refusal becomes, keeping its `code`.                                                                                         |
 
 ### `@kestack/web-platform/capabilities/node`
 

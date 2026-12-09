@@ -17,7 +17,7 @@ import {
 } from '../channels/index.ts';
 import { appLinks } from './links.ts';
 import { offlinePage } from './offline.ts';
-import { pluginHost } from './plugins.ts';
+import { desktopOs, pluginHost } from './plugins.ts';
 
 /*
  * The desktop shell: one window on the live site, as a browser tab would
@@ -117,10 +117,12 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
       .map((each) => each.webContents)
       .filter((contents: WebContents) => sameSite(contents.getURL()));
   let host: ReturnType<typeof pluginHost> | undefined;
+  const os = desktopOs();
 
   // 2. The window.
   const open = () => {
     const argument: ShellArgument = {
+      os,
       build: shell.build,
       plugins: host?.names ?? [],
     };
@@ -195,6 +197,7 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
     );
     host = pluginHost({
       shell,
+      os,
       origin,
       dataRoot: join(app.getPath('userData'), 'capabilities'),
       plugins,

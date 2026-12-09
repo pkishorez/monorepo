@@ -53,7 +53,7 @@ Cache Storage (`kestack-downloads`) and the record in IndexedDB
 BroadcastChannel `kestack-background-download`. Open pages record progress
 from the registration's `progress` events and, because Chrome does not
 always fire them, from the browser's own record once a second.
-`support.background` is `true`.
+`support` is `Background` via `BackgroundFetch`.
 
 **When the browser refuses or ignores it**: Chrome on Android can refuse a
 Background Fetch (it ties it to the site's automatic-downloads permission),
@@ -63,8 +63,8 @@ that turns up later is aborted, so nothing is fetched twice.
 
 **Without it** (Safari, Firefox, iOS home-screen PWAs, or a service worker
 without the plugin): the page fetches the file itself and streams it into
-the same cache, recording progress as it goes. `support.background` is
-`false`. A dropped connection is tried twice more before the download
+the same cache, recording progress as it goes. `support` is `WhileOpen`,
+`BrowserLacksBackgroundFetch`. A dropped connection is tried twice more before the download
 fails. A page holds a Web Lock per download while it runs it; the next
 page load marks a download whose lock nobody holds `failed` ("The page
 closed before the download finished").
@@ -110,8 +110,8 @@ it in `downloads.json`.
 
 - **Background.** It goes on while the window is closed, as long as the
   app runs. On macOS closing the window leaves the app running, so
-  `support.background` is true there; on Windows and Linux closing the
-  last window quits, and it is false.
+  `support` is `Background` via `DesktopApp` there; on Windows and Linux
+  closing the last window quits, and it is `WhileOpen`, `AppQuitsOnClose`.
 - **Relaunch.** A download a quit cut off carries on at the next launch,
   with `Range` from the bytes on disk when the server answers 206, else
   from the start.
@@ -129,7 +129,7 @@ download ends. Records are JSON in Application Support
 (`kestack-background-download.json`); files move to
 `Application Support/Downloads/<id>/<file name>`, excluded from iCloud
 backup. On launch the plugin reattaches to the session's tasks with
-`getAllTasks`. `support.background` is `true`. In a bundled app `src` is the
+`getAllTasks`. `support` is `Background` via `URLSession`. In a bundled app `src` is the
 bridge's `portablePath` for the file (`capacitor://localhost/_capacitor_file_/…`),
 which `<video>`, `<img>` and `fetch` can load. With `server.url` set the
 page is on an https origin that cannot load the `capacitor:` scheme, so
@@ -178,7 +178,7 @@ It goes on while the app is closed and retries on network loss. Records are
 JSON in SharedPreferences. While JavaScript listens to `changes`, the plugin
 polls DownloadManager every half second for progress; a manifest receiver
 for `DOWNLOAD_COMPLETE` records the end even while the app is closed.
-`support.background` is `true`. `src` is the Capacitor file URL for the
+`support` is `Background` via `DownloadManager`. `src` is the Capacitor file URL for the
 file on the page's own origin (`getLocalUrl()`): `https://localhost` in a
 bundled app, the `server.url` origin in an app that loads a live site.
 Capacitor's local server answers `/_capacitor_file_/` paths on that origin

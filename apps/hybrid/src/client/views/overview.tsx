@@ -48,13 +48,26 @@ function Fact({
   );
 }
 
-const support = (value: { readonly background: boolean } | null) =>
+/** Each service's own support union: how it goes on in the background, or why it does not. */
+const support = (
+  value:
+    | { readonly _tag: 'Background'; readonly via: string }
+    | { readonly _tag: 'WhileOpen'; readonly reason: string }
+    | null,
+) =>
   value === null ? (
     <span className="text-muted-foreground">Asking…</span>
-  ) : value.background ? (
-    <Badge variant="primary">Goes on in the background</Badge>
   ) : (
-    <Badge variant="outline">Only while the app is open</Badge>
+    <span className="flex flex-col items-start gap-1">
+      {value._tag === 'Background' ? (
+        <Badge variant="primary">Goes on in the background</Badge>
+      ) : (
+        <Badge variant="outline">Only while the app is open</Badge>
+      )}
+      <span className="font-mono text-xs text-muted-foreground">
+        {value._tag === 'Background' ? value.via : value.reason}
+      </span>
+    </span>
   );
 
 export const OverviewView = View.make(Pages.OverviewLive, ({ root, model }) => (
@@ -66,12 +79,16 @@ export const OverviewView = View.make(Pages.OverviewLive, ({ root, model }) => (
     </PageIntro>
     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Fact label="Platform">
-        <span className="font-mono">{model.runtime?.platform ?? '…'}</span>
+        <span className="font-mono">
+          {model.runtime === null
+            ? '…'
+            : `${model.runtime.platform.shell} on ${model.runtime.platform.os}`}
+        </span>
       </Fact>
       <Fact label="PWA">
         {model.runtime === null
           ? '…'
-          : model.runtime.platform !== 'web'
+          : model.runtime.platform.shell !== 'web'
             ? 'Not a PWA: a native shell'
             : model.runtime.installed
               ? 'Installed'

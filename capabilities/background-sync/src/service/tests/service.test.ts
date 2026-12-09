@@ -5,6 +5,7 @@ import type { BackgroundSyncPlugin, Job } from '../../plugin/index.ts';
 import { BackgroundSyncWeb } from '../../web/page/index.ts';
 import { BackgroundSync, SyncError } from '../index.ts';
 import { make } from '../service.ts';
+import { supportOf } from '../support.ts';
 
 const url = (id: string) => `https://api.test/${id}`;
 
@@ -62,7 +63,33 @@ describe('BackgroundSync', () => {
     expect(Option.isNone(result.missing)).toBe(true);
     expect(result.all).toHaveLength(1);
     expect(result.after).toHaveLength(0);
-    expect(result.support).toEqual({ background: false });
+    expect(result.support).toEqual({
+      _tag: 'WhileOpen',
+      reason: 'BrowserLacksBackgroundSync',
+    });
+  });
+
+  it('names how jobs are sent in the background, or why they are not', () => {
+    expect(supportOf(true, { shell: 'ios', os: 'ios' })).toEqual({
+      _tag: 'Background',
+      via: 'URLSession',
+    });
+    expect(supportOf(true, { shell: 'android', os: 'android' })).toEqual({
+      _tag: 'Background',
+      via: 'WorkManager',
+    });
+    expect(supportOf(true, { shell: 'web', os: 'windows' })).toEqual({
+      _tag: 'Background',
+      via: 'BackgroundSync',
+    });
+    expect(supportOf(false, { shell: 'desktop', os: 'macos' })).toEqual({
+      _tag: 'WhileOpen',
+      reason: 'DesktopApp',
+    });
+    expect(supportOf(false, { shell: 'android', os: 'android' })).toEqual({
+      _tag: 'WhileOpen',
+      reason: 'AppLacksPlugin',
+    });
   });
 
   it('fails a taken id with SyncError Exists', async () => {

@@ -29,7 +29,8 @@ upload tasks, and Android uses WorkManager. Each platform's mechanics,
 limits and setup are in [docs/platforms.md](./docs/platforms.md). The Safari
 PWA on iOS has no Background Sync, so there jobs are sent only while the app
 is open. So does the desktop app, whose Electron disables Background Sync.
-`support.background` reports this.
+`support` says which: `Background` and `via` what, or `WhileOpen` and why
+not.
 
 It plugs into [`@kestack/web-platform`](../../platforms/web-platform)'s
 service worker as a worker plugin. Its sibling
@@ -62,6 +63,7 @@ pnpm add @kestack/capability-background-sync @kestack/web-platform @capacitor/co
 | `BackgroundSync`       | The outbox service: `support`, `enqueue`, `get`, `list`, `remove`, `flush` and the `changes` stream.    |
 | `BackgroundSync.layer` | Provides the service over the Capacitor plugin and starts sending pending jobs when it is built.        |
 | `SyncError`            | The error `enqueue` fails with: `reason` is `Exists` for a taken id and `Failed` for a refused request. |
+| `SyncSupport`          | The Schema of `support`: `Background` with `via`, or `WhileOpen` with a `reason`.                       |
 
 ### `@kestack/capability-background-sync/worker`
 

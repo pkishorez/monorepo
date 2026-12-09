@@ -42,6 +42,7 @@ describe('the installed shell', () => {
   it("is the desktop shell's build", async () => {
     page['kestackShell'] = {
       platform: 'desktop',
+      os: 'macos',
       build: 4,
       plugins: [],
       call: () => Promise.resolve({ ok: true, value: null }),

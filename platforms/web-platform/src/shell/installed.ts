@@ -29,9 +29,9 @@ const app = () =>
  */
 export const installedBuild: Effect.Effect<Option.Option<number>> =
   Effect.suspend(() => {
-    const on = platform();
-    if (on === 'web') return Effect.succeedNone;
-    if (on === 'desktop')
+    const { shell } = platform();
+    if (shell === 'web') return Effect.succeedNone;
+    if (shell === 'desktop')
       return Effect.succeed(Option.fromNullishOr(desktopBridge()?.build));
     return Effect.tryPromise(() => app().getInfo()).pipe(
       Effect.map(({ build }) => Number(build)),
