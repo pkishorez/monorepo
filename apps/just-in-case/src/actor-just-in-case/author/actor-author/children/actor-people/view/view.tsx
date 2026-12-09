@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Page } from '@kestack/web-platform/ui/blocks/app-shell';
+import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
+import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { EmailsField, Invites } from '../../../view/shared/index.ts';
 import {
@@ -126,7 +127,14 @@ export function Body(self: BodyProps) {
       ? 'Share your location'
       : `${rows.length} ${rows.length === 1 ? 'person shares' : 'people share'} with you`;
   return (
-    <Page title="People" scroll={false}>
+    <Page
+      header={
+        <Header>
+          <HeaderTitle>People</HeaderTitle>
+        </Header>
+      }
+      scroll={false}
+    >
       <div className="flex min-h-0 flex-1">
         <aside
           aria-label="People"

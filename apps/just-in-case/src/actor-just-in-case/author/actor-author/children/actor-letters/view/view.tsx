@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Page } from '@kestack/web-platform/ui/blocks/app-shell';
+import {
+  Header,
+  HeaderActions,
+  HeaderTitle,
+} from '@kestack/web-platform/ui/blocks/header';
+import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { List, ListSection } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -94,14 +99,18 @@ export function Body(self: BodyProps) {
   );
   return (
     <Page
-      title="Letters"
-      end={
-        letters.length > 0 ? (
-          <Button size="sm" className="mr-2 md:mr-3" onClick={write}>
-            <PlusIcon aria-hidden />
-            New letter
-          </Button>
-        ) : undefined
+      header={
+        <Header>
+          <HeaderTitle>Letters</HeaderTitle>
+          {letters.length > 0 && (
+            <HeaderActions className="pr-1 md:pr-2">
+              <Button size="sm" onClick={write}>
+                <PlusIcon aria-hidden />
+                New letter
+              </Button>
+            </HeaderActions>
+          )}
+        </Header>
       }
     >
       {forYou}

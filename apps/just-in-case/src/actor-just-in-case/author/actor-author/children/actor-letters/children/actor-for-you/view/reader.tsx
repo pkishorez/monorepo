@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import { Page } from '@kestack/web-platform/ui/blocks/app-shell';
+import {
+  Header,
+  HeaderActions,
+  HeaderTitle,
+} from '@kestack/web-platform/ui/blocks/header';
+import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -54,21 +59,23 @@ export function Reader({
 }) {
   return (
     <Page
-      title={shared === null ? 'Letter' : `From ${shared.name}`}
-      subtitle={
-        shared?.letter._tag === 'Opened'
-          ? `Opened ${dayOf(shared.letter.opensAt)}`
-          : undefined
-      }
-      end={
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mr-2 md:mr-3"
-          onClick={onClose}
-        >
-          Close
-        </Button>
+      header={
+        <Header>
+          <HeaderTitle
+            subtitle={
+              shared?.letter._tag === 'Opened'
+                ? `Opened ${dayOf(shared.letter.opensAt)}`
+                : undefined
+            }
+          >
+            {shared === null ? 'Letter' : `From ${shared.name}`}
+          </HeaderTitle>
+          <HeaderActions className="pr-1 md:pr-2">
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              Close
+            </Button>
+          </HeaderActions>
+        </Header>
       }
     >
       {shared === null ? (

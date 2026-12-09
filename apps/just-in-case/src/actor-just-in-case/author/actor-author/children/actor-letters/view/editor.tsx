@@ -1,5 +1,10 @@
 import { useEffect, useId, useRef } from 'react';
-import { Page } from '@kestack/web-platform/ui/blocks/app-shell';
+import {
+  Header,
+  HeaderActions,
+  HeaderTitle,
+} from '@kestack/web-platform/ui/blocks/header';
+import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { MarkdownEditor } from '@kestack/web-platform/ui/blocks/markdown';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
@@ -152,16 +157,20 @@ export function Editor({
   }, [isNew]);
   return (
     <Page
-      title={letter === null ? 'New letter' : `To ${letter.to}`}
-      end={
-        <div className="flex items-center gap-1 pr-2 md:pr-3">
-          <Button type="button" variant="ghost" size="sm" onClick={onDiscard}>
-            {letter === null ? 'Discard' : 'Cancel'}
-          </Button>
-          <Button type="submit" form={form} size="sm">
-            Keep
-          </Button>
-        </div>
+      header={
+        <Header>
+          <HeaderTitle>
+            {letter === null ? 'New letter' : `To ${letter.to}`}
+          </HeaderTitle>
+          <HeaderActions className="gap-1 pr-1 md:pr-2">
+            <Button type="button" variant="ghost" size="sm" onClick={onDiscard}>
+              {letter === null ? 'Discard' : 'Cancel'}
+            </Button>
+            <Button type="submit" form={form} size="sm">
+              Keep
+            </Button>
+          </HeaderActions>
+        </Header>
       }
     >
       <form

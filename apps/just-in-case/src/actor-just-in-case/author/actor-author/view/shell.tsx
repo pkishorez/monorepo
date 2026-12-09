@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/routing';
-import { NestedItem } from '@kestack/web-platform/ui/blocks/app-shell';
+import { SidebarLink } from '@kestack/web-platform/ui/blocks/sidebar';
+import {
+  TabBar,
+  TabBarGroup,
+  TabBarItem,
+} from '@kestack/web-platform/ui/blocks/tab-bar';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import {
@@ -37,9 +42,6 @@ const SECTIONS = [
     icon: <UsersIcon aria-hidden />,
   },
 ] as const;
-
-const TAB_CLASS =
-  'flex h-14 flex-col items-center justify-center gap-1 text-[0.6875rem] leading-none font-medium text-muted-foreground transition-colors duration-150 ease-out outline-none select-none touch-manipulation [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:text-foreground [&_svg]:size-5.5';
 
 const pageOf = (handle: string) =>
   `${typeof location === 'undefined' ? '' : location.origin}/@${handle}`;
@@ -105,20 +107,20 @@ function Sidebar({
       <div className="flex h-13 shrink-0 items-center px-4">
         <Wordmark />
       </div>
-      <nav
-        aria-label="Just in Case"
-        className="flex flex-col gap-0.5 px-2 pt-3"
-      >
-        {SECTIONS.map(({ section: each, to, icon }) => (
-          <NestedItem
-            key={each}
-            link={<Router.Link to={to} />}
-            current={section === each}
-            start={<span className="[&_svg]:size-4">{icon}</span>}
-          >
-            {each}
-          </NestedItem>
-        ))}
+      <nav aria-label="Just in Case" className="px-2 pt-3">
+        <ul className="flex flex-col gap-0.5">
+          {SECTIONS.map(({ section: each, to, icon }) => (
+            <SidebarLink
+              key={each}
+              current={section === each}
+              render={<Router.Link to={to} />}
+              className="ml-0 gap-2.5 [&_svg]:size-4"
+            >
+              {icon}
+              {each}
+            </SidebarLink>
+          ))}
+        </ul>
       </nav>
       <div className="mt-auto flex flex-col gap-1 pt-3">
         {location}
@@ -156,18 +158,17 @@ function AccountTab({ who, handle, signingOut, onSignOut }: Account) {
   const dark = scheme === 'dark';
   return (
     <Menu>
-      <MenuTrigger
+      <TabBarItem
         aria-label={`Account. Signed in as ${who.email}`}
-        className={TAB_CLASS}
+        render={<MenuTrigger />}
       >
         <span
           aria-hidden
-          className="grid size-5.5 place-items-center rounded-full bg-muted text-[0.6875rem] text-foreground"
+          className="grid size-6 place-items-center rounded-full bg-muted text-[0.6875rem] text-foreground"
         >
           {initialOf(who)}
         </span>
-        You
-      </MenuTrigger>
+      </TabBarItem>
       <MenuContent side="top" align="end" sideOffset={6} className="w-64">
         <MenuGroup>
           <MenuGroupLabel>
@@ -210,28 +211,26 @@ function AccountTab({ who, handle, signingOut, onSignOut }: Account) {
   );
 }
 
-function TabBar({
+function Tabs({
   section,
   ...account
 }: Account & { readonly section: Section }) {
   return (
-    <nav
-      aria-label="Just in Case"
-      className="grid shrink-0 grid-cols-3 border-t-(length:--hairline) border-border bg-background pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
-    >
-      {SECTIONS.map(({ section: each, to, icon }) => (
-        <Router.Link
-          key={each}
-          to={to}
-          aria-current={section === each ? 'page' : undefined}
-          className={TAB_CLASS}
-        >
-          {icon}
-          {each}
-        </Router.Link>
-      ))}
+    <TabBar aria-label="Just in Case" className="md:hidden">
+      <TabBarGroup>
+        {SECTIONS.map(({ section: each, to, icon }) => (
+          <TabBarItem
+            key={each}
+            aria-label={each}
+            current={section === each}
+            render={<Router.Link to={to} />}
+          >
+            {icon}
+          </TabBarItem>
+        ))}
+      </TabBarGroup>
       <AccountTab {...account} />
-    </nav>
+    </TabBar>
   );
 }
 
@@ -247,7 +246,7 @@ export function Shell({
     <div className="flex h-dvh flex-col overflow-hidden bg-background md:flex-row">
       <Sidebar section={section} {...account} />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</main>
-      <TabBar section={section} {...account} />
+      <Tabs section={section} {...account} />
     </div>
   );
 }
