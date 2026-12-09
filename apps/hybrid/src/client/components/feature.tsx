@@ -210,17 +210,9 @@ export function Feature({
     <Screen title={title} fill>
       <Tabs defaultValue="try" className="min-h-0 flex-1 gap-0">
         <div className={cn(COLUMN, 'shrink-0 pt-1 pb-3')}>
-          <TabsList
-            variant="pill"
-            aria-label={`${title} views`}
-            className="rounded-full [&_[data-slot=tabs-indicator]]:rounded-full"
-          >
-            <TabsTab value="try" className={ROUND}>
-              Try it
-            </TabsTab>
-            <TabsTab value="docs" className={ROUND}>
-              Docs
-            </TabsTab>
+          <TabsList aria-label={`${title} views`}>
+            <TabsTab value="try">Try it</TabsTab>
+            <TabsTab value="docs">Docs</TabsTab>
           </TabsList>
         </div>
         <TabsPanels className="min-h-0 flex-1 items-stretch">
@@ -245,6 +237,3 @@ export function Feature({
     </Screen>
   );
 }
-
-/** A tab as round as its track. */
-const ROUND = 'rounded-full [--tab-clip-round:9999px]';

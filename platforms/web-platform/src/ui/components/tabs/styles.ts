@@ -1,12 +1,12 @@
 import { cn } from '../../foundations/index.ts';
 
 /*
- * Every class Tabs draws with, in three looks. `line`, the default, is a
- * row of tabs on a hairline that runs the full width, the selected tab
- * underlined: the tabs are the top edge of the content under them, so
- * the two read as one thing. `pill` sits the tabs in a muted track and
- * marks the selected one with a pill of the page's color, for a view
- * switcher. `highlight` marks it with a pill of the primary color.
+ * Every class Tabs draws with, in three looks. `pill`, the default, sits
+ * the tabs in a round muted track and marks the selected one with a round
+ * pill of the page's color. `line` is a row of tabs on a hairline that
+ * runs the full width, the selected tab underlined, for tabs that are the
+ * top edge of the content under them. `highlight` marks it with a pill
+ * of the primary color.
  *
  * Either mark is drawn once, under every tab, and moved by the motion in
  * `motion.ts`: it never jumps from one tab to the next, it travels.
@@ -102,19 +102,22 @@ export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
     selected: cn(SELECTED, 'text-foreground'),
   },
   /*
-   * As wide as its tabs, in a muted track. A tab is 40px tall under a
+   * The default: as wide as its tabs, in a round muted track. A tab is 40px tall under a
    * thumb, with an invisible band that makes the target 44px, and 32px
    * under a mouse, where the band goes. The band reaches 2px above and
    * below the tab, so the row holds 2px of room each way for it, inside
    * the track's 4px, or the row would clip it and scroll up and down.
    */
   pill: {
-    frame: 'inline-flex max-w-full rounded-xl bg-muted px-1 py-0.5',
+    frame: 'inline-flex max-w-full rounded-full bg-muted px-1 py-0.5',
     list: cn(LIST, 'gap-1 py-0.5'),
-    indicator: cn(INDICATOR, 'inset-y-0.5 rounded-lg bg-background shadow-sm'),
+    indicator: cn(
+      INDICATOR,
+      'inset-y-0.5 rounded-full bg-background shadow-sm',
+    ),
     tab: cn(
       TAB,
-      'h-control-sm rounded-lg px-4 [--tab-clip-round:var(--radius)] pointer-fine:px-3',
+      'h-control-sm rounded-full px-4 [--tab-clip-round:9999px] pointer-fine:px-3',
       'after:absolute after:inset-x-0 after:-inset-y-0.5 pointer-fine:after:hidden',
     ),
     selected: cn(SELECTED, 'text-foreground'),
