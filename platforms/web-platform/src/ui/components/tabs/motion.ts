@@ -5,9 +5,13 @@
  * tab's text is lit by how much of its panel is in view. When a swipe
  * comes to rest on another panel, its tab is selected.
  *
- * A swipe is the browser's own: it scrolls the panels under the finger
- * and snaps them to a panel when it lets go. A press slides them there
- * on a curve of ours, easing out, with no bounce.
+ * A finger's swipe is ours: the panels follow it sideways, and when it
+ * lets go they slide on to the nearest panel, or the next one on a
+ * flick, as fast as a press takes them there, on the same curve, easing
+ * out, with no bounce. The browser's own snap is slow to land and holds
+ * on to the next touch. Up and down is the browser's, even while they
+ * slide. A trackpad or a wheel scrolls them as the browser does, and its
+ * snap brings them to a panel.
  *
  * When the tabs don't fit their row, the row moves with the panels too,
  * so the tab coming in is always in view. It starts from wherever the row
@@ -64,9 +68,6 @@ type Move = {
   readonly to?: number;
 };
 
-// What stops the slide: the person taking the panels.
-const HAND_BACK = ['pointerdown', 'touchstart', 'wheel'] as const;
-
 // How far, in px, the row fades out at an end with tabs past it.
 const FADE = 24;
 
@@ -85,6 +86,10 @@ const FLICK_MS = 120;
 // A pointer that has held still this long, in ms, before it lifts has
 // stopped: its last speed is no flick.
 const STILL_MS = 60;
+
+// How fast, in px per ms, a finger lets go of the panels for it to be a
+// flick, on to the next panel however little of it is in view.
+const FLICK_SPEED = 0.3;
 
 // What a Gesture Zone around the tabs, such as a sidebar's, reads to keep
 // its hands off a touch.
@@ -372,9 +377,11 @@ export function createTabsMotion(): TabsMotion {
   };
 
   // Slides the panels to panel `index`. The browser's snap is off until
-  // they land, or it would pull each frame back to a panel; a
-  // touch, a wheel or another press stops it where it is and hands the
-  // panels back. As it lands, the tab is selected.
+  // they land, or it would pull each frame back to a panel. A wheel, a
+  // mouse pressed on them or another press stops it where it is and
+  // hands the panels back, and so does a finger, once it moves them
+  // sideways: one scrolling up and down leaves it be. As it lands, the
+  // tab is selected.
   const slideTo = (index: number) => {
     if (viewport === null) return;
     gliding?.();
@@ -387,9 +394,13 @@ export function createTabsMotion(): TabsMotion {
     let frame = 0;
     const stop = () => {
       cancelAnimationFrame(frame);
+      element.removeEventListener('pointerdown', byMouse);
       element.style.removeProperty('scroll-snap-type');
-      for (const type of HAND_BACK) element.removeEventListener(type, stop);
+      element.removeEventListener('wheel', stop);
       if (gliding === stop) gliding = undefined;
+    };
+    const byMouse = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') stop();
     };
     const step = (now: number) => {
       if (from === undefined) {
@@ -410,8 +421,8 @@ export function createTabsMotion(): TabsMotion {
     // Scrolling the panels to where they are stops any scroll of the
     // browser's own still under way, such as a snap from the last move.
     element.scrollTo({ left: element.scrollLeft, behavior: 'instant' });
-    for (const type of HAND_BACK)
-      element.addEventListener(type, stop, { passive: true });
+    element.addEventListener('pointerdown', byMouse, { passive: true });
+    element.addEventListener('wheel', stop, { passive: true });
     gliding = stop;
     frame = requestAnimationFrame(step);
   };
@@ -765,19 +776,116 @@ export function createTabsMotion(): TabsMotion {
         clearTimeout(timer);
         timer = setTimeout(() => settle(event), REST);
       };
+      // The finger swiping the panels: where it landed, whether it has
+      // moved them yet, where they were then, and its last place, when,
+      // and how fast it went, for a flick.
+      let swipe: {
+        readonly id: number;
+        x: number;
+        readonly y: number;
+        dragging: boolean;
+        left: number;
+        last: number;
+        time: number;
+        speed: number;
+      } | null = null;
+      const onDown = (event: TouchEvent) => {
+        holding = true;
+        if (swipe?.dragging === true) return;
+        const finger = event.touches[0];
+        // Two fingers are a pinch, not a swipe.
+        swipe =
+          event.touches.length !== 1 || finger === undefined
+            ? null
+            : {
+                id: finger.identifier,
+                x: finger.clientX,
+                y: finger.clientY,
+                dragging: false,
+                left: 0,
+                last: finger.clientX,
+                time: event.timeStamp,
+                speed: 0,
+              };
+      };
+      // Up or down is the browser's: only a finger moving sideways first,
+      // the way the panels can go, takes them, stopping any slide where
+      // it is, and from there they follow it, never past the first or the
+      // last. The browser doesn't scroll them too: `touch-action` keeps it
+      // off where it can, and the move is cancelled where it can't, as in
+      // something that scrolls of its own inside a panel. A finger moving
+      // past the first or the last, as a Gesture Zone's swipe that pulls
+      // out a sidebar, is not theirs.
+      const onMove = (event: TouchEvent) => {
+        const id = swipe?.id;
+        const finger = [...event.changedTouches].find(
+          (each) => each.identifier === id,
+        );
+        if (swipe === null || finger === undefined) return;
+        if (!swipe.dragging) {
+          const across = Math.abs(finger.clientX - swipe.x);
+          const down = Math.abs(finger.clientY - swipe.y);
+          if (Math.max(across, down) < DRAG_START) return;
+          const room = element.scrollWidth - element.clientWidth;
+          const left = Math.abs(element.scrollLeft);
+          const back = finger.clientX > swipe.x !== rtl();
+          if (down >= across || (back ? left <= 0 : left >= room - 1)) {
+            swipe = null;
+            return;
+          }
+          gliding?.();
+          rest = position();
+          move = null;
+          swipe.dragging = true;
+          swipe.x = swipe.last = finger.clientX;
+          swipe.left = element.scrollLeft;
+          element.style.setProperty('scroll-snap-type', 'none');
+        }
+        if (event.cancelable) event.preventDefault();
+        const room = element.scrollWidth - element.clientWidth;
+        const [low, high] = rtl() ? [-room, 0] : [0, room];
+        const left = swipe.left - (finger.clientX - swipe.x);
+        element.scrollLeft = Math.min(high, Math.max(low, left));
+        swipe.speed =
+          (finger.clientX - swipe.last) /
+          Math.max(1, event.timeStamp - swipe.time);
+        swipe.last = finger.clientX;
+        swipe.time = event.timeStamp;
+      };
+      // The finger let go: the panels slide on to the panel they are
+      // nearest, or on a flick the next one the way it went.
+      const letGoOf = (event: TouchEvent) => {
+        const ended = swipe;
+        swipe = null;
+        const at = position();
+        if (ended === null || !ended.dragging || at === undefined) return false;
+        const moving = event.timeStamp - ended.time < STILL_MS;
+        const flick = moving && Math.abs(ended.speed) > FLICK_SPEED;
+        const ahead = ended.speed * (rtl() ? 1 : -1) > 0;
+        const index = Math.min(
+          panels().length - 1,
+          Math.max(
+            0,
+            flick ? (ahead ? Math.ceil(at) : Math.floor(at)) : Math.round(at),
+          ),
+        );
+        if (Math.abs(at - index) < 0.001) {
+          element.style.removeProperty('scroll-snap-type');
+          settle(event);
+        } else glide(index, at);
+        return true;
+      };
       // A finger lifting may leave the panels still, with no scroll after
       // it to say so: look again once they have had time to rest.
-      const onDown = () => {
-        holding = true;
-      };
       const onUp = (event: TouchEvent) => {
         if (event.touches.length > 0) return;
         holding = false;
         clearTimeout(timer);
-        timer = setTimeout(() => settle(event), REST);
+        if (!letGoOf(event)) timer = setTimeout(() => settle(event), REST);
       };
       element.addEventListener('scroll', onScroll, { passive: true });
       element.addEventListener('touchstart', onDown, { passive: true });
+      element.addEventListener('touchmove', onMove, { passive: false });
       element.addEventListener('touchend', onUp, { passive: true });
       element.addEventListener('touchcancel', onUp, { passive: true });
       if (native) element.addEventListener('scrollend', settle);
@@ -801,6 +909,7 @@ export function createTabsMotion(): TabsMotion {
         resize?.disconnect();
         element.removeEventListener('scroll', onScroll);
         element.removeEventListener('touchstart', onDown);
+        element.removeEventListener('touchmove', onMove);
         element.removeEventListener('touchend', onUp);
         element.removeEventListener('touchcancel', onUp);
         holding = false;

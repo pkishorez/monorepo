@@ -311,7 +311,7 @@ describe('Tabs', () => {
     expect(three!.inert).toBe(true);
   });
 
-  it('stops the slide where it is when a finger takes the panels', () => {
+  it('stops the slide where it is when a mouse takes the panels', () => {
     vi.useFakeTimers({ toFake: [...CLOCK] });
     draw(<Swiping />);
     lay();
@@ -319,11 +319,153 @@ describe('Tabs', () => {
     act(() => vi.advanceTimersByTime(50));
     const at = viewport().scrollLeft;
     act(() => {
-      viewport().dispatchEvent(new Event('pointerdown'));
+      viewport().dispatchEvent(
+        Object.assign(new Event('pointerdown'), { pointerType: 'mouse' }),
+      );
       vi.advanceTimersByTime(300);
     });
     expect(viewport().scrollLeft).toBe(at);
     expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe('');
+  });
+
+  describe('swiping on a touch screen', () => {
+    // A finger on the panels at x and y, 16ms after the last, as it moves
+    // frame by frame; `wait` adds a pause. jsdom doesn't say when the
+    // panels scroll, as the browser does, so it says so after each.
+    let clock = 0;
+    const finger = (
+      type: 'touchstart' | 'touchmove' | 'touchend',
+      x: number,
+      y = 100,
+      wait = 0,
+    ) =>
+      act(() => {
+        clock += 16 + wait;
+        vi.advanceTimersByTime(16 + wait);
+        const place = { identifier: 1, clientX: x, clientY: y };
+        const event = Object.assign(new Event(type, { bubbles: true }), {
+          touches: type === 'touchend' ? [] : [place],
+          changedTouches: [place],
+        });
+        Object.defineProperty(event, 'timeStamp', { value: clock });
+        panelsOf()[0]!.dispatchEvent(event);
+        viewport().dispatchEvent(new Event('scroll'));
+      });
+    const touchScreen = () => {
+      vi.useFakeTimers({ toFake: [...CLOCK] });
+      draw(<Swiping />);
+      lay();
+      sized(viewport(), { clientWidth: 300, scrollWidth: 900 });
+    };
+    const selected = () =>
+      tabsOf().findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+
+    it('leaves the browser only up and down and a pinch, on the panels and in each', () => {
+      draw(<Swiping />);
+      for (const element of [viewport(), ...panelsOf()])
+        expect(element.className.split(' ')).toContain(
+          '[touch-action:pan-y_pinch-zoom]',
+        );
+    });
+
+    it('leaves a swipe past the first panel to a Gesture Zone, such as a sidebar’s', () => {
+      touchScreen();
+      finger('touchstart', 100);
+      finger('touchmove', 110);
+      finger('touchmove', 200);
+      finger('touchend', 200);
+      act(() => vi.advanceTimersByTime(232));
+      expect(viewport().scrollLeft).toBe(0);
+      expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe('');
+    });
+
+    it('keeps the browser from scrolling the panels it moves', () => {
+      touchScreen();
+      finger('touchstart', 250);
+      const move = Object.assign(
+        new Event('touchmove', { bubbles: true, cancelable: true }),
+        {
+          touches: [{ identifier: 1, clientX: 200, clientY: 100 }],
+          changedTouches: [{ identifier: 1, clientX: 200, clientY: 100 }],
+        },
+      );
+      act(() => panelsOf()[0]!.dispatchEvent(move));
+      expect(move.defaultPrevented).toBe(true);
+    });
+
+    it('moves the panels with the finger, the mark with them, and never past the first', () => {
+      touchScreen();
+      finger('touchstart', 250);
+      finger('touchmove', 240);
+      finger('touchmove', 150);
+      expect(viewport().scrollLeft).toBe(90);
+      expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe(
+        'none',
+      );
+      expect(indicator().style.translate).toBe('34px 0');
+      finger('touchmove', 400);
+      expect(viewport().scrollLeft).toBe(0);
+    });
+
+    it('slides on to the nearest panel in 200ms when let go, and selects its tab', () => {
+      touchScreen();
+      finger('touchstart', 250);
+      finger('touchmove', 240);
+      finger('touchmove', 60);
+      finger('touchend', 60, 100, 100);
+      expect(selected()).toBe(0);
+      act(() => vi.advanceTimersByTime(232));
+      expect(viewport().scrollLeft).toBe(300);
+      expect(selected()).toBe(1);
+      expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe('');
+    });
+
+    it('springs back when let go short of halfway', () => {
+      touchScreen();
+      finger('touchstart', 250);
+      finger('touchmove', 240);
+      finger('touchmove', 200);
+      finger('touchend', 200, 100, 100);
+      act(() => vi.advanceTimersByTime(232));
+      expect(viewport().scrollLeft).toBe(0);
+      expect(selected()).toBe(0);
+    });
+
+    it('goes on to the next panel on a flick, however little of it is in view', () => {
+      touchScreen();
+      finger('touchstart', 250);
+      finger('touchmove', 240);
+      finger('touchmove', 200);
+      finger('touchend', 200);
+      act(() => vi.advanceTimersByTime(232));
+      expect(viewport().scrollLeft).toBe(300);
+      expect(selected()).toBe(1);
+    });
+
+    it('leaves up and down to the browser, even while the panels slide', () => {
+      touchScreen();
+      act(() => tabsOf()[1]!.click());
+      act(() => vi.advanceTimersByTime(50));
+      finger('touchstart', 150, 100);
+      finger('touchmove', 152, 60);
+      finger('touchmove', 150, 20);
+      finger('touchend', 150, 20);
+      act(() => vi.advanceTimersByTime(232));
+      expect(viewport().scrollLeft).toBe(300);
+      expect(selected()).toBe(1);
+    });
+
+    it('takes the panels where they are mid-slide once the finger moves them sideways', () => {
+      touchScreen();
+      act(() => tabsOf()[2]!.click());
+      act(() => vi.advanceTimersByTime(50));
+      finger('touchstart', 150);
+      finger('touchmove', 160);
+      const at = viewport().scrollLeft;
+      finger('touchmove', 170);
+      act(() => vi.advanceTimersByTime(300));
+      expect(viewport().scrollLeft).toBe(at - 10);
+    });
   });
 
   it('takes the panels back to the selected tab when it is pressed mid-swipe', () => {
