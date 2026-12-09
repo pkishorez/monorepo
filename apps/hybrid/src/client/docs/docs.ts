@@ -181,7 +181,7 @@ export const DOCS = {
       { levels: ['no', 'no'] },
       {
         levels: ['yes', 'yes'],
-        note: 'A Live Update from Android 16; an ongoing notification before',
+        note: 'An ongoing notification, promoted where Android offers Live Updates',
       },
       { levels: ['no', 'no'], note: 'Live Activity instead' },
       { levels: ['no', 'no'], note: 'Desk Island instead' },
@@ -249,7 +249,7 @@ const SAID: Record<string, string> = {
     'Only in the iOS app. Android has Live Update, and the desktop app Desk Island.',
   IosTooOld: 'Live Activities need iOS 16.2 or later.',
   Notification:
-    'An ongoing notification Android counts down, in the status bar from Android 16.',
+    'An ongoing notification Android counts down, promoted to the status bar where it can be.',
   AndroidAppOnly:
     'Only in the Android app. iOS has Live Activity, and the desktop app Desk Island.',
   BrowserLacksBackgroundSync:

@@ -1,9 +1,9 @@
 ## What it is
 
 A timer you start in Hybrid that Android shows as an ongoing
-notification, counting down by itself. On Android 16 and later it's a
-Live Update: promoted to the top of the shade, the Lock Screen, and a
-chip in the status bar. It belongs to the Android app alone: Hybrid's
+notification, counting down by itself. It asks Android to promote it to
+a Live Update: the top of the shade, the Lock Screen, and a chip in the
+status bar, on the phones whose Android offers them. It belongs to the Android app alone: Hybrid's
 own plugin, in `apps/hybrid/plugins/live-update`, with its Java beside
 its TypeScript.
 
@@ -30,7 +30,8 @@ its TypeScript.
 
 - Only in the Android app. The iOS app has Live Activity, and the
   desktop app Desk Island.
-- Before Android 16 it's a plain ongoing notification: no status bar
-  chip.
+- Where Android doesn't promote it, it's a plain ongoing notification,
+  with the same countdown but no status bar chip. Android 16's first
+  release, as on the emulator, doesn't yet.
 - The person can turn Hybrid's notifications, or its Live Updates, off
   in Settings.

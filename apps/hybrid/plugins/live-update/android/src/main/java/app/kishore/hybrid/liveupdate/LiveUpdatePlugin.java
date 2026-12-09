@@ -59,8 +59,8 @@ public class LiveUpdatePlugin extends Plugin {
     @PluginMethod
     public void start(PluginCall call) {
         String title = call.getString("title");
-        Double endsAt = call.getDouble("endsAt");
-        if (title == null || endsAt == null) {
+        double endsAt = call.getData().optDouble("endsAt", Double.NaN);
+        if (title == null || Double.isNaN(endsAt)) {
             call.reject("start needs a title and endsAt.");
             return;
         }
@@ -70,7 +70,7 @@ public class LiveUpdatePlugin extends Plugin {
         }
         Context context = getContext();
         createChannel(context);
-        long end = endsAt.longValue();
+        long end = (long) endsAt;
         long left = Math.max(0, end - System.currentTimeMillis());
 
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
