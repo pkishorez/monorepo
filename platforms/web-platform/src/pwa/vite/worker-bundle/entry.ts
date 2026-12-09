@@ -23,8 +23,8 @@ const APP_ENTRY = 'src/sw.ts';
 /**
  * The worker entry: the `worker` option, else the app's `src/sw.ts`, else the
  * built-in entry. A configured entry that does not exist is an error, and so
- * are `plugins` beside an entry of the app's own, which starts its plugins
- * itself.
+ * are `plugins` (given, or a capability's worker half) beside an entry of
+ * the app's own, which starts its plugins itself.
  */
 export const resolveWorkerEntry = (
   root: string,
@@ -34,7 +34,7 @@ export const resolveWorkerEntry = (
   const entry = appEntry(root, worker);
   if (entry !== null && plugins.length > 0) {
     throw new Error(
-      `web-platform/pwa: \`plugins\` is for the built-in worker entry, but this app has its own: ${entry}. Pass them there instead: runServiceWorker({ plugins: [...] }).`,
+      `web-platform/pwa: \`plugins\` is for the built-in worker entry, but this app has its own: ${entry}. Pass them there instead: runServiceWorker({ plugins: [...] }). The app's plugins, its capabilities' worker halves among them: ${plugins.join(', ')}.`,
     );
   }
   return entry ?? DEFAULT_ENTRY_ID;

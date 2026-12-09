@@ -924,15 +924,15 @@ importers:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../toolkits/auth-toolkit
-      '@kestack/capacitor-auth-session':
+      '@kestack/capability-auth-session':
         specifier: workspace:*
-        version: link:../../capacitor/auth-session
-      '@kestack/capacitor-background-download':
+        version: link:../../capabilities/auth-session
+      '@kestack/capability-background-download':
         specifier: workspace:*
-        version: link:../../capacitor/background-download
-      '@kestack/capacitor-background-sync':
+        version: link:../../capabilities/background-download
+      '@kestack/capability-background-sync':
         specifier: workspace:*
-        version: link:../../capacitor/background-sync
+        version: link:../../capabilities/background-sync
       '@kestack/devtools-kabuki':
         specifier: workspace:*
         version: link:../../devtools/devtools-kabuki
@@ -1086,11 +1086,17 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
 
-  capacitor/auth-session:
+  capabilities/auth-session:
     devDependencies:
       '@capacitor/core':
         specifier: 'catalog:'
         version: 9.1.0
+      '@kestack/auth-toolkit':
+        specifier: workspace:*
+        version: link:../../toolkits/auth-toolkit
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../platforms/web-platform
       effect:
         specifier: 4.1.5
         version: 4.1.5
@@ -1107,11 +1113,14 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
 
-  capacitor/background-download:
+  capabilities/background-download:
     devDependencies:
       '@capacitor/core':
         specifier: 'catalog:'
         version: 9.1.0
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../platforms/web-platform
       effect:
         specifier: 4.1.5
         version: 4.1.5
@@ -1131,11 +1140,14 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
 
-  capacitor/background-sync:
+  capabilities/background-sync:
     devDependencies:
       '@capacitor/core':
         specifier: 'catalog:'
         version: 9.1.0
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../platforms/web-platform
       effect:
         specifier: 4.1.5
         version: 4.1.5
@@ -1692,6 +1704,9 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.9.0(@date-fns/tz@1.4.1)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@capacitor/core':
+        specifier: 'catalog:'
+        version: 9.1.0
       '@codemirror/commands':
         specifier: 'catalog:'
         version: 6.11.1
