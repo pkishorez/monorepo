@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PluginInstances } from '@kestack/connect-plugin/ui';
 import {
   changesOf,
+  instanceLabelOf,
   pickOf,
   placeKeysOf,
   placesOf,
@@ -78,6 +79,13 @@ describe('the to-dos of every Instance', () => {
       'ada/work',
     );
     expect(pickOf([], [null, null])).toBeNull();
+  });
+
+  it('names the Instance only where its Computer has more than one', () => {
+    const places = placesOf(instances());
+    const [work, , nas] = places;
+    expect(instanceLabelOf(places, work!)).toBe('work');
+    expect(instanceLabelOf(places, nas!)).toBeNull();
   });
 
   it('reads the reachable Instances live and the rest from what was saved', () => {

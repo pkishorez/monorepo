@@ -1,55 +1,54 @@
-import { ListChecksIcon } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
+import { CheckIcon, CircleDashedIcon } from 'lucide-react';
+import { LayoutGroup, MotionConfig } from 'motion/react';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { PageShell } from '@kestack/connect-plugin/ui';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
-import { List, ListSection } from '@kestack/web-platform/ui/blocks/list';
 import { Sidebar, SidebarPanel } from '@kestack/web-platform/ui/blocks/sidebar';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyIcon,
-  EmptyTitle,
-} from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import {
   canAddOf,
   doneOf,
   groupsOf,
   heardOf,
+  instanceShownOf,
   isPending,
   onlineOf,
   openOf,
   type Place,
   pickedOf,
   savedAtOf,
-  type Shown,
   switchesOf,
   type TodoListShape,
   whyNotAddOf,
 } from '../logic/shared/index.ts';
 import { Composer } from './composer.tsx';
+import { Done } from './done.tsx';
 import { Instances } from './instances.tsx';
-import { Row } from './row.tsx';
 import { Title } from './title.tsx';
+import { Todos } from './todos.tsx';
 
 type BodyProps = ViewPropsOf<typeof TodoListShape>;
 
 function Loading() {
   return (
-    <div aria-busy className="flex flex-col gap-4 pt-3">
-      {[0.6, 0.45, 0.7].map((width) => (
-        <Skeleton
-          key={width}
-          className="h-5"
-          style={{ width: `${width * 100}%` }}
-        />
+    <div aria-busy className="flex flex-col">
+      {[0.62, 0.44, 0.7].map((width) => (
+        <div key={width} className="flex items-center gap-3.5 py-4">
+          <Skeleton className="size-[22px] shrink-0 rounded-full" />
+          <Skeleton
+            className="h-4 rounded-full"
+            style={{ width: `${width * 100}%` }}
+          />
+        </div>
       ))}
     </div>
   );
 }
+
+const bannerOf = (self: BodyProps, picked: Place | null) =>
+  !onlineOf(self) || (picked !== null && !picked.reachable);
 
 function Banner({
   self,
@@ -61,7 +60,7 @@ function Banner({
   if (!onlineOf(self)) {
     const at = savedAtOf(self);
     return (
-      <StaleBanner className="mb-4">
+      <StaleBanner className="mb-5">
         You’re offline. Showing what this device saved
         {at !== null && (
           <>
@@ -77,62 +76,30 @@ function Banner({
   }
   if (picked === null || picked.reachable) return null;
   return (
-    <StaleBanner className="mb-4">
+    <StaleBanner className="mb-5">
       Can’t reach {picked.computer}. These to-dos are the last this device
       saved, and read-only.
     </StaleBanner>
   );
 }
 
-function Todos({
-  self,
-  label,
-  todos,
-}: {
-  readonly self: BodyProps;
-  readonly label: string;
-  readonly todos: ReadonlyArray<Shown>;
-}) {
-  const { model, send } = self;
+function Nothing({ picked }: { readonly picked: Place | null }) {
   return (
-    <List
-      aria-label={label}
-      className="-mx-2 [--gutter:0.5rem] @3xl/page:-mx-2 @3xl/page:[--gutter:0.5rem]"
-    >
-      <AnimatePresence initial={false}>
-        {todos.map((todo) => (
-          <Row
-            key={todo.id}
-            todo={todo}
-            returned={model.returned}
-            onMark={(done) => send({ _tag: 'Marked', id: todo.id, done })}
-            onRemove={() => send({ _tag: 'Removed', id: todo.id })}
-          />
-        ))}
-      </AnimatePresence>
-    </List>
-  );
-}
-
-function Left({
-  picked,
-  left,
-  switches,
-}: {
-  readonly picked: Place | null;
-  readonly left: number;
-  readonly switches: boolean;
-}) {
-  return (
-    <span className="tabular-nums">
-      {picked !== null && switches && (
-        <>
-          {picked.computer}
-          <span aria-hidden> · </span>
-        </>
+    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-8 pb-16 text-center">
+      <CircleDashedIcon
+        aria-hidden
+        strokeWidth={1.5}
+        className="mb-3 size-10 text-muted-foreground/60"
+      />
+      <p className="text-lede font-medium text-balance">Nothing to do</p>
+      {(picked === null || picked.reachable) && (
+        <p className="max-w-72 text-body text-pretty text-muted-foreground">
+          {picked === null
+            ? 'Each to-do is kept on the Computer you add it to.'
+            : `Add one below. It’s kept on ${picked.computer}.`}
+        </p>
       )}
-      {left} left
-    </span>
+    </div>
   );
 }
 
@@ -143,52 +110,60 @@ function Content({
   readonly self: BodyProps;
   readonly picked: Place | null;
 }) {
+  const { model, send } = self;
   const open = openOf(self);
   const done = doneOf(self);
   if (!heardOf(self) || isPending(self)) return <Loading />;
   if (open.length === 0 && done.length === 0)
-    return (
-      <Empty className="flex-1">
-        <EmptyIcon>
-          <ListChecksIcon aria-hidden />
-        </EmptyIcon>
-        <EmptyTitle>Nothing to do</EmptyTitle>
-        <EmptyDescription>
-          {picked === null
-            ? 'Each to-do is kept on the Computer you add it to.'
-            : `To-dos added here are kept on ${picked.computer}.`}
-        </EmptyDescription>
-      </Empty>
-    );
+    return <Nothing picked={picked} />;
+  const lists = {
+    returned: model.returned,
+    onMark: (id: string, isDone: boolean) =>
+      send({ _tag: 'Marked', id, done: isDone }),
+    onRemove: (id: string) => send({ _tag: 'Removed', id }),
+  };
   return (
-    <>
-      {open.length > 0 ? (
-        <Todos self={self} label="To-dos" todos={open} />
-      ) : (
-        <p className="py-6 text-body text-muted-foreground">All done.</p>
-      )}
-      {done.length > 0 && (
-        <ListSection
-          title="Done"
-          className="mt-10"
-          end={
-            <span className="text-caption text-muted-foreground tabular-nums">
-              {done.length}
-            </span>
-          }
-        >
-          <Todos self={self} label="Done" todos={done} />
-        </ListSection>
-      )}
-    </>
+    <MotionConfig reducedMotion="user">
+      <LayoutGroup>
+        {open.length > 0 ? (
+          <Todos {...lists} label="To-dos" todos={open} />
+        ) : (
+          <p className="flex items-center gap-2.5 py-3.5 text-body text-muted-foreground">
+            <CheckIcon aria-hidden className="size-5" strokeWidth={2} />
+            All done
+          </p>
+        )}
+        {done.length > 0 && (
+          <Done count={done.length}>
+            <Todos {...lists} label="Done" todos={done} />
+          </Done>
+        )}
+      </LayoutGroup>
+    </MotionConfig>
   );
 }
+
+const countOf = (self: BodyProps) => {
+  const left = openOf(self).length;
+  if (left > 0) return `${left} to do`;
+  return doneOf(self).length > 0 ? 'All done' : null;
+};
+
+const subtitleOf = (self: BodyProps) => {
+  if (!heardOf(self) || isPending(self)) return undefined;
+  const parts = [instanceShownOf(self), countOf(self)].filter(
+    (part) => part !== null,
+  );
+  return parts.length === 0 ? undefined : (
+    <span className="tabular-nums">{parts.join(' · ')}</span>
+  );
+};
 
 export function Body(self: BodyProps) {
   const { model, send } = self;
   const picked = pickedOf(self);
   const switches = switchesOf(self);
-  const why = whyNotAddOf(self);
+  const why = bannerOf(self, picked) ? null : whyNotAddOf(self);
   const reason =
     model.problem !== null ? (
       <span
@@ -203,15 +178,7 @@ export function Body(self: BodyProps) {
   const page = (
     <PageShell
       title={switches && picked !== null ? <Title picked={picked} /> : 'Todos'}
-      subtitle={
-        heardOf(self) ? (
-          <Left
-            picked={picked}
-            left={openOf(self).length}
-            switches={switches}
-          />
-        ) : undefined
-      }
+      subtitle={subtitleOf(self)}
       dock={
         <Composer
           draft={model.draft}
@@ -225,7 +192,7 @@ export function Body(self: BodyProps) {
       }
     >
       <Banner self={self} picked={picked} />
-      <Content self={self} picked={picked} />
+      <Content key={picked?.key ?? ''} self={self} picked={picked} />
     </PageShell>
   );
   if (!switches) return page;

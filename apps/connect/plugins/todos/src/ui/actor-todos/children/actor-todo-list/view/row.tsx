@@ -1,16 +1,15 @@
-import { motion, useReducedMotion } from 'motion/react';
-import type { KeyboardEvent } from 'react';
-import {
-  ListCheck,
-  ListItem,
-  ListText,
-} from '@kestack/web-platform/ui/blocks/list';
+import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, Ref } from 'react';
 import { SwipeRow } from '@kestack/web-platform/recipes/swipe-row';
 import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
 import type { Shown } from '../logic/shared/index.ts';
-import { Reveal } from './reveal.tsx';
 
 const CHECKBOX = 'button[role="checkbox"]';
+
+const SETTLE_MS = 380;
+
+const EASE_OUT = [0.32, 0.72, 0, 1] as const;
 
 const focusBeside = (row: HTMLElement) => {
   const item = row.closest('li');
@@ -18,12 +17,14 @@ const focusBeside = (row: HTMLElement) => {
   beside?.querySelector<HTMLElement>(CHECKBOX)?.focus();
 };
 
-const STRIKE = {
-  backgroundImage:
-    'linear-gradient(color-mix(in oklab, currentColor 60%, transparent), color-mix(in oklab, currentColor 60%, transparent))',
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: '0 55%',
-} as const;
+const ROUND =
+  'mt-0.5 size-[22px] rounded-full border-[1.5px] border-muted-foreground/45 pointer-fine:size-[18px] [&_svg]:size-3.5 pointer-fine:[&_svg]:size-3';
+
+const CHECKED_QUIET =
+  'data-checked:border-transparent data-checked:bg-muted-foreground/70';
+
+const STRIKE =
+  'bg-[linear-gradient(currentColor,currentColor)] bg-no-repeat [background-position:0_58%] transition-[background-size] duration-200 ease-out motion-reduce:transition-none';
 
 function Title({
   title,
@@ -32,38 +33,65 @@ function Title({
   readonly title: string;
   readonly done: boolean;
 }) {
-  const reduced = useReducedMotion() === true;
   return (
     <span
-      className={
-        done
-          ? 'text-control wrap-anywhere text-muted-foreground transition-colors duration-200 ease-out'
-          : 'text-control wrap-anywhere transition-colors duration-200 ease-out'
-      }
+      className={`min-w-0 flex-1 py-px text-control wrap-anywhere text-pretty ${done ? 'text-muted-foreground' : 'text-foreground'} transition-colors duration-200 ease-out`}
     >
-      <motion.span
-        initial={{ backgroundSize: '0% 1px' }}
-        animate={{ backgroundSize: done ? '100% 1px' : '0% 1px' }}
-        transition={{ duration: reduced ? 0 : 0.25, ease: [0.23, 1, 0.32, 1] }}
-        style={STRIKE}
+      <span
+        className={`${STRIKE} ${done ? 'bg-size-[100%_1px]' : 'bg-size-[0%_1px]'}`}
       >
         {title}
-      </motion.span>
+      </span>
     </span>
   );
 }
 
+const useSettling = (done: boolean, onMark: (done: boolean) => void) => {
+  const [settling, setSettling] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef(onMark);
+  latest.current = onMark;
+  useEffect(
+    () => () => {
+      if (timer.current === null) return;
+      clearTimeout(timer.current);
+      latest.current(true);
+    },
+    [],
+  );
+  const toggle = (checked: boolean) => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    if (!checked || done) {
+      setSettling(false);
+      if (checked !== done) latest.current(checked);
+      return;
+    }
+    setSettling(true);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      latest.current(true);
+    }, SETTLE_MS);
+  };
+  return { shown: settling || done, toggle };
+};
+
 export function Row({
+  ref,
   todo,
   returned,
   onMark,
   onRemove,
 }: {
+  readonly ref?: Ref<HTMLLIElement>;
   readonly todo: Shown;
   readonly returned: number;
   readonly onMark: (done: boolean) => void;
   readonly onRemove: () => void;
 }) {
+  const { shown, toggle } = useSettling(todo.done, onMark);
   const removeOn = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Delete' && event.key !== 'Backspace') return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
@@ -74,32 +102,34 @@ export function Row({
     onRemove();
   };
   return (
-    <ListItem divider="check" className="before:right-2 before:z-1">
-      <Reveal>
-        <SwipeRow
-          key={`${todo.id}-${returned}`}
-          direction="left"
-          enabled={todo.writable}
-          sounds={false}
-          onSwipe={onRemove}
-          className="rounded-xl"
-        >
-          <div onKeyDown={removeOn} className="flex w-full px-(--gutter)">
-            <label className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-start gap-3 py-4 select-none has-data-disabled:cursor-default pointer-fine:min-h-12 pointer-fine:py-3">
-              <ListCheck line="body">
-                <Checkbox
-                  checked={todo.done}
-                  disabled={!todo.writable}
-                  onCheckedChange={(checked) => onMark(checked === true)}
-                />
-              </ListCheck>
-              <ListText>
-                <Title title={todo.title} done={todo.done} />
-              </ListText>
-            </label>
-          </div>
-        </SwipeRow>
-      </Reveal>
-    </ListItem>
+    <motion.li
+      ref={ref}
+      layout="position"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, transition: { duration: 0.15, ease: EASE_OUT } }}
+      transition={{ duration: 0.24, ease: EASE_OUT }}
+    >
+      <SwipeRow
+        key={`${todo.id}-${returned}`}
+        direction="left"
+        enabled={todo.writable}
+        sounds={false}
+        onSwipe={onRemove}
+        className="rounded-2xl"
+      >
+        <div onKeyDown={removeOn} className="flex w-full px-2">
+          <label className="flex min-h-13 min-w-0 flex-1 cursor-pointer items-start gap-3.5 py-3.5 select-none has-data-disabled:cursor-default pointer-fine:min-h-11 pointer-fine:gap-3 pointer-fine:py-2.5">
+            <Checkbox
+              checked={shown}
+              disabled={!todo.writable}
+              onCheckedChange={(checked) => toggle(checked === true)}
+              className={todo.done ? `${ROUND} ${CHECKED_QUIET}` : ROUND}
+            />
+            <Title title={todo.title} done={shown} />
+          </label>
+        </div>
+      </SwipeRow>
+    </motion.li>
   );
 }
