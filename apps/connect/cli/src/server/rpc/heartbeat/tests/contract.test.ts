@@ -11,7 +11,7 @@ describe('the Heartbeat', () => {
     await expectUpgradable(Answer);
   });
 
-  it('reads a v2 Report: each Plugin Status becomes its default Instance’s', () => {
+  it('reads a v2 Report: each Plugin keeps its Status', () => {
     const report = Schema.decodeUnknownSync(Report.schema)({
       _v: 'v2',
       id: 'c1',
@@ -25,8 +25,8 @@ describe('the Heartbeat', () => {
       },
     });
     expect(report.statuses).toEqual({
-      todos: { default: { _tag: 'Starting', line: 'opening database' } },
-      bot: { default: { _tag: 'Failed', why: 'exited with 1' } },
+      todos: { _tag: 'Starting', line: 'opening database' },
+      bot: { _tag: 'Failed', why: 'exited with 1' },
     });
   });
 
@@ -60,7 +60,7 @@ describe('the Heartbeat', () => {
     });
   });
 
-  it('reads a v2 Answer: each Plugin runs as its default Instance', () => {
+  it('reads a v2 Answer: each Plugin runs once on its Computer', () => {
     const answer = Schema.decodeUnknownSync(Answer.schema)({
       _v: 'v2',
       plugins: { todos: { hash: HASH, url: 'https://r/todos.mjs' } },
@@ -77,28 +77,111 @@ describe('the Heartbeat', () => {
         },
       ],
     });
-    expect(answer.instances).toEqual([
+    expect(answer.plugins).toEqual([
       {
         plugin: 'todos',
-        name: 'default',
         runner: 'process',
         running: true,
-        release: {
+        version: {
           hash: HASH,
           url: 'https://r/todos.mjs',
-          minConnect: '0.0.0',
+          minCli: '0.0.0',
         },
       },
     ]);
-    expect(answer.computers[0]?.instances).toEqual([
+    expect(answer.computers[0]?.plugins).toEqual([
       {
         plugin: 'todos',
-        name: 'default',
         hash: HASH,
         about: 'To-dos',
         mcp: true,
         status: { _tag: 'Ready' },
       },
     ]);
+  });
+
+  it('reads a v3 Answer and a v5 Report: only each default Instance is kept', () => {
+    const release = {
+      hash: HASH,
+      url: 'https://r/todos.mjs',
+      minConnect: '0.0.6',
+    };
+    const answer = Schema.decodeUnknownSync(Answer.schema)({
+      _v: 'v3',
+      instances: [
+        {
+          plugin: 'todos',
+          name: 'default',
+          runner: 'docker',
+          running: false,
+          release,
+        },
+        {
+          plugin: 'todos',
+          name: 'work',
+          runner: 'process',
+          running: true,
+          release,
+        },
+      ],
+      computers: [
+        {
+          id: 'c1',
+          name: 'Ada',
+          url: null,
+          key: 'k',
+          lastSeen: 1,
+          reachable: false,
+          instances: [
+            {
+              plugin: 'todos',
+              name: 'work',
+              hash: HASH,
+              about: 'To-dos',
+              mcp: true,
+              status: null,
+            },
+            {
+              plugin: 'todos',
+              name: 'default',
+              hash: HASH,
+              about: 'To-dos',
+              mcp: true,
+              status: { _tag: 'Ready' },
+            },
+          ],
+        },
+      ],
+    });
+    expect(answer.plugins).toEqual([
+      {
+        plugin: 'todos',
+        runner: 'docker',
+        running: false,
+        version: { hash: HASH, url: 'https://r/todos.mjs', minCli: '0.0.6' },
+      },
+    ]);
+    expect(answer.computers[0]?.plugins).toEqual([
+      {
+        plugin: 'todos',
+        hash: HASH,
+        about: 'To-dos',
+        mcp: true,
+        status: { _tag: 'Ready' },
+      },
+    ]);
+    const report = Schema.decodeUnknownSync(Report.schema)({
+      _v: 'v5',
+      id: 'c1',
+      name: 'Ada',
+      version: '0.0.6',
+      url: null,
+      key: 'k',
+      statuses: {
+        todos: { default: { _tag: 'Ready' }, work: { _tag: 'Preparing' } },
+        notes: { work: { _tag: 'Preparing' } },
+      },
+    });
+    expect(report.statuses).toEqual({ todos: { _tag: 'Ready' } });
   });
 });

@@ -4,7 +4,7 @@ import { KEY_HEADER } from '../../contract/link/index.js';
 import type { Reached } from '../../contract/page/index.js';
 import {
   asksAgain,
-  instancesOf,
+  computersOf,
   linkKey,
   linkOver,
   linkUrl,
@@ -41,20 +41,9 @@ const reached = (more: Partial<Reached> = {}): Reached => ({
       reachable: true,
       url: 'https://ada.tunnel.kishore.computer/',
       key: 'todos.ada-key',
-      instances: [
-        {
-          plugin: 'todos',
-          name: 'default',
-          hash: HASH,
-          status: { _tag: 'Ready' },
-        },
-        { plugin: 'todos', name: 'work', hash: OLD, status: { _tag: 'Ready' } },
-        {
-          plugin: 'notes',
-          name: 'default',
-          hash: OLD,
-          status: { _tag: 'Ready' },
-        },
+      plugins: [
+        { plugin: 'todos', hash: HASH, status: { _tag: 'Ready' } },
+        { plugin: 'notes', hash: OLD, status: { _tag: 'Ready' } },
       ],
     },
     {
@@ -63,14 +52,7 @@ const reached = (more: Partial<Reached> = {}): Reached => ({
       reachable: false,
       url: null,
       key: 'todos.nas-key',
-      instances: [
-        {
-          plugin: 'todos',
-          name: 'default',
-          hash: HASH,
-          status: { _tag: 'Ready' },
-        },
-      ],
+      plugins: [{ plugin: 'todos', hash: HASH, status: { _tag: 'Ready' } }],
     },
   ],
   ...more,
@@ -233,20 +215,16 @@ describe('the Reach loop', () => {
   });
 });
 
-describe('a link to an Instance', () => {
-  it('goes to its Computer’s tunnel, at the Release the page was built for, with the plugin key', () => {
-    expect(linkUrl(reached(), { computer: 'ada', name: 'default' }, HASH)).toBe(
-      `wss://ada.tunnel.kishore.computer/plugins/todos/default/${HASH}/rpc`,
+describe('a call to the Plugin on a Computer', () => {
+  it('goes to its Computer’s tunnel, at the Version the page was built for, with the plugin key', () => {
+    expect(linkUrl(reached(), 'ada', HASH)).toBe(
+      `wss://ada.tunnel.kishore.computer/plugins/todos/${HASH}/rpc`,
     );
-    expect(
-      linkUrl(reached(), { computer: 'nas', name: 'default' }, HASH),
-    ).toBeNull();
-    expect(linkKey(reached(), { computer: 'ada', name: 'default' })).toBe(
-      'todos.ada-key',
-    );
+    expect(linkUrl(reached(), 'nas', HASH)).toBeNull();
+    expect(linkKey(reached(), 'ada')).toBe('todos.ada-key');
   });
 
-  it('asks Connect again when the tunnel refuses its key or Release, or fails', () => {
+  it('asks Cloud again when the tunnel refuses its key or Version, or fails', () => {
     expect(asksAgain({ code: 4401, reason: '' })).toBe(true);
     expect(asksAgain({ code: 4409, reason: '' })).toBe(true);
     expect(asksAgain({ code: 1006, reason: '' })).toBe(true);
@@ -290,7 +268,7 @@ describe('a link to an Instance', () => {
           reaching,
           reask: Ref.update(asked, (n) => n + 1),
           dial,
-        })({ computer: 'ada', name: 'default' }, HASH);
+        })('ada', HASH);
         yield* Layer.build(link);
         yield* Ref.get(asked).pipe(
           Effect.flatMap((n) =>
@@ -300,7 +278,7 @@ describe('a link to an Instance', () => {
           Effect.timeout('2 seconds'),
         );
         expect(opened[0]).toEqual({
-          url: `wss://ada.tunnel.kishore.computer/plugins/todos/default/${HASH}/rpc`,
+          url: `wss://ada.tunnel.kishore.computer/plugins/todos/${HASH}/rpc`,
           protocols: ['ke-connect', 'key.todos.ada-key'],
         });
       }),
@@ -308,8 +286,8 @@ describe('a link to an Instance', () => {
 });
 
 describe('what the page reaches', () => {
-  it('lists only this Plugin’s Instances, reachable only at its Release on a reachable Computer', () => {
-    const listed = instancesOf(
+  it('lists every Computer running this Plugin, reachable only at its Version on a reachable Computer', () => {
+    const listed = computersOf(
       { _tag: 'Reached', reached: reached(), live: true, savedAt: 5 },
       HASH,
     );
@@ -319,27 +297,40 @@ describe('what the page reaches', () => {
       nas: null,
     });
     expect(
-      listed.computers.map(({ id, instances }) => [
-        id,
-        instances.map(({ name, reachable }) => `${name}:${reachable}`),
-      ]),
-    ).toEqual([
-      ['ada', ['default:true', 'work:false']],
-      ['nas', ['default:false']],
-    ]);
+      listed.computers.map(({ id, reachable }) => `${id}:${reachable}`),
+    ).toEqual(['ada:true', 'nas:false']);
+    expect(
+      computersOf(
+        {
+          _tag: 'Reached',
+          reached: reached({
+            computers: [
+              {
+                ...reached().computers[0]!,
+                plugins: [
+                  { plugin: 'todos', hash: OLD, status: { _tag: 'Ready' } },
+                ],
+              },
+            ],
+          }),
+          live: true,
+          savedAt: 5,
+        },
+        HASH,
+      ).computers.map(({ reachable }) => reachable),
+    ).toEqual([false]);
   });
 
-  it('reaches nothing while Connect has not answered lately', () => {
-    const listed = instancesOf(
+  it('reaches nothing while Cloud has not answered lately', () => {
+    const listed = computersOf(
       { _tag: 'Reached', reached: reached(), live: false, savedAt: 5 },
       HASH,
     );
     expect(listed.online).toBe(false);
-    expect(
-      listed.computers.flatMap(({ instances }) =>
-        instances.map((i) => i.reachable),
-      ),
-    ).toEqual([false, false, false]);
+    expect(listed.computers.map(({ reachable }) => reachable)).toEqual([
+      false,
+      false,
+    ]);
   });
 });
 

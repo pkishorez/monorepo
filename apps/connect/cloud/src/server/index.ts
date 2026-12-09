@@ -128,10 +128,10 @@ export const serveOver = (options: {
   readonly origins: ReadonlyArray<string>;
   readonly driver: SQLiteDriver;
   readonly catalog?: Catalog;
-  readonly minConnect?: string;
+  readonly minCli?: string;
   readonly packages?: Bucket;
 }) => {
-  const minConnect = options.minConnect ?? null;
+  const minCli = options.minCli ?? null;
   const catalog = catalogLayer({ catalog: options.catalog ?? {} });
   const table = SQLite.bind(cloudTable, {
     database: options.driver,
@@ -148,7 +148,7 @@ export const serveOver = (options: {
   const app = server(
     AppApi,
     Layer.mergeAll(
-      appHandlers(minConnect).pipe(Layer.provide(services)),
+      appHandlers(minCli).pipe(Layer.provide(services)),
       options.guard,
     ),
   );
@@ -172,10 +172,7 @@ export const serveOver = (options: {
 
   const heartbeatCall = (request: Request) => {
     if (request.headers.get('origin') !== null) return forbidden();
-    const outdated = outdatedLine(
-      request.headers.get(VERSION_HEADER),
-      minConnect,
-    );
+    const outdated = outdatedLine(request.headers.get(VERSION_HEADER), minCli);
     return outdated === null
       ? heartbeat(request)
       : new Response(outdated, {
@@ -229,7 +226,7 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly origins: ReadonlyArray<string>;
   readonly database: D1SQLiteConfig<Statement>['database'];
   readonly catalog?: Catalog;
-  readonly minConnect?: string;
+  readonly minCli?: string;
   readonly packages?: Bucket;
 }) => {
   const { auth: authOptions, database, ...rest } = options;

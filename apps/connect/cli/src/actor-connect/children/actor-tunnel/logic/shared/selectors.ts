@@ -15,10 +15,9 @@ export const urlOf = ({ state }: Pick<Data, 'state'>) =>
 export const routeOf = (
   routes: Data['props']['routes'],
   plugin: string,
-  instance: string,
   hash: string | null,
 ): Route | null => {
-  const route = routes[`${plugin}/${instance}`];
+  const route = routes[plugin];
   if (route === undefined || (hash !== null && route.hash !== hash))
     return null;
   return route.port === null || route.token === null
@@ -32,13 +31,8 @@ export const callerOf = (
   routes: Data['props']['routes'],
   plugin: string,
 ): Caller => {
-  const own = Object.entries(routes)
-    .filter(([id]) => id.startsWith(`${plugin}/`))
-    .map(([, route]) => route);
-  const using = own.find(
-    (route) => route.uses === '*' || route.uses.length > 0,
-  );
-  return using === undefined ? UNKNOWN : { uses: using.uses };
+  const own = routes[plugin];
+  return own === undefined ? UNKNOWN : { uses: own.uses };
 };
 
 export const keysOf = ({ model }: Pick<Data, 'model'>): ReadonlyArray<string> =>

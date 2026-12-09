@@ -9,7 +9,7 @@ const Todos = Schema.Array(Todo);
 
 export const TodoListShape = Actor.define('TodoList', {
   description:
-    'One Instance’s to-dos: opened from its table, and each change written to the table before the list shows it.',
+    'This Computer’s to-dos: opened from its table, and each change written to the table before the list shows it.',
   requires: [StdTableService(todosTable.logicalName), ConnectServerHost],
   state: {
     Opening: {},

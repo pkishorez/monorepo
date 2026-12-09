@@ -10,7 +10,7 @@ import {
   type Change,
   computerRowsOf,
   currentTabOf,
-  pluginReleasesOf,
+  pluginVersionsOf,
   pluginTabsOf,
   settingsTabOf,
   standingOf,
@@ -24,7 +24,7 @@ type Connected = Extract<Seen, { readonly _tag: 'Connected' }>;
 const ADA = 'ada@kestack.test';
 const MACBOOK = 'ada-macbook';
 const UNREACHABLE =
-  'Could not reach Connect Cloud at https://connect.fake. Check your connection.';
+  'Could not reach Cloud at https://connect.fake. Check your connection.';
 
 const connect = (name: string) =>
   Story.control('computers', 'ConnectComputer', { email: ADA, name });
@@ -50,25 +50,16 @@ const report = (
     email: ADA,
     computer: MACBOOK,
     plugin,
-    instance: 'default',
     status,
     line,
   });
 
 const chosen = (change: Change) => story.send({ _tag: 'ChangeChosen', change });
 
-const at = (plugin: string, name = 'default', computer = MACBOOK) => ({
-  computer,
-  plugin,
-  name,
-});
+const at = (plugin: string, computer = MACBOOK) => ({ computer, plugin });
 
-const enable = (plugin: string, computer = MACBOOK) =>
-  chosen({
-    _tag: 'Add',
-    ...at(plugin, 'default', computer),
-    runner: 'process',
-  });
+const turnOn = (plugin: string, runner: 'process' | 'docker' = 'process') =>
+  chosen({ _tag: 'TurnOn', ...at(plugin), runner });
 
 const tab = (id: string) => story.send({ _tag: 'TabChosen', tab: id });
 
@@ -98,24 +89,17 @@ const tabs =
 const showing = (id: string) => (account: Connected) =>
   currentTabOf(account) === id;
 
-const line =
-  (plugin: string, expected: string, name = 'default', computer = MACBOOK) =>
-  (account: Connected) =>
-    computerRowsOf(account.state)
-      .find(({ id }) => id === computer)
-      ?.enabled.find((row) => row.plugin === plugin)
-      ?.instances.find((instance) => instance.name === name)?.shown.line ===
-    expected;
+const onRow = (plugin: string) => (account: Connected) =>
+  computerRowsOf(account.state)
+    .find(({ id }) => id === MACBOOK)
+    ?.enabled.find((row) => row.plugin === plugin)?.on ?? null;
 
-const instances =
-  (plugin: string, ...names: ReadonlyArray<string>) =>
-  (account: Connected) =>
-    (
-      computerRowsOf(account.state)
-        .find(({ id }) => id === MACBOOK)
-        ?.enabled.find((row) => row.plugin === plugin)
-        ?.instances.map(({ name }) => name) ?? []
-    ).join() === names.join();
+const line = (plugin: string, expected: string) => (account: Connected) =>
+  onRow(plugin)(account)?.shown.line === expected;
+
+const runner =
+  (plugin: string, expected: 'process' | 'docker') => (account: Connected) =>
+    onRow(plugin)(account)?.runner === expected;
 
 const standing =
   (id: string, expected: ReturnType<typeof standingOf> | 'running') =>
@@ -132,10 +116,10 @@ const badge =
     pluginTabsOf(account.state).find((each) => each.id === id)?.badge ===
     expected;
 
-const releases =
+const versions =
   (...expected: ReadonlyArray<string>) =>
   (account: Connected) =>
-    pluginReleasesOf(account.state)
+    pluginVersionsOf(account.state)
       .map(({ plugin, hash }) => `${plugin} ${hash}`)
       .join() === expected.join();
 
@@ -170,42 +154,30 @@ const changes = [
         ],
       }),
       story('turns Todos off', {
-        steps: [chosen({ _tag: 'Delete', ...at('todos') })],
+        steps: [chosen({ _tag: 'TurnOff', ...at('todos') })],
         expect: connected(tabs(), showing('computers')),
       }),
-      story('adds an instance of Todos called work', {
-        steps: [
-          chosen({ _tag: 'Add', ...at('todos', 'work'), runner: 'docker' }),
-        ],
-        expect: connected(instances('todos', 'default', 'work'), tabs('Todos')),
-        next: [
-          story('deletes it', {
-            steps: [chosen({ _tag: 'Delete', ...at('todos', 'work') })],
-            expect: connected(instances('todos', 'default')),
-          }),
-        ],
+      story('runs Todos in Docker', {
+        steps: [turnOn('todos', 'docker')],
+        expect: connected(runner('todos', 'docker'), tabs('Todos')),
       }),
     ],
   }),
   story('picks more to use', {
     next: [
       story('enables Code', {
-        steps: [enable('code')],
+        steps: [turnOn('code')],
         expect: connected(tabs('Todos', 'Code'), line('code', 'Ready')),
       }),
-      story('adds an instance of Todos with a name it already has', {
-        steps: [chosen({ _tag: 'Add', ...at('todos'), runner: 'process' })],
-        expect: connected(
-          failed(
-            'Todos already has an Instance called default on Ada-MacBook.',
-          ),
-        ),
+      story('stops Code before it is on', {
+        steps: [chosen({ _tag: 'Stop', ...at('code') })],
+        expect: connected(failed('Code is off on Ada-MacBook now.')),
         next: [
           story('puts the failure away', {
             steps: [
               story.send({
                 _tag: 'FailureDismissed',
-                id: `${MACBOOK}/todos/default`,
+                id: `${MACBOOK}/code`,
               }),
             ],
             expect: connected((account) => account.state.writes.length === 0),
@@ -220,15 +192,15 @@ const changes = [
             steps: [tab('plugin:todos')],
             expect: connected(showing('plugin:todos')),
           }),
-          story('shows the App', {
-            steps: [tab('app')],
-            expect: connected(showing('app'), releases('todos 4c1e9a0')),
+          story('shows the Hub', {
+            steps: [tab('hub')],
+            expect: connected(showing('hub'), versions('todos 4c1e9a0')),
             next: [
               story('shows Todos', {
                 steps: [tab('plugin:todos')],
                 expect: connected(
                   showing('plugin:todos'),
-                  (account) => settingsTabOf(account) === 'app',
+                  (account) => settingsTabOf(account) === 'hub',
                 ),
               }),
               story.child('version', versionStories),
@@ -263,7 +235,7 @@ const changes = [
 ];
 
 export const stories = [
-  story('Connect Cloud answers', {
+  story('Cloud answers', {
     steps: [cloud('answering')],
     expect: onboarding,
     next: [
@@ -286,7 +258,7 @@ export const stories = [
                   tabs('Todos'),
                 ),
               }),
-              story('stops ke-connect on it', {
+              story('stops the CLI on it', {
                 steps: [stop('Ada-MacBook')],
                 expect: connected(
                   computers('Ada-MacBook offline'),
@@ -297,20 +269,20 @@ export const stories = [
           }),
           story('meets delays and failures', {
             next: [
-              story('Connect Cloud slows down', {
+              story('Cloud slows down', {
                 steps: [cloud('slow')],
                 expect: connected(stale(null)),
                 next: [
                   story('enables Code', {
-                    steps: [enable('code')],
+                    steps: [turnOn('code')],
                     expect: connected(
                       pending,
                       tabs('Todos', 'Code'),
-                      line('code', 'Adding…'),
+                      line('code', 'Turning on…'),
                       badge('plugin:code', 'busy'),
                     ),
                     next: [
-                      story('Connect Cloud answers', {
+                      story('Cloud answers', {
                         steps: [cloud('answering')],
                         expect: connected(line('code', 'Ready'), settled),
                       }),
@@ -318,7 +290,7 @@ export const stories = [
                   }),
                 ],
               }),
-              story('Connect Cloud goes down', {
+              story('Cloud goes down', {
                 steps: [cloud('unreachable')],
                 expect: connected(
                   stale(UNREACHABLE),
@@ -326,10 +298,10 @@ export const stories = [
                 ),
                 next: [
                   story('enables Code', {
-                    steps: [enable('code')],
+                    steps: [turnOn('code')],
                     expect: connected(failed(UNREACHABLE), tabs('Todos')),
                   }),
-                  story('Connect Cloud comes back', {
+                  story('Cloud comes back', {
                     steps: [cloud('answering')],
                     expect: connected(stale(null)),
                   }),
@@ -340,7 +312,7 @@ export const stories = [
                 expect: connected(standing('plugin:todos', 'running')),
                 next: [
                   story('enables Code', {
-                    steps: [enable('code')],
+                    steps: [turnOn('code')],
                     expect: connected(
                       line('code', 'Preparing'),
                       standing('plugin:code', 'starting'),
@@ -373,7 +345,7 @@ export const stories = [
           }),
         ],
       }),
-      story('Connect Cloud slows down', {
+      story('Cloud slows down', {
         steps: [cloud('slow')],
         expect: onboarding,
         next: [
@@ -381,7 +353,7 @@ export const stories = [
             steps: [connect('Ada-MacBook')],
             expect: onboarding,
             next: [
-              story('Connect Cloud answers', {
+              story('Cloud answers', {
                 steps: [cloud('answering')],
                 expect: connected(computers('Ada-MacBook online')),
               }),
@@ -389,11 +361,11 @@ export const stories = [
           }),
         ],
       }),
-      story('Connect Cloud goes down', {
+      story('Cloud goes down', {
         steps: [cloud('unreachable')],
         expect: unreachable,
         next: [
-          story('Connect Cloud comes back', {
+          story('Cloud comes back', {
             steps: [cloud('answering')],
             expect: onboarding,
           }),
@@ -401,7 +373,7 @@ export const stories = [
       }),
     ],
   }),
-  story('Connect Cloud answers, and Plugin pages are slow to be found', {
+  story('Cloud answers, and Plugin pages are slow to be found', {
     steps: [cloud('answering'), pageHost('slow'), connect('Ada-MacBook')],
     expect: connected(showing('plugin:todos')),
     next: [story.child('pages', 'plugin:todos', pageStories)],
@@ -409,9 +381,9 @@ export const stories = [
 ];
 
 export const checkingVersionStories = [
-  story('shows the App', {
-    steps: [tab('app')],
-    expect: connected(showing('app')),
+  story('shows the Hub', {
+    steps: [tab('hub')],
+    expect: connected(showing('hub')),
     next: [story.child('version', versionChecking)],
   }),
 ];

@@ -9,18 +9,13 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@kestack/web-platform/ui/components/dialog';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from '@kestack/web-platform/ui/components/field';
+import { Field, FieldLabel } from '@kestack/web-platform/ui/components/field';
 import { Input } from '@kestack/web-platform/ui/components/input';
 import {
   Radio,
   RadioGroup,
 } from '@kestack/web-platform/ui/components/radio-group';
-import { nameProblemOf, type Runner } from '../../logic/shared/index.ts';
+import type { Runner } from '../../logic/shared/index.ts';
 import { ConnectCommand } from '../shared/index.ts';
 
 export interface Opened {
@@ -90,7 +85,7 @@ export function RenameDialog({
     <Sheet
       opened={opened}
       title="Rename this Computer"
-      description={`Only this App shows the new name. Leave it empty to use ${reported}, the name the Computer gives itself.`}
+      description={`Only the Hub shows the new name. Leave it empty to use ${reported}, the name the Computer gives itself.`}
     >
       <form
         className="flex flex-col gap-6"
@@ -135,7 +130,7 @@ export function RemoveDialog({
     <Sheet
       opened={opened}
       title={`Remove ${name}?`}
-      description="Connect forgets this Computer and the Instances it runs. Run the connect command on it again to bring it back."
+      description="Cloud forgets this Computer and the Plugins it runs. Run the connect command on it again to bring it back."
     >
       <DialogActions>
         <DialogClose render={<Button variant="secondary" />}>
@@ -152,24 +147,22 @@ export function RemoveDialog({
   );
 }
 
-export function DeleteDialog({
+export function TurnOffDialog({
   opened,
   title,
-  name,
   computer,
-  onDelete,
+  onTurnOff,
 }: {
   readonly opened: Opened;
   readonly title: string;
-  readonly name: string;
   readonly computer: string;
-  readonly onDelete: () => void;
+  readonly onTurnOff: () => void;
 }) {
   return (
     <Sheet
       opened={opened}
-      title={name === 'default' ? `Turn off ${title}?` : `Delete ${name}?`}
-      description={`This stops ${name === 'default' ? title : `the ${title} instance ${name}`} on ${computer} and deletes it, with what it keeps there.`}
+      title={`Turn off ${title}?`}
+      description={`This stops ${title} on ${computer}. What it keeps there stays, for when you turn it on again.`}
     >
       <DialogActions>
         <DialogClose render={<Button variant="secondary" />}>
@@ -177,9 +170,9 @@ export function DeleteDialog({
         </DialogClose>
         <DialogClose
           render={<Button variant="destructive" />}
-          onClick={onDelete}
+          onClick={onTurnOff}
         >
-          {name === 'default' ? 'Turn off' : 'Delete'}
+          Turn off
         </DialogClose>
       </DialogActions>
     </Sheet>
@@ -203,56 +196,31 @@ const RUNNERS = [
   readonly about: string;
 }>;
 
-export function AddInstanceDialog({
+export function RunnerDialog({
   opened,
   title,
-  taken,
-  onAdd,
+  runner: current,
+  onChoose,
 }: {
   readonly opened: Opened;
   readonly title: string;
-  readonly taken: ReadonlyArray<string>;
-  readonly onAdd: (name: string, runner: Runner) => void;
+  readonly runner: Runner;
+  readonly onChoose: (runner: Runner) => void;
 }) {
-  const [name, setName] = useState('');
-  const [runner, setRunner] = useState<Runner>('process');
-  const [tried, setTried] = useState(false);
-  const problem = nameProblemOf(name.trim(), taken);
+  const [runner, setRunner] = useState<Runner>(current);
   return (
     <Sheet
       opened={opened}
-      title={`Add an instance of ${title}`}
-      description="Each instance runs on its own, with its own data and its own page."
+      title={`Run ${title} as`}
+      description="It restarts on the Runner you choose, with the same data."
     >
       <form
-        noValidate
         className="flex flex-col gap-6"
         onSubmit={submitted(() => {
-          setTried(true);
-          if (problem !== null) return;
-          onAdd(name.trim(), runner);
+          onChoose(runner);
           opened.onOpenChange(false);
         })}
       >
-        <Field invalid={tried && problem !== null}>
-          <FieldLabel>Name</FieldLabel>
-          <Input
-            value={name}
-            placeholder="work"
-            maxLength={32}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            onValueChange={(value: string) => setName(value)}
-          />
-          {tried && problem !== null ? (
-            <FieldError match>{problem}</FieldError>
-          ) : (
-            <FieldDescription>
-              Lowercase letters, digits and dashes.
-            </FieldDescription>
-          )}
-        </Field>
         <Field>
           <FieldLabel>Runs as</FieldLabel>
           <RadioGroup<Runner>
@@ -282,7 +250,9 @@ export function AddInstanceDialog({
           <DialogClose render={<Button variant="secondary" />}>
             Cancel
           </DialogClose>
-          <Button type="submit">Add instance</Button>
+          <Button type="submit" disabled={runner === current}>
+            Change
+          </Button>
         </DialogActions>
       </form>
     </Sheet>

@@ -1,10 +1,10 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import {
-  Instance,
   ListedComputer,
+  Plugin,
 } from '../../../server/rpc/heartbeat/contract/index.js';
-import { InstanceStatuses, PluginUses } from '@kestack/connect-plugin';
+import { PluginUses, Statuses } from '@kestack/connect-plugin';
 import { Cloud } from '../../../services/cloud/contract/index.js';
 import { Control } from '../../../services/control/contract/index.js';
 import { SignIn } from '../../../services/sign-in/contract/index.js';
@@ -68,14 +68,14 @@ const Route = Schema.Struct({
 
 export const ConnectShape = Actor.define('Connect', {
   description:
-    'One Computer on this machine: signed in, known to Connect Cloud, reachable through its Tunnel, and running its Plugins',
+    'One Computer on this machine: signed in, known to Cloud, reachable through its Tunnel, and running its Plugins',
   requires: [SignIn, Store, Cloud, Control],
   input: Input,
   model: {
     ...Input.fields,
     address: Schema.NullOr(Address),
-    official: Schema.Array(Instance),
-    statuses: InstanceStatuses,
+    official: Schema.Array(Plugin),
+    statuses: Statuses,
     routes: Schema.Record(Schema.String, Route),
     computers: Schema.Array(ListedComputer),
     answeredAt: Schema.NullOr(Schema.Finite),
@@ -97,13 +97,13 @@ export const ConnectShape = Actor.define('Connect', {
     SignedOut: {},
     ConnectionRemoved: {},
     CliOutdated: { line: Schema.String },
-    InstancesChanged: { instances: Schema.Array(Instance) },
+    OfficialChanged: { plugins: Schema.Array(Plugin) },
     CloudAnswered: { computers: Schema.Array(ListedComputer) },
     AnswerAged: {},
     TunnelAddressChanged: Address,
     TunnelFailed: { reason: Schema.String },
     PluginsChanged: {
-      statuses: InstanceStatuses,
+      statuses: Statuses,
       routes: Schema.Record(Schema.String, Route),
     },
     ReportRequested: {},

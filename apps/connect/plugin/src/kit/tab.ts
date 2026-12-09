@@ -61,7 +61,7 @@ export const inTab = (
             options.directory ??
             Stream.concat(Stream.make(NO_DIRECTORY), Stream.never),
           assets: assetsAt(
-            options.assets ?? assetsPath('tab', contract.name, 'default'),
+            options.assets ?? assetsPath('tab', contract.name),
             () => [],
           ),
         }),

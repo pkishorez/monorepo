@@ -1,6 +1,6 @@
 import { Cause, Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { atOf, PluginUi } from '@kestack/connect-plugin/ui';
+import { PluginUi } from '@kestack/connect-plugin/ui';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
 import {
@@ -15,7 +15,7 @@ import {
 type Args = typeof TodoArgs.Type;
 
 const clientAt = (place: string) =>
-  Effect.flatMap(PluginUi.rpc(TodosPlugin), (rpc) => rpc.need(atOf(place)));
+  Effect.flatMap(PluginUi.rpc(TodosPlugin), (rpc) => rpc.need(place));
 
 const Add = Replica.mutation('AddTodo', {
   uses: [TodosReplica],

@@ -395,20 +395,20 @@ export const stories = [
       device._tag === 'SignedIn' &&
       device.children.account.model.tab === 'computers',
   }),
-  story('Opens Connect already signed in, last left on the App', {
+  story('Opens Connect already signed in, last left on the Hub', {
     steps: [
-      Story.control('tabs', 'LeftOn', { email: ada.email, tab: 'app' }),
+      Story.control('tabs', 'LeftOn', { email: ada.email, tab: 'hub' }),
       inAnotherTab(ada),
       connectComputer(ada, 'Ada-MacBook'),
     ],
     expect: (device) =>
       onAccount('Connected', signedIn(ada))(device) &&
       device._tag === 'SignedIn' &&
-      device.children.account.model.tab === 'app' &&
-      device.children.account.model.settings === 'app',
+      device.children.account.model.tab === 'hub' &&
+      device.children.account.model.settings === 'hub',
   }),
   story(
-    'Opens Connect already signed in while Connect Cloud is slow to say which build is live',
+    'Opens Connect already signed in while Cloud is slow to say which build is live',
     {
       steps: [
         Story.control('versions', 'SetCloud', { cloud: 'slow' }),
@@ -422,7 +422,7 @@ export const stories = [
       next: [story.child('account', checkingVersionStories)],
     },
   ),
-  story('Opens Connect already signed in while Connect Cloud is slow', {
+  story('Opens Connect already signed in while Cloud is slow', {
     steps: [inAnotherTab(ada), cloud('slow')],
     expect: onAccount('Loading', signedIn(ada)),
     next: [story.child('account', accountStories)],

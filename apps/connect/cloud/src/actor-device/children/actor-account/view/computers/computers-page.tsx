@@ -35,8 +35,7 @@ export function ComputersPanel({ self }: { readonly self: Self }) {
     <>
       {self.state.stale !== null && (
         <StaleBanner className="mb-2">
-          Connect Cloud isn’t answering, so this may be out of date.{' '}
-          {self.state.stale}
+          Cloud isn’t answering, so this may be out of date. {self.state.stale}
         </StaleBanner>
       )}
       {computerRowsOf(self.state).map((computer) => (

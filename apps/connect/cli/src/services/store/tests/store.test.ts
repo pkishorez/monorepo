@@ -72,7 +72,7 @@ describe('ke-connect.db', () => {
     });
   });
 
-  it('refuses another User, or another Connect Cloud', async () => {
+  it('refuses another User, or another Cloud', async () => {
     const options = where();
     await withStore(options, (store) =>
       store.claim({ owner: ADA, cloud: CLOUD, name: 'A', startedAt: 1 }),
@@ -113,7 +113,7 @@ describe('ke-connect.db', () => {
     expect(next.id).not.toBe(first.id);
   });
 
-  it('keeps the Auth Worker of each Connect Cloud apart', async () => {
+  it('keeps the Auth Worker of each Cloud apart', async () => {
     const options = where();
     await withStore(options, (store) =>
       store.keepAuthWorker({ cloud: CLOUD, url: 'https://auth.test' }),

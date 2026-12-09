@@ -94,7 +94,7 @@ const stoppedBecause = (why: Why, name: string) =>
       case 'Removed':
         yield* Effect.flatMap(SignIn, (signIn) => signIn.signOut);
         return yield* new ConnectionStopped({
-          message: `${name} was removed from the app, so it signed out and stopped. Run \`ke-connect remove ${name}\` to delete it here too, then serve again as a new Connection.`,
+          message: `${name} was removed in the Hub, so it signed out and stopped. Run \`ke-connect remove ${name}\` to delete it here too, then serve again as a new Connection.`,
         });
       case 'Outdated':
         return yield* new ConnectionStopped({

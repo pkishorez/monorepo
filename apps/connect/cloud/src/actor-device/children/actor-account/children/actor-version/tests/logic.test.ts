@@ -27,7 +27,7 @@ describe('versionRowsOf', () => {
     });
   });
 
-  it('matches a short commit to the full one Connect Cloud gives', () => {
+  it('matches a short commit to the full one Cloud gives', () => {
     expect(
       versionRowsOf(seen({ running: { commit: '5e0c7a9', at: BUILT } }))
         .standing,
@@ -47,7 +47,7 @@ describe('versionRowsOf', () => {
     expect(rows.moment).toEqual({ verb: 'Built', at: Date.parse(BUILT) });
   });
 
-  it('waits for the download when Connect Cloud is ahead of the installed app', () => {
+  it('waits for the download when Cloud is ahead of the installed app', () => {
     expect(
       versionRowsOf(seen({ live: { commit: NEW, at: DEPLOYED } })).standing,
     ).toBe('downloading');
@@ -72,7 +72,7 @@ describe('versionRowsOf', () => {
     ).toBe('current');
   });
 
-  it('says it could not check while Connect Cloud does not answer', () => {
+  it('says it could not check while Cloud does not answer', () => {
     expect(versionRowsOf(seen({ live: null })).standing).toBe('unchecked');
   });
 });

@@ -1,7 +1,7 @@
 import type { Reached } from '../../contract/page/index.js';
 import type { Loaded } from './code.js';
 import type { Reaching } from './reach.js';
-import { instanceCount } from './ui-host.js';
+import { computerCount } from './ui-host.js';
 
 export type PagePhase =
   | { readonly _tag: 'Opening' }
@@ -43,7 +43,7 @@ export interface PhaseActions {
 const computersOf = (reached: Reached) =>
   reached.computers
     .filter((computer) =>
-      computer.instances.some((instance) => instance.plugin === reached.plugin),
+      computer.plugins.some(({ plugin }) => plugin === reached.plugin),
     )
     .map((computer) => computer.name);
 
@@ -67,7 +67,7 @@ export const phaseOf = (
     case 'Reached': {
       const { reached } = reaching;
       const title = reached.title;
-      if (instanceCount(reached) === 0) return { _tag: 'NoComputer', title };
+      if (computerCount(reached) === 0) return { _tag: 'NoComputer', title };
       if (
         reached.code === null &&
         !reached.computers.some((computer) => computer.reachable)

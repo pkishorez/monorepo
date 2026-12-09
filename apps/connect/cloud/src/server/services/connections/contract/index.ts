@@ -7,7 +7,7 @@ import type {
   Report,
   Runner,
 } from '@kestack/connect/heartbeat';
-import type { InstanceStatuses } from '@kestack/connect-plugin';
+import type { Statuses } from '@kestack/connect-plugin';
 import type { ConnectionNotFound } from '../../../rpc/app/contract/index.js';
 
 export class Connections extends Context.Service<
@@ -15,17 +15,16 @@ export class Connections extends Context.Service<
   ConnectionsCalls
 >()('ConnectCloud/server/Connections') {}
 
-export interface KeptInstance {
+export interface KeptPlugin {
   readonly plugin: string;
-  readonly name: string;
   readonly runner: Runner;
   readonly running: boolean;
 }
-export interface KeptInstances {
-  readonly instances: ReadonlyArray<KeptInstance>;
-  readonly deletedDefaults: ReadonlyArray<string>;
+export interface KeptPlugins {
+  readonly plugins: ReadonlyArray<KeptPlugin>;
+  readonly turnedOff: ReadonlyArray<string>;
 }
-export interface KeptConnection extends KeptInstances {
+export interface KeptConnection extends KeptPlugins {
   readonly id: string;
   readonly name: string;
   readonly displayName: string | null;
@@ -33,11 +32,11 @@ export interface KeptConnection extends KeptInstances {
   readonly url: string | null;
   readonly key: string;
   readonly lastSeen: number;
-  readonly statuses: InstanceStatuses;
+  readonly statuses: Statuses;
 }
-export type InstancesChange<E> = (
-  kept: KeptInstances,
-) => Result.Result<KeptInstances, E>;
+export type PluginsChange<E> = (
+  kept: KeptPlugins,
+) => Result.Result<KeptPlugins, E>;
 export interface ConnectionsCalls {
   readonly report: (
     principal: Principal,
@@ -59,6 +58,6 @@ export interface ConnectionsCalls {
   readonly change: <E>(
     principal: Principal,
     id: string,
-    change: InstancesChange<E>,
+    change: PluginsChange<E>,
   ) => Effect.Effect<void, ConnectionNotFound | E>;
 }

@@ -1,5 +1,5 @@
 import { Context, type Effect } from 'effect';
-import type { OwnInstances } from './links.js';
+import type { OwnComputers } from './links.js';
 
 export type Tone = 'info' | 'success' | 'error';
 
@@ -10,7 +10,7 @@ export interface Ask {
   readonly destructive?: boolean;
 }
 
-export interface ConnectUiHostService extends OwnInstances {
+export interface ConnectUiHostService extends OwnComputers {
   readonly toast: (text: string, tone?: Tone) => Effect.Effect<void>;
   readonly confirm: (ask: Ask) => Effect.Effect<boolean>;
   readonly copy: (text: string) => Effect.Effect<void>;

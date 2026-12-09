@@ -12,7 +12,7 @@ import {
   pluginKey,
   type Reached,
   type ReachedComputer,
-  type ReachedInstance,
+  type ReachedPlugin,
   samePlace,
   type Uses,
 } from '@kestack/connect-plugin/page';
@@ -52,27 +52,26 @@ export const pageOfOrigin = (
 const packagesAt = (connect: string, hash: string) =>
   `${connect.replace(/\/+$/, '')}${PACKAGES_PATH}/${hash}`;
 
-const instancesOf = (
+const pluginsOf = (
   catalog: CatalogCalls,
   kept: KeptConnection,
   caller: string,
   uses: Uses,
-): Array<ReachedInstance> =>
+): Array<ReachedPlugin> =>
   catalog
-    .instancesOn(kept)
+    .pluginsOn(kept)
     .filter(({ plugin }) => mayReach(caller, uses, plugin))
-    .map(({ plugin, name, entry }) => ({
+    .map(({ plugin, entry }) => ({
       plugin,
-      name,
       hash: entry.hash,
-      status: statusOf(kept.statuses, plugin, name),
+      status: statusOf(kept.statuses, plugin),
     }));
 
 const computerOf = (
   kept: KeptConnection,
   caller: string,
   at: number,
-  instances: ReadonlyArray<ReachedInstance>,
+  plugins: ReadonlyArray<ReachedPlugin>,
 ): Effect.Effect<ReachedComputer> =>
   Effect.map(
     Effect.promise(() => pluginKey(kept.key, caller)),
@@ -82,7 +81,7 @@ const computerOf = (
       reachable: kept.url !== null && isOnline(kept, at),
       url: kept.url,
       key,
-      instances: [...instances],
+      plugins: [...plugins],
     }),
   );
 
@@ -110,7 +109,7 @@ const official = (
         connection,
         page.plugin,
         at,
-        instancesOf(catalog, connection, page.plugin, uses),
+        pluginsOf(catalog, connection, page.plugin, uses),
       ),
     ),
     (computers) => ({
@@ -130,7 +129,7 @@ export const reachHandlers = (asked: {
     Reach: () =>
       Effect.gen(function* () {
         const page = pageOfOrigin(asked.connect, asked.origin);
-        if (page === null || page.computer !== null)
+        if (page === null)
           return yield* new NotAPage({ origin: asked.origin ?? '' });
         const principal = yield* Authz.User;
         const connections = yield* Connections;

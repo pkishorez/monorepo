@@ -7,38 +7,38 @@ The todos Plugin: a short list of to-dos kept on each Computer, with a Plugin AP
 The first Plugin, and the one to copy. It is small on purpose: one table, an
 API, an MCP and a Plugin UI, so every part of a Plugin can be seen working
 end to end without a Plugin's own complexity in the way. What a Plugin, its
-Contract, its Server, an Instance and a Release are is in
+Contract, its Server and a Version are is in
 [../../CONTEXT.md](../../CONTEXT.md); why it is shaped this way is in
 [../../docs/adr/](../../docs/adr/), above all 0012 (it keeps its own data),
-0022 (it runs as named Instances), 0033 (it ships as a Package) and 0035 (it
+0037 (it runs once on a Computer), 0033 (it ships as one build) and 0035 (it
 tells one story as two Kabuki trees with the same nouns).
 
-Its server's tree is one Actor, the `TodoList`: one Instance's to-dos. It is
+Its server's tree is one Actor, the `TodoList`: this Computer's to-dos. It is
 `Opening` until it has read them from its table, then `Open`, holding the
 list, or `Failed` with why when the table cannot be read; each change is written to the table before the list shows it, so the
 table is the truth across a restart. Its Operations are the Contract: each
 Plugin API call and MCP tool is one line onto one of them, so a change from
 either reaches every open `Watch`. It needs nothing but its host,
 `ConnectServerHost`: the table (SQLite in `PLUGIN_DATA/plugin.db` under
-`ke-connect`, IndexedDB in a tab in fake mode), its Status Line and its
-assets. So it has no services, no `serve.ts` and no `./fake` door.
+the CLI, IndexedDB in a tab in fake mode), its Status and its Assets. So it has no services, no `serve.ts` and no `./fake` door.
 
-Its page is its own site, `todos-plugin.kishore.app`, which Connect's page
-runtime opens: it asks Connect who you are and where your Computers are,
-loads `ui.mjs` and `ui.css`, and links each Instance with a plugin key. The
-page's tree, `Todos`, lists every Instance on every Computer in a sidebar,
-grouped by Computer, and shows the to-dos of the one you pick, which is
-where a new to-do goes; the page remembers the pick in its own storage. On a
-phone the sidebar is a drawer opened from the Computer's name in the title, and with one
-Instance there is no sidebar. It keeps them in a std-toolkit Replica on the device, one Window
-per Instance, filled from `Watch` while that Instance can be reached. Offline,
+Its Plugin UI is its own site, `todos-plugin.kishore.app`, which the kit's
+page runtime opens: it asks Cloud who you are and where your Computers are,
+loads `ui.mjs` and `ui.css`, and links each Computer with a plugin key. The
+page's tree, `Todos`, lists every Computer that runs todos in a sidebar and
+shows the to-dos of the one you pick, which is where a new to-do goes; the
+page remembers the pick in its own storage. On a phone the sidebar is a
+drawer opened from the Computer's name in the title, and with one Computer
+there is no sidebar. It keeps them in a std-toolkit Replica on the device,
+one Window per Computer, filled from `Watch` while that Computer can be
+reached. Offline,
 or while a Computer is away, its to-dos stay, read-only. All it
 takes from the page is `ConnectUiHost` and the `Store`. It uses no other
 Plugin: its Contract says `uses: []`.
 
-Its Package, `dist/package/`, is the Release: `ke-connect` runs its
-`server.mjs`, and the page draws its `ui.mjs` and `ui.css`, read from
-Connect Cloud's registry by their hash. `pnpm dev` runs the page in fake mode:
+Its build, `dist/package/`, is a Version: the CLI runs its `server.mjs`, and
+the page draws its `ui.mjs` and `ui.css`, read from Cloud's registry by
+their hash. `pnpm dev` runs the page in fake mode:
 the server runs in the tab, once per fake Computer.
 
 ## Exports
@@ -51,7 +51,7 @@ the server runs in the tab, once per fake Computer.
 | `TodosApi`     | The Plugin API: `Watch`, `Add`, `SetDone`, `Remove`, and `Assets`, the refs of its assets. |
 | `TodosTools`   | The MCP tools: `list_todos`, `add_todo`, `complete_todo`, `reopen_todo` and `remove_todo`. |
 | `Todo`         | One to-do: its id, title, whether it is done, and when it was added.                       |
-| `TodoNotFound` | The error for a to-do the Instance does not have.                                          |
+| `TodoNotFound` | The error for a to-do this Computer does not have.                                         |
 | `Title`        | A to-do's title: trimmed, one to 200 characters.                                           |
 | `TITLE_MAX`    | The longest a title may be, 200.                                                           |
 
@@ -63,9 +63,9 @@ the server runs in the tab, once per fake Computer.
 
 ### `./ui`
 
-| Export    | What it does                                                                                                                       |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `default` | The Plugin's page, made with `PluginUi.define` and `PluginUi.tree`: every Instance in a sidebar, and the to-dos of the one picked. |
+| Export    | What it does                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `default` | The Plugin UI, made with `PluginUi.define` and `PluginUi.tree`: every Computer in a sidebar, and the to-dos of the one picked. |
 
 ## Usage
 
@@ -77,7 +77,7 @@ its own, as todos, has no `serve.ts` or `fake.ts`: `index.ts` runs its tree
 over the host's table.
 
 ```
-icon.svg                          its icon, shipped in its Package
+icon.svg                          its icon, shipped in each Version
 src/
   contract/index.ts               the Plugin Contract: the ./api door
   server/
@@ -156,30 +156,30 @@ export default PluginUi.define(
   }),
 );
 
-// src/ui/actor-todos/actor.tsx: the root reads the Instances and gives the saved copy
+// src/ui/actor-todos/actor.tsx: the root reads the Computers and gives the saved copy
 export const Todos = TodosShape.build({
-  data: { instances: PluginUi.readInstances(TodosPlugin) },
+  data: { computers: PluginUi.readComputers(TodosPlugin) },
   provides: {
     capabilities: [TodosReplica],
     layer: () => Replicas.layer([TodosReplica]),
   },
   children: {
     list: Actor.child(TodoList, {
-      props: ({ data }) => ({ instances: data.instances.value }),
+      props: ({ data }) => ({ computers: data.computers.value }),
     }),
   },
 });
 
-// children/actor-todo-list/actor.tsx: reachable Instances live, the rest saved
+// children/actor-todo-list/actor.tsx: reachable Computers live, the rest saved
 export const TodoList = TodoListShape.build({
   init,
   on: updates,
   data: {
     live: PlacedTodos.follow(({ props }) => ({
-      places: placeKeysOf(props.instances, true),
+      places: placeKeysOf(props.computers, true),
     })),
     away: PlacedTodos.follow(({ props }) => ({
-      places: placeKeysOf(props.instances, false),
+      places: placeKeysOf(props.computers, false),
     })),
     remembered: Remembered,
   },
@@ -187,32 +187,32 @@ export const TodoList = TodoListShape.build({
 ```
 
 - `TodosReplica` has one Collection, `todos`, with a Window `by: 'place'`,
-  `computer/name`: each Window's Strategy watches that Instance while
-  `PluginUi.gate` says it can be reached, and waits otherwise.
-- The away read is apart so an Instance never seen on this device leaves no
+  a Computer's id: each Window's Strategy watches todos on that Computer
+  while `PluginUi.gate` says it can be reached, and waits otherwise.
+- The away read is apart so a Computer never seen on this device leaves no
   list `Pending`: only the reachable ones show a skeleton.
-- `Picked` shows one Instance and remembers it in `localStorage`; with none
+- `Picked` shows one Computer and remembers it in `localStorage`; with none
   picked, the one remembered shows, else the first reachable one. Both
-  reads cover every Instance, so the sidebar counts each one's open to-dos.
-- `AddAsked` adds to the Instance shown; marks and removes go to the row's
-  own Instance, and are refused while it is away.
+  reads cover every Computer, so the sidebar counts each one's open to-dos.
+- `AddAsked` adds to the Computer shown; marks and removes go to the row's
+  own Computer, and are refused while it is away.
 - `pnpm dev` runs it on three fake Computers: Ada-MacBook and Studio
   reachable, Basement NAS not.
 
-### Release it
+### Add a Version
 
-A Computer runs only a released build, so a change to anything the server
-bundles needs a Release in the same PR.
+A Computer runs only a Version in the Version Log, so a change to anything
+the server bundles needs a new Version in the same PR.
 
 ```sh
-pnpm -F connect-dev release:plugin todos "What changed, in one line"
-pnpm -F connect-dev check:plugins   # run by lint: fails when the build is not the latest Release
+pnpm -F connect-dev version:plugin todos "What changed, in one line"
+pnpm -F connect-dev check:plugins   # run by lint: fails when the build is not the latest Version
 ```
 
-- `release:plugin` builds `dist/package/` and appends a Release to
-  `releases.json`: the sha256 of its `plugin.json`, the line, its `minConnect`, and what the
-  build says todos is about and whether it has an MCP. A build already
-  there is refused.
+- `version:plugin` builds `dist/package/` and appends a Version to
+  `versions.json`: the sha256 of its `plugin.json`, the line, its Minimum
+  CLI, and what the build says todos is about and whether it has an MCP. A
+  build already there is refused.
 - `check:plugins` builds every Plugin twice, fails when the two differ, and
-  fails when the build is not the latest in its Release Log, so the deploy
-  publishes the very Package Computers are told to run.
+  fails when the build is not the latest in its Version Log, so the deploy
+  publishes the very Version Computers are told to run.

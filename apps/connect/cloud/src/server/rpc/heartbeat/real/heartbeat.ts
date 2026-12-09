@@ -2,9 +2,9 @@ import { Clock, Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
 import {
   HeartbeatApi,
-  type Instance,
   isOnline,
   type ListedComputer,
+  type Plugin,
 } from '@kestack/connect/heartbeat';
 import { statusOf } from '@kestack/connect-plugin';
 import {
@@ -16,20 +16,15 @@ import {
   type KeptConnection,
 } from '../../../services/connections/contract/index.js';
 
-const instancesOf = (
+const pluginsOf = (
   catalog: CatalogCalls,
   kept: KeptConnection,
-): ReadonlyArray<Instance> =>
-  catalog.instancesOn(kept).map(({ plugin, name, runner, running, entry }) => ({
+): ReadonlyArray<Plugin> =>
+  catalog.pluginsOn(kept).map(({ plugin, runner, running, entry }) => ({
     plugin,
-    name,
     runner,
     running,
-    release: {
-      hash: entry.hash,
-      url: entry.url,
-      minConnect: entry.minConnect,
-    },
+    version: { hash: entry.hash, url: entry.url, minCli: entry.minCli },
   }));
 
 const listedOf =
@@ -41,13 +36,12 @@ const listedOf =
     key: kept.key,
     lastSeen: kept.lastSeen,
     reachable: kept.url !== null && isOnline(kept, at),
-    instances: catalog.instancesOn(kept).map(({ plugin, name, entry }) => ({
+    plugins: catalog.pluginsOn(kept).map(({ plugin, entry }) => ({
       plugin,
-      name,
       hash: entry.hash,
       about: entry.about,
       mcp: entry.mcp,
-      status: statusOf(kept.statuses, plugin, name),
+      status: statusOf(kept.statuses, plugin),
     })),
   });
 
@@ -61,7 +55,7 @@ export const heartbeatHandlers = HeartbeatApi.toLayer({
       const kept = yield* connections.list(principal);
       const at = yield* Clock.currentTimeMillis;
       return {
-        instances: instancesOf(catalog, self),
+        plugins: pluginsOf(catalog, self),
         computers: kept.map(listedOf(catalog, at)),
       };
     }),

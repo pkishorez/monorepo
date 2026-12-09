@@ -11,7 +11,7 @@ import { vi } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
 import type { PluginUses } from '@kestack/connect-plugin';
 import type {
-  Instance,
+  Plugin,
   Report,
   Runner,
 } from '../../../server/rpc/heartbeat/contract/index.js';
@@ -34,10 +34,12 @@ import {
 import {
   type HostAnswers,
   HostFailed,
+  MoveFailed,
+  type MovedDefaults,
   Plugins,
-  ReleaseUnavailable,
+  VersionUnavailable,
 } from '../../../services/plugins/contract/index.js';
-import { Packages } from '../../../services/packages/contract/index.js';
+import { Versions } from '../../../services/versions/contract/index.js';
 import {
   PortFailed,
   Server,
@@ -55,29 +57,28 @@ export const ADA: User = { id: 'ada', email: 'ada@kestack.test' };
 
 export const hash = (letter: string) => letter.repeat(64);
 
-export const release = (letter: string, minConnect = '0.0.0') => ({
+export const version = (letter: string, minCli = '0.0.0') => ({
   hash: hash(letter),
-  url: `https://releases.test/${letter}.mjs`,
-  minConnect,
+  url: `https://versions.test/${letter}.mjs`,
+  minCli,
 });
 
-export const instance = (
-  plugin: string,
+export const plugin = (
+  name: string,
   letter: string,
-  more: Partial<Omit<Instance, 'plugin' | 'release'>> & {
-    readonly minConnect?: string;
+  more: Partial<Omit<Plugin, 'plugin' | 'version'>> & {
+    readonly minCli?: string;
   } = {},
-): Instance => ({
-  plugin,
-  name: more.name ?? 'default',
+): Plugin => ({
+  plugin: name,
   runner: more.runner ?? 'process',
   running: more.running ?? true,
-  release: release(letter, more.minConnect),
+  version: version(letter, more.minCli),
 });
 
 export const answering =
-  (...instances: ReadonlyArray<Instance>) =>
-  (): ReportAnswer => ({ _tag: 'Answered', instances, computers: [] });
+  (...plugins: ReadonlyArray<Plugin>) =>
+  (): ReportAnswer => ({ _tag: 'Answered', plugins, computers: [] });
 
 export interface WorldOptions {
   readonly saved?: User | null;
@@ -89,7 +90,9 @@ export interface WorldOptions {
   readonly startFails?: (plugin: string) => boolean;
   readonly hostFails?: number;
   readonly dockerDown?: boolean;
-  readonly noRelease?: (plugin: string) => boolean;
+  readonly noVersion?: (plugin: string) => boolean;
+  readonly moveFails?: number;
+  readonly moved?: MovedDefaults;
   readonly uses?: Readonly<Record<string, PluginUses>>;
 }
 
@@ -108,12 +111,13 @@ export const world = (options: WorldOptions = {}) => {
   const warnings: Array<string> = [];
   let opens = 0;
   let hostTries = 0;
+  const moves: Array<string> = [];
   const state = {
     answer:
       options.answer ??
       ((): ReportAnswer => ({
         _tag: 'Answered',
-        instances: [],
+        plugins: [],
         computers: [],
       })),
     reachable: true,
@@ -253,10 +257,10 @@ export const world = (options: WorldOptions = {}) => {
   });
 
   const plugins = Plugins.of({
-    release: ({ plugin, release: asked }) =>
-      options.noRelease?.(plugin)
+    version: ({ plugin, version: asked }) =>
+      options.noVersion?.(plugin)
         ? Effect.fail(
-            new ReleaseUnavailable({
+            new VersionUnavailable({
               why: `${plugin} has no file; run the build`,
             }),
           )
@@ -264,6 +268,13 @@ export const world = (options: WorldOptions = {}) => {
             file: `/cache/packages/${asked.hash}/server.mjs`,
             uses: options.uses?.[plugin] ?? [],
           }),
+    moveDefaults: (home) =>
+      Effect.suspend(() => {
+        moves.push(home);
+        return moves.length <= (options.moveFails ?? 0)
+          ? Effect.fail(new MoveFailed({ message: 'the disk is busy' }))
+          : Effect.succeed(options.moved ?? { moved: [], left: [] });
+      }),
     runner: runnerOf,
     port: Effect.sync(() => ports++),
     host: (given) =>
@@ -285,8 +296,8 @@ export const world = (options: WorldOptions = {}) => {
       ),
   });
 
-  const packages = Packages.of({
-    package: (_, asked) => Effect.succeed(`/cache/packages/${asked.hash}`),
+  const versions = Versions.of({
+    fetch: (_, asked) => Effect.succeed(`/cache/packages/${asked.hash}`),
     prune: () => Effect.succeed([]),
   });
 
@@ -313,7 +324,7 @@ export const world = (options: WorldOptions = {}) => {
     Layer.succeed(Server, listening),
     Layer.succeed(Cloudflared, cloudflared),
     Layer.succeed(Plugins, plugins),
-    Layer.succeed(Packages, packages),
+    Layer.succeed(Versions, versions),
     Layer.succeed(Computer, computer),
     Logger.layer(
       [
@@ -335,6 +346,7 @@ export const world = (options: WorldOptions = {}) => {
     warnings,
     state,
     hostTries: () => hostTries,
+    moves: () => [...moves],
     running: () => [...running.keys()].sort(),
     server: () => server,
     answers: () => answers,

@@ -62,7 +62,7 @@ export const layer = (options: CloudOptions) =>
           heartbeat.Report(report).pipe(
             Effect.map((answer): ReportAnswer => ({
               _tag: 'Answered',
-              instances: answer.instances,
+              plugins: answer.plugins,
               computers: answer.computers,
             })),
             Effect.catch((error) => Effect.succeed(answerOf(error))),
@@ -72,7 +72,7 @@ export const layer = (options: CloudOptions) =>
               orElse: () =>
                 Effect.succeed<ReportAnswer>({
                   _tag: 'Unsent',
-                  problem: `Connect Cloud did not answer in ${ANSWER}`,
+                  problem: `Cloud did not answer in ${ANSWER}`,
                 }),
             }),
           ),

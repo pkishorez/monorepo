@@ -21,17 +21,17 @@ import {
 } from '../contract/index.js';
 import {
   latestOf,
-  ReleaseLogJson,
-  Version,
-} from '../contract/release-log/index.js';
+  SemVer,
+  VersionLogJson,
+} from '../contract/version-log/index.js';
 import { buildServer, SERVER_ENTRY } from './server.js';
 import { buildUi, hasUi } from './ui.js';
 
 export const PACKAGE_DIR = join('dist', 'package');
 
-export const RELEASES_FILE = 'releases.json';
+export const VERSIONS_FILE = 'versions.json';
 
-export const ANY_CONNECT = '0.0.0';
+export const ANY_CLI = '0.0.0';
 
 const Described = Schema.fromJsonString(
   Schema.Struct({
@@ -61,12 +61,12 @@ const ownName = (root: string) =>
     readFileSync(join(root, 'package.json'), 'utf8'),
   ).name;
 
-const loggedMinConnect = (root: string) => {
-  const file = join(root, RELEASES_FILE);
+const loggedMinCli = (root: string) => {
+  const file = join(root, VERSIONS_FILE);
   if (!existsSync(file)) return null;
   return latestOf(
-    Schema.decodeUnknownSync(ReleaseLogJson)(readFileSync(file, 'utf8')),
-  ).minConnect;
+    Schema.decodeUnknownSync(VersionLogJson)(readFileSync(file, 'utf8')),
+  ).minCli;
 };
 
 const sha256 = (file: string) =>
@@ -80,13 +80,13 @@ export interface Built {
 
 export const buildPackage = async (options: {
   readonly root: string;
-  readonly minConnect?: string | null;
+  readonly minCli?: string | null;
 }): Promise<Built> => {
   const { root } = options;
   if (!existsSync(join(root, SERVER_ENTRY)))
     throw new Error(`${root} has no ${SERVER_ENTRY}: it is not a Plugin`);
-  const minConnect = Schema.decodeUnknownSync(Version)(
-    options.minConnect ?? loggedMinConnect(root) ?? ANY_CONNECT,
+  const minCli = Schema.decodeUnknownSync(SemVer)(
+    options.minCli ?? loggedMinCli(root) ?? ANY_CLI,
   );
   const out = join(root, PACKAGE_DIR);
   rmSync(out, { recursive: true, force: true });
@@ -109,7 +109,7 @@ export const buildPackage = async (options: {
     about: described.about,
     mcp: described.mcp,
     ...(described.uses === undefined ? {} : { uses: described.uses }),
-    minConnect,
+    minCli,
     files,
     ...(ui === null ? {} : { shared: ui.shared }),
   });

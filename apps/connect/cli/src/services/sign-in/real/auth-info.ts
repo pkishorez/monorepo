@@ -23,7 +23,7 @@ export const authInfo = (cloud: string) =>
     },
     catch: (cause) =>
       new Error(
-        `Could not ask ${cloud} how to sign in (${reason(cause)}); is Connect Cloud running?`,
+        `Could not ask ${cloud} how to sign in (${reason(cause)}); is Cloud running?`,
         { cause },
       ),
   }).pipe(

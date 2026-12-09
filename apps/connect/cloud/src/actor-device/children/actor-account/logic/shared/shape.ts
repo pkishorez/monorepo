@@ -7,14 +7,13 @@ import { Tabs } from '../../../../../services/tabs/contract/index.ts';
 export const Runner = Schema.Literals(['process', 'docker']);
 export type Runner = typeof Runner.Type;
 
-export const Instance = Schema.Struct({
+export const Plugin = Schema.Struct({
   plugin: Schema.String,
-  name: Schema.String,
   runner: Runner,
   running: Schema.Boolean,
   status: Schema.NullOr(PluginStatus),
 });
-export type Instance = typeof Instance.Type;
+export type Plugin = typeof Plugin.Type;
 
 export const Computer = Schema.Struct({
   id: Schema.String,
@@ -23,7 +22,7 @@ export const Computer = Schema.Struct({
   online: Schema.Boolean,
   lastSeen: Schema.Finite,
   outdated: Schema.Boolean,
-  instances: Schema.Array(Instance),
+  plugins: Schema.Array(Plugin),
 });
 export type Computer = typeof Computer.Type;
 
@@ -33,21 +32,24 @@ export const CatalogPlugin = Schema.Struct({
   about: Schema.String,
   hash: Schema.String,
   line: Schema.String,
-  minConnect: Schema.String,
+  minCli: Schema.String,
 });
 export type CatalogPlugin = typeof CatalogPlugin.Type;
 
-const InstanceAt = {
+const PluginAt = {
   computer: Schema.String,
   plugin: Schema.String,
-  name: Schema.String,
 };
 
 export const Change = Schema.Union([
-  Schema.Struct({ _tag: Schema.Literal('Add'), ...InstanceAt, runner: Runner }),
-  Schema.Struct({ _tag: Schema.Literal('Stop'), ...InstanceAt }),
-  Schema.Struct({ _tag: Schema.Literal('Start'), ...InstanceAt }),
-  Schema.Struct({ _tag: Schema.Literal('Delete'), ...InstanceAt }),
+  Schema.Struct({
+    _tag: Schema.Literal('TurnOn'),
+    ...PluginAt,
+    runner: Runner,
+  }),
+  Schema.Struct({ _tag: Schema.Literal('Stop'), ...PluginAt }),
+  Schema.Struct({ _tag: Schema.Literal('Start'), ...PluginAt }),
+  Schema.Struct({ _tag: Schema.Literal('TurnOff'), ...PluginAt }),
   Schema.Struct({
     _tag: Schema.Literal('Rename'),
     computer: Schema.String,
@@ -76,14 +78,14 @@ export type Person = typeof Person.Type;
 
 export const COMPUTERS_TAB = 'computers';
 
-export const APP_TAB = 'app';
+export const HUB_TAB = 'hub';
 
-export const SettingsTab = Schema.Literals([COMPUTERS_TAB, APP_TAB]);
+export const SettingsTab = Schema.Literals([COMPUTERS_TAB, HUB_TAB]);
 export type SettingsTab = typeof SettingsTab.Type;
 
 export const AccountShape = Actor.define('Account', {
   description:
-    'Everything of one Account the App shows: its Computers with the Plugins each runs, a tab per Plugin in use with its page, the changes made to them, and which build of Connect and of each Plugin it is on',
+    'Everything of one Account the Hub shows: its Computers with the Plugins each runs, a tab per Plugin in use with its page, the changes made to them, and which build of the Hub and of each Plugin it is on',
   requires: [Computers, Tabs],
   input: Schema.Struct({ id: Schema.String }),
   props: {
@@ -121,11 +123,11 @@ export const AccountShape = Actor.define('Account', {
     TabRemembered: { tab: Schema.NullOr(Schema.String) },
     TabChosen: Schema.Struct({ tab: Schema.String }).annotate({
       description:
-        'Show a tab: a Plugin in use, by plugin:<name>, or one of the settings tab’s two, computers or app; a Plugin’s page stays loaded once shown',
+        'Show a tab: a Plugin in use, by plugin:<name>, or one of the settings tab’s two, computers or hub; a Plugin’s page stays loaded once shown',
     }),
     ChangeChosen: Schema.Struct({ change: Change }).annotate({
       description:
-        'Change a Computer or its Instances: add one (enabling a Plugin adds its Instance default), stop, start or delete one, rename the Computer or remove it. Shown at once, and taken back with why if Connect Cloud refuses it',
+        'Change a Computer or its Plugins: turn one on with its Runner (again, to change its Runner), stop, start or turn one off, rename the Computer or remove it. Shown at once, and taken back with why if Cloud refuses it',
     }),
     ChangeEnded: { id: Schema.String, reason: Schema.NullOr(Schema.String) },
     FailureDismissed: Schema.Struct({ id: Schema.String }).annotate({

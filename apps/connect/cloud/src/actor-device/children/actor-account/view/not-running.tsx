@@ -62,52 +62,34 @@ export function NotRunning({
           className={INSET_LIST_CLASS}
           aria-label={`Where ${tab.title} runs`}
         >
-          {tab.places.map(({ computer, computerName, online, instance }) => (
-            <ListItem
-              key={`${computer}/${instance.name}`}
-              divider="dot"
-              className={INSET_ITEM_CLASS}
-            >
+          {tab.places.map(({ computer, computerName, online, on, failure }) => (
+            <ListItem key={computer} divider="dot" className={INSET_ITEM_CLASS}>
               <div className={rowClass({ lines: 2, press: false })}>
-                <ListDot
-                  tone={instance.shown.tone}
-                  stale={instance.shown.stale}
-                />
+                <ListDot tone={on.shown.tone} stale={on.shown.stale} />
                 <ListText>
-                  <ListTitle>
-                    {instance.name === 'default'
-                      ? computerName
-                      : `${instance.name} on ${computerName}`}
-                  </ListTitle>
+                  <ListTitle>{computerName}</ListTitle>
                   <ListCaption>
-                    {online
-                      ? instance.shown.line
-                      : `Offline · ${instance.shown.line}`}
+                    {online ? on.shown.line : `Offline · ${on.shown.line}`}
                   </ListCaption>
                 </ListText>
-                {online && !instance.running && instance.pending === null && (
+                {online && !on.running && on.pending === null && (
                   <Button
                     variant="secondary"
                     size="sm"
                     onClick={() =>
-                      onChange({
-                        _tag: 'Start',
-                        computer,
-                        plugin: tab.plugin,
-                        name: instance.name,
-                      })
+                      onChange({ _tag: 'Start', computer, plugin: tab.plugin })
                     }
                   >
                     Start
                   </Button>
                 )}
               </div>
-              {instance.failure !== null && (
+              {failure !== null && (
                 <p
                   role="alert"
                   className="pr-(--gutter) pb-3 pl-[calc(var(--gutter)+20px)] text-caption text-destructive"
                 >
-                  {instance.failure.reason}
+                  {failure.reason}
                 </p>
               )}
             </ListItem>

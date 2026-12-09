@@ -15,13 +15,13 @@ import {
 } from '@kestack/web-platform/ui/components/tabs';
 import {
   type AccountShape,
-  APP_TAB,
   COMPUTERS_TAB,
+  HUB_TAB,
   isSettingsTab,
-  pluginReleasesOf,
+  pluginVersionsOf,
   settingsTabOf,
 } from '../logic/shared/index.ts';
-import { AppPanel } from './app/index.ts';
+import { HubPanel } from './hub/index.ts';
 import { ComputersPanel, ConnectButton } from './computers/index.ts';
 
 const GUTTER_CLASS =
@@ -68,18 +68,15 @@ export function Settings({
             className="flex w-full"
           >
             <TabsTab value={COMPUTERS_TAB}>Computers</TabsTab>
-            <TabsTab value={APP_TAB}>App</TabsTab>
+            <TabsTab value={HUB_TAB}>Hub</TabsTab>
           </TabsList>
         </div>
         <TabsPanels className="grow">
           <TabsPanel value={COMPUTERS_TAB} className={GUTTER_CLASS}>
             <ComputersPanel self={self} />
           </TabsPanel>
-          <TabsPanel value={APP_TAB} className={`pt-2 ${GUTTER_CLASS}`}>
-            <AppPanel
-              version={version}
-              releases={pluginReleasesOf(self.state)}
-            />
+          <TabsPanel value={HUB_TAB} className={`pt-2 ${GUTTER_CLASS}`}>
+            <HubPanel build={version} versions={pluginVersionsOf(self.state)} />
           </TabsPanel>
         </TabsPanels>
       </Tabs>

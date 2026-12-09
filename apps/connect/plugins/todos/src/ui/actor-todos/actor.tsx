@@ -11,14 +11,14 @@ import {
 import { TodosShape } from './logic/shared/index.ts';
 
 export const Todos = TodosShape.build({
-  data: { instances: PluginUi.readInstances(TodosPlugin) },
+  data: { computers: PluginUi.readComputers(TodosPlugin) },
   provides: {
     capabilities: [TodosReplica],
     layer: () => Replicas.layer([TodosReplica]),
   },
   children: {
     list: Actor.child(TodoList, {
-      props: ({ data }) => ({ instances: data.instances.value }),
+      props: ({ data }) => ({ computers: data.computers.value }),
     }),
   },
 });

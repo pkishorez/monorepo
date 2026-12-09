@@ -1,18 +1,14 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import {
-  Instance,
   ListedComputer,
+  Plugin,
 } from '../../../../../server/rpc/heartbeat/contract/index.js';
-import {
-  InstanceStatuses,
-  PluginStatus,
-  PluginUses,
-} from '@kestack/connect-plugin';
+import { PluginStatus, PluginUses, Statuses } from '@kestack/connect-plugin';
 import { HostStatus } from '@kestack/connect-plugin/host';
 import { Computer } from '../../../../../services/computer/contract/index.js';
 import { Plugins } from '../../../../../services/plugins/contract/index.js';
-import { Packages } from '../../../../../services/packages/contract/index.js';
+import { Versions } from '../../../../../services/versions/contract/index.js';
 
 const Input = Schema.Struct({
   home: Schema.String,
@@ -37,11 +33,11 @@ export const Route = Schema.Struct({
 
 export const PluginsShape = Actor.define('Plugins', {
   description:
-    'Every Plugin this Computer runs: one Instance child per Instance Connect Cloud lists, the Host API they tell their Status to, and the Computer API',
-  requires: [Plugins, Packages, Computer],
+    'Every Plugin this Computer runs: one child per Plugin Cloud lists for it, the Host API they tell their Status to, and the Computer API',
+  requires: [Plugins, Versions, Computer],
   input: Input,
   props: {
-    official: Schema.Array(Instance),
+    official: Schema.Array(Plugin),
     computers: Schema.Array(ListedComputer),
     address: Schema.NullOr(
       Schema.Struct({ url: Schema.NullOr(Schema.String), key: Schema.String }),
@@ -51,18 +47,18 @@ export const PluginsShape = Actor.define('Plugins', {
   },
   model: {
     ...Input.fields,
-    instances: Schema.Record(Schema.String, Instance),
+    plugins: Schema.Record(Schema.String, Plugin),
     refused: Schema.Record(Schema.String, Schema.String),
-    statuses: InstanceStatuses,
+    statuses: Statuses,
     restarts: Schema.Record(Schema.String, Schema.Finite),
     hostPort: Schema.NullOr(Schema.Finite),
     places: Schema.Record(Schema.String, Place),
     said: Schema.Record(Schema.String, HostStatus),
   },
   message: {
-    InstancesChanged: { instances: Schema.Array(Instance) },
+    PluginsChanged: { plugins: Schema.Array(Plugin) },
     HostOpened: { port: Schema.Finite },
-    InstancePrepared: {
+    PluginPrepared: {
       key: Schema.String,
       port: Schema.Finite,
       token: Schema.String,
@@ -71,11 +67,11 @@ export const PluginsShape = Actor.define('Plugins', {
     StatusSet: { key: Schema.String, status: HostStatus },
     StatusChanged: { key: Schema.String, status: PluginStatus },
     ReportRequested: {},
-    RestartRequested: { plugin: Schema.String, name: Schema.String },
+    RestartRequested: { plugin: Schema.String },
   },
   emits: {
     Changed: {
-      statuses: InstanceStatuses,
+      statuses: Statuses,
       routes: Schema.Record(Schema.String, Route),
     },
     ReportRequested: {},

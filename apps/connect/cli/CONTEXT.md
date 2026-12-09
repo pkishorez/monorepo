@@ -1,15 +1,16 @@
-# Connect
+# CLI
 
-How a computer is connected to the cloud so its User can reach it from anywhere: `ke-connect` signs in, opens a tunnel, reports its Heartbeat to Connect Cloud, and runs the Instances Connect Cloud lists for it. Connect Cloud's own words are in [../cloud/CONTEXT.md](../cloud/CONTEXT.md).
+How a Computer is connected so its User can reach it from anywhere: the CLI, run as `ke-connect`, signs in, opens a Tunnel, sends its Heartbeat to Cloud, and runs the Plugins Cloud lists for it. Cloud's own words are in [../cloud/CONTEXT.md](../cloud/CONTEXT.md).
 
 ## The story
 
 1. `ke-connect serve` takes the **control socket**, so one name runs once on a computer, and opens `ke-connect.db`.
 2. **Connect · SigningIn.** It uses the saved Sign-in, or signs in with a device code the first time.
 3. **Connect · SignedIn.** The **Tunnel** opens the local port, holds the **Key**, and starts the Cloudflare tunnel to the port.
-4. The **Heartbeat** reports the **Address** to Connect Cloud, which answers with the **Instances** and every Computer of the User, kept for the **Directory**.
-5. One **Plugin Server** runs per Instance, from its **Package** in the shared cache, started by its **Runner** as a process or in Docker, on the address Connect gives it. It sets its Status, and asks for the Directory if it needs it, on the **Host API**. On the tunnel, every call that carries the Key goes to the **Computer API** at `/rpc`, or to an Instance at `/plugins/<plugin>/<instance>/<sha256>/rpc` or `/mcp`. A **Plugin key** opens only the last, for the Plugins its caller may reach. `/plugins/<plugin>/<instance>/http/*` needs no Key: it goes to that Instance's `/http/*`. A GET for `/plugin-assets/<this computer>/<plugin>/<instance>/<file>` needs no Key: it goes to that Instance's `/assets/<file>`.
-6. Signed out, everything below Sign-in stops and Connect signs in again. Removed, Outdated or stopped, Connect is **Stopped** and `ke-connect` ends.
+4. The **Heartbeat** sends the **Address** to Cloud, which answers with the **Plugins** this Computer runs and every Computer of the User, kept for the **Directory**.
+5. Before any Plugin runs, the **Data move** lifts each Plugin's old `default` folder up into the Plugin's own folder.
+6. One **Plugin Server** runs per Plugin, from its **Version** in the shared cache, started by its **Runner** as a process or in Docker, on the address the CLI gives it. It sets its Status, and asks for the Directory if it needs it, on the **Host API**. On the Tunnel, every call that carries the Key goes to the **Computer API** at `/rpc`, or to a Plugin at `/plugins/<plugin>/<sha256>/rpc` or `/mcp`. A **Plugin key** opens only the last, for the Plugins its caller may reach. `/plugins/<plugin>/<sha256>/http/*` needs no Key: it goes to that Plugin's `/http/*`. A GET for `/plugin-assets/<this computer>/<plugin>/<file>` needs no Key: it goes to that Plugin's `/assets/<file>`.
+7. Signed out, everything below Sign-in stops and the CLI signs in again. Removed, Outdated or stopped, Connect is **Stopped** and `ke-connect` ends.
 
 ## The tree
 
@@ -23,8 +24,8 @@ Connect                                          (root)
 │       ├── sends SignedIn { who }               → SignedIn
 │       └── sends SignInFailed { reason }        → Stopped{Failed}
 ├── SignedIn { who }
-│   ├── worker heartbeat                         a Report every 15s, and at once on a new Address, a Plugin Status or Report Now
-│   │   ├── sends InstancesChanged { instances } stays; what Connect Cloud lists, handed to Plugins as a Prop
+│   ├── worker heartbeat                         a Heartbeat every 15s, and at once on a new Address, a Status or Report Now
+│   │   ├── sends OfficialChanged { plugins }    stays; what Cloud lists, handed to Plugins as a Prop
 │   │   ├── sends CloudAnswered { computers }    stays; kept unless only Last Seen changed, so the Directory changes only then
 │   │   ├── sends SignedOut                      → SigningIn{who}
 │   │   ├── sends ConnectionRemoved              → Stopped{Removed}
@@ -32,27 +33,27 @@ Connect                                          (root)
 │   ├── worker aging × answeredAt                45s after the last answer
 │   │   └── sends AnswerAged                     stays; every other Computer in the Directory is not reachable
 │   ├── child Tunnel                             gets the routes as a Prop
-│   │   ├── emits TunnelAddressChanged           stays; the Heartbeat reports at once
+│   │   ├── emits TunnelAddressChanged           stays; the Heartbeat is sent at once
 │   │   └── emits TunnelFailed { reason }        → Stopped{Failed}
-│   └── child Plugins                            gets the official Instances, the Computers, the Address and the answer's age as Props
-│       ├── emits Changed { statuses, locals, routes } stays; statuses and locals reported in the next Report, routes handed to the Tunnel
-│       └── emits ReportRequested                stays; the Heartbeat reports at once
+│   └── child Plugins                            gets the official Plugins, the Computers, the Address and the answer's age as Props
+│       ├── emits Changed { statuses, routes }   stays; statuses sent in the next Heartbeat, routes handed to the Tunnel
+│       └── emits ReportRequested                stays; the Heartbeat is sent at once
 └── Stopped { why }                              Requested | Removed | Outdated{line} | Failed{reason}
 
-Plugins                                          one State; every Instance this Computer runs
-├── worker official × the official Instances     sends InstancesChanged { instances } when the Prop changes
-├── worker refusal × instance                    warns once of each Instance it cannot run, and why
-├── worker host                                  answers the Host API on one port, knowing each Instance by its token
-│   ├── sends HostOpened { port }                no Instance starts before it
-│   └── sends StatusSet { key, status }          kept in said, handed to that Instance child as a Prop
+Plugins                                          one State; every Plugin this Computer runs
+├── worker official × the official Plugins       sends PluginsChanged { plugins } when the Prop changes
+├── worker refusal × plugin                      warns once of each Plugin it cannot run, and why
+├── worker host                                  the Data move first, then answers the Host API on one port, knowing each Plugin by its token
+│   ├── sends HostOpened { port }                no Plugin starts before it
+│   └── sends StatusSet { key, status }          kept in said, handed to that Plugin child as a Prop
 ├── worker computer                              answers the Computer API on its own socket
 │   ├── sends ReportRequested                    emits ReportRequested
-│   └── sends RestartRequested { plugin, name }  a fresh Instance child, its restarts one more
-├── worker prune                                 every hour, deletes cached Packages no Instance here runs, unused for a day
-└── child Instance × plugin/instance@sha#restarts, or plugin/instance@stopped
+│   └── sends RestartRequested { plugin }        a fresh Plugin child, its restarts one more
+├── worker prune                                 every hour, deletes cached Versions no Plugin here runs, unused for a day
+└── child Plugin × plugin@sha#restarts, or plugin@stopped
     ├── emits Prepared { port, token, uses }     kept in places, for the routes, the Host API and the Plugin keys
     └── emits StatusChanged { status }           kept in statuses
-                                                 emits Changed whenever its Instances, places or statuses move
+                                                 emits Changed whenever its Plugins, places or statuses move
 
 Tunnel
 ├── in every State
@@ -72,10 +73,10 @@ Tunnel
         ├── sends TunnelReachable                reachable = true
         └── sends TunnelUnreachable              reachable = false; the third in a row → SettingUp
 
-Instance
+Plugin
 ├── Preparing, Starting { line }, Ready
-│   └── worker run, once the Host API listens    the Runner can run here, the Release is new enough, its Package fetched or snapshot into the cache, pick a port and a token, start, watch
-│       ├── sends StartFailed { why }            → Failed: Docker is not available, the version it needs, or why the Release cannot be had
+│   └── worker run, once the Host API listens    the Runner can run here, the Version is new enough, fetched or snapshot into the cache, pick a port and a token, start, watch
+│       ├── sends StartFailed { why }            → Failed: Docker is not available, the CLI it needs, or why the Version cannot be had
 │       ├── sends Prepared { port, token }       → Starting
 │       ├── sends Exited { code, log }           → Failed: `exited with <code>`
 │       ├── sends TimedOut { log }               → Failed: not ready within 1 minute
@@ -84,8 +85,8 @@ Instance
 │           ├── ready                            → Ready
 │           └── failed { why }                   → Failed: the reason the Plugin Server gave
 │                                                emits StatusChanged on every move
-├── Failed { why, log }                          stays until the User restarts it over the Computer API, which Invokes a fresh Instance, or a new Release arrives; its Plugin Server is stopped
-└── Stopped                                      the User stopped it in the App; never run
+├── Failed { why, log }                          stays until the User restarts it over the Computer API, which Invokes a fresh Plugin, or a new Version arrives; its Plugin Server is stopped
+└── Stopped                                      the User stopped it in the Hub; never run
 ```
 
 ## The model
@@ -97,35 +98,35 @@ Input, then the few facts its Messages change.
 Connect
 ├── connection                 what this Computer is
 │   ├── name                   its name on this computer: main
-│   ├── computerName           how the App lists it: Ada-MacBook
-│   ├── cloud                  the Connect Cloud it reports to
-│   └── version                this ke-connect's, sent in each Report
+│   ├── computerName           how the Hub lists it: Ada-MacBook
+│   ├── cloud                  the Cloud it sends its Heartbeat to
+│   └── version                this CLI's, sent in each Heartbeat
 ├── settings                   how it runs
-│   ├── heartbeatEvery         between Reports
+│   ├── heartbeatEvery         between Heartbeats
 │   ├── firstRetryAfter        the first wait before signing in again; it doubles each time
 │   ├── tunnel                 handed to the Tunnel as its Input
-│   ├── home                   this Computer's one folder; each Instance's is plugins/<plugin>/<instance>/, its Packages come from the shared cache
+│   ├── home                   this Computer's one folder; each Plugin's is plugins/<plugin>/, its Versions come from the shared cache
 │   └── computerSocket         where the Computer API answers, for the Tunnel's router
 ├── address                    the Tunnel's last URL and Key
-├── official                   the Instances Connect Cloud last listed, handed to Plugins
-├── statuses                   every Instance's Status as Plugins last emitted it
-├── routes                     each running Instance's hash, port, token, what its Plugin uses, handed to the Tunnel's router
-├── computers                  every Computer of the User as the last Answer that changed more than Last Seen lists them, this one too
-├── answeredAt                 when Connect Cloud last answered a Report
+├── official                   the Plugins Cloud last listed, handed to Plugins
+├── statuses                   every Plugin's Status as Plugins last emitted it
+├── routes                     each running Plugin's hash, port, token, what it uses, handed to the Tunnel's router
+├── computers                  every Computer of the User as the last answer that changed more than Last Seen lists them, this one too
+├── answeredAt                 when Cloud last answered a Heartbeat
 ├── checkedAt                  when that answer's age was last read: at each answer, and 45s after it
-├── reportsAsked               how many times the Computer API asked for a Report now
-└── signIn                     when it last signed in, and how often Connect Cloud refused it soon after
+├── reportsAsked               how many times the Computer API asked for a Heartbeat now
+└── signIn                     when it last signed in, and how often Cloud refused it soon after
 
 Plugins
-├── home, computer, version    from Connect: the Computer's folder and name, and ke-connect's version
+├── home, computer, version    from Connect: the Computer's folder and name, and the CLI's version
 ├── computerId, computerSocket this Computer's id in the Directory, and where the Computer API answers
-├── instances                  what Connect Cloud lists whose names can be folders, plugin/instance → { Release, Runner, running }
-├── refused                    what Connect Cloud lists whose names cannot, plugin/instance → why
-├── statuses                   every Instance's Status, plugin → instance → Status
-├── restarts                   how many times the User restarted each Instance, in its child's key; it starts at 0 on each Sign-in
+├── plugins                    what Cloud lists whose names can be folders, plugin → { Version, Runner, running }
+├── refused                    what Cloud lists whose names cannot, plugin → why
+├── statuses                   every Plugin's Status, plugin → Status
+├── restarts                   how many times the User restarted each Plugin, in its child's key; it starts at 0 on each Sign-in
 ├── hostPort                   the Host API's port, once it listens
-├── places                     each running Instance child's port and token, by its key
-└── said                       the last Status each Instance child's Plugin Server set on the Host API, by its key
+├── places                     each running Plugin child's port and token, by its key
+└── said                       the last Status each Plugin child's Plugin Server set on the Host API, by its key
 
 Tunnel
 ├── settings
@@ -139,9 +140,9 @@ Tunnel
 ├── opening                    which cloudflared start this is
 └── unreachable                failed reach checks in a row
 
-Instance
-├── plugin, name, release, runner, running
-├── computer, version          this Computer's name, for its container's, and ke-connect's version, for the Release's minConnect
+Plugin
+├── plugin, version, runner, running
+├── computer, cli              this Computer's name, for its container's, and the CLI's version, for the Version's Minimum CLI
 ├── home                       its data folder and log file
 ├── props                      hostPort, for CONNECT_URL, and said, what its Plugin Server last set
 ├── port                       where its Plugin Server listens, picked when it is prepared
@@ -152,11 +153,11 @@ Instance
 ## Language
 
 **Connect**:
-The `ke-connect` program on a computer and the root Actor that runs it: signed in, reachable through its Tunnel, running its Plugins.
+The root Actor of the CLI: signed in, reachable through its Tunnel, running its Plugins.
 _Avoid_: daemon, agent, server
 
 **Computer**:
-One running `ke-connect`, signed in as one User to one Connect Cloud, with its own name on this machine, kept with its id in `ke-connect.db`. Two on one machine are two Computers.
+One running CLI, signed in as one User to one Cloud, with its own name on this machine, kept with its id in `ke-connect.db`. Two on one machine are two Computers.
 _Avoid_: Connection, machine, device, host
 
 **Sign-in**:
@@ -168,65 +169,65 @@ The Cloudflare quick tunnel to the Computer's local port, and the Actor that hol
 _Avoid_: proxy, gateway
 
 **Address**:
-The Tunnel's URL and the current Key: how the App reaches the Computer. Its URL is null while the tunnel is setting up.
+The Tunnel's URL and the current Key: how the Hub reaches the Computer. Its URL is null while the tunnel is setting up.
 _Avoid_: endpoint, location
 
 **Key**:
-The secret every call but a Plugin Asset's or one through an Instance's `/http` door must carry, or a Plugin key made from it, as the `key.<key>` subprotocol on a WebSocket or the `ke-connect-key` header on HTTP. New on every start and every hour; the one before it is still taken for two minutes after, so a Plugin holding a Directory from before the rotation is not refused. A socket open when it changes stays open.
+The secret every call but an Asset's or one through a Plugin's `/http` door must carry, or a Plugin key made from it, as the `key.<key>` subprotocol on a WebSocket or the `ke-connect-key` header on HTTP. New on every start and every hour; the one before it is still taken for two minutes after, so a Plugin holding a Directory from before the rotation is not refused. A socket open when it changes stays open.
 _Avoid_: token, password
 
 **Plugin key**:
-What a Plugin's page calls Instances with instead of the Key: `<plugin>.<mac>`, the HMAC of the Plugin's name under the Key, made by Connect Cloud's Reach API and taken for the current Key or the one before it. It opens `/plugins/<plugin>/<instance>/<sha256>/rpc` or `/mcp` of its own Plugin and of each Plugin its `plugin.json` `uses`; never the Computer API. Each call it opens reaches the Instance with `ke-connect-caller: <plugin>`, and a call with the Key with `ke-connect-caller: connect`.
+What a Plugin UI calls Plugins with instead of the Key: `<plugin>.<mac>`, the HMAC of the Plugin's name under the Key, made by the Cloud API and taken for the current Key or the one before it. It opens `/plugins/<plugin>/<sha256>/rpc` or `/mcp` of its own Plugin and of each Plugin its `plugin.json` `uses`; never the Computer API. Each call it opens reaches the Plugin with `ke-connect-caller: <plugin>`, and a call with the Key with `ke-connect-caller: connect`.
 _Avoid_: page key, sub-key, token
 
 **Reachable**:
-Whether Connect could call its own URL from outside, through Cloudflare. A tunnel up but unreachable three times in a row is opened again.
+Whether the CLI could call its own URL from outside, through Cloudflare. A tunnel up but unreachable three times in a row is opened again.
 _Avoid_: health, online
 
 **Heartbeat**:
-The Report sent to Connect Cloud every 15 seconds, and at once when the Address changes. Its answer is the only thing that says which Instances run.
-_Avoid_: ping, poll
+What the CLI sends Cloud every 15 seconds, and at once when the Address changes. Its answer is the only thing that says which Plugins run.
+_Avoid_: Report, ping, poll
 
-**Instance**:
-One Plugin Connect Cloud says this Computer runs under a name, with its Runner and at one Release. One whose name cannot be a folder name, whose Release needs a newer `ke-connect`, or whose Runner cannot run here, such as Docker not running, is never run, and its Status is Failed, naming why.
-_Avoid_: Enabled Plugin, wanted, assigned
+**Plugin**:
+One Plugin Cloud says this Computer runs, at most once, with its Runner and at one Version. One whose name cannot be a folder name, whose Version needs a newer CLI, or whose Runner cannot run here, such as Docker not running, is never run, and its Status is Failed, naming why.
+_Avoid_: Instance, Enabled Plugin, wanted, assigned
 
 **Plugin Server**:
-A program Connect runs for one Instance, serving its Plugin API, its MCP or both on `PLUGIN_LISTEN`, and answering only calls that carry its `CONNECT_TOKEN`. It sets its Status and asks for anything outside itself on the Host API at `CONNECT_URL`. It keeps all its own data in `PLUGIN_DATA`, which only it reads. It cannot tell which Runner started it.
+A program the CLI runs for one Plugin, serving its Plugin API, its MCP or both on `PLUGIN_LISTEN`, and answering only calls that carry its `CONNECT_TOKEN`. It sets its Status and asks for anything outside itself on the Host API at `CONNECT_URL`. It keeps all its own data in `PLUGIN_DATA`, which only it reads. It cannot tell which Runner started it.
 _Avoid_: Plugin (alone, for the process), module, app
 
 **Runner**:
-What starts a Plugin Server, as the User picks for each Instance. Process runs `node` on this computer, on `127.0.0.1` and a free port. Docker runs `docker run --rm` attached, through the `docker` CLI, in a stock `node` image as the User's own uid, with no capabilities and a read-only root, listening on `0.0.0.0:8080` inside and published only on `127.0.0.1`, with the Instance's data folder mounted at `/data`. Either gives back the log, when it exited and a way to stop it: SIGTERM, then SIGKILL after 10 seconds.
+What starts a Plugin Server, as the User picks for each Plugin on each Computer. Process runs `node` on this computer, on `127.0.0.1` and a free port. Docker runs `docker run --rm` attached, through the `docker` CLI, in a stock `node` image as the User's own uid, with no capabilities and a read-only root, listening on `0.0.0.0:8080` inside and published only on `127.0.0.1`, with the Plugin's data folder mounted at `/data`. Either gives back the log, when it exited and a way to stop it: SIGTERM, then SIGKILL after 10 seconds.
 _Avoid_: driver, executor, sandbox
 
 **Computer API**:
-The Effect RPC Connect itself serves at `/rpc` on the Tunnel, behind the Key, for the App to reach this Computer rather than one of its Plugins. Apart from the control socket, which answers only on this computer.
+The Effect RPC the CLI itself serves at `/rpc` on the Tunnel, behind the Key, for the Hub to reach this Computer rather than one of its Plugins. Apart from the control socket, which answers only on this computer.
 _Avoid_: control (that is the local socket), Connect API
 
 **Host API**:
-The Effect RPC Connect serves every Plugin Server over HTTP on one port, at `CONNECT_URL`, knowing each caller by its `CONNECT_TOKEN`: `SetStatus`, starting with a line, ready, or failed with why; and `Directory`, a stream. A call with a token no running Instance holds is refused, so a Plugin Server left from before a restart cannot speak for the new one. It listens on `127.0.0.1`, and on Linux on `0.0.0.0`, where a container reaches the host through the Docker bridge.
-_Avoid_: Connect API, Computer API (that is the App's), control socket
+The Effect RPC the CLI serves every Plugin Server over HTTP on one port, at `CONNECT_URL`, knowing each caller by its `CONNECT_TOKEN`: `SetStatus`, starting with a line, ready, or failed with why; and `Directory`, a stream. A call with a token no running Plugin holds is refused, so a Plugin Server left from before a restart cannot speak for the new one. It listens on `127.0.0.1`, and on Linux on `0.0.0.0`, where a container reaches the host through the Docker bridge.
+_Avoid_: Connect API, Computer API (that is the Hub's), control socket
 
 **Directory**:
-Every Computer of the User from the last Answer, with its URL, Key and whether it is reachable, and each one's Plugins with their Status and the URLs of their API and MCP. This Computer is first, marked as itself, with its own live Address and Statuses rather than Connect Cloud's copy. A name no Plugin can have is left out. When Connect Cloud has not answered for 45 seconds, the online window, every other Computer is not reachable, since its Key may have rotated. A change of Last Seen alone sends no new Directory. Fake mode builds it with the same `directoryFrom` from `@kestack/connect/heartbeat`.
+Every Computer of the User from the last answer, with its URL, Key and whether it is reachable, and each one's Plugins with their Status and the URLs of their API and MCP. This Computer is first, marked as itself, with its own live Address and Statuses rather than Cloud's copy. A name no Plugin can have is left out. When Cloud has not answered for 45 seconds, the online window, every other Computer is not reachable, since its Key may have rotated. A change of Last Seen alone sends no new Directory. Fake mode builds it with the same `directoryFrom` from `@kestack/connect/heartbeat`.
 _Avoid_: catalog
 
-**Release**:
-What an Instance runs: a Package's hash, the sha256 of its `plugin.json`, the base URL holding it, Connect Cloud's, and its `minConnect`. A new Release is a new Instance child; the old one stops first, so two never share a data folder.
-_Avoid_: version
-
-**Package**:
-A Plugin as it ships: `plugin.json` and the files it names by sha256, `server.mjs` among them. Kept once in the shared cache, `~/.cache/kestack/connect/packages/<hash>/`, fetched from Connect Cloud and checked. Process runs its `server.mjs`; Docker mounts its folder read-only. Pruned once no Instance here runs it and it has gone unused for a day.
-_Avoid_: bundle, download, release file
+**Version**:
+What a Plugin runs: the sha256 of its `plugin.json`, the base URL holding it, Cloud's, and the Minimum CLI it needs; `plugin.json` and the files it names by sha256, `server.mjs` among them. Kept once in the shared cache, `~/.cache/kestack/connect/packages/<hash>/`, fetched from Cloud and checked. Process runs its `server.mjs`; Docker mounts its folder read-only. Pruned once no Plugin here runs it and it has gone unused for a day. A new Version is a new Plugin child; the old one stops first, so two never share a data folder.
+_Avoid_: Release, Package, bundle, download
 
 **Plugin data**:
-An Instance's own folder, `plugins/<plugin>/<instance>/data/` in the Computer's folder, the same for every Release and kept when the Instance is deleted. It is `PLUGIN_DATA` under Process and mounted at `/data` under Docker. Connect makes it and never reads, changes or deletes it, unless `remove --delete-data` says so.
-_Avoid_: storage, cache
+A Plugin's own folder, `plugins/<plugin>/data/` in the Computer's folder, beside its `plugin.log`, the same for every Version and kept when the Plugin is turned off. It is `PLUGIN_DATA` under Process and mounted at `/data` under Docker. The CLI makes it and never reads, changes or deletes it, but for the Data move and `remove --delete-data`.
+_Avoid_: storage, cache, Instance data
+
+**Data move**:
+What the CLI does once, before it runs any Plugin, for Plugin data from before a Plugin ran once per Computer: each entry of `plugins/<plugin>/default/` moves up into `plugins/<plugin>/`, unless something of that name is there already, and `default/` goes once it is empty. Nothing is deleted. Any other old folder in a Plugin's folder is left alone, and the CLI warns of it.
+_Avoid_: migration (that is the Plugin's own)
 
 **Backup**:
-A copy of `ke-connect.db`, made with `VACUUM INTO` the first time each version of `ke-connect` opens it, the last three kept.
+A copy of `ke-connect.db`, made with `VACUUM INTO` the first time each version of the CLI opens it, the last three kept.
 _Avoid_: snapshot
 
 **Stopped**:
-Connect's last State, with why: Requested, Removed, Outdated with Connect Cloud's line, or Failed with a reason. `ke-connect` exits 0, 1, 75 or 1.
+Connect's last State, with why: Requested, Removed, Outdated with Cloud's line, or Failed with a reason. `ke-connect` exits 0, 1, 75 or 1.
 _Avoid_: ended, exited

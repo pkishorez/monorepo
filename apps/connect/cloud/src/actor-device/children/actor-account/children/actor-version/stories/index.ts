@@ -32,7 +32,7 @@ export const stories = [
   story('is up to date', {
     expect: both(standing('current'), showsLive(false)),
     next: [
-      story('Connect Cloud puts out a newer build', {
+      story('Cloud puts out a newer build', {
         steps: [newerBuild],
         expect: both(standing('downloading'), showsLive(true)),
         next: [
@@ -54,11 +54,11 @@ export const stories = [
           }),
         ],
       }),
-      story('Connect Cloud stops answering the version check', {
+      story('Cloud stops answering the version check', {
         steps: [versionCheck('unreachable')],
         expect: standing('unchecked'),
         next: [
-          story('Connect Cloud answers again', {
+          story('Cloud answers again', {
             steps: [versionCheck('answering')],
             expect: standing('current'),
           }),
@@ -69,7 +69,7 @@ export const stories = [
 ];
 
 export const checkingStories = [
-  story('Connect Cloud answers the version check', {
+  story('Cloud answers the version check', {
     steps: [versionCheck('answering')],
     expect: standing('current'),
   }),

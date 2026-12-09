@@ -1,18 +1,16 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { InstanceStatuses, statusOf } from '@kestack/connect-plugin';
+import { Statuses, statusOf } from '@kestack/connect-plugin';
 import { Computer } from '../contract/index.js';
 
 export const ComputerState = Schema.Struct({
   socket: Schema.NullOr(Schema.String),
-  statuses: InstanceStatuses,
+  statuses: Statuses,
   reportsAsked: Schema.Finite,
-  restartAsked: Schema.NullOr(
-    Schema.Struct({ plugin: Schema.String, name: Schema.String }),
-  ),
+  restartAsked: Schema.NullOr(Schema.Struct({ plugin: Schema.String })),
 });
 
-const notAnswering = 'Connect is not answering its Computer API';
+const notAnswering = 'The CLI is not answering its Computer API';
 
 export const computer = Fake.make({
   name: 'computer',
@@ -31,17 +29,17 @@ export const computer = Fake.make({
     ),
     Restart: Fake.control(
       ComputerState,
-      Schema.Struct({ plugin: Schema.String, name: Schema.String }),
-      ({ plugin, name }, state) =>
+      Schema.Struct({ plugin: Schema.String }),
+      ({ plugin }, state) =>
         Effect.flatMap(SubscriptionRef.get(state), (now) =>
           now.socket === null
             ? Effect.fail(notAnswering)
-            : statusOf(now.statuses, plugin, name) !== null
+            : statusOf(now.statuses, plugin) !== null
               ? SubscriptionRef.set(state, {
                   ...now,
-                  restartAsked: { plugin, name },
+                  restartAsked: { plugin },
                 })
-              : Effect.fail(`This Computer runs no Instance ${plugin}/${name}`),
+              : Effect.fail(`This Computer runs no Plugin ${plugin}`),
         ),
     ),
   },

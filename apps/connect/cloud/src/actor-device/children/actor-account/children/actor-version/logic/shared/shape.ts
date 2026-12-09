@@ -23,7 +23,7 @@ const Found = {
 
 export const VersionShape = Actor.define('Version', {
   description:
-    'The build of Connect this page runs, the one Connect Cloud serves now, and whether the installed app has a newer one waiting to reload into',
+    'The build of Connect this page runs, the one Cloud serves now, and whether the installed app has a newer one waiting to reload into',
   requires: [Versions],
   state: {
     Checking: {},
@@ -33,7 +33,7 @@ export const VersionShape = Actor.define('Version', {
     Found,
     ReloadChosen: Schema.Struct({}).annotate({
       description:
-        'Reload Connect into its newest build: the one the installed app has waiting, or else the one Connect Cloud serves now',
+        'Reload Connect into its newest build: the one the installed app has waiting, or else the one Cloud serves now',
     }),
   },
 });

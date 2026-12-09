@@ -4,7 +4,6 @@ import type { Store } from '@kestack/std-toolkit/replica';
 import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 import type { AnyPluginServer } from '../../contract/index.js';
 import type { Reached } from '../../contract/page/index.js';
-import { keyOf } from '../links.js';
 import type { PluginPage } from '../page.js';
 import { inTab } from '../tab.js';
 import type { Reaching } from './reach.js';
@@ -14,15 +13,14 @@ export interface FakeComputer {
   readonly id: string;
   readonly name: string;
   readonly reachable: boolean;
-  readonly instances: ReadonlyArray<string>;
 }
 
 export const FAKE_HASH = 'f'.repeat(64);
 
 export const FAKE_COMPUTERS: ReadonlyArray<FakeComputer> = [
-  { id: 'ada', name: 'Ada-MacBook', reachable: true, instances: ['default'] },
-  { id: 'studio', name: 'Studio', reachable: true, instances: ['default'] },
-  { id: 'nas', name: 'Basement NAS', reachable: false, instances: ['default'] },
+  { id: 'ada', name: 'Ada-MacBook', reachable: true },
+  { id: 'studio', name: 'Studio', reachable: true },
+  { id: 'nas', name: 'Basement NAS', reachable: false },
 ];
 
 export interface FakeOptions {
@@ -46,12 +44,13 @@ const reachedOf = (
     reachable: computer.reachable,
     url: computer.reachable ? `https://${computer.id}.fake` : null,
     key: `${server.contract.name}.fake`,
-    instances: computer.instances.map((name) => ({
-      plugin: server.contract.name,
-      name,
-      hash: FAKE_HASH,
-      status: { _tag: 'Ready' as const },
-    })),
+    plugins: [
+      {
+        plugin: server.contract.name,
+        hash: FAKE_HASH,
+        status: { _tag: 'Ready' as const },
+      },
+    ],
   })),
 });
 
@@ -65,13 +64,12 @@ export const fakeSource = (
     const database = options.database ?? `fake-${options.server.contract.name}`;
     const links = new Map<string, Layer.Layer<RpcClient.Protocol>>();
     for (const computer of computers.filter(({ reachable }) => reachable))
-      for (const name of computer.instances)
-        links.set(
-          keyOf({ computer: computer.id, name }),
-          yield* inTab(options.server, {
-            database: `${database}/${computer.id}/${name}`,
-          }),
-        );
+      links.set(
+        computer.id,
+        yield* inTab(options.server, {
+          database: `${database}/${computer.id}`,
+        }),
+      );
     const reaching = yield* SubscriptionRef.make<Reaching>({
       _tag: 'Reached',
       reached: reachedOf(options.server, computers),
@@ -80,10 +78,9 @@ export const fakeSource = (
     });
     return {
       plugin: options.server.contract.name,
-      local: false,
       reaching,
       reask: Effect.void,
-      link: (at) => links.get(keyOf(at)) ?? away,
+      link: (computer) => links.get(computer) ?? away,
       load: (code) =>
         Effect.succeed({ hash: code.hash, page: options.page, css: null }),
       store: options.store ?? IdbStore.make({ name: `${database}/page` }),

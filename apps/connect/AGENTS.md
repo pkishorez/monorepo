@@ -32,8 +32,11 @@ job, so these rules are how a Plugin does it.
 - **A Plugin Server's tables are `persistent`.** Only fake mode, the
   browser Replica and other caches that can be fetched again may be
   `disposable`.
-- **The CLI never reads, changes, moves or deletes Plugin data.** The one
-  exception is `ke-connect remove --delete-data`, which the User types.
+- **The CLI never reads, changes, moves or deletes Plugin data.** There are
+  two exceptions: `ke-connect remove --delete-data`, which the User types,
+  and the one-time Data move that lifts `plugins/<plugin>/default/` up into
+  `plugins/<plugin>/` when a Plugin started running once per Computer (ADR
+  0037). It moves only what has no twin there and deletes nothing.
 - **A Plugin's name is a key.** It names its data folder, its Asset Refs
   and its Plugin UI's subdomain. Never rename a shipped Plugin.
 
@@ -105,7 +108,7 @@ Rules for all of them:
 - **Changing the kit or a shared module makes a new Version of every
   Official Plugin.** `check:plugins` fails until each Version Log's newest
   hash is the current build. Add them in the same PR with
-  `pnpm -F connect-dev release:plugin <name> "<line>"`; never edit a
+  `pnpm -F connect-dev version:plugin <name> "<line>"`; never edit a
   Version Log by hand.
 
 ## 4. Before you finish

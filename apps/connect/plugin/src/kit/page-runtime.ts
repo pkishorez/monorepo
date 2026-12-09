@@ -13,8 +13,8 @@ export { phaseOf } from './page-runtime/phase.js';
 export { reachLoop, storageMemory } from './page-runtime/reach.js';
 export { lend, shimOf } from './page-runtime/shared.js';
 export {
-  instanceCount,
-  instancesOf,
+  computerCount,
+  computersOf,
   pageLayer,
   uiHostOver,
 } from './page-runtime/ui-host.js';

@@ -29,6 +29,6 @@ export const whyExited = (
   const line = lastFailing(lines)?.replace(STAMP, '');
   if (line === undefined) return exited;
   if (RATE_LIMITED.test(line))
-    return `${exited}: ${LIMITED} from this machine (429), so ke-connect waits longer before each try until it lets one through. Its words: ${line}`;
+    return `${exited}: ${LIMITED} from this machine (429), so the CLI waits longer before each try until it lets one through. Its words: ${line}`;
   return `${exited}: ${line}`;
 };

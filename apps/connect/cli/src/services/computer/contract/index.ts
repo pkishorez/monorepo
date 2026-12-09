@@ -1,8 +1,8 @@
 import { Context, Data, type Effect, type Scope, type Stream } from 'effect';
-import type { InstanceStatuses } from '@kestack/connect-plugin';
+import type { Statuses } from '@kestack/connect-plugin';
 import type {
-  NoSuchInstance,
-  OfInstance,
+  NoSuchPlugin,
+  OfPlugin,
 } from '../../../server/rpc/computer/contract/index.js';
 
 export class ComputerApiFailed extends Data.TaggedError('ComputerApiFailed')<{
@@ -21,11 +21,7 @@ export class Computer extends Context.Service<
 
 export interface ComputerAnswers {
   readonly reportNow: Effect.Effect<void>;
-  readonly statuses: Stream.Stream<InstanceStatuses>;
-  readonly logFile: (
-    instance: OfInstance,
-  ) => Effect.Effect<string, NoSuchInstance>;
-  readonly restart: (
-    instance: OfInstance,
-  ) => Effect.Effect<void, NoSuchInstance>;
+  readonly statuses: Stream.Stream<Statuses>;
+  readonly logFile: (plugin: OfPlugin) => Effect.Effect<string, NoSuchPlugin>;
+  readonly restart: (plugin: OfPlugin) => Effect.Effect<void, NoSuchPlugin>;
 }

@@ -17,7 +17,7 @@ import { layer as computerLayer } from './services/computer/real/index.js';
 import { layer as downloadsLayer } from './services/downloads/real/index.js';
 import { layer as locksLayer } from './services/locks/real/index.js';
 import { layer as pluginsLayer } from './services/plugins/real/index.js';
-import { layer as packagesLayer } from './services/packages/real/index.js';
+import { layer as versionsLayer } from './services/versions/real/index.js';
 import { layer as serverLayer } from './services/server/real/index.js';
 import { layer as signInLayer } from './services/sign-in/real/index.js';
 import { layer as storeLayer } from './services/store/real/index.js';
@@ -46,13 +46,13 @@ const runningLayer = (own: ComputerFolders) => {
   const downloads = downloadsLayer(own.downloads).pipe(
     Layer.provideMerge(locksLayer),
   );
-  const packages = packagesLayer({ cache: own.cache });
+  const versions = versionsLayer({ cache: own.cache });
   return Layer.mergeAll(
     serverLayer,
     cloudflaredLayer,
     pluginsLayer(own.cache),
     computerLayer,
-  ).pipe(Layer.provideMerge(packages), Layer.provideMerge(downloads));
+  ).pipe(Layer.provideMerge(versions), Layer.provideMerge(downloads));
 };
 
 const wiring: Wiring = {

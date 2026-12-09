@@ -29,25 +29,22 @@ const computerOf = (connection: Connection, now: number) => ({
   online: isOnline(connection, now),
   lastSeen: connection.lastSeen,
   outdated: connection.outdated,
-  instances: connection.instances.map(
-    ({ plugin, name, runner, running, status }) => ({
-      plugin,
-      name,
-      runner,
-      running,
-      status,
-    }),
-  ),
+  plugins: connection.plugins.map(({ plugin, runner, running, status }) => ({
+    plugin,
+    runner,
+    running,
+    status,
+  })),
 });
 
 const catalogOf = (plugins: ReadonlyArray<CatalogPlugin>) =>
-  plugins.map(({ name, title, about, hash, line, minConnect }) => ({
+  plugins.map(({ name, title, about, hash, line, minCli }) => ({
     name,
     title,
     about,
     hash,
     line,
-    minConnect,
+    minCli,
   }));
 
 interface Refusal {
@@ -58,17 +55,13 @@ interface Refusal {
 const reasonOf = (error: Refusal): string => {
   switch (error._tag) {
     case 'ConnectionNotFound':
-      return 'Connect Cloud no longer lists this Computer.';
+      return 'Cloud no longer lists this Computer.';
     case 'PluginNotFound':
-      return 'Connect Cloud doesn’t offer this Plugin.';
-    case 'InvalidInstanceName':
-      return 'Use lowercase letters, digits and dashes for a name.';
-    case 'InstanceExists':
-      return 'This Plugin already has an Instance by that name here.';
-    case 'InstanceNotFound':
-      return 'This Instance isn’t there any more.';
+      return 'Cloud doesn’t offer this Plugin.';
+    case 'PluginOff':
+      return 'This Plugin is off on this Computer now.';
     default:
-      return `Couldn’t reach Connect Cloud: ${error.message}`;
+      return `Couldn’t reach Cloud: ${error.message}`;
   }
 };
 
@@ -106,31 +99,18 @@ export const computersLayer = Layer.effect(
     );
     const sent = (change: Change): Effect.Effect<unknown, Refusal> => {
       switch (change._tag) {
-        case 'Add':
-          return cloud.AddInstance({
+        case 'TurnOn':
+          return cloud.TurnOn({
             id: change.computer,
             plugin: change.plugin,
-            name: change.name,
             runner: change.runner,
           });
         case 'Stop':
-          return cloud.StopInstance({
-            id: change.computer,
-            plugin: change.plugin,
-            name: change.name,
-          });
+          return cloud.Stop({ id: change.computer, plugin: change.plugin });
         case 'Start':
-          return cloud.StartInstance({
-            id: change.computer,
-            plugin: change.plugin,
-            name: change.name,
-          });
-        case 'Delete':
-          return cloud.DeleteInstance({
-            id: change.computer,
-            plugin: change.plugin,
-            name: change.name,
-          });
+          return cloud.Start({ id: change.computer, plugin: change.plugin });
+        case 'TurnOff':
+          return cloud.TurnOff({ id: change.computer, plugin: change.plugin });
         case 'Rename':
           return cloud.Rename({
             id: change.computer,

@@ -1,10 +1,9 @@
 export { catalogEntryOf, catalogLayer } from './catalog.js';
 export {
-  added,
-  DEFAULT,
   entryOf,
-  instancesOn,
   pluginsOf,
+  pluginsOn,
   ran,
-  removed,
-} from './instances.js';
+  turnedOff,
+  turnedOn,
+} from './plugins.js';

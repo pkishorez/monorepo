@@ -1,7 +1,7 @@
 import { Context, Data, type Effect, type Scope, type Stream } from 'effect';
 import type {
-  Release,
   Runner,
+  Version,
 } from '../../../server/rpc/heartbeat/contract/index.js';
 import type { PluginUses } from '@kestack/connect-plugin';
 import type {
@@ -10,12 +10,16 @@ import type {
   UnknownToken,
 } from '@kestack/connect-plugin/host';
 
-export class ReleaseUnavailable extends Data.TaggedError('ReleaseUnavailable')<{
+export class VersionUnavailable extends Data.TaggedError('VersionUnavailable')<{
   readonly why: string;
 }> {}
 
 export class StartFailed extends Data.TaggedError('StartFailed')<{
   readonly why: string;
+}> {}
+
+export class MoveFailed extends Data.TaggedError('MoveFailed')<{
+  readonly message: string;
 }> {}
 
 export class HostFailed extends Data.TaggedError('HostFailed')<{
@@ -25,9 +29,12 @@ export class HostFailed extends Data.TaggedError('HostFailed')<{
 export class Plugins extends Context.Service<
   Plugins,
   {
-    readonly release: (
-      asked: ReleaseAsked,
-    ) => Effect.Effect<Fetched, ReleaseUnavailable>;
+    readonly version: (
+      asked: VersionAsked,
+    ) => Effect.Effect<Fetched, VersionUnavailable>;
+    readonly moveDefaults: (
+      home: string,
+    ) => Effect.Effect<MovedDefaults, MoveFailed>;
     readonly runner: (kind: Runner) => PluginRunner;
     readonly port: Effect.Effect<number, StartFailed>;
     readonly host: (
@@ -36,10 +43,15 @@ export class Plugins extends Context.Service<
   }
 >()('Connect/service/Plugins') {}
 
-export interface ReleaseAsked {
+export interface VersionAsked {
   readonly plugin: string;
-  readonly release: Release;
+  readonly version: Version;
   readonly runner: Runner;
+}
+
+export interface MovedDefaults {
+  readonly moved: ReadonlyArray<string>;
+  readonly left: ReadonlyArray<string>;
 }
 
 export interface Fetched {

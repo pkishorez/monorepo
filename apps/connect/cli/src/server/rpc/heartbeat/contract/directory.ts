@@ -2,8 +2,8 @@ import { Schema } from 'effect';
 import {
   type Directory,
   type DirectoryComputer,
-  type InstanceStatuses,
   PluginName,
+  type Statuses,
   statusOf,
 } from '@kestack/connect-plugin';
 import { pluginPath } from '@kestack/connect-plugin/link';
@@ -17,7 +17,7 @@ export interface DirectorySource {
       readonly url: string | null;
       readonly key: string;
     } | null;
-    readonly statuses: InstanceStatuses;
+    readonly statuses: Statuses;
   };
   readonly computers: ReadonlyArray<ListedComputer>;
   readonly answeredAt: number | null;
@@ -29,10 +29,10 @@ const isName = Schema.is(PluginName);
 const byName = (a: { readonly name: string }, b: { readonly name: string }) =>
   a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 
-const byPluginThenName = (
-  a: { readonly plugin: string; readonly name: string },
-  b: { readonly plugin: string; readonly name: string },
-) => (a.plugin < b.plugin ? -1 : a.plugin > b.plugin ? 1 : byName(a, b));
+const byPlugin = (
+  a: { readonly plugin: string },
+  b: { readonly plugin: string },
+) => (a.plugin < b.plugin ? -1 : a.plugin > b.plugin ? 1 : 0);
 
 const entryOf = (
   source: DirectorySource,
@@ -50,27 +50,26 @@ const entryOf = (
     lastSeen: listed.lastSeen,
     url,
     key: own === null ? listed.key : own.key,
-    instances: listed.instances
-      .filter(({ plugin, name }) => isName(plugin) && isName(name))
-      .map((instance) => ({
-        plugin: instance.plugin,
-        name: instance.name,
-        hash: instance.hash,
-        about: instance.about,
-        mcp: instance.mcp,
+    plugins: listed.plugins
+      .filter(({ plugin }) => isName(plugin))
+      .map((plugin) => ({
+        plugin: plugin.plugin,
+        hash: plugin.hash,
+        about: plugin.about,
+        mcp: plugin.mcp,
         status: isSelf
-          ? statusOf(source.self.statuses, instance.plugin, instance.name)
-          : instance.status,
+          ? statusOf(source.self.statuses, plugin.plugin)
+          : plugin.status,
         rpcUrl:
           url === null
             ? null
-            : `${url}${pluginPath(instance.plugin, instance.name, instance.hash)}`,
+            : `${url}${pluginPath(plugin.plugin, plugin.hash)}`,
         mcpUrl:
-          url === null || !instance.mcp
+          url === null || !plugin.mcp
             ? null
-            : `${url}${pluginPath(instance.plugin, instance.name, instance.hash, 'mcp')}`,
+            : `${url}${pluginPath(plugin.plugin, plugin.hash, 'mcp')}`,
       }))
-      .sort(byPluginThenName),
+      .sort(byPlugin),
   };
 };
 

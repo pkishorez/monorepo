@@ -1,0 +1,181 @@
+{
+  "name": "todos",
+  "enabledByDefault": false,
+  "versions": [
+    {
+      "hash": "e8601d45c8028740c79839400f3ed0f701a91bdca6adab63ab22449aad14e70c",
+      "line": "The first todos Plugin",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "eb4f0d426af3e9157c82cee8f468c2b97982ab0e87dbaf7303e29b7398e82a1b",
+      "line": "The Contract no longer says how many Computers todos works on",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "1a360987c02a012b6820fef006eeb5c4096e142a080e83f55546bd7ca85d6e1c",
+      "line": "Runs on a ke-connect with or without the Host API",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "6f2aa8a05e3803abdf24c828e553d420016f52fac412dbb5de1b77cb54dc6fb0",
+      "line": "Rebuilt on the latest std-toolkit and Kabuki; it works as before",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "8da9fac84d7777f0f94da4737582745f6356c51aa932a0d6902889bcca8c9a74",
+      "line": "Rebuilt on the plugin kit: one server file, Instances, the Host API over HTTP",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "3711dd4393c02caa3c599bdb86ea78d1c7d3bf58d9bc17db761ffec38317531e",
+      "line": "Serves its assets folder, and its screen shows the images and videos in it",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "b46a15d1e0682bc557ef9ba1cfa849fd21093bf4c4e3b5a9fb72ee153ea1e171",
+      "line": "Rebuilt on the plugin kit's new ui door; it works as before",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "f21cbdaf23c5bbc4bcd329ad8fd998cbc51f2703c8db8446d5dc4f8e0b3a49e2",
+      "line": "Ships as a Package from Connect Cloud's registry",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "07ae49355b4e79e97b9d6c72aaa3174008b1cbd07c7d632c43fd02d26b38d15e",
+      "line": "Its screens ship in its Package as a page the App loads by hash, routed by the App's URL",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "f1f08d8aec815061a9c1e11d74a815cf142b8a0e9fc2425be2eede841adeba36",
+      "line": "Rebuilt on the plugin kit with the built-in path removed; it works as before",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "73d0d432a602bd4988e18df520a680e6487c02e9cd9ab884d135ed8d6b1a5378",
+      "line": "Its tables are made and bound the new std-toolkit way; it works as before",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "9cc70075db36d3d09a3816fdb4e2d915cfaea25d568df58bdc7b0f52c3d0a7a2",
+      "line": "Its server is a Kabuki server (db, services), it ships its title and icon, and it says its Status Line with Plugin.status",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "4e44a169a7b4cc3e784b397cbee98f8e064dcc969ab74d6dc7840b1e5f80bf97",
+      "line": "The server is a Kabuki tree whose root Operations are the Contract, and the page reaches only this Plugin's own Instances.",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "703848bed522afb7733abd08f3d290cfbfb8f42592cbf9ab8fd4c22926517ad7",
+      "line": "The page's stylesheet leaves out classes named only in tests and server code",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "9af135d0b2e37fb461628542af34e3a8cbdf593aea128c593e92fa6becf3486c",
+      "line": "Rebuilt on the latest Kabuki; nothing changes for you.",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "7e6462fdde648245ee4e8a8d81b53bf1b01494e15d085315d73f396d18bda585",
+      "line": "Rebuilt on the latest Kabuki; nothing changes for you.",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "167809ae63e8291a26eb977cb16d126bcaab2167c7eca45017ce35fe9d2f7874",
+      "line": "Its page is its own site, showing the to-dos of every Computer in one list",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "e2588a03cc9c41438a2f2ad4bfdd5114fa14c516c1a350d8313113dba7e2ff2e",
+      "line": "each Instance in a sidebar",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "21e9243bf019a62530c166bfd351071bdd2aba146fabbd649f0d8339d3ceb42f",
+      "line": "The to-dos sit in a rounded card inset from the screen's edges",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "046523c3018686772455a5c29f4c93f5369ef3842ba3c73ac691183b9f5d077a",
+      "line": "Plain to-do rows in the page margin, taller rows, swipe left to remove, motion as to-dos come and go, and the kit's PageShell",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "f56974c4713532ab9c2a78d4ff2352d832993ac2978d077e2ef426a607a82336",
+      "line": "The composer sits in the page shell's dock, so a Home Screen app leaves no gap above Connect's tab bar",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "53cd5bb0c822d9e3ef44c372cddd151655a0406651a03a78d3937469378df790",
+      "line": "A calmer page on a phone: a large Computer title, roomy rows with round checkboxes and no lines, Done folded away, a rounded composer, a drawer grouped by Computer, and quicker, quieter motion",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "07a2f0eb29c8e6accc12975226b31f0e4027aa6ba29dc03871d7a172807f83a4",
+      "line": "Uses Connect's own Sidebar and gestures, so its drawer opens like the rest of the app.",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "0debd29a0692ac33b218aeff3f334d3cc0dbcd17fae92c4606143ed65e6ba695",
+      "line": "Built on the Connect kit that no longer knows a ui.html page",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    },
+    {
+      "hash": "81cdc503f2d59f756d99c84e68aaef259b9ddedcd15ec1b61464010821e6f41c",
+      "line": "Runs once per Computer: the sidebar lists Computers, not Instances",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
+    }
+  ]
+}

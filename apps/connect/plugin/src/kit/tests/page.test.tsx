@@ -15,13 +15,7 @@ import {
   type PageSource,
   type Reaching,
 } from '../page-runtime.js';
-import {
-  ConnectUiHost,
-  flatOf,
-  InstanceApi,
-  type InstanceAt,
-  PluginUi,
-} from '../ui.js';
+import { ConnectUiHost, PluginUi } from '../ui.js';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -39,7 +33,7 @@ const CountPlugin = Plugin.define({
 });
 
 const EveryShape = KabukiPage.define({
-  description: 'The count of every Instance this page reaches.',
+  description: 'The count on every Computer this page reaches.',
   path: '/',
   requires: [ConnectUiHost],
   data: { seen: { schema: Schema.String, initial: '…' } },
@@ -56,12 +50,11 @@ const Every = EveryShape.build({
         Effect.gen(function* () {
           const ui = yield* ConnectUiHost;
           const rpc = yield* PluginUi.rpc(CountPlugin);
-          yield* Stream.runForEach(ui.instances, (now) =>
+          yield* Stream.runForEach(ui.computers, (now) =>
             Effect.gen(function* () {
               const parts: Array<string> = [];
-              for (const instance of flatOf(now)) {
-                const at = { computer: instance.computer, name: instance.name };
-                const client = yield* rpc.at(at);
+              for (const computer of now.computers) {
+                const client = yield* rpc.at(computer.id);
                 const count =
                   client === null
                     ? 'away'
@@ -72,7 +65,7 @@ const Every = EveryShape.build({
                           found._tag === 'Some' ? found.value : 0,
                         ),
                       );
-                parts.push(`${instance.computerName}:${count}`);
+                parts.push(`${computer.name}:${count}`);
               }
               yield* set(parts.join(' '));
             }).pipe(Effect.scoped),
@@ -91,37 +84,6 @@ const everyPage = PluginUi.define(
     live: Every,
     View: EveryView,
   }),
-);
-
-const OneShape = KabukiPage.define({
-  description: 'The count of the one Instance a Local Plugin page is on.',
-  path: '/',
-  requires: [InstanceApi],
-  data: { count: { schema: Schema.NullOr(Schema.Number), initial: null } },
-});
-
-const One = OneShape.build({
-  data: {
-    count: {
-      read: ({
-        set,
-      }: {
-        readonly set: (count: number) => Effect.Effect<void>;
-      }) =>
-        Effect.flatMap(PluginUi.api(CountPlugin), (api) =>
-          Stream.runForEach(api.Count(), set).pipe(Effect.orDie),
-        ),
-    },
-  },
-});
-
-const OneView = View.make(One, ({ data }) => (
-  <p>{`count ${data.count.value ?? '…'}`}</p>
-));
-
-const onePage = PluginUi.define(
-  CountPlugin,
-  PluginUi.tree(CountPlugin, { page: OneShape, live: One, View: OneView }),
 );
 
 const counting = (count: number) =>
@@ -145,10 +107,9 @@ const computer = (id: string, reachable: boolean) => ({
   reachable,
   url: reachable ? `https://${id}.test` : null,
   key: `count.${id}`,
-  instances: [
+  plugins: [
     {
       plugin: 'count',
-      name: 'default',
       hash: HASH,
       status: { _tag: 'Ready' as const },
     },
@@ -159,20 +120,18 @@ const sourceOf = async (
   start: Reaching,
   options: {
     readonly page?: typeof everyPage;
-    readonly local?: boolean;
     readonly counts?: Readonly<Record<string, number>>;
   } = {},
 ) => {
   const reaching = await Effect.runPromise(SubscriptionRef.make(start));
-  const linked: Array<InstanceAt> = [];
+  const linked: Array<string> = [];
   const source: PageSource = {
     plugin: 'count',
-    local: options.local ?? false,
     reaching,
     reask: Effect.void,
-    link: (at) => {
-      linked.push(at);
-      return counting(options.counts?.[at.computer] ?? 1);
+    link: (computer) => {
+      linked.push(computer);
+      return counting(options.counts?.[computer] ?? 1);
     },
     load: (code) =>
       Effect.succeed({
@@ -227,7 +186,7 @@ describe('a Plugin page', () => {
     container.remove();
   });
 
-  it('draws its tree over every Instance on every Computer Reach answers, linking to the reachable ones', async () => {
+  it('draws its tree over every Computer Reach answers, calling the reachable ones', async () => {
     const { source, linked } = await sourceOf(
       {
         _tag: 'Reached',
@@ -245,7 +204,7 @@ describe('a Plugin page', () => {
     await settled(() =>
       expect(container.textContent).toBe('ReadyADA:4 NAS:away'),
     );
-    expect(linked).toEqual([{ computer: 'ada', name: 'default' }]);
+    expect(linked).toEqual(['ada']);
     expect(
       document.head.querySelector('style[data-connect-plugin]')?.textContent,
     ).toBe('.count{}');
@@ -275,24 +234,6 @@ describe('a Plugin page', () => {
       ),
     );
     await settled(() => expect(container.textContent).toBe('ReadyADA:1'));
-  });
-
-  it('reaches its one Instance with PluginUi.api on a Local Plugin page', async () => {
-    const { source } = await sourceOf(
-      {
-        _tag: 'Reached',
-        reached: reachedOf([computer('ada', true)]),
-        live: true,
-        savedAt: 1,
-      },
-      { page: onePage, local: true, counts: { ada: 7 } },
-    );
-    act(() =>
-      root.render(
-        <PageApp source={source} Frame={TestFrame} chrome={chrome} />,
-      ),
-    );
-    await settled(() => expect(container.textContent).toBe('Readycount 7'));
   });
 
   it('draws nothing of the Plugin until Reach answers, and says who must sign in', async () => {
@@ -326,7 +267,7 @@ describe('a Plugin page', () => {
     await settled(() => expect(container.textContent).toBe('NoComputer'));
   });
 
-  it('reloads into a new Release once Reach names one', async () => {
+  it('reloads into a new Version once Reach names one', async () => {
     const { source, reaching } = await sourceOf({
       _tag: 'Reached',
       reached: reachedOf([computer('ada', true)]),

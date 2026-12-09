@@ -10,10 +10,9 @@ import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import {
   canAddOf,
   doneOf,
-  groupsOf,
   heardOf,
-  instanceShownOf,
   isPending,
+  listedOf,
   onlineOf,
   openOf,
   type Place,
@@ -25,7 +24,7 @@ import {
 } from '../logic/shared/index.ts';
 import { Composer } from './composer.tsx';
 import { Done } from './done.tsx';
-import { Instances } from './instances.tsx';
+import { Computers } from './computers.tsx';
 import { Title } from './title.tsx';
 import { Todos } from './todos.tsx';
 
@@ -151,11 +150,9 @@ const countOf = (self: BodyProps) => {
 
 const subtitleOf = (self: BodyProps) => {
   if (!heardOf(self) || isPending(self)) return undefined;
-  const parts = [instanceShownOf(self), countOf(self)].filter(
-    (part) => part !== null,
-  );
-  return parts.length === 0 ? undefined : (
-    <span className="tabular-nums">{parts.join(' · ')}</span>
+  const count = countOf(self);
+  return count === null ? undefined : (
+    <span className="tabular-nums">{count}</span>
   );
 };
 
@@ -201,11 +198,11 @@ export function Body(self: BodyProps) {
       <GestureZone className="flex h-full min-h-0">
         <Sidebar>
           <SidebarPanel
-            aria-label="Instances"
+            aria-label="Computers"
             className="md:w-64 md:shrink-0 md:border-r md:border-border"
           >
-            <Instances
-              groups={groupsOf(self)}
+            <Computers
+              places={listedOf(self)}
               picked={picked?.key ?? null}
               onPick={(place) => send({ _tag: 'Picked', place })}
             />

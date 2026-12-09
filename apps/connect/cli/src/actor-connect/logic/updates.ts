@@ -58,10 +58,10 @@ export const signedInUpdates: UpdatesOf<typeof ConnectShape, 'SignedIn'> = {
   CliOutdated: ({ line }) => ({
     state: { _tag: 'Stopped', why: { _tag: 'Outdated', line } },
   }),
-  InstancesChanged: ({ instances }, { model }) =>
-    Equal.equals(model.official, instances)
+  OfficialChanged: ({ plugins }, { model }) =>
+    Equal.equals(model.official, plugins)
       ? {}
-      : { model: { official: instances } },
+      : { model: { official: plugins } },
   CloudAnswered: ({ computers }, { model, at }) => ({
     model: sameComputers(model.computers, computers)
       ? { answeredAt: at, checkedAt: at }

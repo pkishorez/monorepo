@@ -2,7 +2,6 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import {
   Detail,
-  InstanceName,
   PluginHash,
   PluginName,
   PluginStatus,
@@ -19,9 +18,8 @@ export const HostStatus = Schema.Union([
 ]);
 export type HostStatus = typeof HostStatus.Type;
 
-export const DirectoryInstance = Schema.Struct({
+export const DirectoryPlugin = Schema.Struct({
   plugin: PluginName,
-  name: InstanceName,
   hash: PluginHash,
   about: Schema.String,
   mcp: Schema.Boolean,
@@ -29,7 +27,7 @@ export const DirectoryInstance = Schema.Struct({
   rpcUrl: Schema.NullOr(Schema.String),
   mcpUrl: Schema.NullOr(Schema.String),
 });
-export type DirectoryInstance = typeof DirectoryInstance.Type;
+export type DirectoryPlugin = typeof DirectoryPlugin.Type;
 
 export const DirectoryComputer = Schema.Struct({
   id: Schema.String,
@@ -39,7 +37,7 @@ export const DirectoryComputer = Schema.Struct({
   lastSeen: Schema.Finite,
   url: Schema.NullOr(Schema.String),
   key: Schema.String,
-  instances: Schema.Array(DirectoryInstance),
+  plugins: Schema.Array(DirectoryPlugin),
 });
 export type DirectoryComputer = typeof DirectoryComputer.Type;
 

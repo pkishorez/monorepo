@@ -88,14 +88,13 @@ export const connectSource = (
     const lender = lend(options.shared);
     return {
       plugin: page.plugin,
-      local: page.computer !== null,
       reaching: loop.reaching,
       reask: loop.reask,
       link: linkOver({ reaching: loop.reaching, reask: loop.reask }),
       load: (code, reached) =>
         loadCode({ lender, cache: browserCodeCache }, code, reached),
       store: IdbStore.make({ name: STORE }),
-      statusPage: (at) =>
-        `${connect}/computers/${encodeURIComponent(at.computer)}/plugins/${page.plugin}/${at.name}`,
+      statusPage: (computer) =>
+        `${connect}/computers/${encodeURIComponent(computer)}/plugins/${page.plugin}`,
     };
   });

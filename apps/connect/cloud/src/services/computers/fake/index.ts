@@ -18,15 +18,14 @@ const Status = Schema.Literals([
 ]);
 type Status = typeof Status.Type;
 
-const FakeInstance = Schema.Struct({
+const FakePlugin = Schema.Struct({
   plugin: Schema.String,
-  name: Schema.String,
   runner: Schema.Literals(['process', 'docker']),
   running: Schema.Boolean,
   status: Schema.NullOr(Status),
   line: Schema.NullOr(Schema.String),
 });
-type FakeInstance = typeof FakeInstance.Type;
+type FakePlugin = typeof FakePlugin.Type;
 
 const FakeComputer = Schema.Struct({
   id: Schema.String,
@@ -34,7 +33,7 @@ const FakeComputer = Schema.Struct({
   displayName: Schema.NullOr(Schema.String),
   online: Schema.Boolean,
   lastSeen: Schema.Number,
-  instances: Schema.Array(FakeInstance),
+  plugins: Schema.Array(FakePlugin),
 });
 type FakeComputer = typeof FakeComputer.Type;
 
@@ -55,10 +54,8 @@ type Ref = SubscriptionRef.SubscriptionRef<ComputersFakeState>;
 const Machine = Schema.Struct({ email: Schema.String, name: Schema.String });
 type Machine = typeof Machine.Type;
 
-const NAME = /^[a-z0-9-]+$/;
-
 const UNREACHABLE =
-  'Could not reach Connect Cloud at https://connect.fake. Check your connection.';
+  'Could not reach Cloud at https://connect.fake. Check your connection.';
 
 const accountOf = (email: string) =>
   fakeSignIn(email.trim(), '')?.user.id ?? null;
@@ -71,10 +68,9 @@ const titleOf = (plugin: string) =>
 const startedAs = (pace: Pace): Status =>
   pace === 'quick' ? 'Ready' : 'Preparing';
 
-const defaultsOn = (pace: Pace): ReadonlyArray<FakeInstance> =>
+const defaultsOn = (pace: Pace): ReadonlyArray<FakePlugin> =>
   CATALOG.filter((entry) => entry.enabledByDefault).map((entry) => ({
     plugin: entry.name,
-    name: 'default',
     runner: 'process',
     running: true,
     status: startedAs(pace),
@@ -130,7 +126,7 @@ const reported = (state: Ref, { email, name }: Machine, online: boolean) =>
           displayName: null,
           online: true,
           lastSeen: Date.now(),
-          instances: defaultsOn(now.pace),
+          plugins: defaultsOn(now.pace),
         },
       ]);
     return Effect.succeed(
@@ -146,11 +142,10 @@ const reported = (state: Ref, { email, name }: Machine, online: boolean) =>
     );
   });
 
-const InstanceReport = Schema.Struct({
+const StatusReport = Schema.Struct({
   email: Schema.String,
   computer: Schema.String,
   plugin: Schema.String,
-  instance: Schema.String,
   status: Status,
   line: Schema.NullOr(Schema.String),
 });
@@ -158,23 +153,23 @@ const InstanceReport = Schema.Struct({
 const sameListing = (one: Listing, other: Listing) =>
   JSON.stringify(one) === JSON.stringify(other);
 
-const listedStatus = (instance: FakeInstance) => {
-  switch (instance.status) {
+const listedStatus = (plugin: FakePlugin) => {
+  switch (plugin.status) {
     case null:
       return null;
     case 'Preparing':
     case 'Stopped':
-      return { _tag: instance.status };
+      return { _tag: plugin.status };
     case 'Starting':
-      return { _tag: 'Starting' as const, line: instance.line };
+      return { _tag: 'Starting' as const, line: plugin.line };
     case 'Ready':
-      return instance.line === null
+      return plugin.line === null
         ? { _tag: 'Ready' as const }
-        : { _tag: 'Ready' as const, line: instance.line };
+        : { _tag: 'Ready' as const, line: plugin.line };
     case 'Failed':
       return {
         _tag: 'Failed' as const,
-        why: instance.line ?? 'It stopped on its own.',
+        why: plugin.line ?? 'It stopped on its own.',
       };
   }
 };
@@ -187,16 +182,14 @@ const listingOf = (
     ? { _tag: 'Unreachable', reason: UNREACHABLE }
     : {
         _tag: 'Listed',
-        catalog: CATALOG.map(
-          ({ name, title, about, hash, line, minConnect }) => ({
-            name,
-            title,
-            about,
-            hash,
-            line,
-            minConnect,
-          }),
-        ),
+        catalog: CATALOG.map(({ name, title, about, hash, line, minCli }) => ({
+          name,
+          title,
+          about,
+          hash,
+          line,
+          minCli,
+        })),
         computers: (accounts[account] ?? []).map((computer) => ({
           id: computer.id,
           name: computer.displayName ?? computer.name,
@@ -204,12 +197,11 @@ const listingOf = (
           online: computer.online,
           lastSeen: computer.lastSeen,
           outdated: false,
-          instances: computer.instances.map((instance) => ({
-            plugin: instance.plugin,
-            name: instance.name,
-            runner: instance.runner,
-            running: instance.running,
-            status: listedStatus(instance),
+          plugins: computer.plugins.map((plugin) => ({
+            plugin: plugin.plugin,
+            runner: plugin.runner,
+            running: plugin.running,
+            status: listedStatus(plugin),
           })),
         })),
       };
@@ -226,28 +218,18 @@ const changedOn = (
     return Effect.succeed({ ...computer, displayName: change.displayName });
   if (change._tag === 'Remove') return Effect.succeed(null);
   if (!knows(change.plugin))
-    return Effect.fail(`Connect Cloud doesn't offer ${change.plugin}.`);
-  const found = computer.instances.find(
-    (instance) =>
-      instance.plugin === change.plugin && instance.name === change.name,
+    return Effect.fail(`Cloud doesn't offer ${change.plugin}.`);
+  const found = computer.plugins.find(
+    (plugin) => plugin.plugin === change.plugin,
   );
   const title = titleOf(change.plugin);
-  if (change._tag === 'Add') {
-    if (!NAME.test(change.name))
-      return Effect.fail(
-        `Use lowercase letters, digits and dashes for a name, not “${change.name}”.`,
-      );
-    if (found !== undefined)
-      return Effect.fail(
-        `${title} already has an Instance called ${change.name} on ${computer.displayName ?? computer.name}.`,
-      );
+  if (change._tag === 'TurnOn')
     return Effect.succeed({
       ...computer,
-      instances: [
-        ...computer.instances,
+      plugins: [
+        ...computer.plugins.filter((plugin) => plugin !== found),
         {
           plugin: change.plugin,
-          name: change.name,
           runner: change.runner,
           running: true,
           status: computer.online ? startedAs(pace) : null,
@@ -255,15 +237,14 @@ const changedOn = (
         },
       ],
     });
-  }
   if (found === undefined)
     return Effect.fail(
-      `${title} has no Instance called ${change.name} any more.`,
+      `${title} is off on ${computer.displayName ?? computer.name} now.`,
     );
-  if (change._tag === 'Delete')
+  if (change._tag === 'TurnOff')
     return Effect.succeed({
       ...computer,
-      instances: computer.instances.filter((instance) => instance !== found),
+      plugins: computer.plugins.filter((plugin) => plugin !== found),
     });
   const running = change._tag === 'Start';
   const status: Status | null = !computer.online
@@ -275,10 +256,8 @@ const changedOn = (
         : found.status;
   return Effect.succeed({
     ...computer,
-    instances: computer.instances.map((instance) =>
-      instance === found
-        ? { ...instance, running, status, line: null }
-        : instance,
+    plugins: computer.plugins.map((plugin) =>
+      plugin === found ? { ...plugin, running, status, line: null } : plugin,
     ),
   });
 };
@@ -299,7 +278,7 @@ const changed = (state: Ref, account: string, change: Change) =>
       const listed = now.accounts[account] ?? [];
       const found = listed.find((computer) => computer.id === change.computer);
       if (found === undefined)
-        return Effect.fail('Connect Cloud no longer lists this Computer.');
+        return Effect.fail('Cloud no longer lists this Computer.');
       return Effect.map(changedOn(found, change, now.pace), (next) => ({
         ...now,
         accounts: {
@@ -324,7 +303,7 @@ export const computers = Fake.make({
       ComputersFakeState,
       Machine.annotate({
         description:
-          'Runs `npx @kestack/connect serve` on a machine called name, signed in as the account at email: its first Heartbeat lists it, online, running the default Instance of every Plugin enabled by default.',
+          'Runs `npx @kestack/connect serve` on a machine called name, signed in as the account at email: its first Heartbeat lists it, online, running every Plugin enabled by default.',
       }),
       (machine, state) => reported(state, machine, true),
     ),
@@ -332,31 +311,27 @@ export const computers = Fake.make({
       ComputersFakeState,
       Machine.annotate({
         description:
-          'Stops ke-connect on a Computer already connected to the account at email: Connect Cloud lists it offline, seen when it last reported.',
+          'Stops the CLI on a Computer already connected to the account at email: Cloud lists it offline, seen when it last reported.',
       }),
       (machine, state) => reported(state, machine, false),
     ),
     ReportStatus: Fake.control(
       ComputersFakeState,
-      InstanceReport.annotate({
+      StatusReport.annotate({
         description:
-          'ke-connect on a Computer reports one Instance’s Status in its next Heartbeat, with its Status Line, or why it failed.',
+          'The CLI on a Computer reports one Plugin’s Status in its next Heartbeat, with its line, or why it failed.',
       }),
-      ({ email, computer, plugin, instance, status, line }, state) =>
+      ({ email, computer, plugin, status, line }, state) =>
         onAccount(state, email, (listed) =>
           onComputer(listed, computer, (found) =>
-            found.instances.some(
-              (each) => each.plugin === plugin && each.name === instance,
-            )
+            found.plugins.some((each) => each.plugin === plugin)
               ? Effect.succeed({
                   ...found,
-                  instances: found.instances.map((each) =>
-                    each.plugin === plugin && each.name === instance
-                      ? { ...each, status, line }
-                      : each,
+                  plugins: found.plugins.map((each) =>
+                    each.plugin === plugin ? { ...each, status, line } : each,
                   ),
                 })
-              : Effect.fail(`${found.name} has no ${plugin}/${instance}.`),
+              : Effect.fail(`${found.name} runs no ${plugin}.`),
           ),
         ),
     ),
@@ -364,7 +339,7 @@ export const computers = Fake.make({
       ComputersFakeState,
       Schema.Struct({ pace: Pace }).annotate({
         description:
-          'How a Computer brings an Instance up: quick, Ready at once, or held, Preparing until ReportStatus says otherwise.',
+          'How a Computer brings a Plugin up: quick, Ready at once, or held, Preparing until ReportStatus says otherwise.',
       }),
       ({ pace }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, pace })),
@@ -373,7 +348,7 @@ export const computers = Fake.make({
       ComputersFakeState,
       Schema.Struct({ cloud: Cloud }).annotate({
         description:
-          'Makes Connect Cloud slow, so no list of Computers and no change comes back until it answers again, or unreachable, so every list and change fails until it answers.',
+          'Makes Cloud slow, so no list of Computers and no change comes back until it answers again, or unreachable, so every list and change fails until it answers.',
       }),
       ({ cloud }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, cloud })),

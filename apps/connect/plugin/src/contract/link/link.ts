@@ -21,52 +21,39 @@ export type PluginDoor = 'rpc' | 'mcp';
 
 export interface PluginAt {
   readonly plugin: string;
-  readonly instance: string;
   readonly hash: string;
   readonly door: PluginDoor;
 }
 
 const NAME = '[a-z0-9][a-z0-9-]{0,62}';
 
-const PATH = new RegExp(
-  `^/plugins/(${NAME})/(${NAME})/([a-f0-9]{64})/(rpc|mcp)/?$`,
-);
+const PATH = new RegExp(`^/plugins/(${NAME})/([a-f0-9]{64})/(rpc|mcp)/?$`);
 
 export const pluginPath = (
   plugin: string,
-  instance: string,
   hash: string,
   door: PluginDoor = 'rpc',
-) => `/plugins/${plugin}/${instance}/${hash}/${door}`;
+) => `/plugins/${plugin}/${hash}/${door}`;
 
 export const pluginOfPath = (path: string): PluginAt | null => {
   const found = PATH.exec(path);
   return found === null
     ? null
-    : {
-        plugin: found[1]!,
-        instance: found[2]!,
-        hash: found[3]!,
-        door: found[4] as PluginDoor,
-      };
+    : { plugin: found[1]!, hash: found[2]!, door: found[3] as PluginDoor };
 };
 
 export interface PluginHttpAt {
   readonly plugin: string;
-  readonly instance: string;
   readonly rest: string;
 }
 
-const HTTP_PATH = new RegExp(`^/plugins/(${NAME})/(${NAME})/http(/.*)?$`);
+const HTTP_PATH = new RegExp(`^/plugins/(${NAME})/http(/.*)?$`);
 
-export const pluginHttpPath = (plugin: string, instance: string) =>
-  `/plugins/${plugin}/${instance}/http`;
+export const pluginHttpPath = (plugin: string) => `/plugins/${plugin}/http`;
 
 export const pluginHttpOfPath = (path: string): PluginHttpAt | null => {
   const found = HTTP_PATH.exec(path);
-  return found === null
-    ? null
-    : { plugin: found[1]!, instance: found[2]!, rest: found[3] ?? '/' };
+  return found === null ? null : { plugin: found[1]!, rest: found[2] ?? '/' };
 };
 
 export const CALLER_HEADER = 'ke-connect-caller';
@@ -78,35 +65,24 @@ export const ASSETS_DOOR = '/assets';
 export interface AssetsAt {
   readonly computer: string;
   readonly plugin: string;
-  readonly instance: string;
   readonly file: string;
 }
 
 const COMPUTER_ID = '[A-Za-z0-9_-]{1,128}';
 
-const ASSETS = new RegExp(
-  `^${ASSETS_PREFIX}/(${COMPUTER_ID})/(${NAME})/(${NAME})(/.*)$`,
-);
+const ASSETS = new RegExp(`^${ASSETS_PREFIX}/(${COMPUTER_ID})/(${NAME})(/.*)$`);
 
-export const assetsPath = (
-  computer: string,
-  plugin: string,
-  instance: string,
-) => `${ASSETS_PREFIX}/${computer}/${plugin}/${instance}`;
+export const assetsPath = (computer: string, plugin: string) =>
+  `${ASSETS_PREFIX}/${computer}/${plugin}`;
 
 export const assetsOfPath = (path: string): AssetsAt | null => {
   const found = ASSETS.exec(path);
-  return found === null || found[4] === '/'
+  return found === null || found[3] === '/'
     ? null
-    : {
-        computer: found[1]!,
-        plugin: found[2]!,
-        instance: found[3]!,
-        file: found[4]!,
-      };
+    : { computer: found[1]!, plugin: found[2]!, file: found[3]! };
 };
 
-const REF = new RegExp(`${ASSETS_PREFIX}/(${COMPUTER_ID})/${NAME}/${NAME}/`);
+const REF = new RegExp(`${ASSETS_PREFIX}/(${COMPUTER_ID})/${NAME}/`);
 
 const REFS = new RegExp(`${REF.source}[^\\s"'()<>\\[\\]{}\`]*`, 'g');
 

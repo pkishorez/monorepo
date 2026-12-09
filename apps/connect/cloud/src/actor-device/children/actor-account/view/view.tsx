@@ -42,9 +42,7 @@ export function Body(
       return (
         <Screen logo="offline" end={<Menus self={self} />}>
           <div role="status" className="flex flex-col gap-2 text-center">
-            <h1 className="text-screen text-balance">
-              Connect Cloud isn’t answering
-            </h1>
+            <h1 className="text-screen text-balance">Cloud isn’t answering</h1>
             <p className="text-body text-pretty text-muted-foreground">
               {self.state.reason} Connect keeps trying, and shows your Computers
               as soon as it hears back.

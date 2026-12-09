@@ -10,19 +10,11 @@ import {
 import { type Rpc, RpcClient, type RpcGroup } from 'effect/rpc';
 import { PluginStatus } from '../contract/index.js';
 
-export const UiInstance = Schema.Struct({
-  name: Schema.String,
-  status: Schema.NullOr(PluginStatus),
-  reachable: Schema.Boolean,
-});
-
-export type UiInstance = typeof UiInstance.Type;
-
 export const UiComputer = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
+  status: Schema.NullOr(PluginStatus),
   reachable: Schema.Boolean,
-  instances: Schema.Array(UiInstance),
 });
 
 export type UiComputer = typeof UiComputer.Type;
@@ -34,7 +26,7 @@ export const Origins = Schema.Record(
 
 export type Origins = typeof Origins.Type;
 
-export const PluginInstances = Schema.Struct({
+export const PluginComputers = Schema.Struct({
   online: Schema.Boolean,
   live: Schema.Boolean,
   savedAt: Schema.NullOr(Schema.Finite),
@@ -42,45 +34,15 @@ export const PluginInstances = Schema.Struct({
   computers: Schema.Array(UiComputer),
 });
 
-export type PluginInstances = typeof PluginInstances.Type;
+export type PluginComputers = typeof PluginComputers.Type;
 
-export interface InstanceAt {
-  readonly computer: string;
-  readonly name: string;
+export interface OwnComputers {
+  readonly computers: Stream.Stream<PluginComputers>;
+  readonly link: (computer: string) => Layer.Layer<RpcClient.Protocol>;
+  readonly showStatus: (computer: string) => Effect.Effect<void>;
 }
 
-export const keyOf = (at: InstanceAt) => `${at.computer}/${at.name}`;
-
-export const atOf = (key: string): InstanceAt => {
-  const at = key.lastIndexOf('/');
-  return { computer: key.slice(0, at), name: key.slice(at + 1) };
-};
-
-export const FlatInstance = Schema.Struct({
-  ...UiInstance.fields,
-  computer: Schema.String,
-  computerName: Schema.String,
-});
-export type FlatInstance = typeof FlatInstance.Type;
-
-export const flatOf = (
-  instances: PluginInstances,
-): ReadonlyArray<FlatInstance> =>
-  instances.computers.flatMap((computer) =>
-    computer.instances.map((instance) => ({
-      ...instance,
-      computer: computer.id,
-      computerName: computer.name,
-    })),
-  );
-
-export interface OwnInstances {
-  readonly instances: Stream.Stream<PluginInstances>;
-  readonly link: (at: InstanceAt) => Layer.Layer<RpcClient.Protocol>;
-  readonly showStatus: (at: InstanceAt) => Effect.Effect<void>;
-}
-
-export const NO_INSTANCES: PluginInstances = {
+export const NO_COMPUTERS: PluginComputers = {
   online: false,
   live: false,
   savedAt: null,
@@ -88,33 +50,16 @@ export const NO_INSTANCES: PluginInstances = {
   computers: [],
 };
 
-export const ONE_INSTANCE_ONLY = (): Layer.Layer<RpcClient.Protocol> =>
-  Layer.effect(
-    RpcClient.Protocol,
-    Effect.die(
-      'this page is opened on one Instance: reach it with PluginUi.api',
-    ),
-  );
+export const NO_LINK = (): Layer.Layer<RpcClient.Protocol> =>
+  Layer.effect(RpcClient.Protocol, Effect.die('this page reaches no Computer'));
 
-export const onOneInstance: OwnInstances = {
-  instances: Stream.concat(Stream.make(NO_INSTANCES), Stream.never),
-  link: ONE_INSTANCE_ONLY,
-  showStatus: () => Effect.void,
-};
-
-export const reachableIn = (instances: PluginInstances, key: string) =>
-  instances.online &&
-  instances.computers.some((computer) =>
-    computer.instances.some(
-      (instance) =>
-        keyOf({ computer: computer.id, name: instance.name }) === key &&
-        instance.reachable,
-    ),
-  );
+export const reachableIn = (now: PluginComputers, computer: string) =>
+  now.online &&
+  now.computers.some(({ id, reachable }) => id === computer && reachable);
 
 export class PluginUnreachable extends Data.TaggedError('PluginUnreachable')<{
   readonly plugin: string;
-  readonly at: InstanceAt;
+  readonly computer: string;
 }> {}
 
 export type ClientOf<Rpcs extends Rpc.Any> = RpcClient.FromGroup<
@@ -124,17 +69,17 @@ export type ClientOf<Rpcs extends Rpc.Any> = RpcClient.FromGroup<
 const REACH_WITHIN = '5 seconds';
 
 export const clientAt = <Rpcs extends Rpc.Any>(
-  own: OwnInstances,
+  own: OwnComputers,
   contract: { readonly api: RpcGroup.RpcGroup<Rpcs> },
-  at: InstanceAt,
+  computer: string,
 ): Effect.Effect<ClientOf<Rpcs> | null, never, Scope.Scope> =>
   Effect.gen(function* () {
-    const now = yield* own.instances.pipe(
+    const now = yield* own.computers.pipe(
       Stream.runHead,
       Effect.map(Option.getOrNull),
     );
-    if (now === null || !reachableIn(now, keyOf(at))) return null;
-    const protocol = yield* Layer.build(own.link(at));
+    if (now === null || !reachableIn(now, computer)) return null;
+    const protocol = yield* Layer.build(own.link(computer));
     return yield* RpcClient.make(contract.api).pipe(
       Effect.provideContext(protocol),
     );

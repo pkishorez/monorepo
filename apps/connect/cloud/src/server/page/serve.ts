@@ -123,7 +123,6 @@ const iconOf = async (
 ): Promise<Response | null> => {
   const entry = catalog[page.plugin];
   if (
-    page.computer !== null ||
     entry?.files?.[ICON_FILE] === undefined ||
     env.PLUGIN_PACKAGES === undefined
   )
@@ -172,9 +171,7 @@ export const pageServer =
         headers: { allow: 'GET, HEAD' },
       });
     const catalog = catalogOf(env.CATALOG);
-    const title =
-      (page.computer === null ? catalog[page.plugin]?.title : undefined) ??
-      titled(page.plugin);
+    const title = catalog[page.plugin]?.title ?? titled(page.plugin);
     if (path === WORKER_PATH)
       return answer(
         request,

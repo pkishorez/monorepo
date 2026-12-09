@@ -4,14 +4,12 @@ import type { Runner } from '@kestack/connect/heartbeat';
 import type { PackageFiles, PluginUses } from '@kestack/connect-plugin';
 import type {
   CatalogPlugin,
-  InstanceExists,
-  InstanceNotFound,
-  InvalidInstanceName,
   PluginNotFound,
+  PluginOff,
 } from '../../../rpc/app/contract/index.js';
 import type {
-  KeptInstance,
-  KeptInstances,
+  KeptPlugin,
+  KeptPlugins,
 } from '../../connections/contract/index.js';
 
 export class Catalog extends Context.Service<Catalog, CatalogCalls>()(
@@ -22,7 +20,7 @@ export interface CatalogEntry {
   readonly hash: string;
   readonly line?: string;
   readonly url: string;
-  readonly minConnect: string;
+  readonly minCli: string;
   readonly enabledByDefault: boolean;
   readonly about: string;
   readonly mcp: boolean;
@@ -31,32 +29,29 @@ export interface CatalogEntry {
   readonly files?: PackageFiles;
 }
 export type CatalogEntries = Readonly<Record<string, CatalogEntry>>;
-export interface OfferedInstance extends KeptInstance {
+export interface OfferedPlugin extends KeptPlugin {
   readonly entry: CatalogEntry;
 }
-export interface InstanceAt {
+export interface TurnedOn {
   readonly plugin: string;
-  readonly name: string;
-}
-export interface NewInstance extends InstanceAt {
   readonly runner: Runner;
 }
-export type Changed<E> = Result.Result<KeptInstances, E>;
+export type Changed<E> = Result.Result<KeptPlugins, E>;
 export interface CatalogCalls {
   readonly plugins: ReadonlyArray<CatalogPlugin>;
   readonly entry: (plugin: string) => CatalogEntry | null;
-  readonly instancesOn: (kept: KeptInstances) => ReadonlyArray<OfferedInstance>;
-  readonly add: (
-    kept: KeptInstances,
-    instance: NewInstance,
-  ) => Changed<PluginNotFound | InvalidInstanceName | InstanceExists>;
-  readonly remove: (
-    kept: KeptInstances,
-    at: InstanceAt,
-  ) => Changed<PluginNotFound | InstanceNotFound>;
+  readonly pluginsOn: (kept: KeptPlugins) => ReadonlyArray<OfferedPlugin>;
+  readonly turnOn: (
+    kept: KeptPlugins,
+    plugin: TurnedOn,
+  ) => Changed<PluginNotFound>;
+  readonly turnOff: (
+    kept: KeptPlugins,
+    plugin: string,
+  ) => Changed<PluginNotFound | PluginOff>;
   readonly run: (
-    kept: KeptInstances,
-    at: InstanceAt,
+    kept: KeptPlugins,
+    plugin: string,
     running: boolean,
-  ) => Changed<PluginNotFound | InstanceNotFound>;
+  ) => Changed<PluginNotFound | PluginOff>;
 }

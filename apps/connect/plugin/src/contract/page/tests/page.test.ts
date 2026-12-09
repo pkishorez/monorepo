@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   callerOfKey,
-  computerTag,
   connectHost,
   mayReach,
   pageHost,
@@ -15,16 +14,14 @@ describe('page hosts', () => {
     expect(pageOfHost('todos-plugin.kishore.app')).toEqual({
       stage: null,
       plugin: 'todos',
-      computer: null,
       zone: 'kishore.app',
     });
   });
 
-  it('reads a Local Plugin in a pull request', () => {
-    expect(pageOfHost('pr12-my-notes--0a1b2c3d4e-plugin.kishore.app')).toEqual({
+  it('reads a Plugin in a pull request', () => {
+    expect(pageOfHost('pr12-my-notes-plugin.kishore.app')).toEqual({
       stage: 'pr12',
       plugin: 'my-notes',
-      computer: '0a1b2c3d4e',
       zone: 'kishore.app',
     });
   });
@@ -33,6 +30,7 @@ describe('page hosts', () => {
     expect(pageOfHost('connect.kishore.app')).toBeNull();
     expect(pageOfHost('-plugin.kishore.app')).toBeNull();
     expect(pageOfHost('todos-plugin')).toBeNull();
+    expect(pageOfHost('notes--0a1b2c3d4e-plugin.kishore.app')).toBeNull();
   });
 
   it("refuses a Plugin named after Connect, whose key would be Connect's", () => {
@@ -41,7 +39,7 @@ describe('page hosts', () => {
   });
 
   it('writes back the host it reads', () => {
-    const host = 'pr3-todos--0123456789-plugin.kishore.computer';
+    const host = 'pr3-todos-plugin.kishore.computer';
     expect(pageHost(pageOfHost(host)!)).toBe(host);
   });
 
@@ -49,18 +47,12 @@ describe('page hosts', () => {
     expect(connectHost({ stage: 'pr7', zone: 'kishore.app' })).toBe(
       'pr7-connect.kishore.app',
     );
-    expect(pageOrigin('https://pr7-connect.kishore.app', 'todos', null)).toBe(
+    expect(pageOrigin('https://pr7-connect.kishore.app', 'todos')).toBe(
       'https://pr7-todos-plugin.kishore.app',
     );
-    expect(
-      pageOrigin('https://connect.kishore.app', 'notes', 'abcdef0123'),
-    ).toBe('https://notes--abcdef0123-plugin.kishore.app');
-  });
-
-  it('tags a Computer with ten lowercase characters', async () => {
-    const tag = await computerTag('K5njUfJ9uW8Y');
-    expect(tag).toMatch(/^[a-f0-9]{10}$/);
-    expect(await computerTag('K5njUfJ9uW8Y')).toBe(tag);
+    expect(pageOrigin('https://connect.kishore.app', 'notes')).toBe(
+      'https://notes-plugin.kishore.app',
+    );
   });
 });
 

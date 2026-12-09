@@ -9,7 +9,7 @@ import {
 } from '../contract/index.js';
 
 const Running = Schema.Struct({
-  instance: Schema.String,
+  plugin: Schema.String,
   runner: Runner,
   port: Schema.Finite,
 });
@@ -22,19 +22,16 @@ export const PluginsState = Schema.Struct({
   starts: Schema.Finite,
 });
 
-const INSTANCE = Schema.Struct({
-  instance: Schema.String.annotate({ description: 'plugin/name' }),
-});
+const PLUGIN = Schema.Struct({ plugin: Schema.String });
 
 const FAKE_HOST_PORT = 4343;
 
 const FIRST_PORT = 41000;
 
-const instanceOf = (start: RunnerStart) =>
-  start.id.split('/').slice(-2).join('/');
+const pluginOf = (start: RunnerStart) => start.id.split('/').at(-1) ?? '';
 
-const isRunning = (now: PluginsState, instance: string) =>
-  now.running.some((each) => each.instance === instance);
+const isRunning = (now: PluginsState, plugin: string) =>
+  now.running.some((each) => each.plugin === plugin);
 
 const set =
   (change: Partial<PluginsState>) =>
@@ -53,24 +50,24 @@ const runnerOf = (
   ),
   start: (start) =>
     Effect.gen(function* () {
-      const instance = instanceOf(start);
+      const plugin = pluginOf(start);
       yield* Effect.acquireRelease(
         SubscriptionRef.update(state, (now) => ({
           ...now,
           starts: now.starts + 1,
           running: [
-            ...now.running.filter((each) => each.instance !== instance),
-            { instance, runner: kind, port: start.port },
+            ...now.running.filter((each) => each.plugin !== plugin),
+            { plugin, runner: kind, port: start.port },
           ],
         })),
         () =>
           SubscriptionRef.update(state, (now) => ({
             ...now,
-            running: now.running.filter((each) => each.instance !== instance),
+            running: now.running.filter((each) => each.plugin !== plugin),
           })),
       );
       const failing = (yield* SubscriptionRef.get(state)).failing.includes(
-        instance,
+        plugin,
       );
       const tell = host();
       if (tell !== null)
@@ -86,23 +83,23 @@ const runnerOf = (
               failing
                 ? {
                     _tag: 'Failed',
-                    why: `${instance} could not open its database`,
+                    why: `${plugin} could not open its database`,
                   }
                 : { _tag: 'Ready' },
             );
           }).pipe(Effect.ignore),
         );
       const exited = SubscriptionRef.changes(state).pipe(
-        Stream.filter((now) => !isRunning(now, instance)),
+        Stream.filter((now) => !isRunning(now, plugin)),
         Stream.runHead,
-        Effect.as({ code: 1, log: [`${instance} crashed`] }),
+        Effect.as({ code: 1, log: [`${plugin} crashed`] }),
       );
       return {
         exited,
         tail: Effect.succeed([]),
         stop: SubscriptionRef.update(state, (now) => ({
           ...now,
-          running: now.running.filter((each) => each.instance !== instance),
+          running: now.running.filter((each) => each.plugin !== plugin),
         })),
       };
     }),
@@ -119,26 +116,26 @@ export const plugins = Fake.make({
     starts: 0,
   },
   controls: {
-    Crash: Fake.control(PluginsState, INSTANCE, ({ instance }, state) =>
+    Crash: Fake.control(PluginsState, PLUGIN, ({ plugin }, state) =>
       Effect.flatMap(SubscriptionRef.get(state), (now) =>
-        isRunning(now, instance)
+        isRunning(now, plugin)
           ? SubscriptionRef.set(state, {
               ...now,
-              running: now.running.filter((each) => each.instance !== instance),
+              running: now.running.filter((each) => each.plugin !== plugin),
             })
-          : Effect.fail(`${instance} is not running`),
+          : Effect.fail(`${plugin} is not running`),
       ),
     ),
-    FailStarts: Fake.control(PluginsState, INSTANCE, ({ instance }, state) =>
+    FailStarts: Fake.control(PluginsState, PLUGIN, ({ plugin }, state) =>
       SubscriptionRef.update(state, (now) => ({
         ...now,
-        failing: [...now.failing.filter((each) => each !== instance), instance],
+        failing: [...now.failing.filter((each) => each !== plugin), plugin],
       })),
     ),
-    FixStarts: Fake.control(PluginsState, INSTANCE, ({ instance }, state) =>
+    FixStarts: Fake.control(PluginsState, PLUGIN, ({ plugin }, state) =>
       SubscriptionRef.update(state, (now) => ({
         ...now,
-        failing: now.failing.filter((each) => each !== instance),
+        failing: now.failing.filter((each) => each !== plugin),
       })),
     ),
     StopDocker: Fake.control(
@@ -158,11 +155,12 @@ export const plugins = Fake.make({
     return Layer.succeed(
       Plugins,
       Plugins.of({
-        release: ({ release }) =>
+        version: ({ version }) =>
           Effect.succeed({
-            file: `/fake/cache/packages/${release.hash}/server.mjs`,
+            file: `/fake/cache/packages/${version.hash}/server.mjs`,
             uses: [],
           }),
+        moveDefaults: () => Effect.succeed({ moved: [], left: [] }),
         runner: (kind) => runnerOf(state, kind, () => answers),
         port: Effect.sync(() => ports++),
         host: (given) =>

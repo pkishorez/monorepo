@@ -27,8 +27,7 @@ const server = (self: TunnelSelf) =>
         keys: () => (now.model.key === '' ? [first] : keysOf(now)),
         computer: () => now.props.computer,
         self: () => now.props.computerId,
-        route: (plugin, instance, hash) =>
-          routeOf(now.props.routes, plugin, instance, hash),
+        route: (plugin, hash) => routeOf(now.props.routes, plugin, hash),
         caller: (plugin) => callerOf(now.props.routes, plugin),
       }),
     );

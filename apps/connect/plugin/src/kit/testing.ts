@@ -5,19 +5,14 @@ import { QueryCache } from '@kestack/kabuki/query';
 import { View } from '@kestack/kabuki/react';
 import { Loading, Page, Router } from '@kestack/kabuki/routing';
 import { ConnectUiHost, type ConnectUiHostService } from './host.js';
-import {
-  type InstanceAt,
-  ONE_INSTANCE_ONLY,
-  type PluginInstances,
-  type UiComputer,
-} from './links.js';
+import { NO_LINK, type PluginComputers, type UiComputer } from './links.js';
 import type { PageRoute } from './ui.js';
 
 export type Moved =
   | {
       readonly _tag: 'Status';
       readonly plugin: string;
-      readonly at: InstanceAt;
+      readonly computer: string;
     }
   | { readonly _tag: 'Toast'; readonly text: string }
   | { readonly _tag: 'Confirm'; readonly title: string }
@@ -51,7 +46,7 @@ export const handle = (read: () => unknown) =>
 
 export interface MountOptions {
   readonly computers?: ReadonlyArray<UiComputer>;
-  readonly protocol?: (at: InstanceAt) => Layer.Layer<RpcClient.Protocol>;
+  readonly protocol?: (computer: string) => Layer.Layer<RpcClient.Protocol>;
   readonly layer?: Layer.Layer<any>;
   readonly confirm?: boolean;
   readonly host?: Partial<ConnectUiHostService>;
@@ -61,7 +56,7 @@ const listed = (
   computers: ReadonlyArray<UiComputer>,
   online = true,
   live = true,
-): PluginInstances => ({
+): PluginComputers => ({
   online,
   live,
   savedAt: 1_000,
@@ -77,18 +72,19 @@ export interface MountedUi {
 
 export const mount = (ui: MountedUi, options: MountOptions) =>
   Effect.gen(function* () {
-    const instances = yield* SubscriptionRef.make(
+    const listing = yield* SubscriptionRef.make(
       listed(options.computers ?? []),
     );
     const moved: Array<Moved> = [];
     const host = Layer.succeed(
       ConnectUiHost,
       ConnectUiHost.of({
-        instances: SubscriptionRef.changes(instances),
-        link: options.protocol ?? ONE_INSTANCE_ONLY,
-        showStatus: (at) =>
+        computers: SubscriptionRef.changes(listing),
+        link: options.protocol ?? NO_LINK,
+        showStatus: (computer) =>
           Effect.sync(
-            () => void moved.push({ _tag: 'Status', plugin: ui.name, at }),
+            () =>
+              void moved.push({ _tag: 'Status', plugin: ui.name, computer }),
           ),
         toast: (text) =>
           Effect.sync(() => void moved.push({ _tag: 'Toast', text })),
@@ -150,7 +146,7 @@ export const mount = (ui: MountedUi, options: MountOptions) =>
         state: { readonly online?: boolean; readonly live?: boolean } = {},
       ) =>
         SubscriptionRef.set(
-          instances,
+          listing,
           listed(computers, state.online, state.live),
         ),
     };

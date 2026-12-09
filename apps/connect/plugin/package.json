@@ -1,7 +1,7 @@
 {
   "name": "@kestack/connect-plugin",
   "version": "0.0.0",
-  "description": "What a Connect Plugin is and the kit to build one: its Contract, the Host API and Link paths it meets, and the helpers that serve it, draw its screens, test it and build it into a Package",
+  "description": "What a Connect Plugin is and the kit to build one: its Contract, the Host API and Tunnel paths it meets, and the helpers that serve it, draw its screens, test it and build it into a Version",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -35,10 +35,10 @@
       "types": "./dist/packages/packages.d.ts",
       "default": "./dist/packages/packages.js"
     },
-    "./release-log": {
-      "@kestack/source": "./src/contract/release-log/index.ts",
-      "types": "./dist/contract/release-log/index.d.ts",
-      "default": "./dist/contract/release-log/index.js"
+    "./version-log": {
+      "@kestack/source": "./src/contract/version-log/index.ts",
+      "types": "./dist/contract/version-log/index.d.ts",
+      "default": "./dist/contract/version-log/index.js"
     },
     "./node": {
       "@kestack/source": "./src/kit/node.ts",

@@ -99,7 +99,7 @@ export const serving = (
     yield* listen(server as AnyPluginServer, {
       listen: `127.0.0.1:${port}`,
       data,
-      assets: assetsPath('c1', server.contract.name, 'default'),
+      assets: assetsPath('c1', server.contract.name),
       connectUrl: connect.url,
       token: TOKEN,
     });

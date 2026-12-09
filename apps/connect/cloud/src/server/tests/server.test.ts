@@ -20,12 +20,7 @@ import {
   type Report,
   VERSION_HEADER,
 } from '@kestack/connect/heartbeat';
-import {
-  computerTag,
-  pluginKey,
-  REACH_PATH,
-  ReachApi,
-} from '@kestack/connect-plugin/page';
+import { pluginKey, REACH_PATH, ReachApi } from '@kestack/connect-plugin/page';
 import { APP_PATH } from '../rpc/app/contract/index.js';
 import { cloudTable, serveOver } from '../index.js';
 
@@ -33,17 +28,17 @@ const SITE = 'https://code.test';
 const ORIGINS = ['https://*.test'];
 const CLOUD = 'https://connect.test';
 const AUTH_INFO = { url: 'https://auth.test' };
-const MIN_CONNECT = '0.0.9';
+const MIN_CLI = '0.0.9';
 
 const CODE = {
   hash: 'a'.repeat(64),
   url: 'https://files.test/code',
-  minConnect: '0.0.6',
+  minCli: '0.0.6',
 };
 const NOTES = {
   hash: 'b'.repeat(64),
   url: 'https://files.test/notes',
-  minConnect: '0.1.0',
+  minCli: '0.1.0',
 };
 const CODE_FILES = { 'ui.mjs': 'e'.repeat(64), 'server.mjs': 'f'.repeat(64) };
 const CATALOG = {
@@ -62,10 +57,9 @@ const CATALOG = {
 
 const running = (
   plugin: string,
-  release: typeof CODE,
-  name = 'default',
+  version: typeof CODE,
   runner: 'process' | 'docker' = 'process',
-) => ({ plugin, name, runner, running: true, release });
+) => ({ plugin, runner, running: true, version });
 
 const encoder = new TextEncoder();
 const sha256 = (bytes: Uint8Array) =>
@@ -76,7 +70,7 @@ const MANIFEST = encoder.encode(
     name: 'code',
     about: 'Writes code.',
     mcp: true,
-    minConnect: '0.0.6',
+    minCli: '0.0.6',
     files: { 'server.mjs': sha256(SERVER) },
   }),
 );
@@ -122,7 +116,7 @@ const anotherSignIn = (user: ReturnType<typeof signIn>, n: number) => ({
 
 const answerAs = (
   principal: Principal | null,
-  options: { readonly minConnect?: string } = { minConnect: MIN_CONNECT },
+  options: { readonly minCli?: string } = { minCli: MIN_CLI },
 ) =>
   serveOver({
     guard: fakeGuard.rpc({ as: principal }),
@@ -145,7 +139,7 @@ const callOn = <A, E>(
   program: (cloud: Both) => Effect.Effect<A, E>,
   options: { readonly origin?: string; readonly version?: string } = {},
 ) => {
-  const { origin, version = MIN_CONNECT } = options;
+  const { origin, version = MIN_CLI } = options;
   const fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     if (origin !== undefined) request.headers.set('origin', origin);
@@ -192,29 +186,28 @@ const reportOf = (id: string, name = 'laptop'): Report => ({
   id,
   name,
   key: `key-${id}`,
-  version: MIN_CONNECT,
+  version: MIN_CLI,
   statuses: {},
   url: `https://${id}.tunnel.test`,
 });
 
-const instancesBy = (m: Both, report: Report) =>
-  Effect.map(m.Report(report), ({ instances }) => instances);
+const pluginsBy = (m: Both, report: Report) =>
+  Effect.map(m.Report(report), ({ plugins }) => plugins);
 
-const instancesListed = (user: { readonly principal: Principal }) =>
+const pluginsListed = (user: { readonly principal: Principal }) =>
   as(user, (m) => m.List()).then((all) =>
-    all.map(({ instances }) =>
-      instances.map(
-        ({ plugin, name, running }) =>
-          `${plugin}/${name}${running ? '' : ' stopped'}`,
+    all.map(({ plugins }) =>
+      plugins.map(
+        ({ plugin, running }) => `${plugin}${running ? '' : ' stopped'}`,
       ),
     ),
   );
 
 describe('a Report', () => {
-  it('records a first Report, answers the default Instances, and lists it', async () => {
+  it('records a first Report, answers the Plugins on by default, and lists it', async () => {
     const ada = signIn('ada');
     const before = Date.now();
-    expect(await as(ada, (m) => instancesBy(m, reportOf('m1')))).toEqual([
+    expect(await as(ada, (m) => pluginsBy(m, reportOf('m1')))).toEqual([
       running('code', CODE),
     ]);
     const [first] = await as(ada, (m) => m.List());
@@ -223,10 +216,9 @@ describe('a Report', () => {
       ...reported,
       displayName: null,
       outdated: false,
-      instances: [
+      plugins: [
         {
           plugin: 'code',
-          name: 'default',
           runner: 'process',
           running: true,
           hash: CODE.hash,
@@ -263,9 +255,9 @@ describe('a Report', () => {
       await as(ada, (m) => Effect.flip(m.Report(reportOf('fresh')))),
     ).toMatchObject({ _tag: 'ConnectionRemoved', id: 'fresh' });
     const elsewhere = anotherSignIn(ada, 2);
-    expect(
-      await as(elsewhere, (m) => instancesBy(m, reportOf('fresh'))),
-    ).toEqual([running('code', CODE)]);
+    expect(await as(elsewhere, (m) => pluginsBy(m, reportOf('fresh')))).toEqual(
+      [running('code', CODE)],
+    );
     expect(
       await as(elsewhere, (m) => Effect.flip(m.Report(reportOf('gone')))),
     ).toMatchObject({ _tag: 'ConnectionRemoved' });
@@ -293,7 +285,7 @@ describe('the Heartbeat answer', () => {
 
   const READY = { _tag: 'Ready' } as const;
 
-  it("lists the caller's live Computers, each with its Instances, their Release Log's about and MCP, and their Statuses", async () => {
+  it("lists the caller's live Computers, each with its Plugins, their Version Log's about and MCP, and their Statuses", async () => {
     const ada = signIn('ada');
     const bob = signIn('bob');
     await as(bob, (m) => m.Report(reportOf('bob-only')));
@@ -303,18 +295,13 @@ describe('the Heartbeat answer', () => {
     await as(ada, (m) => m.Report({ ...reportOf('ada-home'), url: null }));
     await as(ada, (m) => m.Rename({ id: 'ada-home', displayName: 'Home' }));
     await as(ada, (m) =>
-      m.AddInstance({
-        id: 'ada-home',
-        plugin: 'notes',
-        name: 'work',
-        runner: 'docker',
-      }),
+      m.TurnOn({ id: 'ada-home', plugin: 'notes', runner: 'docker' }),
     );
     const before = Date.now();
     const { computers } = await as(ada, (m) =>
       m.Report({
         ...reportOf('ada-work', 'Work-Mac'),
-        statuses: { code: { default: READY }, gone: { default: READY } },
+        statuses: { code: READY, gone: READY },
       }),
     );
     const sorted = [...computers].sort((a, b) => a.id.localeCompare(b.id));
@@ -326,10 +313,9 @@ describe('the Heartbeat answer', () => {
         key: 'key-ada-home',
         lastSeen: expect.any(Number),
         reachable: false,
-        instances: [
+        plugins: [
           {
             plugin: 'code',
-            name: 'default',
             hash: CODE.hash,
             about: 'Writes code.',
             mcp: true,
@@ -337,7 +323,6 @@ describe('the Heartbeat answer', () => {
           },
           {
             plugin: 'notes',
-            name: 'work',
             hash: NOTES.hash,
             about: 'Notes.',
             mcp: false,
@@ -352,10 +337,9 @@ describe('the Heartbeat answer', () => {
         key: 'key-ada-work',
         lastSeen: expect.any(Number),
         reachable: true,
-        instances: [
+        plugins: [
           {
             plugin: 'code',
-            name: 'default',
             hash: CODE.hash,
             about: 'Writes code.',
             mcp: true,
@@ -389,50 +373,43 @@ describe('the Heartbeat answer', () => {
   });
 });
 
-describe('Instances', () => {
-  const at = (id: string, plugin: string, name: string) => ({
-    id,
-    plugin,
-    name,
-  });
+describe('Plugins', () => {
+  const at = (id: string, plugin: string) => ({ id, plugin });
 
-  it('changes the next Report and the list as one is added, stopped, started and deleted', async () => {
+  it('changes the next Report and the list as one is turned on, stopped, started and turned off', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('p1')));
-    await as(ada, (m) =>
-      m.AddInstance({ ...at('p1', 'notes', 'work'), runner: 'docker' }),
-    );
-    expect(await as(ada, (m) => instancesBy(m, reportOf('p1')))).toEqual([
+    await as(ada, (m) => m.TurnOn({ ...at('p1', 'notes'), runner: 'docker' }));
+    expect(await as(ada, (m) => pluginsBy(m, reportOf('p1')))).toEqual([
       running('code', CODE),
-      running('notes', NOTES, 'work', 'docker'),
+      running('notes', NOTES, 'docker'),
     ]);
-    await as(ada, (m) => m.StopInstance(at('p1', 'notes', 'work')));
-    expect(await instancesListed(ada)).toEqual([
-      ['code/default', 'notes/work stopped'],
-    ]);
+    await as(ada, (m) => m.Stop(at('p1', 'notes')));
+    expect(await pluginsListed(ada)).toEqual([['code', 'notes stopped']]);
     expect(
-      (await as(ada, (m) => instancesBy(m, reportOf('p1'))))[1],
-    ).toMatchObject({ name: 'work', running: false, runner: 'docker' });
-    await as(ada, (m) => m.StartInstance(at('p1', 'notes', 'work')));
-    expect(await instancesListed(ada)).toEqual([
-      ['code/default', 'notes/work'],
-    ]);
-    await as(ada, (m) => m.DeleteInstance(at('p1', 'notes', 'work')));
-    expect(await as(ada, (m) => instancesBy(m, reportOf('p1')))).toEqual([
+      (await as(ada, (m) => pluginsBy(m, reportOf('p1'))))[1],
+    ).toMatchObject({ plugin: 'notes', running: false, runner: 'docker' });
+    await as(ada, (m) => m.TurnOn({ ...at('p1', 'notes'), runner: 'process' }));
+    expect(
+      (await as(ada, (m) => pluginsBy(m, reportOf('p1'))))[1],
+    ).toMatchObject({ plugin: 'notes', running: false, runner: 'process' });
+    await as(ada, (m) => m.Start(at('p1', 'notes')));
+    expect(await pluginsListed(ada)).toEqual([['code', 'notes']]);
+    await as(ada, (m) => m.TurnOff(at('p1', 'notes')));
+    expect(await as(ada, (m) => pluginsBy(m, reportOf('p1')))).toEqual([
       running('code', CODE),
     ]);
   });
 
-  it('lists one Computer’s Instances with their Statuses', async () => {
+  it('lists one Computer’s Plugins with their Statuses', async () => {
     const ada = signIn('ada');
     const failed = { _tag: 'Failed', why: 'Docker is not available' } as const;
     await as(ada, (m) =>
-      m.Report({ ...reportOf('st'), statuses: { code: { default: failed } } }),
+      m.Report({ ...reportOf('st'), statuses: { code: failed } }),
     );
-    expect(await as(ada, (m) => m.Instances({ id: 'st' }))).toEqual([
+    expect(await as(ada, (m) => m.Plugins({ id: 'st' }))).toEqual([
       {
         plugin: 'code',
-        name: 'default',
         runner: 'process',
         running: true,
         hash: CODE.hash,
@@ -441,20 +418,26 @@ describe('Instances', () => {
     ]);
   });
 
-  it('runs no default Instance its User deleted, not even after another Report', async () => {
+  it('runs no Plugin on by default once its User turned it off, not even after another Report', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('quiet')));
-    await as(ada, (m) => m.DeleteInstance(at('quiet', 'code', 'default')));
-    expect(await as(ada, (m) => instancesBy(m, reportOf('quiet')))).toEqual([]);
-    expect(await as(ada, (m) => instancesBy(m, reportOf('quiet')))).toEqual([]);
-    expect(await instancesListed(ada)).toEqual([[]]);
+    await as(ada, (m) => m.TurnOff(at('quiet', 'code')));
+    expect(await as(ada, (m) => pluginsBy(m, reportOf('quiet')))).toEqual([]);
+    expect(await as(ada, (m) => pluginsBy(m, reportOf('quiet')))).toEqual([]);
+    expect(await pluginsListed(ada)).toEqual([[]]);
+    await as(ada, (m) =>
+      m.TurnOn({ ...at('quiet', 'code'), runner: 'docker' }),
+    );
+    expect(await as(ada, (m) => pluginsBy(m, reportOf('quiet')))).toEqual([
+      running('code', CODE, 'docker'),
+    ]);
   });
 
-  it('ignores an Instance of a Plugin the Catalog no longer has', async () => {
+  it('ignores a Plugin the Catalog no longer has', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('older')));
     await as(ada, (m) =>
-      m.AddInstance({ ...at('older', 'notes', 'default'), runner: 'process' }),
+      m.TurnOn({ ...at('older', 'notes'), runner: 'process' }),
     );
     const narrower = serveOver({
       guard: fakeGuard.rpc({ as: ada.principal }),
@@ -464,14 +447,14 @@ describe('Instances', () => {
       catalog: { code: CATALOG.code },
     });
     expect(
-      await callOn(narrower, (m) => instancesBy(m, reportOf('older'))),
+      await callOn(narrower, (m) => pluginsBy(m, reportOf('older'))),
     ).toEqual([running('code', CODE)]);
-    expect(await callOn(narrower, (m) => m.Instances({ id: 'older' }))).toEqual(
-      [expect.objectContaining({ plugin: 'code', name: 'default' })],
-    );
+    expect(await callOn(narrower, (m) => m.Plugins({ id: 'older' }))).toEqual([
+      expect.objectContaining({ plugin: 'code' }),
+    ]);
   });
 
-  it('refuses an unknown Plugin, a bad name, a name taken, an Instance not there, and a Connection not the caller’s', async () => {
+  it('refuses an unknown Plugin, a Plugin that is off, and a Connection not the caller’s', async () => {
     const ada = signIn('ada');
     const bob = signIn('bob');
     await as(ada, (m) => m.Report(reportOf('mine-p')));
@@ -479,54 +462,40 @@ describe('Instances', () => {
       as(ada, (m) => Effect.flip(call(m)));
     expect(
       await refused((m) =>
-        m.AddInstance({ ...at('mine-p', 'nowhere', 'a'), runner: 'process' }),
+        m.TurnOn({ ...at('mine-p', 'nowhere'), runner: 'process' }),
       ),
     ).toMatchObject({ _tag: 'PluginNotFound', name: 'nowhere' });
-    expect(
-      await refused((m) =>
-        m.AddInstance({
-          ...at('mine-p', 'notes', 'My Notes'),
-          runner: 'process',
-        }),
-      ),
-    ).toMatchObject({ _tag: 'InvalidInstanceName', name: 'My Notes' });
-    expect(
-      await refused((m) =>
-        m.AddInstance({ ...at('mine-p', 'code', 'default'), runner: 'docker' }),
-      ),
-    ).toMatchObject({
-      _tag: 'InstanceExists',
-      plugin: 'code',
-      name: 'default',
-    });
     for (const call of [
-      (m: Both) => m.DeleteInstance(at('mine-p', 'notes', 'default')),
-      (m: Both) => m.StopInstance(at('mine-p', 'code', 'other')),
-      (m: Both) => m.StartInstance(at('mine-p', 'code', 'other')),
+      (m: Both) => m.TurnOff(at('mine-p', 'notes')),
+      (m: Both) => m.Stop(at('mine-p', 'notes')),
+      (m: Both) => m.Start(at('mine-p', 'notes')),
     ])
-      expect(await refused(call)).toMatchObject({ _tag: 'InstanceNotFound' });
-    expect(
-      await refused((m) => m.StopInstance(at('mine-p', 'nowhere', 'default'))),
-    ).toMatchObject({ _tag: 'PluginNotFound' });
+      expect(await refused(call)).toMatchObject({
+        _tag: 'PluginOff',
+        plugin: 'notes',
+      });
+    expect(await refused((m) => m.Stop(at('mine-p', 'nowhere')))).toMatchObject(
+      { _tag: 'PluginNotFound' },
+    );
     for (const call of [
       (m: Both): Effect.Effect<unknown, unknown> =>
-        m.AddInstance({ ...at('mine-p', 'notes', 'a'), runner: 'process' }),
-      (m: Both) => m.DeleteInstance(at('mine-p', 'code', 'default')),
-      (m: Both) => m.StopInstance(at('mine-p', 'code', 'default')),
-      (m: Both) => m.Instances({ id: 'mine-p' }),
+        m.TurnOn({ ...at('mine-p', 'notes'), runner: 'process' }),
+      (m: Both) => m.TurnOff(at('mine-p', 'code')),
+      (m: Both) => m.Stop(at('mine-p', 'code')),
+      (m: Both) => m.Plugins({ id: 'mine-p' }),
     ])
       expect(await as(bob, (m) => Effect.flip(call(m)))).toMatchObject({
         _tag: 'ConnectionNotFound',
         id: 'mine-p',
       });
-    expect(await instancesListed(ada)).toEqual([['code/default']]);
+    expect(await pluginsListed(ada)).toEqual([['code']]);
     await as(ada, (m) => m.Remove({ id: 'mine-p' }));
-    expect(
-      await refused((m) => m.StartInstance(at('mine-p', 'code', 'default'))),
-    ).toMatchObject({ _tag: 'ConnectionNotFound' });
+    expect(await refused((m) => m.Start(at('mine-p', 'code')))).toMatchObject({
+      _tag: 'ConnectionNotFound',
+    });
   });
 
-  it('lists the Catalog, each Plugin at its latest Release with its line and minConnect, its line empty when unknown', async () => {
+  it('lists the Catalog, each Plugin at its latest Version with its line and Minimum CLI, its line empty when unknown', async () => {
     const ada = signIn('ada');
     expect(await as(ada, (m) => m.Catalog())).toEqual([
       {
@@ -534,7 +503,7 @@ describe('Instances', () => {
         enabledByDefault: true,
         hash: CODE.hash,
         line: 'Sessions in a folder',
-        minConnect: '0.0.6',
+        minCli: '0.0.6',
         about: 'Writes code.',
         mcp: true,
         title: 'Code',
@@ -545,7 +514,7 @@ describe('Instances', () => {
         enabledByDefault: false,
         hash: NOTES.hash,
         line: '',
-        minConnect: '0.1.0',
+        minCli: '0.1.0',
         about: 'Notes.',
         mcp: false,
         title: 'notes',
@@ -555,7 +524,7 @@ describe('Instances', () => {
   });
 });
 
-describe('the App API', () => {
+describe('the Cloud API', () => {
   it('renames a Connection: trimmed, kept across Reports, and blank goes back to none', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('named', 'Ada-MacBook')));
@@ -626,7 +595,7 @@ describe('the App API', () => {
     ]);
   });
 
-  it('lists a Connection below the Minimum Connect as outdated', async () => {
+  it('lists a Connection below the Minimum CLI as outdated', async () => {
     const ada = signIn('ada');
     const untold = answerAs(ada.principal, {});
     await callOn(
@@ -788,10 +757,7 @@ describe('the routes', () => {
   it("refuses a Plugin page's App calls 403, though its origin is allowed, so no page acts as the User", async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('from-page')));
-    for (const page of [
-      'https://todos-plugin.kishore.test',
-      'https://notes--abcdef0123-plugin.kishore.test',
-    ]) {
+    for (const page of ['https://todos-plugin.kishore.test']) {
       const preflight = await answerAs(ada.principal)(
         new Request(`${CLOUD}${APP_PATH}`, {
           method: 'OPTIONS',
@@ -815,7 +781,7 @@ describe('the routes', () => {
   });
 });
 
-describe('a ke-connect below the Minimum Connect', () => {
+describe('a CLI below the Minimum CLI', () => {
   const raw = (
     answer: (request: Request) => Promise<Response>,
     headers: Record<string, string>,
@@ -830,14 +796,14 @@ describe('a ke-connect below the Minimum Connect', () => {
     );
 
   const line = (named: string) =>
-    `${named} is older than Connect Cloud accepts (${MIN_CONNECT}): run \`npm i -g @kestack/connect@latest\`, then start it again.`;
+    `${named} is older than Cloud accepts (${MIN_CLI}): run \`npm i -g @kestack/connect@latest\`, then start it again.`;
 
   it('is answered 426 and one line of plain text, with no version header or an older one', async () => {
     const answer = answerAs(null);
     for (const [headers, named] of [
-      [{}, 'This ke-connect'],
-      [{ [VERSION_HEADER]: '0.0.8' }, 'ke-connect 0.0.8'],
-      [{ [VERSION_HEADER]: '0.0.9-next.1' }, 'ke-connect 0.0.9-next.1'],
+      [{}, 'This CLI'],
+      [{ [VERSION_HEADER]: '0.0.8' }, 'CLI 0.0.8'],
+      [{ [VERSION_HEADER]: '0.0.9-next.1' }, 'CLI 0.0.9-next.1'],
     ] as const) {
       const response = await raw(answer, headers);
       expect(response.status).toBe(426);
@@ -859,28 +825,28 @@ describe('a ke-connect below the Minimum Connect', () => {
     expect(await as(ada, (m) => m.List())).toEqual([]);
   });
 
-  it('lets one at the Minimum Connect or above through', async () => {
+  it('lets one at the Minimum CLI or above through', async () => {
     const ada = signIn('ada');
-    for (const version of [MIN_CONNECT, '0.1.0'])
+    for (const version of [MIN_CLI, '0.1.0'])
       expect(
         await callOn(
           answerAs(ada.principal),
-          (m) => instancesBy(m, reportOf(`at-${version}`)),
+          (m) => pluginsBy(m, reportOf(`at-${version}`)),
           { version },
         ),
       ).toEqual([running('code', CODE)]);
   });
 
-  it('checks no version when there is no Minimum Connect', async () => {
+  it('checks no version when there is no Minimum CLI', async () => {
     const ada = signIn('ada');
     const untold = answerAs(ada.principal, {});
     expect((await raw(untold, {})).status).toBe(200);
   });
 
-  it('leaves the App calls at their path alone', async () => {
+  it('leaves the Cloud API calls at their path alone', async () => {
     const response = await raw(answerAs(null), {}, APP_PATH);
     expect(response.status).toBe(200);
-    expect(await response.text()).not.toMatch(/older than Connect Cloud/);
+    expect(await response.text()).not.toMatch(/older than Cloud/);
   });
 });
 
@@ -930,12 +896,7 @@ describe('the Reach API', () => {
     await as(ada, (m) => m.Report(reportOf('reach-1')));
     await as(ada, (m) => m.Report({ ...reportOf('reach-2'), url: null }));
     await as(ada, (m) =>
-      m.AddInstance({
-        id: 'reach-2',
-        plugin: 'notes',
-        name: 'work',
-        runner: 'process',
-      }),
+      m.TurnOn({ id: 'reach-2', plugin: 'notes', runner: 'process' }),
     );
     const reached = await reachAs(ada, CODE_PAGE, (r) => r.Reach());
     expect(reached.plugin).toBe('code');
@@ -956,9 +917,7 @@ describe('the Reach API', () => {
         reachable: true,
         url: 'https://reach-1.tunnel.test',
         key: await pluginKey('key-reach-1', 'code'),
-        instances: [
-          { plugin: 'code', name: 'default', hash: CODE.hash, status: null },
-        ],
+        plugins: [{ plugin: 'code', hash: CODE.hash, status: null }],
       },
       {
         id: 'reach-2',
@@ -966,24 +925,19 @@ describe('the Reach API', () => {
         reachable: false,
         url: null,
         key: await pluginKey('key-reach-2', 'code'),
-        instances: [
-          { plugin: 'code', name: 'default', hash: CODE.hash, status: null },
-          { plugin: 'notes', name: 'work', hash: NOTES.hash, status: null },
+        plugins: [
+          { plugin: 'code', hash: CODE.hash, status: null },
+          { plugin: 'notes', hash: NOTES.hash, status: null },
         ],
       },
     ]);
   });
 
-  it('gives an official Plugin only the Instances it may reach, and no Package when the Catalog has none', async () => {
+  it('gives an official Plugin only the Plugins it may reach, and no Package when the Catalog has none', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('reach-3')));
     await as(ada, (m) =>
-      m.AddInstance({
-        id: 'reach-3',
-        plugin: 'notes',
-        name: 'default',
-        runner: 'process',
-      }),
+      m.TurnOn({ id: 'reach-3', plugin: 'notes', runner: 'process' }),
     );
     const notes = await reachAs(
       ada,
@@ -992,8 +946,8 @@ describe('the Reach API', () => {
     );
     expect(notes.title).toBe('notes');
     expect(notes.code).toMatchObject({ hash: NOTES.hash, files: {} });
-    expect(notes.computers[0]!.instances).toEqual([
-      { plugin: 'notes', name: 'default', hash: NOTES.hash, status: null },
+    expect(notes.computers[0]!.plugins).toEqual([
+      { plugin: 'notes', hash: NOTES.hash, status: null },
     ]);
     const unknown = await reachAs(
       ada,
@@ -1001,16 +955,7 @@ describe('the Reach API', () => {
       (r) => r.Reach(),
     );
     expect(unknown).toMatchObject({ plugin: 'nothing', code: null });
-    expect(unknown.computers[0]!.instances).toEqual([]);
-  });
-
-  it('answers no page on a Computer of its own', async () => {
-    const ada = signIn('ada');
-    await as(ada, (m) => m.Report(reportOf('reach-4')));
-    const page = `https://pr3-board--${await computerTag('reach-4')}-plugin.kishore.test`;
-    expect(
-      await reachAs(ada, page, (r) => Effect.flip(r.Reach())),
-    ).toMatchObject({ _tag: 'NotAPage' });
+    expect(unknown.computers[0]!.plugins).toEqual([]);
   });
 
   it('refuses a call from no page NotAPage, and one from another origin or another stage 403', async () => {
@@ -1022,6 +967,7 @@ describe('the Reach API', () => {
       'https://evil.example',
       'https://pr4-code-plugin.kishore.test',
       'https://code-plugin.kishore.test',
+      'https://pr3-board--a1b2c3d4e5-plugin.kishore.test',
       'https://pr3-code-plugin.kishore.app',
       REACH_CLOUD,
     ])

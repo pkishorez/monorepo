@@ -3,11 +3,11 @@ import type { StatusTone } from '@kestack/connect-plugin';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountShape,
-  APP_TAB,
   type Change,
   type Computer,
   COMPUTERS_TAB,
-  type Instance,
+  HUB_TAB,
+  type Plugin,
   type SettingsTab,
   type Write,
 } from './shape.ts';
@@ -15,17 +15,16 @@ import {
 type Connected = InstanceOf<typeof AccountShape, 'Connected'>['state'];
 type Account = Pick<InstanceOf<typeof AccountShape>, 'model' | 'state'>;
 
-export type Pending = 'add' | 'stop' | 'start' | 'delete';
+export type Pending = 'on' | 'stop' | 'start' | 'off';
 
 export const targetOf = (change: Change) =>
   change._tag === 'Rename'
     ? `${change.computer}#rename`
     : change._tag === 'Remove'
       ? `${change.computer}#remove`
-      : `${change.computer}/${change.plugin}/${change.name}`;
+      : `${change.computer}/${change.plugin}`;
 
-const instanceAt = (plugin: string, name: string) => (instance: Instance) =>
-  instance.plugin === plugin && instance.name === name;
+const pluginAt = (plugin: string) => (on: Plugin) => on.plugin === plugin;
 
 export const confirmedBy = (
   change: Change,
@@ -36,18 +35,16 @@ export const confirmedBy = (
   if (computer === undefined) return false;
   if (change._tag === 'Rename')
     return computer.name === (change.displayName ?? computer.reported);
-  const instance = computer.instances.find(
-    instanceAt(change.plugin, change.name),
-  );
+  const on = computer.plugins.find(pluginAt(change.plugin));
   switch (change._tag) {
-    case 'Add':
-      return instance !== undefined;
-    case 'Delete':
-      return instance === undefined;
+    case 'TurnOn':
+      return on?.runner === change.runner;
+    case 'TurnOff':
+      return on === undefined;
     case 'Stop':
-      return instance?.running === false;
+      return on?.running === false;
     case 'Start':
-      return instance?.running === true;
+      return on?.running === true;
   }
 };
 
@@ -58,37 +55,38 @@ const pendingOf = (
   writes: ReadonlyArray<Write>,
   computer: string,
   plugin: string,
-  name: string,
 ): Pending | null => {
   const write = pendingWrites(writes).find(
-    ({ id }) => id === `${computer}/${plugin}/${name}`,
+    ({ id }) => id === `${computer}/${plugin}`,
   );
   switch (write?.change._tag) {
-    case 'Add':
-      return 'add';
+    case 'TurnOn':
+      return 'on';
     case 'Stop':
       return 'stop';
     case 'Start':
       return 'start';
-    case 'Delete':
-      return 'delete';
+    case 'TurnOff':
+      return 'off';
     default:
       return null;
   }
 };
 
 const failureOf = (writes: ReadonlyArray<Write>, id: string) =>
-  writes.find((write) => write.id === id && write.phase === 'failed') ?? null;
+  writes.find((write) => write.phase === 'failed' && write.id === id) ?? null;
 
-const addedOn = (computer: Computer, writes: ReadonlyArray<Write>) =>
+const turningOnOf = (
+  computer: Computer,
+  writes: ReadonlyArray<Write>,
+): ReadonlyArray<Plugin> =>
   pendingWrites(writes).flatMap(({ change }) =>
-    change._tag === 'Add' &&
+    change._tag === 'TurnOn' &&
     change.computer === computer.id &&
-    !computer.instances.some(instanceAt(change.plugin, change.name))
+    !computer.plugins.some(pluginAt(change.plugin))
       ? [
           {
             plugin: change.plugin,
-            name: change.name,
             runner: change.runner,
             running: true,
             status: null,
@@ -119,14 +117,14 @@ export interface Shown {
 }
 
 const PENDING_LINE = {
-  add: 'Adding…',
+  on: 'Turning on…',
   stop: 'Stopping…',
   start: 'Starting…',
-  delete: 'Deleting…',
+  off: 'Turning off…',
 } as const satisfies Record<Pending, string>;
 
 export const shownOf = (
-  instance: Instance,
+  plugin: Plugin,
   online: boolean,
   pending: Pending | null,
 ): Shown => {
@@ -137,7 +135,7 @@ export const shownOf = (
       line: PENDING_LINE[pending],
       ready: false,
     };
-  const { status, running } = instance;
+  const { status, running } = plugin;
   if (!online)
     return {
       tone: running ? statusTone(status) : 'idle',
@@ -166,21 +164,18 @@ export const shownOf = (
   };
 };
 
-export interface InstanceRow {
-  readonly name: string;
-  readonly runner: Instance['runner'];
+export interface OnRow {
+  readonly runner: Plugin['runner'];
   readonly running: boolean;
   readonly shown: Shown;
   readonly pending: Pending | null;
-  readonly failure: Write | null;
 }
 
 export interface PluginRow {
-  readonly single: InstanceRow | null;
   readonly plugin: string;
   readonly title: string;
   readonly about: string;
-  readonly instances: ReadonlyArray<InstanceRow>;
+  readonly on: OnRow | null;
   readonly failure: Write | null;
 }
 
@@ -206,50 +201,33 @@ const rowOf = (
   readonly title: string;
   readonly about: string;
 }) => PluginRow) => {
-  const instances = [...computer.instances, ...addedOn(computer, writes)];
-  const instancesOf = (name: string): ReadonlyArray<InstanceRow> =>
-    instances
-      .filter((instance) => instance.plugin === name)
-      .map((instance) => {
-        const pending = pendingOf(writes, computer.id, name, instance.name);
-        return {
-          name: instance.name,
-          runner: instance.runner,
-          running: instance.running,
-          shown: shownOf(instance, computer.online, pending),
-          pending,
-          failure: failureOf(writes, `${computer.id}/${name}/${instance.name}`),
-        };
-      })
-      .filter(
-        (row) =>
-          row.pending !== 'delete' ||
-          writes.some(
-            (write) =>
-              write.phase === 'pending' &&
-              write.id === `${computer.id}/${name}/${row.name}`,
-          ),
+  const plugins = [...computer.plugins, ...turningOnOf(computer, writes)];
+  const onOf = (name: string): OnRow | null => {
+    const found = plugins.find(pluginAt(name));
+    if (found === undefined) return null;
+    const pending = pendingOf(writes, computer.id, name);
+    const leaving =
+      pending === 'off' &&
+      !writes.some(
+        (write) =>
+          write.phase === 'pending' && write.id === `${computer.id}/${name}`,
       );
-  const addFailureOf = (name: string): Write | null =>
-    writes.find(
-      (write) =>
-        write.phase === 'failed' &&
-        write.change._tag === 'Add' &&
-        write.change.computer === computer.id &&
-        write.change.plugin === name &&
-        !instances.some(instanceAt(name, write.change.name)),
-    ) ?? null;
-  return ({ name, title, about }) => {
-    const rows = instancesOf(name);
-    return {
-      single: rows.length === 1 && rows[0]?.name === 'default' ? rows[0] : null,
-      plugin: name,
-      title,
-      about,
-      instances: rows,
-      failure: addFailureOf(name),
-    };
+    return leaving
+      ? null
+      : {
+          runner: found.runner,
+          running: found.running,
+          shown: shownOf(found, computer.online, pending),
+          pending,
+        };
   };
+  return ({ name, title, about }) => ({
+    plugin: name,
+    title,
+    about,
+    on: onOf(name),
+    failure: failureOf(writes, `${computer.id}/${name}`),
+  });
 };
 
 export const computerRowsOf = ({
@@ -284,8 +262,8 @@ export const computerRowsOf = ({
         failure:
           failureOf(writes, `${computer.id}#rename`) ??
           failureOf(writes, `${computer.id}#remove`),
-        enabled: rows.filter((row) => row.instances.length > 0),
-        available: rows.filter((row) => row.instances.length === 0),
+        enabled: rows.filter((row) => row.on !== null),
+        available: rows.filter((row) => row.on === null),
       };
     });
 
@@ -301,17 +279,18 @@ export interface PluginTab {
     readonly computer: string;
     readonly computerName: string;
     readonly online: boolean;
-    readonly instance: InstanceRow;
+    readonly on: OnRow;
+    readonly failure: Write | null;
   }>;
 }
 
 const badgeOf = (
-  rows: ReadonlyArray<{ readonly instance: InstanceRow }>,
+  rows: ReadonlyArray<{ readonly on: OnRow }>,
 ): PluginTab['badge'] =>
-  rows.some(({ instance }) => instance.shown.tone === 'failed')
+  rows.some(({ on }) => on.shown.tone === 'failed')
     ? 'failed'
-    : !rows.some(({ instance }) => instance.shown.ready) &&
-        rows.some(({ instance }) => instance.shown.tone === 'busy')
+    : !rows.some(({ on }) => on.shown.ready) &&
+        rows.some(({ on }) => on.shown.tone === 'busy')
       ? 'busy'
       : null;
 
@@ -322,12 +301,17 @@ export const pluginTabsOf = (state: Connected): ReadonlyArray<PluginTab> => {
       computer.enabled
         .filter((row) => row.plugin === plugin)
         .flatMap((row) =>
-          row.instances.map((instance) => ({
-            computer: computer.id,
-            computerName: computer.name,
-            online: computer.online,
-            instance,
-          })),
+          row.on === null
+            ? []
+            : [
+                {
+                  computer: computer.id,
+                  computerName: computer.name,
+                  online: computer.online,
+                  on: row.on,
+                  failure: row.failure,
+                },
+              ],
         ),
     );
   return state.catalog.flatMap((entry) => {
@@ -342,7 +326,7 @@ export const pluginTabsOf = (state: Connected): ReadonlyArray<PluginTab> => {
             label: entry.title,
             description: entry.title,
             badge: badgeOf(places),
-            running: places.some(({ instance }) => instance.shown.ready),
+            running: places.some(({ on }) => on.shown.ready),
             places,
           },
         ];
@@ -356,7 +340,7 @@ export const stoppedTabOf = (state: Connected, key: string): PluginTab | null =>
   pluginTabsOf(state).find((tab) => tab.id === key && !tab.running) ?? null;
 
 export const isSettingsTab = (tab: string): tab is SettingsTab =>
-  tab === COMPUTERS_TAB || tab === APP_TAB;
+  tab === COMPUTERS_TAB || tab === HUB_TAB;
 
 export const settingsTabOf = ({ model }: Pick<Account, 'model'>): SettingsTab =>
   model.settings;
@@ -386,30 +370,16 @@ const tabOf = ({ state }: Account, key: string) =>
 
 export const pageOf = (account: Account, key: string) => {
   const tab = tabOf(account, key);
-  return { plugin: tab?.plugin ?? key, computer: null };
+  return { plugin: tab?.plugin ?? key };
 };
 
 export const pageTitleOf = (account: Account, key: string) =>
   tabOf(account, key)?.title ?? key;
 
-const INSTANCE_NAME = /^[a-z0-9][a-z0-9-]*$/;
-
-export const nameProblemOf = (
-  name: string,
-  taken: ReadonlyArray<string>,
-): string | null => {
-  if (name.length === 0) return 'Give it a name.';
-  if (name.length > 32) return 'Keep it to 32 characters or fewer.';
-  if (!INSTANCE_NAME.test(name))
-    return 'Use lowercase letters, digits and dashes, starting with a letter or digit.';
-  if (taken.includes(name)) return `There’s already an instance named ${name}.`;
-  return null;
-};
-
 export type Standing = 'starting' | 'failed' | 'offline' | 'stopped';
 
 export const standingOf = (tab: PluginTab): Standing => {
-  const shown = tab.places.map(({ instance }) => instance.shown);
+  const shown = tab.places.map(({ on }) => on.shown);
   if (shown.some((each) => each.tone === 'busy' && !each.stale))
     return 'starting';
   if (shown.some((each) => each.tone === 'failed' && !each.stale))
@@ -420,16 +390,14 @@ export const standingOf = (tab: PluginTab): Standing => {
 
 export const attemptOf = (change: Change): string => {
   switch (change._tag) {
-    case 'Add':
-      return change.name === 'default'
-        ? 'Couldn’t enable it.'
-        : `Couldn’t add ${change.name}.`;
+    case 'TurnOn':
+      return 'Couldn’t turn it on.';
     case 'Stop':
-      return `Couldn’t stop ${change.name}.`;
+      return 'Couldn’t stop it.';
     case 'Start':
-      return `Couldn’t start ${change.name}.`;
-    case 'Delete':
-      return `Couldn’t delete ${change.name}.`;
+      return 'Couldn’t start it.';
+    case 'TurnOff':
+      return 'Couldn’t turn it off.';
     case 'Rename':
       return 'Couldn’t rename this Computer.';
     case 'Remove':
@@ -437,23 +405,23 @@ export const attemptOf = (change: Change): string => {
   }
 };
 
-export interface PluginRelease {
+export interface PluginVersion {
   readonly id: string;
   readonly plugin: string;
   readonly title: string;
   readonly hash: string;
   readonly line: string | null;
-  readonly minConnect: string | null;
+  readonly minCli: string | null;
 }
 
 const SHORT_HASH = 7;
 
 const shortHashOf = (hash: string) => hash.slice(0, SHORT_HASH);
 
-export const pluginReleasesOf = (
+export const pluginVersionsOf = (
   state: Connected,
-): ReadonlyArray<PluginRelease> =>
-  pluginTabsOf(state).flatMap((tab): ReadonlyArray<PluginRelease> => {
+): ReadonlyArray<PluginVersion> =>
+  pluginTabsOf(state).flatMap((tab): ReadonlyArray<PluginVersion> => {
     const entry = state.catalog.find(({ name }) => name === tab.plugin);
     return entry === undefined
       ? []
@@ -464,7 +432,7 @@ export const pluginReleasesOf = (
             title: tab.title,
             hash: shortHashOf(entry.hash),
             line: entry.line === '' ? null : entry.line,
-            minConnect: entry.minConnect === '' ? null : entry.minConnect,
+            minCli: entry.minCli === '' ? null : entry.minCli,
           },
         ];
   });

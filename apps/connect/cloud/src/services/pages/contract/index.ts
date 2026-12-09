@@ -10,5 +10,4 @@ export class Pages extends Context.Service<
 
 export interface PageOf {
   readonly plugin: string;
-  readonly computer: string | null;
 }

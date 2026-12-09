@@ -1,9 +1,9 @@
 export { SHARED_MODULES } from '../contract/index.js';
 export {
-  ANY_CONNECT,
+  ANY_CLI,
   buildPackage,
   PACKAGE_DIR,
-  RELEASES_FILE,
+  VERSIONS_FILE,
 } from './package.js';
 export { SERVER_ENTRY } from './server.js';
 export { UI_ENTRY, UI_STYLES, VITE_CONFIG } from './ui.js';

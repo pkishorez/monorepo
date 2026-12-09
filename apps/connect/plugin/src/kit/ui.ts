@@ -4,14 +4,12 @@ import { Command } from '@kestack/kabuki';
 import {
   type ClientOf,
   clientAt,
-  type InstanceAt,
-  PluginInstances,
+  PluginComputers,
   PluginUnreachable,
   reachableIn,
 } from './links.js';
 import type { PluginContract, PluginTools } from '../contract/index.js';
 import { ConnectUiHost } from './host.js';
-import { apiOf } from './instance.js';
 import { define } from './page.js';
 import { tree } from './tree.js';
 
@@ -30,18 +28,18 @@ export interface PluginRoute {
 const route = (contract: AnyContract, page?: PageRoute): PluginRoute =>
   page === undefined ? { _tag: contract.name } : { _tag: contract.name, page };
 
-const instances = {
-  schema: Schema.NullOr(PluginInstances),
+const computers = {
+  schema: Schema.NullOr(PluginComputers),
   initial: null,
 };
 
-const readInstances = (_contract: AnyContract) => ({
+const readComputers = (_contract: AnyContract) => ({
   read: ({
     set,
   }: {
-    readonly set: (instances: PluginInstances) => Effect.Effect<void>;
+    readonly set: (computers: PluginComputers) => Effect.Effect<void>;
   }) =>
-    Effect.flatMap(ConnectUiHost, (ui) => Stream.runForEach(ui.instances, set)),
+    Effect.flatMap(ConnectUiHost, (ui) => Stream.runForEach(ui.computers, set)),
 });
 
 const gate =
@@ -49,7 +47,7 @@ const gate =
   ({ key }: { readonly key: string }) =>
     Stream.unwrap(
       Effect.map(ConnectUiHost, (ui) =>
-        ui.instances.pipe(
+        ui.computers.pipe(
           Stream.map((now) => reachableIn(now, key)),
           Stream.changes,
         ),
@@ -58,10 +56,10 @@ const gate =
 
 export interface PluginRpc<Rpcs extends Rpc.Any> {
   readonly at: (
-    at: InstanceAt,
+    computer: string,
   ) => Effect.Effect<ClientOf<Rpcs> | null, never, Scope.Scope>;
   readonly need: (
-    at: InstanceAt,
+    computer: string,
   ) => Effect.Effect<ClientOf<Rpcs>, PluginUnreachable, Scope.Scope>;
 }
 
@@ -69,14 +67,14 @@ const rpc = <Rpcs extends Rpc.Any, Tools extends PluginTools>(
   contract: PluginContract<Rpcs, Tools>,
 ): Effect.Effect<PluginRpc<Rpcs>, never, ConnectUiHost> =>
   Effect.map(ConnectUiHost, (ui) => {
-    const at = (where: InstanceAt) => clientAt(ui, contract, where);
+    const at = (computer: string) => clientAt(ui, contract, computer);
     return {
       at,
-      need: (where: InstanceAt) =>
-        Effect.flatMap(at(where), (client) =>
+      need: (computer: string) =>
+        Effect.flatMap(at(computer), (client) =>
           client === null
             ? Effect.fail(
-                new PluginUnreachable({ plugin: contract.name, at: where }),
+                new PluginUnreachable({ plugin: contract.name, computer }),
               )
             : Effect.succeed(client),
         ),
@@ -84,22 +82,21 @@ const rpc = <Rpcs extends Rpc.Any, Tools extends PluginTools>(
   });
 
 const openStatus = Command.make('status', {
-  args: Schema.Struct({ computer: Schema.String, name: Schema.String }),
-  run: ({ computer, name }) =>
-    Effect.flatMap(ConnectUiHost, (ui) => ui.showStatus({ computer, name })),
+  args: Schema.Struct({ computer: Schema.String }),
+  run: ({ computer }) =>
+    Effect.flatMap(ConnectUiHost, (ui) => ui.showStatus(computer)),
 });
 
-const status = (_contract: AnyContract, at: InstanceAt) =>
-  openStatus({ computer: at.computer, name: at.name });
+const status = (_contract: AnyContract, computer: string) =>
+  openStatus({ computer });
 
 export const PluginUi = {
   define,
   tree,
   route,
-  instances,
-  readInstances,
+  computers,
+  readComputers,
   rpc,
-  api: apiOf,
   gate,
   status,
 } as const;
@@ -115,20 +112,14 @@ export {
 export type { StatusTone } from '../contract/index.js';
 
 export {
-  atOf,
-  FlatInstance,
-  flatOf,
-  keyOf,
   Origins,
-  PluginInstances,
+  PluginComputers,
   PluginUnreachable,
   UiComputer,
-  UiInstance,
 } from './links.js';
-export type { ClientOf, InstanceAt, OwnInstances } from './links.js';
+export type { ClientOf, OwnComputers } from './links.js';
 
 export { ConnectUiHost } from './host.js';
-export { InstanceApi, instanceApi } from './instance.js';
 export type { Ask, ConnectUiHostService, Tone } from './host.js';
 export type { PageParts, PluginPage } from './page.js';
 export type { TreeParts } from './tree.js';
