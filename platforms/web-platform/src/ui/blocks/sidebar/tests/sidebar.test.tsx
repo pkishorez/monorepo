@@ -386,7 +386,7 @@ describe('Sidebar effects', () => {
   it('keeps the page still and the dim behind the drawer under `overlay`', () => {
     render(<Moving effect="overlay" />);
     click(byLabel('Open menu'));
-    expect(page().style.transform).toBe('');
+    expect(page().style.transform).toBe('none');
     expect(pageDim()).toBeNull();
     expect(panel().className).not.toContain('z-auto!');
   });
@@ -394,7 +394,7 @@ describe('Sidebar effects', () => {
   it('is a plain page beside a column from the breakpoint up', () => {
     wide = true;
     render(<Moving effect="scale" />);
-    expect(page().style.transform).toBe('');
+    expect(page().style.transform).toBe('none');
     expect(page().firstElementChild!.hasAttribute('inert')).toBe(false);
     expect(page().className).toContain('md:transform-none!');
   });

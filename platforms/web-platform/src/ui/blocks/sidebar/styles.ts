@@ -57,8 +57,8 @@ export const DRAWER_CLASS =
  * app's, through `className`.
  */
 export const COLUMN = {
-  md: 'md:static md:z-auto md:w-auto md:bg-background md:shadow-none md:before:hidden md:transform-none! md:visible!',
-  lg: 'lg:static lg:z-auto lg:w-auto lg:bg-background lg:shadow-none lg:before:hidden lg:transform-none! lg:visible!',
+  md: 'md:static md:z-auto md:w-auto md:bg-background md:shadow-none md:before:hidden md:after:hidden md:transform-none! md:opacity-100! md:visible!',
+  lg: 'lg:static lg:z-auto lg:w-auto lg:bg-background lg:shadow-none lg:before:hidden lg:after:hidden lg:transform-none! lg:opacity-100! lg:visible!',
   none: '',
 } as const satisfies Record<SidebarBreakpoint, string>;
 
@@ -68,6 +68,21 @@ export const COLUMN = {
  */
 export const DRAWER_UNDER_CLASS =
   'z-auto! shadow-none border-r-0 before:hidden';
+
+/**
+ * The drawer under `stage`: the room the page stands in, a step off the
+ * page's background in both themes, and running on past its right edge
+ * under the whole page, so the page's card stands on it wherever it goes.
+ */
+export const DRAWER_STAGE_CLASS =
+  '[--drawer-surface:light-dark(var(--color-muted),var(--color-card))] after:absolute after:inset-y-0 after:left-full after:w-screen after:bg-(--drawer-surface)';
+
+/**
+ * The page under `stage`: a card lifted off the room, its shadow in a
+ * light theme, and in a dark one, where no shadow shows, a hairline ring.
+ */
+export const CONTENT_STAGE_CLASS =
+  'shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35),0_0_0_1px_light-dark(transparent,oklch(1_0_0/0.12))]';
 
 /**
  * The page beside a sidebar: its own box, clipped to its corners as they

@@ -39,6 +39,8 @@ import {
   HEADER_TITLE_CLASS,
   NARROW_ONLY,
   SCRIM_CLASS,
+  DRAWER_STAGE_CLASS,
+  CONTENT_STAGE_CLASS,
   SWIPES,
   WIDE,
 } from './styles.ts';
@@ -355,15 +357,15 @@ export function SidebarContent({
     useShared('SidebarContent');
   const moving = usePageMotion(effect, x, progress, travel);
   const shown = useTransform(progress, (p) => (p > 0 ? 'visible' : 'hidden'));
-  const moves = effect !== 'overlay' && !wide;
   return (
     <motion.div
       {...props}
       data-sidebar-content=""
-      style={{ ...style, ...(moves ? moving : {}) } as MotionStyle}
+      style={{ ...style, ...moving } as MotionStyle}
       className={cn(
         CONTENT_CLASS,
         isUnder(effect) && CONTENT_UNDER_CLASS,
+        effect === 'stage' && CONTENT_STAGE_CLASS,
         CONTENT_FLAT[breakpoint],
         className,
       )}
@@ -506,6 +508,7 @@ function Panel({
         className={cn(
           DRAWER_CLASS,
           isUnder(effect) && DRAWER_UNDER_CLASS,
+          effect === 'stage' && DRAWER_STAGE_CLASS,
           column ? COLUMN[breakpoint] : NARROW_ONLY[breakpoint],
           open && 'visible!',
           'outline-none',
