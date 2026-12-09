@@ -74,9 +74,15 @@ const touch = (type: 'touchstart' | 'touchend') =>
 
 const draw = (node: ReactNode) => act(() => root.render(node));
 
-const Swiping = ({ onValueChange }: { onValueChange?: () => void }) => (
+const Swiping = ({
+  onValueChange,
+  variant,
+}: {
+  onValueChange?: () => void;
+  variant?: 'line';
+}) => (
   <Tabs defaultValue="one" onValueChange={onValueChange}>
-    <TabsList aria-label="Project">
+    <TabsList aria-label="Project" {...(variant && { variant })}>
       <TabsTab value="one">One</TabsTab>
       <TabsTab value="two">Two</TabsTab>
       <TabsTab value="three">Three</TabsTab>
@@ -104,8 +110,16 @@ const scroll = (left: number) =>
   });
 
 describe('Tabs', () => {
-  it('tints and underlines the selected tab by default, with tabs 44px tall under a thumb', () => {
+  it('draws a round pill in a round track by default', () => {
     draw(<Swiping />);
+    const list = host.querySelector('[role="tablist"]')!;
+    expect(list.getAttribute('data-variant')).toBe('pill');
+    expect(indicator().className.split(' ')).toContain('rounded-full');
+    expect(tabsOf()[0]!.className.split(' ')).toContain('rounded-full');
+  });
+
+  it('tints and underlines the selected tab as a line, with tabs 44px tall under a thumb', () => {
+    draw(<Swiping variant="line" />);
     const list = host.querySelector('[role="tablist"]')!;
     expect(list.getAttribute('data-variant')).toBe('line');
     expect(indicator().getAttribute('aria-hidden')).toBe('true');
@@ -285,6 +299,56 @@ describe('Tabs', () => {
     touch('touchend');
     act(() => vi.advanceTimersByTime(200));
     expect(tabsOf()[1]!.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('lets a finger take a panel as it swipes in, not only the selected one', () => {
+    draw(<Swiping />);
+    lay();
+    scroll(200);
+    const [one, two, three] = panelsOf();
+    expect(one!.inert).toBe(false);
+    expect(two!.inert).toBe(false);
+    expect(three!.inert).toBe(true);
+  });
+
+  it('finishes a swipe to the panel mostly in view when a finger then scrolls up or down', () => {
+    vi.useFakeTimers({ toFake: [...CLOCK] });
+    draw(<Swiping />);
+    lay();
+    scroll(200);
+    const finger = (type: string, x: number, y: number) =>
+      act(() => {
+        const touches = type === 'touchend' ? [] : [{ clientX: x, clientY: y }];
+        viewport().dispatchEvent(Object.assign(new Event(type), { touches }));
+      });
+    finger('touchstart', 100, 300);
+    finger('touchmove', 102, 240);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(viewport().scrollLeft).toBe(300);
+    finger('touchend', 0, 0);
+    act(() => vi.advanceTimersByTime(200));
+    expect(tabsOf()[1]!.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('leaves a swipe to the finger when it moves sideways', () => {
+    vi.useFakeTimers({ toFake: [...CLOCK] });
+    draw(<Swiping />);
+    lay();
+    scroll(200);
+    act(() => {
+      viewport().dispatchEvent(
+        Object.assign(new Event('touchstart'), {
+          touches: [{ clientX: 100, clientY: 300 }],
+        }),
+      );
+      viewport().dispatchEvent(
+        Object.assign(new Event('touchmove'), {
+          touches: [{ clientX: 40, clientY: 302 }],
+        }),
+      );
+      vi.advanceTimersByTime(1000);
+    });
+    expect(viewport().scrollLeft).toBe(200);
   });
 
   it('stops the slide where it is when a finger takes the panels', () => {

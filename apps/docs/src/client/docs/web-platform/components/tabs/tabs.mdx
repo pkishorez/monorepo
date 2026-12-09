@@ -49,14 +49,14 @@ screen readers. This adds the look and the swipe.
 
 ## Three looks
 
-The default, `line`, sets the selected tab on a soft muted tint and
-underlines it, on a hairline that runs the full width. The tabs are the top edge of the content under
-them, so the two read as one thing: use it for tabs with panels.
-`variant="pill"` sits the tabs in a muted track and marks the selected
-one with a pill, as wide as its labels: a view switcher, with nothing of
-its own under it. `variant="highlight"` lights the selected tab with a
-pill of the primary color, for a row that should stand out, such as the
-feeds at the top of a screen.
+The default, `pill`, sits the tabs in a round muted track and marks the
+selected one with a round pill, as wide as its labels: right for a few
+views of one thing, with panels under it or none. `variant="line"` sets
+the selected tab on a soft muted tint and underlines it, on a hairline
+that runs the full width, for a long row of tabs that are the top edge
+of the content under them. `variant="highlight"` lights the selected tab
+with a pill of the primary color, for a row that should stand out, such
+as the feeds at the top of a screen.
 
 ## The label under the mark
 
@@ -77,13 +77,20 @@ gets in the way of scrolling the page up and down. A hard flick moves
 one tab, never two. A trackpad's two-finger swipe does the same on a
 laptop.
 
-The underline is tied to that scroll, not to the selection: halfway
+The mark is tied to that scroll, not to the selection: halfway
 through a swipe it is halfway between the two tabs, and both labels are
 half lit. It lands as the panel does. When the tabs don't fit their row,
 the row scrolls with the swipe too, keeping the tab you are on in its
 middle, so the next one is always in view. Pressing a tab scrolls the
 panels to it, and the rest rides along. When the swipe comes to rest on
 a panel, its tab is selected.
+
+A panel takes a touch as soon as it is on screen, before it is selected,
+so a finger can go straight from a swipe to scrolling the panel coming
+in. A finger that goes down while the panels are still between two, then
+moves up or down, finishes the swipe to the panel mostly in view and
+scrolls it. Give each panel its own `overflow-y-auto` and a height, as a
+page with tabs that stay put does, and each keeps its own place.
 
 When the tabs don't fit, the row fades out at an end with more tabs past
 it, so it is clear there is more. The fade is a `mask-image`, so it

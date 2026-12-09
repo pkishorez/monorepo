@@ -96,15 +96,15 @@ const MAIL = {
 };
 
 const LOOKS: ReadonlyArray<{ value: TabsVariant; label: string }> = [
-  { value: 'line', label: 'Line' },
   { value: 'pill', label: 'Pill' },
+  { value: 'line', label: 'Line' },
   { value: 'highlight', label: 'Highlight' },
 ];
 
 // The mailbox, in the look picked over it: a line runs edge to edge, and
 // a pill or a highlight sits in from the edges, in the middle.
 function Mailbox() {
-  const [look, setLook] = useState<TabsVariant>('line');
+  const [look, setLook] = useState<TabsVariant>('pill');
   return (
     <div className="flex w-full flex-col items-center gap-4">
       <RadioGroup<TabsVariant>

@@ -352,6 +352,18 @@ export function createTabsMotion(): TabsMotion {
     fade();
   };
 
+  // Every panel on screen takes a touch, even while it slides in, so a
+  // finger that goes down on the next panel mid-swipe scrolls it rather
+  // than nothing. Only a panel wholly out of view is inert. React's
+  // `inert` agrees once they rest, on the selected panel alone.
+  const wake = () => {
+    const at = position();
+    if (at === undefined) return;
+    panels().forEach((panel, index) => {
+      panel.inert = Math.abs(index - at) >= 0.999;
+    });
+  };
+
   const scrollTo = (index: number, behavior: ScrollBehavior) => {
     if (viewport === null) return;
     const left = index * viewport.clientWidth * (rtl() ? -1 : 1);
@@ -748,22 +760,48 @@ export function createTabsMotion(): TabsMotion {
       const native = 'onscrollend' in element;
       const onScroll = (event: Event) => {
         place();
+        wake();
         clearTimeout(timer);
         timer = setTimeout(() => settle(event), REST);
       };
       // A finger lifting may leave the panels still, with no scroll after
       // it to say so: look again once they have had time to rest.
-      const onDown = () => {
+      // A finger that goes down while the panels are between two of them,
+      // then moves up or down, means to scroll the panel coming in, not
+      // to stop the swipe halfway: the panels finish going to the one
+      // mostly in view, under the finger as it scrolls.
+      let between: { x: number; y: number } | undefined;
+      const onDown = (event: TouchEvent) => {
         holding = true;
+        const at = position();
+        const touch = event.touches[0];
+        between =
+          at !== undefined &&
+          touch !== undefined &&
+          Math.abs(at - Math.round(at)) > 0.01
+            ? { x: touch.clientX, y: touch.clientY }
+            : undefined;
+      };
+      const onMove = (event: TouchEvent) => {
+        const touch = event.touches[0];
+        if (between === undefined || touch === undefined) return;
+        const dx = Math.abs(touch.clientX - between.x);
+        const dy = Math.abs(touch.clientY - between.y);
+        if (dx < DRAG_START && dy < DRAG_START) return;
+        between = undefined;
+        const at = position();
+        if (dy > dx && at !== undefined) glide(Math.round(at), at);
       };
       const onUp = (event: TouchEvent) => {
         if (event.touches.length > 0) return;
         holding = false;
+        between = undefined;
         clearTimeout(timer);
         timer = setTimeout(() => settle(event), REST);
       };
       element.addEventListener('scroll', onScroll, { passive: true });
       element.addEventListener('touchstart', onDown, { passive: true });
+      element.addEventListener('touchmove', onMove, { passive: true });
       element.addEventListener('touchend', onUp, { passive: true });
       element.addEventListener('touchcancel', onUp, { passive: true });
       if (native) element.addEventListener('scrollend', settle);
@@ -787,6 +825,7 @@ export function createTabsMotion(): TabsMotion {
         resize?.disconnect();
         element.removeEventListener('scroll', onScroll);
         element.removeEventListener('touchstart', onDown);
+        element.removeEventListener('touchmove', onMove);
         element.removeEventListener('touchend', onUp);
         element.removeEventListener('touchcancel', onUp);
         holding = false;

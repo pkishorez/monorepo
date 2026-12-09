@@ -52,7 +52,7 @@ const TabsContext = createContext<Shared | null>(null);
 const SwipeContext = createContext(false);
 
 // The look of the list a tab is in.
-const LookContext = createContext<TabsVariant>('line');
+const LookContext = createContext<TabsVariant>('pill');
 
 const useTabs = (part: string): Shared => {
   const shared = use(TabsContext);
@@ -80,11 +80,11 @@ export type TabsListProps = Omit<
   ClassName & {
     readonly children?: ReactNode;
     /**
-     * `line` underlines the selected tab on a hairline that runs the full
-     * width, for tabs with content under them. `pill` marks it with a
-     * pill in a muted track, for a view switcher. `highlight` lights it
-     * with a pill of the primary color.
-     * @defaultValue "line"
+     * `pill` marks the selected tab with a round pill in a round muted
+     * track. `line` underlines it on a hairline that runs the full width,
+     * for tabs that are the top edge of the content under them.
+     * `highlight` lights it with a pill of the primary color.
+     * @defaultValue "pill"
      */
     readonly variant?: TabsVariant;
   };
@@ -158,7 +158,7 @@ export function Tabs({ className, children, controller, ...props }: TabsProps) {
 export function TabsList({
   className,
   children,
-  variant = 'line',
+  variant = 'pill',
   ...props
 }: TabsListProps) {
   const { motion } = useTabs('TabsList');
