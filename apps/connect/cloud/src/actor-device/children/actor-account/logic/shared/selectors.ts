@@ -17,9 +17,11 @@ type Account = Pick<InstanceOf<typeof AccountShape>, 'model' | 'state'>;
 export type Pending = 'add' | 'stop' | 'start' | 'delete';
 
 export const targetOf = (change: Change) =>
-  change._tag === 'Rename' || change._tag === 'Remove'
-    ? change.computer
-    : `${change.computer}/${change.plugin}/${change.name}`;
+  change._tag === 'Rename'
+    ? `${change.computer}#rename`
+    : change._tag === 'Remove'
+      ? `${change.computer}#remove`
+      : `${change.computer}/${change.plugin}/${change.name}`;
 
 const instanceAt = (plugin: string, name: string) => (instance: Instance) =>
   instance.plugin === plugin && instance.name === name;
@@ -48,7 +50,7 @@ export const confirmedBy = (
   }
 };
 
-export const pendingWrites = (writes: ReadonlyArray<Write>) =>
+const pendingWrites = (writes: ReadonlyArray<Write>) =>
   writes.filter((write) => write.phase !== 'failed');
 
 const pendingOf = (
@@ -173,6 +175,7 @@ export interface InstanceRow {
 }
 
 export interface PluginRow {
+  readonly single: InstanceRow | null;
   readonly plugin: string;
   readonly title: string;
   readonly about: string;
@@ -213,12 +216,8 @@ const rowOf = (
   readonly local: boolean;
 }) => PluginRow) => {
   const instances = [...computer.instances, ...addedOn(computer, writes)];
-  return ({ name, title, about, local }) => ({
-    plugin: name,
-    title,
-    about,
-    local,
-    instances: instances
+  const instancesOf = (name: string): ReadonlyArray<InstanceRow> =>
+    instances
       .filter((instance) => instance.plugin === name)
       .map((instance) => {
         const pending = pendingOf(writes, computer.id, name, instance.name);
@@ -239,17 +238,28 @@ const rowOf = (
               write.phase === 'pending' &&
               write.id === `${computer.id}/${name}/${row.name}`,
           ),
-      ),
-    failure:
-      writes.find(
-        (write) =>
-          write.phase === 'failed' &&
-          write.change._tag === 'Add' &&
-          write.change.computer === computer.id &&
-          write.change.plugin === name &&
-          !instances.some(instanceAt(name, write.change.name)),
-      ) ?? null,
-  });
+      );
+  const addFailureOf = (name: string): Write | null =>
+    writes.find(
+      (write) =>
+        write.phase === 'failed' &&
+        write.change._tag === 'Add' &&
+        write.change.computer === computer.id &&
+        write.change.plugin === name &&
+        !instances.some(instanceAt(name, write.change.name)),
+    ) ?? null;
+  return ({ name, title, about, local }) => {
+    const rows = instancesOf(name);
+    return {
+      single: rows.length === 1 && rows[0]?.name === 'default' ? rows[0] : null,
+      plugin: name,
+      title,
+      about,
+      local,
+      instances: rows,
+      failure: addFailureOf(name),
+    };
+  };
 };
 
 export const computerRowsOf = ({
@@ -281,7 +291,9 @@ export const computerRowsOf = ({
           ({ change }) =>
             change._tag === 'Rename' && change.computer === computer.id,
         ),
-        failure: failureOf(writes, computer.id),
+        failure:
+          failureOf(writes, `${computer.id}#rename`) ??
+          failureOf(writes, `${computer.id}#remove`),
         enabled: rows.filter((row) => row.instances.length > 0),
         available: rows.filter((row) => row.instances.length === 0),
       };
@@ -379,10 +391,10 @@ export const pluginTabsOf = (state: Connected): ReadonlyArray<PluginTab> => {
 };
 
 export const computersBadgeOf = (state: Connected): 'failed' | null =>
-  computerRowsOf(state).some((computer) => computer.failure !== null) ||
-  state.writes.some((write) => write.phase === 'failed')
-    ? 'failed'
-    : null;
+  state.writes.some((write) => write.phase === 'failed') ? 'failed' : null;
+
+export const stoppedTabOf = (state: Connected, key: string): PluginTab | null =>
+  pluginTabsOf(state).find((tab) => tab.id === key && !tab.running) ?? null;
 
 export const currentTabOf = ({ state, model }: Account): string => {
   if (state._tag !== 'Connected') return COMPUTERS_TAB;

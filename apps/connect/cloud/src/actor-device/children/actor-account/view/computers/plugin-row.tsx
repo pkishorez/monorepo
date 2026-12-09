@@ -172,10 +172,7 @@ export function EnabledRow({
 }) {
   const adding = useOpened();
   const deleting = useOpened();
-  const single =
-    row.instances.length === 1 && row.instances[0]?.name === 'default'
-      ? row.instances[0]
-      : null;
+  const { single } = row;
   return (
     <ListItem divider="glyph">
       <div className={rowClass({ lines: 2, press: false })}>

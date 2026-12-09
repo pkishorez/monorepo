@@ -101,7 +101,7 @@ export const connectedUpdates: UpdatesOf<typeof AccountShape, 'Connected'> = {
   ChangeChosen: ({ change: chosen }, { state, model }) => {
     const id = targetOf(chosen);
     if (
-      state.writes.some((write) => write.id === id && write.phase !== 'failed')
+      state.writes.some((write) => write.id === id && write.phase === 'pending')
     )
       return {};
     return {

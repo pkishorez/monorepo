@@ -56,11 +56,16 @@ every other path to the App.
 
 ### Run it
 
-`pnpm dev` is fake mode: the App in one browser tab over two Fakes,
-nothing else running. The App is the Device for now: it checks who is
-signed in on this browser, then shows Sign in with Google, the Accounts
-still signed in here as cards to continue as, or the signed-in screen. The
-DevTools button's World drives the Fakes. `accounts` is auth-toolkit's
+`pnpm dev` is fake mode: the App in one browser tab over its Fakes,
+nothing else running. The Device checks who is signed in on this browser,
+then shows Sign in with Google, the Accounts still signed in here as cards
+to continue as, or the Account: a tab per Plugin in use with its page in a
+frame, and a Computers tab to enable, add, stop, start and delete
+Instances, and to rename or remove a Computer. The DevTools button's World
+drives the Fakes. `computers` connects and stops Computers, adds Local
+Plugins, reports Statuses, and makes Connect Cloud slow or unreachable;
+`pages` makes a Plugin page's address slow or missing, and its pages are
+placeholders; `tabs` sets the tab an Account last left open. `accounts` is auth-toolkit's
 Sign-in fake (**SignInAs**, **Cancel**, **EndSignIn**) with Connect's own
 controls beside it: **SignInInAnotherTab**, **EndSignInOf**, **ShowTab**
 and **SetAuthWorker**, which makes the sign-in service slow or unreachable.

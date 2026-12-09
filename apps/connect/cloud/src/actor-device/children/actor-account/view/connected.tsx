@@ -12,6 +12,7 @@ import {
   computersBadgeOf,
   currentTabOf,
   pluginTabsOf,
+  stoppedTabOf,
 } from '../logic/shared/index.ts';
 import { ComputersPage } from './computers/index.ts';
 import { Glyph } from './shared/index.ts';
@@ -66,14 +67,14 @@ export function Connected({
       ]}
     >
       {pages.map((page) => {
-        const tab = tabs.find(({ id }) => id === page.key);
+        const stopped = stoppedTabOf(self.state, page.key);
         return (
           <TabShellPanel key={page.key} id={page.key}>
-            {tab === undefined || tab.running ? (
+            {stopped === null ? (
               page.view
             ) : (
               <NotRunning
-                tab={tab}
+                tab={stopped}
                 onChange={(change) =>
                   self.send({ _tag: 'ChangeChosen', change })
                 }

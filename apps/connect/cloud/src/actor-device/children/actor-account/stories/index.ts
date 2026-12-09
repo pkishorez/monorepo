@@ -151,79 +151,95 @@ const stale = (reason: string | null) => (account: Connected) =>
   account.state.stale === reason;
 
 const changes = [
-  story('enables Code', {
-    steps: [enable('code')],
-    expect: connected(tabs('Todos', 'Code'), line('code', 'Ready')),
-  }),
-  story('adds an instance of Todos called work', {
-    steps: [chosen({ _tag: 'Add', ...at('todos', 'work'), runner: 'docker' })],
-    expect: connected(instances('todos', 'default', 'work'), tabs('Todos')),
+  story('runs Todos differently', {
     next: [
-      story('deletes it', {
-        steps: [chosen({ _tag: 'Delete', ...at('todos', 'work') })],
-        expect: connected(instances('todos', 'default')),
-      }),
-    ],
-  }),
-  story('adds an instance of Todos with a name it already has', {
-    steps: [chosen({ _tag: 'Add', ...at('todos'), runner: 'process' })],
-    expect: connected(
-      failed('Todos already has an Instance called default on Ada-MacBook.'),
-    ),
-    next: [
-      story('puts the failure away', {
-        steps: [
-          story.send({
-            _tag: 'FailureDismissed',
-            id: `${MACBOOK}/todos/default`,
+      story('stops Todos', {
+        steps: [chosen({ _tag: 'Stop', ...at('todos') })],
+        expect: connected(
+          line('todos', 'Stopped'),
+          standing('plugin:todos', 'stopped'),
+        ),
+        next: [
+          story('starts it again', {
+            steps: [chosen({ _tag: 'Start', ...at('todos') })],
+            expect: connected(standing('plugin:todos', 'running')),
           }),
         ],
-        expect: connected((account) => account.state.writes.length === 0),
       }),
-    ],
-  }),
-  story('stops Todos', {
-    steps: [chosen({ _tag: 'Stop', ...at('todos') })],
-    expect: connected(
-      line('todos', 'Stopped'),
-      standing('plugin:todos', 'stopped'),
-    ),
-    next: [
-      story('starts it again', {
-        steps: [chosen({ _tag: 'Start', ...at('todos') })],
-        expect: connected(standing('plugin:todos', 'running')),
+      story('turns Todos off', {
+        steps: [chosen({ _tag: 'Delete', ...at('todos') })],
+        expect: connected(tabs(), showing('computers')),
       }),
-    ],
-  }),
-  story('turns Todos off', {
-    steps: [chosen({ _tag: 'Delete', ...at('todos') })],
-    expect: connected(tabs(), showing('computers')),
-  }),
-  story('renames the Computer Studio', {
-    steps: [
-      chosen({ _tag: 'Rename', computer: MACBOOK, displayName: 'Studio' }),
-    ],
-    expect: connected(computers('Studio online'), settled),
-    next: [
-      story('gives it back its own name', {
+      story('adds an instance of Todos called work', {
         steps: [
-          chosen({ _tag: 'Rename', computer: MACBOOK, displayName: null }),
+          chosen({ _tag: 'Add', ...at('todos', 'work'), runner: 'docker' }),
         ],
-        expect: connected(computers('Ada-MacBook online')),
+        expect: connected(instances('todos', 'default', 'work'), tabs('Todos')),
+        next: [
+          story('deletes it', {
+            steps: [chosen({ _tag: 'Delete', ...at('todos', 'work') })],
+            expect: connected(instances('todos', 'default')),
+          }),
+        ],
       }),
     ],
   }),
-  story('removes the Computer', {
-    steps: [chosen({ _tag: 'Remove', computer: MACBOOK })],
-    expect: onboarding,
-  }),
-  story('shows Computers', {
-    steps: [tab('computers')],
-    expect: connected(showing('computers')),
+  story('picks more to use', {
     next: [
-      story('shows Todos again', {
-        steps: [tab('plugin:todos')],
-        expect: connected(showing('plugin:todos')),
+      story('enables Code', {
+        steps: [enable('code')],
+        expect: connected(tabs('Todos', 'Code'), line('code', 'Ready')),
+      }),
+      story('adds an instance of Todos with a name it already has', {
+        steps: [chosen({ _tag: 'Add', ...at('todos'), runner: 'process' })],
+        expect: connected(
+          failed(
+            'Todos already has an Instance called default on Ada-MacBook.',
+          ),
+        ),
+        next: [
+          story('puts the failure away', {
+            steps: [
+              story.send({
+                _tag: 'FailureDismissed',
+                id: `${MACBOOK}/todos/default`,
+              }),
+            ],
+            expect: connected((account) => account.state.writes.length === 0),
+          }),
+        ],
+      }),
+      story('shows Computers', {
+        steps: [tab('computers')],
+        expect: connected(showing('computers')),
+        next: [
+          story('shows Todos again', {
+            steps: [tab('plugin:todos')],
+            expect: connected(showing('plugin:todos')),
+          }),
+        ],
+      }),
+    ],
+  }),
+  story('changes the Computer itself', {
+    next: [
+      story('renames the Computer Studio', {
+        steps: [
+          chosen({ _tag: 'Rename', computer: MACBOOK, displayName: 'Studio' }),
+        ],
+        expect: connected(computers('Studio online'), settled),
+        next: [
+          story('gives it back its own name', {
+            steps: [
+              chosen({ _tag: 'Rename', computer: MACBOOK, displayName: null }),
+            ],
+            expect: connected(computers('Ada-MacBook online')),
+          }),
+        ],
+      }),
+      story('removes the Computer', {
+        steps: [chosen({ _tag: 'Remove', computer: MACBOOK })],
+        expect: onboarding,
       }),
     ],
   }),
@@ -243,131 +259,136 @@ export const stories = [
           standing('plugin:todos', 'running'),
         ),
         next: [
-          ...changes,
-          story('connects another Computer', {
-            steps: [connect('Ada-Mac-mini')],
-            expect: connected(
-              computers('Ada-MacBook online', 'Ada-Mac-mini online'),
-              tabs('Todos'),
-            ),
+          story('changes its Plugins', { next: changes }),
+          story('grows', {
             next: [
-              story('adds a Local Plugin called Notes to both', {
-                steps: [
-                  addLocal(MACBOOK, 'notes', 'Notes'),
-                  addLocal(MINI, 'notes', 'Notes'),
+              story('connects another Computer', {
+                steps: [connect('Ada-Mac-mini')],
+                expect: connected(
+                  computers('Ada-MacBook online', 'Ada-Mac-mini online'),
+                  tabs('Todos'),
+                ),
+                next: [
+                  story('adds a Local Plugin called Notes to both', {
+                    steps: [
+                      addLocal(MACBOOK, 'notes', 'Notes'),
+                      addLocal(MINI, 'notes', 'Notes'),
+                    ],
+                    expect: connected(tabs('Todos')),
+                    next: [
+                      story('enables Notes on both', {
+                        steps: [enable('notes'), enable('notes', MINI)],
+                        expect: connected(
+                          tabs(
+                            'Todos',
+                            'Notes · Ada-MacBook',
+                            'Notes · Ada-Mac-mini',
+                          ),
+                        ),
+                      }),
+                    ],
+                  }),
                 ],
+              }),
+              story('adds a Local Plugin called Notes', {
+                steps: [addLocal(MACBOOK, 'notes', 'Notes')],
                 expect: connected(tabs('Todos')),
                 next: [
-                  story('enables Notes on both', {
-                    steps: [enable('notes'), enable('notes', MINI)],
+                  story('enables it', {
+                    steps: [enable('notes')],
                     expect: connected(
-                      tabs(
-                        'Todos',
-                        'Notes · Ada-MacBook',
-                        'Notes · Ada-Mac-mini',
-                      ),
+                      tabs('Todos', 'Notes'),
+                      standing(`local:${MACBOOK}:notes`, 'running'),
                     ),
                   }),
                 ],
               }),
-            ],
-          }),
-          story('adds a Local Plugin called Notes', {
-            steps: [addLocal(MACBOOK, 'notes', 'Notes')],
-            expect: connected(tabs('Todos')),
-            next: [
-              story('enables it', {
-                steps: [enable('notes')],
+              story('stops ke-connect on it', {
+                steps: [stop('Ada-MacBook')],
                 expect: connected(
-                  tabs('Todos', 'Notes'),
-                  standing(`local:${MACBOOK}:notes`, 'running'),
+                  computers('Ada-MacBook offline'),
+                  standing('plugin:todos', 'offline'),
                 ),
               }),
             ],
           }),
-          story('stops ke-connect on it', {
-            steps: [stop('Ada-MacBook')],
-            expect: connected(
-              computers('Ada-MacBook offline'),
-              standing('plugin:todos', 'offline'),
-            ),
-          }),
-          story('Connect Cloud slows down', {
-            steps: [cloud('slow')],
-            expect: connected(stale(null)),
+          story('meets delays and failures', {
             next: [
-              story('enables Code', {
-                steps: [enable('code')],
-                expect: connected(
-                  pending,
-                  tabs('Todos', 'Code'),
-                  line('code', 'Adding…'),
-                  badge('plugin:code', 'busy'),
-                ),
-                next: [
-                  story('Connect Cloud answers', {
-                    steps: [cloud('answering')],
-                    expect: connected(line('code', 'Ready'), settled),
-                  }),
-                ],
-              }),
-            ],
-          }),
-          story('Connect Cloud goes down', {
-            steps: [cloud('unreachable')],
-            expect: connected(
-              stale(UNREACHABLE),
-              computers('Ada-MacBook online'),
-            ),
-            next: [
-              story('enables Code', {
-                steps: [enable('code')],
-                expect: connected(failed(UNREACHABLE), tabs('Todos')),
-              }),
-              story('Connect Cloud comes back', {
-                steps: [cloud('answering')],
+              story('Connect Cloud slows down', {
+                steps: [cloud('slow')],
                 expect: connected(stale(null)),
+                next: [
+                  story('enables Code', {
+                    steps: [enable('code')],
+                    expect: connected(
+                      pending,
+                      tabs('Todos', 'Code'),
+                      line('code', 'Adding…'),
+                      badge('plugin:code', 'busy'),
+                    ),
+                    next: [
+                      story('Connect Cloud answers', {
+                        steps: [cloud('answering')],
+                        expect: connected(line('code', 'Ready'), settled),
+                      }),
+                    ],
+                  }),
+                ],
               }),
-            ],
-          }),
-          story('its Computer brings Plugins up slowly', {
-            steps: [pace('held')],
-            expect: connected(standing('plugin:todos', 'running')),
-            next: [
-              story('enables Code', {
-                steps: [enable('code')],
+              story('Connect Cloud goes down', {
+                steps: [cloud('unreachable')],
                 expect: connected(
-                  line('code', 'Preparing'),
-                  standing('plugin:code', 'starting'),
-                  badge('plugin:code', 'busy'),
+                  stale(UNREACHABLE),
+                  computers('Ada-MacBook online'),
                 ),
                 next: [
-                  story('Code is ready', {
-                    steps: [report('code', 'Ready', 'Listening')],
-                    expect: connected(
-                      line('code', 'Listening'),
-                      standing('plugin:code', 'running'),
-                      badge('plugin:code', null),
-                    ),
+                  story('enables Code', {
+                    steps: [enable('code')],
+                    expect: connected(failed(UNREACHABLE), tabs('Todos')),
                   }),
-                  story('Code fails', {
-                    steps: [report('code', 'Failed', 'Port 4100 is taken.')],
+                  story('Connect Cloud comes back', {
+                    steps: [cloud('answering')],
+                    expect: connected(stale(null)),
+                  }),
+                ],
+              }),
+              story('its Computer brings Plugins up slowly', {
+                steps: [pace('held')],
+                expect: connected(standing('plugin:todos', 'running')),
+                next: [
+                  story('enables Code', {
+                    steps: [enable('code')],
                     expect: connected(
-                      line('code', 'Failed: Port 4100 is taken.'),
-                      standing('plugin:code', 'failed'),
-                      badge('plugin:code', 'failed'),
+                      line('code', 'Preparing'),
+                      standing('plugin:code', 'starting'),
+                      badge('plugin:code', 'busy'),
                     ),
+                    next: [
+                      story('Code is ready', {
+                        steps: [report('code', 'Ready', 'Listening')],
+                        expect: connected(
+                          line('code', 'Listening'),
+                          standing('plugin:code', 'running'),
+                          badge('plugin:code', null),
+                        ),
+                      }),
+                      story('Code fails', {
+                        steps: [
+                          report('code', 'Failed', 'Port 4100 is taken.'),
+                        ],
+                        expect: connected(
+                          line('code', 'Failed: Port 4100 is taken.'),
+                          standing('plugin:code', 'failed'),
+                          badge('plugin:code', 'failed'),
+                        ),
+                      }),
+                    ],
                   }),
                 ],
               }),
             ],
           }),
         ],
-      }),
-      story('its Plugin pages are slow to be found', {
-        steps: [pageHost('slow'), connect('Ada-MacBook')],
-        expect: connected(showing('plugin:todos')),
-        next: [story.child('pages', 'plugin:todos', pageStories)],
       }),
       story('Connect Cloud slows down', {
         steps: [cloud('slow')],
@@ -396,5 +417,10 @@ export const stories = [
         ],
       }),
     ],
+  }),
+  story('Connect Cloud answers, and Plugin pages are slow to be found', {
+    steps: [cloud('answering'), pageHost('slow'), connect('Ada-MacBook')],
+    expect: connected(showing('plugin:todos')),
+    next: [story.child('pages', 'plugin:todos', pageStories)],
   }),
 ];
