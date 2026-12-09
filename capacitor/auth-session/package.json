@@ -1,0 +1,65 @@
+{
+  "name": "@kestack/capacitor-auth-session",
+  "version": "0.0.0",
+  "private": false,
+  "description": "Signs a native app in through the system's sign-in sheet: opens a URL in ASWebAuthenticationSession on iOS or a Custom Tab on Android and returns the callback URL it ends on.",
+  "keywords": [
+    "capacitor",
+    "capacitor-plugin",
+    "effect",
+    "auth",
+    "oauth",
+    "custom-tabs",
+    "ASWebAuthenticationSession"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "capacitor/auth-session"
+  },
+  "type": "module",
+  "files": [
+    "README.md",
+    "LICENSE",
+    "docs/",
+    "dist/",
+    "ios/Sources/",
+    "android/src/main/",
+    "android/build.gradle",
+    "Package.swift"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  },
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/service/index.ts",
+      "types": "./dist/service/index.d.ts",
+      "default": "./dist/service/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && tsc --noEmit && laymos lint",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^9.1.0",
+    "effect": "^4.1.5"
+  },
+  "devDependencies": {
+    "@capacitor/core": "catalog:",
+    "effect": "catalog:",
+    "laymos": "workspace:*",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
