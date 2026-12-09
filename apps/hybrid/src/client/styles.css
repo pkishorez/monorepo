@@ -14,3 +14,17 @@
     @apply bg-background font-sans text-foreground antialiased;
   }
 }
+
+/* What a StatusDot says, in this app's colors. */
+:root {
+  --status-ready: oklch(0.6 0.15 150);
+  --status-busy: oklch(0.65 0.13 70);
+  --status-failed: var(--destructive);
+  --status-idle: oklch(0.708 0 0);
+}
+
+:root:where(.dark, [data-theme='dark']) {
+  --status-ready: oklch(0.74 0.15 150);
+  --status-busy: oklch(0.8 0.13 75);
+  --status-idle: oklch(0.556 0 0);
+}

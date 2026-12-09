@@ -10,6 +10,8 @@ import {
   digest,
   freshId,
   upsert,
+  SupportShown,
+  backgroundShown,
 } from './records/index.ts';
 
 /*
@@ -125,6 +127,7 @@ export const Downloads = Page.define({
     'Large downloads that go on while the app sleeps: start one, watch it, cancel it, and check what arrived.',
   ),
   model: {
+    support: Schema.NullOr(SupportShown),
     size: Schema.Literals(SIZES),
     kbps: Schema.Literals(SPEEDS),
     downloads: Schema.Array(DownloadRecord),
@@ -133,6 +136,7 @@ export const Downloads = Page.define({
     refused: Schema.NullOr(Schema.String),
   },
   message: {
+    SupportRead: { support: SupportShown },
     SizePicked: asked(
       { size: Schema.Literals(SIZES) },
       'Pick the size of the next download, in MB',
@@ -171,6 +175,7 @@ const without = <A>(record: Readonly<Record<string, A>>, key: string) =>
 export const DownloadsLive = Downloads.build({
   init: () => ({
     model: {
+      support: null,
       size: 5,
       kbps: 0,
       downloads: [],
@@ -180,6 +185,17 @@ export const DownloadsLive = Downloads.build({
     },
   }),
   workers: {
+    support: {
+      run: (self) =>
+        BackgroundDownload.use((service) => service.support).pipe(
+          Effect.flatMap((support) =>
+            self.send({
+              _tag: 'SupportRead',
+              support: backgroundShown(support),
+            }),
+          ),
+        ),
+    },
     watch: {
       run: (self) =>
         Effect.gen(function* () {
@@ -192,6 +208,7 @@ export const DownloadsLive = Downloads.build({
     },
   },
   on: {
+    SupportRead: ({ support }) => ({ model: { support } }),
     SizePicked: ({ size }) => ({ model: { size } }),
     SpeedPicked: ({ kbps }) => ({ model: { kbps } }),
     Started: (_, { model }) => ({

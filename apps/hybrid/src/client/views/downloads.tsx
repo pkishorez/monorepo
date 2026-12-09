@@ -15,7 +15,8 @@ import {
   XIcon,
 } from 'lucide-react';
 import { Pages, SIZES, SPEEDS } from '../../shared/pages/index.ts';
-import { PageIntro } from '../components/index.ts';
+import { DOCS } from '../docs/index.ts';
+import { Feature } from '../components/index.ts';
 
 /*
  * The size and speed of the next download, its Start button, then every
@@ -142,74 +143,76 @@ function Row({
 export const DownloadsView = View.make(
   Pages.DownloadsLive,
   ({ root, model, send }) => (
-    <div {...root} className="space-y-8">
-      <PageIntro title="Downloads">
-        A file made up by the API Worker, downloaded by the BackgroundDownload
-        service. Close the app while it runs; where the platform allows, it
-        finishes anyway.
-      </PageIntro>
-      <section
-        aria-label="Start a download"
-        className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4"
-      >
-        <SegmentedControl
-          aria-label="Size"
-          size="sm"
-          value={String(model.size)}
-          onValueChange={(value) =>
-            send({
-              _tag: 'SizePicked',
-              size: Number(value) as (typeof SIZES)[number],
-            })
-          }
+    <Feature
+      title="Downloads"
+      subtitle="Big files that finish with the app closed"
+      support={model.support}
+      doc={DOCS.downloads}
+    >
+      <div {...root} className="space-y-8">
+        <section
+          aria-label="Start a download"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4"
         >
-          {SIZES.map((size) => (
-            <SegmentedControlItem key={size} value={String(size)}>
-              {size} MB
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-        <SegmentedControl
-          aria-label="Speed"
-          size="sm"
-          value={String(model.kbps)}
-          onValueChange={(value) =>
-            send({
-              _tag: 'SpeedPicked',
-              kbps: Number(value) as (typeof SPEEDS)[number],
-            })
-          }
-        >
-          {SPEEDS.map((kbps) => (
-            <SegmentedControlItem key={kbps} value={String(kbps)}>
-              {SPEED_LABEL[kbps]}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-        <Button size="sm" onClick={() => send({ _tag: 'Started' })}>
-          <DownloadIcon aria-hidden /> Start
-        </Button>
-        {model.refused !== null && (
-          <p role="alert" className="w-full text-sm text-destructive">
-            {model.refused}
-          </p>
+          <SegmentedControl
+            aria-label="Size"
+            size="sm"
+            value={String(model.size)}
+            onValueChange={(value) =>
+              send({
+                _tag: 'SizePicked',
+                size: Number(value) as (typeof SIZES)[number],
+              })
+            }
+          >
+            {SIZES.map((size) => (
+              <SegmentedControlItem key={size} value={String(size)}>
+                {size} MB
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+          <SegmentedControl
+            aria-label="Speed"
+            size="sm"
+            value={String(model.kbps)}
+            onValueChange={(value) =>
+              send({
+                _tag: 'SpeedPicked',
+                kbps: Number(value) as (typeof SPEEDS)[number],
+              })
+            }
+          >
+            {SPEEDS.map((kbps) => (
+              <SegmentedControlItem key={kbps} value={String(kbps)}>
+                {SPEED_LABEL[kbps]}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+          <Button size="sm" onClick={() => send({ _tag: 'Started' })}>
+            <DownloadIcon aria-hidden /> Start
+          </Button>
+          {model.refused !== null && (
+            <p role="alert" className="w-full text-sm text-destructive">
+              {model.refused}
+            </p>
+          )}
+        </section>
+        {model.downloads.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No downloads yet.</p>
+        ) : (
+          <ul className="space-y-3">
+            {model.downloads.map((download) => (
+              <Row
+                key={download.id}
+                download={download}
+                src={model.srcs[download.id]}
+                check={model.checks[download.id]}
+                send={send}
+              />
+            ))}
+          </ul>
         )}
-      </section>
-      {model.downloads.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No downloads yet.</p>
-      ) : (
-        <ul className="space-y-3">
-          {model.downloads.map((download) => (
-            <Row
-              key={download.id}
-              download={download}
-              src={model.srcs[download.id]}
-              check={model.checks[download.id]}
-              send={send}
-            />
-          ))}
-        </ul>
-      )}
-    </div>
+      </div>
+    </Feature>
   ),
 );

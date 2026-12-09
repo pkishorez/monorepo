@@ -2,6 +2,10 @@ import { Effect, Layer } from 'effect';
 import { accounts } from '@kestack/capability-auth-session';
 import { BackgroundDownload } from '@kestack/capability-background-download';
 import { BackgroundSync } from '@kestack/capability-background-sync';
+import { Haptics } from '@kestack/capability-haptics';
+import { Location } from '@kestack/capability-location';
+import { Notifications } from '@kestack/capability-notifications';
+import { Share } from '@kestack/capability-share';
 import { Start } from '@kestack/kabuki/start';
 import { document } from '@kestack/web-platform/app/document';
 import shell from '../../shell.config.ts';
@@ -28,6 +32,10 @@ const layer = Layer.mergeAll(
   Api.layer,
   Layer.unwrap(Effect.sync(() => BackgroundDownload.layer)),
   Layer.unwrap(Effect.sync(() => BackgroundSync.layer)),
+  Haptics.layer,
+  Location.layer,
+  Notifications.layer,
+  Share.layer,
   accounts({ url: import.meta.env.VITE_AUTH_URL, shell }),
 );
 

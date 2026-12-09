@@ -9,7 +9,7 @@ import {
   PlayIcon,
 } from 'lucide-react';
 import { CASE_NAMES, Pages } from '../../shared/pages/index.ts';
-import { PageIntro } from '../components/index.ts';
+import { Screen } from '../components/index.ts';
 
 /*
  * The suite, one row per case with its outcome, and the run's id and
@@ -60,79 +60,76 @@ export const SelfTestView = View.make(
       (outcome) => outcome._tag === 'Passed',
     ).length;
     return (
-      <div {...root} data-self-test={verdict} className="space-y-8">
-        <PageIntro title="Self-test">
-          Every promise of the two services, checked on this device against the
-          real API Worker, and the run reported back. Open{' '}
-          <code className="font-mono text-sm">
-            /self-test?auto=1&amp;run=ID
-          </code>{' '}
-          to start it at once.
-        </PageIntro>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            size="sm"
-            disabled={_tag === 'Running'}
-            onClick={() => send({ _tag: 'Started' })}
-          >
-            {_tag === 'Running' ? <Spinner /> : <PlayIcon aria-hidden />}{' '}
-            {_tag === 'Idle' ? 'Run' : 'Run again'}
-          </Button>
-          {model.runId !== null && (
-            <span className="font-mono text-xs text-muted-foreground">
-              {model.runId}
-            </span>
-          )}
-          {_tag !== 'Idle' && (
-            <span role="status" className="text-sm tabular-nums">
-              {passed} of {CASE_NAMES.length} passed
-              {model.reported._tag === 'Sent' && ' · reported'}
-              {model.reported._tag === 'Unreported' && (
-                <span className="text-destructive">
-                  {' '}
-                  · not reported: {model.reported.reason}
-                </span>
-              )}
-            </span>
-          )}
-        </div>
-        <ol className="divide-y divide-border rounded-xl border border-border">
-          {CASE_NAMES.map((name, index) => {
-            const outcome = model.outcomes[index] ?? {
-              _tag: 'Waiting' as const,
-            };
-            return (
-              <li
-                key={name}
-                className="flex items-start gap-3 p-4"
-                data-case={outcome._tag.toLowerCase()}
-              >
-                <span className="mt-0.5 shrink-0">
-                  <Mark outcome={outcome} />
-                </span>
-                <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-sm font-medium">{name}</p>
-                  {outcome._tag === 'Passed' && (
-                    <p className="text-sm text-muted-foreground">
-                      {outcome.detail}
-                    </p>
-                  )}
-                  {outcome._tag === 'Failed' && (
-                    <p className="text-sm break-words text-destructive">
-                      {outcome.reason}
-                    </p>
-                  )}
-                </div>
-                {(outcome._tag === 'Passed' || outcome._tag === 'Failed') && (
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {(outcome.ms / 1000).toFixed(1)} s
+      <Screen
+        title="Self-test"
+        subtitle="Every promise, checked on this device"
+      >
+        <div {...root} data-self-test={verdict} className="space-y-8">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              size="sm"
+              disabled={_tag === 'Running'}
+              onClick={() => send({ _tag: 'Started' })}
+            >
+              {_tag === 'Running' ? <Spinner /> : <PlayIcon aria-hidden />}{' '}
+              {_tag === 'Idle' ? 'Run' : 'Run again'}
+            </Button>
+            {model.runId !== null && (
+              <span className="font-mono text-xs text-muted-foreground">
+                {model.runId}
+              </span>
+            )}
+            {_tag !== 'Idle' && (
+              <span role="status" className="text-sm tabular-nums">
+                {passed} of {CASE_NAMES.length} passed
+                {model.reported._tag === 'Sent' && ' · reported'}
+                {model.reported._tag === 'Unreported' && (
+                  <span className="text-destructive">
+                    {' '}
+                    · not reported: {model.reported.reason}
                   </span>
                 )}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+              </span>
+            )}
+          </div>
+          <ol className="divide-y divide-border rounded-xl border border-border">
+            {CASE_NAMES.map((name, index) => {
+              const outcome = model.outcomes[index] ?? {
+                _tag: 'Waiting' as const,
+              };
+              return (
+                <li
+                  key={name}
+                  className="flex items-start gap-3 p-4"
+                  data-case={outcome._tag.toLowerCase()}
+                >
+                  <span className="mt-0.5 shrink-0">
+                    <Mark outcome={outcome} />
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="text-sm font-medium">{name}</p>
+                    {outcome._tag === 'Passed' && (
+                      <p className="text-sm text-muted-foreground">
+                        {outcome.detail}
+                      </p>
+                    )}
+                    {outcome._tag === 'Failed' && (
+                      <p className="text-sm break-words text-destructive">
+                        {outcome.reason}
+                      </p>
+                    )}
+                  </div>
+                  {(outcome._tag === 'Passed' || outcome._tag === 'Failed') && (
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                      {(outcome.ms / 1000).toFixed(1)} s
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </Screen>
     );
   },
 );

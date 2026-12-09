@@ -1,4 +1,4 @@
 export { Devtools } from './devtools.tsx';
-export { Layout } from './layout.tsx';
-export { PageIntro } from './page-intro.tsx';
+export { Feature, SupportNote } from './feature.tsx';
+export { GROUPS, Screen, Shell } from './shell.tsx';
 export { Theme } from './theme.ts';

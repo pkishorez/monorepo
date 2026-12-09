@@ -2,6 +2,8 @@ export {
   DownloadRecord,
   JobRecord,
   RuntimeRecord,
+  SupportShown,
+  backgroundShown,
   bytesOf,
   digest,
   freshId,
