@@ -6,7 +6,8 @@ import {
 } from '@kestack/web-platform/ui/components/iframe';
 import { LogInIcon, LogOutIcon } from 'lucide-react';
 import { Pages } from '../../shared/pages/index.ts';
-import { PageIntro } from '../components/index.ts';
+import { DOCS } from '../docs/index.ts';
+import { Feature } from '../components/index.ts';
 
 /*
  * Who is signed in, with a button to sign in or out, and below it the API
@@ -18,58 +19,59 @@ import { PageIntro } from '../components/index.ts';
 const FRAME = 'h-28 w-full rounded-xl border border-border bg-background';
 
 export const AuthView = View.make(Pages.AuthLive, ({ root, model, send }) => (
-  <div {...root} className="space-y-8">
-    <PageIntro title="Auth">
-      Sign in once with Google. The Auth Worker's cookie covers every page on
-      the domain, so the frame below, served from another origin, is signed in
-      too.
-    </PageIntro>
-    <section
-      aria-label="This page"
-      className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4"
-    >
-      <div className="min-w-0 flex-1">
-        <p className="text-sm text-muted-foreground">This page</p>
-        <p className="truncate font-medium">
-          {model.checking
-            ? 'Checking…'
-            : model.person === null
-              ? 'Signed out'
-              : `${model.person.name} · ${model.person.email}`}
-        </p>
-      </div>
-      {model.person === null ? (
-        <Button
-          disabled={model.checking}
-          onClick={() => send({ _tag: 'SignInPressed' })}
-        >
-          <LogInIcon aria-hidden /> Sign in
-        </Button>
-      ) : (
-        <Button
-          variant="secondary"
-          onClick={() => send({ _tag: 'SignOutPressed' })}
-        >
-          <LogOutIcon aria-hidden /> Sign out
-        </Button>
-      )}
-    </section>
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold tracking-tight">
-        Another origin, in a frame
-      </h2>
-      {model.whoami === null || model.checking ? (
-        <div className={`grid place-items-center ${FRAME}`}>
-          <KestackLoading />
+  <Feature
+    title="Sign-in"
+    subtitle="One sign-in for every page on the domain"
+    doc={DOCS.signIn}
+  >
+    <div {...root} className="space-y-8">
+      <section
+        aria-label="This page"
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4"
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-muted-foreground">This page</p>
+          <p className="truncate font-medium">
+            {model.checking
+              ? 'Checking…'
+              : model.person === null
+                ? 'Signed out'
+                : `${model.person.name} · ${model.person.email}`}
+          </p>
         </div>
-      ) : (
-        <IFrame
-          key={model.person?.email ?? 'nobody'}
-          title="Who the API Worker sees"
-          src={model.whoami}
-          className={FRAME}
-        />
-      )}
-    </section>
-  </div>
+        {model.person === null ? (
+          <Button
+            disabled={model.checking}
+            onClick={() => send({ _tag: 'SignInPressed' })}
+          >
+            <LogInIcon aria-hidden /> Sign in
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            onClick={() => send({ _tag: 'SignOutPressed' })}
+          >
+            <LogOutIcon aria-hidden /> Sign out
+          </Button>
+        )}
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold tracking-tight">
+          Another origin, in a frame
+        </h2>
+        {model.whoami === null || model.checking ? (
+          <div className={`grid place-items-center ${FRAME}`}>
+            <KestackLoading />
+          </div>
+        ) : (
+          <IFrame
+            key={model.person?.email ?? 'nobody'}
+            title="Who the API Worker sees"
+            src={model.whoami}
+            className={FRAME}
+          />
+        )}
+      </section>
+    </div>
+  </Feature>
 ));

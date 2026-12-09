@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { Badge } from '@kestack/web-platform/ui/components/badge';
 import { Pages } from '../../shared/pages/index.ts';
-import { PageIntro } from '../components/index.ts';
+import { Screen } from '../components/index.ts';
 
 /*
  * Where the app runs and what each service can do there, then the one
@@ -71,61 +71,63 @@ const support = (
   );
 
 export const OverviewView = View.make(Pages.OverviewLive, ({ root, model }) => (
-  <div {...root} className="space-y-10">
-    <PageIntro title="Overview">
-      One app on the web and in three shells: an Android app, an iOS app and a
-      desktop app, each loading this same site. The pages call the same Effect
-      services everywhere; the platform picks the code that does the work.
-    </PageIntro>
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Fact label="Platform">
-        <span className="font-mono">
+  <Screen
+    title="Overview"
+    subtitle="One app on the web, phones and the desktop"
+  >
+    <div {...root} className="space-y-10">
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Fact label="Platform">
+          <span className="font-mono">
+            {model.runtime === null
+              ? '…'
+              : `${model.runtime.platform.shell} on ${model.runtime.platform.os}`}
+          </span>
+        </Fact>
+        <Fact label="PWA">
           {model.runtime === null
             ? '…'
-            : `${model.runtime.platform.shell} on ${model.runtime.platform.os}`}
-        </span>
-      </Fact>
-      <Fact label="PWA">
-        {model.runtime === null
-          ? '…'
-          : model.runtime.platform.shell !== 'web'
-            ? 'Not a PWA: a native shell'
-            : model.runtime.installed
-              ? 'Installed'
-              : 'In a browser tab'}
-      </Fact>
-      <Fact label="BackgroundDownload">{support(model.download)}</Fact>
-      <Fact label="BackgroundSync">{support(model.sync)}</Fact>
-    </dl>
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold tracking-tight">What runs where</h2>
-      <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[52rem] text-left text-sm">
-          <thead className="text-xs text-muted-foreground">
-            <tr className="border-b border-border">
-              <th className="p-3 font-medium">Service</th>
-              <th className="p-3 font-medium">Web (PWA)</th>
-              <th className="p-3 font-medium">Android</th>
-              <th className="p-3 font-medium">iOS</th>
-              <th className="p-3 font-medium">Desktop</th>
-            </tr>
-          </thead>
-          <tbody>
-            {WHERE.map((row) => (
-              <tr
-                key={row.what}
-                className="border-b border-border align-top last:border-0"
-              >
-                <th className="p-3 font-medium">{row.what}</th>
-                <td className="p-3 text-muted-foreground">{row.web}</td>
-                <td className="p-3 text-muted-foreground">{row.android}</td>
-                <td className="p-3 text-muted-foreground">{row.ios}</td>
-                <td className="p-3 text-muted-foreground">{row.desktop}</td>
+            : model.runtime.platform.shell !== 'web'
+              ? 'Not a PWA: a native shell'
+              : model.runtime.installed
+                ? 'Installed'
+                : 'In a browser tab'}
+        </Fact>
+        <Fact label="BackgroundDownload">{support(model.download)}</Fact>
+        <Fact label="BackgroundSync">{support(model.sync)}</Fact>
+      </dl>
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold tracking-tight">
+          What runs where
+        </h2>
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="w-full min-w-[52rem] text-left text-sm">
+            <thead className="text-xs text-muted-foreground">
+              <tr className="border-b border-border">
+                <th className="p-3 font-medium">Service</th>
+                <th className="p-3 font-medium">Web (PWA)</th>
+                <th className="p-3 font-medium">Android</th>
+                <th className="p-3 font-medium">iOS</th>
+                <th className="p-3 font-medium">Desktop</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
+            </thead>
+            <tbody>
+              {WHERE.map((row) => (
+                <tr
+                  key={row.what}
+                  className="border-b border-border align-top last:border-0"
+                >
+                  <th className="p-3 font-medium">{row.what}</th>
+                  <td className="p-3 text-muted-foreground">{row.web}</td>
+                  <td className="p-3 text-muted-foreground">{row.android}</td>
+                  <td className="p-3 text-muted-foreground">{row.ios}</td>
+                  <td className="p-3 text-muted-foreground">{row.desktop}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </Screen>
 ));

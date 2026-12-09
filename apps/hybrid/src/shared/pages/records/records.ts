@@ -39,6 +39,28 @@ export const JobRecord = Schema.Struct({
   sentAt: Schema.NullOr(Schema.Number),
 });
 
+/**
+ * A service's support, as a page shows it: how much works here (`ready`,
+ * `limited`, `permission` to ask for, or `unavailable`), the variant's
+ * name, and its `via` or `reason`.
+ */
+export const SupportShown = Schema.Struct({
+  level: Schema.Literals(['ready', 'limited', 'permission', 'unavailable']),
+  variant: Schema.String,
+  detail: Schema.String,
+});
+export type SupportShown = typeof SupportShown.Type;
+
+/** A background service's support, shown: on in the background, or only while open. */
+export const backgroundShown = (
+  support:
+    | { readonly _tag: 'Background'; readonly via: string }
+    | { readonly _tag: 'WhileOpen'; readonly reason: string },
+): SupportShown =>
+  support._tag === 'Background'
+    ? { level: 'ready', variant: support._tag, detail: support.via }
+    : { level: 'limited', variant: support._tag, detail: support.reason };
+
 /** Where the app runs: its shell and OS, and whether the PWA is installed. */
 export const RuntimeRecord = Schema.Struct({
   platform: Platform,

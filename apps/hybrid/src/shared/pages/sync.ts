@@ -4,7 +4,13 @@ import { Page } from '@kestack/kabuki/routing';
 import { BackgroundSync } from '@kestack/capability-background-sync';
 import { Api } from '../../apis/api/index.ts';
 import { about } from './metadata/index.ts';
-import { JobRecord, freshId, upsert } from './records/index.ts';
+import {
+  JobRecord,
+  SupportShown,
+  backgroundShown,
+  freshId,
+  upsert,
+} from './records/index.ts';
 
 /*
  * The Sync page: a note put in the BackgroundSync outbox as a POST to the
@@ -89,6 +95,7 @@ export const Sync = Page.define({
     'An outbox that sends each note once the network allows, retries what the server refuses for now, and lets the server drop repeats.',
   ),
   model: {
+    support: Schema.NullOr(SupportShown),
     note: Schema.String,
     fail: Schema.Literals(FAILS),
     status: Schema.Literals([503, 400]),
@@ -97,6 +104,7 @@ export const Sync = Page.define({
     refused: Schema.NullOr(Schema.String),
   },
   message: {
+    SupportRead: { support: SupportShown },
     NoteTyped: asked(
       { note: Schema.String },
       'Change the note the next job sends',
@@ -131,6 +139,7 @@ export const Sync = Page.define({
 export const SyncLive = Sync.build({
   init: () => ({
     model: {
+      support: null,
       note: '',
       fail: 0,
       status: 503,
@@ -140,6 +149,17 @@ export const SyncLive = Sync.build({
     },
   }),
   workers: {
+    support: {
+      run: (self) =>
+        BackgroundSync.use((service) => service.support).pipe(
+          Effect.flatMap((support) =>
+            self.send({
+              _tag: 'SupportRead',
+              support: backgroundShown(support),
+            }),
+          ),
+        ),
+    },
     outbox: {
       run: (self) =>
         Effect.gen(function* () {
@@ -163,6 +183,7 @@ export const SyncLive = Sync.build({
     },
   },
   on: {
+    SupportRead: ({ support }) => ({ model: { support } }),
     NoteTyped: ({ note }) => ({ model: { note } }),
     FailPicked: ({ fail }) => ({ model: { fail } }),
     StatusPicked: ({ status }) => ({ model: { status } }),

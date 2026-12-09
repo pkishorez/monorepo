@@ -15,7 +15,11 @@
       "src/client/components",
       "src/client/views"
     ],
-    "src/client/views": ["src/shared/pages", "src/client/components"],
-    "src/client/components": ["src/shared/pages"]
+    "src/client/views": [
+      "src/shared/pages",
+      "src/client/components",
+      "src/client/docs"
+    ],
+    "src/client/components": ["src/shared/pages", "src/client/docs"]
   }
 }

@@ -1,4 +1,6 @@
 export { SIZES, SPEEDS } from './downloads.ts';
+export { FEELS } from './haptics.ts';
+export { DELAYS } from './notifications.ts';
 export { Pages, router } from './pages.ts';
 export { CASE_NAMES } from './self-test/index.ts';
 export { FAILS } from './sync.ts';

@@ -1,0 +1,205 @@
+import downloads from './downloads.md?raw';
+import haptics from './haptics.md?raw';
+import location from './location.md?raw';
+import notifications from './notifications.md?raw';
+import share from './share.md?raw';
+import signIn from './sign-in.md?raw';
+import sync from './sync.md?raw';
+
+/*
+ * Each feature's docs: its Markdown, one part per `##` section, and what
+ * it can do on each platform, the table its Platforms part draws.
+ */
+
+export type Level = 'yes' | 'limited' | 'no';
+
+export const PLATFORMS = [
+  'Android browser',
+  'iPhone browser',
+  'Desktop browser',
+  'Android app',
+  'iOS app',
+  'Mac app',
+  'Windows & Linux app',
+] as const;
+
+export interface Doc {
+  readonly markdown: string;
+  /** What it can do, in a word or two each. */
+  readonly abilities: ReadonlyArray<string>;
+  /** For each of `PLATFORMS`, a Level per ability, and a note when one needs it. */
+  readonly platforms: ReadonlyArray<{
+    readonly levels: ReadonlyArray<Level>;
+    readonly note?: string;
+  }>;
+}
+
+export const DOCS = {
+  haptics: {
+    markdown: haptics,
+    abilities: ['Taps and outcomes', 'Buzz'],
+    platforms: [
+      { levels: ['no', 'yes'], note: 'Chrome’s Vibration API' },
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'] },
+      { levels: ['yes', 'yes'], note: 'The vibrator’s effects' },
+      { levels: ['yes', 'yes'], note: 'The Taptic Engine' },
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'] },
+    ],
+  },
+  location: {
+    markdown: location,
+    abilities: ['Ask', 'Read once', 'Follow', 'With the app closed'],
+    platforms: [
+      { levels: ['yes', 'yes', 'yes', 'no'] },
+      { levels: ['yes', 'yes', 'yes', 'no'] },
+      {
+        levels: ['yes', 'limited', 'limited', 'no'],
+        note: 'From Wi-Fi, often hundreds of metres off',
+      },
+      { levels: ['yes', 'yes', 'yes', 'no'] },
+      { levels: ['yes', 'yes', 'yes', 'no'] },
+      {
+        levels: ['yes', 'limited', 'limited', 'no'],
+        note: 'From Wi-Fi, through macOS',
+      },
+      {
+        levels: ['yes', 'limited', 'limited', 'no'],
+        note: 'Linux often has no location at all',
+      },
+    ],
+  },
+  notifications: {
+    markdown: notifications,
+    abilities: ['Ask', 'Show now', 'Schedule for later'],
+    platforms: [
+      { levels: ['yes', 'yes', 'no'] },
+      {
+        levels: ['limited', 'limited', 'no'],
+        note: 'Only once added to the home screen',
+      },
+      { levels: ['yes', 'yes', 'no'] },
+      { levels: ['yes', 'yes', 'yes'] },
+      { levels: ['yes', 'yes', 'yes'] },
+      { levels: ['yes', 'yes', 'no'], note: 'The system’s own notifications' },
+      { levels: ['yes', 'yes', 'no'] },
+    ],
+  },
+  share: {
+    markdown: share,
+    abilities: ['Share sheet', 'Copy'],
+    platforms: [
+      { levels: ['yes', 'yes'] },
+      { levels: ['yes', 'yes'] },
+      {
+        levels: ['limited', 'yes'],
+        note: 'Safari, Edge, and Chrome on Mac and Windows; not Firefox or Linux',
+      },
+      { levels: ['yes', 'yes'] },
+      { levels: ['yes', 'yes'] },
+      {
+        levels: ['yes', 'yes'],
+        note: 'The share menu: Mail, Messages, AirDrop',
+      },
+      { levels: ['no', 'yes'] },
+    ],
+  },
+  downloads: {
+    markdown: downloads,
+    abilities: ['Download', 'Goes on when closed', 'Open the file'],
+    platforms: [
+      { levels: ['yes', 'yes', 'yes'], note: 'Background Fetch' },
+      { levels: ['yes', 'no', 'yes'] },
+      {
+        levels: ['yes', 'limited', 'yes'],
+        note: 'In the background in Chrome and Edge only',
+      },
+      { levels: ['yes', 'yes', 'yes'], note: 'DownloadManager' },
+      { levels: ['yes', 'yes', 'yes'], note: 'A background URLSession' },
+      {
+        levels: ['yes', 'yes', 'yes'],
+        note: 'Keeps going with no window open',
+      },
+      { levels: ['yes', 'no', 'yes'], note: 'Quits with its last window' },
+    ],
+  },
+  sync: {
+    markdown: sync,
+    abilities: ['Send', 'Retry', 'Sends when closed'],
+    platforms: [
+      {
+        levels: ['yes', 'yes', 'limited'],
+        note: 'Once Chrome is opened again',
+      },
+      { levels: ['yes', 'yes', 'no'] },
+      {
+        levels: ['yes', 'yes', 'limited'],
+        note: 'In the background in Chrome and Edge only',
+      },
+      { levels: ['yes', 'yes', 'yes'], note: 'WorkManager' },
+      { levels: ['yes', 'yes', 'yes'], note: 'Background URLSession uploads' },
+      { levels: ['yes', 'yes', 'no'] },
+      { levels: ['yes', 'yes', 'no'] },
+    ],
+  },
+  signIn: {
+    markdown: signIn,
+    abilities: ['Sign in', 'System sheet'],
+    platforms: [
+      { levels: ['yes', 'no'], note: 'Leaves the page and comes back' },
+      { levels: ['yes', 'no'], note: 'Leaves the page and comes back' },
+      { levels: ['yes', 'no'], note: 'Leaves the page and comes back' },
+      { levels: ['yes', 'yes'], note: 'A Custom Tab' },
+      { levels: ['yes', 'yes'], note: 'ASWebAuthenticationSession' },
+      { levels: ['yes', 'yes'], note: 'The default browser' },
+      { levels: ['yes', 'yes'], note: 'The default browser' },
+    ],
+  },
+} as const satisfies Record<string, Doc>;
+
+/** A `via` or `reason` from a service's support, said to a person. */
+const SAID: Record<string, string> = {
+  TapticEngine: 'Through the Taptic Engine.',
+  Vibrator: 'Through Android’s vibrator.',
+  'Vibration API': 'A plain buzz from the browser: no light or heavy.',
+  BrowserLacksVibration: 'This browser can’t vibrate the device.',
+  DesktopHasNoHaptics: 'The desktop app has no haptics.',
+  AppLacksPlugin: 'This build of the app doesn’t include it. Update the app.',
+  Allowed: 'You allowed it.',
+  'Not asked yet': 'Press Allow to see the system’s prompt.',
+  'Turned off in settings':
+    'You said no. Turn it back on in your browser’s or your device’s settings.',
+  BrowserLacksGeolocation: 'This browser can’t read a location here.',
+  ServicesOff: 'Location services are switched off on this device.',
+  'Now or later': 'Now, or at a set time, even with the app closed.',
+  Browser: 'Now only: a page can’t schedule one for later.',
+  DesktopApp: 'Through the desktop app, only while it’s open.',
+  'Background.DesktopApp':
+    'The desktop app keeps it going with no window open.',
+  InstallFirst:
+    'Add this site to your home screen: Safari lets only installed web apps notify.',
+  BrowserLacksNotifications: 'This browser has no notifications.',
+  iOS: 'Through the iOS share sheet.',
+  Android: 'Through Android’s share sheet.',
+  WebShare: 'Through the browser’s share sheet.',
+  macOS: 'Through the macOS share menu.',
+  Clipboard: 'No share sheet here, so it copies instead.',
+  BackgroundFetch: 'Background Fetch carries it on after the page closes.',
+  URLSession: 'A background URLSession carries it on.',
+  DownloadManager: 'Android’s DownloadManager carries it on.',
+  BrowserLacksBackgroundFetch:
+    'This browser has no Background Fetch: it runs only while the page is open.',
+  AppQuitsOnClose:
+    'The app quits with its last window, and it waits until it opens again.',
+  BackgroundSync: 'Background Sync sends it after the page closes.',
+  WorkManager: 'WorkManager sends it after the app closes.',
+  BrowserLacksBackgroundSync:
+    'This browser has no Background Sync: it sends while the page is open.',
+};
+
+/** What a support's variant and its detail mean, in a sentence. */
+export const said = (variant: string, detail: string): string =>
+  SAID[`${variant}.${detail}`] ??
+  SAID[detail] ??
+  detail.replace(/([a-z])([A-Z])/g, '$1 $2');

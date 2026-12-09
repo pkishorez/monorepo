@@ -6,12 +6,16 @@ import {
 } from '@kestack/web-platform/recipes/account-switcher';
 import { Auth, AuthLive } from './auth.ts';
 import { Downloads, DownloadsLive } from './downloads.ts';
+import { HapticsLive, HapticsPage } from './haptics.ts';
+import { LocationLive, LocationPage } from './location.ts';
+import { NotificationsLive, NotificationsPage } from './notifications.ts';
 import { Overview, OverviewLive } from './overview.ts';
 import { SelfTest, SelfTestLive } from './self-test/index.ts';
+import { ShareLive, SharePage } from './share.ts';
 import { Sync, SyncLive } from './sync.ts';
 
 /*
- * The root page, with the five pages under it, and the router read down
+ * The root page, with every page under it, and the router read down
  * from it. Both sides import this: the server for the router, the browser
  * for every page's build its Views draw. The root page holds the Account
  * Switcher, which its View draws in the header, and Provides every page
@@ -20,16 +24,30 @@ import { Sync, SyncLive } from './sync.ts';
 
 const App = Page.define({
   metadata: { meta: [{ property: 'og:site_name', content: 'Hybrid' }] },
-  pages: { Overview, Downloads, Sync, Auth, SelfTest },
+  pages: {
+    Overview,
+    SelfTest,
+    Downloads,
+    Sync,
+    Haptics: HapticsPage,
+    Location: LocationPage,
+    Notifications: NotificationsPage,
+    Share: SharePage,
+    Auth,
+  },
 });
 
 const AppLive = App.build({
   pages: {
     Overview: OverviewLive,
+    SelfTest: SelfTestLive,
     Downloads: DownloadsLive,
     Sync: SyncLive,
+    Haptics: HapticsLive,
+    Location: LocationLive,
+    Notifications: NotificationsLive,
+    Share: ShareLive,
     Auth: AuthLive,
-    SelfTest: SelfTestLive,
   },
   provides: {
     capabilities: CurrentAccount.capabilities,
@@ -56,6 +74,10 @@ export const Pages = {
   SyncLive,
   AuthLive,
   SelfTestLive,
+  HapticsLive,
+  LocationLive,
+  NotificationsLive,
+  ShareLive,
 };
 
 /** A place's dotted name, as the router writes it: `Downloads`. */
