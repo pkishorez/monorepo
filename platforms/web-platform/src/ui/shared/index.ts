@@ -12,3 +12,4 @@ export {
   SHEET_BODY,
   SHEET_GRIP,
 } from './surfaces.ts';
+export { DockSlotContext, UnderContext } from './page-header.ts';

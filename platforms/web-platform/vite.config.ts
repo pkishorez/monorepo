@@ -8,6 +8,16 @@ const fixture = (name: string) =>
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Cosmos reads every workspace package, this one too, from its `src`, as
+  // an app does under `vite dev`, so the examples import it by name.
+  resolve: {
+    conditions: [
+      '@kestack/source',
+      'module',
+      'browser',
+      'development|production',
+    ],
+  },
   // Every module is its own file in dist, as in src, so each layer's
   // subpath loads only what it uses.
   pack: {
