@@ -23,4 +23,6 @@ export const RPC_PATH = '/rpc';
 
 export const MCP_PATH = '/mcp';
 
+export const HTTP_PATH = '/http';
+
 export const DESCRIBE_FLAG = '--describe';

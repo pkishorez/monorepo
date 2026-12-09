@@ -1,5 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { Tool, Toolkit } from 'effect/ai';
+import { HttpRouter, HttpServerResponse } from 'effect/http';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
@@ -73,6 +74,15 @@ export const sampleServer = Plugin.server(
         Directory: () => directory,
       },
       tools: { echo: ({ text }) => Effect.succeed({ text }) },
+      http: [
+        HttpRouter.route(
+          'GET',
+          '/hello',
+          Effect.map(Plugin.caller, (caller) =>
+            HttpServerResponse.text(`hello ${caller ?? 'nobody'}`),
+          ),
+        ),
+      ],
     };
   }),
 );

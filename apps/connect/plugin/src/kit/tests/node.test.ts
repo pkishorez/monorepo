@@ -26,6 +26,7 @@ import {
   TOKEN_HEADER,
   UnknownToken,
 } from '../../contract/host/index.js';
+import { CALLER_HEADER } from '../../contract/link/index.js';
 import { SampleApi } from './fixtures/sample.js';
 
 const TOKEN = 'the-token';
@@ -141,7 +142,7 @@ const live = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
 
 describe('a Plugin Server run by node on its five variables', () => {
   it(
-    'sets its Status, serves /rpc behind its token and keeps its table in PLUGIN_DATA',
+    'sets its Status, serves /rpc and /http behind its token and keeps its table in PLUGIN_DATA',
     () =>
       live(
         Effect.gen(function* () {
@@ -189,6 +190,16 @@ describe('a Plugin Server run by node on its five variables', () => {
             fetch(`${at}/assets/note.txt`),
           );
           expect(unsigned.status).toBe(401);
+          const hello = yield* Effect.promise(() =>
+            fetch(`${at}/http/hello`, {
+              headers: { [TOKEN_HEADER]: TOKEN, [CALLER_HEADER]: 'board' },
+            }),
+          );
+          expect(yield* Effect.promise(() => hello.text())).toBe('hello board');
+          const unsignedHttp = yield* Effect.promise(() =>
+            fetch(`${at}/http/hello`),
+          );
+          expect(unsignedHttp.status).toBe(401);
           const first = yield* Stream.runHead(client.Directory());
           expect(first).toMatchObject({ _tag: 'Some', value: DIRECTORY });
         }),

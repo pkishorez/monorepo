@@ -1,5 +1,4 @@
 import {
-  Context,
   Data,
   Effect,
   Layer,
@@ -75,34 +74,11 @@ export const flatOf = (
     })),
   );
 
-export interface PluginLinksService {
-  readonly instances: (plugin: string) => Stream.Stream<PluginInstances>;
-  readonly protocol: (
-    plugin: string,
-    at: InstanceAt,
-  ) => Layer.Layer<RpcClient.Protocol>;
-  readonly status: (plugin: string, at: InstanceAt) => Effect.Effect<void>;
-}
-
-export class PluginLinks extends Context.Service<
-  PluginLinks,
-  PluginLinksService
->()('@kestack/connect/PluginLinks') {}
-
 export interface OwnInstances {
   readonly instances: Stream.Stream<PluginInstances>;
   readonly link: (at: InstanceAt) => Layer.Layer<RpcClient.Protocol>;
   readonly showStatus: (at: InstanceAt) => Effect.Effect<void>;
 }
-
-export const ownIn = (
-  links: PluginLinksService,
-  plugin: string,
-): OwnInstances => ({
-  instances: links.instances(plugin),
-  link: (at) => links.protocol(plugin, at),
-  showStatus: (at) => links.status(plugin, at),
-});
 
 export const NO_INSTANCES: PluginInstances = {
   online: false,

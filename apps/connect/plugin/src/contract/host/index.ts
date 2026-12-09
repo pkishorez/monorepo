@@ -9,6 +9,7 @@ export {
 } from './host.js';
 export {
   DESCRIBE_FLAG,
+  HTTP_PATH,
   MCP_PATH,
   PluginEnv,
   RPC_PATH,

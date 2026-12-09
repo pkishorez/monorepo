@@ -121,35 +121,14 @@ export {
   keyOf,
   Origins,
   PluginInstances,
-  PluginLinks,
   PluginUnreachable,
   UiComputer,
   UiInstance,
 } from './links.js';
-export type {
-  ClientOf,
-  InstanceAt,
-  OwnInstances,
-  PluginLinksService,
-} from './links.js';
+export type { ClientOf, InstanceAt, OwnInstances } from './links.js';
 
 export { ConnectUiHost } from './host.js';
 export { InstanceApi, instanceApi } from './instance.js';
-export type { Ask, ConnectUiHostService } from './host.js';
-export { HostProvider, whyOf } from './page.js';
-export type {
-  AccountHost,
-  HostClient,
-  HostWires,
-  PageHost,
-  PageParts,
-  PluginPage,
-} from './page.js';
+export type { Ask, ConnectUiHostService, Tone } from './host.js';
+export type { PageParts, PluginPage } from './page.js';
 export type { TreeParts } from './tree.js';
-export {
-  SandboxApi,
-  SandboxPath,
-  SandboxState,
-  Theme,
-  Tone,
-} from '../contract/sandbox-api/index.js';

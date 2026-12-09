@@ -8,17 +8,15 @@
   "include": [],
   "files": [
     "src/contract/index.ts",
-    "src/contract/sandbox-api/index.ts",
     "src/contract/host/index.ts",
     "src/contract/link/index.ts",
     "src/contract/release-log/index.ts",
     "src/kit/node.ts",
     "src/kit/tab.ts",
     "src/kit/ui.ts",
+    "src/kit/page-runtime.ts",
     "src/kit/testing.ts",
     "src/kit/testing-node.ts",
-    "src/kit/sandbox.ts",
-    "src/kit/sandbox-react.tsx",
     "src/build/build.ts"
   ]
 }
