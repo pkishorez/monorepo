@@ -5,9 +5,9 @@ import {
   idOfKey,
   instanceKeys,
   listedOf,
+  localsOf,
   officialOf,
   type PluginsShape,
-  reportedOf,
   routesOf,
   seenOf,
   statusesAfter,
@@ -49,7 +49,7 @@ const told = (model: Model, next: Partial<Model>) => {
     emit: {
       _tag: 'Changed',
       statuses: now.statuses,
-      reported: reportedOf(now),
+      locals: localsOf(now),
       routes: routesOf(now),
     } as const,
   };
@@ -91,9 +91,11 @@ export const updates: UpdatesOf<typeof PluginsShape> = {
       locals,
     }),
   HostOpened: ({ port }) => ({ model: { hostPort: port } }),
-  InstancePrepared: ({ key, port, token }, { model }) =>
+  InstancePrepared: ({ key, port, token, uses }, { model }) =>
     isCurrent(model, key)
-      ? told(model, { places: { ...model.places, [key]: { port, token } } })
+      ? told(model, {
+          places: { ...model.places, [key]: { port, token, uses } },
+        })
       : {},
   StatusSet: ({ key, status }, { model }) =>
     isCurrent(model, key)

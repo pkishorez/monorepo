@@ -1,8 +1,11 @@
 import { Schema } from 'effect';
 import {
   InstanceStatuses,
+  PackageFiles,
   PluginHash,
+  PluginName,
   PluginStatus,
+  PluginUses,
 } from '@kestack/connect-plugin';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 
@@ -54,6 +57,16 @@ export const ListedComputer = Schema.Struct({
   instances: Schema.Array(ListedInstance),
 });
 export type ListedComputer = typeof ListedComputer.Type;
+
+export const LocalPlugin = Schema.Struct({
+  name: PluginName,
+  title: Schema.String,
+  about: Schema.String,
+  hash: PluginHash,
+  uses: PluginUses,
+  files: PackageFiles,
+});
+export type LocalPlugin = typeof LocalPlugin.Type;
 
 const DEFAULT = 'default';
 
@@ -141,6 +154,10 @@ export const Report = ESchema.make('Report', {
   .evolve('v3', { statuses: InstanceStatuses }, (v2) => ({
     ...v2,
     statuses: statusesOf(v2.statuses),
+  }))
+  .evolve('v4', { locals: Schema.Array(LocalPlugin) }, (v3) => ({
+    ...v3,
+    locals: [],
   }))
   .build();
 export type Report = typeof Report.Type;

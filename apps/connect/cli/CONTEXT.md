@@ -7,8 +7,8 @@ How a computer is connected to the cloud so its User can reach it from anywhere:
 1. `ke-connect serve` takes the **control socket**, so one name runs once on a computer, and opens `ke-connect.db`.
 2. **Connect · SigningIn.** It uses the saved Sign-in, or signs in with a device code the first time.
 3. **Connect · SignedIn.** The **Tunnel** opens the local port, holds the **Key**, and starts the Cloudflare tunnel to the port.
-4. The **Heartbeat** reports the **Address** to Connect Cloud, which answers with the **Instances** and every Computer of the User, kept for the **Directory**. Beside them, each **Local Plugin** in the **Computer registry** is one more Instance, `<name>/default`, never reported.
-5. One **Plugin Server** runs per Instance, from its **Package** in the shared cache, started by its **Runner** as a process or in Docker, on the address Connect gives it. It sets its Status, and asks for the Directory if it needs it, on the **Host API**. On the tunnel, every call that carries the Key goes to the **Computer API** at `/rpc`, or to the Computer registry at `/registry/rpc` and `/registry/packages/<hash>/<file>`, or to an Instance at `/plugins/<plugin>/<instance>/<sha256>/rpc` or `/mcp`. A GET for `/plugin-assets/<this computer>/<plugin>/<instance>/<file>` needs no Key: it goes to that Instance's `/assets/<file>`.
+4. The **Heartbeat** reports the **Address** to Connect Cloud, which answers with the **Instances** and every Computer of the User, kept for the **Directory**. Beside them, each **Local Plugin** in the **Computer registry** is one more Instance, `<name>/default`, reported in the next Report with its title, what it uses and its files.
+5. One **Plugin Server** runs per Instance, from its **Package** in the shared cache, started by its **Runner** as a process or in Docker, on the address Connect gives it. It sets its Status, and asks for the Directory if it needs it, on the **Host API**. On the tunnel, every call that carries the Key goes to the **Computer API** at `/rpc`, or to the Computer registry at `/registry/rpc` and `/registry/packages/<hash>/<file>`, or to an Instance at `/plugins/<plugin>/<instance>/<sha256>/rpc` or `/mcp`. A **Plugin key** opens only the last, for the Plugins its caller may reach, and its own Local Plugin's Package. `/plugins/<plugin>/<instance>/http/*` needs no Key: it goes to that Instance's `/http/*`. A GET for `/plugin-assets/<this computer>/<plugin>/<instance>/<file>` needs no Key: it goes to that Instance's `/assets/<file>`.
 6. Signed out, everything below Sign-in stops and Connect signs in again. Removed, Outdated or stopped, Connect is **Stopped** and `ke-connect` ends.
 
 ## The tree
@@ -35,7 +35,7 @@ Connect                                          (root)
 │   │   ├── emits TunnelAddressChanged           stays; the Heartbeat reports at once
 │   │   └── emits TunnelFailed { reason }        → Stopped{Failed}
 │   └── child Plugins                            gets the official Instances, the Computers, the Address and the answer's age as Props
-│       ├── emits Changed { statuses, reported, routes } stays; reported in the next Report, routes handed to the Tunnel
+│       ├── emits Changed { statuses, locals, routes } stays; statuses and locals reported in the next Report, routes handed to the Tunnel
 │       └── emits ReportRequested                stays; the Heartbeat reports at once
 └── Stopped { why }                              Requested | Removed | Outdated{line} | Failed{reason}
 
@@ -53,7 +53,7 @@ Plugins                                          one State; every Instance this 
 ├── worker reserve × official names              hands the Computer registry every official Plugin name the Answers list
 ├── worker prune                                 every hour, deletes cached Packages no Instance here runs, unused for a day
 └── child Instance × plugin/instance@sha#restarts, or plugin/instance@stopped
-    ├── emits Prepared { port, token }           kept in places, for the routes and the Host API
+    ├── emits Prepared { port, token, uses }     kept in places, for the routes, the Host API and the Plugin keys
     └── emits StatusChanged { status }           kept in statuses
                                                  emits Changed whenever its Instances, places or statuses move
 
@@ -112,8 +112,8 @@ Connect
 ├── address                    the Tunnel's last URL and Key
 ├── official                   the Instances Connect Cloud last listed, handed to Plugins
 ├── statuses                   every Instance's Status as Plugins last emitted it, the Local Plugins' too
-├── reported                   the same but for the Local Plugins', sent in each Report
-├── routes                     each running Instance's hash, port and token, handed to the Tunnel's router
+├── locals                     each Local Plugin run here, with its title, what it uses and its files, sent in each Report
+├── routes                     each running Instance's hash, port, token, what its Plugin uses and whether it is Local, handed to the Tunnel's router
 ├── computers                  every Computer of the User as the last Answer that changed more than Last Seen lists them, this one too
 ├── answeredAt                 when Connect Cloud last answered a Report
 ├── checkedAt                  when that answer's age was last read: at each answer, and 45s after it
@@ -177,8 +177,12 @@ The Tunnel's URL and the current Key: how the App reaches the Computer. Its URL 
 _Avoid_: endpoint, location
 
 **Key**:
-The secret every call but a Plugin Asset's must carry, as the `key.<key>` subprotocol on a WebSocket or the `ke-connect-key` header on HTTP. New on every start and every hour; the one before it is still taken for two minutes after, so a Plugin holding a Directory from before the rotation is not refused. A socket open when it changes stays open.
+The secret every call but a Plugin Asset's or one through an Instance's `/http` door must carry, or a Plugin key made from it, as the `key.<key>` subprotocol on a WebSocket or the `ke-connect-key` header on HTTP. New on every start and every hour; the one before it is still taken for two minutes after, so a Plugin holding a Directory from before the rotation is not refused. A socket open when it changes stays open.
 _Avoid_: token, password
+
+**Plugin key**:
+What a Plugin's page calls Instances with instead of the Key: `<plugin>.<mac>`, the HMAC of the Plugin's name under the Key, made by Connect Cloud's Reach API and taken for the current Key or the one before it. It opens `/plugins/<plugin>/<instance>/<sha256>/rpc` or `/mcp` of its own Plugin and of each Plugin its `plugin.json` `uses`, and the files of its own Local Plugin's Package; never the Computer API or the Registry API. Each call it opens reaches the Instance with `ke-connect-caller: <plugin>`, and a call with the Key with `ke-connect-caller: connect`.
+_Avoid_: page key, sub-key, token
 
 **Reachable**:
 Whether Connect could call its own URL from outside, through Cloudflare. A tunnel up but unreachable three times in a row is opened again.
@@ -221,11 +225,11 @@ A Plugin as it ships: `plugin.json` and the files it names by sha256, `server.mj
 _Avoid_: bundle, download, release file
 
 **Computer registry**:
-This Computer's own Packages, one folder each in `registry/<name>/` of its folder, read every three seconds. `ke-connect plugin add`, `remove` and `list` change and read it directly, whether or not the Computer runs; the App reaches it through the tunnel: the Registry API at `/registry/rpc`, each file at `/registry/packages/<hash>/<file>`, and `AddPlugin` and `RemovePlugin` on the Computer API. Never reported to Connect Cloud.
+This Computer's own Packages, one folder each in `registry/<name>/` of its folder, read every three seconds. `ke-connect plugin add`, `remove` and `list` change and read it directly, whether or not the Computer runs; the App reaches it through the tunnel: the Registry API at `/registry/rpc`, each file at `/registry/packages/<hash>/<file>`, and `AddPlugin` and `RemovePlugin` on the Computer API. Each Local Plugin it runs is reported to Connect Cloud, so a Plugin page can find it.
 _Avoid_: custom folder, local registry
 
 **Local Plugin**:
-A Package in the Computer registry, run as the Instance `<name>/default` on the Process Runner, at its Package's hash, so it starts again when its folder changes. A name an official Plugin has, in any Answer or in Connect Cloud's registry, is refused when added and skipped when listed. Its Status is in the Computer API's Statuses, never in a Report.
+A Package in the Computer registry, run as the Instance `<name>/default` on the Process Runner, at its Package's hash, so it starts again when its folder changes. A name an official Plugin has, in any Answer or in Connect Cloud's registry, is refused when added and skipped when listed. Its Status is in the Computer API's Statuses and in each Report.
 _Avoid_: Custom Plugin, user plugin
 
 **Plugin data**:

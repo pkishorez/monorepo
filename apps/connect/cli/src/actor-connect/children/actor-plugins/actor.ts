@@ -23,11 +23,12 @@ export const Plugins = PluginsShape.build({
         said: saidOf(model, key),
       }),
       emits: {
-        Prepared: ({ port, token }, key) => ({
+        Prepared: ({ port, token, uses }, key) => ({
           _tag: 'InstancePrepared',
           key,
           port,
           token,
+          uses,
         }),
         StatusChanged: ({ status }, key) => ({
           _tag: 'StatusChanged',

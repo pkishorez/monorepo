@@ -31,6 +31,7 @@ export const packageOf = (
   name: 'echo.mjs' | 'crash.mjs' | 'headers.mjs' | 'failing.mjs' | 'bare.mjs',
   salt = '',
   plugin = 'echo',
+  uses?: ReadonlyArray<string> | '*',
 ) => {
   const server = `${salt}await import(${JSON.stringify(pathToFileURL(fixture(name)).href)});\n`;
   const manifest = JSON.stringify({
@@ -39,6 +40,7 @@ export const packageOf = (
     mcp: false,
     minConnect: '0.0.0',
     files: { 'server.mjs': sha256(server) },
+    ...(uses === undefined ? {} : { uses }),
   });
   const at = join(registryFolder(), plugin);
   mkdirSync(at, { recursive: true });

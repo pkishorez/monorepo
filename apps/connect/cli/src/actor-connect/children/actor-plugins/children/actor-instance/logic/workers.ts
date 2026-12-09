@@ -50,13 +50,13 @@ const prepare = (self: Self) =>
     if (available._tag === 'Unavailable') return available.why;
     if (belowMinimum(model.version, model.release.minConnect))
       return `This Release needs ke-connect ${model.release.minConnect} or newer, and this is ${model.version}: update ke-connect with \`npm i -g @kestack/connect@latest\``;
-    const file = yield* plugins.release({
+    const { file, uses } = yield* plugins.release({
       plugin: model.plugin,
       release: model.release,
       runner: model.runner,
     });
     const port = yield* plugins.port;
-    return { runner, file, port, token: newToken() };
+    return { runner, file, uses, port, token: newToken() };
   }).pipe(Effect.catch((failed) => Effect.succeed(failed.why)));
 
 const run = (self: Self) =>
@@ -71,8 +71,8 @@ const run = (self: Self) =>
       yield* Effect.logWarning(`${id} cannot run: ${prepared}`);
       return yield* self.send({ _tag: 'StartFailed', why: prepared });
     }
-    const { runner, file, port, token } = prepared;
-    yield* self.send({ _tag: 'Prepared', port, token });
+    const { runner, file, uses, port, token } = prepared;
+    yield* self.send({ _tag: 'Prepared', port, token, uses });
     const started = yield* Effect.result(
       runner.start({
         id: `${model.computer}/${id}`,

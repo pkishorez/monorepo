@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { PluginUses } from '@kestack/connect-plugin';
 import { Cloudflared } from '../../../../../services/cloudflared/contract/index.js';
 import { Server } from '../../../../../services/server/contract/index.js';
 
@@ -7,6 +8,8 @@ export const InstanceRoute = Schema.Struct({
   hash: Schema.String,
   port: Schema.NullOr(Schema.Finite),
   token: Schema.NullOr(Schema.String),
+  uses: PluginUses,
+  local: Schema.Boolean,
 });
 
 const Input = Schema.Struct({

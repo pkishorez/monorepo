@@ -5,6 +5,7 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type Instance,
   directoryFrom,
+  type LocalPlugin,
 } from '../../../../../server/rpc/heartbeat/contract/index.js';
 import {
   InstanceName,
@@ -136,22 +137,31 @@ export const instanceInputOf = (model: Model, key: string) => {
   };
 };
 
-export const routesOf = (model: Model) =>
-  Object.fromEntries(
+const NO_USES: ReadonlyArray<string> = [];
+
+export const routesOf = (model: Model) => {
+  const isLocal = isLocalIn(model);
+  return Object.fromEntries(
     Object.entries(model.instances)
       .filter(([, instance]) => instance.running)
       .map(([id, instance]) => {
         const place = model.places[keyOf(instance, model.restarts[id] ?? 0)];
+        const local = isLocal(instance);
         return [
           id,
           {
             hash: instance.release.hash,
             port: place?.port ?? null,
             token: place?.token ?? null,
+            uses: local
+              ? (localListingOf(model, instance.plugin)?.uses ?? NO_USES)
+              : (place?.uses ?? NO_USES),
+            local,
           },
         ];
       }),
   );
+};
 
 type Listed = Pick<
   Seen,
@@ -223,18 +233,28 @@ export const withLocals = (
   ];
 };
 
-export const reportedOf = (
-  model: Pick<Model, 'statuses' | 'instances' | 'home'>,
-): InstanceStatuses => {
+const localListingOf = (model: Pick<Model, 'locals'>, name: string) =>
+  model.locals.find((listing) => listing.name === name) ?? null;
+
+const NO_FILES: LocalPlugin['files'] = {};
+
+export const localsOf = (
+  model: Pick<Model, 'locals' | 'instances' | 'home'>,
+): ReadonlyArray<LocalPlugin> => {
   const isLocal = isLocalIn(model);
-  const locals = new Set(
-    Object.values(model.instances)
-      .filter(isLocal)
-      .map(({ plugin }) => plugin),
-  );
-  return Object.fromEntries(
-    Object.entries(model.statuses).filter(([plugin]) => !locals.has(plugin)),
-  );
+  return model.locals
+    .filter(({ name, hash }) => {
+      const run = model.instances[idOf(name, LOCAL_INSTANCE)];
+      return run !== undefined && isLocal(run) && run.release.hash === hash;
+    })
+    .map(({ name, title, about, hash, uses, files }) => ({
+      name,
+      title: title ?? name,
+      about,
+      hash,
+      uses: uses ?? NO_USES,
+      files: files ?? NO_FILES,
+    }));
 };
 
 export const keptHashesOf = (model: Pick<Model, 'instances'>) => [

@@ -1031,7 +1031,7 @@ describe('local Plugins', () => {
   const notes = local('notes', 'c');
   const pages = { [hash('c')]: '<h1>Notes</h1>' };
 
-  it('runs each one in its registry beside the Instances Connect Cloud lists, and never reports it', () =>
+  it('runs each one in its registry beside the Instances Connect Cloud lists, and reports it with its Status', () =>
     run(
       Effect.gen(function* () {
         const host = world({
@@ -1058,9 +1058,89 @@ describe('local Plugins', () => {
         yield* eventually(() =>
           expect(host.reports.length).toBeGreaterThan(before),
         );
+        yield* eventually(() =>
+          expect(host.reports.at(-1)?.locals).toEqual([
+            {
+              name: 'notes',
+              title: 'notes',
+              about: 'notes, kept here',
+              hash: hash('c'),
+              uses: [],
+              files: {},
+            },
+          ]),
+        );
         expect(host.reports.at(-1)?.statuses['code']).toBeDefined();
-        for (const report of host.reports)
-          expect(report.statuses['notes']).toBeUndefined();
+        expect(host.reports.at(-1)?.statuses['notes']).toBeDefined();
+      }),
+    ));
+
+  it('reports a Local Plugin with its title, what it uses and its files, and none named as an official Plugin', () =>
+    run(
+      Effect.gen(function* () {
+        const board = {
+          ...local('board', 'd'),
+          title: 'Board',
+          uses: ['todos'],
+          files: { 'ui.mjs': hash('e') },
+        };
+        const host = world({
+          saved: ADA,
+          answer: answering(instance('code', 'a')),
+          locals: [local('code', 'b'), board],
+        });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.reports.at(-1)?.locals).toEqual([
+            {
+              name: 'board',
+              title: 'Board',
+              about: 'board, kept here',
+              hash: hash('d'),
+              uses: ['todos'],
+              files: { 'ui.mjs': hash('e') },
+            },
+          ]),
+        );
+      }),
+    ));
+
+  it('tells the Tunnel what each Plugin uses, and which Package is a Local Plugin’s own', () =>
+    run(
+      Effect.gen(function* () {
+        const board = { ...local('board', 'd'), uses: ['todos'] };
+        const host = world({
+          saved: ADA,
+          answer: answering(instance('bot', 'a'), instance('todos', 'b')),
+          locals: [board],
+          uses: { bot: '*' },
+        });
+        yield* start(host);
+        yield* eventually(() =>
+          expect(host.running()).toEqual([
+            'board/default@d',
+            'bot/default@a',
+            'todos/default@b',
+          ]),
+        );
+        yield* eventually(() =>
+          expect(host.server()!.caller('bot')).toEqual({
+            uses: '*',
+            package: null,
+          }),
+        );
+        expect(host.server()!.caller('board')).toEqual({
+          uses: ['todos'],
+          package: hash('d'),
+        });
+        expect(host.server()!.caller('todos')).toEqual({
+          uses: [],
+          package: null,
+        });
+        expect(host.server()!.caller('nobody')).toEqual({
+          uses: [],
+          package: null,
+        });
       }),
     ));
 

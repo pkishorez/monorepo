@@ -53,11 +53,11 @@ const exited = ({
 }) => failed(`exited with ${code ?? 'a signal'}`, log);
 
 export const preparingUpdates: UpdatesOf<typeof InstanceShape, 'Preparing'> = {
-  Prepared: ({ port, token }) => ({
+  Prepared: ({ port, token, uses }) => ({
     model: { port, token },
     state: { _tag: 'Starting', line: null, kind: 'success' },
     emit: [
-      { _tag: 'Prepared', port, token },
+      { _tag: 'Prepared', port, token, uses },
       { _tag: 'StatusChanged', status: { _tag: 'Starting', line: null } },
     ],
   }),

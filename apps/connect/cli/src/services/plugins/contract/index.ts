@@ -3,6 +3,7 @@ import type {
   Release,
   Runner,
 } from '../../../server/rpc/heartbeat/contract/index.js';
+import type { PluginUses } from '@kestack/connect-plugin';
 import type {
   Directory,
   HostStatus,
@@ -26,7 +27,7 @@ export class Plugins extends Context.Service<
   {
     readonly release: (
       asked: ReleaseAsked,
-    ) => Effect.Effect<string, ReleaseUnavailable>;
+    ) => Effect.Effect<Fetched, ReleaseUnavailable>;
     readonly runner: (kind: Runner) => PluginRunner;
     readonly port: Effect.Effect<number, StartFailed>;
     readonly host: (
@@ -39,6 +40,11 @@ export interface ReleaseAsked {
   readonly plugin: string;
   readonly release: Release;
   readonly runner: Runner;
+}
+
+export interface Fetched {
+  readonly file: string;
+  readonly uses: PluginUses;
 }
 
 export type Availability =

@@ -3,8 +3,13 @@ import { Actor } from '@kestack/kabuki';
 import {
   Instance,
   ListedComputer,
+  LocalPlugin,
 } from '../../../../../server/rpc/heartbeat/contract/index.js';
-import { InstanceStatuses, PluginStatus } from '@kestack/connect-plugin';
+import {
+  InstanceStatuses,
+  PluginStatus,
+  PluginUses,
+} from '@kestack/connect-plugin';
 import { Listings } from '@kestack/connect-registry';
 import { HostStatus } from '@kestack/connect-plugin/host';
 import { Computer } from '../../../../../services/computer/contract/index.js';
@@ -19,12 +24,18 @@ const Input = Schema.Struct({
   computerSocket: Schema.String,
 });
 
-const Place = Schema.Struct({ port: Schema.Finite, token: Schema.String });
+const Place = Schema.Struct({
+  port: Schema.Finite,
+  token: Schema.String,
+  uses: PluginUses,
+});
 
 export const Route = Schema.Struct({
   hash: Schema.String,
   port: Schema.NullOr(Schema.Finite),
   token: Schema.NullOr(Schema.String),
+  uses: PluginUses,
+  local: Schema.Boolean,
 });
 
 export const PluginsShape = Actor.define('Plugins', {
@@ -60,6 +71,7 @@ export const PluginsShape = Actor.define('Plugins', {
       key: Schema.String,
       port: Schema.Finite,
       token: Schema.String,
+      uses: PluginUses,
     },
     StatusSet: { key: Schema.String, status: HostStatus },
     StatusChanged: { key: Schema.String, status: PluginStatus },
@@ -69,7 +81,7 @@ export const PluginsShape = Actor.define('Plugins', {
   emits: {
     Changed: {
       statuses: InstanceStatuses,
-      reported: InstanceStatuses,
+      locals: Schema.Array(LocalPlugin),
       routes: Schema.Record(Schema.String, Route),
     },
     ReportRequested: {},
