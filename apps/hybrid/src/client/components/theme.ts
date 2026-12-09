@@ -1,30 +1,13 @@
-import { createTheme } from '@kestack/web-platform/ui/foundations';
+import { createTheme } from '@kestack/web-platform/theme';
 
 /*
- * The site's theme, from the new UI's foundations: kept in the `kui-theme`
- * cookie and put on `<html>` as `data-ui-theme` before the first paint, by
- * its `Script` in the Document's head. A static page is cached for
- * everyone, so the theme is read from the cookie in the browser, never
- * drawn by the server. With nothing kept, dark. On kishore.app the cookie
- * is the whole domain's, shared with the docs, kabuki start and the console, which
- * know light and dark: the site switches between those two only. One
- * kept for this site alone would sit beside it under the same name, and
- * a pick would be read back from the other one.
+ * The site's theme, from web-platform: kept in the `kui-theme` cookie on
+ * the site's own domain, shared with every app on it, and put on `<html>`
+ * as `data-ui-theme` before the first paint. With nothing kept, dark.
+ * The other apps on the domain know light and dark: the site switches
+ * between those two only.
  */
-const cookieDomain =
-  typeof location === 'undefined'
-    ? undefined
-    : location.hostname.endsWith('.kishore.app')
-      ? 'kishore.app'
-      : location.hostname.endsWith('.kishore.computer')
-        ? 'kishore.computer'
-        : undefined;
-
-export const Theme = createTheme({
-  cookie: 'kui-theme',
-  cookieDomain,
-  defaultTheme: 'dark',
-});
+export const Theme = createTheme({ defaultTheme: 'dark' });
 
 /*
  * The Kabuki inspector and the devtools dock, which the demos embed, are

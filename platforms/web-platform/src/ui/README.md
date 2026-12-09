@@ -15,7 +15,7 @@ because a screen needed it, and it is documented before anything uses it.
 Four parts, the first three each built only from the ones before it:
 
 1. **Foundations.** What everything stands on: the colors and the themes
-   that give them values, the theme an app shows and how it switches, the
+   that give them values, the
    type, the density that follows the pointer, the motion, the layers and
    the depth, and `cn`, which joins class names. Every decision behind them, and why, is in
    [foundations/decisions.md](foundations/decisions.md).
@@ -45,11 +45,11 @@ An app on the new UI imports one stylesheet:
 @import '@kestack/web-platform/ui/styles.css';
 ```
 
-and makes its theme, which `document()` puts on `<html>` before the first
-paint and `useTheme` reads and switches:
+and makes its theme, from web-platform's `theme`, which `document()` puts
+on `<html>` before the first paint and `useTheme` reads and switches:
 
 ```ts
-import { createTheme } from '@kestack/web-platform/ui/foundations';
+import { createTheme } from '@kestack/web-platform/theme';
 
 export const Theme = createTheme({ defaultTheme: 'dark' });
 // Start.app({ document: document({ theme: Theme }), … })
@@ -144,7 +144,6 @@ ui/
     decisions.md         every decision, and why
     shared/              what the foundations share: the theme attribute, CSS helpers
     tokens/              every color, the themes that give them values, and `dark:`
-    theme/               the theme an app shows: kept in a cookie, set before the first paint, switched
     type/                the families and the text roles
     density/             the sizes and the control text that follow the pointer
     motion/              the curves, the durations and the spring
@@ -219,15 +218,15 @@ generator is `scripts/generate-css.ts`, outside `src`.
 
 ## Exposed as
 
-| Import                                       | What it is                                                                   |
-| -------------------------------------------- | ---------------------------------------------------------------------------- |
-| `@kestack/web-platform/ui/styles.css`        | The fonts, Tailwind and the foundations, for an app on the new UI            |
-| `@kestack/web-platform/ui/foundations.css`   | The foundations alone, beside the deprecated UI                              |
-| `@kestack/web-platform/ui/fonts.css`         | The two families alone, beside the deprecated UI                             |
-| `@kestack/web-platform/ui/foundations`       | The lists behind the CSS as data, the CSS renderers, `cn`, and `createTheme` |
-| `@kestack/web-platform/ui/components/<name>` | One component, such as `button`                                              |
-| `@kestack/web-platform/ui/blocks/<name>`     | One block, such as `gallery`                                                 |
-| `@kestack/web-platform/ui/composition.md`    | The composition principles, for the docs site                                |
+| Import                                       | What it is                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `@kestack/web-platform/ui/styles.css`        | The fonts, Tailwind and the foundations, for an app on the new UI         |
+| `@kestack/web-platform/ui/foundations.css`   | The foundations alone, beside the deprecated UI                           |
+| `@kestack/web-platform/ui/fonts.css`         | The two families alone, beside the deprecated UI                          |
+| `@kestack/web-platform/ui/foundations`       | The lists behind the CSS as data, the CSS renderers, `cn`, and `schemeOf` |
+| `@kestack/web-platform/ui/components/<name>` | One component, such as `button`                                           |
+| `@kestack/web-platform/ui/blocks/<name>`     | One block, such as `gallery`                                              |
+| `@kestack/web-platform/ui/composition.md`    | The composition principles, for the docs site                             |
 
 None of these overlaps an `@kestack/web-platform/ui-deprecated/...` path,
 so both UIs can be imported at once while apps move over.

@@ -5,6 +5,7 @@ export { ELEVATIONS, HAIRLINE, renderDepthCss } from './depth/index.ts';
 export {
   THEMES,
   THEME_DEFINITIONS,
+  schemeOf,
   TOKENS,
   TOKEN_GROUPS,
   renderTokensCss,
@@ -23,7 +24,6 @@ export {
   renderTypeCss,
 } from './type/index.ts';
 export { CONTROL_TEXT, SIZES, renderDensityCss } from './density/index.ts';
-export { createTheme, schemeOf } from './theme/index.ts';
 
 export type {
   Swatch,
@@ -42,4 +42,3 @@ export type {
   SizeName,
   TextSetting,
 } from './density/index.ts';
-export type { AppTheme, ThemeOptions, ThemeState } from './theme/index.ts';

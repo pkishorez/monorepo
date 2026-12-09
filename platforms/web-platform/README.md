@@ -9,6 +9,7 @@ Every kestack web app used to wire the same things by hand: the Document, the Th
 It has five modules, each depending only on the ones before it:
 
 - `ui`: the new UI, foundations first, then components, then blocks; see [src/ui/README.md](./src/ui/README.md).
+- `theme`: the theme a page shows, kept in one cookie for the whole site and followed by every page and frame on it. `theme` is `createTheme` for a React app; `theme/script` is the script alone, for any page.
 - `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures, keys, sounds), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
 - `recipes/*`: whole features built from `ui-deprecated`: the Account Switcher, the Vim status line, Local sign-in, Kabuki's Devtools, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
@@ -235,36 +236,51 @@ How a person drives the app: the device, touch gestures, keys and sounds. The ge
 | `BindingKeys`      | A Binding's keys step by step, such as `⌘` `K`, shown only where there is a keyboard unless `always`.                                        |
 | `recorded`         | Turns one recorded key press into a Shortcut, with Cmd on a Mac and Ctrl elsewhere as `mod`.                                                 |
 
+### `@kestack/web-platform/theme`
+
+The theme a React app shows. Its head `Script` carries the runtime from `theme/script`; `useTheme` reads what the runtime put on `<html>` and asks it to switch.
+
+| Export        | What it does                                                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTheme` | Makes the app's theme from its `defaultTheme`: the `Script` for the Document's head, and `useTheme` for its `theme`, `scheme` and `setTheme`. |
+
+### `@kestack/web-platform/theme/script`
+
+The theme for any page, with no React, such as an HTML page a Worker writes.
+
+| Export        | What it does                                                                                                                                                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `themeScript` | The script for a `<script>` in the head: it puts the kept theme on `<html>` before the body paints, then follows every pick made on the site and, in a frame, the theme its parent shows, and passes each change on to the page's own frames. |
+
 ### `@kestack/web-platform/ui/foundations`
 
 The new UI, which replaces `ui-deprecated`; its guide is [src/ui/README.md](./src/ui/README.md) and every decision behind it is in [src/ui/foundations/decisions.md](./src/ui/foundations/decisions.md). This TypeScript is the source of the foundations' CSS, which `pnpm generate` writes and `pnpm build` regenerates.
 
-| Export              | What it does                                                                                                                        |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `TOKEN_GROUPS`      | Every color and the corner size under shadcn's names, grouped, each with its name, what it is and where it is used.                 |
-| `TOKENS`            | Every token's name in one list, fills and the text on them, in the order the groups give them.                                      |
-| `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                                              |
-| `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                                              |
-| `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                                      |
-| `createTheme`       | Makes the app's theme: kept in a cookie, put on `<html>` by its head `Script` before the first paint, and switched with `useTheme`. |
-| `schemeOf`          | Whether a theme is light or dark.                                                                                                   |
-| `cn`                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                               |
-| `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.                    |
-| `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                                      |
-| `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.                              |
-| `SIZES`             | The sizes that follow the pointer, `control` to `row-2`: each one's touch and mouse height, for `h-*`, `size-*` and `min-h-*`.      |
-| `CONTROL_TEXT`      | `text-control`: 16px on touch, so iOS doesn't zoom into a field, and 14px under a mouse.                                            |
-| `EASINGS`           | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.                      |
-| `DURATIONS`         | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                                         |
-| `SPRING`            | The one spring, for Motion, for anything that follows a finger.                                                                     |
-| `exitOf`            | How long an exit takes after a given entrance: the step below it.                                                                   |
-| `LAYERS`            | The four depths, `page`, `sticky`, `overlay` and `lifted`: each one's z-index, its `z-*` class, and what goes there.                |
-| `STACK`             | The one order inside a component, `z-stack`: a pile whose front is on top, each part placed by its `--stack-index`.                 |
-| `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                                             |
-| `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                                             |
-| `renderDensityCss`  | The whole of `density.css`, rendered from the sizes and the control text: touch values, then mouse values.                          |
-| `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                                |
-| `renderLayersCss`   | The whole of `layers.css`, rendered from the layers: one `z-*` utility each.                                                        |
+| Export              | What it does                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `TOKEN_GROUPS`      | Every color and the corner size under shadcn's names, grouped, each with its name, what it is and where it is used.            |
+| `TOKENS`            | Every token's name in one list, fills and the text on them, in the order the groups give them.                                 |
+| `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                                         |
+| `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                                         |
+| `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                                 |
+| `schemeOf`          | Whether a theme is light or dark.                                                                                              |
+| `cn`                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                          |
+| `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.               |
+| `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                                 |
+| `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.                         |
+| `SIZES`             | The sizes that follow the pointer, `control` to `row-2`: each one's touch and mouse height, for `h-*`, `size-*` and `min-h-*`. |
+| `CONTROL_TEXT`      | `text-control`: 16px on touch, so iOS doesn't zoom into a field, and 14px under a mouse.                                       |
+| `EASINGS`           | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.                 |
+| `DURATIONS`         | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                                    |
+| `SPRING`            | The one spring, for Motion, for anything that follows a finger.                                                                |
+| `exitOf`            | How long an exit takes after a given entrance: the step below it.                                                              |
+| `LAYERS`            | The four depths, `page`, `sticky`, `overlay` and `lifted`: each one's z-index, its `z-*` class, and what goes there.           |
+| `STACK`             | The one order inside a component, `z-stack`: a pile whose front is on top, each part placed by its `--stack-index`.            |
+| `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                                        |
+| `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                                        |
+| `renderDensityCss`  | The whole of `density.css`, rendered from the sizes and the control text: touch values, then mouse values.                     |
+| `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                           |
+| `renderLayersCss`   | The whole of `layers.css`, rendered from the layers: one `z-*` utility each.                                                   |
 
 ### `@kestack/web-platform/ui/foundations.css`
 

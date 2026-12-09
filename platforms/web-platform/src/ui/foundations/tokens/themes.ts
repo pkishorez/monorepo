@@ -23,3 +23,7 @@ export type Theme = (typeof THEME_DEFINITIONS)[number]['name'];
 export const THEMES: ReadonlyArray<Theme> = THEME_DEFINITIONS.map(
   (theme) => theme.name,
 );
+
+/** Whether `theme` is light or dark. */
+export const schemeOf = (theme: Theme): 'light' | 'dark' =>
+  THEME_DEFINITIONS.find((entry) => entry.name === theme)!.scheme;

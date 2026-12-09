@@ -39,7 +39,7 @@ const NO_ZOOM_SCRIPT = `for(const t of['gesturestart','gesturechange'])addEventL
 
 export interface DocumentOptions {
   /**
-   * The app's Theme, from `createTheme` in `ui/foundations`, or the
+   * The app's Theme, from `createTheme` in `theme`, or the
    * deprecated UI's for an app not yet moved: only its `Script` is used.
    */
   readonly theme: { readonly Script: ComponentType };

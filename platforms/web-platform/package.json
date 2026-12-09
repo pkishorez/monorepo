@@ -70,6 +70,16 @@
       "types": "./dist/ui-deprecated/input/index.d.ts",
       "default": "./dist/ui-deprecated/input/index.js"
     },
+    "./theme": {
+      "@kestack/source": "./src/theme/index.ts",
+      "types": "./dist/theme/index.d.ts",
+      "default": "./dist/theme/index.js"
+    },
+    "./theme/script": {
+      "@kestack/source": "./src/theme/script/index.ts",
+      "types": "./dist/theme/script/index.d.ts",
+      "default": "./dist/theme/script/index.js"
+    },
     "./ui/foundations": {
       "@kestack/source": "./src/ui/foundations/index.ts",
       "types": "./dist/ui/foundations/index.d.ts",

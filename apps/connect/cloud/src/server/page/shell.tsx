@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createTheme } from '@kestack/web-platform/ui/foundations';
+import { createTheme } from '@kestack/web-platform/theme';
 import type { PageBuild } from './build.ts';
 
 const Theme = createTheme({ defaultTheme: 'dark' });
