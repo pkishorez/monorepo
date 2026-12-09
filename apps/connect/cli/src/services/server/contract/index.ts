@@ -1,4 +1,5 @@
 import { Context, Data, type Effect, type Scope } from 'effect';
+import type { PluginUses } from '@kestack/connect-plugin';
 
 export class PortFailed extends Data.TaggedError('PortFailed')<{
   readonly message: string;
@@ -16,6 +17,11 @@ export class Server extends Context.Service<
 export type Route =
   | { readonly port: number; readonly token: string }
   | 'starting';
+export interface Caller {
+  readonly uses: PluginUses;
+  readonly package: string | null;
+}
+
 export interface ServerOptions {
   readonly port: number;
   readonly origins: ReadonlyArray<string>;
@@ -27,4 +33,5 @@ export interface ServerOptions {
     instance: string,
     hash: string | null,
   ) => Route | null;
+  readonly caller: (plugin: string) => Caller;
 }

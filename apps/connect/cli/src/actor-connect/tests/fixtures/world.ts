@@ -9,6 +9,7 @@ import {
 } from 'effect';
 import { vi } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
+import type { PluginUses } from '@kestack/connect-plugin';
 import type { Listing, Listings } from '@kestack/connect-registry';
 import type {
   Instance,
@@ -95,6 +96,7 @@ export interface WorldOptions {
   readonly noRelease?: (plugin: string) => boolean;
   readonly locals?: Listings;
   readonly pages?: Readonly<Record<string, string>>;
+  readonly uses?: Readonly<Record<string, PluginUses>>;
 }
 
 export const local = (name: string, letter: string): Listing => ({
@@ -273,7 +275,10 @@ export const world = (options: WorldOptions = {}) => {
               why: `${plugin} has no file; run the build`,
             }),
           )
-        : Effect.succeed(`/cache/packages/${asked.hash}/server.mjs`),
+        : Effect.succeed({
+            file: `/cache/packages/${asked.hash}/server.mjs`,
+            uses: options.uses?.[plugin] ?? [],
+          }),
     runner: runnerOf,
     port: Effect.sync(() => ports++),
     host: (given) =>

@@ -54,10 +54,10 @@ export const Connect = ConnectShape.build({
             checkedAt: model.checkedAt,
           }),
           emits: {
-            Changed: ({ statuses, reported, routes }) => ({
+            Changed: ({ statuses, locals, routes }) => ({
               _tag: 'PluginsChanged',
               statuses,
-              reported,
+              locals,
               routes,
             }),
             ReportRequested: () => ({ _tag: 'ReportRequested' }),

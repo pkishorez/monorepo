@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginStatus, StatusKind } from '@kestack/connect-plugin';
+import { PluginStatus, PluginUses, StatusKind } from '@kestack/connect-plugin';
 import {
   Release,
   Runner,
@@ -24,7 +24,11 @@ export const READY_WITHIN = '1 minute';
 
 const Log = Schema.Array(Schema.String);
 
-const Place = { port: Schema.Finite, token: Schema.String };
+const Place = {
+  port: Schema.Finite,
+  token: Schema.String,
+  uses: PluginUses,
+};
 
 export const InstanceShape = Actor.define('Instance', {
   description:

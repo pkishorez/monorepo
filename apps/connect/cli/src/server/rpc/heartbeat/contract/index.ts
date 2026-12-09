@@ -16,6 +16,7 @@ export {
   Instance,
   ListedComputer,
   ListedInstance,
+  LocalPlugin,
   Release,
   Report,
   Runner,

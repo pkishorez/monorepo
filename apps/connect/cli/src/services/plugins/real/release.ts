@@ -9,11 +9,20 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { Duration, Effect } from 'effect';
-import { SERVER_FILE } from '@kestack/connect-plugin';
+import { Duration, Effect, Schema } from 'effect';
+import {
+  PACKAGE_FILE,
+  PluginPackageJson,
+  type PluginUses,
+  SERVER_FILE,
+} from '@kestack/connect-plugin';
 import type { Locks } from '../../locks/contract/index.js';
 import type { Registry } from '../../registry/contract/index.js';
-import { type ReleaseAsked, ReleaseUnavailable } from '../contract/index.js';
+import {
+  type Fetched,
+  type ReleaseAsked,
+  ReleaseUnavailable,
+} from '../contract/index.js';
 
 export const SOURCES_ENV = 'KE_PLUGIN_SOURCES';
 
@@ -93,6 +102,18 @@ const sourceBundle = (
     });
   }).pipe(Effect.scoped);
 
+const NO_USES: PluginUses = [];
+
+const usesIn = (kept: string) =>
+  Effect.try(
+    () =>
+      Schema.decodeUnknownSync(PluginPackageJson)(
+        readFileSync(join(kept, PACKAGE_FILE), 'utf8'),
+      ).uses ?? NO_USES,
+  ).pipe(Effect.orElseSucceed(() => NO_USES));
+
+const fromSource = (file: string): Fetched => ({ file, uses: NO_USES });
+
 export const release = (options: {
   readonly cache: string;
   readonly sources: string;
@@ -100,7 +121,7 @@ export const release = (options: {
   readonly locks: Locks['Service'];
 }) => {
   const { cache, sources, registry, locks } = options;
-  return (asked: ReleaseAsked) => {
+  return (asked: ReleaseAsked): Effect.Effect<Fetched, ReleaseUnavailable> => {
     const folder = join(sources, asked.plugin);
     const server = join(folder, 'src', 'server.ts');
     const local = asked.release.url.startsWith('file:');
@@ -111,9 +132,15 @@ export const release = (options: {
             ? sourceBundle(cache, locks, asked.plugin, folder)
             : sourceWrapper(cache, asked.plugin, server),
         ),
+        Effect.map(fromSource),
       );
     return registry.package(asked.plugin, asked.release).pipe(
-      Effect.map((kept) => join(kept, SERVER_FILE)),
+      Effect.flatMap((kept) =>
+        Effect.map(usesIn(kept), (uses) => ({
+          file: join(kept, SERVER_FILE),
+          uses,
+        })),
+      ),
       Effect.mapError(({ why }) => new ReleaseUnavailable({ why })),
     );
   };

@@ -54,7 +54,12 @@
 - `plugin add` checks every file and refuses the name of an official Plugin.
 - `plugin remove` and `plugin list` change and read the registry, whether or not the Computer is running.
 - Each Local Plugin runs as `<name>/default` on the Process Runner within three seconds, from a snapshot in the cache.
-- Local Plugins are never reported to Connect Cloud.
+- Each Report is v4. It lists the Local Plugins this Computer runs, each with its title, what it is about, its hash, what it uses and its files, and their Statuses.
+- A Plugin page calls Instances with a plugin key, `<plugin>.<mac>`, made from the Computer's Key, never with the Key itself. The current Key's and the previous one's are taken.
+- A plugin key opens `/plugins/<plugin>/<instance>/<sha256>/rpc` and `/mcp`, over HTTP or a WebSocket, of its own Plugin and of each Plugin its `plugin.json` `uses`. It also opens the files of its own Local Plugin's Package. It never opens the Computer API or the Registry API.
+- Every call the tunnel passes to an Instance names its caller in `ke-connect-caller`: the Plugin of a plugin key, or `connect` for the Key. A `ke-connect-caller` the caller sent is dropped.
+- `/plugins/<plugin>/<instance>/http/*` reaches that Instance's `/http/*` with no Key, from any origin, with any method, streamed both ways and over a WebSocket. The Plugin decides who it answers.
+- The tunnel's CORS answers let a page send `traceparent`, `tracestate` and `b3` beside its key.
 - The tunnel serves the Computer registry behind the Key: the Registry API at `/registry/rpc` and each file at `/registry/packages/<hash>/<file>`. The App uses it to list and draw a Local Plugin.
 
 **Patch**

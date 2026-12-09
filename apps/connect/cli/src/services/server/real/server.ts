@@ -12,26 +12,34 @@ import { PortFailed, type ServerOptions } from '../contract/index.js';
 import {
   ASSETS_DOOR,
   assetsOfPath,
+  CALLER_HEADER,
   COMPUTER_PATH,
-  HEALTH,
   KEY_EXPIRED,
   KEY_HEADER,
+  pluginHttpOfPath,
   pluginOfPath,
   PROTOCOL,
 } from '@kestack/connect-plugin/link';
-import type { AssetsAt } from '@kestack/connect-plugin/link';
+import type { AssetsAt, PluginHttpAt } from '@kestack/connect-plugin/link';
 import { TOKEN_HEADER } from '@kestack/connect-plugin/host';
+import { mayReach } from '@kestack/connect-plugin/page';
 import {
   fileOfPath,
   isRpcPath,
   REGISTRY_RPC_PATH,
 } from '@kestack/connect-registry';
 import {
-  ANY_ORIGIN,
   corsOf,
+  type Door,
+  doorOf,
   EXPIRED,
-  guard,
-  isAsset,
+  isPreflight,
+  keyCheck,
+  keysGiven,
+  MASTER,
+  NEEDS_KEY,
+  NOT_REACHED,
+  originRefusal,
   pathOf,
   type Refusal,
   withoutKey,
@@ -44,6 +52,7 @@ interface Passed {
   readonly to: { readonly path: string } | { readonly port: number };
   readonly path: string;
   readonly token: string | null;
+  readonly caller: string | null;
 }
 
 const STARTING: Refusal = {
@@ -80,38 +89,68 @@ const assetTargetOf = (
     to: { port: route.port },
     path: `${ASSETS_DOOR}${asset.file}${query}`,
     token: route.token,
+    caller: null,
   };
 };
 
-const targetOf = (
+const httpTargetOf = (
+  at: PluginHttpAt,
+  query: string,
+  options: ServerOptions,
+  caller: string | null,
+): Passed | Refusal => {
+  if (climbs(at.rest)) return { status: 404, text: 'Not found' };
+  const route = options.route(at.plugin, at.instance, null);
+  if (route === null)
+    return {
+      status: 404,
+      text: `This Computer runs no ${at.plugin}/${at.instance}`,
+    };
+  if (route === 'starting') return STARTING;
+  return {
+    to: { port: route.port },
+    path: `/http${at.rest}${query}`,
+    token: route.token,
+    caller,
+  };
+};
+
+const onComputer = (
+  options: ServerOptions,
+  path: string,
+  caller: string,
+): Passed => ({
+  to: { path: options.computer() },
+  path,
+  token: null,
+  caller,
+});
+
+const keyedTargetOf = (
   url: string | undefined,
   options: ServerOptions,
-  method?: string,
+  caller: string,
 ): Passed | Refusal => {
   const path = pathOf(url) ?? '';
   const query = (url ?? '').slice(path.length);
+  const master = caller === MASTER;
   if (path === COMPUTER_PATH || path === `${COMPUTER_PATH}/`)
-    return {
-      to: { path: options.computer() },
-      path: `${COMPUTER_PATH}${query}`,
-      token: null,
-    };
+    return master
+      ? onComputer(options, `${COMPUTER_PATH}${query}`, caller)
+      : NOT_REACHED;
   if (isRpcPath(path))
-    return {
-      to: { path: options.computer() },
-      path: `${REGISTRY_RPC_PATH}${query}`,
-      token: null,
-    };
-  if (fileOfPath(path) !== null)
-    return {
-      to: { path: options.computer() },
-      path: `${path}${query}`,
-      token: null,
-    };
-  const asset = assetsOfPath(path);
-  if (asset !== null) return assetTargetOf(asset, query, method, options);
+    return master
+      ? onComputer(options, `${REGISTRY_RPC_PATH}${query}`, caller)
+      : NOT_REACHED;
+  const file = fileOfPath(path);
+  if (file !== null)
+    return master || options.caller(caller).package === file.hash
+      ? onComputer(options, `${path}${query}`, caller)
+      : NOT_REACHED;
   const asked = pluginOfPath(path);
   if (asked === null) return { status: 404, text: 'Not found' };
+  if (!master && !mayReach(caller, options.caller(caller).uses, asked.plugin))
+    return NOT_REACHED;
   const route = options.route(asked.plugin, asked.instance, asked.hash);
   if (route === null)
     return {
@@ -123,8 +162,39 @@ const targetOf = (
     to: { port: route.port },
     path: `/${asked.door}${query}`,
     token: route.token,
+    caller,
   };
 };
+
+interface Asked {
+  readonly url?: string | undefined;
+  readonly method?: string | undefined;
+  readonly headers: IncomingMessage['headers'];
+}
+
+type Verdict = Passed | Refusal | 'expired';
+
+const verdictOf =
+  (options: ServerOptions) =>
+  (check: ReturnType<typeof keyCheck>) =>
+  async (door: Door, asked: Asked): Promise<Verdict> => {
+    const path = pathOf(asked.url) ?? '';
+    const query = (asked.url ?? '').slice(path.length);
+    if (door === 'asset') {
+      const asset = assetsOfPath(path)!;
+      return assetTargetOf(asset, query, asked.method, options);
+    }
+    const given = keysGiven(asked.headers);
+    if (door === 'http') {
+      const caller = given.length === 0 ? null : await check(given);
+      return httpTargetOf(pluginHttpOfPath(path)!, query, options, caller);
+    }
+    if (given.length === 0) return NEEDS_KEY;
+    const caller = await check(given);
+    return caller === null
+      ? 'expired'
+      : keyedTargetOf(asked.url, options, caller);
+  };
 
 const answer = (
   response: ServerResponse,
@@ -195,28 +265,33 @@ const closeWith = (
   socket.on('data', reading);
 };
 
-const passedHeaders = (request: IncomingMessage, token: string | null) => {
+const passedHeaders = (request: IncomingMessage, target: Passed) => {
   const headers = { ...request.headers };
   const protocols = withoutKey(headers['sec-websocket-protocol']);
   if (protocols === undefined) delete headers['sec-websocket-protocol'];
   else headers['sec-websocket-protocol'] = protocols;
   delete headers[KEY_HEADER];
   delete headers[TOKEN_HEADER];
-  if (token !== null) headers[TOKEN_HEADER] = token;
+  delete headers[CALLER_HEADER];
+  if (target.token !== null) headers[TOKEN_HEADER] = target.token;
+  if (target.caller !== null) headers[CALLER_HEADER] = target.caller;
   return headers;
 };
+
+const DROPPED = new Set([KEY_HEADER, TOKEN_HEADER, CALLER_HEADER]);
 
 const headOf = (request: IncomingMessage, target: Passed) => {
   const lines = [
     `${request.method} ${target.path} HTTP/${request.httpVersion}`,
   ];
   if (target.token !== null) lines.push(`${TOKEN_HEADER}: ${target.token}`);
+  if (target.caller !== null) lines.push(`${CALLER_HEADER}: ${target.caller}`);
   const raw = request.rawHeaders;
   for (let at = 0; at < raw.length; at += 2) {
     const name = raw[at]!;
     const lower = name.toLowerCase();
-    if (lower === KEY_HEADER || lower === TOKEN_HEADER) continue;
-    if (name.toLowerCase() !== 'sec-websocket-protocol') {
+    if (DROPPED.has(lower)) continue;
+    if (lower !== 'sec-websocket-protocol') {
       lines.push(`${name}: ${raw[at + 1]}`);
       continue;
     }
@@ -239,7 +314,7 @@ const pass = (
         : { socketPath: target.to.path }),
       path: target.path,
       method: request.method,
-      headers: passedHeaders(request, target.token),
+      headers: passedHeaders(request, target),
     },
     (answered) => {
       response.writeHead(answered.statusCode ?? 502, {
@@ -293,29 +368,37 @@ export const listen = (options: ServerOptions) =>
       { readonly port: number; readonly close: () => void },
       PortFailed
     >((resume) => {
-      const allowed = guard(options.keys, options.origins);
+      const verdict = verdictOf(options)(keyCheck(options.keys));
       const corsFor = corsOf(options.origins);
+      const refusedOrigin = originRefusal(options.origins);
       const open = new Set<Socket>();
       const listener = createServer((request, response) => {
-        const cors = isAsset(request.url)
-          ? ANY_ORIGIN
-          : corsFor(request.headers.origin);
+        const door = doorOf(request.url);
+        const cors = corsFor(door, request.headers);
         if (
-          request.method === 'OPTIONS' &&
+          isPreflight(door, request.method, request.headers) &&
           'access-control-allow-origin' in cors
         ) {
           response.writeHead(204, cors);
           return response.end();
         }
-        const refused = allowed(request);
+        const refused = refusedOrigin(door, request.headers.origin);
         if (refused !== null) return answer(response, refused, cors);
-        if (pathOf(request.url) === HEALTH) {
-          response.writeHead(200, { 'content-type': 'application/json' });
+        if (door === 'health') {
+          response.writeHead(200, {
+            ...cors,
+            'content-type': 'application/json',
+          });
           return response.end('{"ok":true}');
         }
-        const target = targetOf(request.url, options, request.method);
-        if ('status' in target) return answer(response, target, cors);
-        pass(request, response, target, cors);
+        verdict(door, request).then(
+          (target) => {
+            if (target === 'expired') return answer(response, EXPIRED, cors);
+            if ('status' in target) return answer(response, target, cors);
+            pass(request, response, target, cors);
+          },
+          () => answer(response, { status: 500, text: 'Not answered' }, cors),
+        );
       });
       listener.on(
         'upgrade',
@@ -323,18 +406,23 @@ export const listen = (options: ServerOptions) =>
           open.add(socket);
           socket.once('close', () => open.delete(socket));
           socket.on('error', () => socket.destroy());
-          if (isAsset(request.url))
+          const door = doorOf(request.url);
+          if (door === 'asset')
             return answerRaw(socket, {
               status: 404,
               text: 'Plugin Assets are not served over a WebSocket',
             });
-          const refused = allowed(request);
-          if (refused === EXPIRED)
-            return closeWith(request, socket, KEY_EXPIRED, 'key expired');
+          const refused = refusedOrigin(door, request.headers.origin);
           if (refused !== null) return answerRaw(socket, refused);
-          const target = targetOf(request.url, options);
-          if ('status' in target) return answerRaw(socket, target);
-          passUpgrade(request, socket, head, target, open);
+          verdict(door, request).then(
+            (target) => {
+              if (target === 'expired')
+                return closeWith(request, socket, KEY_EXPIRED, 'key expired');
+              if ('status' in target) return answerRaw(socket, target);
+              passUpgrade(request, socket, head, target, open);
+            },
+            () => socket.destroy(),
+          );
         },
       );
       listener.once('error', (error) =>

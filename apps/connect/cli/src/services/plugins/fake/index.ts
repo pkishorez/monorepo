@@ -159,7 +159,10 @@ export const plugins = Fake.make({
       Plugins,
       Plugins.of({
         release: ({ release }) =>
-          Effect.succeed(`/fake/cache/packages/${release.hash}/server.mjs`),
+          Effect.succeed({
+            file: `/fake/cache/packages/${release.hash}/server.mjs`,
+            uses: [],
+          }),
         runner: (kind) => runnerOf(state, kind, () => answers),
         port: Effect.sync(() => ports++),
         host: (given) =>

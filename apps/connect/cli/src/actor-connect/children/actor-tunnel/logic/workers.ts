@@ -3,7 +3,7 @@ import { Duration, Effect, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import { Cloudflared } from '../../../../services/cloudflared/contract/index.js';
 import { Server } from '../../../../services/server/contract/index.js';
-import { keysOf, routeOf, type TunnelShape } from './shared/index.js';
+import { callerOf, keysOf, routeOf, type TunnelShape } from './shared/index.js';
 
 type TunnelSelf = SelfOf<typeof TunnelShape>;
 
@@ -29,6 +29,7 @@ const server = (self: TunnelSelf) =>
         self: () => now.props.computerId,
         route: (plugin, instance, hash) =>
           routeOf(now.props.routes, plugin, instance, hash),
+        caller: (plugin) => callerOf(now.props.routes, plugin),
       }),
     );
     if (port._tag === 'Failure')
