@@ -220,13 +220,7 @@ export function Shell({
   );
 }
 
-const EFFECTS: ReadonlyArray<SidebarEffect> = [
-  'overlay',
-  'push',
-  'reveal',
-  'scale',
-  'door',
-];
+const EFFECTS: ReadonlyArray<SidebarEffect> = ['stage', 'push', 'scale'];
 
 const EFFECT_KEY = 'hybrid-drawer-effect';
 
@@ -239,7 +233,7 @@ function useDrawerEffect(): readonly [
   SidebarEffect,
   (effect: SidebarEffect) => void,
 ] {
-  const [effect, setEffect] = useState<SidebarEffect>('overlay');
+  const [effect, setEffect] = useState<SidebarEffect>('stage');
   useEffect(() => {
     try {
       const kept = localStorage.getItem(EFFECT_KEY);
