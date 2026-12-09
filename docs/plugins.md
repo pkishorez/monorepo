@@ -201,6 +201,34 @@ platform lacks: that is `support`'s to say.
 7. Add a page and self-test cases to `apps/hybrid`, and run the self-test
    in a browser, the Android app, the iOS app and the desktop app.
 
+## An app's own plugins
+
+A plugin only one app uses, often for one platform only, lives in that
+app: a private package in its `plugins/` folder, added to its
+`package.json` as `workspace:*`. Nothing goes in `shell.config.ts`.
+Hybrid has three, one per platform:
+
+```
+apps/hybrid/plugins/
+├── desk-island/     desktop only: src/desktop.ts, named under kestack.plugin
+├── live-activity/   iOS only: ios/ (Swift), Package.swift, and its widget
+└── live-update/     Android only: android/ (Java)
+```
+
+- Each has the same `src/`: the plugin contract, and the Effect service
+  whose support union says `Unavailable` everywhere else, with a reason
+  the page says to the person ("Only in the iOS app").
+- Its package.json names what Capacitor and the desktop shell build in:
+  `capacitor.ios` and `capacitor.android` for `cap sync`, and
+  `kestack.plugin.desktop` for the desktop shell, as a shared plugin's
+  does. Its `exports` point at its source: it is never built or
+  published.
+- Some native parts need the app's project itself. An iOS widget, such
+  as the one a Live Activity is drawn by, needs a target of its own in
+  the Xcode project; `live-activity` adds it once with its
+  `scripts/add-widget-target.rb`, and its code stays in the plugin.
+- A plugin a second app needs moves to `plugins/` at the root, as it is.
+
 ## Testing on devices
 
 `apps/hybrid`'s Self-test page runs every case against the real API Worker
