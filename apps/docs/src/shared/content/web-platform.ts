@@ -259,6 +259,12 @@ const TABLE = [
             summary: 'Things on the page, opened over it to look at closely.',
           },
           {
+            slug: 'tab-shell',
+            title: 'Tab shell',
+            summary:
+              'A few places side by side: a tab bar on a phone, a rail from md, each panel kept.',
+          },
+          {
             slug: 'list',
             title: 'List',
             summary:
