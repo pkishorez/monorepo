@@ -1,9 +1,9 @@
 import { Effect, Exit, Fiber, Option, Stream } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BackgroundDownloadPlugin, Download } from '../../plugin/index.ts';
-import { PluginError } from '../../plugin/index.ts';
+import { PluginError, toBase64 } from '../../plugin/index.ts';
 import { eventually, installBrowser, streamed } from '../../web/tests/fakes.ts';
-import { bridge } from '../bridge.ts';
+import { bridge, CHUNK } from '../bridge.ts';
 import { BackgroundDownload, DownloadError } from '../index.ts';
 
 const download = (id: string, extra: Partial<Download> = {}): Download => ({
@@ -34,6 +34,7 @@ const fakePlugin = () => {
     },
     remove: async () => {},
     src: async () => Promise.reject(new Error('native said no')),
+    read: async () => Promise.reject(new Error('native said no')),
     addListener: async (_event, listener) => {
       listeners.add(listener);
       return { remove: async () => void listeners.delete(listener) };
@@ -48,6 +49,7 @@ const fakePlugin = () => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('bridge', () => {
@@ -88,6 +90,70 @@ describe('bridge', () => {
     expect(
       await Effect.runPromise(Effect.flip(service.src('a'))),
     ).toMatchObject({ reason: 'Failed', message: 'native said no' });
+  });
+
+  it('reads the file into a blob URL when the plugin has no URL the page can load', async () => {
+    const file = new Uint8Array(CHUNK * 2 + 3).map((_, at) => at % 251);
+    const reads: Array<{ offset: number; length: number }> = [];
+    const plugin: BackgroundDownloadPlugin = {
+      ...fakePlugin().plugin,
+      src: async () => ({ url: null, type: 'video/mp4' }),
+      read: async ({ offset, length }) => {
+        reads.push({ offset, length });
+        const end = Math.min(offset + length, file.length);
+        return {
+          data: toBase64(file.subarray(offset, end)),
+          eof: end >= file.length,
+        };
+      },
+    };
+    const made: Blob[] = [];
+    const create = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockImplementation((blob) => `blob:test/${made.push(blob as Blob)}`);
+    const revoke = vi
+      .spyOn(URL, 'revokeObjectURL')
+      .mockImplementation(() => {});
+    const service = bridge(plugin);
+
+    expect(await Effect.runPromise(service.src('a'))).toBe('blob:test/1');
+    expect(reads).toEqual([
+      { offset: 0, length: CHUNK },
+      { offset: CHUNK, length: CHUNK },
+      { offset: CHUNK * 2, length: CHUNK },
+    ]);
+    expect(made[0]!.type).toBe('video/mp4');
+    expect(new Uint8Array(await made[0]!.arrayBuffer())).toEqual(file);
+
+    expect(await Effect.runPromise(service.src('a'))).toBe('blob:test/2');
+    expect(revoke).toHaveBeenCalledWith('blob:test/1');
+    await Effect.runPromise(service.remove('a'));
+    expect(revoke).toHaveBeenCalledWith('blob:test/2');
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('hands out the plugin URL as it is, and reads nothing', async () => {
+    const read = vi.fn(async () => ({ data: '', eof: true }));
+    const service = bridge({
+      ...fakePlugin().plugin,
+      src: async () => ({ url: 'https://app.test/_capacitor_file_/a' }),
+      read,
+    });
+    expect(await Effect.runPromise(service.src('a'))).toBe(
+      'https://app.test/_capacitor_file_/a',
+    );
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('fails src with the reason read fails with', async () => {
+    const service = bridge({
+      ...fakePlugin().plugin,
+      src: async () => ({ url: null }),
+      read: async () => Promise.reject(new PluginError('NotFound', 'gone')),
+    });
+    expect(
+      await Effect.runPromise(Effect.flip(service.src('a'))),
+    ).toMatchObject({ reason: 'NotFound', message: 'gone' });
   });
 
   it('streams listener events, and removes the listener when the stream ends', async () => {

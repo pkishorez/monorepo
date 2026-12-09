@@ -112,7 +112,9 @@ Effect.runPromise(
   ends, so taking until the end leaves nothing behind.
 - `total` is `null` while the server has not said how big the file is.
 - `src` gives a `blob:` URL on the web and the Capacitor file URL in the
-  apps.
+  apps. An iOS app that loads a live site (`server.url`) cannot load that
+  URL, so there the service reads the file into memory and gives a `blob:`
+  URL; see [docs/platforms.md](./docs/platforms.md#apps-that-load-a-live-site).
 
 ### Set up each platform
 

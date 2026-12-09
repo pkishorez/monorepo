@@ -38,6 +38,23 @@ export interface StartRequest {
   readonly headers?: Record<string, string>;
 }
 
+export interface Source {
+  readonly url: string | null;
+  readonly type?: string | null;
+}
+
+export interface ReadRequest {
+  readonly id: string;
+  readonly offset: number;
+  readonly length: number;
+}
+
+/** `eof`: no bytes follow this chunk. */
+export interface Chunk {
+  readonly data: string;
+  readonly eof: boolean;
+}
+
 /** Why a call failed. Native code rejects with one of these as the error code. */
 export type Reason = 'Unsupported' | 'Exists' | 'NotFound' | 'Failed';
 
@@ -56,7 +73,14 @@ export interface BackgroundDownloadPlugin {
   list(): Promise<{ downloads: Download[] }>;
   cancel(options: { id: string }): Promise<void>;
   remove(options: { id: string }): Promise<void>;
-  src(options: { id: string }): Promise<{ url: string }>;
+  /**
+   * A URL the page can load for a `done` download, or `url: null` when the
+   * page cannot reach the file by URL (an iOS app that loads a live site):
+   * then `read` it, and `type` is its MIME type when known.
+   */
+  src(options: { id: string }): Promise<Source>;
+  /** Up to `length` bytes of a `done` download's file from `offset`, as base64. */
+  read(options: ReadRequest): Promise<Chunk>;
   addListener(
     eventName: 'change',
     listener: (download: Download) => void,
@@ -86,3 +110,21 @@ export const reasonOf = (error: unknown): Reason => {
 /** A download that will not change any more. */
 export const finished = (state: DownloadState): boolean =>
   state === 'done' || state === 'failed' || state === 'cancelled';
+
+/** Base64 of bytes, in slices so a large chunk does not overflow the call stack. */
+export const toBase64 = (bytes: Uint8Array): string => {
+  let binary = '';
+  for (let at = 0; at < bytes.length; at += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  }
+  return btoa(binary);
+};
+
+export const fromBase64 = (data: string): Uint8Array<ArrayBuffer> => {
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let at = 0; at < binary.length; at += 1) {
+    bytes[at] = binary.charCodeAt(at);
+  }
+  return bytes;
+};
