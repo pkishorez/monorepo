@@ -8,6 +8,8 @@ const zoneId = process.env['CONNECT_ZONE_ID'];
 if (zoneId === undefined || zoneId === '')
   throw new Error(`CONNECT_ZONE_ID is not set: the id of ${CONNECT.zone}`);
 
+const PLUGIN_PAGES_WORKER = 'connectpages-pluginpages-shared-57s2jfsn2atsmmut';
+
 export default Stack(
   'ConnectPages',
   { providers: Cloudflare.providers(), state: State },
@@ -20,6 +22,7 @@ export default Stack(
       proxied: true,
     });
     const worker = yield* Cloudflare.Worker('PluginPages', {
+      name: PLUGIN_PAGES_WORKER,
       main: new URL('./pages/worker.ts', import.meta.url).pathname,
       routes: [{ pattern: `*-plugin.${CONNECT.zone}/*`, zoneId }],
       compatibility: { date: '2025-07-04' },

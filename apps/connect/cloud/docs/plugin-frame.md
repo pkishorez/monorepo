@@ -18,3 +18,10 @@ keeps clear of the screen's edges itself. So a Plugin's page asks for
 `viewport-fit=cover` only when it is the top page, added to the Home
 Screen as an app of its own; in Connect's frame every
 `env(safe-area-inset-*)` in it is 0.
+
+## The pages Worker's name
+
+The Worker on `*-plugin.<zone>` was first made by a one-off deploy whose
+state never reached the shared store, so it carries the name Alchemy
+gave it then. `pages.run.ts` names it exactly that, so a deploy adopts
+it instead of making a second Worker the route cannot move to.
