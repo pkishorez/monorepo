@@ -28,40 +28,38 @@ export const NAV_CLASS =
   'relative flex shrink-0 items-stretch border-t-(length:--hairline) border-border bg-background pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:w-22 md:flex-col md:border-t-0 md:border-r-(length:--hairline) md:pt-[calc(0.75rem+env(safe-area-inset-top))] md:pr-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]';
 
 /**
- * The tabs at the start. On a phone they share the bar with the end ones,
- * each as wide as the next, and slide sideways only when more than fit;
- * from `md` they stack from the top. Its grow is its count of tabs.
+ * The tabs at the start. On a phone they stand from the left, each the
+ * same fixed width, so a tab added later takes the next place and moves
+ * none before it; past the bar's width they slide sideways. From `md`
+ * they stack from the top.
  */
 export const START_CLASS =
-  'flex min-w-0 basis-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:flex-none! md:basis-auto md:flex-col md:gap-1 md:overflow-visible [&::-webkit-scrollbar]:hidden';
+  'flex min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:flex-none md:flex-col md:gap-1 md:overflow-visible [&::-webkit-scrollbar]:hidden';
 
-/** The tabs at the end, such as settings: always in view, at the bar's end or the rail's foot. */
-export const END_CLASS =
-  'flex shrink-0 basis-0 md:mt-auto md:flex-none! md:basis-auto md:flex-col md:gap-1';
+/** The tabs at the end, such as settings: always in view, fixed at the bar's right end or the rail's foot. */
+export const END_CLASS = 'flex shrink-0 md:mt-auto md:flex-col md:gap-1';
 
 /** What sits under the rail's last tab from `md`, such as the account's avatar. Nothing on a phone. */
 export const FOOT_CLASS =
   'hidden md:flex md:justify-center md:pt-3 md:empty:hidden';
 
 /**
- * A tab: its icon in a pill, its label under it. On a phone the bar's
- * width is shared out, at least 64px each, and 58px tall; in the rail each
- * is the rail's width. Its press and the keyboard's ring are its own.
+ * A tab: its icon over its label. On a phone each is 80px wide and the
+ * bar's height, and the current one is washed whole, 8% of the text
+ * color, with a 2px bar along its top edge; in the rail each is the
+ * rail's width, rounded, washed the same. Its press and the keyboard's
+ * ring are its own.
  */
 export const TAB_CLASS =
-  'group/tab relative flex min-w-16 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 pt-1.5 pb-1.5 outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:mx-1 md:min-w-0 md:px-0.5 md:flex-none md:basis-auto md:py-1.5';
+  'group/tab relative flex w-20 flex-none flex-col items-center justify-center gap-0.5 px-1 pt-2 pb-1.5 text-muted-foreground outline-none select-none touch-manipulation transition-colors duration-150 ease-out [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-transparent before:transition-colors before:duration-150 hover:bg-foreground/5 hover:text-foreground active:bg-foreground/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground aria-[current=page]:before:bg-foreground md:mx-1 md:w-auto md:rounded-lg md:px-0.5 md:py-1.5 md:before:hidden';
 
-/**
- * The pill the icon sits in: muted until its tab is current, then a faint
- * wash, 8% of the text color, and the text color. A wash of 5% under a
- * mouse, and on a press.
- */
+/** Where the icon sits, in its tab's color: the tab itself carries the wash. */
 export const PILL_CLASS =
-  'relative grid h-7 w-14 place-items-center rounded-full text-muted-foreground transition-colors duration-150 ease-out group-hover/tab:bg-foreground/5 group-hover/tab:text-foreground group-active/tab:bg-foreground/8 group-aria-[current=page]/tab:bg-foreground/8 group-aria-[current=page]/tab:text-foreground [&_svg]:size-5 [&_svg]:shrink-0';
+  'relative grid h-7 w-14 place-items-center [&_svg]:size-5 [&_svg]:shrink-0';
 
-/** Its label: 12px, cut short with an ellipsis, as bright as its pill. */
+/** Its label: 12px, cut short with an ellipsis, in its tab's color. */
 export const LABEL_CLASS =
-  'max-w-full truncate px-0.5 text-[12px] leading-4 font-medium text-muted-foreground transition-colors duration-150 ease-out group-hover/tab:text-foreground group-aria-[current=page]/tab:text-foreground';
+  'max-w-full truncate px-0.5 text-[12px] leading-4 font-medium';
 
 /** A badge, such as a StatusDot, on the icon's top right, ringed in the background so it reads on the wash. */
 export const BADGE_CLASS =
