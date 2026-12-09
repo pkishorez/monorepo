@@ -14,11 +14,10 @@
     "deploy:prod": "ALLOW_DEPLOY=true alchemy deploy --stage prod",
     "android:apk": "cd android && ./gradlew assembleDebug",
     "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
-    "native": "export HYBRID_URL=${HYBRID_URL:-https://hybrid.kishore.app} && printf 'window.HYBRID_URL = \"%s\";\\n' \"$HYBRID_URL\" > native/url.js && cap sync"
+    "mobile": "kestack-mobile sync"
   },
   "dependencies": {
     "@capacitor/app": "catalog:",
-    "@capacitor/core": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/capability-auth-session": "workspace:*",
     "@kestack/capability-background-download": "workspace:*",
@@ -37,6 +36,7 @@
     "@capacitor/cli": "catalog:",
     "@capacitor/ios": "catalog:",
     "@cloudflare/workers-types": "catalog:",
+    "@kestack/mobile-shell": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

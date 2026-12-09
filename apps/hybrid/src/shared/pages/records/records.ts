@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { platform } from '@kestack/web-platform/capabilities';
 import { Effect, Schema } from 'effect';
 
 /*
@@ -41,7 +41,7 @@ export const JobRecord = Schema.Struct({
 
 export const SupportRecord = Schema.Struct({ background: Schema.Boolean });
 
-/** Where the app runs: Capacitor's platform, and whether the PWA is installed. */
+/** Where the app runs: web, ios, android or desktop, and whether the PWA is installed. */
 export const RuntimeRecord = Schema.Struct({
   platform: Schema.String,
   installed: Schema.Boolean,
@@ -52,7 +52,7 @@ export type JobRecord = typeof JobRecord.Type;
 
 /** Where the app runs now: read in the browser, never on the server. */
 export const runtime = Effect.sync(() => ({
-  platform: Capacitor.getPlatform(),
+  platform: platform(),
   installed:
     window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as { readonly standalone?: boolean }).standalone === true,

@@ -6,7 +6,7 @@ import { about } from './metadata/index.ts';
 import { RuntimeRecord, SupportRecord, runtime } from './records/index.ts';
 
 /*
- * The Overview: where the app runs (Capacitor's platform, and whether the
+ * The Overview: where the app runs (web, ios, android or desktop, and whether the
  * PWA is installed) and whether each service keeps working once the app
  * is closed, as the service says. Read once, in the browser.
  */

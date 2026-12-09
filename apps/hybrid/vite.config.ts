@@ -8,20 +8,15 @@ export default defineConfig({
     allowedHosts: ['.hybrid.kishore.computer', '.ts.net'],
   },
   plugins: [
-    // Kabuki Start on Cloudflare, and a PWA whose worker also runs the two
-    // background services' halves: Background Fetch and Background Sync.
+    // Kabuki Start on Cloudflare, and a PWA whose worker also runs the
+    // worker halves of the capabilities in package.json: Background Fetch
+    // and Background Sync.
     app({
       name: 'Hybrid',
       platform: cloudflare(),
       app: 'src/client/app',
-      pwa: {
-        // The worker runs under `pnpm dev` too: it is half of what this app shows.
-        dev: true,
-        plugins: [
-          '@kestack/capability-background-download/worker',
-          '@kestack/capability-background-sync/worker',
-        ],
-      },
+      // The worker runs under `pnpm dev` too: it is half of what this app shows.
+      pwa: { dev: true },
     }),
   ],
 });

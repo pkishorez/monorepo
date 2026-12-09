@@ -1,10 +1,10 @@
 import { Effect, Layer } from 'effect';
-import { browser } from '@kestack/auth-toolkit/client/browser';
-import { AuthSession } from '@kestack/capability-auth-session';
+import { accounts } from '@kestack/capability-auth-session';
 import { BackgroundDownload } from '@kestack/capability-background-download';
 import { BackgroundSync } from '@kestack/capability-background-sync';
 import { Start } from '@kestack/kabuki/start';
 import { document } from '@kestack/web-platform/app/document';
+import shell from '../../shell.config.ts';
 import { Api } from '../apis/api/index.ts';
 import { router } from '../shared/pages/index.ts';
 import { Devtools, Theme } from './components/index.ts';
@@ -15,31 +15,20 @@ import './styles.css';
  * The app as Start draws it, on the server and in the browser: the router,
  * the root page's View, the Document, and the browser's Layer: the API
  * Worker's client, the two background services, and the Accounts signed in
- * through the Auth Worker's cookie. Each service wraps its Capacitor
- * plugin, so in a browser it is the web code over the service worker, and
- * inside the Android or iOS app the native one; the pages never ask which.
- * So does sign-in: `sheet` is the system's sign-in sheet in the apps,
- * whose web view Google refuses, and absent in a browser, where sign-in
- * leaves the page as usual. The services are made only once the Layer is
- * built, in the browser: a build runs this module too, to draw the static
- * pages.
+ * through the Auth Worker's cookie. Each service asks the platform for its
+ * plugin: the web code over the service worker in a browser, native code
+ * inside the Android or iOS app, the main process in the desktop app; the
+ * pages never ask which. So does sign-in: inside any shell, whose web view
+ * Google refuses, it goes through the system's sign-in sheet and ends on
+ * the shell's id. The services are made only once the Layer is built, in
+ * the browser: a build runs this module too, to draw the static pages.
  */
-
-/** The scheme the apps are opened with when the sheet ends: their app id, listed in the Auth Worker's `nativeSchemes`. */
-const SCHEME = 'app.kishore.hybrid';
-
-const accounts = Layer.unwrap(
-  Effect.gen(function* () {
-    const sheet = yield* AuthSession.signInSheet(SCHEME);
-    return browser({ url: import.meta.env.VITE_AUTH_URL, sheet });
-  }),
-).pipe(Layer.provide(AuthSession.layer));
 
 const layer = Layer.mergeAll(
   Api.layer,
   Layer.unwrap(Effect.sync(() => BackgroundDownload.layer)),
   Layer.unwrap(Effect.sync(() => BackgroundSync.layer)),
-  accounts,
+  accounts({ url: import.meta.env.VITE_AUTH_URL, shell }),
 );
 
 export default Start.app({

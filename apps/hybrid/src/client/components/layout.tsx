@@ -4,9 +4,10 @@ import {
   SidebarLink,
   SidebarSection,
 } from '@kestack/web-platform/ui/blocks/sidebar';
+import { ShellUpdate } from '@kestack/web-platform/shell';
+import shell from '../../../shell.config.ts';
 import { router } from '../../shared/pages/index.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
-import { UpdateApp } from './update-app.tsx';
 
 /*
  * What is around every page, as the docs lay theirs out: a bar with the
@@ -38,7 +39,7 @@ export function Layout({
   return (
     <div className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-sm">
-        <UpdateApp />
+        <ShellUpdate shell={shell} />
         <div className={`${column} flex h-14 items-center gap-3`}>
           <span className="shrink-0 font-semibold tracking-tight">Hybrid</span>
           <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1.5 [scrollbar-width:none] lg:hidden">

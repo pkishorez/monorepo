@@ -9,9 +9,9 @@ android {
 
 dependencies {
     implementation project(':capacitor-app')
-    implementation project(':kestack-capacitor-auth-session')
-    implementation project(':kestack-capacitor-background-download')
-    implementation project(':kestack-capacitor-background-sync')
+    implementation project(':kestack-capability-auth-session')
+    implementation project(':kestack-capability-background-download')
+    implementation project(':kestack-capability-background-sync')
 
 }
 
