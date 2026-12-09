@@ -3,7 +3,11 @@ import { join } from 'node:path';
 import type { IpcMainInvokeEvent } from 'electron';
 import type { DesktopAnswer } from '@kestack/web-platform/capabilities';
 import type { ShellConfig } from '@kestack/web-platform/shell/config';
-import type { DesktopContext, DesktopPlugin } from '../../plugin/index.ts';
+import type {
+  DesktopContext,
+  DesktopOs,
+  DesktopPlugin,
+} from '../../plugin/index.ts';
 
 /*
  * The plugins the main process runs, and the one door the page calls
@@ -12,6 +16,12 @@ import type { DesktopContext, DesktopPlugin } from '../../plugin/index.ts';
  */
 
 type Method = (options: unknown) => unknown;
+
+/** The desktop OS Node reports, by the name the page knows it by. */
+export const desktopOs = (
+  platform: NodeJS.Platform = process.platform,
+): DesktopOs =>
+  platform === 'darwin' ? 'macos' : platform === 'win32' ? 'windows' : 'linux';
 
 /** A thrown value as the page sees it: its message, and the plugin's `code` when it has one. */
 export const answerOf = (error: unknown): DesktopAnswer => {
@@ -34,6 +44,8 @@ export const answerOf = (error: unknown): DesktopAnswer => {
 
 export interface PluginHostOptions {
   readonly shell: ShellConfig;
+  /** The OS the shell runs on: a plugin for other ones is never made. */
+  readonly os: DesktopOs;
   /** The site's origin: the only one whose pages may call. */
   readonly origin: string;
   /** Where each plugin keeps its folder. */
@@ -44,10 +56,11 @@ export interface PluginHostOptions {
   readonly focus: () => void;
 }
 
-/** Makes every plugin, and answers the page's calls to them. */
+/** Makes every plugin for this OS, and answers the page's calls to them. */
 export const pluginHost = (options: PluginHostOptions) => {
   const made = new Map<string, Readonly<Record<string, unknown>>>();
   for (const plugin of options.plugins) {
+    if (plugin.os !== undefined && !plugin.os.includes(options.os)) continue;
     if (made.has(plugin.name))
       throw new Error(
         `desktop-shell: two capabilities give the plugin "${plugin.name}".`,

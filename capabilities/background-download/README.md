@@ -15,7 +15,8 @@ one in a browser or PWA. App code never checks the platform.
 On the web, Chromium's Background Fetch carries the download after the tab
 closes, and the package's service-worker plugin stores the file in Cache
 Storage. Browsers without it (Safari, Firefox) download in the foreground,
-and `support.background` says so. On iOS a background `URLSession` runs the
+and `support` says so: `Background` and `via` what, or `WhileOpen` and
+why not. On iOS a background `URLSession` runs the
 download while the app is suspended or terminated; on Android the system
 `DownloadManager` does; in the desktop app the shell's main process
 downloads with the app's own cookies, and goes on while the window is
@@ -57,7 +58,8 @@ pnpm add @kestack/capability-background-download @kestack/web-platform @capacito
 | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `BackgroundDownload`       | The service: start, read, cancel and remove downloads, get a URL for a finished file, and follow every change. |
 | `BackgroundDownload.layer` | Provides the service over the Capacitor plugin, native in the apps and web in a browser.                       |
-| `DownloadError`            | The error a refused call fails with; `reason` is `Unsupported`, `Exists`, `NotFound` or `Failed`.              |
+| `DownloadError`            | The error a refused call fails with; `reason` is `Exists`, `NotFound` or `Failed`.                             |
+| `DownloadSupport`          | The Schema of `support`: `Background` with `via`, or `WhileOpen` with a `reason`.                              |
 
 ### `@kestack/capability-background-download/worker`
 
@@ -85,8 +87,9 @@ import { BackgroundDownload } from '@kestack/capability-background-download';
 const play = (video: HTMLVideoElement) =>
   Effect.gen(function* () {
     const downloads = yield* BackgroundDownload;
-    const { background } = yield* downloads.support;
-    if (!background) console.info('Keep the app open until it finishes.');
+    const support = yield* downloads.support;
+    if (support._tag === 'WhileOpen')
+      console.info('Keep the app open until it finishes.', support.reason);
 
     yield* downloads.start({
       id: 'film-42',

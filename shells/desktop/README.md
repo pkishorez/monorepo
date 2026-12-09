@@ -42,9 +42,10 @@ pnpm add @kestack/web-platform
 
 ### `@kestack/desktop-shell`
 
-| Export          | What it does                                                                     |
-| --------------- | -------------------------------------------------------------------------------- |
-| `desktopPlugin` | Makes a capability's desktop version of a plugin, from its name and its methods. |
+| Export          | What it does                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------- |
+| `desktopPlugin` | Makes a capability's desktop version of a plugin, from its name, its methods and the OSes it runs on. |
+| `DesktopOs`     | `macos`, `windows` or `linux`.                                                                        |
 
 ### `@kestack/desktop-shell/main`
 
@@ -96,3 +97,6 @@ export default desktopPlugin<GreeterPlugin>('Greeter', ({ dataDir, emit }) => ({
 - A thrown value's `code` reaches the page's service with its message.
 - `emit` reaches the page's `addListener` on that event.
 - `dataDir` is the plugin's own folder, kept across launches.
+- For some operating systems only, pass them: `desktopPlugin(name, make, { os: ['macos'] })`.
+  Elsewhere the shell never calls `make`, and the page gets the web version,
+  whose `support` says why it cannot work. Load native code inside `make`.

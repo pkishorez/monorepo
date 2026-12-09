@@ -32,9 +32,10 @@ kept across restarts. It also covers what each platform cannot do.
   event and waits out backoffs ending within 60 s. If jobs are still
   pending, it rejects the event's `waitUntil` promise, so the browser fires
   the sync again later, on its own schedule (minutes apart, a few times).
-  `support.background` is `true`.
+  `support` is `Background` via `BackgroundSync`.
 - **Without it** (Safari, Firefox, and the iOS home-screen PWA): only the
-  page sends, while it is open. `support.background` is `false`.
+  page sends, while it is open. `support` is `WhileOpen`,
+  `BrowserLacksBackgroundSync`.
 - **Either way**, the page drains right after an enqueue, on load, on
   `online`, when it becomes visible, and when the next backoff ends; while
   offline it sets no timer and waits for `online`. The outbox lock keeps the
@@ -54,7 +55,7 @@ kept across restarts. It also covers what each platform cannot do.
 There is no desktop version: the desktop app runs the web one. Electron
 has the Background Sync API but refuses every registration ("Background
 Sync is disabled"), so jobs are sent by the page while the window is
-open, and on every launch, and `support.background` is false.
+open, and on every launch, and `support` is `WhileOpen`, `DesktopApp`.
 
 ## iOS
 

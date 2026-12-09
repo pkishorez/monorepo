@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { desktopPlugin } from '../../../plugin/index.ts';
 import { appLinks } from '../links.ts';
-import { answerOf, pluginHost } from '../plugins.ts';
+import { answerOf, desktopOs, pluginHost } from '../plugins.ts';
 
 const shell = {
   id: 'app.example.notes',
@@ -33,6 +33,7 @@ const host = (emit = vi.fn()) =>
     shell,
     origin: 'https://notes.example.app',
     dataRoot: mkdtempSync(join(tmpdir(), 'desktop-host-')),
+    os: 'linux',
     plugins: [greeter],
     emit,
     onOpenUrl: () => () => undefined,
@@ -44,6 +45,32 @@ const from = (url: string, parent: unknown = null) => ({
 });
 
 describe('the plugin host', () => {
+  it('makes a plugin only on the OSes it lists', () => {
+    const make = vi.fn(() => ({}));
+    const macOnly = desktopPlugin('MacOnly', make, { os: ['macos'] });
+    const on = (os: 'macos' | 'linux') =>
+      pluginHost({
+        shell,
+        os,
+        origin: 'https://notes.example.app',
+        dataRoot: mkdtempSync(join(tmpdir(), 'desktop-host-')),
+        plugins: [macOnly, greeter],
+        emit: vi.fn(),
+        onOpenUrl: () => () => undefined,
+        focus: () => undefined,
+      }).names;
+    expect(on('linux')).toEqual(['Greeter']);
+    expect(make).not.toHaveBeenCalled();
+    expect(on('macos')).toEqual(['MacOnly', 'Greeter']);
+    expect(make).toHaveBeenCalledOnce();
+  });
+
+  it('names the OS as the page knows it', () => {
+    expect(desktopOs('darwin')).toBe('macos');
+    expect(desktopOs('win32')).toBe('windows');
+    expect(desktopOs('linux')).toBe('linux');
+  });
+
   it("answers the site's page, and passes its plugins' events on", async () => {
     const emit = vi.fn();
     const made = host(emit);

@@ -1,4 +1,5 @@
 import type { PluginListenerHandle } from '@capacitor/core';
+import type { Os } from './platform.ts';
 
 /*
  * The desktop shell's bridge, as the page sees it. The shell's preload
@@ -28,6 +29,8 @@ export type DesktopAnswer =
 /** What the desktop shell's preload script puts on the window as `kestackShell`. */
 export interface DesktopBridge {
   readonly platform: 'desktop';
+  /** The operating system the shell runs on. */
+  readonly os: Os;
   /** The shell's build: the `build` of the shell config it was made from. */
   readonly build: number;
   /** The plugins the shell's main process runs, by name. */

@@ -1,10 +1,16 @@
-import { Effect, Exit, Fiber, Option, Stream } from 'effect';
+import type { Platform } from '@kestack/web-platform/capabilities';
+import { Effect, Exit, Fiber, Option, Schema, Stream } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BackgroundDownloadPlugin, Download } from '../../plugin/index.ts';
 import { PluginError, toBase64 } from '../../plugin/index.ts';
 import { eventually, installBrowser, streamed } from '../../web/tests/fakes.ts';
 import { bridge, CHUNK } from '../bridge.ts';
-import { BackgroundDownload, DownloadError } from '../index.ts';
+import {
+  BackgroundDownload,
+  DownloadError,
+  DownloadSupport,
+} from '../index.ts';
+import { supportOf } from '../support.ts';
 
 const download = (id: string, extra: Partial<Download> = {}): Download => ({
   id,
@@ -69,7 +75,8 @@ describe('bridge', () => {
       'b',
     ]);
     expect(await Effect.runPromise(service.support)).toEqual({
-      background: true,
+      _tag: 'Background',
+      via: 'BackgroundFetch',
     });
   });
 
@@ -182,6 +189,38 @@ describe('bridge', () => {
   });
 });
 
+describe('DownloadSupport', () => {
+  it('names how a download goes on in the background, or why it does not', () => {
+    const on = (shell: Platform['shell'], os: Platform['os']) => ({
+      shell,
+      os,
+    });
+    expect(supportOf(true, on('ios', 'ios'))).toEqual({
+      _tag: 'Background',
+      via: 'URLSession',
+    });
+    expect(supportOf(true, on('android', 'android'))).toEqual({
+      _tag: 'Background',
+      via: 'DownloadManager',
+    });
+    expect(supportOf(true, on('desktop', 'macos'))).toEqual({
+      _tag: 'Background',
+      via: 'DesktopApp',
+    });
+    expect(supportOf(false, on('desktop', 'windows'))).toEqual({
+      _tag: 'WhileOpen',
+      reason: 'AppQuitsOnClose',
+    });
+    expect(supportOf(false, on('ios', 'ios'))).toEqual({
+      _tag: 'WhileOpen',
+      reason: 'AppLacksPlugin',
+    });
+    expect(
+      Schema.is(DownloadSupport)(supportOf(false, on('web', 'macos'))),
+    ).toBe(true);
+  });
+});
+
 describe('BackgroundDownload.layer in a browser', () => {
   it('runs the web implementation through the service', async () => {
     installBrowser();
@@ -189,7 +228,10 @@ describe('BackgroundDownload.layer in a browser', () => {
     vi.stubGlobal('fetch', async () => body.response);
     const program = Effect.gen(function* () {
       const downloads = yield* BackgroundDownload;
-      expect(yield* downloads.support).toEqual({ background: false });
+      expect(yield* downloads.support).toEqual({
+        _tag: 'WhileOpen',
+        reason: 'BrowserLacksBackgroundFetch',
+      });
       const seen = yield* Effect.forkChild(
         Stream.runCollect(
           downloads.changes.pipe(Stream.takeUntil((d) => d.state === 'done')),

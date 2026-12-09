@@ -1,15 +1,8 @@
 import { plugin as pluginFor } from '@kestack/web-platform/capabilities';
 import { Context, Effect, Layer } from 'effect';
-import {
-  PLUGIN_NAME,
-  type AuthSessionPlugin,
-  type Support,
-} from '../plugin/index.ts';
+import { PLUGIN_NAME, type AuthSessionPlugin } from '../plugin/index.ts';
 import { bridge } from './bridge.ts';
-import { AuthSessionError } from './error.ts';
-
-export { AuthSessionError };
-export type { Reason, Support } from '../plugin/index.ts';
+import type { AuthSessionSupport } from './support.ts';
 
 /**
  * The raw plugin for where the page runs: ASWebAuthenticationSession on
@@ -26,17 +19,11 @@ const plugin = (): AuthSessionPlugin =>
 export class AuthSession extends Context.Service<
   AuthSession,
   {
-    /** Whether this platform has a sign-in sheet: true in the Android and iOS apps. */
-    readonly support: Effect.Effect<Support>;
     /**
-     * Opens `url` in the sheet and succeeds with the URL it ends on, once a
-     * page redirects to `<scheme>://...`. Fails with `Cancelled` when the
-     * person closes it, `Unsupported` in a browser.
+     * What sign-in can do here: a `Sheet` to `open` in the apps, or
+     * `Unavailable` and why, as in a browser.
      */
-    readonly open: (
-      url: string,
-      scheme: string,
-    ) => Effect.Effect<string, AuthSessionError>;
+    readonly support: Effect.Effect<AuthSessionSupport>;
   }
 >()('@kestack/capability-auth-session/AuthSession') {
   static readonly layer: Layer.Layer<AuthSession> = Layer.sync(
@@ -50,18 +37,20 @@ export class AuthSession extends Context.Service<
    * when sign-in ends, which the Auth Worker lists in `nativeSchemes`.
    */
   static readonly signInSheet = (scheme: string) =>
-    Effect.map(AuthSession, (session) => ({
+    Effect.map(AuthSession, ({ support }) => ({
       scheme,
-      available: Effect.map(session.support, ({ available }) => available),
+      available: Effect.map(support, ({ _tag }) => _tag === 'Sheet'),
       open: (url: string, ended: string) =>
-        session
-          .open(url, ended)
-          .pipe(
-            Effect.mapError((error) =>
-              error.reason === 'Cancelled'
-                ? ('Cancelled' as const)
-                : ('Failed' as const),
-            ),
-          ),
+        Effect.flatMap(support, (here) =>
+          here._tag === 'Sheet'
+            ? here
+                .open(url, ended)
+                .pipe(Effect.mapError(({ reason }) => reason))
+            : Effect.die(
+                new Error(
+                  `auth-toolkit opened a sign-in sheet where there is none (${here.reason}).`,
+                ),
+              ),
+        ),
     }));
 }

@@ -4,13 +4,13 @@ import type {
   BackgroundDownloadPlugin,
   Download,
   StartRequest,
-  Support,
 } from '../plugin/index.ts';
 import { bridge } from './bridge.ts';
 import { DownloadError } from './error.ts';
+import type { DownloadSupport } from './support.ts';
 
 export { DownloadError };
-export type { Download, DownloadState, Support } from '../plugin/index.ts';
+export type { Download, DownloadState } from '../plugin/index.ts';
 
 /**
  * The raw plugin for where the page runs: native code inside an Android or
@@ -29,8 +29,8 @@ const plugin = (): BackgroundDownloadPlugin =>
 export class BackgroundDownload extends Context.Service<
   BackgroundDownload,
   {
-    /** Whether downloads keep going after the app closes. */
-    readonly support: Effect.Effect<Support>;
+    /** Whether downloads go on after the app closes: `Background`, or `WhileOpen` and why not. */
+    readonly support: Effect.Effect<DownloadSupport>;
     /** Starts a download. Fails with `Exists` when the id is already known. */
     readonly start: (
       request: StartRequest,

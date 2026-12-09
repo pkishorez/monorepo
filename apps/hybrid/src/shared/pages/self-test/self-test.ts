@@ -144,7 +144,7 @@ export const SelfTestLive = SelfTest.build({
               const reported = yield* (yield* Api)
                 .report({
                   runId,
-                  platform,
+                  platform: `${platform.shell}/${platform.os}`,
                   userAgent: navigator.userAgent,
                   results,
                 })

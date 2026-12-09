@@ -19,9 +19,9 @@ import {
  */
 
 const argument = process.argv.find((each) => each.startsWith(ARGUMENT));
-const { build, plugins }: ShellArgument =
+const { os, build, plugins }: ShellArgument =
   argument === undefined
-    ? { build: 0, plugins: [] }
+    ? { os: 'linux', build: 0, plugins: [] }
     : (JSON.parse(argument.slice(ARGUMENT.length)) as ShellArgument);
 
 type Listener = (data: unknown) => void;
@@ -40,6 +40,7 @@ ipcRenderer.on(EVENT, (_event, plugin: string, name: string, data: unknown) => {
 
 const bridge: DesktopBridge = {
   platform: 'desktop',
+  os,
   build,
   plugins,
   call: (plugin, method, options) =>

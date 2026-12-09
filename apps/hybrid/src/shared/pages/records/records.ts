@@ -1,10 +1,10 @@
-import { platform } from '@kestack/web-platform/capabilities';
+import { Platform, platform } from '@kestack/web-platform/capabilities';
 import { Effect, Schema } from 'effect';
 
 /*
  * What the pages keep of the two background services, as Schemas a
- * page's Model can hold: a download, an outbox job, a service's support,
- * and where the app runs. The services' own types are plain interfaces;
+ * page's Model can hold: a download, an outbox job, and where the app
+ * runs. Each service's support is its own Schema already. The services' own types are plain interfaces;
  * these are the same fields.
  */
 
@@ -39,11 +39,9 @@ export const JobRecord = Schema.Struct({
   sentAt: Schema.NullOr(Schema.Number),
 });
 
-export const SupportRecord = Schema.Struct({ background: Schema.Boolean });
-
-/** Where the app runs: web, ios, android or desktop, and whether the PWA is installed. */
+/** Where the app runs: its shell and OS, and whether the PWA is installed. */
 export const RuntimeRecord = Schema.Struct({
-  platform: Schema.String,
+  platform: Platform,
   installed: Schema.Boolean,
 });
 

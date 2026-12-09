@@ -64,9 +64,10 @@ App code ── yield* BackgroundDownload ──► Effect Service (src/service)
  (service worker)
 ```
 
-- `platform()` tells the four apart from what each shell puts in the page
-  before any script runs. Nothing of Capacitor or Electron is imported to
-  tell.
+- `platform()` is the shell and the OS under it, `{ shell, os }`, from
+  what each shell puts in the page before any script runs: `{ shell:
+  'desktop', os: 'linux' }`, `{ shell: 'web', os: 'macos' }`. Nothing of
+  Capacitor or Electron is imported to tell.
 - `plugin()` is made once per name. A shell with no version of a plugin
   gets the web one, so a capability need not have every half.
 - Errors keep their `code` on every platform: a native rejection, a
@@ -103,26 +104,82 @@ capabilities/<capability>/
 - `src/web/worker` must not import `@capacitor/core` or touch `window`: it
   runs in the service worker.
 - `src/desktop` default-exports `desktopPlugin(name, (context) => methods)`
-  from `@kestack/desktop-shell`. It is Node and Electron, never in the
-  page. `context` has the app's `shell`, a `dataDir` of its own, `emit`
+  from `@kestack/desktop-shell`, with `{ os: ['macos'] }` when it runs on
+  some operating systems only. It is Node and Electron, never in the
+  page. Native code (a `.node` addon, a helper) loads inside `make`,
+  never at the top of the module, so it never loads where it cannot run. `context` has the app's `shell`, a `dataDir` of its own, `emit`
   for the page's listeners, `onOpenUrl` for the app's scheme and `focus`.
 - Native and desktop code keep their own state on disk: the page may not
   exist when the work finishes.
 
 ## The Service's contract
 
-Every capability's Service has the same verbs where they apply:
+Every Service has `support`: what it can do where the page runs, as a
+tagged union of its own ([ADR 0020](./adr/0020-a-capability-says-what-it-can-do-here-as-its-own-tagged-union.md)).
 
-| Member              | What it does                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------- |
-| `support`           | What this platform can do: for background work, whether it goes on with the app closed. |
-| `start` / `enqueue` | Takes a durable description with a caller-chosen id; `Exists` if the id is taken.       |
-| `get`, `list`       | Read the records, from disk.                                                            |
-| `cancel` / `remove` | Stop it, and forget it with anything it stored.                                         |
-| `changes`           | A Stream of every change, from any tab, the worker, native or desktop code.             |
+```ts
+// Every method works everywhere; the union says how well.
+type DownloadSupport =
+  | {
+      _tag: 'Background';
+      via: 'BackgroundFetch' | 'URLSession' | 'DownloadManager' | 'DesktopApp';
+    }
+  | {
+      _tag: 'WhileOpen';
+      reason:
+        | 'BrowserLacksBackgroundFetch'
+        | 'AppQuitsOnClose'
+        | 'AppLacksPlugin';
+    };
 
-Errors are one tagged error per package with a `reason`
-(`Exists`, `NotFound`, `Failed`, and `Unsupported` where a platform cannot).
+// A method that works only somewhere lives on the variant where it does.
+type AuthSessionSupport =
+  | {
+      _tag: 'Sheet';
+      via: SheetVia;
+      open: (url, scheme) => Effect<string, AuthSessionError>;
+    }
+  | Unavailable<'Browser' | 'AppLacksPlugin'>;
+```
+
+```ts
+const support = yield * (yield * AuthSession).support;
+if (support._tag === 'Sheet') yield * support.open(url, scheme);
+else redirectTo(url); // support.reason says why
+```
+
+When writing one:
+
+- Name each variant for what the app can do (`Background`, `WhileOpen`,
+  `NeedsPermission`), and give it what only it allows: its methods, and
+  data such as `via`.
+- A method that works on every platform stays on the Service; one that
+  does not is on the variants where it works.
+- Where the capability cannot work at all, the variant is
+  `Unavailable<Reason>` from `@kestack/web-platform/capabilities`
+  (`unavailable(reason)` makes one): a reason of the capability's own and
+  the `platform`. A different message for the person is a different reason.
+- Two to four variants. More, or methods that split differently on each
+  platform, means two capabilities.
+- A union of plain data is a Schema (`Schema.TaggedUnion`), so a page can
+  keep it in its Model.
+- Build the union in the Service from the plugin's plain JSON and the
+  `platform()`, so every version answers the same contract. A version that
+  goes back on what `support` said is a broken build: die, do not add a
+  reason.
+
+The background services also share these verbs:
+
+| Member              | What it does                                                                      |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `start` / `enqueue` | Takes a durable description with a caller-chosen id; `Exists` if the id is taken. |
+| `get`, `list`       | Read the records, from disk.                                                      |
+| `cancel` / `remove` | Stop it, and forget it with anything it stored.                                   |
+| `changes`           | A Stream of every change, from any tab, the worker, native or desktop code.       |
+
+Errors are one tagged error per package with a `reason` for what went
+wrong (`Exists`, `NotFound`, `Cancelled`, `Failed`), never for what the
+platform lacks: that is `support`'s to say.
 
 ## Adding a capability
 

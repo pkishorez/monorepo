@@ -21,8 +21,9 @@ desktop app opens the person's default browser, and the operating system
 hands the redirect back to the running app, which the desktop shell
 registers for its scheme. A
 browser has no such sheet and needs none: there the app signs in by leaving
-the page and coming back, so `support` answers `available: false` and `open`
-fails with `Unsupported`. Per-platform behaviour, setup and limits are in
+the page and coming back. `support` says which: a `Sheet`, which carries
+`open`, or `Unavailable` and why, so `open` cannot be called where there is
+no sheet. Per-platform behaviour, setup and limits are in
 [docs/platforms.md](./docs/platforms.md).
 
 Unlike its siblings
@@ -55,13 +56,15 @@ pnpm add @kestack/capability-auth-session @kestack/web-platform @kestack/auth-to
 
 ### `@kestack/capability-auth-session`
 
-| Export                    | What it does                                                                                            |
-| ------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `AuthSession`             | The sign-in sheet service: `support`, and `open`, which succeeds with the callback URL.                 |
-| `AuthSession.layer`       | Provides the service over the plugin for where the page runs.                                           |
-| `AuthSession.signInSheet` | The service in the shape of auth-toolkit's `SignInSheet`, for a scheme.                                 |
-| `accounts`                | auth-toolkit's Accounts that sign in through the sheet inside any shell: the one Layer an app provides. |
-| `AuthSessionError`        | The error `open` fails with: `reason` is `Cancelled`, `Unsupported` (a browser) or `Failed`.            |
+| Export                         | What it does                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `AuthSession`                  | The sign-in sheet service: `support`, a `Sheet` whose `open` succeeds with the callback URL, or `Unavailable`.        |
+| `AuthSession.layer`            | Provides the service over the plugin for where the page runs.                                                         |
+| `AuthSession.signInSheet`      | The service in the shape of auth-toolkit's `SignInSheet`, for a scheme.                                               |
+| `accounts`                     | auth-toolkit's Accounts that sign in through the sheet inside any shell: the one Layer an app provides.               |
+| `AuthSessionError`             | The error `open` fails with: `reason` is `Cancelled` or `Failed`.                                                     |
+| `AuthSessionSupport`           | The type of `support`: `Sheet` (with `via` and `open`) or `NoSheet`, `Unavailable` for `Browser` or `AppLacksPlugin`. |
+| `Sheet`, `NoSheet`, `SheetVia` | The variants of `AuthSessionSupport`, and the system sheet each shell uses.                                           |
 
 ### `@kestack/capability-auth-session/desktop`
 
@@ -91,9 +94,9 @@ const layer = Layer.mergeAll(
 
 ### Use the sheet directly
 
-The page asks whether there is a sheet. In the Android or iOS app it opens
-the Auth Worker there and reads the code from the callback URL; in a
-browser it leaves the page as usual.
+The page asks what sign-in can do here. In the apps it gets a `Sheet`,
+opens the Auth Worker in it and reads the code from the callback URL; in a
+browser it gets `Unavailable` and leaves the page as usual.
 
 ```ts
 import { AuthSession } from '@kestack/capability-auth-session';
@@ -103,13 +106,12 @@ const scheme = 'app.kishore.hybrid';
 const start = `https://auth.example.com/start?redirect=${scheme}://signed-in`;
 
 const signIn = Effect.gen(function* () {
-  const auth = yield* AuthSession;
-  const { available } = yield* auth.support;
-  if (!available) {
-    location.href = start;
+  const support = yield* (yield* AuthSession).support;
+  if (support._tag === 'Unavailable') {
+    location.href = start; // support.reason: 'Browser' or 'AppLacksPlugin'
     return;
   }
-  const callback = yield* auth.open(start, scheme);
+  const callback = yield* support.open(start, scheme);
   const code = new URL(callback).searchParams.get('code');
   // Trade the code for a session with the API.
   yield* Effect.log(`signed in with code ${code}`);

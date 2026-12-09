@@ -1,21 +1,19 @@
+import {
+  platform as here,
+  type Platform,
+} from '@kestack/web-platform/capabilities';
 import { Context, Effect, Layer, Option, Queue, Stream } from 'effect';
 import type {
   BackgroundSyncPlugin,
   EnqueueRequest,
   Job,
-  Support,
 } from '../plugin/index.ts';
 import { type SyncError, toSyncError } from './error.ts';
 import { nativePlugin } from './bridge.ts';
+import { type SyncSupport, supportOf } from './support.ts';
 
 export { SyncError } from './error.ts';
-export type {
-  EnqueueRequest,
-  Job,
-  JobState,
-  Method,
-  Support,
-} from '../plugin/index.ts';
+export type { EnqueueRequest, Job, JobState, Method } from '../plugin/index.ts';
 
 /**
  * A durable HTTP outbox. A job is sent at least once, with its id as the
@@ -26,7 +24,8 @@ export type {
 export class BackgroundSync extends Context.Service<
   BackgroundSync,
   {
-    readonly support: Effect.Effect<Support>;
+    /** Whether jobs are sent after the app closes: `Background`, or `WhileOpen` and why not. */
+    readonly support: Effect.Effect<SyncSupport>;
     readonly enqueue: (
       request: EnqueueRequest,
     ) => Effect.Effect<Job, SyncError>;
@@ -46,11 +45,13 @@ export class BackgroundSync extends Context.Service<
   );
 }
 
-/** The service over a raw plugin; the layer passes Capacitor's, tests pass a fake. */
-export const make = (plugin: BackgroundSyncPlugin) =>
+/** The service over a raw plugin on `on`; the layer passes the platform's, tests pass a fake. */
+export const make = (plugin: BackgroundSyncPlugin, on: Platform = here()) =>
   Effect.gen(function* () {
     const support = Effect.tryPromise(() => plugin.support()).pipe(
-      Effect.orElseSucceed((): Support => ({ background: false })),
+      Effect.map(({ background }) => background),
+      Effect.orElseSucceed(() => false),
+      Effect.map((background): SyncSupport => supportOf(background, on)),
     );
     // Loads the implementation now, so pending jobs start sending with the app.
     yield* support;
