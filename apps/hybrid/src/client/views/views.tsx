@@ -15,7 +15,7 @@ import { SyncView } from './sync.tsx';
 
 /*
  * The root page's View: the shell, with the Account Switcher at the
- * rail's foot, and the one page the URL names. A URL that names no page
+ * sidebar's foot, and the one page the URL names. A URL that names no page
  * draws not found, and the server answers 404.
  */
 

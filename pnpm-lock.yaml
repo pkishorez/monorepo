@@ -978,6 +978,9 @@ importers:
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../packages/kabuki
+      '@kestack/use-gesture':
+        specifier: workspace:*
+        version: link:../../packages/use-gesture
       '@kestack/web-platform':
         specifier: workspace:*
         version: link:../../platforms/web-platform

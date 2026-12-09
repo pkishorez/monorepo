@@ -1,49 +1,47 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { Router, useRouter } from '@kestack/kabuki/routing';
 import {
-  AppShell,
-  Nested,
-  NestedItem,
-  Page,
-  type AppShellEntry,
-} from '@kestack/web-platform/ui/blocks/app-shell';
-import { ShellUpdate } from '@kestack/web-platform/shell';
+  Header,
+  HeaderActions,
+  HeaderTitle,
+} from '@kestack/web-platform/ui/blocks/header';
+import { Page } from '@kestack/web-platform/ui/blocks/page';
 import {
-  BellIcon,
-  CloudDownloadIcon,
-  HouseIcon,
-  MapPinIcon,
-  RefreshCwIcon,
-  Share2Icon,
-  SmartphoneIcon,
-  UserRoundIcon,
-  VibrateIcon,
-  type LucideIcon,
-} from 'lucide-react';
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarLink,
+  SidebarPanel,
+  SidebarSection,
+  SidebarTrigger,
+} from '@kestack/web-platform/ui/blocks/sidebar';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { ShellUpdate } from '@kestack/web-platform/shell';
+import { PanelLeftIcon } from 'lucide-react';
 import shell from '../../../shell.config.ts';
 import { router, type Place } from '../../shared/pages/index.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
 
 /*
- * The app's frame: the App Shell, with a rail entry for each group of
- * pages and, in its panel, the group's pages; the Account at the rail's
- * foot. Every page is a `Screen`: the App Shell's Page with the theme
- * toggle at the bar's end, and inside an app older than the site needs,
- * a note to update it.
+ * The app's frame: a sidebar with a section for each group of pages and
+ * the Account at its foot, beside the page from 768px and below it a
+ * drawer the page slides off, opened by the header's button or a swipe
+ * right. Every page is a `Screen`: a Page whose header has the sidebar's
+ * button, the title and the theme toggle, and inside an app older than
+ * the site needs, a note to update it.
  */
 
 interface Item {
   readonly place: Place;
   readonly label: string;
-  readonly icon: LucideIcon;
   readonly to: ComponentProps<typeof Router.Link>['to'];
 }
 
 interface Group {
   readonly id: string;
   readonly label: string;
-  readonly icon: LucideIcon;
-  readonly end?: boolean;
   readonly items: ReadonlyArray<Item>;
 }
 
@@ -51,18 +49,15 @@ export const GROUPS: ReadonlyArray<Group> = [
   {
     id: 'home',
     label: 'Home',
-    icon: HouseIcon,
     items: [
       {
         place: 'Overview',
         label: 'Overview',
-        icon: HouseIcon,
         to: router.Overview(),
       },
       {
         place: 'SelfTest',
         label: 'Self-test',
-        icon: RefreshCwIcon,
         to: router.SelfTest(),
       },
     ],
@@ -70,103 +65,98 @@ export const GROUPS: ReadonlyArray<Group> = [
   {
     id: 'background',
     label: 'Background',
-    icon: CloudDownloadIcon,
     items: [
       {
         place: 'Downloads',
         label: 'Downloads',
-        icon: CloudDownloadIcon,
         to: router.Downloads(),
       },
-      { place: 'Sync', label: 'Sync', icon: RefreshCwIcon, to: router.Sync() },
+      { place: 'Sync', label: 'Sync', to: router.Sync() },
     ],
   },
   {
     id: 'device',
     label: 'Device',
-    icon: SmartphoneIcon,
     items: [
       {
         place: 'Haptics',
         label: 'Haptics',
-        icon: VibrateIcon,
         to: router.Haptics(),
       },
       {
         place: 'Location',
         label: 'Location',
-        icon: MapPinIcon,
         to: router.Location(),
       },
       {
         place: 'Notifications',
         label: 'Notifications',
-        icon: BellIcon,
         to: router.Notifications(),
       },
-      { place: 'Share', label: 'Share', icon: Share2Icon, to: router.Share() },
+      { place: 'Share', label: 'Share', to: router.Share() },
     ],
   },
   {
     id: 'account',
     label: 'Account',
-    icon: UserRoundIcon,
-    end: true,
     items: [
       {
         place: 'Auth',
         label: 'Sign-in',
-        icon: UserRoundIcon,
         to: router.Auth(),
       },
     ],
   },
 ];
 
-const groupOf = (place: string): Group =>
-  GROUPS.find((group) => group.items.some((item) => item.place === place)) ??
-  GROUPS[0]!;
-
 export function Shell({
   account,
   children,
 }: {
-  /** The Account Switcher's avatar, at the rail's foot. */
+  /** The Account Switcher's avatar, at the sidebar's foot. */
   readonly account: ReactNode;
   readonly children: ReactNode;
 }) {
   const { route } = useRouter<typeof router.route.Type>();
-  const entries: ReadonlyArray<AppShellEntry> = GROUPS.map((group) => ({
-    id: group.id,
-    label: group.label,
-    icon: <group.icon aria-hidden />,
-    link: <Router.Link to={group.items[0]!.to} />,
-    ...(group.end === true ? { end: true } : {}),
-    nested: () => (
-      <Nested title={group.label}>
-        {group.items.map((item) => (
-          <NestedItem
-            key={item.place}
-            link={<Router.Link to={item.to} />}
-            current={route._tag === item.place}
-            start={<item.icon aria-hidden className="size-4" />}
-          >
-            {item.label}
-          </NestedItem>
-        ))}
-      </Nested>
-    ),
-  }));
   return (
-    <AppShell
-      aria-label="Hybrid"
-      entries={entries}
-      current={groupOf(route._tag).id}
-      foot={account}
-      className="h-dvh"
-    >
-      {children}
-    </AppShell>
+    <GestureProvider>
+      <GestureZone className="h-dvh">
+        <Sidebar effect="reveal">
+          <div className="flex h-dvh overflow-hidden bg-muted">
+            <SidebarPanel
+              aria-label="Hybrid"
+              className="bg-muted md:w-64 md:shrink-0 md:border-r md:border-border"
+            >
+              <SidebarHeader>Hybrid</SidebarHeader>
+              <div
+                data-sidebar-scroll
+                className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-2 pb-6"
+              >
+                {GROUPS.map((group) => (
+                  <SidebarSection key={group.id} title={group.label}>
+                    <SidebarGroup>
+                      {group.items.map((item) => (
+                        <SidebarLink
+                          key={item.place}
+                          current={route._tag === item.place}
+                          render={<Router.Link to={item.to} />}
+                        >
+                          {item.label}
+                        </SidebarLink>
+                      ))}
+                    </SidebarGroup>
+                  </SidebarSection>
+                ))}
+              </div>
+              <div className="shrink-0 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
+                {account}
+              </div>
+            </SidebarPanel>
+            <SidebarContent className="flex-1">{children}</SidebarContent>
+          </div>
+        </Sidebar>
+      </GestureZone>
+    </GestureProvider>
   );
 }
 
@@ -182,9 +172,26 @@ export function Screen({
 }) {
   return (
     <Page
-      title={title}
-      {...(subtitle === undefined ? {} : { subtitle })}
-      end={<ThemeToggle />}
+      header={
+        <Header>
+          <SidebarTrigger
+            aria-label="Open menu"
+            className="md:hidden"
+            render={<Button variant="ghost" size="icon" />}
+          >
+            <PanelLeftIcon aria-hidden />
+          </SidebarTrigger>
+          <HeaderTitle
+            {...(subtitle === undefined ? {} : { subtitle })}
+            className="md:pl-3"
+          >
+            {title}
+          </HeaderTitle>
+          <HeaderActions>
+            <ThemeToggle />
+          </HeaderActions>
+        </Header>
+      }
     >
       <ShellUpdate shell={shell} />
       {children}
