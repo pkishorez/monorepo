@@ -48,6 +48,26 @@ stops.
   `standard`, the redirect would open a second activity and the waiting
   call would never resolve.
 
+## Desktop
+
+The desktop shell's main process runs `src/desktop`. `open` hands the URL
+to the person's default browser with `shell.openExternal`, where Google
+accepts the sign-in and the person may be signed in already. The sign-in
+ends on a redirect to `<id>://signed-in?...`, the scheme the desktop
+shell registers for the app (its `shell.config.ts` id): macOS hands it to
+the running app (`open-url`), Windows and Linux start the app again with
+it, which the running one receives (`second-instance`). `open` succeeds
+with that URL and the window comes to the front.
+
+- **One scheme.** The app is registered only for its id, so `open` with
+  any other scheme fails with `Failed`.
+- **Cancelling.** A browser tab cannot be watched for closing, so an
+  unfinished sign-in is `Cancelled` when the next one starts, or after ten
+  minutes.
+- **Registration.** A packaged app (`kestack-desktop package`) declares
+  the scheme in its Info.plist. Run unpackaged, macOS may hand the link to
+  another copy of Electron.
+
 ## Web and PWA
 
 - `support` is `{ available: false }` and `open` rejects with

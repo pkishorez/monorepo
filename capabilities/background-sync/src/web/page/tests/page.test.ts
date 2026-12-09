@@ -157,6 +157,20 @@ describe('with SyncManager', () => {
     expect(page.server.calls).toHaveLength(1);
   });
 
+  it('has no background support where the browser refuses a sync, as Electron does', async () => {
+    const plugin = new BackgroundSyncWeb(
+      fakePage({
+        registration: {
+          sync: {
+            register: () =>
+              Promise.reject(new Error('Background Sync is disabled.')),
+          },
+        },
+      }).env,
+    );
+    expect(await plugin.support()).toEqual({ background: false });
+  });
+
   it('sends itself when the sync registration is refused', async () => {
     const page = fakePage({
       registration: {

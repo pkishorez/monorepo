@@ -100,6 +100,26 @@ pwa({ plugins: ['@kestack/capability-background-download/worker'] });
 
 An app with its own `src/sw.ts` passes it to `runServiceWorker({ plugins })`.
 
+## Desktop
+
+The desktop shell's main process runs `src/desktop`. It downloads with
+`net.fetch` in the default session, Chromium's network stack with the
+app's own cookies, into the plugin's folder in the app's data
+(`capabilities/BackgroundDownload/files`), and keeps the records beside
+it in `downloads.json`.
+
+- **Background.** It goes on while the window is closed, as long as the
+  app runs. On macOS closing the window leaves the app running, so
+  `support.background` is true there; on Windows and Linux closing the
+  last window quits, and it is false.
+- **Relaunch.** A download a quit cut off carries on at the next launch,
+  with `Range` from the bytes on disk when the server answers 206, else
+  from the start.
+- **The file.** The page has no URL it may load the file from, so `src`
+  answers none and the service reads it through `read` into a blob URL, as
+  on iOS. Fine for tens of megabytes, not for films.
+- **Cancel.** A cancelled download's partial file is deleted.
+
 ## iOS
 
 A background `URLSession` (identifier `kestack.background-download`) runs

@@ -17,7 +17,7 @@ export const Overview = Page.define({
   metadata: about(
     '/',
     'Overview',
-    'One app as a PWA, an Android app and an iOS app: where it runs, and what each background service can do there.',
+    'One app on the web and in Android, iOS and desktop shells: where it runs, and what each background service can do there.',
   ),
   model: {
     runtime: Schema.NullOr(RuntimeRecord),

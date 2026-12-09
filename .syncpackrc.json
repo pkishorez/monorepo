@@ -80,6 +80,12 @@
       "pinVersion": "^9.1.0"
     },
     {
+      "label": "Electron peers accept the release tested and any after it",
+      "dependencies": ["electron"],
+      "dependencyTypes": ["peer"],
+      "pinVersion": ">=45.6.1"
+    },
+    {
       "label": "Playwright peers accept any Playwright release from the one tested",
       "dependencies": ["playwright-core"],
       "dependencyTypes": ["peer"],

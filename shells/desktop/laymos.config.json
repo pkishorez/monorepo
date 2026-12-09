@@ -1,0 +1,9 @@
+{
+  "$schema": "../../devtools/laymos/schema.json",
+  "sourceRoots": ["src"],
+  "rules": {
+    "src/app": ["src/plugin"],
+    "src/app/main": ["src/app/channels"],
+    "src/app/preload": ["src/app/channels"]
+  }
+}

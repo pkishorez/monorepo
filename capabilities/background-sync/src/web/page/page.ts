@@ -33,8 +33,14 @@ export class BackgroundSyncWeb
     void this.send();
   }
 
+  /**
+   * Background only where a sync can be registered: a browser may have the
+   * API yet refuse it (Electron: "Background Sync is disabled"). The tag
+   * it registers only asks the worker to drain, which an empty outbox
+   * ends at once.
+   */
   async support(): Promise<Support> {
-    return { background: (await this.syncManager()) !== undefined };
+    return { background: await this.registerSync() };
   }
 
   async enqueue(request: EnqueueRequest): Promise<Job> {

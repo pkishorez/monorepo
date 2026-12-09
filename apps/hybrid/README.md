@@ -1,24 +1,25 @@
 # hybrid
 
-One app, three shells: a PWA, an Android app and an iOS app on the same live site, showing background downloads, background sync and sign-in through the same Effect services, published at hybrid.kishore.app.
+One app on the web and in three shells (Android, iOS and desktop) on the same live site, showing background downloads, background sync and sign-in through the same Effect services, published at hybrid.kishore.app.
 
 ## Big picture
 
-Hybrid is the proving ground for the Capacitor packages:
+Hybrid is the proving ground for capabilities and shells
+([docs/capabilities.md](../../docs/capabilities.md)):
 [`@kestack/capability-background-download`](../../capabilities/background-download),
 [`@kestack/capability-background-sync`](../../capabilities/background-sync)
 and [`@kestack/capability-auth-session`](../../capabilities/auth-session).
-Each is one Effect service whose Capacitor plugin picks the code that does
-the work: Background Fetch and Background Sync in the service worker of a
-PWA, `DownloadManager` and WorkManager on Android, background `URLSession`s
-on iOS. The pages never ask which; they call `BackgroundDownload` and
-`BackgroundSync` and read their `changes`.
+Each is one Effect service, and the platform picks the code that does the
+work: Background Fetch and Background Sync in the service worker of a PWA,
+`DownloadManager` and WorkManager on Android, background `URLSession`s on
+iOS, the Electron main process on desktop. The pages never ask which; they
+call `BackgroundDownload` and `BackgroundSync` and read their `changes`.
 
 It is a Kabuki Start app shaped like [`kabuki-start`](../kabuki-start),
 signed in through the Auth Worker with the Account Switcher in its header.
 Five pages, in a sidebar laid out like the docs'.
-**Overview** (`/`) shows where the app runs (Capacitor's platform, and
-whether the PWA is installed), each service's `support`, and what runs
+**Overview** (`/`) shows where the app runs (`web`, `ios`, `android` or
+`desktop`, and whether the PWA is installed), each service's `support`, and what runs
 where. **Downloads** (`/downloads`) starts a 5, 50 or 200 MB download, at
 full speed or throttled, shows its progress live, cancels or removes it,
 opens the finished file from its `src`, and checks its length and SHA-256
@@ -46,15 +47,18 @@ a D1 database for what it received:
 | `POST /reports`, `GET /reports`     | A self-test run `{ runId, platform, userAgent, results }`; the latest 50.                                               |
 | `GET /whoami`                       | A small page naming who the Auth Worker's cookie belongs to, for the Auth page's iframe.                                |
 
-The native shells in `android/` and `ios/` load the live site, as a
-browser does ([ADR 0019](../../docs/adr/0019-a-native-app-loads-the-live-site.md)):
-the same origin, so the same cookies and the same service worker, which
-keeps them working offline after the first launch and brings every deploy
-to them as to the PWA. Capacitor's bridge gives the live page the plugins.
-Google refuses to sign in inside a web view, so in the apps sign-in opens
-the system's sign-in sheet and hands the web view a session of its own
-(auth-toolkit's `browser({ sheet })`). When the site needs a newer app
-build than the one installed, every page says to update it.
+The shells are described once, in `shell.config.ts`: the Android and iOS
+apps in `android/` and `ios/` ([`@kestack/mobile-shell`](../../shells/mobile))
+and the desktop app ([`@kestack/desktop-shell`](../../shells/desktop)). Each
+loads the live site, as a browser does
+([ADR 0019](../../docs/adr/0019-a-native-app-loads-the-live-site.md)): the
+same origin, so the same cookies and the same service worker, which keeps
+them working offline after the first launch and brings every deploy to
+them as to the PWA. Google refuses to sign in inside a web view, so in any
+shell sign-in opens the system's sign-in sheet or browser and hands the
+page a session of its own (auth-session's `accounts({ url, shell })`). When
+the site needs a newer app build than the one installed (`minBuild`), every
+page says to update it (web-platform's `ShellUpdate`).
 
 ## Usage
 
@@ -64,17 +68,17 @@ build than the one installed, every page says to update it.
 src/
   shared/pages/        both sides: one file per page (self-test/ a folder: the page and its suite); records/ the Schemas the pages keep of each service; pages.ts the root page and the router
   client/
-    app.tsx            Start.app: the router, the root View, the Document with devtools around it, and the browser's Layer (the API client, the two background services, Accounts with the sign-in sheet)
+    app.tsx            Start.app: the router, the root View, the Document with devtools around it, and the browser's Layer (the API client, the two background services, the Accounts)
     views/             one View per page; views.tsx draws the root page
-    components/        the layout with its sidebar and Account Switcher, page intro, devtools, theme, the update notice
+    components/        the layout with its sidebar, Account Switcher and update notice, page intro, devtools, theme
   apis/api/            the API Worker: worker.server.ts and its files/, outbox/, reports/ and whoami/; api.ts is the browser's client
   infra/               the site, the API Worker, its D1 database and their domains, declared with Alchemy
-android/, ios/         the Capacitor shells
-native/                what the shells carry: the page shown when the first launch is offline
+shell.config.ts        the shells: id, name, live URL, build and minBuild
+android/, ios/         the Capacitor projects; `pnpm mobile` keeps them in step with shell.config.ts
 ```
 
-`vite.config.ts` adds both packages' service worker plugins to the PWA:
-`app({ name: 'Hybrid', platform: cloudflare(), app: 'src/client/app', pwa: { plugins: [...] } })`.
+The PWA's worker starts each capability's worker half on its own: the
+capabilities in `package.json` are all it takes.
 
 ### Run locally
 
@@ -93,22 +97,37 @@ and Background Sync need a secure origin and an installed service worker,
 which Portless's HTTPS gives; Chrome has both, Safari and Firefox fall back
 to work that runs only while the page is open, as Overview says.
 
-### Build the Android and iOS apps
+### Build the desktop app
 
-`pnpm native` points both shells at a live site and syncs the plugins into
-them. The site is `https://hybrid.kishore.app` unless `HYBRID_URL` names
-another, such as a PR's preview; its pages call the API Worker and Auth
-Worker that site was deployed with:
+`pnpm desktop` builds the desktop app and runs it with Electron;
+`pnpm desktop:package` makes `Hybrid.app` in `.shell/desktop-app`,
+registered for the app's scheme so the browser's sign-in comes back to it.
+Both load `https://hybrid.kishore.app` unless `SHELL_URL` names another
+site, such as a PR's preview or the dev server:
 
 ```bash
-HYBRID_URL=https://pr12-hybrid.kishore.app pnpm --filter hybrid native
+SHELL_URL=https://hybrid.hybrid.kishore.computer pnpm --filter hybrid desktop
+SHELL_URL=https://pr12-hybrid.kishore.app pnpm --filter hybrid desktop:package
 ```
 
-A native change ships in a new build: raise the build number (iOS
-`CURRENT_PROJECT_VERSION`, Android `versionCode`) and the site's
-`NATIVE_BUILD` in `src/client/components/update-app.tsx` together, so
-older apps say to update. Native sign-in needs the Auth Worker to list the
-apps' scheme, `app.kishore.hybrid`, in `nativeSchemes`.
+If Electron says it failed to install, run `pnpm rebuild electron` once.
+
+### Build the Android and iOS apps
+
+`pnpm mobile` points both shells at a live site and syncs every
+capability's native half into them. The site is `https://hybrid.kishore.app`
+unless `SHELL_URL` names another, such as a PR's preview; its pages call
+the API Worker and Auth Worker that site was deployed with:
+
+```bash
+SHELL_URL=https://pr12-hybrid.kishore.app pnpm --filter hybrid mobile
+```
+
+A native change ships in a new build: raise `build` in `shell.config.ts`
+(`pnpm mobile` stamps it on both projects, and the desktop build carries
+it), then raise `minBuild` once that build is out, so older apps say to
+update. Sign-in in a shell needs the Auth Worker to list the shells'
+scheme, `app.kishore.hybrid`, in `nativeSchemes`.
 
 **Android.** With the Android SDK installed (Android Studio puts it at
 `~/Library/Android/sdk`):
@@ -148,7 +167,7 @@ and leave the app.
 To run the self-test on a device, open Self-test in the sidebar and tap
 Run, then read the report from the API Worker's `GET /reports`. How the
 self-test is driven on emulators and simulators without a tap is in
-[docs/capacitor-plugins.md](../../docs/capacitor-plugins.md#testing-on-devices).
+[docs/capabilities.md](../../docs/capabilities.md#testing-on-devices).
 
 ### Deploy
 

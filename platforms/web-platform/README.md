@@ -359,6 +359,37 @@ One path per block of the new UI: a whole interaction built from its components,
 | `chat`: `Transcript`, `Message`, `MessageActions`, `Writing`, `Composer`, `ComposerTextarea`                                                                                                   | A conversation: thousands of messages drawn a few at a time, opening at the end, paging older ones in above and never scrolling by itself; a message’s frame; and the composer with an editor, attachments, chips and Send or Stop.   |
 | `prompt-editor`: `PromptEditor`, `PromptAttach`                                                                                                                                                | Where a prompt is written, in the Composer: plain text in CodeMirror, fetched once the page is up; a character such as `/` opens a picker at the caret whose pick goes in as a chip; files pasted, dropped or attached are handed on. |
 
+### `@kestack/web-platform/capabilities`
+
+What a capability package builds on; see [docs/capabilities.md](../../docs/capabilities.md).
+
+| Export               | What it does                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `platform`           | Where the page runs: `web`, `ios`, `android` or `desktop`, from what each shell puts in the page first.  |
+| `plugin`             | A capability's plugin for there: Capacitor's native one, the desktop shell's, or the web one, made once. |
+| `desktopBridge`      | The desktop shell's `kestackShell` bridge, when the page runs inside it.                                 |
+| `DesktopPluginError` | The Error a desktop plugin's refusal becomes, keeping its `code`.                                        |
+
+### `@kestack/web-platform/capabilities/node`
+
+| Export             | What it does                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `capabilityHalves` | The `worker` or `desktop` half of every capability an app depends on, as module specifiers. |
+
+### `@kestack/web-platform/shell`
+
+| Export           | What it does                                                                  |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `ShellUpdate`    | A line asking to update the app, shown only in a shell older than `minBuild`. |
+| `installedBuild` | The installed shell's build, or none in a browser.                            |
+| `shellBehind`    | Whether the shell around the page is older than a given build.                |
+
+### `@kestack/web-platform/shell/config`
+
+| Export        | What it does                                                                       |
+| ------------- | ---------------------------------------------------------------------------------- |
+| `defineShell` | Checks and hands back an app's shells: id, name, live URL, `build` and `minBuild`. |
+
 ### `@kestack/web-platform/pwa`
 
 The PWA on the page.

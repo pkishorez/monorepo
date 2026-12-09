@@ -1,6 +1,6 @@
 {
   "name": "hybrid",
-  "description": "One app, three shells: a PWA, an Android app and an iOS app on the same live site, showing background downloads, background sync and sign-in through the same Effect services, published at hybrid.kishore.app.",
+  "description": "One app on the web and in three shells (Android, iOS and desktop) on the same live site, showing background downloads, background sync and sign-in through the same Effect services, published at hybrid.kishore.app.",
   "private": true,
   "type": "module",
   "sideEffects": false,
@@ -14,7 +14,10 @@
     "deploy:prod": "ALLOW_DEPLOY=true alchemy deploy --stage prod",
     "android:apk": "cd android && ./gradlew assembleDebug",
     "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
-    "mobile": "kestack-mobile sync"
+    "mobile": "kestack-mobile sync",
+    "desktop": "kestack-desktop dev",
+    "desktop:build": "kestack-desktop build",
+    "desktop:package": "kestack-desktop package"
   },
   "dependencies": {
     "@capacitor/app": "catalog:",
@@ -36,6 +39,7 @@
     "@capacitor/cli": "catalog:",
     "@capacitor/ios": "catalog:",
     "@cloudflare/workers-types": "catalog:",
+    "@kestack/desktop-shell": "workspace:*",
     "@kestack/mobile-shell": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
@@ -43,6 +47,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "alchemy": "catalog:",
+    "electron": "catalog:",
     "laymos": "workspace:*",
     "miniflare": "catalog:",
     "tailwindcss": "catalog:",
