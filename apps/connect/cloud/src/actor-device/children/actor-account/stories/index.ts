@@ -1,12 +1,18 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
 import { stories as pageStories } from '../children/actor-plugin-page/stories/index.ts';
+import {
+  checkingStories as versionChecking,
+  stories as versionStories,
+} from '../children/actor-version/stories/index.ts';
 import { Account } from '../index.ts';
 import {
   type Change,
   computerRowsOf,
   currentTabOf,
+  pluginReleasesOf,
   pluginTabsOf,
+  settingsTabOf,
   standingOf,
 } from '../logic/shared/index.ts';
 
@@ -136,6 +142,13 @@ const badge =
     pluginTabsOf(account.state).find((each) => each.id === id)?.badge ===
     expected;
 
+const releases =
+  (...expected: ReadonlyArray<string>) =>
+  (account: Connected) =>
+    pluginReleasesOf(account.state)
+      .map(({ plugin, hash }) => `${plugin} ${hash}`)
+      .join() === expected.join();
+
 const failed = (reason: string) => (account: Connected) =>
   account.state.writes.some(
     (write) => write.phase === 'failed' && write.reason === reason,
@@ -216,6 +229,20 @@ const changes = [
           story('shows Todos again', {
             steps: [tab('plugin:todos')],
             expect: connected(showing('plugin:todos')),
+          }),
+          story('shows the App', {
+            steps: [tab('app')],
+            expect: connected(showing('app'), releases('todos 4c1e9a0')),
+            next: [
+              story('shows Todos', {
+                steps: [tab('plugin:todos')],
+                expect: connected(
+                  showing('plugin:todos'),
+                  (account) => settingsTabOf(account) === 'app',
+                ),
+              }),
+              story.child('version', versionStories),
+            ],
           }),
         ],
       }),
@@ -422,5 +449,13 @@ export const stories = [
     steps: [cloud('answering'), pageHost('slow'), connect('Ada-MacBook')],
     expect: connected(showing('plugin:todos')),
     next: [story.child('pages', 'plugin:todos', pageStories)],
+  }),
+];
+
+export const checkingVersionStories = [
+  story('shows the App', {
+    steps: [tab('app')],
+    expect: connected(showing('app')),
+    next: [story.child('version', versionChecking)],
   }),
 ];

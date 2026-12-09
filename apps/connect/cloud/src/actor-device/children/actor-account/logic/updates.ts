@@ -4,7 +4,9 @@ import {
   type AccountShape,
   type CatalogPlugin,
   type Computer,
+  COMPUTERS_TAB,
   confirmedBy,
+  isSettingsTab,
   targetOf,
   type Write,
 } from './shared/index.ts';
@@ -12,7 +14,7 @@ import {
 type Model = InstanceOf<typeof AccountShape>['model'];
 
 export const init: InitOf<typeof AccountShape> = ({ id }) => ({
-  model: { id, tab: null, visited: [] },
+  model: { id, tab: null, settings: COMPUTERS_TAB, visited: [] },
   state: { _tag: 'Loading' },
 });
 
@@ -42,6 +44,12 @@ const unreachable = ({ reason }: { readonly reason: string }) => ({
 const visiting = (model: Model, tab: string) =>
   model.visited.includes(tab) ? model.visited : [...model.visited, tab];
 
+const shown = (model: Model, tab: string) => ({
+  tab,
+  settings: isSettingsTab(tab) ? tab : model.settings,
+  visited: visiting(model, tab),
+});
+
 const settled = (
   writes: ReadonlyArray<Write>,
   computers: ReadonlyArray<Computer>,
@@ -56,11 +64,9 @@ const settled = (
 
 export const updates: UpdatesOf<typeof AccountShape> = {
   TabRemembered: ({ tab }, { model }) =>
-    tab === null || model.tab !== null
-      ? {}
-      : { model: { tab, visited: visiting(model, tab) } },
+    tab === null || model.tab !== null ? {} : { model: shown(model, tab) },
   TabChosen: ({ tab }, { model }) => ({
-    model: { tab, visited: visiting(model, tab) },
+    model: shown(model, tab),
     command: keepTab({ account: model.id, tab }),
   }),
   AccountChosen: ({ id }) => ({ emit: { _tag: 'AccountChosen', id } }),

@@ -15,6 +15,7 @@ export interface PageView {
 export function Body(
   self: ViewPropsOf<typeof AccountShape> & {
     readonly pages: ReadonlyArray<PageView>;
+    readonly version: ReactNode;
   },
 ) {
   switch (self._tag) {
@@ -52,6 +53,8 @@ export function Body(
         </Screen>
       );
     case 'Connected':
-      return <Connected self={self} pages={self.pages} />;
+      return (
+        <Connected self={self} pages={self.pages} version={self.version} />
+      );
   }
 }

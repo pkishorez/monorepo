@@ -23,6 +23,7 @@ interface Env {
   readonly DB: D1Database;
   readonly PLUGIN_PACKAGES?: R2Bucket;
   readonly COMMIT?: string;
+  readonly DEPLOYED_AT?: string;
 }
 
 const CatalogJson = Schema.fromJsonString(
@@ -30,6 +31,7 @@ const CatalogJson = Schema.fromJsonString(
     Schema.String,
     Schema.Struct({
       ...Release.fields,
+      line: Schema.optionalKey(Schema.String),
       enabledByDefault: Schema.Boolean,
       about: Schema.String,
       mcp: Schema.Boolean,
@@ -93,7 +95,10 @@ export default {
       return servePage(request, env);
     const { pathname } = url;
     if (pathname === VERSION_PATH)
-      return Response.json({ commit: env.COMMIT ?? null });
+      return Response.json({
+        commit: env.COMMIT ?? null,
+        deployedAt: env.DEPLOYED_AT ?? null,
+      });
     return isCloudApi(pathname)
       ? (served ??= make(env))(request)
       : start.fetch(request, env);

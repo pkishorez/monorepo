@@ -20,6 +20,7 @@ export class Catalog extends Context.Service<Catalog, CatalogCalls>()(
 
 export interface CatalogEntry {
   readonly hash: string;
+  readonly line?: string;
   readonly url: string;
   readonly minConnect: string;
   readonly enabledByDefault: boolean;

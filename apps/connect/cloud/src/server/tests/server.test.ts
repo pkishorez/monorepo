@@ -50,6 +50,7 @@ const CODE_FILES = { 'ui.mjs': 'e'.repeat(64), 'server.mjs': 'f'.repeat(64) };
 const CATALOG = {
   code: {
     ...CODE,
+    line: 'Sessions in a folder',
     enabledByDefault: true,
     about: 'Writes code.',
     mcp: true,
@@ -529,13 +530,14 @@ describe('Instances', () => {
     ).toMatchObject({ _tag: 'ConnectionNotFound' });
   });
 
-  it('lists the Catalog, each Plugin at its latest Release with its minConnect', async () => {
+  it('lists the Catalog, each Plugin at its latest Release with its line and minConnect, its line empty when unknown', async () => {
     const ada = signIn('ada');
     expect(await as(ada, (m) => m.Catalog())).toEqual([
       {
         name: 'code',
         enabledByDefault: true,
         hash: CODE.hash,
+        line: 'Sessions in a folder',
         minConnect: '0.0.6',
         about: 'Writes code.',
         mcp: true,
@@ -546,6 +548,7 @@ describe('Instances', () => {
         name: 'notes',
         enabledByDefault: false,
         hash: NOTES.hash,
+        line: '',
         minConnect: '0.1.0',
         about: 'Notes.',
         mcp: false,

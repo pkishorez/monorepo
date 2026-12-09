@@ -5,7 +5,7 @@ import type { KabukiDevtoolsProps } from '@kestack/devtools-kabuki/app';
 import { Start } from '@kestack/kabuki/start';
 import { document } from '@kestack/web-platform/app/document';
 import { DeviceView, router, Theme } from './actor-device/index.ts';
-import { layer as real } from './real.ts';
+import { PwaReport, layer as real } from './real.ts';
 
 import './styles.css';
 
@@ -37,9 +37,12 @@ export default Start.app({
   name: 'connect',
   document: document({
     theme: Theme,
-    ...(import.meta.env.DEV
-      ? { around: (app: ReactNode) => <Devtools>{app}</Devtools> }
-      : {}),
+    around: (app: ReactNode) => (
+      <>
+        <PwaReport />
+        {import.meta.env.DEV ? <Devtools>{app}</Devtools> : app}
+      </>
+    ),
   }),
   layer,
   attach: import.meta.env.DEV

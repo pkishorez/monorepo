@@ -12,7 +12,12 @@ export default defineConfig({
       name: 'Connect',
       platform: cloudflare(),
       app: 'src/start',
-      pwa: { neverCache: ['/rpc', '/auth', '/registry/'] },
+      pwa: {
+        neverCache: ['/rpc', '/auth', '/registry/'],
+        ...(process.env['CONNECT_COMMIT']
+          ? { version: { commit: process.env['CONNECT_COMMIT'] } }
+          : {}),
+      },
     }),
     pageEntry(),
   ],

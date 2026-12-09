@@ -32,6 +32,7 @@ const FakeLocal = Schema.Struct({
   name: Schema.String,
   title: Schema.String,
   about: Schema.String,
+  hash: Schema.String,
 });
 
 const FakeComputer = Schema.Struct({
@@ -71,6 +72,17 @@ const accountOf = (email: string) =>
   fakeSignIn(email.trim(), '')?.user.id ?? null;
 
 const idOf = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
+
+const fnv1a = (text: string) =>
+  Array.from(text).reduce(
+    (hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0,
+    2166136261,
+  );
+
+const localHashOf = (computer: string, name: string) =>
+  Array.from({ length: 8 }, (_, round) =>
+    fnv1a(`${computer}/${name}#${round}`).toString(16).padStart(8, '0'),
+  ).join('');
 
 const titleOf = (plugin: string) =>
   CATALOG.find((entry) => entry.name === plugin)?.title ?? plugin;
@@ -195,11 +207,16 @@ const listingOf = (
     ? { _tag: 'Unreachable', reason: UNREACHABLE }
     : {
         _tag: 'Listed',
-        catalog: CATALOG.map(({ name, title, about }) => ({
-          name,
-          title,
-          about,
-        })),
+        catalog: CATALOG.map(
+          ({ name, title, about, hash, line, minConnect }) => ({
+            name,
+            title,
+            about,
+            hash,
+            line,
+            minConnect,
+          }),
+        ),
         computers: (accounts[account] ?? []).map((computer) => ({
           id: computer.id,
           name: computer.displayName ?? computer.name,
@@ -360,7 +377,10 @@ export const computers = Fake.make({
               ? Effect.fail(`${found.name} already has ${name}.`)
               : Effect.succeed({
                   ...found,
-                  locals: [...found.locals, { name, title, about }],
+                  locals: [
+                    ...found.locals,
+                    { name, title, about, hash: localHashOf(found.id, name) },
+                  ],
                 }),
           ),
         ),

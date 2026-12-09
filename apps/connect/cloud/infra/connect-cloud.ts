@@ -36,6 +36,7 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
         DB: ConnectCloudDatabase,
         PLUGIN_PACKAGES: PluginPackages,
         COMMIT: process.env['CONNECT_COMMIT'] ?? 'local',
+        DEPLOYED_AT: new Date().toISOString(),
       },
       assets: {
         runWorkerFirst: ['/rpc/*', '/auth', '/registry/*', '/plugin-page/*'],

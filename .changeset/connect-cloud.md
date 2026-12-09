@@ -15,7 +15,10 @@ Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each 
 - A Plugin's tab shows its page in a frame from the Plugin's own address, at full height. On an iPhone Home Screen app, the top of the page is no longer blurred under the status bar. Nor does it leave a gap above the tab bar. A Plugin's page added to the Home Screen on its own still keeps clear of the notch and the home indicator. The frame stays loaded while another tab shows. When the Plugin runs nowhere, the tab says why and offers to start it, from a plain list of where it runs.
 - The Computers tab lists each Computer: online or last seen, every Plugin it can run, and each Instance with its Status. From it you enable a Plugin, add a named Instance, stop, start or delete one, rename the Computer or remove it. A change shows at once, and if Connect Cloud refuses it, it is taken back with the reason. Each list of Plugins is a plain list inside the screen's 16px margin, with hairlines that stop at the margin and no card around it. A Plugin you enable slides into its list, and the one it leaves slides out.
 - The official Plugins are gone, so the Catalog is empty until a new one ships.
-- Settings are gone for now.
+- The settings tab, a settings icon at the right end of the tab bar, now has two tabs at its top: Computers and App. The App remembers which of the two each Account last chose.
+- The App tab shows the build of Connect this page runs, by its short commit, and when it was deployed: tap the row for the exact time. When Connect Cloud serves a newer build, it shows that one too.
+- The App tab says whether Connect is up to date. When a newer build is waiting, it says so, with a Reload button.
+- The App tab lists each Plugin in use with its release: its short package hash, its release line and its `minConnect`. A Local Plugin shows its hash and its Computer. It says that a Plugin's page loads its latest release each time it opens, while the frame around it ships with Connect.
 - You will be asked for your Account once more after this release. The Account last signed in now lives in IndexedDB `connect:device`.
 - Every database the App keeps is listed in one place. An Account's databases are deleted once it is no longer signed in on this browser.
 - The old `connect` database is deleted the first time the App opens.
@@ -39,7 +42,10 @@ Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each 
 - `./app` is the App API's contract, with `APP_PATH`.
 - `./server` exports `serveOver`, `serve` and its table `cloudTable`, stored as `connections`.
 - `./client` exports `CloudClient`.
-- `/rpc/version` returns the commit the Worker runs.
+- `/rpc/version` returns the commit the Worker runs and `deployedAt`, when it was deployed.
+- The App's own build carries the deployed commit, from `CONNECT_COMMIT`, so it matches `/rpc/version`.
+- The `Catalog` call gives each Plugin's release `line`. The `CatalogPlugin` schema is now v3.
+- In fake mode, a `versions` fake holds the build the page runs and the one Connect Cloud serves. Its controls put out a newer build, finish downloading it, finish a reload, and make the version check slow or unreachable.
 - The Heartbeat keeps each Computer's Local Plugins from its v4 Report. The App API's `List` gives each Computer's `locals`, with their name, title, about and hash.
 - The `Catalog` call gives each Plugin's `title` and what it `uses`, read from its Package at deploy.
 - The Reach API at `/rpc/reach` answers a Plugin's page, from its own origin `[<stage>-]<plugin>[--<computer tag>]-plugin.<zone>`, signed in. It gives where the page's Package is and each Computer it may reach, with a plugin key and the Instances of the Plugins it uses.

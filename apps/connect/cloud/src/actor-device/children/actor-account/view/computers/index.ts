@@ -1,1 +1,1 @@
-export { ComputersPage } from './computers-page.tsx';
+export { ComputersPanel, ConnectButton } from './computers-page.tsx';

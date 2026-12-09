@@ -1,4 +1,5 @@
 import { SettingsIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { TabShell, TabShellPanel, useTabShell } from './tab-shell/index.ts';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
@@ -8,12 +9,13 @@ import {
   computersBadgeOf,
   currentTabOf,
   pluginTabsOf,
+  settingsTabOf,
   stoppedTabOf,
 } from '../logic/shared/index.ts';
-import { ComputersPage } from './computers/index.ts';
 import { Glyph } from './shared/index.ts';
 import { Menus } from './menus.tsx';
 import { NotRunning } from './not-running.tsx';
+import { Settings } from './settings.tsx';
 import type { PageView } from './view.tsx';
 
 type Self = Extract<ViewPropsOf<typeof AccountShape>, { _tag: 'Connected' }>;
@@ -21,13 +23,16 @@ type Self = Extract<ViewPropsOf<typeof AccountShape>, { _tag: 'Connected' }>;
 export function Connected({
   self,
   pages,
+  version,
 }: {
   readonly self: Self;
   readonly pages: ReadonlyArray<PageView>;
+  readonly version: ReactNode;
 }) {
   const { wide } = useTabShell();
   const tabs = pluginTabsOf(self.state);
   const current = currentTabOf(self);
+  const settings = settingsTabOf(self);
   const computersBadge = computersBadgeOf(self.state);
   const choose = (tab: string) => self.send({ _tag: 'TabChosen', tab });
   return (
@@ -51,8 +56,8 @@ export function Connected({
           badge: tab.badge === null ? null : <StatusDot tone={tab.badge} />,
         })),
         {
-          id: COMPUTERS_TAB,
-          label: 'Computers',
+          id: settings,
+          label: 'Settings',
           icon: <SettingsIcon aria-hidden />,
           badge:
             computersBadge === null ? null : (
@@ -80,10 +85,11 @@ export function Connected({
           </TabShellPanel>
         );
       })}
-      <TabShellPanel id={COMPUTERS_TAB}>
-        <ComputersPage
+      <TabShellPanel id={settings}>
+        <Settings
           self={self}
           menus={wide ? null : <Menus self={self} />}
+          version={version}
         />
       </TabShellPanel>
     </TabShell>
