@@ -26,6 +26,13 @@
   }
 }
 
+[data-framed] {
+  --safe-top: 0px;
+  --safe-right: 0px;
+  --safe-bottom: 0px;
+  --safe-left: 0px;
+}
+
 @theme inline {
   --color-status-ready: var(--status-ready);
   --color-status-idle: var(--status-idle);
@@ -66,13 +73,9 @@
   html {
     color-scheme: light dark;
     -webkit-tap-highlight-color: transparent;
-    overflow: hidden;
-    height: 100%;
   }
   body {
     @apply bg-background text-foreground antialiased;
-    overflow: hidden;
-    height: 100%;
     font-synthesis: none;
   }
   #root {

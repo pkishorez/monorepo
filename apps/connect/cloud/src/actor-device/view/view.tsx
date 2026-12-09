@@ -4,7 +4,7 @@ import type { DeviceShape } from '../logic/shared/index.ts';
 import { Checking } from './checking/index.ts';
 import { SignIn } from './sign-in/index.ts';
 
-export function Body(
+function Screen(
   self: ViewPropsOf<typeof DeviceShape> & { readonly account: ReactNode },
 ) {
   const { send } = self;
@@ -24,4 +24,18 @@ export function Body(
     case 'SignedIn':
       return self.account;
   }
+}
+
+export function Body(
+  self: ViewPropsOf<typeof DeviceShape> & { readonly account: ReactNode },
+) {
+  return (
+    <>
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[calc(env(safe-area-inset-top)+0.5rem)] bg-background"
+      />
+      <Screen {...self} />
+    </>
+  );
 }

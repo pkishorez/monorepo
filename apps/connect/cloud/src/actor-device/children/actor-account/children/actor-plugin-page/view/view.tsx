@@ -19,7 +19,6 @@ export function Body(self: ViewPropsOf<typeof PluginPageShape>) {
           src={url}
           title={title}
           allow="clipboard-read; clipboard-write; fullscreen"
-          scrolling="no"
           onLoad={() => self.send({ _tag: 'Loaded' })}
           className={cn(
             'min-h-0 w-full flex-1 border-0 bg-background transition-opacity duration-200 ease-out motion-reduce:transition-none',
