@@ -239,7 +239,7 @@ jobs:
         run: pnpm -C apps/connect/cloud exec alchemy state bootstrap --backend cloudflare
 
       - name: Deploy the Plugin pages Worker
-        run: pnpm -C apps/connect/cloud exec alchemy deploy pages.run.ts --stage shared --yes
+        run: pnpm -C apps/connect/cloud exec alchemy deploy pages.run.ts --stage shared --adopt --yes
 
   summary:
     needs: [detect, deploy]
