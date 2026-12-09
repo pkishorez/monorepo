@@ -25,17 +25,19 @@ export const PANEL_CLASS = 'absolute inset-0 flex flex-col';
  * rail down the left, clear of the notch.
  */
 export const NAV_CLASS =
-  'relative flex shrink-0 items-stretch border-t-(length:--hairline) border-border bg-background pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:w-21 md:flex-col md:border-t-0 md:border-r-(length:--hairline) md:pt-[calc(0.75rem+env(safe-area-inset-top))] md:pr-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]';
+  'relative flex shrink-0 items-stretch border-t-(length:--hairline) border-border bg-background pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:w-22 md:flex-col md:border-t-0 md:border-r-(length:--hairline) md:pt-[calc(0.75rem+env(safe-area-inset-top))] md:pr-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]';
 
 /**
- * The tabs at the start. On a phone they share the bar, and slide sideways
- * only when more than fit; from `md` they stack from the top.
+ * The tabs at the start. On a phone they share the bar with the end ones,
+ * each as wide as the next, and slide sideways only when more than fit;
+ * from `md` they stack from the top. Its grow is its count of tabs.
  */
 export const START_CLASS =
-  'flex min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:flex-none md:flex-col md:gap-1 md:overflow-visible [&::-webkit-scrollbar]:hidden';
+  'flex min-w-0 basis-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:flex-none! md:basis-auto md:flex-col md:gap-1 md:overflow-visible [&::-webkit-scrollbar]:hidden';
 
 /** The tabs at the end, such as settings: always in view, at the bar's end or the rail's foot. */
-export const END_CLASS = 'flex shrink-0 md:mt-auto md:flex-col md:gap-1';
+export const END_CLASS =
+  'flex shrink-0 basis-0 md:mt-auto md:flex-none! md:basis-auto md:flex-col md:gap-1';
 
 /** What sits under the rail's last tab from `md`, such as the account's avatar. Nothing on a phone. */
 export const FOOT_CLASS =
@@ -47,7 +49,7 @@ export const FOOT_CLASS =
  * is the rail's width. Its press and the keyboard's ring are its own.
  */
 export const TAB_CLASS =
-  'group/tab relative flex min-w-16 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 pt-1.5 pb-1.5 outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:mx-1.5 md:min-w-0 md:flex-none md:basis-auto md:py-1.5';
+  'group/tab relative flex min-w-16 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 pt-1.5 pb-1.5 outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:mx-1 md:min-w-0 md:px-0.5 md:flex-none md:basis-auto md:py-1.5';
 
 /**
  * The pill the icon sits in: muted until its tab is current, then a faint

@@ -23,6 +23,7 @@ import {
   BAR_MENU_CLASS,
   BAR_ROW_CLASS,
   BAR_SUBTITLE_CLASS,
+  BAR_TITLE_ALONE_CLASS,
   BAR_TITLE_CLASS,
   BAR_TITLE_TEXT_CLASS,
   CONTENT_BOTTOM_CLASS,
@@ -116,7 +117,9 @@ export function Page({
               <PanelLeftIcon aria-hidden />
             </Button>
           )}
-          <div className={BAR_TITLE_CLASS}>
+          <div
+            className={cn(BAR_TITLE_CLASS, !inShell && BAR_TITLE_ALONE_CLASS)}
+          >
             <h1 className={BAR_TITLE_TEXT_CLASS}>{title}</h1>
             {subtitle !== undefined && subtitle !== null && (
               <span className={BAR_SUBTITLE_CLASS}>{subtitle}</span>

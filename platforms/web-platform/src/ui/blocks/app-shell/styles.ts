@@ -162,6 +162,8 @@ export const BAR_ROW_CLASS =
   'flex h-13 items-center gap-1 pr-[max(0.25rem,env(safe-area-inset-right))] pl-[max(0.25rem,env(safe-area-inset-left))]';
 export const BAR_MENU_CLASS = 'md:hidden';
 export const BAR_TITLE_CLASS = 'flex min-w-0 flex-1 flex-col pl-1 md:pl-3';
+/** Outside an App Shell no menu button comes first, so the title starts where the content does. */
+export const BAR_TITLE_ALONE_CLASS = 'pl-3';
 export const BAR_TITLE_TEXT_CLASS = 'truncate text-bar';
 export const BAR_SUBTITLE_CLASS =
   'truncate text-[12px] leading-4 text-muted-foreground';
