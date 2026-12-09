@@ -4,6 +4,10 @@ import type { PageBuild } from './build.ts';
 
 const Theme = createTheme({ defaultTheme: 'dark' });
 
+const VIEWPORT = 'width=device-width, initial-scale=1';
+
+const OWN_EDGES_ONLY_ALONE = `if (window.top === window) document.querySelector('meta[name="viewport"]').content += ', viewport-fit=cover';`;
+
 export const MANIFEST_PATH = '/manifest.webmanifest';
 
 export const ICON_PATH = '/icon.svg';
@@ -19,7 +23,8 @@ function Shell({
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content={VIEWPORT} />
+        <script dangerouslySetInnerHTML={{ __html: OWN_EDGES_ONLY_ALONE }} />
         <title>{title}</title>
         <Theme.Script />
         <meta name="apple-mobile-web-app-capable" content="yes" />
