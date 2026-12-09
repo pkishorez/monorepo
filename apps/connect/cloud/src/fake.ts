@@ -4,7 +4,12 @@ import { accounts } from './services/accounts/fake/index.ts';
 import { computers } from './services/computers/fake/index.ts';
 import { databases } from './services/databases/fake/index.ts';
 import { network } from './services/network/fake/index.ts';
+import { pages } from './services/pages/fake/index.ts';
+import { tabs } from './services/tabs/fake/index.ts';
 
-export const world = FakeWorld.make([databases, accounts, network, computers], {
-  stories,
-});
+export const world = FakeWorld.make(
+  [databases, accounts, network, computers, pages, tabs],
+  {
+    stories,
+  },
+);
