@@ -51,6 +51,26 @@ export const pluginOfPath = (path: string): PluginAt | null => {
       };
 };
 
+export interface PluginHttpAt {
+  readonly plugin: string;
+  readonly instance: string;
+  readonly rest: string;
+}
+
+const HTTP_PATH = new RegExp(`^/plugins/(${NAME})/(${NAME})/http(/.*)?$`);
+
+export const pluginHttpPath = (plugin: string, instance: string) =>
+  `/plugins/${plugin}/${instance}/http`;
+
+export const pluginHttpOfPath = (path: string): PluginHttpAt | null => {
+  const found = HTTP_PATH.exec(path);
+  return found === null
+    ? null
+    : { plugin: found[1]!, instance: found[2]!, rest: found[3] ?? '/' };
+};
+
+export const CALLER_HEADER = 'ke-connect-caller';
+
 export const ASSETS_PREFIX = '/plugin-assets';
 
 export const ASSETS_DOOR = '/assets';

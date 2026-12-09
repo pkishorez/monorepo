@@ -110,6 +110,9 @@ export const PluginPackage = Schema.Struct({
   name: PluginName,
   title: Schema.optionalKey(Schema.String),
   about: Schema.String,
+  uses: Schema.optionalKey(
+    Schema.Union([Schema.Literal('*'), Schema.Array(PluginName)]),
+  ),
   mcp: Schema.Boolean,
   minConnect: Version,
   files: Schema.Struct({

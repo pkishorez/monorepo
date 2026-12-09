@@ -25,6 +25,11 @@
       "types": "./dist/contract/host/index.d.ts",
       "default": "./dist/contract/host/index.js"
     },
+    "./page": {
+      "@kestack/source": "./src/contract/page/index.ts",
+      "types": "./dist/contract/page/index.d.ts",
+      "default": "./dist/contract/page/index.js"
+    },
     "./link": {
       "@kestack/source": "./src/contract/link/index.ts",
       "types": "./dist/contract/link/index.d.ts",
@@ -89,6 +94,7 @@
     "@effect/platform-node": "catalog:",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/auth-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@vitejs/plugin-react": "catalog:",

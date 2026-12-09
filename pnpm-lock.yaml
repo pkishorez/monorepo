@@ -632,6 +632,9 @@ importers:
       '@effect/platform-node':
         specifier: 4.1.5
         version: 4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1))
+      '@kestack/auth-toolkit':
+        specifier: workspace:*
+        version: link:../../../toolkits/auth-toolkit
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../packages/kabuki
