@@ -4,8 +4,7 @@ import { createTheme } from '@kestack/web-platform/theme';
  * The site's theme, from web-platform: kept in the `kui-theme` cookie on
  * the site's own domain, shared with every app on it, and put on `<html>`
  * as `data-ui-theme` before the first paint. With nothing kept, dark.
- * The other apps on the domain know light and dark: the site switches
- * between those two only.
+ * Any of web-platform's themes can be picked.
  */
 export const Theme = createTheme({ defaultTheme: 'dark' });
 
