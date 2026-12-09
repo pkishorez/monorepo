@@ -202,8 +202,12 @@ export function Feature({
 }) {
   return (
     <Screen title={title} subtitle={subtitle}>
-      <Tabs defaultValue="try" className="gap-0">
-        <TabsList aria-label={`${title} views`}>
+      <Tabs defaultValue="try" className="gap-0 pt-2">
+        <TabsList
+          variant="pill"
+          className="sm:w-72 sm:self-start"
+          aria-label={`${title} views`}
+        >
           <TabsTab value="try">Try it</TabsTab>
           <TabsTab value="docs">Docs</TabsTab>
         </TabsList>
