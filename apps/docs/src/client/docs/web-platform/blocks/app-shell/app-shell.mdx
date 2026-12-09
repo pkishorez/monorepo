@@ -45,7 +45,10 @@ page slides off it.
       <Page
         header={
           <Header>
-            <SidebarTrigger aria-label="Open menu" render={<Button variant="ghost" size="icon" />}>
+            <SidebarTrigger
+              aria-label="Open menu"
+              render={<Button variant="ghost" size="icon" />}
+            >
               <PanelLeftIcon aria-hidden />
             </SidebarTrigger>
             <HeaderTitle subtitle="ada@example.com">Inbox</HeaderTitle>
@@ -57,7 +60,7 @@ page slides off it.
       </Page>
     </SidebarContent>
   </div>
-</Sidebar>;
+</Sidebar>
 ```
 
 <SidebarShell />
@@ -70,7 +73,15 @@ foot. Tap a tab, or drag the pill along the capsule.
 ```tsx
 <div className="flex h-dvh flex-col">
   <div className="min-h-0 flex-1">
-    <Page header={<Header><HeaderTitle>Todos</HeaderTitle></Header>}>…</Page>
+    <Page
+      header={
+        <Header>
+          <HeaderTitle>Todos</HeaderTitle>
+        </Header>
+      }
+    >
+      …
+    </Page>
   </div>
   <TabBar aria-label="Places">
     <TabBarGroup>
@@ -83,7 +94,7 @@ foot. Tap a tab, or drag the pill along the capsule.
       <SettingsIcon aria-hidden />
     </TabBarItem>
   </TabBar>
-</div>;
+</div>
 ```
 
 <TabShell />
