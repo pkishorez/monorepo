@@ -29,7 +29,7 @@ loads `ui.mjs` and `ui.css`, and links each Instance with a plugin key. The
 page's tree, `Todos`, lists every Instance on every Computer in a sidebar,
 grouped by Computer, and shows the to-dos of the one you pick, which is
 where a new to-do goes; the page remembers the pick in its own storage. On a
-phone the sidebar is a drawer opened from the Instance's name, and with one
+phone the sidebar is a drawer opened from the Computer's name in the title, and with one
 Instance there is no sidebar. It keeps them in a std-toolkit Replica on the device, one Window
 per Instance, filled from `Watch` while that Instance can be reached. Offline,
 or while a Computer is away, its to-dos stay, read-only. All it

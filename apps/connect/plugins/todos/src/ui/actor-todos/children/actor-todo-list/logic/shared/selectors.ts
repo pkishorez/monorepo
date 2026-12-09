@@ -82,6 +82,19 @@ export const pickedOf = (data: Data) =>
 
 export const switchesOf = (data: Data) => places(data).length > 1;
 
+export const instanceLabelOf = (
+  all: ReadonlyArray<Place>,
+  picked: Place,
+): string | null =>
+  all.filter((place) => place.computerId === picked.computerId).length > 1
+    ? picked.name
+    : null;
+
+export const instanceShownOf = (data: Data): string | null => {
+  const picked = pickedOf(data);
+  return picked === null ? null : instanceLabelOf(places(data), picked);
+};
+
 type Read = Data['data']['live']['value'];
 
 const rowsOf = (result: Read) =>

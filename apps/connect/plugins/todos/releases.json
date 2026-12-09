@@ -148,6 +148,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "53cd5bb0c822d9e3ef44c372cddd151655a0406651a03a78d3937469378df790",
+      "line": "A calmer page on a phone: a large Computer title, roomy rows with round checkboxes and no lines, Done folded away, a rounded composer, a drawer grouped by Computer, and quicker, quieter motion",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

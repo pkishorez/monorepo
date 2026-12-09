@@ -16,6 +16,8 @@ export {
   doneOf,
   groupsOf,
   heardOf,
+  instanceLabelOf,
+  instanceShownOf,
   isPending,
   onlineOf,
   openOf,
