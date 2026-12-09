@@ -37,7 +37,9 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
         PLUGIN_PACKAGES: PluginPackages,
         COMMIT: process.env['CONNECT_COMMIT'] ?? 'local',
       },
-      assets: { runWorkerFirst: ['/rpc/*', '/auth', '/registry/*'] },
+      assets: {
+        runWorkerFirst: ['/rpc/*', '/auth', '/registry/*', '/plugin-page/*'],
+      },
       tag: Output.map(table.snapshot, () => 'connections'),
     };
   }),
