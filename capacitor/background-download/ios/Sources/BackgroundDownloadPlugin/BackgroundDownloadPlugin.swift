@@ -1,5 +1,6 @@
 import Capacitor
 import Foundation
+import UniformTypeIdentifiers
 
 /// The `BackgroundDownload` plugin on iOS: background URLSession downloads
 /// that finish while the app is suspended. The app delegate must forward
@@ -16,7 +17,8 @@ public class BackgroundDownloadPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "list", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "src", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "src", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise)
     ]
 
     /// Forward the app delegate's background-session events here. Returns
@@ -95,7 +97,18 @@ public class BackgroundDownloadPlugin: CAPPlugin, CAPBridgedPlugin {
             switch self.downloader.file(id) {
             case .success(let file):
                 DispatchQueue.main.async {
-                    guard let url = self.bridge?.portablePath(fromLocalURL: file) else {
+                    guard let bridge = self.bridge else {
+                        call.reject("The web view cannot reach the file.", "Failed")
+                        return
+                    }
+                    // The bridge serves files on its own scheme (capacitor://localhost),
+                    // which a page loaded from `server.url` (https) cannot load:
+                    // answer no URL, and the page reads the file with `read`.
+                    guard Self.pageOnLocalScheme(bridge.config) else {
+                        call.resolve(["url": NSNull(), "type": Self.mimeType(of: file) ?? NSNull()])
+                        return
+                    }
+                    guard let url = bridge.portablePath(fromLocalURL: file) else {
                         call.reject("The web view cannot reach the file.", "Failed")
                         return
                     }
@@ -105,5 +118,49 @@ public class BackgroundDownloadPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject(failure.message, failure.code)
             }
         }
+    }
+
+    @objc func read(_ call: CAPPluginCall) {
+        let id = call.getString("id") ?? ""
+        guard let offset = call.getDouble("offset"), let length = call.getInt("length"),
+              offset >= 0, offset == offset.rounded(), length > 0 else {
+            call.reject("read needs a whole offset of 0 or more and a length of 1 or more.", "Failed")
+            return
+        }
+        downloader.run {
+            switch self.downloader.file(id) {
+            case .success(let file):
+                // Off the state queue: reading megabytes must not hold up downloads.
+                DispatchQueue.global(qos: .userInitiated).async {
+                    do {
+                        let handle = try FileHandle(forReadingFrom: file)
+                        defer { try? handle.close() }
+                        let size = try handle.seekToEnd()
+                        let start = min(UInt64(offset), size)
+                        try handle.seek(toOffset: start)
+                        let data = try handle.read(upToCount: length) ?? Data()
+                        call.resolve([
+                            "data": data.base64EncodedString(),
+                            "eof": start + UInt64(data.count) >= size
+                        ])
+                    } catch {
+                        call.reject("Could not read the file of download \"\(id)\": \(error.localizedDescription)", "Failed")
+                    }
+                }
+            case .failure(let failure):
+                call.reject(failure.message, failure.code)
+            }
+        }
+    }
+
+    /// Whether the web view's page comes from the bridge's own scheme. With
+    /// `server.url` set, `serverURL` is that site; without it, it is `localURL`.
+    private static func pageOnLocalScheme(_ config: InstanceConfiguration) -> Bool {
+        config.serverURL.scheme?.lowercased() == config.localURL.scheme?.lowercased()
+            && config.serverURL.host?.lowercased() == config.localURL.host?.lowercased()
+    }
+
+    private static func mimeType(of file: URL) -> String? {
+        UTType(filenameExtension: file.pathExtension)?.preferredMIMEType
     }
 }

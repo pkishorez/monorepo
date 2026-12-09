@@ -6,10 +6,14 @@
 import { WebPlugin } from '@capacitor/core';
 import {
   type BackgroundDownloadPlugin,
+  type Chunk,
   type Download,
   PluginError,
+  type ReadRequest,
+  type Source,
   type StartRequest,
   type Support,
+  toBase64,
 } from '../../plugin/index.ts';
 import {
   type BackgroundFetchManager,
@@ -170,7 +174,34 @@ export class BackgroundDownloadWeb
     await this.store.forget(id);
   }
 
-  async src({ id }: { id: string }): Promise<{ url: string }> {
+  async src({ id }: { id: string }): Promise<Source> {
+    const response = await this.file(id);
+    this.revoke(id);
+    const url = URL.createObjectURL(await response.blob());
+    this.urls.set(id, url);
+    return { url };
+  }
+
+  async read({ id, offset, length }: ReadRequest): Promise<Chunk> {
+    if (
+      !Number.isInteger(offset) ||
+      offset < 0 ||
+      !Number.isInteger(length) ||
+      length < 1
+    ) {
+      throw new PluginError(
+        'Failed',
+        'read needs a whole offset of 0 or more and a length of 1 or more.',
+      );
+    }
+    const file = await (await this.file(id)).blob();
+    const end = Math.min(offset + length, file.size);
+    const bytes = new Uint8Array(await file.slice(offset, end).arrayBuffer());
+    return { data: toBase64(bytes), eof: end >= file.size };
+  }
+
+  /** The stored file of a `done` download. */
+  private async file(id: string): Promise<Response> {
     await this.ready;
     const entry = await this.store.get(id);
     if (entry === undefined) {
@@ -189,10 +220,7 @@ export class BackgroundDownloadWeb
         `The file of download "${id}" is gone (the browser may have cleared storage).`,
       );
     }
-    this.revoke(id);
-    const url = URL.createObjectURL(await response.blob());
-    this.urls.set(id, url);
-    return { url };
+    return response;
   }
 
   private tell(download: Download) {

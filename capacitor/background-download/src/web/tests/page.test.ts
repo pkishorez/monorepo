@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Download } from '../../plugin/index.ts';
+import { type Download, fromBase64 } from '../../plugin/index.ts';
 import { BackgroundDownloadWeb } from '../page/index.ts';
 import { openStore } from '../store/index.ts';
 import worker from '../worker/index.ts';
@@ -119,6 +119,35 @@ describe('foreground fallback (no Background Fetch)', () => {
       received: 3,
       total: 3,
     });
+  });
+
+  it('reads a finished file in chunks, as base64, and says where it ends', async () => {
+    const { page, body } = setup();
+    await page.start(request('a'));
+    await expect(
+      page.read({ id: 'a', offset: 0, length: 4 }),
+    ).rejects.toMatchObject({ code: 'NotFound' });
+    await eventually(async () => (await state(page, 'a')) === 'running');
+    body.push('helloworld');
+    body.end();
+    await eventually(async () => (await state(page, 'a')) === 'done');
+    const text = async (offset: number, length: number) => {
+      const chunk = await page.read({ id: 'a', offset, length });
+      return {
+        text: new TextDecoder().decode(fromBase64(chunk.data)),
+        eof: chunk.eof,
+      };
+    };
+    expect(await text(0, 4)).toEqual({ text: 'hell', eof: false });
+    expect(await text(4, 6)).toEqual({ text: 'oworld', eof: true });
+    expect(await text(8, 100)).toEqual({ text: 'ld', eof: true });
+    expect(await text(10, 4)).toEqual({ text: '', eof: true });
+    await expect(
+      page.read({ id: 'a', offset: -1, length: 4 }),
+    ).rejects.toMatchObject({ code: 'Failed' });
+    await expect(
+      page.read({ id: 'missing', offset: 0, length: 4 }),
+    ).rejects.toMatchObject({ code: 'NotFound' });
   });
 
   it('fails a download the server answers with an error status', async () => {

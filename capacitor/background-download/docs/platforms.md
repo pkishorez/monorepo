@@ -12,7 +12,8 @@ promises, where it stops, and what an app must add.
 - `remove` forgets the download and deletes its file. It never fails, and
   sends no change.
 - `src` fails with `NotFound` until the download is `done`, and when its file
-  is gone.
+  is gone. It gives a URL the page can load: the platform's own when it has
+  one, otherwise a `blob:` URL of the file (see below).
 - `total` is `null` until the server says how big the file is (no
   `Content-Length`, or a compressed body). Once `done`, `total` equals
   `received`.
@@ -22,6 +23,23 @@ promises, where it stops, and what an app must add.
   with what the system still runs: live downloads continue, and one the
   system no longer knows is marked `failed` with a reason. None stays
   `running` forever.
+
+## Apps that load a live site
+
+An app whose Capacitor config sets `server.url` (say
+`https://hybrid.kishore.app`) runs its page on that https origin instead of
+the bundled one. Where the file has no URL that origin can load, the
+plugin's `src` answers `url: null`, and the service reads the file through
+the plugin's `read`, 2 MB at a time as base64, into one `Blob` and returns
+`URL.createObjectURL(blob)`, typed from the file's extension or
+`application/octet-stream`. App code calls `src` the same way either way.
+
+- Today only iOS does this; Android and the web always have a URL.
+- The whole file lands in the page's memory, and crosses the bridge a third
+  bigger as base64. That suits files of tens of megabytes. A film should
+  play from a platform with a URL, or from a bundled iOS app.
+- As on the web, the `blob:` URL lasts until the page unloads, the next
+  `src` of the same id, or `remove`, which revoke it.
 
 ## Web (browser and PWA)
 
@@ -91,8 +109,12 @@ download ends. Records are JSON in Application Support
 (`kestack-background-download.json`); files move to
 `Application Support/Downloads/<id>/<file name>`, excluded from iCloud
 backup. On launch the plugin reattaches to the session's tasks with
-`getAllTasks`. `support.background` is `true`. `src` is the bridge's
-`portablePath` for the file, which `<video>`, `<img>` and `fetch` can load.
+`getAllTasks`. `support.background` is `true`. In a bundled app `src` is the
+bridge's `portablePath` for the file (`capacitor://localhost/_capacitor_file_/…`),
+which `<video>`, `<img>` and `fetch` can load. With `server.url` set the
+page is on an https origin that cannot load the `capacitor:` scheme, so
+the plugin answers `url: null` and the service reads the file instead (see
+[Apps that load a live site](#apps-that-load-a-live-site)).
 
 Limits:
 
@@ -137,7 +159,11 @@ JSON in SharedPreferences. While JavaScript listens to `changes`, the plugin
 polls DownloadManager every half second for progress; a manifest receiver
 for `DOWNLOAD_COMPLETE` records the end even while the app is closed.
 `support.background` is `true`. `src` is the Capacitor file URL for the
-file.
+file on the page's own origin (`getLocalUrl()`): `https://localhost` in a
+bundled app, the `server.url` origin in an app that loads a live site.
+Capacitor's local server answers `/_capacitor_file_/` paths on that origin
+too, for sub-resource requests (`<video>`, `<img>`, `fetch`) only, so the
+URL is same-origin with the page and nothing is read into memory.
 
 Limits:
 

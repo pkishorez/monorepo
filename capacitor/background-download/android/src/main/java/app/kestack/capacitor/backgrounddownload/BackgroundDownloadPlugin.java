@@ -2,6 +2,7 @@ package app.kestack.capacitor.backgrounddownload;
 
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.util.Base64;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -10,6 +11,8 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
+import java.io.IOException;
+import java.io.RandomAccessFile;
 
 /**
  * The BackgroundDownload plugin on Android: DownloadManager runs the
@@ -116,10 +119,43 @@ public class BackgroundDownloadPlugin extends Plugin {
         try {
             File file = downloads.file(call.getString("id", ""));
             JSObject result = new JSObject();
+            // getLocalUrl() is the page's own origin: https://localhost for a
+            // bundled app, and the server.url origin when the app loads a live
+            // site. Capacitor serves _capacitor_file_ paths on both, and only
+            // to sub-resource requests from that origin.
             result.put("url", getBridge().getLocalUrl() + Bridge.CAPACITOR_FILE_START + file.getAbsolutePath());
             call.resolve(result);
         } catch (Downloads.Failure failure) {
             call.reject(failure.getMessage(), failure.code);
+        }
+    }
+
+    @PluginMethod
+    public void read(PluginCall call) {
+        String id = call.getString("id", "");
+        double offset = call.getData().optDouble("offset", -1);
+        int length = call.getData().optInt("length", 0);
+        if (offset < 0 || offset != Math.floor(offset) || length < 1) {
+            call.reject("read needs a whole offset of 0 or more and a length of 1 or more.", "Failed");
+            return;
+        }
+        try {
+            File file = downloads.file(id);
+            try (RandomAccessFile input = new RandomAccessFile(file, "r")) {
+                long size = input.length();
+                long start = Math.min((long) offset, size);
+                byte[] bytes = new byte[(int) Math.min(length, size - start)];
+                input.seek(start);
+                input.readFully(bytes);
+                JSObject result = new JSObject();
+                result.put("data", Base64.encodeToString(bytes, Base64.NO_WRAP));
+                result.put("eof", start + bytes.length >= size);
+                call.resolve(result);
+            }
+        } catch (Downloads.Failure failure) {
+            call.reject(failure.getMessage(), failure.code);
+        } catch (IOException e) {
+            call.reject("Could not read the file of download \"" + id + "\": " + e.getMessage(), "Failed");
         }
     }
 

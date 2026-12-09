@@ -46,7 +46,12 @@ export class BackgroundDownload extends Context.Service<
     readonly cancel: (id: string) => Effect.Effect<void, DownloadError>;
     /** Forgets the download and deletes its file. */
     readonly remove: (id: string) => Effect.Effect<void>;
-    /** A URL the page can use in `<a>`, `<video>` or `fetch` for a `done` download. */
+    /**
+     * A URL the page can use in `<a>`, `<video>` or `fetch` for a `done`
+     * download. Where the platform has no URL the page can load (an iOS app
+     * that loads a live site), it reads the whole file into memory and gives
+     * a `blob:` URL, revoked by the next `src` or `remove` of that id.
+     */
     readonly src: (id: string) => Effect.Effect<string, DownloadError>;
     /** Every state and progress change, from any source. */
     readonly changes: Stream.Stream<Download>;
