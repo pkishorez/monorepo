@@ -1,2 +1,0 @@
-app.kishore.hybrid.liveupdate
-drawable ic_live_update
