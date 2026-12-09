@@ -1,6 +1,7 @@
 import deskIsland from './desk-island.md?raw';
 import downloads from './downloads.md?raw';
 import haptics from './haptics.md?raw';
+import liveActivity from './live-activity.md?raw';
 import location from './location.md?raw';
 import notifications from './notifications.md?raw';
 import share from './share.md?raw';
@@ -157,6 +158,19 @@ export const DOCS = {
       { levels: ['yes', 'yes'], note: 'A floating window' },
     ],
   },
+  liveActivity: {
+    markdown: liveActivity,
+    abilities: ['Dynamic Island & Lock Screen', 'Counts with the app closed'],
+    platforms: [
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'], note: 'Live Update instead' },
+      { levels: ['yes', 'yes'], note: 'ActivityKit, from iOS 16.2' },
+      { levels: ['no', 'no'], note: 'Desk Island instead' },
+      { levels: ['no', 'no'], note: 'Desk Island instead' },
+    ],
+  },
   signIn: {
     markdown: signIn,
     abilities: ['Sign in', 'System sheet'],
@@ -211,6 +225,12 @@ const SAID: Record<string, string> = {
   'Floating window': 'A pill at the top of the screen, over every app.',
   DesktopAppOnly:
     'Only in the desktop app, on Mac, Windows and Linux. Phones have their own: Live Activity and Live Update.',
+  ActivityKit: 'In the Dynamic Island and on the Lock Screen.',
+  LiveActivitiesOff:
+    'Live Activities are off for Hybrid. Turn them on in Settings, under Hybrid.',
+  IosAppOnly:
+    'Only in the iOS app. Android has Live Update, and the desktop app Desk Island.',
+  IosTooOld: 'Live Activities need iOS 16.2 or later.',
   BrowserLacksBackgroundSync:
     'This browser has no Background Sync: it sends while the page is open.',
 };

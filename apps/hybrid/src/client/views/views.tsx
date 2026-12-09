@@ -6,6 +6,7 @@ import { Screen, Shell } from '../components/index.ts';
 import { AuthView } from './auth.tsx';
 import { DeskIslandView } from './desk-island.tsx';
 import { DownloadsView } from './downloads.tsx';
+import { LiveActivityView } from './live-activity.tsx';
 import { HapticsView } from './haptics.tsx';
 import { LocationView } from './location.tsx';
 import { NotificationsView } from './notifications.tsx';
@@ -54,6 +55,9 @@ export const AppView = View.make(Pages.AppLive, ({ root, props, children }) => (
         (children.Share && <ShareView instance={children.Share} />) ??
         (children.DeskIsland && (
           <DeskIslandView instance={children.DeskIsland} />
+        )) ??
+        (children.LiveActivity && (
+          <LiveActivityView instance={children.LiveActivity} />
         )) ??
         (children.Auth && <AuthView instance={children.Auth} />))
       )}

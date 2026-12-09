@@ -27,6 +27,7 @@
     "@capacitor/local-notifications": "catalog:",
     "@capacitor/share": "catalog:",
     "@hybrid/desk-island": "workspace:*",
+    "@hybrid/live-activity": "workspace:*",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",

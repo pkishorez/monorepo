@@ -55,6 +55,28 @@ describe('iOS', () => {
     ).toHaveLength(2);
   });
 
+  it("takes an extension whose id starts with the app's, and no other", () => {
+    const withWidget = `${project}\nPRODUCT_BUNDLE_IDENTIFIER = app.example.notes.Widgets;`;
+    expect(() => stampIos(withWidget, shell)).not.toThrow();
+    expect(() =>
+      stampIos(
+        `${project}\nPRODUCT_BUNDLE_IDENTIFIER = app.example.notesWidgets;`,
+        shell,
+      ),
+    ).toThrow(/notesWidgets/);
+  });
+
+  it("takes an extension whose id starts with the app's, and no other", () => {
+    const withWidget = `${project}\nPRODUCT_BUNDLE_IDENTIFIER = app.example.notes.Widgets;`;
+    expect(() => stampIos(withWidget, shell)).not.toThrow();
+    expect(() =>
+      stampIos(
+        `${project}\nPRODUCT_BUNDLE_IDENTIFIER = app.example.notesWidgets;`,
+        shell,
+      ),
+    ).toThrow(/notesWidgets/);
+  });
+
   it('refuses a project made for another id', () => {
     expect(() => stampIos(project, { ...shell, id: 'app.other' })).toThrow(
       /bundle id/,
