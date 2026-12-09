@@ -4,7 +4,7 @@ import type { DesktopAnswer, DesktopBridge } from '../desktop.ts';
 import { DesktopPluginError } from '../desktop.ts';
 import { platform } from '../platform.ts';
 import { unavailable } from '../unavailable.ts';
-import { plugin } from '../plugin.ts';
+import { hasNativeVersion, plugin } from '../plugin.ts';
 
 /*
  * Where the page runs, as each shell announces it, and the plugin version
@@ -206,5 +206,14 @@ describe('plugin', () => {
       web: () => Promise.resolve(webGreeter()),
     });
     await expect(Promise.resolve(greeter)).resolves.toBe(greeter);
+  });
+});
+
+describe('hasNativeVersion', () => {
+  it('is false in a browser, and the shell’s list on desktop', () => {
+    expect(hasNativeVersion('Haptics')).toBe(false);
+    desktop(['Share'], () => ({ ok: true, value: null }));
+    expect(hasNativeVersion('Share')).toBe(true);
+    expect(hasNativeVersion('Haptics')).toBe(false);
   });
 });

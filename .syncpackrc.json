@@ -80,6 +80,17 @@
       "pinVersion": "^9.1.0"
     },
     {
+      "label": "Capacitor plugin peers accept any Capacitor 9 release",
+      "dependencies": [
+        "@capacitor/geolocation",
+        "@capacitor/haptics",
+        "@capacitor/local-notifications",
+        "@capacitor/share"
+      ],
+      "dependencyTypes": ["peer"],
+      "pinVersion": "^9.0.0"
+    },
+    {
       "label": "Electron peers accept the release tested and any after it",
       "dependencies": ["electron"],
       "dependencyTypes": ["peer"],

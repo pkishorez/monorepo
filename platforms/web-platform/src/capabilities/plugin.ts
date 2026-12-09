@@ -1,4 +1,4 @@
-import { registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { desktopBridge, desktopPlugin } from './desktop.ts';
 
 /*
@@ -37,4 +37,17 @@ export const plugin = <P extends object>(
       : registerPlugin<P>(name, { web: versions.web });
   made.set(name, chosen);
   return chosen;
+};
+
+/**
+ * Whether the shell around the page runs its own version of the plugin
+ * `name`: the desktop shell's main process, or native code in the iOS or
+ * Android app. False in a browser, and in an app built without it. A
+ * capability whose native version is someone else's plugin, which has no
+ * `support` of its own, builds its support union from this.
+ */
+export const hasNativeVersion = (name: string): boolean => {
+  const desktop = desktopBridge();
+  if (desktop !== undefined) return desktop.plugins.includes(name);
+  return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable(name);
 };

@@ -1,0 +1,8 @@
+{
+  "$schema": "../../devtools/laymos/schema.json",
+  "sourceRoots": ["src"],
+  "rules": {
+    "src/service": ["src/plugin"],
+    "src/web": ["src/plugin"]
+  }
+}
