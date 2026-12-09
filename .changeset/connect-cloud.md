@@ -10,9 +10,12 @@ Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each 
 - The Device checks who is signed in on this browser and signs in with Google.
 - It shows each Account still signed in on this browser as a card, and says why a sign-in failed.
 - Once signed in, it shows your Computers. With none yet, it shows the command that connects one, and waits for it.
-- A theme menu and an account menu sit at the top right: switch accounts, add one, sign out of one or all, and pick a theme.
+- A theme menu and an account menu sit in the Computers bar on a phone and at the foot of the rail on a wider screen: switch accounts, add one, sign out of one or all, and pick a theme.
+- A tab bar runs along the foot of a phone, and becomes a rail on a wider screen. Each Plugin in use has its own tab. An official Plugin on several Computers is one tab. A Local Plugin is one tab per Computer, named with its Computer when two titles clash. The Computers tab sits at the end. The App remembers each Account's last tab on this browser.
+- A Plugin's tab shows its page in a frame from the Plugin's own address, at full height. The frame stays loaded while another tab shows. When the Plugin runs nowhere, the tab says why and offers to start it.
+- The Computers tab lists each Computer: online or last seen, every Plugin it can run, and each Instance with its Status. From it you enable a Plugin, add a named Instance, stop, start or delete one, rename the Computer or remove it. A change shows at once, and if Connect Cloud refuses it, it is taken back with the reason.
 - The official Plugins are gone, so the Catalog is empty until a new one ships.
-- The rail, Computers, Plugin pages and Settings are gone for now. They return as each Actor is rebuilt.
+- Settings are gone for now.
 - You will be asked for your Account once more after this release. The Account last signed in now lives in IndexedDB `connect:device`.
 - Every database the App keeps is listed in one place. An Account's databases are deleted once it is no longer signed in on this browser.
 - The old `connect` database is deleted the first time the App opens.
@@ -31,6 +34,7 @@ Connect Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each 
 - The App API adds, deletes, stops, starts and lists Instances: `AddInstance`, `DeleteInstance`, `StopInstance`, `StartInstance` and `Instances`. It also lists the `Catalog`.
 - These calls refuse a bad name, a name already taken and an unknown Plugin, each with a typed error.
 - The Catalog is read from each Plugin's Release Log. Each entry has its `minConnect`, `about` and `mcp`.
+- The App API's `List` gives each Computer's Local Plugins, and each `Catalog` entry gives its `title` and what it `uses`.
 - The Heartbeat's answer lists every Computer of the User with its Instances. For each Instance it gives what it is about, whether it has an MCP, and its Status. `ke-connect` builds the Directory from this.
 - `./app` is the App API's contract, with `APP_PATH`.
 - `./server` exports `serveOver`, `serve` and its table `cloudTable`, stored as `connections`.

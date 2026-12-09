@@ -50,6 +50,7 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
   - `code`: Lezer highlighting and diffs
   - `markdown`, `gallery` and `thumb-picker`
   - `status-dot`, `stale-banner` and `freshness`, which show how fresh saved data is
+  - `tab-shell`: a tab bar at a phone's foot and a rail from `md`, each panel kept once opened, hidden and inert while another shows
 - The `prompt-editor`'s picker opens above the Composer's box, at the same width. It opens while the caret is in a trigger's word, whether typed or returned to.
 - The picker's header names the list and counts the matches. It can minimize the list to a bar until it is tapped or the prompt is sent.
 - The picker lists items that have a `group` under that group, and says so when nothing matches.
@@ -66,6 +67,7 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
 - `DiffViewer` takes `showToolbar`. With it off, every option comes from `options`.
 - Every export lists a `@kestack/source` condition that points at the TypeScript source. `app()` uses it under `vite dev`, and `backend()` under `alchemy dev`.
 - `recipes/account-switcher` exports `AccountMenu`, the menu alone, for an app that keeps its Accounts itself.
+- A `Page` outside an App Shell starts its title where its content starts.
 
 **Patch**
 
