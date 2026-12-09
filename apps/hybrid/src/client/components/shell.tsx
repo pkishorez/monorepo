@@ -159,11 +159,11 @@ export function Shell({
   return (
     <GestureProvider>
       <GestureZone className="h-dvh">
-        <Sidebar effect={effect}>
+        <Sidebar effect={effect} width={336}>
           <div className="flex h-dvh overflow-hidden bg-background">
             <SidebarPanel
               aria-label="Hybrid"
-              className="md:w-64 md:shrink-0 md:border-r-(length:--hairline) md:border-border"
+              className="md:w-72 md:shrink-0 md:border-r-(length:--hairline) md:border-border"
             >
               <SidebarHeader>
                 <span className="flex items-center gap-2.5">
@@ -220,7 +220,7 @@ export function Shell({
   );
 }
 
-const EFFECTS: ReadonlyArray<SidebarEffect> = ['push', 'zoom', 'tilt'];
+const EFFECTS: ReadonlyArray<SidebarEffect> = ['stage', 'push'];
 
 const EFFECT_KEY = 'hybrid-drawer-effect';
 
@@ -233,7 +233,7 @@ function useDrawerEffect(): readonly [
   SidebarEffect,
   (effect: SidebarEffect) => void,
 ] {
-  const [effect, setEffect] = useState<SidebarEffect>('zoom');
+  const [effect, setEffect] = useState<SidebarEffect>('stage');
   useEffect(() => {
     try {
       const kept = localStorage.getItem(EFFECT_KEY);

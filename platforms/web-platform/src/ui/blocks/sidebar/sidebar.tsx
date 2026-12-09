@@ -137,7 +137,7 @@ export type SidebarProps = {
   readonly stretch?: number;
   /**
    * How the drawer comes into view, and what the page does: `overlay`, the
-   * default, over the page; `push`, `zoom` or `tilt` move the
+   * default, over the page; `push` or `stage` move the
    * page, which must then be a `SidebarContent`.
    */
   readonly effect?: SidebarEffect;

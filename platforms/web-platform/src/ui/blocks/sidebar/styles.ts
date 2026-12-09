@@ -75,7 +75,7 @@ export const COLUMN = {
 export const DRAWER_ROOM_CLASS = `${ROOM} border-r-0 shadow-none bg-(--sidebar-room) before:bg-(--sidebar-room)`;
 
 /**
- * A drawer under the page, for `zoom` and `tilt`: on no layer, below the
+ * A drawer under the page, for `stage`: on no layer, below the
  * page, its surface running on past its right edge under the whole page,
  * so wherever the page goes it stands on the room.
  */
@@ -84,7 +84,7 @@ export const DRAWER_UNDER_CLASS =
 
 /**
  * The page beside a sidebar: its own box, clipped to its corners as they
- * round under `zoom` and `tilt`. It takes the page's size from the app.
+ * round under `stage`. It takes the page's size from the app.
  */
 export const CONTENT_CLASS = `${ROOM} relative flex min-w-0 flex-col overflow-hidden bg-background`;
 
