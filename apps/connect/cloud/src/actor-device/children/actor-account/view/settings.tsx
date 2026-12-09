@@ -5,6 +5,7 @@ import {
   Tabs,
   TabsList,
   TabsPanel,
+  TabsPanels,
   TabsTab,
 } from '@kestack/web-platform/ui/components/tabs';
 import {
@@ -17,6 +18,9 @@ import {
 } from '../logic/shared/index.ts';
 import { AppPanel } from './app/index.ts';
 import { ComputersPanel, ConnectButton } from './computers/index.ts';
+
+const GUTTER_CLASS =
+  'pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8';
 
 type Self = Extract<ViewPropsOf<typeof AccountShape>, { _tag: 'Connected' }>;
 
@@ -33,6 +37,7 @@ export function Settings({
   return (
     <Page
       title="Settings"
+      contentClassName="flex min-h-full flex-col px-0 @3xl/page:px-0"
       end={
         <>
           {shown === COMPUTERS_TAB && <ConnectButton />}
@@ -47,18 +52,29 @@ export function Settings({
           isSettingsTab(tab) &&
           self.send({ _tag: 'TabChosen', tab })
         }
-        className="gap-2"
+        className="grow gap-2"
       >
-        <TabsList variant="pill" aria-label="Settings" className="flex w-full">
-          <TabsTab value={COMPUTERS_TAB}>Computers</TabsTab>
-          <TabsTab value={APP_TAB}>App</TabsTab>
-        </TabsList>
-        <TabsPanel value={COMPUTERS_TAB}>
-          <ComputersPanel self={self} />
-        </TabsPanel>
-        <TabsPanel value={APP_TAB} className="pt-2">
-          <AppPanel version={version} releases={pluginReleasesOf(self.state)} />
-        </TabsPanel>
+        <div className={GUTTER_CLASS}>
+          <TabsList
+            variant="pill"
+            aria-label="Settings"
+            className="flex w-full"
+          >
+            <TabsTab value={COMPUTERS_TAB}>Computers</TabsTab>
+            <TabsTab value={APP_TAB}>App</TabsTab>
+          </TabsList>
+        </div>
+        <TabsPanels className="grow">
+          <TabsPanel value={COMPUTERS_TAB} className={GUTTER_CLASS}>
+            <ComputersPanel self={self} />
+          </TabsPanel>
+          <TabsPanel value={APP_TAB} className={`pt-2 ${GUTTER_CLASS}`}>
+            <AppPanel
+              version={version}
+              releases={pluginReleasesOf(self.state)}
+            />
+          </TabsPanel>
+        </TabsPanels>
       </Tabs>
     </Page>
   );
