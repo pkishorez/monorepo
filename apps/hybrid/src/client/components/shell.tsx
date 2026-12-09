@@ -19,7 +19,7 @@ import {
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { ShellUpdate } from '@kestack/web-platform/shell';
-import { PanelLeftIcon, type LucideIcon } from 'lucide-react';
+import { PanelLeftIcon } from 'lucide-react';
 import shell from '../../../shell.config.ts';
 import { router, type Place } from '../../shared/pages/index.ts';
 import { ICONS } from './icons.ts';
@@ -233,22 +233,19 @@ function Mark() {
 }
 
 /**
- * One page in the frame. A header bar with the sidebar's button and the
- * theme, roomy enough to breathe, whose small title fades in only once the
- * page has scrolled under it; then the page's own heading, large, with its
- * icon, a line under it, and what it says of this device; then the page.
+ * One page in the frame. A header bar, roomy enough to breathe, with the
+ * sidebar's button, the page's title and the theme; then a line on what
+ * the page is, what it says of this device, and the page.
  */
 export function Screen({
   title,
   subtitle,
-  icon: Icon,
   status,
   children,
 }: {
   readonly title: string;
   readonly subtitle?: string;
-  readonly icon?: LucideIcon;
-  /** What the page says of this device, under its heading. */
+  /** What the page says of this device, under its line. */
   readonly status?: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -263,9 +260,7 @@ export function Screen({
           >
             <PanelLeftIcon aria-hidden />
           </SidebarTrigger>
-          <HeaderTitle className="opacity-0 transition-opacity duration-200 ease-out md:pl-1 [[data-under]_&]:opacity-100">
-            {title}
-          </HeaderTitle>
+          <HeaderTitle className="md:pl-1">{title}</HeaderTitle>
           <HeaderActions>
             <ThemeToggle />
           </HeaderActions>
@@ -273,25 +268,17 @@ export function Screen({
       }
     >
       <ShellUpdate shell={shell} />
-      <div className="space-y-8 pt-2 pb-4 sm:pt-6">
-        <header className="space-y-4">
-          {Icon !== undefined && (
-            <span className="grid size-11 place-items-center rounded-2xl bg-card text-foreground shadow-card">
-              <Icon aria-hidden className="size-5" strokeWidth={1.75} />
-            </span>
-          )}
-          <div className="space-y-1.5">
-            <h1 className="text-screen font-semibold tracking-tight text-balance">
-              {title}
-            </h1>
+      <div className="space-y-8 pt-2 pb-4 sm:pt-4">
+        {(subtitle !== undefined || status !== undefined) && (
+          <header className="space-y-3">
             {subtitle !== undefined && (
               <p className="text-body text-pretty text-muted-foreground">
                 {subtitle}
               </p>
             )}
-          </div>
-          {status}
-        </header>
+            {status}
+          </header>
+        )}
         {children}
       </div>
     </Page>

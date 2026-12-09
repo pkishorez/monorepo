@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import type { StatusTone } from '@kestack/web-platform/ui/blocks/status-dot';
@@ -183,14 +182,12 @@ function Docs({ doc }: { readonly doc: Doc }) {
 export function Feature({
   title,
   subtitle,
-  icon,
   support,
   doc,
   children,
 }: {
   readonly title: string;
   readonly subtitle: string;
-  readonly icon: LucideIcon;
   /** What works here, for a feature whose service says; absent for one that has no support to read. */
   readonly support?: SupportShown | null;
   readonly doc: Doc;
@@ -201,7 +198,6 @@ export function Feature({
     <Screen
       title={title}
       subtitle={subtitle}
-      icon={icon}
       {...(support === undefined
         ? {}
         : { status: <SupportNote support={support} /> })}

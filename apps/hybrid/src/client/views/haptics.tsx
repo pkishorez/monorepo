@@ -2,7 +2,7 @@ import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { FEELS, Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Card, Feature, Hint, ICONS, Section } from '../components/index.ts';
+import { Card, Feature, Hint, Section } from '../components/index.ts';
 
 /*
  * A button for each kind of feedback, grouped as the service groups them,
@@ -28,7 +28,6 @@ export const HapticsView = View.make(
       <Feature
         title="Haptics"
         subtitle="Taps, outcomes and ticks you feel."
-        icon={ICONS.Haptics}
         support={model.support}
         doc={DOCS.haptics}
       >

@@ -1,7 +1,7 @@
 import { View } from '@kestack/kabuki/react';
 import { Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Feature, ICONS, TimerControls } from '../components/index.ts';
+import { Feature, TimerControls } from '../components/index.ts';
 
 export const LiveActivityView = View.make(
   Pages.LiveActivityLive,
@@ -9,7 +9,6 @@ export const LiveActivityView = View.make(
     <Feature
       title="Live Activity"
       subtitle="A timer in the Dynamic Island. iOS app only."
-      icon={ICONS.LiveActivity}
       support={model.support}
       doc={DOCS.liveActivity}
     >

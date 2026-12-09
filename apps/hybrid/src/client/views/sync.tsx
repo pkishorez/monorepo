@@ -10,14 +10,7 @@ import { RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react';
 import { FAILS, Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import {
-  CARD,
-  Empty,
-  Feature,
-  Hint,
-  ICONS,
-  Section,
-} from '../components/index.ts';
+import { CARD, Empty, Feature, Hint, Section } from '../components/index.ts';
 
 /*
  * A note and how the API Worker should treat it, then two columns: the
@@ -31,7 +24,6 @@ export const SyncView = View.make(Pages.SyncLive, ({ root, model, send }) => (
   <Feature
     title="Sync"
     subtitle="An outbox that sends when the network allows."
-    icon={ICONS.Sync}
     support={model.support}
     doc={DOCS.sync}
   >

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Pages } from '../../shared/pages/index.ts';
-import { Card, ICONS, Screen, Section } from '../components/index.ts';
+import { Card, Screen, Section } from '../components/index.ts';
 
 /*
  * Where the app runs and what each service can do there, then the one
@@ -81,7 +81,6 @@ export const OverviewView = View.make(Pages.OverviewLive, ({ root, model }) => (
   <Screen
     title="Overview"
     subtitle="One app on the web, phones and the desktop."
-    icon={ICONS.Overview}
   >
     <div {...root} className="space-y-10">
       <Section title="This device">

@@ -4,14 +4,7 @@ import { Switch } from '@kestack/web-platform/ui/components/switch';
 import { MapPinIcon } from 'lucide-react';
 import { Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import {
-  Card,
-  Empty,
-  Feature,
-  Hint,
-  ICONS,
-  Section,
-} from '../components/index.ts';
+import { Card, Empty, Feature, Hint, Section } from '../components/index.ts';
 
 /*
  * Allow, then read where the device is once or follow it, with how close
@@ -30,7 +23,6 @@ export const LocationView = View.make(
       <Feature
         title="Location"
         subtitle="Where the device is, with your permission."
-        icon={ICONS.Location}
         support={model.support}
         doc={DOCS.location}
       >

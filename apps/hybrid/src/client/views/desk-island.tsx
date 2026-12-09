@@ -1,7 +1,7 @@
 import { View } from '@kestack/kabuki/react';
 import { Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Feature, ICONS, TimerControls } from '../components/index.ts';
+import { Feature, TimerControls } from '../components/index.ts';
 
 export const DeskIslandView = View.make(
   Pages.DeskIslandLive,
@@ -9,7 +9,6 @@ export const DeskIslandView = View.make(
     <Feature
       title="Desk Island"
       subtitle="A timer over every app. Desktop app only."
-      icon={ICONS.DeskIsland}
       support={model.support}
       doc={DOCS.deskIsland}
     >

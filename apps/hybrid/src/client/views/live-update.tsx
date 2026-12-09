@@ -1,7 +1,7 @@
 import { View } from '@kestack/kabuki/react';
 import { Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Feature, ICONS, TimerControls } from '../components/index.ts';
+import { Feature, TimerControls } from '../components/index.ts';
 
 export const LiveUpdateView = View.make(
   Pages.LiveUpdateLive,
@@ -11,7 +11,6 @@ export const LiveUpdateView = View.make(
       <Feature
         title="Live Update"
         subtitle="A timer Android counts down. Android app only."
-        icon={ICONS.LiveUpdate}
         support={model.support}
         doc={DOCS.liveUpdate}
       >

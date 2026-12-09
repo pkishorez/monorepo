@@ -17,14 +17,7 @@ import {
 import { Pages, SIZES, SPEEDS } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import {
-  CARD,
-  Empty,
-  Feature,
-  Hint,
-  ICONS,
-  Section,
-} from '../components/index.ts';
+import { CARD, Empty, Feature, Hint, Section } from '../components/index.ts';
 
 /*
  * The size and speed of the next download, its Start button, then every
@@ -154,7 +147,6 @@ export const DownloadsView = View.make(
     <Feature
       title="Downloads"
       subtitle="Big files that finish with the app closed."
-      icon={ICONS.Downloads}
       support={model.support}
       doc={DOCS.downloads}
     >

@@ -5,7 +5,7 @@ import { Input, Textarea } from '@kestack/web-platform/ui/components/input';
 import { CopyIcon, Share2Icon } from 'lucide-react';
 import { Pages } from '../../shared/pages/index.ts';
 import { DOCS } from '../docs/index.ts';
-import { Card, Feature, Hint, ICONS } from '../components/index.ts';
+import { Card, Feature, Hint } from '../components/index.ts';
 
 /*
  * The words and link to share, and one button: the system's share sheet,
@@ -24,7 +24,6 @@ export const ShareView = View.make(Pages.ShareLive, ({ root, model, send }) => {
     <Feature
       title="Share"
       subtitle="The system's share sheet, or a copy."
-      icon={ICONS.Share}
       support={model.support}
       doc={DOCS.share}
     >
