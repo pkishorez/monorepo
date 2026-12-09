@@ -4,4 +4,4 @@ export {
   makeCache,
   rememberedAccounts,
 } from './browser.js';
-export type { CacheStorage } from './browser.js';
+export type { BrowserOptions, CacheStorage, SignInSheet } from './browser.js';

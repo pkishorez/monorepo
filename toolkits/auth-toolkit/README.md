@@ -51,7 +51,9 @@ the fake
 [ADR 0022](./docs/adr/0022-test-users-at-the-auth-worker-local-mode-becomes-the-fake.md)
 and Test Users gone, one Sign-in fake
 [ADR 0024](./docs/adr/0024-test-users-go-one-sign-in-fake.md),
-the one server door [ADR 0023](./docs/adr/0023-one-server-door-guards-per-protocol.md)).
+the one server door [ADR 0023](./docs/adr/0023-one-server-door-guards-per-protocol.md),
+and a native app's web view signing in through the system's sheet
+[ADR 0025](./docs/adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md)).
 Every `authWorker` option is in
 [`docs/auth-worker-configuration.md`](./docs/auth-worker-configuration.md),
 the schema runbook in [`docs/migrations.md`](./docs/migrations.md), the
@@ -142,15 +144,16 @@ door from source under `alchemy dev`, as `apps/auth` does.
 | `AuthWorkerRejected`    | Error when the Auth Worker refused the request, with its reason.                                                            |
 | `DeviceLoginFailed`     | Error when a Device Login was denied, its code expired, or its Auth Worker moved.                                           |
 | `AccountLimitReached`   | Error when one more Account would pass the limit.                                                                           |
+| `SignInCancelled`       | Error when the person closed the sign-in sheet before signing in; nothing changed.                                          |
 
 ### `@kestack/auth-toolkit/client/browser`
 
-| Export                 | What it does                                                                                                                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `browser`              | `Accounts` over the Auth Worker's cookie, plus the signing of every guarded call; `returnTo` says where a sign-in that names none comes back to, `maxAccounts` how many it may hold.                                   |
-| `makeCache`            | The remembering `browser` does with its `cache`, for a client over another Auth Worker, as the Sign-in fake's.                                                                                                         |
-| `browserAccountsTable` | The StdTable the optional `cache` remembers the Accounts last signed in in, without tokens, so `state` starts `Checking { last }`; forgotten only by a sign-out asked here or a signed-out answer to that first check. |
-| `rememberedAccounts`   | The Accounts that `cache` remembers as last signed in, without tokens; none when it remembers none. Provide it the same Layer of `browserAccountsTable`.                                                               |
+| Export                 | What it does                                                                                                                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `browser`              | `Accounts` over the Auth Worker's cookie, plus the signing of every guarded call; `returnTo` says where a sign-in that names none comes back to, `maxAccounts` how many it may hold, `sheet` the system's sign-in sheet a native app signs in through. |
+| `makeCache`            | The remembering `browser` does with its `cache`, for a client over another Auth Worker, as the Sign-in fake's.                                                                                                                                         |
+| `browserAccountsTable` | The StdTable the optional `cache` remembers the Accounts last signed in in, without tokens, so `state` starts `Checking { last }`; forgotten only by a sign-out asked here or a signed-out answer to that first check.                                 |
+| `rememberedAccounts`   | The Accounts that `cache` remembers as last signed in, without tokens; none when it remembers none. Provide it the same Layer of `browserAccountsTable`.                                                                                               |
 
 ### `@kestack/auth-toolkit/client/device`
 
@@ -227,6 +230,7 @@ const whoAmI = Effect.gen(function* () {
 - When another tab switched Accounts, the backend fails the call `AccountChanged` before the handler runs, and `Accounts` checks again by itself.
 - A Batched RPC Request is verified once, and the cookies the Auth Worker refreshed go on its response.
 - `signIn()` leaves the page for the Login Screen and never completes in place; `signIn({ provider: 'google', returnTo })` leaves for Google at once, from the app's own screen, as the Login Screen's button does, a failure landing on the Login Screen, and past `browser({ maxAccounts })` (5 unless given) fails `AccountLimitReached`.
+- In a native app's web view, which Google refuses to sign in, `browser({ url, sheet })` signs in through the system's sign-in sheet and `signIn` completes in place; closing the sheet fails `SignInCancelled`. The app adapts its native plugin to `SignInSheet` (`scheme`, `available`, `open`), and the Auth Worker lists the scheme in `nativeSchemes` ([ADR 0025](./docs/adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md)).
 - In fake mode, the Sign-in fake's Layer (`signIn({ cache })` in the app's FakeWorld) replaces `browser({ url })` and `fakeGuard.rpc()` replaces `auth.rpc({ url })`; the contract and the app's calls stay the same, and `signIn()` waits on the same page for the fake's `SignInAs` or `Cancel` control instead of leaving it.
 - `switchTo(userId)` is a round trip: until it is confirmed the state is `SignedIn` with `switchingTo`, and calls still act as the Account before; one that fails leaves the state as it was and fails ([ADR 0021](./docs/adr/0021-an-account-switch-under-way-is-state.md)).
 

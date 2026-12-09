@@ -5,6 +5,7 @@ export {
   AuthWorkerRejected,
   AuthWorkerUnavailable,
   DeviceLoginFailed,
+  SignInCancelled,
 } from './accounts.js';
 export type {
   Account,
