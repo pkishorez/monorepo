@@ -25,6 +25,7 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
 - Call `runServiceWorker()` with no options. It no longer takes any.
 - Remove `navigation.networkTimeoutMs` from `pwa()`. It is gone.
 - Expect pages to load their data over the network. The service worker now answers every page with the App Shell, without the network, so an installed app opens at once at any URL. A page's data comes through the Loader RPC and needs a connection.
+- Stop using `recipes/frame` (`AppShell`, `Frame`, its `Sidebar` and `VimWindow`). It is gone. Compose the frame from the `sidebar`, `header`, `page` and `tab-bar` blocks instead; `examples/shells` shows the usual layouts.
 - Install `effect` `^4.1.5`, and `alchemy` and `@alchemy.run/cloudflare` `2.0.0-beta.87`.
 
 **Minor**
@@ -43,7 +44,6 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
 - `<Dialog phone="drawer">` shows a dialog as a swipeable bottom sheet on a phone.
 - `tabs` lets you swipe between panels and scrub along the tab row.
 - New blocks, each at `ui/blocks/<name>`:
-  - `app-shell`: a rail, a nested panel and the page, shown as a drawer on a phone, with `foot` and `dimmed` entries
   - `sidebar` and `list`
   - `chat`: `Transcript`, `Message` and `Composer`
   - `prompt-editor`
@@ -60,14 +60,13 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
 - `DocumentOptions.theme` takes any theme that has a `Script`, from either the new UI's `createTheme` or the old one's.
 - The service worker caches the Static Data under `/_kabuki/data/`, cache-first. A static page opens complete, and works offline once seen.
 - `DevtoolsDialog` (`recipes/devtools`) opens devtools full screen over a page that the Devtools Dock cannot sit beside.
-- `AccountSwitcherRail` (`recipes/account-switcher`) puts the Account menu's avatar at the bottom of an App Shell's rail.
+- `AccountSwitcherRail` (`recipes/account-switcher`) puts the Account menu's avatar at the bottom of a rail or a sidebar.
 - `CurrentAccount.capabilities` lists what its Layer builds, for a page's `provides`.
 - `recipes/image-viewer`: `ImageViewer` and `ImageButton` show an image over the page to zoom, pan and close. Given a set as `images`, they move through it by swipe, arrows or keys.
 - `DrawerSwipeArea` (`ui-deprecated/components/drawer`) is an edge strip that pulls a Drawer open under the finger.
 - `DiffViewer` takes `showToolbar`. With it off, every option comes from `options`.
 - Every export lists a `@kestack/source` condition that points at the TypeScript source. `app()` uses it under `vite dev`, and `backend()` under `alchemy dev`.
 - `recipes/account-switcher` exports `AccountMenu`, the menu alone, for an app that keeps its Accounts itself.
-- A `Page` outside an App Shell starts its title where its content starts.
 
 **Patch**
 
@@ -75,10 +74,8 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
 - The PWA's caches, meta tags, Vite plugins and messages are named `web-platform` instead of `pwa-toolkit`. A new version deletes the old caches. Users who dismissed the Install Prompt are asked once more.
 - On a small screen the Install Prompt is a Drawer, so swiping down dismisses it.
 - A dialog opened inside another dialog now closes on a click outside it.
-- The Frame recipe's header no longer re-lays out the page on every change.
 - With Vim Mode on, a Surface lights up at once, and nothing behind a dialog is blurred.
 - The Devtools Dock keeps the page in its own box and layer, so a page's own `z-index` no longer paints over the devtools.
-- `VimWindow` fits a box that has a height.
 - The old UI's stylesheet declares UI SDK's `ui-sdk` layer first and puts the always-on scrollbar on `<html>`, so sticky headers stick in iOS Safari.
 - The Account Switcher describes the Messages it sends: `SignIn`, `SwitchTo`, `SignOut` and `SignOutAll`.
 - The `prompt-editor` applies `autoFocus` under a mouse only, so opening a page with one on a phone no longer opens the keyboard.
@@ -90,7 +87,6 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
 - The picker is drawn inside the Composer's box, just above it, and placed by CSS alone. Before, it was placed from screen measurements and could land behind the keyboard, or above the screen, on a phone with the keyboard up.
 - The picker moves its own highlight and inserts its own chips.
 - A skill is picked on a tap, never by a finger lifted after scrolling the list.
-- The `app-shell`'s drawer takes a phone's full width and moves the page fully aside, instead of taking 85%.
 - The `thumb-picker` shows the list it was opened from behind the open one: to the left, smaller and dimmed, with the row that opened it bright. This replaces the trail of opened lists.
 - When the `thumb-picker` opens a list, the current list moves back to that place as the new one slides in from the right. Going back sends the open list out to the right as the one behind comes forward.
 - Optional props that accept `undefined` say so in their type (`?: T | undefined`).

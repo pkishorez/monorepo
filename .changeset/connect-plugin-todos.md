@@ -20,5 +20,6 @@ The todos Plugin keeps a short list of to-dos on each Computer, and its page sho
 - The composer sits in `PageShell`'s dock, so on an iPhone Home Screen app it no longer leaves a gap above Connect's tab bar. It is one rounded field, in 16px text on a phone so iOS doesn't zoom, with a round Add button inside it that appears once you type. Enter adds too, and `N` focuses it.
 - Checking a to-do fills its circle and strikes its title through, then it leaves the list a moment later; uncheck it within that moment and it stays. A new to-do fades in at the top. The rows around one that leaves or arrives slide into place, and nothing animates when the page opens or another Instance is picked. Under reduced motion only the fades remain.
 - Swipe a to-do to the left, or press Delete, to remove it. A row has no remove button. Swipe right from anywhere on the page to open the sidebar of Instances.
+- Its sidebar opens with Connect's own gestures, so a swipe right opens it the same as in the rest of the app.
 - It uses no other Plugin: its Contract says `uses: []`.
 - `pnpm dev` opens its page in fake mode on three fake Computers.

@@ -20,9 +20,9 @@ export const BAR_CLASS =
 export const GROUP_CLASS =
   'relative isolate mr-auto flex h-16 min-w-0 shrink items-center overflow-x-auto overscroll-x-contain rounded-full border-(length:--hairline) border-border bg-muted p-1.5 shadow-lg touch-none data-single:p-0 [scrollbar-width:none] data-overflows:touch-pan-x [&::-webkit-scrollbar]:hidden';
 
-/** The pill under the current tab, which slides to the next, and follows a drag without lag. */
+/** The pill under the current tab, before the tabs so they paint over it, which slides to the next, and follows a drag without lag. */
 export const PILL_CLASS =
-  'pointer-events-none absolute top-1.5 bottom-1.5 left-0 -z-10 rounded-full bg-background shadow-sm in-data-single:top-0 in-data-single:bottom-0 in-data-single:shadow-none transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-dragging:transition-none motion-reduce:transition-none';
+  'pointer-events-none absolute top-1.5 bottom-1.5 left-0 rounded-full bg-background shadow-sm in-data-single:top-0 in-data-single:bottom-0 in-data-single:shadow-none transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-dragging:transition-none motion-reduce:transition-none';
 
 /** What every tab is: a quiet icon, full-strength while current, never a blue flash under a thumb. */
 const TAB_BASE =

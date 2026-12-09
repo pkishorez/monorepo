@@ -178,11 +178,6 @@
   body {
     @apply font-sans bg-background text-foreground;
   }
-  /* An App Shell with a sidebar fills the screen and scrolls inside, so the page
-     keeps no empty scrollbar track at its edge. */
-  html:has([data-slot='app-shell']) {
-    @apply overflow-hidden;
-  }
   /* The page always shows its scrollbar, so nothing shifts when it grows
      long enough to scroll. Set on <html>, which scrolls the page itself:
      set on <body>, it makes <body> a scroll box of its own, and sticky

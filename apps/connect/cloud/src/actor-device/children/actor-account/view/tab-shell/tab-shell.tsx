@@ -15,7 +15,11 @@ import {
   TAB_CLASS,
   WIDE,
 } from './styles.ts';
-import { CapsuleBar } from './capsule.tsx';
+import {
+  TabBar,
+  TabBarGroup,
+  TabBarItem,
+} from '@kestack/web-platform/ui/blocks/tab-bar';
 
 export type TabShellTab = {
   readonly id: string;
@@ -85,6 +89,27 @@ function Tab({
   );
 }
 
+function BarTab({
+  tab,
+  current,
+  onSelect,
+}: {
+  readonly tab: TabShellTab;
+  readonly current: boolean;
+  readonly onSelect: (id: string) => void;
+}) {
+  return (
+    <TabBarItem
+      aria-label={tab.description ?? tab.label}
+      current={current}
+      badge={tab.badge}
+      onClick={() => onSelect(tab.id)}
+    >
+      {tab.icon}
+    </TabBarItem>
+  );
+}
+
 export function TabShell({
   tabs,
   current,
@@ -100,13 +125,28 @@ export function TabShell({
   return (
     <div className={cn(FRAME_CLASS, className)}>
       {!wide ? (
-        <CapsuleBar
-          label={props['aria-label']}
-          start={start}
-          end={end}
-          current={current}
-          onSelect={onSelect}
-        />
+        <TabBar aria-label={props['aria-label']}>
+          {start.length > 0 && (
+            <TabBarGroup>
+              {start.map((tab) => (
+                <BarTab
+                  key={tab.id}
+                  tab={tab}
+                  current={tab.id === current}
+                  onSelect={onSelect}
+                />
+              ))}
+            </TabBarGroup>
+          )}
+          {end.map((tab) => (
+            <BarTab
+              key={tab.id}
+              tab={tab}
+              current={tab.id === current}
+              onSelect={onSelect}
+            />
+          ))}
+        </TabBar>
       ) : (
         <nav aria-label={props['aria-label']} className={NAV_CLASS}>
           <div className={START_CLASS}>

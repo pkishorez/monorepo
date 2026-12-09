@@ -155,6 +155,13 @@
       "minConnect": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "07a2f0eb29c8e6accc12975226b31f0e4027aa6ba29dc03871d7a172807f83a4",
+      "line": "Uses Connect's own Sidebar and gestures, so its drawer opens like the rest of the app.",
+      "minConnect": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

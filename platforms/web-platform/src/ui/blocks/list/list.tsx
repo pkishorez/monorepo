@@ -76,7 +76,7 @@ export const ROW_DATA = { 'data-list-row': '' } as const;
 const ROWS = '[data-list-row]:not(:disabled):not([aria-disabled="true"])';
 
 // Every row a key can reach from this list: those of every navigable
-// list in the same App Shell page or nested panel, in order, so ↑/↓ carry
+// list in the same `Page`, in order, so ↑/↓ carry
 // on from one section into the next. Elsewhere, the list's own rows.
 const reachable = (list: HTMLElement): ReadonlyArray<HTMLElement> => {
   const scope = list.closest<HTMLElement>('[data-place]');
@@ -124,7 +124,7 @@ const move = (event: KeyboardEvent<HTMLUListElement>) => {
 /**
  * The rows, edge to edge past the gutter. `navigable`: ↑/↓ move focus
  * between its rows, Home/End to the ends; it opens nothing, Enter does.
- * In an App Shell `Page`, every navigable list in it is one run, so the keys
+ * In a `Page`, every navigable list in it is one run, so the keys
  * carry on across `ListSection`s.
  */
 export function List({

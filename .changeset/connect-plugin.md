@@ -25,7 +25,7 @@
 - The Contract also has `Plugin.server`, `Plugin.table`, `Plugin.status`, `Plugin.directory`, `Plugin.assets`, `Plugin.cannotRun` and `Plugin.answer`.
 - The package defines a Plugin's names and Status, and Asset Refs.
 - It defines the Package: `PluginPackage`, the Schema of `plugin.json`, `packageHash`, and the Package's file names.
-- `SHARED_MODULES` lists the modules a page's host lends it.
+- `SHARED_MODULES` lists the modules a page's host lends it, `@kestack/use-gesture` and web-platform's `header`, `page`, `sidebar` and `tab-bar` blocks among them, so a page's drawer and swipes share the host's gestures.
 - `Plugin.status(text, kind)` sets the Status Line at any time. The kind is success, warning or danger.
 - While the Plugin Server starts, the Status Line shows beside Starting. Once it listens, its kind colours the dot green, amber or red.
 - `statusTone` and `statusLine` say how a Status is drawn and in what words, so every screen agrees.

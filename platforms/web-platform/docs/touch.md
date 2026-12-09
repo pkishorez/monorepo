@@ -14,8 +14,8 @@ glossary's: see [CONTEXT.md](../CONTEXT.md) and, for Code, `apps/code/CONTEXT.md
 - **A Picker follows the input that opened it**, not the device: keys, a mouse
   or a touch (`pointerType`, a pen counted as a touch). See Choosing from a
   list.
-- **Layout follows width.** Below the `md` breakpoint the Sidebar shows in its
-  Sidebar Mode; above it, beside the page.
+- **Layout follows width.** Below the Sidebar's breakpoint it is a drawer
+  that opens with its Sidebar Effect; above it, beside the page.
 - Never use `useIsMobile` to decide behaviour, only layout.
 
 ## Focus
@@ -58,7 +58,7 @@ Whoever opens a Picker chooses its Picker Mode for touch:
 
 ## Gestures
 
-- Swipe right opens the Sidebar, swipe left closes it, in either Sidebar Mode.
+- Swipe right opens the Sidebar, swipe left closes it, whatever its Sidebar Effect.
 - Swipe a Session row left to right to Settle it; on a Settled row, to
   un-Settle it. It commits past about 40% of the row or on a fast flick, slides
   out with a spring, and offers Undo for 5 seconds. Its Connection is asked at

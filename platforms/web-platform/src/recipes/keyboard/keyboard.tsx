@@ -25,7 +25,7 @@ const holdersOf = (definition: Definition, found = new Set<string>()) => {
  * off. The Mode is drawn as a coloured label, Normal in the primary colour
  * and Insert in a green of its own, `--vim-insert`, so it reads at a glance. Where the user
  * is leaves out the Surfaces that are not Focusable,
- * such as the app's own. Put it in `AppShell`'s `vim.statusLine`, which shows it only while
+ * such as the app's own. Show it only while
  * Vim Mode is on. While it is on, `<html>` carries `data-vim`, so dialogs,
  * menus and the frame open and close at once.
  */

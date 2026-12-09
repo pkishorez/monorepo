@@ -41,7 +41,7 @@ export type PageProps = {
   readonly header?: ReactNode;
   /** Its one primary action, in a `Dock`. */
   readonly dock?: ReactNode;
-  /** `false`: the content fills the page and scrolls itself, as a chat does. */
+  /** `false`: the content fills the page and scrolls itself, as a chat does; its `Header` then shows its hairline as its own `under` says. */
   readonly scroll?: boolean;
   /** The scroller, for the app to read or move. */
   readonly scrollRef?: RefObject<HTMLDivElement | null>;
@@ -76,7 +76,7 @@ export function Page({
 
   return (
     <section data-place="page" className={PAGE_CLASS}>
-      <UnderContext value={under}>
+      <UnderContext value={scroll ? under : null}>
         <DockSlotContext value={setSlot}>{header}</DockSlotContext>
       </UnderContext>
       {scroll ? (
