@@ -1,5 +1,5 @@
 import { ThemeSwitch } from '../../shared/panel/index.ts';
-import { Chats } from './components/examples.tsx';
+import { Chats, Effects } from './components/examples.tsx';
 
 <ThemeSwitch />
 
@@ -64,11 +64,41 @@ the demo's alone, so the docs' own menu stays where it is:
 
 <Chats />
 
+## How it opens
+
+On a phone, `effect` says how the drawer comes into view and what the
+page does as it does. `overlay`, the default, slides the drawer in over
+the page. `push` slides the two right together. `reveal` leaves the drawer
+waiting under the page, which slides right off it; `scale` does the same
+as the page shrinks back into a card; `door` swings the page open on its
+right edge. Every one but `overlay` moves the page, so the page must be a
+`SidebarContent`, beside the `SidebarPanel` in the same box.
+
+Each follows the finger, springs from where it is let go, and can be
+caught mid-flight, as they all ride the same swipe. Only `transform` and
+`opacity` change while it moves, so nothing is laid out again. From the
+breakpoint up every effect is the same column beside the page;
+`breakpoint="none"` keeps it a drawer at every width, as this box does:
+
+```tsx
+<Sidebar effect="reveal">
+  <div className="flex h-dvh">
+    <SidebarPanel aria-label="Menu" className="md:w-68">
+      …
+    </SidebarPanel>
+    <SidebarContent className="flex-1">…</SidebarContent>
+  </div>
+</Sidebar>
+```
+
+<Effects />
+
 ## The parts
 
 - **`Sidebar`** holds whether the drawer is open: `open` and
   `onOpenChange` when the app holds it, or `defaultOpen`. `breakpoint` is
-  where it stops being a drawer, `md` (768px) or `lg` (1024px). `width`
+  where it stops being a drawer, `md` (768px) or `lg` (1024px), or `none`
+  to stay one. `effect` is how it opens on a phone. `width`
   is the drawer's, 304px unless said, and never more than 85% of the
   screen. `swipe={false}` leaves the drawer to its buttons; `stretch` is
   how far a swipe pulls it past open, 16px unless said.
@@ -80,6 +110,12 @@ the demo's alone, so the docs' own menu stays where it is:
   pointer, as tall as a screen's bar beside it.
 - **`SidebarPanel`** is one element that is a column from the breakpoint
   and the drawer below it. Its width as a column is its `className`'s.
+- **`SidebarContent`** is the page beside it, for every `effect` but
+  `overlay`: it moves and dims as the drawer opens, a tap on it shuts the
+  drawer, and it is inert while the drawer is open.
+- **`SidebarContent`** is the page beside it, for every `effect` but
+  `overlay`: it moves and dims as the drawer opens, a tap on it shuts the
+  drawer, and it is inert while the drawer is open.
 - **`SidebarDrawer`** is a drawer only, for when the column is drawn
   somewhere else. `container` puts it into another element, read once
   the page runs: a drawer opened from a blurred header must be, as the

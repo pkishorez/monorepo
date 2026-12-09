@@ -9,6 +9,7 @@ import { Button } from '../../../components/button/index.ts';
 import {
   Sidebar,
   SidebarClose,
+  SidebarContent,
   SidebarDrawer,
   SidebarGroup,
   SidebarHeader,
@@ -349,5 +350,59 @@ describe('The rail', () => {
     expect(bar.style.opacity).toBe('0');
     top.mockRestore();
     height.mockRestore();
+  });
+});
+
+function Moving(props: Partial<SidebarProps>) {
+  return (
+    <Sidebar effect="reveal" {...props}>
+      <SidebarPanel aria-label="Menu" data-testid="panel">
+        <SidebarClose aria-label="Close">x</SidebarClose>
+      </SidebarPanel>
+      <SidebarContent data-testid="page">
+        <SidebarTrigger aria-label="Open menu">=</SidebarTrigger>
+      </SidebarContent>
+    </Sidebar>
+  );
+}
+
+const page = () => document.querySelector<HTMLElement>('[data-testid="page"]')!;
+const pageDim = () =>
+  page().querySelector<HTMLElement>('[aria-hidden="true"]')!;
+
+describe('Sidebar effects', () => {
+  it('moves the page off a drawer under it, holding the page inert, and a tap on the page shuts it', async () => {
+    render(<Moving />);
+    expect(page().style.transform).toBe('none');
+    expect(panel().className).toContain('z-0!');
+    click(byLabel('Open menu'));
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(page().style.transform).toContain('translateX(');
+    expect(page().firstElementChild!.hasAttribute('inert')).toBe(true);
+    click(pageDim());
+    expect(page().firstElementChild!.hasAttribute('inert')).toBe(false);
+  });
+
+  it('keeps the page still and the dim behind the drawer under `overlay`', () => {
+    render(<Moving effect="overlay" />);
+    click(byLabel('Open menu'));
+    expect(page().style.transform).toBe('');
+    expect(pageDim()).toBeNull();
+    expect(panel().className).not.toContain('z-0!');
+  });
+
+  it('is a plain page beside a column from the breakpoint up', () => {
+    wide = true;
+    render(<Moving effect="scale" />);
+    expect(page().style.transform).toBe('');
+    expect(page().firstElementChild!.hasAttribute('inert')).toBe(false);
+    expect(page().className).toContain('md:transform-none!');
+  });
+
+  it('stays a drawer at every width with `breakpoint="none"`', () => {
+    wide = true;
+    render(<Moving breakpoint="none" />);
+    expect(panel().getAttribute('role')).toBe('dialog');
+    expect(byLabel('Open menu').className).not.toContain('hidden');
   });
 });

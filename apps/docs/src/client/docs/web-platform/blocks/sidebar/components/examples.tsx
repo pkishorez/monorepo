@@ -1,6 +1,8 @@
 import {
   Sidebar,
   SidebarClose,
+  SidebarContent,
+  type SidebarEffect,
   SidebarGroup,
   SidebarHeader,
   SidebarLink,
@@ -9,6 +11,10 @@ import {
   SidebarTrigger,
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@kestack/web-platform/ui/components/segmented-control';
 import { MessageSquareIcon, PanelLeftIcon, XIcon } from 'lucide-react';
 import { GestureZone } from '@kestack/use-gesture';
 import { useState } from 'react';
@@ -114,6 +120,76 @@ export function Chats() {
           </div>
         </Sidebar>
       </GestureZone>
+    </Panel>
+  );
+}
+
+const EFFECTS: ReadonlyArray<SidebarEffect> = [
+  'overlay',
+  'push',
+  'reveal',
+  'scale',
+  'door',
+];
+
+/*
+ * Each way the drawer can come into view, on a phone-sized screen that
+ * is a drawer at every width. The drawer and its page are drawn again
+ * when the effect changes, so each starts shut.
+ */
+export function Effects() {
+  const [effect, setEffect] = useState<SidebarEffect>('reveal');
+  return (
+    <Panel>
+      <div className="flex flex-col items-center gap-4">
+        <SegmentedControl
+          aria-label="Effect"
+          value={effect}
+          onValueChange={(next) => setEffect(next as SidebarEffect)}
+        >
+          {EFFECTS.map((each) => (
+            <SegmentedControlItem key={each} value={each}>
+              {each}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+        <GestureZone trapped>
+          <Sidebar key={effect} breakpoint="none" effect={effect} width={280}>
+            <div className="relative flex h-140 w-90 max-w-full transform-gpu overflow-hidden rounded-3xl border border-border bg-muted">
+              <SidebarPanel aria-label="Menu" className="bg-muted">
+                <SidebarHeader>Menu</SidebarHeader>
+                <div className="space-y-1 px-2">
+                  {['Inbox', 'Today', 'Upcoming', 'Done'].map((each, at) => (
+                    <SidebarLink
+                      key={each}
+                      current={at === 0}
+                      render={<SidebarClose className="w-full text-left" />}
+                    >
+                      {each}
+                    </SidebarLink>
+                  ))}
+                </div>
+              </SidebarPanel>
+              <SidebarContent className="flex-1">
+                <div className="flex h-13 items-center gap-1 border-b border-border px-1">
+                  <SidebarTrigger
+                    aria-label="Menu"
+                    render={<Button variant="ghost" size="icon" />}
+                  >
+                    <PanelLeftIcon aria-hidden />
+                  </SidebarTrigger>
+                  <span className="truncate px-3 text-bar">Inbox</span>
+                </div>
+                <div className="space-y-3 p-4">
+                  {Array.from({ length: 6 }, (_, at) => (
+                    <div key={at} className="h-14 rounded-xl bg-foreground/5" />
+                  ))}
+                </div>
+              </SidebarContent>
+            </div>
+          </Sidebar>
+        </GestureZone>
+      </div>
     </Panel>
   );
 }

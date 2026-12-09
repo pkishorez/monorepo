@@ -23,10 +23,19 @@ import { createPortal } from 'react-dom';
 import { renderElement } from '@ui-sdk/react/primitive';
 import type { RenderProp } from '@ui-sdk/react/primitive';
 import { cn } from '../../foundations/index.ts';
+import { isUnder, useDrawerMotion, usePageMotion } from './effects.ts';
+import type { SidebarEffect } from './effects.ts';
 import {
   COLUMN,
+  CONTENT_CLASS,
+  CONTENT_FLAT,
+  CONTENT_INNER_CLASS,
+  CONTENT_UNDER_CLASS,
   DIM,
   DRAWER_CLASS,
+  DRAWER_UNDER_CLASS,
+  PAGE_DIM,
+  PAGE_DIM_CLASS,
   HEADER_CLASS,
   HEADER_END_CLASS,
   HEADER_TITLE_CLASS,
@@ -66,6 +75,9 @@ type Shared = {
   readonly wide: boolean;
   readonly breakpoint: SidebarBreakpoint;
   readonly width: number;
+  /** How far the drawer travels: `width`, unless 85% of the screen is less. */
+  readonly travel: number;
+  readonly effect: SidebarEffect;
   /** The panel's id, for the trigger's `aria-controls`. */
   readonly id: string;
   readonly trigger: RefObject<HTMLButtonElement | null>;
@@ -118,12 +130,18 @@ export type SidebarProps = {
   readonly onOpenChange?: (open: boolean) => void;
   /** The drawer's width in px, never more than 85% of the screen: 304 by default. */
   readonly width?: number;
-  /** Where it stops being a drawer: `md`, 768px, by default, or `lg`. */
+  /** Where it stops being a drawer: `md`, 768px, by default, or `lg`; `none` keeps it a drawer at every width. */
   readonly breakpoint?: SidebarBreakpoint;
   /** Whether a swipe moves the drawer: true by default. Its buttons, Esc and the dim still do. */
   readonly swipe?: boolean;
   /** How far past open a swipe may pull it, in px: 16 by default, 0 for a dead stop. */
   readonly stretch?: number;
+  /**
+   * How the drawer comes into view, and what the page does: `overlay`, the
+   * default, over the page; `push`, `reveal`, `scale` or `door` move the
+   * page, which must then be a `SidebarContent`.
+   */
+  readonly effect?: SidebarEffect;
   readonly children?: ReactNode;
 };
 
@@ -136,9 +154,10 @@ export function Sidebar({
   breakpoint = 'md',
   swipe = true,
   stretch = 16,
+  effect = 'overlay',
   children,
 }: SidebarProps) {
-  const wide = useMedia(WIDE[breakpoint], true);
+  const wide = useMedia(WIDE[breakpoint], breakpoint !== 'none');
   const swipes = useMedia(SWIPES[breakpoint], false);
   const travel = useTravel(width);
   const sidebar = useSidebar({
@@ -169,6 +188,8 @@ export function Sidebar({
         wide,
         breakpoint,
         width,
+        travel,
+        effect,
         id,
         trigger,
       }}
@@ -306,6 +327,69 @@ export function SidebarDrawer({ container, ...props }: SidebarDrawerProps) {
   return host && createPortal(<Panel {...props} column={false} />, host);
 }
 
+export type SidebarContentProps = Omit<
+  ComponentProps<'div'>,
+  | 'style'
+  | 'onAnimationStart'
+  | 'onAnimationEnd'
+  | 'onAnimationIteration'
+  | 'onDrag'
+  | 'onDragStart'
+  | 'onDragEnd'
+> & {
+  readonly style?: CSSProperties;
+};
+
+/**
+ * The page beside the sidebar: what moves as the drawer opens, under every
+ * effect but `overlay`, and dims, a tap on it shutting the drawer. While
+ * the drawer is open it is inert. From the breakpoint up it is a plain
+ * element in the flow, beside the column. Put it next to the
+ * `SidebarPanel`, in the same box, and give it the page's size.
+ */
+export function SidebarContent({
+  className,
+  style,
+  children,
+  ...props
+}: SidebarContentProps) {
+  const { open, setOpen, x, progress, wide, breakpoint, travel, effect } =
+    useShared('SidebarContent');
+  const moving = usePageMotion(effect, x, progress, travel);
+  const dim = useTransform(progress, [0, 1], [0, PAGE_DIM]);
+  const shown = useTransform(progress, (p) => (p > 0 ? 'visible' : 'hidden'));
+  const moves = effect !== 'overlay' && !wide;
+  return (
+    <motion.div
+      {...props}
+      data-sidebar-content=""
+      style={{ ...style, ...(moves ? moving : {}) } as MotionStyle}
+      className={cn(
+        CONTENT_CLASS,
+        isUnder(effect) && CONTENT_UNDER_CLASS,
+        CONTENT_FLAT[breakpoint],
+        className,
+      )}
+    >
+      <div inert={open && !wide} className={CONTENT_INNER_CLASS}>
+        {children}
+      </div>
+      {effect !== 'overlay' && (
+        <motion.div
+          aria-hidden
+          onClick={() => setOpen(false)}
+          style={{ opacity: dim, visibility: shown }}
+          className={cn(
+            PAGE_DIM_CLASS,
+            NARROW_ONLY[breakpoint],
+            !open && 'pointer-events-none',
+          )}
+        />
+      )}
+    </motion.div>
+  );
+}
+
 /** The links ↑/↓ move among: a link, or what a `SidebarLink` draws as. */
 const LINKS = 'a[href],[data-sidebar-link]:not(:disabled)';
 
@@ -352,10 +436,22 @@ function Panel({
   children,
   ...props
 }: SidebarPanelProps & { readonly column: boolean }) {
-  const { open, setOpen, x, progress, dragging, wide, breakpoint, width, id } =
-    useShared(column ? 'SidebarPanel' : 'SidebarDrawer');
+  const {
+    open,
+    setOpen,
+    x,
+    progress,
+    dragging,
+    wide,
+    breakpoint,
+    width,
+    travel,
+    effect,
+    id,
+  } = useShared(column ? 'SidebarPanel' : 'SidebarDrawer');
   const drawer = !(column && wide);
   const panel = useRef<HTMLDivElement>(null);
+  const moving = useDrawerMotion(effect, x, progress, travel);
   // Seen only once any of it is out, so its shadow never shows at the edge.
   const visibility = useTransform(progress, (p) =>
     p > 0 ? 'visible' : 'hidden',
@@ -379,16 +475,18 @@ function Panel({
 
   return (
     <>
-      <motion.div
-        aria-hidden
-        onClick={() => setOpen(false)}
-        style={{ opacity: scrim, visibility }}
-        className={cn(
-          SCRIM_CLASS,
-          NARROW_ONLY[breakpoint],
-          !open && 'pointer-events-none',
-        )}
-      />
+      {effect === 'overlay' && (
+        <motion.div
+          aria-hidden
+          onClick={() => setOpen(false)}
+          style={{ opacity: scrim, visibility }}
+          className={cn(
+            SCRIM_CLASS,
+            NARROW_ONLY[breakpoint],
+            !open && 'pointer-events-none',
+          )}
+        />
+      )}
       <motion.div
         ref={panel}
         tabIndex={-1}
@@ -404,13 +502,14 @@ function Panel({
         style={
           {
             ...style,
-            x,
+            ...moving,
             visibility,
             '--sidebar-width': `${width}px`,
           } as MotionStyle
         }
         className={cn(
           DRAWER_CLASS,
+          isUnder(effect) && DRAWER_UNDER_CLASS,
           column ? COLUMN[breakpoint] : NARROW_ONLY[breakpoint],
           open && 'visible!',
           'outline-none',
