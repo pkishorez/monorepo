@@ -1,12 +1,13 @@
 # hybrid
 
-One app, three shells: a PWA, a Capacitor Android app and a Capacitor iOS app, each showing background downloads and background sync through the same Effect services, published at hybrid.kishore.app.
+One app, three shells: a PWA, an Android app and an iOS app on the same live site, showing background downloads, background sync and sign-in through the same Effect services, published at hybrid.kishore.app.
 
 ## Big picture
 
-Hybrid is the proving ground for two Capacitor packages:
-[`@kestack/capacitor-background-download`](../../capacitor/background-download)
-and [`@kestack/capacitor-background-sync`](../../capacitor/background-sync).
+Hybrid is the proving ground for the Capacitor packages:
+[`@kestack/capacitor-background-download`](../../capacitor/background-download),
+[`@kestack/capacitor-background-sync`](../../capacitor/background-sync)
+and [`@kestack/capacitor-auth-session`](../../capacitor/auth-session).
 Each is one Effect service whose Capacitor plugin picks the code that does
 the work: Background Fetch and Background Sync in the service worker of a
 PWA, `DownloadManager` and WorkManager on Android, background `URLSession`s
@@ -14,7 +15,8 @@ on iOS. The pages never ask which; they call `BackgroundDownload` and
 `BackgroundSync` and read their `changes`.
 
 It is a Kabuki Start app shaped like [`kabuki-start`](../kabuki-start),
-with no sign-in. Four pages, in a sidebar laid out like the docs'.
+signed in through the Auth Worker with the Account Switcher in its header.
+Five pages, in a sidebar laid out like the docs'.
 **Overview** (`/`) shows where the app runs (Capacitor's platform, and
 whether the PWA is installed), each service's `support`, and what runs
 where. **Downloads** (`/downloads`) starts a 5, 50 or 200 MB download, at
@@ -23,7 +25,9 @@ opens the finished file from its `src`, and checks its length and SHA-256
 against the server's. **Sync** (`/sync`) puts a note in the outbox as a
 POST; switches make the server refuse the first tries with 503 (retried)
 or 400 (given up), and beside the outbox is what the server received, by
-Idempotency-Key, with any duplicates it dropped. **Self-test**
+Idempotency-Key, with any duplicates it dropped. **Auth** (`/auth`) signs
+in with Google and shows the API Worker's `/whoami` in an iframe on its own
+origin, signed in by the same cookie with nothing passed to it. **Self-test**
 (`/self-test`) runs a scripted suite against the real services and posts
 its report to the API Worker; `/self-test?auto=1&run=<id>` starts it as
 the page opens, so a script can drive an emulator or a simulator and read
@@ -40,12 +44,17 @@ a D1 database for what it received:
 | `POST /sync?fail=N&status=503\|400` | One try of an outbox job, by its Idempotency-Key: refused for the key's first N tries, then accepted and counted.       |
 | `GET /sync`, `DELETE /sync`         | Every key received, with its attempts and deliveries; or forget them all.                                               |
 | `POST /reports`, `GET /reports`     | A self-test run `{ runId, platform, userAgent, results }`; the latest 50.                                               |
+| `GET /whoami`                       | A small page naming who the Auth Worker's cookie belongs to, for the Auth page's iframe.                                |
 
-The native shells in `android/` and `ios/` bundle the built site (every
-page is prerendered into `dist/client`), so they run the same pages as the
-PWA, open without the network, and serve downloaded files from their own
-origin. Capacitor bridges the plugins to their native code. The pages call
-the API Worker the build was given.
+The native shells in `android/` and `ios/` load the live site, as a
+browser does ([ADR 0019](../../docs/adr/0019-a-native-app-loads-the-live-site.md)):
+the same origin, so the same cookies and the same service worker, which
+keeps them working offline after the first launch and brings every deploy
+to them as to the PWA. Capacitor's bridge gives the live page the plugins.
+Google refuses to sign in inside a web view, so in the apps sign-in opens
+the system's sign-in sheet and hands the web view a session of its own
+(auth-toolkit's `browser({ sheet })`). When the site needs a newer app
+build than the one installed, every page says to update it.
 
 ## Usage
 
@@ -55,12 +64,13 @@ the API Worker the build was given.
 src/
   shared/pages/        both sides: one file per page (self-test/ a folder: the page and its suite); records/ the Schemas the pages keep of each service; pages.ts the root page and the router
   client/
-    app.tsx            Start.app: the router, the root View, the Document with devtools around it, and the browser's Layer (the API client, BackgroundDownload.layer, BackgroundSync.layer)
+    app.tsx            Start.app: the router, the root View, the Document with devtools around it, and the browser's Layer (the API client, the two background services, Accounts with the sign-in sheet)
     views/             one View per page; views.tsx draws the root page
-    components/        the layout with its sidebar, page intro, devtools, theme
-  apis/api/            the API Worker: worker.server.ts and its files/, outbox/ and reports/; api.ts is the browser's client
+    components/        the layout with its sidebar and Account Switcher, page intro, devtools, theme, the update notice
+  apis/api/            the API Worker: worker.server.ts and its files/, outbox/, reports/ and whoami/; api.ts is the browser's client
   infra/               the site, the API Worker, its D1 database and their domains, declared with Alchemy
 android/, ios/         the Capacitor shells
+native/                what the shells carry: the page shown when the first launch is offline
 ```
 
 `vite.config.ts` adds both packages' service worker plugins to the PWA:
@@ -85,17 +95,20 @@ to work that runs only while the page is open, as Overview says.
 
 ### Build the Android and iOS apps
 
-`pnpm native` builds the site against an API Worker and copies it, with
-the plugins, into both native projects. The API is
-`https://api-hybrid.kishore.app` unless `HYBRID_API_URL` names a PR's:
+`pnpm native` points both shells at a live site and syncs the plugins into
+them. The site is `https://hybrid.kishore.app` unless `HYBRID_URL` names
+another, such as a PR's preview; its pages call the API Worker and Auth
+Worker that site was deployed with:
 
 ```bash
-HYBRID_API_URL=https://pr12-api-hybrid.kishore.app pnpm --filter hybrid native
+HYBRID_URL=https://pr12-hybrid.kishore.app pnpm --filter hybrid native
 ```
 
-`HYBRID_URL`, when set, makes the apps load that live site instead of the
-bundle: quick for a dev server, but a downloaded file then opens only on
-Android.
+A native change ships in a new build: raise the build number (iOS
+`CURRENT_PROJECT_VERSION`, Android `versionCode`) and the site's
+`NATIVE_BUILD` in `src/client/components/update-app.tsx` together, so
+older apps say to update. Native sign-in needs the Auth Worker to list the
+apps' scheme, `app.kishore.hybrid`, in `nativeSchemes`.
 
 **Android.** With the Android SDK installed (Android Studio puts it at
 `~/Library/Android/sdk`):

@@ -43,6 +43,14 @@ app({
 On iOS the app forwards background `URLSession` events to the plugins in
 `AppDelegate` (each package's README has the lines). Android needs nothing.
 
+The Android and iOS apps load the live site (`server.url`), as a browser
+does, rather than a bundled copy: the same origin, cookies and service
+worker everywhere, and Capacitor's bridge gives the live page the plugins
+([ADR 0019](./adr/0019-a-native-app-loads-the-live-site.md)). So a plugin
+answers a page on `https://` in the apps too. A capability with nothing to
+do in a service worker, such as `@kestack/capacitor-auth-session`, has no
+`./worker` export.
+
 ## The shape of a package
 
 ```text
@@ -52,7 +60,7 @@ capacitor/<capability>/
 │   ├── service/    the Effect Service, its errors, and the bridge that calls the plugin
 │   └── web/
 │       ├── page/   the WebPlugin a browser runs
-│       ├── worker/ the service-worker plugin (default export), for `./worker`
+│       ├── worker/ the service-worker plugin (default export), for `./worker`, when it has one
 │       └── <store> what page and worker share: IndexedDB, Cache Storage, a BroadcastChannel
 ├── ios/Sources/<Name>Plugin/   Swift: CAPPlugin + CAPBridgedPlugin
 ├── android/                    Java under app.kestack.capacitor.<capability>
@@ -74,13 +82,13 @@ capacitor/<capability>/
 
 Every capability's Service has the same verbs where they apply:
 
-| Member              | What it does                                                                      |
-| ------------------- | --------------------------------------------------------------------------------- |
-| `support`           | Whether the work goes on with the app closed, on this platform.                   |
-| `start` / `enqueue` | Takes a durable description with a caller-chosen id; `Exists` if the id is taken. |
-| `get`, `list`       | Read the records, from disk.                                                      |
-| `cancel` / `remove` | Stop it, and forget it with anything it stored.                                   |
-| `changes`           | A Stream of every change, from any tab, the worker or native code.                |
+| Member              | What it does                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `support`           | What this platform can do: for background work, whether it goes on with the app closed. |
+| `start` / `enqueue` | Takes a durable description with a caller-chosen id; `Exists` if the id is taken.       |
+| `get`, `list`       | Read the records, from disk.                                                            |
+| `cancel` / `remove` | Stop it, and forget it with anything it stored.                                         |
+| `changes`           | A Stream of every change, from any tab, the worker or native code.                      |
 
 Errors are one tagged error per package with a `reason`
 (`Exists`, `NotFound`, `Failed`, and `Unsupported` where a platform cannot).
@@ -91,10 +99,13 @@ Errors are one tagged error per package with a `reason`
    to a changeset (`patch`).
 2. Write `src/plugin` first: the JSON the three implementations agree on.
 3. Write the Service and its tests against a fake plugin.
-4. Write the web half with fakes for the browser APIs (see the two
-   existing packages' `tests/fakes.ts`), then the worker plugin.
+4. Write the web half with fakes for the browser APIs (see the
+   background packages' `tests/fakes.ts`), then the worker plugin if it
+   needs one.
 5. Write the native halves. Check them by building `apps/hybrid`:
-   `pnpm native`, then `pnpm android:apk` and `pnpm ios:sim`.
+   `pnpm native`, then `pnpm android:apk` and `pnpm ios:sim`. The apps
+   load the site from `HYBRID_URL`, so deploy the web half first (a PR's
+   preview) and point them at it.
 6. Add a page and self-test cases to `apps/hybrid`, and run the self-test
    in a browser, the Android app and the iOS app.
 

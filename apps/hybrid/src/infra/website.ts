@@ -6,8 +6,9 @@ import { ApiWorker } from './workers.ts';
 
 /*
  * The site, as the Web Platform deploys a Kabuki Start app. Where the API
- * Worker is is the `VITE_API_URL` env entry, which Vite inlines into the
- * browser's code, under `alchemy dev` and in a deploy alike.
+ * Worker and the Auth Worker are are the `VITE_API_URL` and
+ * `VITE_AUTH_URL` env entries, which Vite inlines into the browser's code,
+ * under `alchemy dev` and in a deploy alike.
  */
 
 export const Website = Site(HYBRID, () =>
@@ -16,6 +17,7 @@ export const Website = Site(HYBRID, () =>
     const api = yield* ApiWorker;
     return {
       env: {
+        VITE_AUTH_URL: at.auth,
         VITE_API_URL:
           at.url('api') ??
           Output.map(api.url, (url) => {

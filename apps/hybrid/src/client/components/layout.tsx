@@ -6,29 +6,39 @@ import {
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { router } from '../../shared/pages/index.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
+import { UpdateApp } from './update-app.tsx';
 
 /*
  * What is around every page, as the docs lay theirs out: a bar with the
- * app's name and the theme, the sidebar of the four pages beside the page
+ * app's name, the theme and the Account, the sidebar of the five pages beside the page
  * from the `lg` width, and above it on a phone, as one row of links that
- * scrolls sideways. The bar leaves room for a notch.
+ * scrolls sideways. The bar leaves room for a notch, and inside an app
+ * older than the site needs, says to update it.
  */
 
 const NAV = [
   { to: router.Overview(), label: 'Overview' },
   { to: router.Downloads(), label: 'Downloads' },
   { to: router.Sync(), label: 'Sync' },
+  { to: router.Auth(), label: 'Auth' },
   { to: router.SelfTest(), label: 'Self-test' },
 ] as const;
 
 const column = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8';
 
-export function Layout({ children }: { readonly children: ReactNode }) {
+export function Layout({
+  account,
+  children,
+}: {
+  readonly account: ReactNode;
+  readonly children: ReactNode;
+}) {
   const { route } = useRouter<typeof router.route.Type>();
   const current = (tag: string) => route._tag === tag;
   return (
     <div className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-sm">
+        <UpdateApp />
         <div className={`${column} flex h-14 items-center gap-3`}>
           <span className="shrink-0 font-semibold tracking-tight">Hybrid</span>
           <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1.5 [scrollbar-width:none] lg:hidden">
@@ -46,6 +56,7 @@ export function Layout({ children }: { readonly children: ReactNode }) {
           </ul>
           <span className="hidden flex-1 lg:block" />
           <ThemeToggle />
+          {account}
         </div>
       </header>
       <div

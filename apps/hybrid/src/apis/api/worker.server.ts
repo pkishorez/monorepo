@@ -1,6 +1,7 @@
 import { MAX_BYTES, rangeOf, sha256, stream } from './files/index.ts';
 import { OUTBOX_TABLE, attempt, received, reset } from './outbox/index.ts';
 import { REPORTS_TABLE, latest, readReport, save } from './reports/index.ts';
+import { whoami } from './whoami/index.ts';
 
 /*
  * The API Worker the demo pages and the self-test call, from the site, a
@@ -12,12 +13,15 @@ import { REPORTS_TABLE, latest, readReport, save } from './reports/index.ts';
  *   GET    /sync                       every key received, with its counts
  *   DELETE /sync                       forgets them
  *   POST   /reports, GET /reports      the self-test's runs
+ *   GET    /whoami                     a page naming who the Auth Worker's cookie is for
  *
  * Its two tables are made on the first request that needs them.
  */
 
 interface Env {
   readonly DB: D1Database;
+  /** The Auth Worker, which `/whoami` asks who a cookie belongs to. */
+  readonly AUTH_URL: string;
 }
 
 const CORS = {
@@ -144,10 +148,10 @@ const reports = async (request: Request, db: D1Database) => {
   return json({ saved: report.runId });
 };
 
-/** Answers one request, with `db` for what it keeps. */
+/** Answers one request, with `env.DB` for what it keeps. */
 export const answer = async (
   request: Request,
-  db: D1Database,
+  { DB: db, AUTH_URL }: Env,
 ): Promise<Response> => {
   const url = new URL(request.url);
   const parts = url.pathname.split('/').filter(Boolean);
@@ -165,14 +169,16 @@ export const answer = async (
   }
   if (first === 'sync' && parts.length === 1) return sync(request, url, db);
   if (first === 'reports' && parts.length === 1) return reports(request, db);
+  if (first === 'whoami' && parts.length === 1 && request.method === 'GET')
+    return whoami(request, AUTH_URL);
   return refuse(404, 'No such endpoint');
 };
 
 /** Answers a request, the preflight included, with CORS open to any origin. */
-export const serve = async (request: Request, db: D1Database) => {
+export const serve = async (request: Request, env: Env) => {
   if (request.method === 'OPTIONS')
     return new Response(null, { status: 204, headers: CORS });
-  const response = await answer(request, db).catch((error: unknown) =>
+  const response = await answer(request, env).catch((error: unknown) =>
     refuse(500, error instanceof Error ? error.message : String(error)),
   );
   for (const [name, value] of Object.entries(CORS))
@@ -181,5 +187,5 @@ export const serve = async (request: Request, db: D1Database) => {
 };
 
 export default {
-  fetch: (request: Request, env: Env) => serve(request, env.DB),
+  fetch: (request: Request, env: Env) => serve(request, env),
 };
