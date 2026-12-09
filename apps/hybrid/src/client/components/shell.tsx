@@ -26,9 +26,9 @@ import { ThemeToggle } from './theme-toggle.tsx';
 
 /*
  * The app's frame: a sidebar with a section for each group of pages and
- * the Account at its foot, beside the page from 768px and below it a
- * drawer the page slides off, opened by the header's button or a swipe
- * right. Every page is a `Screen`: a Page whose header has the sidebar's
+ * the Account at its foot, on the page's own background: beside the
+ * page from 768px, past a hairline, and below it a drawer that slides in
+ * over the page, opened by the header's button or a swipe right. Every page is a `Screen`: a Page whose header has the sidebar's
  * button, the title and the theme toggle, and inside an app older than
  * the site needs, a note to update it.
  */
@@ -121,16 +121,21 @@ export function Shell({
   return (
     <GestureProvider>
       <GestureZone className="h-dvh">
-        <Sidebar effect="reveal">
-          <div className="flex h-dvh overflow-hidden bg-muted">
+        <Sidebar>
+          <div className="flex h-dvh overflow-hidden bg-background">
             <SidebarPanel
               aria-label="Hybrid"
-              className="bg-muted md:w-64 md:shrink-0 md:border-r md:border-border"
+              className="bg-background md:w-64 md:shrink-0 md:border-r-(length:--hairline) md:border-border"
             >
-              <SidebarHeader>Hybrid</SidebarHeader>
+              <SidebarHeader>
+                <span className="flex items-center gap-2.5">
+                  <Mark />
+                  Hybrid
+                </span>
+              </SidebarHeader>
               <div
                 data-sidebar-scroll
-                className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-2 pb-6"
+                className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-2 pt-2 pb-6"
               >
                 {GROUPS.map((group) => (
                   <SidebarSection key={group.id} title={group.label}>
@@ -157,6 +162,26 @@ export function Shell({
         </Sidebar>
       </GestureZone>
     </GestureProvider>
+  );
+}
+
+/** The app's mark, as its icon draws it: two arrows passing, one up and one down. */
+function Mark() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      aria-hidden
+      className="size-6 shrink-0 rounded-md bg-foreground text-background"
+    >
+      <path
+        d="M6 5v7M14 8v7M3.5 9.5 6 12l2.5-2.5M11.5 10.5 14 8l2.5 2.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </svg>
   );
 }
 
