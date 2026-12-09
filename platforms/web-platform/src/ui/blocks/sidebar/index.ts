@@ -3,6 +3,7 @@ export {
   SidebarClose,
   SidebarDrawer,
   SidebarHeader,
+  SidebarContent,
   SidebarPanel,
   SidebarTrigger,
   useSidebarState,
@@ -10,6 +11,7 @@ export {
 export { SidebarGroup, SidebarLink, SidebarSection } from './rail.tsx';
 export type {
   SidebarCloseProps,
+  SidebarContentProps,
   SidebarDrawerProps,
   SidebarPanelProps,
   SidebarProps,
@@ -21,3 +23,4 @@ export type {
   SidebarSectionProps,
 } from './rail.tsx';
 export type { SidebarBreakpoint } from './styles.ts';
+export type { SidebarEffect } from './effects.ts';

@@ -5,25 +5,28 @@
  * once for each one a sidebar can switch at.
  */
 
-/** Where a sidebar stops being a drawer: Tailwind's `md`, 768px, or `lg`, 1024px. */
-export type SidebarBreakpoint = 'md' | 'lg';
+/** Where a sidebar stops being a drawer: Tailwind's `md`, 768px, or `lg`, 1024px; or `none`, a drawer at every width. */
+export type SidebarBreakpoint = 'md' | 'lg' | 'none';
 
 /** The media query each breakpoint starts at. */
 export const WIDE = {
   md: '(min-width: 48rem)',
   lg: '(min-width: 64rem)',
+  none: 'not all',
 } as const satisfies Record<SidebarBreakpoint, string>;
 
 /** A touch screen below the breakpoint: where a swipe moves the drawer. */
 export const SWIPES = {
   md: '(pointer: coarse) and (max-width: 47.98rem)',
   lg: '(pointer: coarse) and (max-width: 63.98rem)',
+  none: '(pointer: coarse)',
 } as const satisfies Record<SidebarBreakpoint, string>;
 
 /** What a drawer-only part hides from the breakpoint up. */
 export const NARROW_ONLY = {
   md: 'md:hidden',
   lg: 'lg:hidden',
+  none: '',
 } as const satisfies Record<SidebarBreakpoint, string>;
 
 /**
@@ -54,7 +57,42 @@ export const DRAWER_CLASS =
 export const COLUMN = {
   md: 'md:static md:z-auto md:w-auto md:shadow-none md:before:hidden md:transform-none! md:visible!',
   lg: 'lg:static lg:z-auto lg:w-auto lg:shadow-none lg:before:hidden lg:transform-none! lg:visible!',
+  none: '',
 } as const satisfies Record<SidebarBreakpoint, string>;
+
+/**
+ * A drawer under the page, for `reveal`, `scale` and `door`: below the
+ * page rather than over it, with no shadow, as the page casts its own.
+ */
+export const DRAWER_UNDER_CLASS = 'z-0! shadow-none border-r-0 before:hidden';
+
+/**
+ * The page beside a sidebar: its own box, clipped to its corners as they
+ * round under `scale` and `door`. It takes the page's size from the app.
+ */
+export const CONTENT_CLASS =
+  'relative flex min-w-0 flex-col overflow-hidden bg-background';
+
+/** The page over a drawer under it: above it, with a shadow along its open edge. */
+export const CONTENT_UNDER_CLASS =
+  'z-[1] shadow-[-16px_0_48px_-12px_rgb(0_0_0/0.45)]';
+
+/** What the page undoes from its breakpoint up: still, square, in the flow. */
+export const CONTENT_FLAT = {
+  md: 'md:transform-none! md:rounded-none! md:shadow-none',
+  lg: 'lg:transform-none! lg:rounded-none! lg:shadow-none',
+  none: '',
+} as const satisfies Record<SidebarBreakpoint, string>;
+
+/** What the page's content fills: all of it, as a column. */
+export const CONTENT_INNER_CLASS = 'flex min-h-0 flex-1 flex-col';
+
+/** The page's own dim as it moves aside, under every effect but `overlay`, which dims behind the drawer instead. */
+export const PAGE_DIM_CLASS =
+  'absolute inset-0 z-[1] bg-transparent bg-[linear-gradient(black,black)]';
+
+/** How dark the page gets as it moves aside: lighter than `DIM`, as it is still the page and not behind a drawer. */
+export const PAGE_DIM = 0.25;
 
 /**
  * A section's heading: its title in full-strength text, an import path or
