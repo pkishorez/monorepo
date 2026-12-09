@@ -160,13 +160,8 @@ const PANEL =
 /** A panel on its own, shown only while its tab is selected. */
 export const PANEL_CLASS = PANEL;
 
-/**
- * A panel in the swiping window: always drawn, one window wide. One not
- * selected takes no height, so the window, and the page under it, is as
- * tall as the selected panel and scrolls no further than it does; it
- * still draws as it swipes in, clipped to the window.
- */
+/** A panel in the swiping window: always drawn, one window wide. */
 export const SWIPE_PANEL_CLASS = cn(
   PANEL,
-  'w-full shrink-0 snap-start snap-always inert:h-0',
+  'w-full shrink-0 snap-start snap-always',
 );
