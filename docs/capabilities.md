@@ -138,7 +138,7 @@ Errors are one tagged error per package with a `reason`
    tray, a global shortcut) has a web version that says it is not
    supported, and a desktop one.
 6. Check them in `apps/hybrid`: `pnpm mobile`, then `pnpm android:apk` and
-   `pnpm ios:sim`; `pnpm desktop`. The shells load the site from
+   `pnpm ios:sim`; `pnpm dev:desktop`. The shells load the site from
    `SHELL_URL`, so deploy the web half first (a PR's preview) or point
    them at the dev server.
 7. Add a page and self-test cases to `apps/hybrid`, and run the self-test

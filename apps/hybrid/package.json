@@ -15,7 +15,7 @@
     "android:apk": "cd android && ./gradlew assembleDebug",
     "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
     "mobile": "kestack-mobile sync",
-    "desktop": "kestack-desktop dev",
+    "dev:desktop": "kestack-desktop dev --url $(portless get hybrid.kishore)",
     "desktop:build": "kestack-desktop build",
     "desktop:package": "kestack-desktop package"
   },

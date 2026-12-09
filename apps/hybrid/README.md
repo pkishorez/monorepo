@@ -99,14 +99,14 @@ to work that runs only while the page is open, as Overview says.
 
 ### Build the desktop app
 
-`pnpm desktop` builds the desktop app and runs it with Electron;
-`pnpm desktop:package` makes `Hybrid.app` in `.shell/desktop-app`,
-registered for the app's scheme so the browser's sign-in comes back to it.
-Both load `https://hybrid.kishore.app` unless `SHELL_URL` names another
-site, such as a PR's preview or the dev server:
+`pnpm dev:desktop` builds the desktop app and runs it with Electron on
+the dev server, so run `pnpm dev` first. `pnpm desktop:package` makes
+`Hybrid.app` in `.shell/desktop-app`, registered for the app's scheme so
+the browser's sign-in comes back to it; it loads
+`https://hybrid.kishore.app` unless `SHELL_URL` names another site, such
+as a PR's preview:
 
 ```bash
-SHELL_URL=https://hybrid.hybrid.kishore.computer pnpm --filter hybrid desktop
 SHELL_URL=https://pr12-hybrid.kishore.app pnpm --filter hybrid desktop:package
 ```
 
