@@ -7,6 +7,7 @@
 **Minor**
 
 - The Registry API is a stream of Listings at `/registry/rpc`. Each file is at `/registry/packages/<hash>/<file>`.
+- A Listing carries its Package's title, what it uses and its files. A Listing written before has none of them.
 - `RegistryClient` lists a registry and fetches a Package's files. It checks each file against its sha256.
 - A Package may ship `icon.svg`. It is served as `image/svg+xml` under the same `sandbox` Content Security Policy as a page, so an icon cannot run scripts.
 - `./folder` is a Computer registry over a folder. It rescans the folder every three seconds.

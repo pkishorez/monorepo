@@ -53,5 +53,6 @@
 - The Package has `server.mjs`. A Plugin with a page also gets `ui.mjs` and `ui.css`, which import the shared modules as `connect-shared:` for the App to lend.
 - `ui.html` is the whole page, for a Sandbox.
 - `plugin.json` carries the Plugin's title and names each file by its sha256.
+- `plugin.json` may say which other Plugins its page `uses`, or `'*'` for all. `PluginUses` and `PackageFiles` are its Schemas.
 - `icon.svg` is copied from the Plugin's folder.
 - The Plugin Server's entry is `src/server/index.ts`.
