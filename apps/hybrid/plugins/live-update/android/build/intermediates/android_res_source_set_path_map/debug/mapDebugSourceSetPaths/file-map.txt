@@ -1,0 +1,9 @@
+app.kishore.hybrid.liveupdate.hybrid-live-update-pngs-0 /Users/kishorepolamarasetty/CAREER/MINE/monorepo/.claude/worktrees/hybrid/apps/hybrid/node_modules/@hybrid/live-update/android/build/generated/res/pngs/debug
+app.kishore.hybrid.liveupdate.hybrid-live-update-updated_navigation_xml-1 /Users/kishorepolamarasetty/CAREER/MINE/monorepo/.claude/worktrees/hybrid/apps/hybrid/node_modules/@hybrid/live-update/android/build/generated/updated_navigation_xml/debug
+app.kishore.hybrid.liveupdate.hybrid-live-update-mergeDebugResources-2 /Users/kishorepolamarasetty/CAREER/MINE/monorepo/.claude/worktrees/hybrid/apps/hybrid/node_modules/@hybrid/live-update/android/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
+app.kishore.hybrid.liveupdate.hybrid-live-update-mergeDebugResources-3 /Users/kishorepolamarasetty/CAREER/MINE/monorepo/.claude/worktrees/hybrid/apps/hybrid/node_modules/@hybrid/live-update/android/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
+app.kishore.hybrid.liveupdate.hybrid-live-update-debug-4 /Users/kishorepolamarasetty/CAREER/MINE/monorepo/.claude/worktrees/hybrid/apps/hybrid/node_modules/@hybrid/live-update/android/build/intermediates/merged_res/debug/mergeDebugResources
+app.kishore.hybrid.liveupdate.hybrid-live-update-debug-5 /Users/kishorepolamarasetty/CAREER/MINE/monorepo/.claude/worktrees/hybrid/apps/hybrid/node_modules/@hybrid/live-update/android/build/intermediates/packaged_res/debug/packageDebugResources
+app.kishore.hybrid.liveupdate.hybrid-live-update-debug-6 /Users/kishorepolamarasetty/CAREER/MINE/monorepo/.claude/worktrees/hybrid/apps/hybrid/node_modules/@hybrid/live-update/android/src/debug/res
+app.kishore.hybrid.liveupdate.hybrid-live-update-main-7 /Users/kishorepolamarasetty/CAREER/MINE/monorepo/.claude/worktrees/hybrid/apps/hybrid/node_modules/@hybrid/live-update/android/src/main/res
+gradleHome-0 /Users/kishorepolamarasetty/.gradle

@@ -7,6 +7,7 @@ import {
 import { Auth, AuthLive } from './auth.ts';
 import { DeskIslandLive, DeskIslandPage } from './desk-island.ts';
 import { LiveActivityLive, LiveActivityPage } from './live-activity.ts';
+import { LiveUpdateLive, LiveUpdatePage } from './live-update.ts';
 import { Downloads, DownloadsLive } from './downloads.ts';
 import { HapticsLive, HapticsPage } from './haptics.ts';
 import { LocationLive, LocationPage } from './location.ts';
@@ -37,6 +38,7 @@ const App = Page.define({
     Share: SharePage,
     DeskIsland: DeskIslandPage,
     LiveActivity: LiveActivityPage,
+    LiveUpdate: LiveUpdatePage,
     Auth,
   },
 });
@@ -53,6 +55,7 @@ const AppLive = App.build({
     Share: ShareLive,
     DeskIsland: DeskIslandLive,
     LiveActivity: LiveActivityLive,
+    LiveUpdate: LiveUpdateLive,
     Auth: AuthLive,
   },
   provides: {
@@ -86,6 +89,7 @@ export const Pages = {
   ShareLive,
   DeskIslandLive,
   LiveActivityLive,
+  LiveUpdateLive,
 };
 
 /** A place's dotted name, as the router writes it: `Downloads`. */

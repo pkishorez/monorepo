@@ -114,6 +114,12 @@ export const GROUPS: ReadonlyArray<Group> = [
         hint: 'iOS',
         to: router.LiveActivity(),
       },
+      {
+        place: 'LiveUpdate',
+        label: 'Live Update',
+        hint: 'Android',
+        to: router.LiveUpdate(),
+      },
     ],
   },
   {

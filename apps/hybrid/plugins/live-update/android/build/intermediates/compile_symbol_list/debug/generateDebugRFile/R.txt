@@ -1,0 +1,1 @@
+int drawable ic_live_update 0x0

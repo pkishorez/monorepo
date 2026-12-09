@@ -2,6 +2,7 @@ import deskIsland from './desk-island.md?raw';
 import downloads from './downloads.md?raw';
 import haptics from './haptics.md?raw';
 import liveActivity from './live-activity.md?raw';
+import liveUpdate from './live-update.md?raw';
 import location from './location.md?raw';
 import notifications from './notifications.md?raw';
 import share from './share.md?raw';
@@ -171,6 +172,22 @@ export const DOCS = {
       { levels: ['no', 'no'], note: 'Desk Island instead' },
     ],
   },
+  liveUpdate: {
+    markdown: liveUpdate,
+    abilities: ['Status bar & Lock Screen', 'Counts with the app closed'],
+    platforms: [
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'] },
+      {
+        levels: ['yes', 'yes'],
+        note: 'A Live Update from Android 16; an ongoing notification before',
+      },
+      { levels: ['no', 'no'], note: 'Live Activity instead' },
+      { levels: ['no', 'no'], note: 'Desk Island instead' },
+      { levels: ['no', 'no'], note: 'Desk Island instead' },
+    ],
+  },
   signIn: {
     markdown: signIn,
     abilities: ['Sign in', 'System sheet'],
@@ -231,6 +248,10 @@ const SAID: Record<string, string> = {
   IosAppOnly:
     'Only in the iOS app. Android has Live Update, and the desktop app Desk Island.',
   IosTooOld: 'Live Activities need iOS 16.2 or later.',
+  Notification:
+    'An ongoing notification Android counts down, in the status bar from Android 16.',
+  AndroidAppOnly:
+    'Only in the Android app. iOS has Live Activity, and the desktop app Desk Island.',
   BrowserLacksBackgroundSync:
     'This browser has no Background Sync: it sends while the page is open.',
 };
