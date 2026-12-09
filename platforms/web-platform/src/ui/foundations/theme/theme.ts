@@ -1,10 +1,11 @@
 import { createElement, Fragment, useSyncExternalStore } from 'react';
 import type { Theme } from '../tokens/index.ts';
-import { themeFromCookies, writeThemeCookie } from './cookie.ts';
+import { readTheme, writeTheme } from './storage.ts';
 import { applyTheme, backgroundOf, schemeOf, themeScript } from './document.ts';
 
 /*
- * The theme an app shows, for the whole page: kept in a cookie, put on
+ * The theme an app shows, for the whole page: kept in a cookie and in
+ * local storage (see `storage.ts`), put on
  * `<html>` before the first paint by `Script` in the Document's head, and
  * switched with `useTheme`. A change made in one tab, or by another app
  * sharing the cookie, reaches this one when it is next focused or shown,
@@ -22,7 +23,7 @@ import { applyTheme, backgroundOf, schemeOf, themeScript } from './document.ts';
 const THEME_CHANGED = 'ui-theme-change';
 
 export type ThemeOptions = {
-  /** The cookie the pick is kept in. Default: `ui-theme`. */
+  /** The cookie, and the local storage key, the pick is kept in. Default: `ui-theme`. */
   readonly cookie?: string;
   /**
    * The domain the cookie belongs to, such as `example.com`, so every
@@ -55,7 +56,7 @@ export function createTheme(options: ThemeOptions = {}) {
   let listening = false;
   const listeners = new Set<() => void>();
 
-  const read = (): Theme => themeFromCookies(document.cookie, cookie, fallback);
+  const read = (): Theme => readTheme(cookie, fallback);
 
   const publish = (theme: Theme, freeze = false): void => {
     current = theme;
@@ -79,6 +80,10 @@ export function createTheme(options: ThemeOptions = {}) {
       if ((event as CustomEvent<string>).detail === cookie) refresh();
     });
     window.addEventListener('focus', refresh);
+    // Another tab's pick, where only local storage keeps it.
+    window.addEventListener('storage', (event) => {
+      if (event.key === cookie) refresh();
+    });
     document.addEventListener('visibilitychange', refresh);
     window.cookieStore?.addEventListener('change', (event) => {
       if (
@@ -99,7 +104,7 @@ export function createTheme(options: ThemeOptions = {}) {
   };
 
   const setTheme = (theme: Theme): void => {
-    writeThemeCookie(theme, cookie, options.cookieDomain);
+    writeTheme(theme, cookie, options.cookieDomain);
     publish(theme, true);
     window.dispatchEvent(new CustomEvent(THEME_CHANGED, { detail: cookie }));
   };

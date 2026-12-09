@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { THEME_DEFINITIONS } from '../../tokens/index.ts';
-import { themeFromCookies } from '../cookie.ts';
+import { themeFromCookies } from '../storage.ts';
 import { applyTheme, schemeOf, themeScript } from '../document.ts';
 import { createTheme } from '../theme.ts';
 import type { ThemeState } from '../theme.ts';
@@ -32,6 +32,7 @@ let root: Root;
 
 beforeEach(() => {
   clearCookies();
+  localStorage.clear();
   const html = document.documentElement;
   html.removeAttribute('data-ui-theme');
   html.removeAttribute('style');
@@ -153,6 +154,23 @@ describe('the script in the head', () => {
     );
   });
 
+  it('reads local storage when there is no cookie, as in a Capacitor app', () => {
+    localStorage.setItem('ui-theme', 'forest');
+    run(themeScript('ui-theme', 'light'));
+    expect(document.documentElement.getAttribute('data-ui-theme')).toBe(
+      'forest',
+    );
+  });
+
+  it('prefers the cookie, which other apps on the domain share', () => {
+    localStorage.setItem('ui-theme', 'forest');
+    document.cookie = 'ui-theme=paper; Path=/';
+    run(themeScript('ui-theme', 'light'));
+    expect(document.documentElement.getAttribute('data-ui-theme')).toBe(
+      'paper',
+    );
+  });
+
   it('is drawn by Script, with the fallback as the theme color', () => {
     const { Script } = createTheme({ defaultTheme: 'dark' });
     const html = renderToStaticMarkup(<Script />);
@@ -162,6 +180,7 @@ describe('the script in the head', () => {
 });
 
 describe('useTheme', () => {
+  const run = (source: string) => new Function(source)();
   const watch = (theme: ReturnType<typeof createTheme>) => {
     const seen: { current?: ThemeState } = {};
     function Probe() {
@@ -188,6 +207,33 @@ describe('useTheme', () => {
     expect(document.documentElement.getAttribute('data-ui-theme')).toBe(
       'paper',
     );
+  });
+
+  it('keeps the pick where the web view drops cookies, as in a Capacitor app', () => {
+    const cookie = Object.getOwnPropertyDescriptor(
+      Document.prototype,
+      'cookie',
+    )!;
+    Object.defineProperty(document, 'cookie', {
+      configurable: true,
+      get: () => '',
+      set: () => {},
+    });
+    try {
+      const seen = watch(createTheme({ defaultTheme: 'dark' }));
+      act(() => seen.current?.setTheme('light'));
+      expect(seen.current?.theme).toBe('light');
+      act(() => window.dispatchEvent(new Event('focus')));
+      expect(seen.current?.theme).toBe('light');
+      expect(localStorage.getItem('ui-theme')).toBe('light');
+      run(themeScript('ui-theme', 'dark'));
+      expect(document.documentElement.getAttribute('data-ui-theme')).toBe(
+        'light',
+      );
+    } finally {
+      Object.defineProperty(document, 'cookie', cookie);
+      delete (document as { cookie?: string }).cookie;
+    }
   });
 
   it('follows a switch made by another theme on the page', () => {

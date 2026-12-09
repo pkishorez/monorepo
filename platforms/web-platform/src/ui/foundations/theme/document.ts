@@ -126,8 +126,8 @@ const escapeForRegExp = (text: string): string =>
 
 /**
  * The script for the head, which does what `applyTheme` does before the
- * body paints: it reads the cookie `cookie`, and falls back to
- * `fallback` when it holds no theme.
+ * body paints: it reads the cookie `cookie`, then local storage under the
+ * same name, and falls back to `fallback` when neither holds a theme.
  */
 export const themeScript = (cookie: string, fallback: Theme): string => {
   const themes = Object.fromEntries(
@@ -136,5 +136,6 @@ export const themeScript = (cookie: string, fallback: Theme): string => {
       [entry.scheme, entry.values.background],
     ]),
   );
-  return `(function(){try{var t=${JSON.stringify(themes)},m=document.cookie.match(new RegExp(${JSON.stringify(`(?:^|; )${escapeForRegExp(cookie)}=([^;]*)`)})),v=m?decodeURIComponent(m[1]):${JSON.stringify(fallback)};if(!Object.prototype.hasOwnProperty.call(t,v))v=${JSON.stringify(fallback)};var c=t[v],r=document.documentElement;r.setAttribute(${JSON.stringify(THEME_ATTRIBUTE)},v);r.style.colorScheme=c[0];r.style.backgroundColor=c[1];document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute('content',c[1])})}catch(e){}})()`;
+  const has = 'Object.prototype.hasOwnProperty.call(t,v)';
+  return `(function(){try{var t=${JSON.stringify(themes)},m=document.cookie.match(new RegExp(${JSON.stringify(`(?:^|; )${escapeForRegExp(cookie)}=([^;]*)`)})),v=m?decodeURIComponent(m[1]):null;if(!${has}){v=null;try{v=localStorage.getItem(${JSON.stringify(cookie)})}catch(e){}}if(!${has})v=${JSON.stringify(fallback)};var c=t[v],r=document.documentElement;r.setAttribute(${JSON.stringify(THEME_ATTRIBUTE)},v);r.style.colorScheme=c[0];r.style.backgroundColor=c[1];document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute('content',c[1])})}catch(e){}})()`;
 };
