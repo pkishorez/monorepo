@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { PluginInstances } from '@kestack/connect-plugin/ui';
-import { changesOf, placeKeysOf, placesOf } from '../logic/shared/index.ts';
+import {
+  changesOf,
+  pickOf,
+  placeKeysOf,
+  placesOf,
+} from '../logic/shared/index.ts';
 
 const instances = (online = true): PluginInstances => ({
   online,
@@ -36,27 +41,43 @@ const todo = (id: string, title: string, done = false) => ({
 });
 
 describe('the to-dos of every Instance', () => {
-  it('labels each Instance by its Computer, adding its name only beside another', () => {
+  it('names each Instance and its Computer, reachable or not', () => {
     expect(placesOf(instances())).toEqual([
       {
         key: 'ada/work',
-        label: 'Ada-MacBook · work',
+        name: 'work',
         computer: 'Ada-MacBook',
+        computerId: 'ada',
         reachable: true,
       },
       {
         key: 'ada/home',
-        label: 'Ada-MacBook · home',
+        name: 'home',
         computer: 'Ada-MacBook',
+        computerId: 'ada',
         reachable: true,
       },
       {
         key: 'nas/default',
-        label: 'Basement NAS',
+        name: 'default',
         computer: 'Basement NAS',
+        computerId: 'nas',
         reachable: false,
       },
     ]);
+  });
+
+  it('shows the Instance picked, else the one remembered, else the first reachable', () => {
+    const places = placesOf(instances());
+    expect(pickOf(places, ['nas/default', 'ada/home'])?.key).toBe(
+      'nas/default',
+    );
+    expect(pickOf(places, [null, 'ada/home'])?.key).toBe('ada/home');
+    expect(pickOf(places, ['gone/default', null])?.key).toBe('ada/work');
+    expect(pickOf(placesOf(instances(false)), [null, null])?.key).toBe(
+      'ada/work',
+    );
+    expect(pickOf([], [null, null])).toBeNull();
   });
 
   it('reads the reachable Instances live and the rest from what was saved', () => {

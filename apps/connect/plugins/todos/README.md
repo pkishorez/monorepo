@@ -26,11 +26,13 @@ assets. So it has no services, no `serve.ts` and no `./fake` door.
 Its page is its own site, `todos-plugin.kishore.app`, which Connect's page
 runtime opens: it asks Connect who you are and where your Computers are,
 loads `ui.mjs` and `ui.css`, and links each Instance with a plugin key. The
-page's tree, `Todos`, shows one list of the to-dos of every Instance on
-every Computer, each labeled with its Computer, and adds a to-do to the one
-you pick. It keeps them in a std-toolkit Replica on the device, one Window
+page's tree, `Todos`, lists every Instance on every Computer in a sidebar,
+grouped by Computer, and shows the to-dos of the one you pick, which is
+where a new to-do goes; the page remembers the pick in its own storage. On a
+phone the sidebar is a drawer opened from the Instance's name, and with one
+Instance there is no sidebar. It keeps them in a std-toolkit Replica on the device, one Window
 per Instance, filled from `Watch` while that Instance can be reached. Offline,
-or while a Computer is away, its to-dos stay in the list, read-only. All it
+or while a Computer is away, its to-dos stay, read-only. All it
 takes from the page is `ConnectUiHost` and the `Store`. It uses no other
 Plugin: its Contract says `uses: []`.
 
@@ -61,9 +63,9 @@ the server runs in the tab, once per fake Computer.
 
 ### `./ui`
 
-| Export    | What it does                                                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `default` | The Plugin's page, made with `PluginUi.define` and `PluginUi.tree`: one list of the to-dos of every Instance on every Computer. |
+| Export    | What it does                                                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `default` | The Plugin's page, made with `PluginUi.define` and `PluginUi.tree`: every Instance in a sidebar, and the to-dos of the one picked. |
 
 ## Usage
 
@@ -179,6 +181,7 @@ export const TodoList = TodoListShape.build({
     away: PlacedTodos.follow(({ props }) => ({
       places: placeKeysOf(props.instances, false),
     })),
+    remembered: Remembered,
   },
 });
 ```
@@ -188,8 +191,11 @@ export const TodoList = TodoListShape.build({
   `PluginUi.gate` says it can be reached, and waits otherwise.
 - The away read is apart so an Instance never seen on this device leaves no
   list `Pending`: only the reachable ones show a skeleton.
-- `AddAsked` adds to the picked Instance, or the first reachable one; marks
-  and removes go to the row's own Instance, and are refused while it is away.
+- `Picked` shows one Instance and remembers it in `localStorage`; with none
+  picked, the one remembered shows, else the first reachable one. Both
+  reads cover every Instance, so the sidebar counts each one's open to-dos.
+- `AddAsked` adds to the Instance shown; marks and removes go to the row's
+  own Instance, and are refused while it is away.
 - `pnpm dev` runs it on three fake Computers: Ada-MacBook and Studio
   reachable, Basement NAS not.
 

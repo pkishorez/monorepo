@@ -1,7 +1,9 @@
 export {
   AddArgs,
   changesOf,
+  PICKED_KEY,
   PlacedTodos,
+  Remembered,
   rowIdOf,
   TodoArgs,
   TodoRow,
@@ -10,21 +12,21 @@ export {
   wireOf,
 } from './shape.ts';
 export {
-  awayOf,
   canAddOf,
-  computerCountOf,
   doneOf,
+  groupsOf,
   heardOf,
   isPending,
   onlineOf,
   openOf,
+  pickedOf,
+  pickOf,
   placeKeysOf,
   placesOf,
   rowOf,
   savedAtOf,
   shownOf,
-  targetOf,
-  targetsOf,
+  switchesOf,
   whyNotAddOf,
 } from './selectors.ts';
-export type { Place, Shown } from './selectors.ts';
+export type { Group, Listed, Place, Shown } from './selectors.ts';
