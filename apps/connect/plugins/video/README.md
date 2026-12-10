@@ -1,6 +1,6 @@
 # @kestack/connect-plugin-video
 
-The video Plugin: video links saved on each Computer, downloaded there with yt-dlp, played from it anywhere, and kept offline on a device
+The video Plugin: video links saved on each Computer, downloaded there with yt-dlp, trimmed there with a transcript and summary, played from it anywhere, and kept offline on a device
 
 ## Big picture
 
@@ -41,6 +41,22 @@ Video" does, asks to save that link, then drops it from the address.
 offline still shows it, read-only, and saving, retrying and removing are
 `Plugin.mutation`s that show at once and go back with why if refused.
 
+Trimming makes a shorter copy beside the original, at
+`videos/<id>/trimmed.mp4`, one video at a time, in plain steps: getting
+the speech model, listening, asking Claude, planning, cutting. The `Ears`
+service hears speech with Parakeet through sherpa-onnx, both fetched into
+the Plugin's Files at `speech/` on the first trim and checked by size and
+hash; the `Judge` runs Claude Code's own `claude -p`, with no tools and no
+settings, to find sponsor reads and filler talk and write the summary; the
+`Workshop` runs ffmpeg. Planning, in `server/edit/`, is pure: it measures
+the video's own background level, shortens long pauses rather than
+removing them, keeps breaths next to words, finds fillers no word covers,
+and puts each cut at a quiet frame with both sides at an even level.
+Without Claude the trim still takes out pauses and fillers and says what
+is missing. The transcript and summary are Files beside the video, read
+with `video_transcript` and `video_summary`, and the UI shows them full
+screen beside the player.
+
 ## Usage
 
 ### Test it
@@ -52,6 +68,10 @@ pnpm -F @kestack/connect-plugin-video test
 - `tests/server.test.ts` runs the server with `Plugin.test` and fake
   `Downloader` and `Setup` services: saving, the queue, progress, a failure
   and a retry, removing, missing tools and a restart.
+- `tests/plan.test.ts` plans cuts on synthetic quiet, noisy and music
+  audio; `tests/trim.test.ts` trims with fake `Workshop`, `Ears` and
+  `Judge`: each choice, cancel, a restart, missing Claude, a video not in
+  English, and each failure.
 - `tests/yt-dlp.test.ts` checks the yt-dlp arguments, how its info and
   progress lines are read, and the install line for each OS, without
   running it.
