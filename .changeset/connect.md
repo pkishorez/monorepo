@@ -35,5 +35,6 @@
 
 - A rate limit (429) from Cloudflare's quick tunnels is explained in plain words and retried every two minutes, and a tunnel that cannot open logs why.
 - Tokens are compared in constant time.
+- A Plugin's Releases are found by its tags, so a repository with any number of Releases still gives the newest one. A tag whose Release has no `<plugin>-<version>.tgz` is refused, saying so, and the running Release keeps running.
 - At start, `ke-connect` deletes what older versions kept in its cache; a file still in use is left, with a warning.
 - `pnpm dev` runs the CLI against fakes of every Service, and `dev:real` runs a real Computer against a branch's Cloud, keeping its data in `KE_CONNECT_DEV_HOME` when set.

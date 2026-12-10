@@ -7,30 +7,19 @@ import {
 } from '@kestack/connect-protocol/package';
 import { ReleaseUnavailable } from '../contract/index.js';
 
-const GitHubRelease = Schema.Struct({
-  tag_name: Schema.String,
-  draft: Schema.Boolean,
-  prerelease: Schema.Boolean,
-  assets: Schema.Array(
-    Schema.Struct({
-      name: Schema.String,
-      browser_download_url: Schema.String,
-    }),
-  ),
-});
-type GitHubRelease = typeof GitHubRelease.Type;
-
-const Listed = Schema.Array(GitHubRelease);
+const Refs = Schema.Array(Schema.Struct({ ref: Schema.String }));
 
 interface Listing {
   readonly etag: string | null;
-  readonly releases: ReadonlyArray<GitHubRelease>;
+  readonly newest: string | null;
   readonly until: number;
 }
 
 export interface Picked {
   readonly version: string;
   readonly url: string;
+  readonly tag: string;
+  readonly asset: string;
 }
 
 export interface GitHubOptions {
@@ -40,6 +29,10 @@ export interface GitHubOptions {
 }
 
 const API = 'https://api.github.com';
+
+const PAGES = 10;
+
+const TAGS = 'refs/tags/';
 
 const HEADERS = {
   accept: 'application/vnd.github+json',
@@ -60,120 +53,153 @@ const limitedUntil = (response: Response) => {
   return limited && Number.isFinite(reset) ? reset * 1000 : null;
 };
 
-export const pick = (
-  releases: ReadonlyArray<GitHubRelease>,
+const nextOf = (response: Response) =>
+  /<([^>]+)>;\s*rel="next"/.exec(response.headers.get('link') ?? '')?.[1] ??
+  null;
+
+const newestOf = (
+  refs: ReadonlyArray<string>,
   plugin: string,
-): Picked | null => {
-  let best: Picked | null = null;
-  for (const release of releases) {
-    if (release.draft || release.prerelease) continue;
-    const version = versionOfTag(plugin, release.tag_name);
-    if (version === null) continue;
-    const asset = release.assets.find(
-      ({ name }) => name === releaseAsset(plugin, version),
-    );
-    if (asset === undefined) continue;
-    if (best === null || belowMinimum(best.version, version))
-      best = { version, url: asset.browser_download_url };
+): string | null => {
+  let best: string | null = null;
+  for (const ref of refs) {
+    if (!ref.startsWith(TAGS)) continue;
+    const version = versionOfTag(plugin, ref.slice(TAGS.length));
+    if (version === null || version.includes('-')) continue;
+    if (best === null || belowMinimum(best, version)) best = version;
   }
   return best;
+};
+
+const pickedOf = (
+  owner: string,
+  repo: string,
+  plugin: string,
+  version: string,
+): Picked => {
+  const tag = releaseTag(plugin, version);
+  const asset = releaseAsset(plugin, version);
+  return {
+    version,
+    tag,
+    asset,
+    url: `https://github.com/${owner}/${repo}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(asset)}`,
+  };
 };
 
 export const gitHub = (options: GitHubOptions) => {
   const listings = new Map<string, Listing>();
 
-  const stale = (repo: string, why: string) => {
-    const kept = listings.get(repo);
+  const stale = (key: string, why: string) => {
+    const kept = listings.get(key);
     return kept === undefined
       ? Effect.fail(unavailable(why))
-      : Effect.succeed(kept.releases);
+      : Effect.succeed(kept.newest);
   };
 
-  const list = (
+  const ask = (url: string, etag: string | null) =>
+    Effect.result(
+      Effect.tryPromise(() =>
+        options.fetch(url, {
+          headers:
+            etag === null ? HEADERS : { ...HEADERS, 'if-none-match': etag },
+        }),
+      ),
+    );
+
+  const newestTagged = (
     owner: string,
     repo: string,
-  ): Effect.Effect<ReadonlyArray<GitHubRelease>, ReleaseUnavailable> =>
+    plugin: string,
+  ): Effect.Effect<string | null, ReleaseUnavailable> =>
     Effect.gen(function* () {
-      const key = `${owner}/${repo}`;
+      const where = `${owner}/${repo}`;
+      const key = `${where}#${plugin}`;
       const kept = listings.get(key);
       const at = options.now();
-      if (kept !== undefined && at < kept.until) return kept.releases;
-      const answered = yield* Effect.result(
-        Effect.tryPromise(() =>
-          options.fetch(`${API}/repos/${key}/releases?per_page=100`, {
-            headers:
-              kept?.etag == null
-                ? HEADERS
-                : { ...HEADERS, 'if-none-match': kept.etag },
-          }),
-        ),
-      );
-      if (answered._tag === 'Failure')
-        return yield* stale(
-          key,
-          `GitHub could not be reached for ${key}: ${messageOf(answered.failure.cause)}`,
-        );
-      const response = answered.success;
+      if (kept !== undefined && at < kept.until) return kept.newest;
       const next = at + options.checkEvery;
-      if (response.status === 304 && kept !== undefined) {
-        listings.set(key, { ...kept, until: next });
-        return kept.releases;
-      }
-      const limited = limitedUntil(response);
-      if (limited !== null) {
-        if (kept !== undefined) listings.set(key, { ...kept, until: limited });
-        return yield* stale(
-          key,
-          `GitHub's rate limit for this machine is reached until ${new Date(limited).toISOString()}`,
+      const refs: Array<string> = [];
+      let etag: string | null = null;
+      let url: string | null =
+        `${API}/repos/${where}/git/matching-refs/tags/${encodeURIComponent(releaseTag(plugin, ''))}?per_page=100`;
+      for (let page = 0; url !== null && page < PAGES; page++) {
+        const answered = yield* ask(
+          url,
+          page === 0 ? (kept?.etag ?? null) : null,
         );
-      }
-      if (!response.ok)
-        return yield* stale(
-          key,
-          `GitHub answered ${response.status} for the Releases of ${key}`,
+        if (answered._tag === 'Failure')
+          return yield* stale(
+            key,
+            `GitHub could not be reached for ${where}: ${messageOf(answered.failure.cause)}`,
+          );
+        const response = answered.success;
+        if (page === 0 && response.status === 304 && kept !== undefined) {
+          listings.set(key, { ...kept, until: next });
+          return kept.newest;
+        }
+        const limited = limitedUntil(response);
+        if (limited !== null) {
+          if (kept !== undefined)
+            listings.set(key, { ...kept, until: limited });
+          return yield* stale(
+            key,
+            `GitHub's rate limit for this machine is reached until ${new Date(limited).toISOString()}`,
+          );
+        }
+        if (!response.ok)
+          return yield* stale(
+            key,
+            `GitHub answered ${response.status} for the tags of ${plugin} in ${where}`,
+          );
+        const listed = yield* Effect.tryPromise(() => response.json()).pipe(
+          Effect.flatMap(Schema.decodeUnknownEffect(Refs)),
+          Effect.mapError(() =>
+            unavailable(
+              `GitHub's tags of ${plugin} in ${where} cannot be read`,
+            ),
+          ),
         );
-      const releases = yield* Effect.tryPromise(() => response.json()).pipe(
-        Effect.flatMap(Schema.decodeUnknownEffect(Listed)),
-        Effect.mapError(() =>
-          unavailable(`GitHub's list of Releases of ${key} cannot be read`),
-        ),
-      );
-      listings.set(key, {
-        etag: response.headers.get('etag'),
-        releases,
-        until: next,
-      });
-      return releases;
+        if (page === 0) etag = response.headers.get('etag');
+        refs.push(...listed.map(({ ref }) => ref));
+        url = nextOf(response);
+      }
+      const newest = newestOf(refs, plugin);
+      listings.set(key, { etag, newest, until: next });
+      return newest;
     });
 
-  const download = (url: string) =>
+  const download = (picked: Picked) =>
     Effect.tryPromise({
       try: async () => {
-        const response = await options.fetch(url, {
+        const response = await options.fetch(picked.url, {
           headers: {
             accept: 'application/octet-stream',
             'user-agent': HEADERS['user-agent'],
           },
         });
+        if (response.status === 404)
+          throw new Error(
+            `the Release ${picked.tag} has no asset ${picked.asset}`,
+          );
         if (!response.ok) throw new Error(`it answered ${response.status}`);
         return new Uint8Array(await response.arrayBuffer());
       },
       catch: (cause) =>
-        unavailable(`Could not download ${url}: ${messageOf(cause)}`),
+        unavailable(`Could not download ${picked.url}: ${messageOf(cause)}`),
     });
 
   return {
     newest: (owner: string, repo: string, plugin: string) =>
-      Effect.flatMap(list(owner, repo), (releases) => {
-        const picked = pick(releases, plugin);
-        return picked === null
+      Effect.flatMap(newestTagged(owner, repo, plugin), (version) =>
+        version === null
           ? Effect.fail(
               unavailable(
-                `github.com/${owner}/${repo} has no Release tagged ${releaseTag(plugin, '<version>')} with ${releaseAsset(plugin, '<version>')}`,
+                `github.com/${owner}/${repo} has no tag ${releaseTag(plugin, '<version>')}`,
               ),
             )
-          : Effect.succeed(picked);
-      }),
+          : Effect.succeed(pickedOf(owner, repo, plugin, version)),
+      ),
     download,
   };
 };

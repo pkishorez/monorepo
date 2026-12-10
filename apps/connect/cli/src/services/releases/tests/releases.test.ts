@@ -85,22 +85,22 @@ const tarOf = (files: Readonly<Record<string, string>>, top = 'package') => {
   return gzipSync(tar);
 };
 
-interface GitHubRelease {
-  readonly tag_name: string;
-  readonly draft?: boolean;
-  readonly prerelease?: boolean;
-  readonly assets: ReadonlyArray<string>;
-}
+const DOWNLOADS = 'https://github.com/kestack/plugins/releases/download';
 
-const DOWNLOADS = 'https://downloads.test';
+const downloadOf = (tag: string, name: string) =>
+  `${DOWNLOADS}/${encodeURIComponent(tag)}/${encodeURIComponent(name)}`;
+
+const TAGS =
+  'https://api.github.com/repos/kestack/plugins/git/matching-refs/tags/';
 
 const gitHubWorld = () => {
   const asked: Array<{ readonly url: string; readonly etag: string | null }> =
     [];
   const assets = new Map<string, Uint8Array<ArrayBuffer>>();
   const state = {
-    releases: [] as Array<GitHubRelease>,
+    tags: [] as Array<string>,
     etag: '"one"',
+    perPage: 100,
     limited: false,
     down: false,
   };
@@ -112,7 +112,7 @@ const gitHubWorld = () => {
     if (url.startsWith(DOWNLOADS)) {
       const bytes = assets.get(url);
       return bytes === undefined
-        ? new Response('missing', { status: 404 })
+        ? new Response('Not Found', { status: 404 })
         : new Response(bytes, { status: 200 });
     }
     if (state.limited)
@@ -125,42 +125,46 @@ const gitHubWorld = () => {
       });
     if (headers.get('if-none-match') === state.etag)
       return new Response(null, { status: 304 });
+    const at = new URL(url);
+    const prefix = decodeURIComponent(at.pathname.split('/tags/')[1] ?? '');
+    const page = Number(at.searchParams.get('page') ?? '1');
+    const matching = state.tags.filter((tag) => tag.startsWith(prefix));
+    const shown = matching.slice(
+      (page - 1) * state.perPage,
+      page * state.perPage,
+    );
+    const more = page * state.perPage < matching.length;
     return Response.json(
-      state.releases.map((release) => ({
-        tag_name: release.tag_name,
-        draft: release.draft ?? false,
-        prerelease: release.prerelease ?? false,
-        assets: release.assets.map((name) => ({
-          name,
-          browser_download_url: `${DOWNLOADS}/${release.tag_name}/${name}`,
-        })),
-      })),
-      { headers: { etag: state.etag } },
+      shown.map((tag) => ({ ref: `refs/tags/${tag}`, object: { sha: tag } })),
+      {
+        headers: {
+          etag: state.etag,
+          ...(more
+            ? {
+                link: `<${at.origin}${at.pathname}?per_page=100&page=${page + 1}>; rel="next", <${at.origin}${at.pathname}?per_page=100&page=9>; rel="last"`,
+              }
+            : {}),
+        },
+      },
     );
   }) as typeof globalThis.fetch;
   const publish = (
     plugin: string,
     version: string,
-    more: Partial<Omit<GitHubRelease, 'tag_name' | 'assets'>> & {
+    more: {
       readonly files?: Readonly<Record<string, string>>;
-      readonly asset?: string;
+      readonly asset?: boolean;
     } = {},
   ) => {
     const tag = `${plugin}@${version}`;
-    const name = more.asset ?? `${plugin}-${version}.tgz`;
-    assets.set(
-      `${DOWNLOADS}/${tag}/${name}`,
-      new Uint8Array(tarOf(more.files ?? filesOf(plugin, version))),
-    );
-    state.releases.push({
-      tag_name: tag,
-      assets: [name],
-      ...(more.draft === undefined ? {} : { draft: more.draft }),
-      ...(more.prerelease === undefined ? {} : { prerelease: more.prerelease }),
-    });
+    if (more.asset !== false)
+      assets.set(
+        downloadOf(tag, `${plugin}-${version}.tgz`),
+        new Uint8Array(tarOf(more.files ?? filesOf(plugin, version))),
+      );
+    state.tags.push(tag);
   };
-  const listed = () =>
-    asked.filter(({ url }) => url.startsWith('https://api.github.com'));
+  const listed = () => asked.filter(({ url }) => url.startsWith(TAGS));
   return { fetch, state, asked, listed, publish };
 };
 
@@ -186,14 +190,13 @@ const clock = () => {
 };
 
 describe('a Plugin released on GitHub', () => {
-  it('takes the newest Release tagged for the Plugin, with its asset, and keeps it by version', async () => {
+  it('takes the newest Release tagged for the Plugin, skipping prereleases, and keeps it by version', async () => {
     const github = gitHubWorld();
     github.publish('notes', '0.0.9');
     github.publish('notes', '0.0.10');
     github.publish('todos', '9.0.0');
-    github.publish('notes', '1.0.0', { draft: true });
-    github.publish('notes', '0.2.0', { prerelease: true });
-    github.publish('notes', '0.1.0', { asset: 'notes.tgz' });
+    github.publish('notes', '0.2.0-beta.1');
+    github.publish('notes', 'latest');
     const { packages, run } = releasesWith({ fetch: github.fetch });
     const release = await run(
       Effect.flatMap(Releases, (releases) => releases.newest('notes', SOURCE)),
@@ -210,6 +213,26 @@ describe('a Plugin released on GitHub', () => {
     expect(
       readFileSync(join(packages, 'notes', '0.0.10', 'server.mjs'), 'utf8'),
     ).toContain('notes 0.0.10');
+    expect(github.listed().map(({ url }) => url)).toEqual([
+      `${TAGS}notes%40?per_page=100`,
+    ]);
+  });
+
+  it('follows every page of the Plugin’s tags', async () => {
+    const github = gitHubWorld();
+    github.state.perPage = 2;
+    for (const version of ['0.0.1', '0.0.2', '0.0.3', '0.0.4', '0.0.5'])
+      github.publish('notes', version);
+    const { run } = releasesWith({ fetch: github.fetch });
+    const release = await run(
+      Effect.flatMap(Releases, (releases) => releases.newest('notes', SOURCE)),
+    );
+    expect(release.version).toBe('0.0.5');
+    expect(github.listed().map(({ url }) => url)).toEqual([
+      `${TAGS}notes%40?per_page=100`,
+      `${TAGS}notes%40?per_page=100&page=2`,
+      `${TAGS}notes%40?per_page=100&page=3`,
+    ]);
   });
 
   it('downloads a version once, and asks GitHub again only after checkEvery, with its ETag', async () => {
@@ -245,8 +268,8 @@ describe('a Plugin released on GitHub', () => {
         .filter(({ url }) => url.startsWith(DOWNLOADS))
         .map(({ url }) => url),
     ).toEqual([
-      `${DOWNLOADS}/notes@0.0.1/notes-0.0.1.tgz`,
-      `${DOWNLOADS}/notes@0.0.2/notes-0.0.2.tgz`,
+      downloadOf('notes@0.0.1', 'notes-0.0.1.tgz'),
+      downloadOf('notes@0.0.2', 'notes-0.0.2.tgz'),
     ]);
   });
 
@@ -300,7 +323,25 @@ describe('a Plugin released on GitHub', () => {
         ),
       ),
     );
-    expect(failed.why).toContain('notes@<version>');
+    expect(failed.why).toContain('has no tag notes@<version>');
+  });
+
+  it('says why when the newest Release has no asset', async () => {
+    const github = gitHubWorld();
+    github.publish('notes', '0.0.1');
+    github.publish('notes', '0.0.2', { asset: false });
+    const { packages, run } = releasesWith({ fetch: github.fetch });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', SOURCE),
+        ),
+      ),
+    );
+    expect(failed.why).toContain(
+      'the Release notes@0.0.2 has no asset notes-0.0.2.tgz',
+    );
+    expect(existsSync(join(packages, 'notes', '0.0.2'))).toBe(false);
   });
 
   it('refuses a package whose files do not match its plugin.json, and keeps nothing', async () => {

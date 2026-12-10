@@ -121,7 +121,7 @@ export const layer = (options: ReleasesOptions) =>
         );
         const folder = placeOf(plugin, picked.version);
         if (!existsSync(join(folder, PACKAGE_FILE))) {
-          const bytes = yield* github.download(picked.url);
+          const bytes = yield* github.download(picked);
           const files = yield* Effect.try({
             try: () => unpack(bytes),
             catch: (cause) =>

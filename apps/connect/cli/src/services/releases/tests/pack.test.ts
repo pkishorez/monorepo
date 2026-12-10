@@ -70,19 +70,13 @@ describe('packing a built Plugin into its Release asset', () => {
 
   it('is taken by the CLI from a GitHub Release tagged <plugin>@<version>', async () => {
     const tgz = await run(packFolder(builtPackage()));
-    const asset = 'https://downloads.test/notes@0.1.0/notes-0.1.0.tgz';
+    const asset =
+      'https://github.com/pkishorez/monorepo/releases/download/notes%400.1.0/notes-0.1.0.tgz';
     const fetch = (async (input: string | URL | Request) =>
       String(input) === asset
         ? new Response(new Uint8Array(tgz), { status: 200 })
         : Response.json([
-            {
-              tag_name: 'notes@0.1.0',
-              draft: false,
-              prerelease: false,
-              assets: [
-                { name: 'notes-0.1.0.tgz', browser_download_url: asset },
-              ],
-            },
+            { ref: 'refs/tags/notes@0.1.0' },
           ])) as typeof globalThis.fetch;
     const release = await run(
       Effect.flatMap(Releases, (releases) =>
