@@ -30,7 +30,7 @@ export const answerOf = (error: unknown): ReportAnswer => {
       return {
         _tag: 'Unsent',
         problem:
-          'Another User holds this Connection id. Run `ke-connect remove <name>` to start it again as a new Connection.',
+          'Another User holds this Connection id. Run `ke-connect forget --name <name>` to start it again as a new Computer.',
       };
     default:
       return { _tag: 'Unsent', problem: messageOf(error) };

@@ -1,25 +1,33 @@
-import { Data, Effect, type Layer, Option, Schedule } from 'effect';
+import { mkdirSync } from 'node:fs';
+import { Console, Data, Effect, type Layer, Option, Schedule } from 'effect';
+import { Prompt } from 'effect/cli';
 import { type ComputerFolders, computerFolders } from '../folders/index.js';
 import { reach } from '../services/control/real/index.js';
+import type { Build } from '../services/build/contract/index.js';
 import type { Cloudflared } from '../services/cloudflared/contract/index.js';
 import type { Computer } from '../services/computer/contract/index.js';
 import type { Downloads } from '../services/downloads/contract/index.js';
 import type { Heartbeat } from '../services/heartbeat/contract/index.js';
+import type { Hub } from '../services/hub/contract/index.js';
 import type { Locks } from '../services/locks/contract/index.js';
 import type { Releases } from '../services/releases/contract/index.js';
 import type { Runner } from '../services/runner/contract/index.js';
 import type { Server } from '../services/server/contract/index.js';
-import type { SignIn } from '../services/sign-in/contract/index.js';
+import { SignIn } from '../services/sign-in/contract/index.js';
 import type { Store } from '../services/store/contract/index.js';
+import { readConnection } from '../services/store/real/index.js';
 
 const STOPPING = '30 seconds';
 
+export const DEFAULT_NAME = 'main';
+
 export interface Wiring {
   readonly version: string;
+  readonly store: (own: ComputerFolders) => Layer.Layer<Store, unknown>;
   readonly account: (
     own: ComputerFolders,
     cloud: string,
-  ) => Layer.Layer<Store | SignIn | Heartbeat, unknown>;
+  ) => Layer.Layer<Store | SignIn | Heartbeat | Hub, unknown>;
   readonly running: (
     own: ComputerFolders,
     cloud: string,
@@ -27,6 +35,13 @@ export interface Wiring {
     Server | Cloudflared | Runner | Computer | Releases | Downloads | Locks,
     unknown
   >;
+  readonly build: Layer.Layer<Build>;
+  readonly releases: (packages: string) => Layer.Layer<Releases>;
+}
+
+export interface AccountFlags {
+  readonly name: string;
+  readonly cloud: string;
 }
 
 export class ConnectionStopped extends Data.TaggedError('ConnectionStopped')<{
@@ -73,3 +88,38 @@ export const stopRunning = (own: ComputerFolders) =>
       }),
     );
   });
+
+const signedIn = Effect.gen(function* () {
+  const signIn = yield* SignIn;
+  const saved = yield* signIn.saved;
+  if (saved === null) yield* signIn.signIn;
+});
+
+export const withAccount =
+  (wiring: Wiring, flags: AccountFlags) =>
+  <A, E>(program: (own: ComputerFolders) => Effect.Effect<A, E, Store | Hub>) =>
+    Effect.gen(function* () {
+      const own = yield* foldersOf(flags.name);
+      const kept = yield* readConnection(own.db).pipe(
+        Effect.orElseSucceed(() => null),
+      );
+      yield* Effect.sync(() =>
+        mkdirSync(own.home, { recursive: true, mode: 0o700 }),
+      );
+      return yield* Effect.andThen(signedIn, program(own)).pipe(
+        Effect.provide(wiring.account(own, kept?.cloud ?? flags.cloud)),
+        Effect.scoped,
+      );
+    });
+
+export const confirmed = (message: string, yes: boolean) =>
+  yes
+    ? Effect.succeed(true)
+    : Prompt.Confirm({ message }).pipe(
+        Effect.tap((go) => (go ? Effect.void : Console.log('Nothing changed'))),
+      );
+
+export const hubFailed = (error: unknown) =>
+  new Error(
+    `Cloud did not answer: ${error instanceof Error ? error.message : String((error as { readonly _tag?: string } | null)?._tag ?? error)}`,
+  );

@@ -214,7 +214,13 @@ export const doorOver = (options: DoorOptions) => {
     if (principal === null) return Effect.succeed(signedOut());
     const userId = principal.user.id;
     if (at !== null)
-      return toComputer(request, userId, page, at[1]!, at[2] ?? '/');
+      return toComputer(
+        request,
+        userId,
+        page,
+        at[1]!,
+        (at[2] ?? '/').replace(/(.)\/+$/, '$1'),
+      );
     if (pathname === '/computers') return computersOf(userId, page);
     return uiFile(request, userId, page, pathname);
   };

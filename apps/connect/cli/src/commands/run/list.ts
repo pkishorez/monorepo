@@ -1,15 +1,13 @@
 import { Console, Effect, Option } from 'effect';
-import { computerNames } from '../folders/index.js';
-import { readConnection } from '../services/store/real/index.js';
-import { foldersOf, statusOf } from './shared.js';
+import { computerNames } from '../../folders/index.js';
+import { readConnection } from '../../services/store/real/index.js';
+import { foldersOf, statusOf } from '../shared.js';
 
 export const list = () =>
   Effect.gen(function* () {
     const names = computerNames();
     if (names.length === 0)
-      return yield* Console.log(
-        'No Computers yet; `ke-connect serve` makes one.',
-      );
+      return yield* Console.log('No Computers yet; `ke-connect` makes one.');
     for (const name of names) {
       const own = yield* foldersOf(name);
       const running = yield* statusOf(own);

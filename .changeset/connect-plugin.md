@@ -2,15 +2,16 @@
 '@kestack/connect-plugin': patch
 ---
 
-`@kestack/connect-plugin` is new. It is the kit a Connect Plugin is built with: a Plugin is its actions, its tables and a UI. It has three doors, `.`, `./server` and `./ui`, and the `connect-plugin build` bin.
+`@kestack/connect-plugin` is new. It is the kit a Connect Plugin is built with: a Plugin is its actions, its tables and a UI. It has three doors, `.`, `./server` and `./ui`. The CLI builds and checks a Plugin made with it.
 
 **Breaking**
 
-- The kit's only doors are `.`, `./server` and `./ui`. `./host`, `./link`, `./packages`, `./version-log`, `./page`, `./page-runtime`, `./tab`, `./node`, `./testing`, `./testing/node` and `./build` are gone. What the CLI and Cloud share is in `@kestack/connect-protocol`: the Host API and a Plugin server's variables in `./heartbeat`, the Tunnel's paths in `./forward`, the registry's paths and the Version Log in `./package`. The page runtime moved into Cloud.
+- The kit's only doors are `.`, `./server` and `./ui`. `./host`, `./link`, `./packages`, `./version-log`, `./page`, `./page-runtime`, `./tab`, `./node`, `./testing`, `./testing/node` and `./build` are gone. What the CLI and Cloud share is in `@kestack/connect-protocol`: the Host API and a Plugin server's variables in `./heartbeat`, the Tunnel's paths in `./forward` and `plugin.json` in `./package`. The page runtime moved into Cloud.
 - A Plugin is no longer an RpcGroup and a Toolkit. `Plugin.define` takes `actions` and builds both, and `api`, `tools` and `uses` are gone.
 - `Plugin.answer`, `ConnectServerHost`, `ConnectUiHost`, `PluginUi`, `Plugin.directory`, `Plugin.assets` and `Plugin.cannotRun` are gone. A Plugin server fails to start with `PluginCannotRun`.
 - A Plugin server's `/http` routes are gone.
-- `connect-plugin dev` is gone, until fake mode runs on the new UI door.
+- The `connect-plugin` bin is gone, with `connect-plugin dev` and `connect-plugin build`. `ke-connect build` and `ke-connect check` build and check a Plugin now.
+- A Plugin has no `versions.json`: its Minimum CLI is `minCli` in `Plugin.define`.
 - `ui.mjs` bundles its own React and every other module: no module is lent to it, and `plugin.json` no longer lists `shared`.
 - A Plugin's server is `src/server.ts`, its UI `src/ui/index.tsx` and its icon `src/assets/icon.svg`.
 
@@ -26,4 +27,3 @@
 - `./ui`: `Plugin.ui(definition, View)` mounts a Plugin's Kabuki tree. `Plugin.client(definition).on(computer)` calls one Computer, with each action's own error. `.everywhere.<stream>()` follows a stream on every Computer, keeping the last value of one that goes away on this device. `Plugin.computers` lists the Computers that run the Plugin, each with its `kind` (`mac`, `linux` or `windows`) when Cloud knows it.
 - `Transport` is how the UI reaches its Computers: `Transports.real` calls `/c/<computer>/rpc` on its own origin with its cookie, and `Transports.fake` runs over protocols a test or Story gives, `Plugin.test`'s among them.
 - `PageShell` is the layout every Plugin's page shares.
-- `connect-plugin build` builds one Plugin's folder into a Version in `dist/package/`: `server.mjs`, `ui.mjs` and `ui.css`, `icon.svg`, `tables.json` with the snapshot of each declared table, and `plugin.json` naming each by its sha256.

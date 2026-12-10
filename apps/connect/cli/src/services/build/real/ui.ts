@@ -5,6 +5,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type InlineConfig } from 'vite';
@@ -13,11 +14,18 @@ import { pluginVite } from './vite.js';
 
 export const UI_ENTRY = 'src/ui/index.tsx';
 
-export const UI_STYLES = 'src/ui/styles.css';
+const UI_STYLES = 'src/ui/styles.css';
 
-export const VITE_CONFIG = 'vite.config.ts';
+const VITE_CONFIG = 'vite.config.ts';
 
-export const SHELL = fileURLToPath(new URL('../ui/shell', import.meta.url));
+const SHELL = join(
+  dirname(fileURLToPath(import.meta.resolve('@kestack/connect-plugin/ui'))),
+  'shell',
+);
+
+const TAILWIND_UTILITIES = createRequire(import.meta.url).resolve(
+  'tailwindcss/utilities.css',
+);
 
 const posix = (path: string) => path.split('\\').join('/');
 
@@ -36,7 +44,7 @@ const componentCss = (tmp: string, root: string) =>
   [
     `@reference '@kestack/web-platform/ui-deprecated/theme/global.css';`,
     `@reference '@kestack/web-platform/ui/foundations.css';`,
-    `@import 'tailwindcss/utilities.css' layer(utilities) source(none);`,
+    `@import ${quoted(TAILWIND_UTILITIES)} layer(utilities) source(none);`,
     ...sources(tmp, root),
     `@source ${quoted(relative(tmp, SHELL))};`,
     ...notWebPlatform(tmp, root),
@@ -77,7 +85,7 @@ const componentEntry = (root: string) =>
     '',
   ].join('\n');
 
-export const baseOf = (root: string): InlineConfig => {
+const baseOf = (root: string): InlineConfig => {
   const configFile = join(root, VITE_CONFIG);
   return existsSync(configFile)
     ? { configFile }

@@ -13,7 +13,6 @@ import { Schema } from 'effect';
 import { DESCRIBE_FLAG } from '@kestack/connect-protocol/heartbeat';
 import {
   ICON_FILE,
-  latestOf,
   PACKAGE_FILE,
   PackageFile,
   PluginPackage,
@@ -21,16 +20,11 @@ import {
   SemVer,
   SERVER_FILE,
   TABLES_FILE,
-  VersionLogJson,
 } from '@kestack/connect-protocol/package';
 import { buildServer, SERVER_ENTRY } from './server.js';
 import { buildUi, hasUi } from './ui.js';
 
 export const PACKAGE_DIR = join('dist', 'package');
-
-export const VERSIONS_FILE = 'versions.json';
-
-export const ANY_CLI = '0.0.0';
 
 export const ICON_SOURCE = join('src', 'assets', ICON_FILE);
 
@@ -39,6 +33,7 @@ const Described = Schema.fromJsonString(
     name: Schema.String,
     title: Schema.String,
     about: Schema.String,
+    minCli: SemVer,
     mcp: Schema.Boolean,
     reach: Schema.optionalKey(Reach),
     tables: Schema.optionalKey(Schema.Array(Schema.Unknown)),
@@ -54,14 +49,6 @@ const describe = (server: string) =>
     }),
   );
 
-const loggedMinCli = (root: string) => {
-  const file = join(root, VERSIONS_FILE);
-  if (!existsSync(file)) return null;
-  return latestOf(
-    Schema.decodeUnknownSync(VersionLogJson)(readFileSync(file, 'utf8')),
-  ).minCli;
-};
-
 const sha256 = (file: string) =>
   createHash('sha256').update(readFileSync(file)).digest('hex');
 
@@ -70,16 +57,9 @@ export interface Built {
   readonly pkg: PluginPackage;
 }
 
-export const buildPackage = async (options: {
-  readonly root: string;
-  readonly minCli?: string | null;
-}): Promise<Built> => {
-  const { root } = options;
+export const buildPackage = async (root: string): Promise<Built> => {
   if (!existsSync(join(root, SERVER_ENTRY)))
     throw new Error(`${root} has no ${SERVER_ENTRY}: it is not a Plugin`);
-  const minCli = Schema.decodeUnknownSync(SemVer)(
-    options.minCli ?? loggedMinCli(root) ?? ANY_CLI,
-  );
   const out = join(root, PACKAGE_DIR);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -104,7 +84,7 @@ export const buildPackage = async (options: {
     about: described.about,
     mcp: described.mcp,
     ...(described.reach === undefined ? {} : { reach: described.reach }),
-    minCli,
+    minCli: described.minCli,
     files,
   });
   writeFileSync(

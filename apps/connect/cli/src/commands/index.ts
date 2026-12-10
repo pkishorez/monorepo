@@ -1,7 +1,3 @@
-export { OUTDATED_EXIT, run } from './cli.js';
-export { list } from './list.js';
-export { remove } from './remove.js';
-export { serve } from './serve.js';
-export { stop } from './stop.js';
-export type { Commands, ServeFlags } from './cli.js';
+export { run } from './cli.js';
+export { OUTDATED_EXIT } from './run/serve.js';
 export type { Wiring } from './shared.js';

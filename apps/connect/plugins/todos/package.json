@@ -6,7 +6,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "connect-plugin build",
+    "build": "ke-connect build",
+    "check": "ke-connect check",
     "fmt": "vp fmt",
     "lint": "vp check && tsc --noEmit && node ../../../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
@@ -23,6 +24,7 @@
     "react": "catalog:"
   },
   "devDependencies": {
+    "@kestack/connect": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",

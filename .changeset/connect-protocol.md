@@ -13,7 +13,7 @@
 - `./heartbeat`'s `Report` is v8: `kind`, the Computer's `ComputerKind` (`mac`, `linux` or `windows`), and `plugins`, a `ReportedPlugin` per Plugin with its Release, title, reach, Status and `update`, the line saying why a newer Release is not taken. It replaces v7's `statuses` and `versions`. Its `Answer` is v6, the Plugins a Computer runs as `PluginRun`, each with its Source and Credential.
 - `./package` loses the Upload's contract. `PluginSource` and `nameOfSource` live in `./shared`.
 - `./forward` also has `HEALTH`, the one path on a Computer's tunnel that needs no signature. The old Tunnel paths, plugin keys and `ke-connect-caller` are gone.
-- `./package` also has the registry's paths, `fetchBytes`, and the Version Log, `VersionLog`, `latestOf` and `minCliFor`, moved from `@kestack/connect-plugin/packages` and `/version-log`.
 - `./hub` also has the MCP tokens' calls, `TokenList`, `CreateToken` and `RevokeToken`, with `McpToken` and `CreatedToken`, and what the MCP through Cloud shares: `MCPS_PATH` and `McpLink`, the `computer` argument and `computers` tool's names, and `toolOf` and `splitTool`, which name a tool of the one MCP `<plugin>__<tool>`.
 - `./package` also has `tableBreaks`, which says how a Release's `tables.json` would break the tables kept from earlier Releases, and the Release names: `releaseTag`, `releaseAsset`, `versionOfTag` and `localVersion`.
 - `./hub`'s `Connection` is v9: each Computer's `kind`, and each Plugin's reported `title` and `update`.
+- `plugin.json`'s `shared` is a plain list, kept so older files still read; no module is lent to a Plugin any more.

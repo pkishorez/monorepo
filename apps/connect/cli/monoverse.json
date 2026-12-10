@@ -15,14 +15,14 @@
       "reason": "Every command finds its Computer's folders."
     },
     {
-      "from": "src/commands/serve.ts",
+      "from": "src/commands/run/serve.ts",
       "to": "src/actor-cli/index.ts",
-      "reason": "serve runs the Cli."
+      "reason": "Running a Computer runs the Cli."
     },
     {
-      "from": "src/commands/serve.ts",
+      "from": "src/commands/run/serve.ts",
       "to": "src/devtools/index.ts",
-      "reason": "serve runs the Cli headless and shows it in DevTools."
+      "reason": "Running a Computer runs the Cli headless and shows it in DevTools."
     }
   ]
 }

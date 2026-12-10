@@ -1,14 +1,14 @@
 # connect-dev
 
-Runs every part of Connect at once for development, adds Versions of its Plugins, and tests the CLI against a real Cloud.
+Runs every part of Connect at once for development, and tests the CLI, Cloud and a Plugin end to end.
 
 ## Big picture
 
 Connect is the CLI in [`cli/`](../cli/README.md), the Cloud in
 [`cloud/`](../cloud/README.md) and the Plugins in [`plugins/`](../plugins/).
 This package is where you go to work on them together. It holds no code of
-any of them: it runs them side by side, adds each Plugin's Versions, and holds the
-one test that runs the CLI and the Cloud for real. Connect's words are in
+any of them: it runs them side by side, and holds the end-to-end tests
+that run the CLI, Cloud and the todos Plugin together. Connect's words are in
 [CONTEXT.md](../CONTEXT.md) and its decisions in [docs/adr/](../docs/adr/).
 
 `dev:real` needs the local Auth Worker at `auth.kishore.computer`, which
@@ -32,8 +32,8 @@ pnpm -F connect-dev dev:real second  # another Computer, dev-second, beside the 
 - Given a name, it runs the Computer `dev-<name>` instead. When Cloud
   already answers, it runs only the Computer against it, so a second
   run sits beside the first. Each Computer signs in on its own.
-- The CLI runs each Official Plugin from its source in `apps/connect/plugins/`, not from its
-  Version, so a change shows when it is restarted in the Hub.
+- Add a Plugin from its folder, `ke-connect add ./apps/connect/plugins/todos --name dev`,
+  and the CLI builds it from source; a change shows as a new `local-` Version.
 - The Computer `dev` keeps its data in `apps/connect/dev/.dev/`, git-ignored, never in
   the folders a Computer of the User's own uses.
 - Ctrl-C stops both; either one stopping stops the other.
@@ -59,37 +59,29 @@ pnpm dev:pr second  # another Computer, pr<N>-second, beside the first
 - Open the preview's URL on any device, a phone too, to reach it. The
   folder of a closed pull request's preview is removed on the next run.
 
-### Add a Version of a Plugin
+### Test Connect end to end
 
 ```sh
-pnpm -F connect-dev version:plugin todos "What changed, in one line"
-pnpm -F connect-dev version:plugin todos "Asks for the Directory" --min-cli 0.13.0
+pnpm -F connect-dev test
 ```
 
-- It builds the Plugin's Version, `dist/package/`, with
-  `connect-plugin build`, and appends it to the Plugin's Version Log,
-  `versions.json`: the sha256 of its `plugin.json`, the line, its Minimum
-  CLI, and what the Version says the Plugin is about and whether it has an
-  MCP. Commit both with the change. A Plugin still on the old
-  `releases.json` is moved to `versions.json`, every hash kept.
-- A Minimum CLI newer than the CLI's own version is refused.
-- The Minimum CLI, the oldest CLI that can run the Version, stays the one
-  before unless `--min-cli` raises it. Raise it when the Plugin needs
-  something only a newer CLI gives; an older one then shows the Plugin as
-  Failed, naming the CLI it needs.
-- The Version Log's shape is the `VersionLog` Schema: the Plugin's `name`
-  and `enabledByDefault`, then its `versions`, the latest last
-  ([ADR 0024](../docs/adr/0024-the-release-log-describes-the-plugin-and-each-release.md)).
-- `pnpm lint` runs `check:plugins`, which builds every Official Plugin and
-  fails when its build is not the latest in its Version Log, or the Log
-  does not match the Plugin, so a deploy publishes to Cloud exactly the
-  Versions Computers are told to run
-  ([ADR 0014](../docs/adr/0014-a-plugin-server-ships-as-one-file-checked-by-ci.md),
-  [ADR 0033](../docs/adr/0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md)).
-  It fails too when a Plugin with a Plugin UI is missing from fake mode's
-  list in `cloud/src/fake.ts`.
+Each test runs Cloud's Worker in this process over SQLite, a fake Auth
+Worker, and a real CLI with its real Runner, local server, Releases and
+Sign-in; only the tunnel is faked, pointing at the CLI's local port. A
+Plugin comes from a local folder, built by `ke-connect build`. Nothing
+reaches the network, cloudflared or GitHub.
 
-### Test the CLI against Cloud
-
-`pnpm test` starts a real CLI with a fake tunnel and a local Auth Worker
-against Cloud's real server over SQLite, and calls a Plugin through it.
+- `tests/flow/`: `ke-connect add` puts todos on the list, the Computer runs
+  it, and the Browser's line works through the Worker: `/computers`, the
+  kit's own client calling `/c/<computer>/rpc`, the Plugin's MCP with its
+  `computer` argument and `computers` tool, and the one MCP at
+  `connect.<zone>/mcp`.
+- `tests/access/`: every refusal, through HTTP: signed out, another
+  Plugin's Origin, MCP without a token or with a revoked one, a call to the
+  Computer that Cloud did not sign, a Plugin's Credential at another
+  Plugin, and a Plugin's page at the Hub API.
+- `tests/data/`: a new Version whose tables would break the data is held
+  with its reason while the old one runs; `ke-connect update --force` sets
+  the old database aside, renamed and still on disk, and starts afresh; a
+  safe Version is taken.
+- The files run one after another, so two never build a Plugin at once.

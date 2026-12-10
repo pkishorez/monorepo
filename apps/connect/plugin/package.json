@@ -1,7 +1,7 @@
 {
   "name": "@kestack/connect-plugin",
   "version": "0.0.0",
-  "description": "The kit to build a Connect Plugin: its actions and tables, its server and its UI, and the connect-plugin build that packs them into a Version",
+  "description": "The kit to build a Connect Plugin: its actions and tables, its server and its UI",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -26,9 +26,6 @@
       "default": "./dist/ui/index.js"
     }
   },
-  "bin": {
-    "connect-plugin": "./bin/connect-plugin.js"
-  },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.types.json",
     "fmt": "vp fmt",
@@ -41,14 +38,9 @@
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "@tailwindcss/vite": "catalog:",
-    "@vitejs/plugin-react": "catalog:",
     "effect": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:",
-    "tailwindcss": "catalog:",
-    "tsx": "catalog:",
-    "vite": "catalog:"
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@kestack/monoverse": "workspace:*",
@@ -64,7 +56,6 @@
     "node": ">=24"
   },
   "files": [
-    "bin/",
     "dist/",
     "README.md",
     "LICENSE"

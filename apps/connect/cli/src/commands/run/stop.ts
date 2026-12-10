@@ -1,5 +1,5 @@
 import { Console, Effect, Option } from 'effect';
-import { foldersOf, statusOf, stopRunning } from './shared.js';
+import { foldersOf, statusOf, stopRunning } from '../shared.js';
 
 export const stop = (name: string) =>
   Effect.gen(function* () {

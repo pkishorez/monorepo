@@ -39,18 +39,14 @@ pnpm -F @kestack/connect-plugin-todos test
 - `ui/actor-todos/tests/stories.test.ts` plays every Story on three fake
   Computers, each running the real server in memory.
 
-### Add a Version
-
-A Computer runs only a Version in the Version Log, so a change to anything
-the build bundles needs a new Version in the same PR.
+### Check it before a Release
 
 ```sh
-pnpm -F connect-dev version:plugin todos "What changed, in one line"
-pnpm -F connect-dev check:plugins
+pnpm -F @kestack/connect-plugin-todos check
 ```
 
-- `version:plugin` builds `dist/package/` and appends a Version to
-  `versions.json`: the sha256 of its `plugin.json`, the line, its Minimum
-  CLI, and what the build says todos is about.
-- `check:plugins`, run by lint, builds every Plugin twice and fails when
-  the two differ, or when the build is not the latest in its Version Log.
+- It type-checks todos, runs its tests, builds `dist/package/`, and checks
+  the new `tables.json` against the last build, so a change that would
+  break the to-dos kept on a Computer fails here first.
+- A Release is a GitHub Release tagged `todos@<version>`, the version in
+  `package.json`, with `dist/package/` as `todos-<version>.tgz`.

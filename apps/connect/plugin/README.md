@@ -1,6 +1,6 @@
 # @kestack/connect-plugin
 
-The kit to build a Connect Plugin: its actions and tables, its server and its UI, and the connect-plugin build that packs them into a Version
+The kit to build a Connect Plugin: its actions and tables, its server and its UI
 
 ## Big picture
 
@@ -8,14 +8,13 @@ Every Plugin, in `apps/connect/plugins/`, is built on this kit and on
 nothing else of Connect. A Plugin is three things: its actions, the calls
 its UI and agents make; its tables, the data it keeps on each Computer; and
 its UI, a Kabuki tree. The kit has one door for each part that runs in a
-different place, and the build:
+different place:
 
 - `.` declares the Plugin, running nothing, so the server and the UI share
   one copy of every action.
 - `./server` runs the actions' handlers: under the CLI, on a Computer, and
   in memory for a test.
 - `./ui` mounts the Plugin's Kabuki tree and calls its Computers.
-- `connect-plugin build`, the bin, packs one Plugin's folder into a Version.
 
 `./server` and `./ui` never import each other, so a UI bundle carries no
 server code. What the CLI and Cloud share with a Plugin server, the Host
@@ -24,7 +23,8 @@ API, its variables, the Tunnel's paths and `plugin.json`, lives in
 [../CONTEXT.md](../CONTEXT.md); why a Plugin is shaped this way is in
 [../docs/adr/](../docs/adr/), above all 0042 (a Plugin is actions, tables
 and a UI), 0037 (a Plugin runs once on a Computer) and 0033 (a Plugin ships
-as one build).
+as one build). The CLI builds and checks a Plugin: `ke-connect build` and
+`ke-connect check` ([../cli/README.md](../cli/README.md)).
 
 ## Install
 
@@ -34,8 +34,6 @@ pnpm add -D @kestack/connect-plugin effect react
 
 - `effect`: actions are Effect Schemas, and handlers are Effects and Streams.
 - `react`: a Plugin's UI is a Kabuki tree drawn with React.
-- `vite`, `@vitejs/plugin-react`, `@tailwindcss/vite`, `tailwindcss`:
-  `connect-plugin build` bundles the server and the UI with them.
 
 ## Exports
 
@@ -154,13 +152,17 @@ it('adds, marks and removes a to-do', () =>
 - `protocol` serves the same server to `Transports.fake`, so a UI's Stories
   run on the real server.
 
-### Build a Version
+### Build and check it
 
 ```sh
-pnpm exec connect-plugin build
+ke-connect build
+ke-connect check
 ```
 
 - It bundles `src/server.ts` into `server.mjs`, and `src/ui/index.tsx`,
   whose default export is `Plugin.ui(…)`, into `ui.mjs` and `ui.css`.
 - It copies `src/assets/icon.svg`, writes each declared table's snapshot to
   `tables.json`, and writes `plugin.json` naming each file by its sha256.
+- `check` also type-checks the Plugin, runs its tests, and checks the new
+  `tables.json` against the last build, or the newest Release its
+  `package.json` `repository` names.

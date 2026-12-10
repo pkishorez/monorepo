@@ -298,6 +298,20 @@ _Avoid_: Collection, Yours, owner tag, Library, catalog
 A Plugin Connect puts on every User's Plugin list.
 _Avoid_: built-in plugin, core plugin
 
+**Plugin commands**:
+How the User edits the Plugin list from a Computer: `ke-connect add
+<source>`, `ke-connect remove <plugin>` (with `--delete-data`, the one way
+the CLI deletes a Plugin's data, on that Computer only), and `ke-connect
+plugins`, which shows the list and how each Plugin runs there. Each reuses
+the Computer's Sign-in.
+_Avoid_: upload, yours, delete (for taking a Plugin off the list)
+
+**Check**:
+`ke-connect check [folder]`, run before a Release: the Plugin's types, its
+tests, a build with `ke-connect build`, and its new `tables.json` against
+the last build's, or the newest Release's. It never touches a Computer.
+_Avoid_: check:plugins, version:plugin, versions.json
+
 **Update**:
 The CLI moving a Plugin to a newer Release. It first checks the new
 `tables.json` against the ones of every Version it ran on that Computer,

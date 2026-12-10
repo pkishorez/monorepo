@@ -1,15 +1,13 @@
 {
   "name": "connect-dev",
-  "description": "Runs every part of Connect at once for development, adds Versions of its Plugins, and tests the CLI against a real Cloud.",
+  "description": "Runs every part of Connect at once for development, and tests the CLI, Cloud and a Plugin end to end.",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "check:plugins": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
     "dev:pr": "node scripts/dev-pr.ts",
     "dev:real": "node scripts/dev-real.ts",
-    "lint": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/check-plugins.ts",
-    "version:plugin": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/version-plugin.ts",
+    "lint": "vp check && tsc --noEmit && node ../../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
   },
   "engines": {
@@ -22,12 +20,14 @@
     "@kestack/connect-cloud": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
     "@kestack/connect-protocol": "workspace:*",
-    "@kestack/devtools-kabuki": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
+    "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:",
-    "vite": "catalog:",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

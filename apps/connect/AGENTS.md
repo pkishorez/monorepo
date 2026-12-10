@@ -143,6 +143,10 @@ migrations/    dated folders, only when needed
 
 - For every package you touched, `pnpm -F <package> lint` and
   `pnpm -F <package> test` pass.
+- For every Plugin you changed, `ke-connect check` in its folder passes:
+  its types, its tests, a build, and its tables against the Version
+  before. From this repository,
+  `node apps/connect/cli/bin/ke-connect.mjs check apps/connect/plugins/<plugin>`.
 - A change to how Connect works updates its words in `CONTEXT.md` and, for
   a decision, a new ADR in `docs/adr/`. Never rewrite an old ADR; mark it
   replaced.

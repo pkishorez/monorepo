@@ -6,7 +6,7 @@ How a Computer is connected so its User can reach it from anywhere: the CLI, run
 
 ## The story
 
-1. `ke-connect serve` takes the **control socket**, so one name runs once on a computer, and opens `ke-connect.db`.
+1. `ke-connect` takes the **control socket**, so one name runs once on a computer, and opens `ke-connect.db`.
 2. **Cli · SigningIn.** It uses the saved Sign-in, or signs in with a device code the first time.
 3. **Cli · SignedIn.** The **Tunnel** opens the local port, holds the **Key**, and starts the Cloudflare tunnel to the port.
 4. The **Heartbeat** sends the **Address**, the Computer's kind and each Plugin's Release, title, reach, Status and update line to Cloud, which answers with the **Plugins** this Computer runs: each one's source, Runner, whether it is on and running, and its **Credential**.
@@ -153,9 +153,13 @@ Plugin
 └── readyAt                    when it last said it was ready
 ```
 
-## Your own Plugins
+## The commands
 
-Uploads are gone: a Plugin comes from a Source on the Plugin list. See [../CONTEXT.md](../CONTEXT.md).
+`ke-connect` runs a Computer; the rest act and end. `src/commands/` holds them in three folders:
+
+- `run/`: `ke-connect` itself, `stop`, `list`, and `forget`, which removes a Computer from Cloud and deletes its files but never its Plugins' data.
+- `plugins/`: the User's Plugin list, through the Hub API with the Computer's saved Sign-in. `add <source>` and `remove <plugin>` edit it; `remove --delete-data` is the one command that deletes Plugin data, this Computer's `plugins/<plugin>/`, after asking, and never while the Computer runs. `plugins` shows the list and how each Plugin runs here. `update <plugin> --force` keeps the forced flag in `ke-connect.db` for the running Computer to use.
+- `develop/`: `build [folder]` builds a Plugin's Package, and `check [folder]` runs its types, its tests, a build and the **Table check** against the last build, or else the newest Release its `package.json` `repository` names.
 
 ## Language
 
@@ -237,6 +241,10 @@ _Avoid_: migration check, compatibility
 **Setting aside**:
 What the CLI does before it first runs a Release its User forced past the Table check: it renames `plugin.db` and its `-wal`, `-shm` and `-journal` in the Plugin's data folder to `plugin.<the previous Release>.db` beside them, or `plugin.earlier.db` when it never knew the previous one, never onto a name that is taken, renames `tables/` the same way, and logs it. Nothing is deleted. The flag that forces it is kept in `ke-connect.db` and used up once the Release starts. A restart of that Release sets nothing aside.
 _Avoid_: reset, wipe, backup
+
+**Build**:
+What turns a Plugin's folder into its Package in `dist/package/`: `server.mjs` bundled with everything it imports, `ui.mjs` and `ui.css` with their own React, `icon.svg`, `tables.json` from the server's own `--describe`, and `plugin.json` naming each by its sha256. `ke-connect build` runs it, and so does a local folder's Release, in a `ke-connect build` of its own.
+_Avoid_: connect-plugin build, bundle
 
 **Data move**:
 What the CLI does once, before it runs any Plugin, for Plugin data from before a Plugin ran once per Computer: each entry of `plugins/<plugin>/default/` moves up into `plugins/<plugin>/`, unless something of that name is there already, and `default/` goes once it is empty. Nothing is deleted. Any other old folder in a Plugin's folder is left alone, and the CLI warns of it.

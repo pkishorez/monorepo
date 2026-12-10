@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../devtools/monoverse/schema.json",
+  "sourceRoots": ["scripts", "tests"],
+  "ignore": ["tests/**"],
+  "preset": "default"
+}

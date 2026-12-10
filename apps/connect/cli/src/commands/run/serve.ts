@@ -9,17 +9,18 @@ import {
 import { join } from 'node:path';
 import { Console, Effect, Layer, Logger, Option, Stream } from 'effect';
 import type { ComputerKind } from '@kestack/connect-protocol/heartbeat';
-import { Cli, type Input, type Why } from '../actor-cli/index.js';
-import { attach, headless } from '../devtools/index.js';
-import { computerName, createFolders, hostName } from '../folders/index.js';
-import { CLOUDFLARED_FILE } from '../services/cloudflared/real/index.js';
-import { Control } from '../services/control/contract/index.js';
-import { hold } from '../services/control/real/index.js';
-import { Downloads } from '../services/downloads/contract/index.js';
-import { layer as locksLayer } from '../services/locks/real/index.js';
-import { SignIn } from '../services/sign-in/contract/index.js';
-import { OUTDATED_EXIT, type ServeFlags } from './cli.js';
-import { ConnectionStopped, foldersOf, type Wiring } from './shared.js';
+import { Cli, type Input, type Why } from '../../actor-cli/index.js';
+import { attach, headless } from '../../devtools/index.js';
+import { computerName, createFolders, hostName } from '../../folders/index.js';
+import { CLOUDFLARED_FILE } from '../../services/cloudflared/real/index.js';
+import { Control } from '../../services/control/contract/index.js';
+import { hold } from '../../services/control/real/index.js';
+import { Downloads } from '../../services/downloads/contract/index.js';
+import { layer as locksLayer } from '../../services/locks/real/index.js';
+import { SignIn } from '../../services/sign-in/contract/index.js';
+import { ConnectionStopped, foldersOf, type Wiring } from '../shared.js';
+
+export const OUTDATED_EXIT = 75;
 
 const MOST_LOG_BYTES = 10 * 1024 * 1024;
 const UNUSED = '30 days';
@@ -113,7 +114,7 @@ const stoppedBecause = (why: Why, name: string) =>
       case 'Removed':
         yield* Effect.flatMap(SignIn, (signIn) => signIn.signOut);
         return yield* new ConnectionStopped({
-          message: `${name} was removed in the Hub, so it signed out and stopped. Run \`ke-connect remove ${name}\` to delete it here too, then serve again as a new Connection.`,
+          message: `${name} was removed in the Hub, so it signed out and stopped. Run \`ke-connect forget --name ${name}\` to delete it here too, then run it again as a new Computer.`,
         });
       case 'Outdated':
         return yield* new ConnectionStopped({
@@ -127,7 +128,7 @@ const stoppedBecause = (why: Why, name: string) =>
     }
   });
 
-export const serve = (wiring: Wiring) => (flags: ServeFlags) =>
+export const serve = (wiring: Wiring) => (flags: RunFlags) =>
   Effect.gen(function* () {
     const own = yield* foldersOf(flags.name);
     const held = yield* hold(own.sockets.control, flags.name).pipe(
@@ -216,3 +217,11 @@ export const serve = (wiring: Wiring) => (flags: ServeFlags) =>
       held.stopping.pipe(Effect.andThen(Effect.log(`${flags.name} stopped`))),
     ).pipe(Effect.provide(logsTo(own.log)));
   }).pipe(Effect.scoped);
+
+export interface RunFlags {
+  readonly name: string;
+  readonly port: number;
+  readonly cloud: string;
+  readonly heartbeat: number;
+  readonly devtools: Option.Option<string>;
+}

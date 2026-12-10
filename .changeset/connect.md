@@ -16,8 +16,8 @@
 - Every Release a Plugin runs is kept once in `~/.cache/kestack/connect/packages/<plugin>/<version>/`.
 - Nothing carries over from v1's `connections/` folders.
 - The Heartbeat goes to Cloud at `/rpc/heartbeat`. Its Report is v8: the Computer's kind (`mac`, `linux` or `windows`) and, for each Plugin, its Release, title, reach, Status and the line saying why a newer Release is not taken. Its answer is v6 and lists the Plugins this Computer runs, each with its source, whether it is on and running, its Runner and its Credential.
-- The only door is `./computer`. The Heartbeat's contract is in `@kestack/connect-protocol`, which Cloud shares, so Cloud no longer imports the CLI.
-- Build a Plugin on `@kestack/connect-plugin`. The CLI takes each Plugin's newest Release from its GitHub repo: the release tagged `<plugin>@<semver>` with the asset `<plugin>-<version>.tgz`. It checks every file before it keeps it. A local folder is built with the kit and runs as `local-<content hash>`, built again when its files change.
+- It has no door to import: it is the `ke-connect` bin. The Heartbeat's contract is in `@kestack/connect-protocol`, which Cloud shares, so Cloud no longer imports the CLI.
+- Build a Plugin on `@kestack/connect-plugin`. The CLI takes each Plugin's newest Release from its GitHub repo: the release tagged `<plugin>@<semver>` with the asset `<plugin>-<version>.tgz`. It checks every file before it keeps it. A local folder is built by `ke-connect build` and runs as `local-<content hash>`, built again when its files change.
 - Cloud's Minimum CLI is 0.0.7. An older CLI fetched single files that no longer exist.
 - The `minConnect` key in `package.json` is now `minCli`.
 - The tunnel answers only calls the Worker signed in `ke-connect-forward` with the Computer Key, the current one or the one before it, for 60 seconds. Any other call gets 401; only `/health` needs no signature.
@@ -51,12 +51,18 @@
 - The Host API, `SetStatus` and `Credential`, is answered once for every Plugin, by its token.
 - A Release whose Minimum CLI is newer than this CLI is not run.
 - The CLI exits with code 75 when Cloud finds it older than its Minimum CLI.
-- The commands are `serve [name]`, `list`, the new `stop`, and `remove <name>`.
-- `remove <name>` keeps the Plugins' data in `plugins/` unless you pass `--delete-data`.
+- `ke-connect` runs this Computer; `--name` (default `main`) picks which. `stop`, `list` and `forget` (the old `remove <name>`) act on this machine's Computers. `forget` keeps the Plugins' data.
+- `add <source>` puts a Plugin on your list, from `github.com/<owner>/<repo>#<plugin>` or a local folder, made absolute.
+- `remove <plugin>` takes it off your list. `--delete-data` also deletes this Computer's `plugins/<plugin>/`, after you confirm or with `--yes`, and only while the Computer is stopped. It is the only command that deletes Plugin data.
+- `plugins` lists your Plugins and, for each, its Status, Version and any newer Version not taken on this Computer.
+- `update <plugin> --force` takes a Version whose tables would break the data, after it says what will be set aside and you confirm or pass `--yes`.
+- `build [folder]` builds a Plugin into `dist/package/`, as `connect-plugin build` did. `check [folder]` runs its types, its tests, a build, and its tables against the last build, or else the newest GitHub Release when `package.json` names a repository.
+- These commands use this Computer's Sign-in, or sign in with a device code.
 - Before it runs any Plugin, the CLI moves Plugin data from the earlier one-folder-per-Instance layout once: each entry of `plugins/<plugin>/default/` moves up into `plugins/<plugin>/`, unless something of that name is already there. `default/` goes once it is empty. Nothing is deleted. Any other old folder is left alone, with a warning in the log.
 
 **Patch**
 
+- A local folder's hash no longer walks into `node_modules`, `dist` or dot folders before leaving them out. In the monorepo it took 45 seconds, long enough to stop the Heartbeat and drop the Computer offline.
 - The `upload`, `yours` and `delete` commands are removed with Cloud's Upload API.
 - When cloudflared cannot open the tunnel, the log now gives its reason, not only its exit code.
 - A rate limit (429) from Cloudflare's quick tunnels is now explained in plain words. It is retried every two minutes instead of every five seconds.

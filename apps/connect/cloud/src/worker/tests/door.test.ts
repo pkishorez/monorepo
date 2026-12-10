@@ -70,6 +70,19 @@ describe("a Plugin's door", () => {
     ).toBe(false);
   });
 
+  it('forwards the path an Effect RPC client sends, with its trailing slash, as the Computer knows it', async () => {
+    const ada = signIn('ada');
+    await as(ada, (m) => m.Report(reportOf('slash')));
+    await ask(ada, '/c/slash/rpc/', {
+      method: 'POST',
+      origin: DOOR,
+      body: '',
+    });
+    expect(tunnels.map(({ url }) => url)).toEqual([
+      'https://slash.tunnel.test/plugins/todos/rpc',
+    ]);
+  });
+
   it("refuses a call from another Plugin's Origin, or a change with no Origin", async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('d2')));

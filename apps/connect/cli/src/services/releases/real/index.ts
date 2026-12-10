@@ -16,7 +16,7 @@ import {
   ReleaseUnavailable,
 } from '../contract/index.js';
 import { attempt, keepOnce, readIfThere } from './disk.js';
-import { folderOf, hashOf, kitBuild } from './folder.js';
+import { folderOf, hashOf, cliBuild } from './folder.js';
 import { gitHub } from './github.js';
 import { unpack } from './tar.js';
 
@@ -75,7 +75,7 @@ export const layer = (options: ReleasesOptions) =>
       ),
       now: options.now ?? Date.now,
     });
-    const build = options.build ?? kitBuild;
+    const build = options.build ?? cliBuild;
     const placeOf = (plugin: string, version: string) =>
       join(options.packages, plugin, version);
 

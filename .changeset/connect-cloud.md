@@ -63,6 +63,7 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 
 **Patch**
 
+- A Plugin door forwards `/c/<computer>/rpc/` as `/rpc`, so the kit's own RPC client, which adds a trailing slash, reaches its Computer.
 - Signing in, leaving for Google and coming back with Back now works again.
 - You can pick an Account while Google is opening.
 - Each attempt to add an Account is tied to that Account.
