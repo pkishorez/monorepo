@@ -1,0 +1,322 @@
+import { type Cause, Deferred, Effect, Layer, Queue, Stream } from 'effect';
+import type { Called, Tool } from '../../upstream/contract/index.ts';
+import {
+  type Entry,
+  type Turn,
+  Harness,
+  type HarnessFailed,
+  type HarnessStatus,
+  type Request,
+} from '../contract/index.ts';
+
+const COMPUTER = 'computer';
+
+type Event = Entry['event'];
+
+interface Step {
+  readonly tool: Tool;
+  readonly args: Readonly<Record<string, unknown>> | null;
+}
+
+interface Waiting {
+  readonly answer: Deferred.Deferred<{
+    readonly allow: boolean;
+    readonly message: string;
+  }>;
+}
+
+const EXPLICIT = /([a-z][a-z0-9-]*__[a-z][a-z0-9_]*)\(([^)]*)\)/g;
+
+const stem = (word: string) => word.toLowerCase().replace(/s$/, '');
+
+const wordsOf = (text: string) =>
+  new Set(
+    text
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .map(stem),
+  );
+
+const parsed = (json: string) => {
+  try {
+    const value: unknown = JSON.parse(json === '' ? '{}' : json);
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+export const planOf = (
+  text: string,
+  tools: ReadonlyArray<Tool>,
+): ReadonlyArray<Step> => {
+  const explicit = [...text.matchAll(EXPLICIT)].flatMap(([, name, json]) => {
+    const tool = tools.find((each) => each.name === name);
+    return tool === undefined ? [] : [{ tool, args: parsed(json ?? '') }];
+  });
+  if (explicit.length > 0) return explicit;
+  const words = wordsOf(text);
+  const named = tools.filter((tool) => {
+    const action = tool.name.split('__')[1] ?? '';
+    const parts = action.split('_').map(stem);
+    return parts.length > 1 && parts.every((part) => words.has(part));
+  });
+  const reads = named.filter((tool) => tool.annotations?.readOnlyHint === true);
+  const writes = named.filter(
+    (tool) => tool.annotations?.readOnlyHint !== true,
+  );
+  const listing =
+    writes.length > 0 && reads.length === 0
+      ? tools.filter(
+          (tool) =>
+            tool.annotations?.readOnlyHint === true &&
+            tool.name.split('__')[0] === writes[0]!.name.split('__')[0],
+        )
+      : [];
+  return [...listing, ...reads, ...writes].map((tool) => ({
+    tool,
+    args: null,
+  }));
+};
+
+const requiredOf = (tool: Tool): ReadonlyArray<string> => {
+  const required = tool.inputSchema['required'];
+  return Array.isArray(required)
+    ? required.filter((key): key is string => typeof key === 'string')
+    : [];
+};
+
+const firstWith = (value: unknown, key: string): unknown => {
+  if (Array.isArray(value)) {
+    for (const each of value) {
+      const found = firstWith(each, key);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  }
+  if (typeof value !== 'object' || value === null) return undefined;
+  const record = value as Record<string, unknown>;
+  if (key in record && typeof record[key] !== 'object') return record[key];
+  for (const each of Object.values(record)) {
+    const found = firstWith(each, key);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+};
+
+const quoted = (text: string) => /"([^"]+)"|“([^”]+)”/.exec(text);
+
+const argsFor = (
+  step: Step,
+  text: string,
+  last: unknown,
+): Readonly<Record<string, unknown>> => {
+  if (step.args !== null) return step.args;
+  const args: Record<string, unknown> = {};
+  for (const key of requiredOf(step.tool)) {
+    if (key === COMPUTER) continue;
+    const found = firstWith(last, key);
+    const words = quoted(text);
+    args[key] = found ?? words?.[1] ?? words?.[2] ?? text.slice(0, 80);
+  }
+  return args;
+};
+
+const textOf = (called: Called) =>
+  called.content.map((part) => part.text ?? '').join('\n');
+
+const done = (
+  calls: ReadonlyArray<{ readonly name: string; readonly ok: boolean }>,
+) => {
+  if (calls.length === 0)
+    return 'All done. I had nothing to call for this one.';
+  const lines = calls.map(
+    ({ name, ok }) =>
+      `- ${name.replace('__', ': ').replaceAll('_', ' ')}${ok ? '' : ' (not done)'}`,
+  );
+  return `All done. Here is what I did:\n${lines.join('\n')}`;
+};
+
+export const STATUS: HarnessStatus = {
+  state: 'ready',
+  version: '2.1.0 (fake)',
+  account: 'ada@example.com',
+  problem: null,
+  models: [
+    { id: 'default', name: 'Default (recommended)' },
+    { id: 'opus', name: 'Opus' },
+    { id: 'sonnet', name: 'Sonnet' },
+    { id: 'haiku', name: 'Haiku' },
+  ],
+};
+
+export const fakeHarness = (
+  status: Effect.Effect<HarnessStatus> = Effect.succeed(STATUS),
+) =>
+  Layer.effect(
+    Harness,
+    Effect.sync(() => {
+      const waiting = new Map<string, Waiting>();
+      const stopped = new Set<string>();
+      const play = (
+        turn: Turn,
+        session: string,
+        out: Queue.Queue<Entry, HarnessFailed | Cause.Done>,
+      ) =>
+        Effect.gen(function* () {
+          let at = Date.now();
+          const emit = (event: Event) =>
+            Queue.offer(out, {
+              v: 1,
+              harness: 'claude',
+              session,
+              at: at++,
+              event,
+            });
+          stopped.delete(session);
+          yield* emit({ _tag: 'Started', session });
+          yield* emit({ _tag: 'Prompted', prompt: turn.prompt, images: [] });
+          const tools = yield* turn.gate.tools;
+          const text = `${turn.system}\n${turn.prompt}`;
+          const plan =
+            planOf(turn.prompt, tools).length > 0
+              ? planOf(turn.prompt, tools)
+              : planOf(text, tools);
+          const calls: Array<{ readonly name: string; readonly ok: boolean }> =
+            [];
+          let last: unknown = null;
+          for (const step of plan) {
+            if (stopped.has(session)) break;
+            const args = argsFor(step, turn.prompt, last);
+            const call = crypto.randomUUID();
+            const name = `${Harness.PREFIX}${step.tool.name}`;
+            yield* emit({
+              _tag: 'Record',
+              record: {
+                type: 'assistant',
+                session_id: session,
+                parent_tool_use_id: null,
+                message: {
+                  id: `msg-${call}`,
+                  role: 'assistant',
+                  content: [{ type: 'tool_use', id: call, name, input: args }],
+                },
+              },
+            });
+            const id = crypto.randomUUID();
+            const request: Request = {
+              id,
+              kind: 'approval',
+              title: `Allow ${step.tool.name}?`,
+              call,
+              items: [],
+              native: {
+                toolName: name,
+                input: args,
+                options: { requestId: id, toolUseID: call },
+              },
+            };
+            const answer = yield* Deferred.make<{
+              readonly allow: boolean;
+              readonly message: string;
+            }>();
+            waiting.set(id, { answer });
+            yield* emit({ _tag: 'Requested', request });
+            const given = yield* Deferred.await(answer);
+            waiting.delete(id);
+            yield* emit({
+              _tag: 'Answered',
+              request: id,
+              reply: {
+                decision: {
+                  choices: [given.allow ? 'allow' : 'deny'],
+                  text: given.message,
+                },
+              },
+            });
+            const called: Called = given.allow
+              ? yield* turn.gate.call(step.tool.name, args)
+              : {
+                  content: [{ type: 'text', text: given.message }],
+                  isError: true,
+                };
+            if (called.isError !== true)
+              last = called.structuredContent ?? textOf(called);
+            calls.push({ name: step.tool.name, ok: called.isError !== true });
+            yield* emit({
+              _tag: 'Record',
+              record: {
+                type: 'user',
+                session_id: session,
+                parent_tool_use_id: null,
+                message: {
+                  role: 'user',
+                  content: [
+                    {
+                      type: 'tool_result',
+                      tool_use_id: call,
+                      content: textOf(called),
+                      is_error: called.isError === true,
+                    },
+                  ],
+                },
+              },
+            });
+          }
+          const cancelled = stopped.has(session);
+          const reply = cancelled ? '' : done(calls);
+          if (reply !== '')
+            yield* emit({
+              _tag: 'Text',
+              block: `fake:${crypto.randomUUID()}`,
+              channel: 'text',
+              agent: null,
+              offset: 0,
+              text: reply,
+            });
+          yield* emit({
+            _tag: 'Ended',
+            status: cancelled ? 'cancelled' : 'completed',
+            text: reply,
+            native: { status: cancelled ? 'cancelled' : 'completed' },
+          });
+          yield* Queue.end(out);
+        });
+      return Harness.of({
+        status,
+        run: (turn) =>
+          Stream.unwrap(
+            Effect.gen(function* () {
+              const out = yield* Queue.unbounded<
+                Entry,
+                HarnessFailed | Cause.Done
+              >();
+              const session = turn.native ?? crypto.randomUUID();
+              yield* Effect.forkScoped(play(turn, session, out));
+              return Stream.fromQueue(out);
+            }),
+          ),
+        respond: (_, request, allow, message) =>
+          Effect.suspend(() => {
+            const found = waiting.get(request.id);
+            return found === undefined
+              ? Effect.void
+              : Effect.asVoid(
+                  Deferred.succeed(found.answer, { allow, message }),
+                );
+          }),
+        cancel: (native) =>
+          Effect.sync(() => {
+            stopped.add(native);
+            for (const [, each] of waiting)
+              Deferred.doneUnsafe(
+                each.answer,
+                Effect.succeed({ allow: false, message: 'Stopped.' }),
+              );
+          }),
+      });
+    }),
+  );
