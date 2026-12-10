@@ -1,0 +1,10 @@
+---
+'@kestack/connect-plugin-video': patch
+---
+
+The video Plugin is new. Save a video link, and the Computer downloads it with yt-dlp, so it plays from anywhere and can be kept offline on a device.
+
+- Its actions are `save_video`, `list_videos`, `video_info`, `retry_video` and `remove_video`, for its UI and agents alike, and `watch`, for its UI. A link already saved, however it is written, comes back instead of a second copy.
+- It downloads one video at a time, the best mp4 up to 1080p, into its Files at `videos/<id>/video.mp4`. A download cut short by a restart is queued again, and removing a video deletes its Files.
+- Its Status line reads `Downloading 2 of 5 — 40%`, then `Ready`. Without yt-dlp or ffmpeg it waits and says how to install them, such as `Needs yt-dlp: brew install yt-dlp ffmpeg`.
+- Its UI has a bar to paste a link into and the videos of each Computer, played from the Computer. "Keep offline" copies a video to this device and plays it from there, also offline. A page opened with `?add=<link>` asks to save that link.

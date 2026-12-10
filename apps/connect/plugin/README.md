@@ -65,18 +65,18 @@ pnpm add -D @kestack/connect-plugin effect react
 
 ### `./ui`
 
-| Export                | What it does                                                                                          |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `Plugin.ui`           | Makes the Plugin's UI from its root Kabuki View, mounted over the real or a given Transport.          |
-| `Plugin.client`       | Calls the Plugin on one Computer with `.on(computer)`, or follows a stream on all with `.everywhere`. |
-| `Plugin.computers`    | The Computers that run the Plugin, each with its name and whether it is online.                       |
-| `Plugin.appUrl`       | The address of another Plugin's page beside this one, on the same stage, with the given query.        |
-| `Transport`           | The Service the UI reaches its Computers through.                                                     |
-| `Transports.real`     | Calls `/c/<computer>/rpc` on the page's own origin with its cookie, and keeps values in IndexedDB.    |
-| `Transports.fake`     | Runs over the protocols and Computers a test or Story gives.                                          |
-| `Transports.inMemory` | Keeps the values `.everywhere` remembers in memory.                                                   |
-| `Computer`            | The Schema of one Computer.                                                                           |
-| `PageShell`           | The layout every Plugin's page shares: a header, a 16px gutter, and a dock at the foot.               |
+| Export                | What it does                                                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `Plugin.ui`           | Makes the Plugin's UI from its root Kabuki View, mounted over the real or a given Transport, with a `layer` for its own services. |
+| `Plugin.client`       | Calls the Plugin on one Computer with `.on(computer)`, or follows a stream on all with `.everywhere`.                             |
+| `Plugin.computers`    | The Computers that run the Plugin, each with its name and whether it is online.                                                   |
+| `Plugin.appUrl`       | The address of another Plugin's page beside this one, on the same stage, with the given query.                                    |
+| `Transport`           | The Service the UI reaches its Computers through.                                                                                 |
+| `Transports.real`     | Calls `/c/<computer>/rpc` on the page's own origin with its cookie, and keeps values in IndexedDB.                                |
+| `Transports.fake`     | Runs over the protocols and Computers a test or Story gives.                                                                      |
+| `Transports.inMemory` | Keeps the values `.everywhere` remembers in memory.                                                                               |
+| `Computer`            | The Schema of one Computer.                                                                                                       |
+| `PageShell`           | The layout every Plugin's page shares: a header, a 16px gutter, and a dock at the foot.                                           |
 
 ## Usage
 

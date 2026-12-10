@@ -1,0 +1,48 @@
+import { Context, Effect, Layer, Schema } from 'effect';
+import { expect, it, vi } from 'vitest';
+import { Actor } from '@kestack/kabuki';
+import { View } from '@kestack/kabuki/react';
+import { Plugin, Transport, Transports } from '../ui/index.ts';
+import { NotesPlugin } from './fixture.ts';
+
+class Greeting extends Context.Service<Greeting, string>()(
+  'Test/service/Greeting',
+) {}
+
+const GreeterShape = Actor.define('Greeter', {
+  requires: [Transport, Greeting],
+  model: {},
+  data: { said: { schema: Schema.NullOr(Schema.String), initial: null } },
+  message: {},
+});
+
+const Greeter = GreeterShape.build({
+  init: () => ({ model: {} }),
+  on: {},
+  data: { said: { read: ({ set }) => Effect.flatMap(Greeting, set) } },
+});
+
+const GreeterView = View.make(Greeter, (self) => (
+  <p>{self.data.said.value ?? 'nothing yet'}</p>
+));
+
+it('mounts a UI that needs its own services beside the Transport', async () => {
+  const page = Plugin.ui(NotesPlugin, GreeterView, {
+    layer: Layer.succeed(Greeting, 'hello from the page'),
+  });
+  const root = document.createElement('div');
+  document.body.append(root);
+  const unmount = page.mount(root, {
+    transport: Transports.fake({
+      computers: [],
+      protocol: () => Layer.empty as never,
+    }),
+  });
+  await vi.waitFor(() => expect(root.textContent).toBe('hello from the page'));
+  unmount();
+});
+
+it('asks for the services a UI needs beside the Transport', () => {
+  // @ts-expect-error a UI that needs Greeting is given no Layer with it
+  Plugin.ui(NotesPlugin, GreeterView);
+});

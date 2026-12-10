@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../devtools/monoverse/schema.json",
+  "sourceRoots": ["src"],
+  "ignore": ["**/tests/**", "**/*.test.ts"],
+  "preset": "kabuki",
+  "exceptions": [
+    {
+      "from": "src/ui/",
+      "to": "src/plugin.ts",
+      "reason": "A Plugin's UI calls its actions through Plugin.client(definition), and the definition sits beside ui/ in plugin.ts, as every Plugin's folder lays it out."
+    },
+    {
+      "from": "src/ui/",
+      "to": "src/actions.ts",
+      "reason": "A Plugin's UI reads the Schemas its actions answer with, and they sit beside ui/ in actions.ts, as every Plugin's folder lays it out."
+    },
+    {
+      "from": "src/server/",
+      "to": "src/plugin.ts",
+      "reason": "A Plugin's server answers the actions of its definition, which sits beside server/ in plugin.ts, as every Plugin's folder lays it out."
+    },
+    {
+      "from": "src/server/",
+      "to": "src/actions.ts",
+      "reason": "A Plugin's server answers with the Schemas and errors of its actions, which sit beside server/ in actions.ts, as every Plugin's folder lays it out."
+    },
+    {
+      "from": "src/server/",
+      "to": "src/tables.ts",
+      "reason": "A Plugin's server keeps its data in the tables it declares, which sit beside server/ in tables.ts, as every Plugin's folder lays it out."
+    }
+  ]
+}

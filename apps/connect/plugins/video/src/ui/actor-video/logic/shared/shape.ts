@@ -1,0 +1,112 @@
+import { Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
+import { Computer, Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { LINK_MAX, Video } from '../../../../actions.ts';
+import { VideoPlugin } from '../../../../plugin.ts';
+import { Address } from '../../../services/address/contract/index.ts';
+import { Offline } from '../../../services/offline/contract/index.ts';
+
+export const videos = Plugin.client(VideoPlugin);
+
+export const Copy = Schema.Struct({
+  key: Schema.String,
+  title: Schema.String,
+  state: Schema.Literals(['keeping', 'kept']),
+  progress: Schema.Finite,
+  size: Schema.NullOr(Schema.Finite),
+});
+
+export const PICKED_KEY = 'video:picked';
+
+export const keptPick = () => {
+  try {
+    return globalThis.localStorage?.getItem(PICKED_KEY) ?? null;
+  } catch {
+    return null;
+  }
+};
+
+export const keyOf = (computer: string, id: string) => `${computer}:${id}`;
+
+const asked = <F extends Schema.Struct.Fields>(
+  fields: F,
+  description: string,
+) => Schema.Struct(fields).annotate({ description });
+
+const Link = Schema.String.check(Schema.isMaxLength(LINK_MAX));
+
+export const VideoShape = Actor.define('Video', {
+  description:
+    'Every Computer that runs Video in a sidebar, and the videos saved on the one picked, newest first, each downloading there one at a time: play a ready one from its Computer, or keep it on this device to play while away. A link the page is opened with, ?add=<link>, is offered to save.',
+  requires: [Transport, Offline, Address],
+  model: {
+    draft: Schema.String,
+    picked: Schema.NullOr(Schema.String),
+    saving: Schema.Boolean,
+    problem: Schema.NullOr(Schema.String),
+    addDraft: Schema.NullOr(Schema.String),
+    addClosed: Schema.Boolean,
+    playing: Schema.NullOr(Schema.String),
+    src: Schema.NullOr(Schema.String),
+  },
+  data: {
+    computers: { schema: Schema.NullOr(Schema.Array(Computer)), initial: null },
+    everywhere: {
+      schema: Schema.Record(Schema.String, Schema.Array(Video)),
+      initial: {},
+    },
+    remembered: { schema: Schema.NullOr(Schema.String), initial: null },
+    asked: { schema: Schema.NullOr(Schema.String), initial: null },
+    copies: { schema: Schema.Array(Copy), initial: [] },
+  },
+  message: {
+    Drafted: asked({ url: Link }, 'Type or paste the video link to save next'),
+    SaveAsked: asked(
+      {},
+      'Save the typed link to the Computer shown, which downloads it; a link already saved there is not saved twice; refused while it is away',
+    ),
+    Picked: asked(
+      { place: Schema.String },
+      'Show one Computer, by its id, and save the next video to it; this device remembers it for next time',
+    ),
+    AddDrafted: asked(
+      { url: Link },
+      'Edit the link the page was opened with, before saving it',
+    ),
+    AddConfirmed: asked(
+      {},
+      'Save the link the page was opened with to the Computer shown, and drop it from the address',
+    ),
+    AddDismissed: asked(
+      {},
+      'Do not save the link the page was opened with, and drop it from the address',
+    ),
+    Played: asked(
+      { id: Schema.String },
+      'Play one ready video of the Computer shown, by its id: from this device when it is kept here, else from its Computer',
+    ),
+    PlayerClosed: asked({}, 'Stop playing and close the player'),
+    KeepAsked: asked(
+      { id: Schema.String },
+      'Keep one ready video, by its id, on this device, so it plays while its Computer is away or this device is offline',
+    ),
+    CopyRemoved: asked(
+      { id: Schema.String },
+      'Remove the copy of one video, by its id, kept on this device; the video stays on its Computer',
+    ),
+    RetryAsked: asked(
+      { id: Schema.String },
+      'Download one failed video, by its id, again; refused while its Computer is away',
+    ),
+    Removed: asked(
+      { id: Schema.String },
+      'Remove one video, by its id, from its Computer for good, with its file and the copy kept on this device; refused while that Computer is away',
+    ),
+    Saved: { failed: Schema.NullOr(Schema.String) },
+    Opened: {
+      src: Schema.NullOr(Schema.String),
+      failed: Schema.NullOr(Schema.String),
+    },
+    Ended: { failed: Schema.NullOr(Schema.String) },
+  },
+});

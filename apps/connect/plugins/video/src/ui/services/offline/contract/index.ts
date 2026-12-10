@@ -1,0 +1,28 @@
+import { Context, Data, type Effect, type Stream } from 'effect';
+
+export class OfflineFailed extends Data.TaggedError('OfflineFailed')<{
+  readonly why: string;
+}> {}
+
+export class Offline extends Context.Service<
+  Offline,
+  {
+    readonly copies: Stream.Stream<ReadonlyArray<Copy>>;
+    readonly keep: (copy: {
+      readonly key: string;
+      readonly title: string;
+      readonly url: string;
+    }) => Effect.Effect<void, OfflineFailed>;
+    readonly remove: (key: string) => Effect.Effect<void>;
+    readonly open: (key: string) => Effect.Effect<string, OfflineFailed>;
+    readonly close: (src: string) => Effect.Effect<void>;
+  }
+>()('Video/service/Offline') {}
+
+export type Copy = {
+  readonly key: string;
+  readonly title: string;
+  readonly state: 'keeping' | 'kept';
+  readonly progress: number;
+  readonly size: number | null;
+};
