@@ -1,12 +1,14 @@
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import { opfsPool, type PoolGlobals } from './pool.js';
+import { filesIn, keptFor, pathOf } from './names.js';
 import { serve, type Connection, type Engine } from './serve.js';
 import type { FromWorker, ToWorker, Wire } from './protocol.js';
 
 /*
  * Pages of one origin sharing an OPFS pool, for tests in Node: SQLite's
  * own wasm build on in-memory files that outlive any one worker, as OPFS
- * files outlive the page that wrote them; Web Locks and a BroadcastChannel
+ * files outlive the page that wrote them, kept under a URI path as SQLite's
+ * OPFS pool keeps them; Web Locks and a BroadcastChannel
  * that deliver as a browser's do; and a way to close a page.
  */
 
@@ -16,17 +18,20 @@ const engineOf = (): Engine => {
   const files = new Map<string, Connection>();
   return {
     open: (file) => {
-      let connection = files.get(file);
+      const kept = encodeURI(pathOf(file));
+      let connection = files.get(kept);
       if (connection === undefined) {
         connection = new sqlite3.oo1.DB(':memory:') as unknown as Connection;
-        files.set(file, connection);
+        files.set(kept, connection);
       }
       return { ...bound(connection), close: () => {} };
     },
-    names: () => [...files.keys()],
+    names: () => filesIn([...files.keys()]),
     remove: (file) => {
-      files.get(file)?.close();
-      files.delete(file);
+      for (const kept of keptFor(file, [...files.keys()])) {
+        files.get(kept)?.close();
+        files.delete(kept);
+      }
     },
   };
 };

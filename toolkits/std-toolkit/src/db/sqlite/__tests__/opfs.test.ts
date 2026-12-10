@@ -10,6 +10,7 @@ import {
   runConformanceSuite,
 } from '../../std-table/__tests__/conformance.js';
 import { testOrigin as origin } from '../drivers/opfs/testing.js';
+import { filesIn, keptFor } from '../drivers/opfs/names.js';
 
 const run = <A>(effect: Effect.Effect<A, unknown>) => Effect.runPromise(effect);
 
@@ -96,6 +97,15 @@ describe('an OPFS pool shared by the pages of an origin', () => {
     await run(pool.remove('a'));
     expect(await run(pool.files)).toEqual(['b']);
   });
+
+  it('names a file as its user named it, though the pool keeps its path as a URI', async () => {
+    const { pool } = origin().open();
+    const file = 'replica/todos·mac';
+    await run(pool.driver(file).run('CREATE TABLE things (id TEXT)'));
+    expect(await run(pool.files)).toEqual([file]);
+    await run(pool.remove(file));
+    expect(await run(pool.files)).toEqual([]);
+  });
 });
 
 const list = OpfsSQLite.databases(['device'], {
@@ -137,5 +147,28 @@ describe('OpfsSQLite.under', () => {
       'connect:device',
       'other:device',
     ]);
+  });
+});
+
+describe('the names of an OPFS pool’s files', () => {
+  it('reads each kept URI path back as the name its user gave, without journals', () => {
+    expect(
+      filesIn([
+        '/replica/todos%C2%B7mac',
+        '/replica/todos%C2%B7mac-journal',
+        '/device',
+        '/100%',
+      ]),
+    ).toEqual(['replica/todos·mac', 'device', '100%']);
+  });
+
+  it('removes a file by every kept path that reads back as it or as its journal', () => {
+    expect(
+      keptFor('replica/todos·mac', [
+        '/replica/todos%C2%B7mac',
+        '/replica/todos%C2%B7mac-wal',
+        '/replica/todos%C2%B7pi',
+      ]),
+    ).toEqual(['/replica/todos%C2%B7mac', '/replica/todos%C2%B7mac-wal']);
   });
 });

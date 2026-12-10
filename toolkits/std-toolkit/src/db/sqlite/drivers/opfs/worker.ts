@@ -1,6 +1,7 @@
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import type { Connection, Engine } from './serve.js';
 import { serve } from './serve.js';
+import { filesIn, keptFor, pathOf } from './names.js';
 import type { FromWorker, ToWorker } from './protocol.js';
 
 /*
@@ -16,8 +17,6 @@ import type { FromWorker, ToWorker } from './protocol.js';
  * the order they came, since growing the pool waits.
  */
 
-const JOURNAL = /-(journal|wal)$/;
-
 const SPARE = 4;
 
 const GROW_BY = 8;
@@ -25,10 +24,6 @@ const GROW_BY = 8;
 const TRIES = 40;
 
 const WAIT_MS = 250;
-
-const pathOf = (file: string) => `/${file}`;
-
-const fileOf = (path: string) => path.replace(/^\//, '');
 
 const send = (message: FromWorker) => postMessage(message);
 
@@ -56,17 +51,12 @@ const opened = async () => {
 };
 
 const engineOver = (pool: Awaited<ReturnType<typeof opened>>): Engine => {
-  const names = () =>
-    pool
-      .getFileNames()
-      .filter((path) => !JOURNAL.test(path))
-      .map(fileOf);
   return {
-    names,
+    names: () => filesIn(pool.getFileNames()),
     open: (file) =>
       new pool.OpfsSAHPoolDb(pathOf(file)) as unknown as Connection,
     remove: (file) => {
-      pool.unlink(pathOf(file));
+      for (const kept of keptFor(file, pool.getFileNames())) pool.unlink(kept);
     },
   };
 };

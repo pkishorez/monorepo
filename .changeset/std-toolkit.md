@@ -87,3 +87,4 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - READMEs link to the proofs their examples come from, instead of story files that no longer exist.
 - `/replica` exports the `CollectionNeeds` and `ReplicaId` types, so a package that exports a Replica can be built with declarations.
 - `IDB.databases`, `IDB.each` and `IDB.under` are now built on one tree of databases, shared with `OpfsSQLite`. They work as before.
+- `/db/sqlite/opfs` names a file as its user named it, though SQLite's OPFS pool keeps its path as a URI, so a name such as `replica/todos·mac` is listed and removed as itself.
