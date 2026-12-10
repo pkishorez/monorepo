@@ -23,6 +23,7 @@ Node 24 or later. Peer dependencies:
 - `react` (optional): required by `@tanstack/react-db`; only needed when you use `@kestack/std-toolkit/sync`.
 - `@kestack/kabuki` (optional): `@kestack/std-toolkit/replica` is read through Kabuki Actors' `data` as a Kabuki `QueryResult`.
 - `@tanstack/db` (optional): `@kestack/std-toolkit/replica` shows each Instance in TanStack DB Collections and reads them with live queries, without React.
+- `@sqlite.org/sqlite-wasm` (optional): `@kestack/std-toolkit/db/sqlite/opfs` runs SQLite in a browser on OPFS, and `/replica/sqlite` keeps a Store there.
 - `alchemy`, `@alchemy.run/cloudflare` and `@alchemy.run/aws` (optional): only `@kestack/std-toolkit/alchemy` imports them, to deploy a table (D1 on Cloudflare, DynamoDB on AWS) and check its snapshot.
 
 ## Exports
@@ -108,7 +109,7 @@ See [src/db/memory/README.md](src/db/memory/README.md).
 
 ### `@kestack/std-toolkit/db/sqlite`
 
-See [src/db/sqlite/README.md](src/db/sqlite/README.md). It also covers the driver entrypoints `./db/sqlite/node`, `./db/sqlite/bun`, `./db/sqlite/better-sqlite3`, `./db/sqlite/d1`, and `./db/sqlite/durable-object`.
+See [src/db/sqlite/README.md](src/db/sqlite/README.md). It also covers the driver entrypoints `./db/sqlite/node`, `./db/sqlite/bun`, `./db/sqlite/better-sqlite3`, `./db/sqlite/d1`, `./db/sqlite/durable-object`, and the browser pool `./db/sqlite/opfs`, `./db/sqlite/opfs/worker` and `./db/sqlite/opfs/testing`.
 
 ### `@kestack/std-toolkit/sync`
 
@@ -116,7 +117,7 @@ See [src/sync/README.md](src/sync/README.md). It also covers `./sync/paced` and 
 
 ### `@kestack/std-toolkit/replica`
 
-See [src/replica/README.md](src/replica/README.md). It also covers the Stores `./replica/idb` and `./replica/memory`.
+See [src/replica/README.md](src/replica/README.md). It also covers the Stores `./replica/idb`, `./replica/sqlite` and `./replica/memory`.
 
 ## Usage
 

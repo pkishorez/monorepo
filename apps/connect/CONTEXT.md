@@ -156,7 +156,8 @@ _Avoid_: PWA config, install page
 What a Browser keeps so a Hub or a Plugin UI shows offline: one tree of
 caches per origin, Device → Account → Computer → Plugin. Every piece is a
 disposable cache, fetched again when lost, and is removed only from a fresh
-answer, never while offline (ADR 0047).
+answer, never while offline (ADR 0047). A Plugin origin keeps it in
+SQLite files in OPFS, which iOS keeps across launches (ADR 0050).
 _Avoid_: local data, saved data, the Plugin's data (that lives on a Computer)
 
 **Tidy page**:

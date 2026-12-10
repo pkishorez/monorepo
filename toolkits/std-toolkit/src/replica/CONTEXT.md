@@ -79,7 +79,8 @@ write readable. A Strategy that honors it re-reads that stretch each time.
 _Avoid_: Cadence Repair, lookback.
 
 **Store**:
-Where Instances are kept on this device (IndexedDB, memory): the only truth
+Where Instances are kept on this device (IndexedDB, SQLite files in a
+browser's OPFS, memory): the only truth
 there, one database per Instance. It hears every write in every tab, gives
 one lock per Scope so one tab fetches it, and lists, removes and prunes
 Instances. A group of Replicas shares one Store; an app may keep one Store

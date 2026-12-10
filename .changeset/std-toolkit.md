@@ -71,6 +71,13 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - `SnapshotUnreadable` is exported.
 - `DynamoDB.describeTable(config)`, from `/db/dynamodb`, gives the physical table's keys and indexes, or `undefined` if it does not exist.
 - The StdTable query request takes `consistent` for a strongly consistent query. DynamoDB refuses it on a global secondary index.
+- `@kestack/std-toolkit/db/sqlite/opfs` runs SQLite in a browser, in files in OPFS. `OpfsSQLite.pool({ name, worker })` is a pool of SQLite files shared by every tab of the origin, with a driver per file. One tab leads: it holds the Web Lock `std-toolkit/sqlite/<name>` and runs the pool's one worker. Other tabs send each ask over a BroadcastChannel, and send again what is unanswered when a new tab leads. A transaction is one ask.
+- `OpfsSQLite.databases`, `OpfsSQLite.each` and `OpfsSQLite.under(Databases, root, { pool, tidy? })` keep a tree of SQLite files as `IDB.databases`, `IDB.each` and `IDB.under` keep IndexedDB databases.
+- `@kestack/std-toolkit/db/sqlite/opfs/worker` is the pool's worker module, for the app to bundle, such as with Vite's `?worker&inline`. The Worker's `name` is the pool's name.
+- `@kestack/std-toolkit/db/sqlite/opfs/testing` gives `testOrigin()`: pages of one origin sharing a pool, in Node, for tests.
+- Install the new optional peer `@sqlite.org/sqlite-wasm` `^3.54.1-build1` to use `/db/sqlite/opfs`. It uses SQLite's `opfs-sahpool` file system, which needs no COOP or COEP headers.
+- `SQLite.bind(table, { …, setup: 'onFirstUse' })` makes the layer run the table's setup once, before its first read or write, and again after a failed setup. The default, `separately`, is as before.
+- `@kestack/std-toolkit/replica/sqlite` gives `SqliteStore.make({ pool, name? })`: the Replica Store in a pool of SQLite files, one file per Instance named `<name>/<replica>·<key>`, shared by tabs as the IndexedDB Store is. On iOS, a cross-origin frame's IndexedDB is wiped at every app launch, while OPFS stays.
 
 **Patch**
 
@@ -79,3 +86,4 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo. Nothing changes for code that does not ask for it.
 - READMEs link to the proofs their examples come from, instead of story files that no longer exist.
 - `/replica` exports the `CollectionNeeds` and `ReplicaId` types, so a package that exports a Replica can be built with declarations.
+- `IDB.databases`, `IDB.each` and `IDB.under` are now built on one tree of databases, shared with `OpfsSQLite`. They work as before.

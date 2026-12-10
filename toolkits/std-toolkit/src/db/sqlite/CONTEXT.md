@@ -22,11 +22,23 @@ The range operators for querying within an **item collection** — `<`, `<=`, `>
 Primary, LSI, and GSI access patterns observe the latest committed SQLite state.
 
 **driver**:
-The platform binding implementing the `SQLiteDriver` interface beneath this adapter. Drivers target Node, better-sqlite3, Bun, Cloudflare Durable Objects, or Cloudflare D1.
+The platform binding implementing the `SQLiteDriver` interface beneath this adapter. Drivers target Node, better-sqlite3, Bun, Cloudflare Durable Objects, Cloudflare D1, or a **Pool** file in a browser.
 _Avoid_: adapter, backend, database runtime.
 
 **SQLite stored snapshot**:
 The [[db]] **Stored snapshot** of a SQLite physical table, kept as rows of that table, like any entity's. SQLite has no backfill, so a **Disposable table** is dropped and recreated on any change its rows cannot take, including one that needs a backfill. SQLite cannot change a primary key in place: a table found under another primary key is dropped and recreated only when the check wipes it, and otherwise refused before any item is written. The `_std_contract` table that held it before is moved into it by the `2026-11-stored-contract` [[db]] **Migration** on the table's next setup, and dropped once empty; the name stays reserved.
 _Avoid_: Contract table (retired term), metadata table, schema version table.
+
+**Pool**:
+SQLite files in a browser's OPFS, shared by every tab of one origin (`SQLitePool`, from `OpfsSQLite.pool`). One dedicated worker holds the files, through SQLite's `opfs-sahpool` file system. A file is one database, and the pool gives a **driver** for each.
+_Avoid_: OPFS database, worker pool.
+
+**Leader**:
+The tab of an origin that holds the **Pool**'s Web Lock (`std-toolkit/sqlite/<name>`). Only it runs the worker. Every other tab sends each ask to it over a BroadcastChannel, and sends again what is unanswered when a new Leader starts. A transaction is one ask, so it never spans two Leaders.
+_Avoid_: primary tab, owner, host.
+
+**Setup on first use**:
+`setup: 'onFirstUse'` in `SQLiteConfig`: the layer runs the table's setup once, before its first `run`, `all` or `transaction`, and again after a setup that failed. For a place with no start-up moment, such as a browser.
+_Avoid_: lazy setup, auto-migrate.
 
 SQLite driver failures are normalized into the shared [[db]] `DatabaseError` as an `OperationFailed` reason whose `cause` retains the driver error.

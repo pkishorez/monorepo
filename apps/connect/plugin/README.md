@@ -40,6 +40,12 @@ from `?about` on load: the Version each Computer runs, whether the page is
 updating, what this device keeps per Computer, and a button that clears
 this app's data here and reloads, keeping the door's cached shell.
 
+What a page keeps on this device lives in SQLite files in OPFS, in one
+pool named `connect-plugin`, because iOS wipes a frame's IndexedDB at
+every launch and keeps OPFS
+([ADR 0050](../docs/adr/0050-apps-keep-their-data-on-this-device-in-sqlite-on-opfs.md)).
+SQLite and its worker are inlined into each Plugin's `ui.mjs`.
+
 ## Install
 
 ```sh
@@ -101,7 +107,7 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 | `Transports.real`    | Asks `/connect/computers` every 15 seconds on the page's own origin, and calls `/c/<computer>/rpc` there, with its cookie.                            |
 | `Transports.fake`    | Runs over the protocols a test or Story gives, and its Computers for one account, or the Sessions it gives.                                           |
 | `Account`            | The Service holding the account the App is mounted for.                                                                                               |
-| `Files`              | The Service where the App keeps a Computer's Files on this device: its private folder and its `files` database.                                       |
+| `Files`              | The Service where the App keeps a Computer's Files on this device: its private folder in OPFS.                                                        |
 | `Computer`           | The Schema of one Computer.                                                                                                                           |
 | `Session`            | The Schema of one answer of `/connect/computers`: the Active Account and its Computers.                                                               |
 | `PageShell`          | The layout every Plugin's page shares: a header with the About button, a 16px gutter, and a dock at the foot.                                         |

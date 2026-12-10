@@ -40,6 +40,12 @@ See the [top README](../../README.md). This subpath needs the optional peers `@k
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `IdbStore.make` | The Store in IndexedDB, shared by the browser's tabs: one database per Instance, named under `name`, `replica` unless given. |
 
+### `@kestack/std-toolkit/replica/sqlite`
+
+| Export             | What it does                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `SqliteStore.make` | The Store in a pool of SQLite files, shared by the browser's tabs: one file per Instance, named under `name`, `replica` unless given. |
+
 ### `@kestack/std-toolkit/replica/memory`
 
 | Export             | What it does                                                                                     |
@@ -146,4 +152,5 @@ const program = Effect.gen(function* () {
 - A Replica bound again while its last binding lives, as a remount builds the app before the last one is gone, uses the newest; the one before it comes back once the newest goes. Groups of Replicas may use different Stores.
 - `remove` and `prune` close an Instance a Read still reads: the Read shows a `Failure` with no rows, and the next one of those args, as after signing in again, reads anew.
 - `IdbStore.make` names each database `<name>/<replica>·<key>`; `list`, `remove` and `prune` read and delete only those under its name. Placed at a level of `IDB.databases`, as `IdbStore.make({ name: account.nameOf('replica') })`, its databases are that name's family: `keep` keeps them with the level's id and deletes them with it.
+- `SqliteStore.make({ pool, name })` keeps the same Instances in a pool of SQLite files from `OpfsSQLite.pool` ([db/sqlite](../db/sqlite/README.md)), each file named `<name>/<replica>·<key>`, and is shared by tabs as `IdbStore` is. Use it where IndexedDB does not last: on iOS, a cross-origin frame's IndexedDB is wiped at every app launch, and OPFS is not. Each table is set up on first use, so an Instance opens at once.
 - A tab that comes back into view reads its open scopes from the Store again, in case it missed a broadcast. A row that left a scope, moved to a Window not open here or gone from the Store, leaves the Collection; a deleted one never comes back older.
