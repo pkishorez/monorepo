@@ -9,9 +9,17 @@ import {
   AntigravityError,
   type Flags,
   type PromptInput,
+  type Quota,
   type Result,
 } from '../contract/index.ts';
 import { Driver } from '../shared/index.ts';
+
+interface UsageOutput {
+  readonly status: string;
+  readonly response?: string;
+  readonly error?: string;
+  readonly command?: { readonly name: string; readonly data: Quota };
+}
 
 export interface Options {
   readonly binary?: string;
@@ -132,6 +140,27 @@ export const layer = (options: Options = {}) =>
             ),
           );
 
-      return Driver.of({ connect, print });
+      const usage = spawner
+        .string(ChildProcess.make(binary, ['usage', '--json']))
+        .pipe(
+          Effect.mapError(failure(`${binary} usage failed`)),
+          Effect.flatMap((text) =>
+            Effect.try({
+              try: () => JSON.parse(text) as UsageOutput,
+              catch: failure(`${binary} usage gave no JSON: ${text}`),
+            }),
+          ),
+          Effect.flatMap((output) =>
+            output.status === 'SUCCESS' && output.command?.data !== undefined
+              ? Effect.succeed(output.command.data)
+              : Effect.fail(
+                  new AntigravityError({
+                    message: `${binary} usage: ${output.error ?? output.response ?? output.status}`,
+                  }),
+                ),
+          ),
+        );
+
+      return Driver.of({ connect, print, usage });
     }),
   );

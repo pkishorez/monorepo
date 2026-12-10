@@ -22,7 +22,7 @@ import type {
 } from '@agentclientprotocol/sdk/unstable';
 import { Context, type Data, type Effect, type Stream } from 'effect';
 import type { AntigravityError, NotLive } from './errors.ts';
-import type { PromptInput, Result } from './print.ts';
+import type { PromptInput, Quota, Result } from './print.ts';
 
 export interface Flags {
   readonly addDir?: ReadonlyArray<string>;
@@ -133,6 +133,7 @@ export interface AntigravityService {
   readonly prompt: (
     input: PromptInput,
   ) => Effect.Effect<Result, AntigravityError>;
+  readonly usage: Effect.Effect<Quota, AntigravityError>;
   readonly connection: (
     session: string,
   ) => Effect.Effect<ClientContext, NotLive>;

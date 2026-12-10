@@ -315,6 +315,8 @@ describe.runIf(process.env['AI_TOOLKIT_E2E'] === '1')(
 
           const about = yield* service.about();
           expect(about.session?._meta?.['antigravity']).toBeDefined();
+          const usage = yield* service.usage;
+          expect(usage.groups.length).toBeGreaterThan(0);
           yield* save('agent', {
             initialize,
             session: {
@@ -327,6 +329,7 @@ describe.runIf(process.env['AI_TOOLKIT_E2E'] === '1')(
               sessions: listed.sessions.filter((one) => one.sessionId === id),
             },
             print: structured,
+            usage,
           });
           yield* Effect.promise(() =>
             promisify(execFile)('npx', ['vp', 'fmt', '--write', recordings]),

@@ -13,7 +13,7 @@
 - Permissions, questions, plans and MCP elicitations wait for `respond` and close as `Answered` or `Expired`; nothing is answered for the person.
 - `projection.agent.project` turns one stored entry into at most one Message that never changes. Messages gain `answered`, `expired` and `unknown` parts, and a chunk's `offset`.
 - `/projection` adds `opencode`, and every projector gains `one` and `question`.
-- Codex gains `about`, OpenCode gains `info` and `integrations`, and Antigravity gains `about`.
+- Codex gains `about`, OpenCode gains `info` and `integrations`, and Antigravity gains `about` and `usage` (its quota left, from `agy usage --json`).
 
 **Breaking**
 

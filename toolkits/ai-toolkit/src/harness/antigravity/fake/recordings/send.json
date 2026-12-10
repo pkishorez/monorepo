@@ -6,12 +6,13 @@
           "text": "two",
           "type": "text"
         },
+        "messageId": "step-3",
         "sessionUpdate": "agent_message_chunk"
       }
     },
     {
       "update": {
-        "used": 16572,
+        "used": 16478,
         "size": 1048576,
         "sessionUpdate": "usage_update"
       }
@@ -20,12 +21,12 @@
   "response": {
     "stopReason": "end_turn",
     "usage": {
-      "inputTokens": 2145,
-      "outputTokens": 14,
-      "cachedReadTokens": 14413,
+      "inputTokens": 2129,
+      "outputTokens": 2,
+      "cachedReadTokens": 14347,
       "cachedWriteTokens": 0,
-      "thoughtTokens": 12,
-      "totalTokens": 16572
+      "thoughtTokens": 0,
+      "totalTokens": 16478
     }
   }
 }
