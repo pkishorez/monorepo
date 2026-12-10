@@ -36,6 +36,7 @@ const Described = Schema.fromJsonString(
     minCli: SemVer,
     mcp: Schema.Boolean,
     reach: Schema.optionalKey(Reach),
+    takesLinks: Schema.optionalKey(Schema.Boolean),
     tables: Schema.optionalKey(Schema.Array(Schema.Unknown)),
   }),
 );
@@ -89,6 +90,7 @@ export const buildPackage = async (root: string): Promise<Built> => {
     about: described.about,
     mcp: described.mcp,
     ...(described.reach === undefined ? {} : { reach: described.reach }),
+    ...(described.takesLinks === true ? { takesLinks: true } : {}),
     minCli: described.minCli,
     files,
   });

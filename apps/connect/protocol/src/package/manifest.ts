@@ -62,6 +62,7 @@ export const PluginPackage = Schema.Struct({
   about: Schema.String,
   uses: Schema.optionalKey(PluginUses),
   reach: Schema.optionalKey(Reach),
+  takesLinks: Schema.optionalKey(Schema.Boolean),
   mcp: Schema.Boolean,
   minCli: SemVer,
   files: PackageFiles,

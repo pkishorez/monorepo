@@ -52,6 +52,7 @@ export interface Definition<
   readonly about: string;
   readonly minCli: string;
   readonly reach: 'all' | undefined;
+  readonly takesLinks: boolean;
   readonly tables: ReadonlyArray<T>;
   readonly actions: ReadonlyArray<A>;
   readonly rpc: RpcGroup.RpcGroup<RpcOf<A>>;
@@ -116,6 +117,7 @@ const define = <
   readonly tables?: T;
   readonly actions: A;
   readonly reach?: 'all';
+  readonly takesLinks?: true;
 }): Definition<A[number], T[number]> => {
   unique(definition.actions);
   const mcp = definition.actions.filter(reachesMcp);
@@ -125,6 +127,7 @@ const define = <
     about: definition.about,
     minCli: definition.minCli,
     reach: definition.reach,
+    takesLinks: definition.takesLinks === true,
     tables: definition.tables ?? [],
     actions: definition.actions,
     rpc: RpcGroup.make(

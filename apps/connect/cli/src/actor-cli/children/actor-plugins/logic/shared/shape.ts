@@ -27,6 +27,7 @@ export const Release = Schema.Struct({
   folder: Schema.String,
   title: Schema.String,
   reach: Schema.NullOr(Reach),
+  takesLinks: Schema.optionalKey(Schema.Boolean),
   minCli: Schema.String,
   tables: Schema.NullOr(Schema.String),
 });

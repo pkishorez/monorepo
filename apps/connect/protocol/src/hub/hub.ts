@@ -58,10 +58,15 @@ const PluginOnV8 = Schema.Struct({
 export const ComputerKind = Schema.Literals(['mac', 'linux', 'windows']);
 export type ComputerKind = typeof ComputerKind.Type;
 
-export const ComputerPlugin = Schema.Struct({
+const ComputerPluginV9 = Schema.Struct({
   ...PluginOnV8.fields,
   title: Schema.NullOr(Schema.String),
   update: Schema.NullOr(Schema.String),
+});
+
+export const ComputerPlugin = Schema.Struct({
+  ...ComputerPluginV9.fields,
+  takesLinks: Schema.Boolean,
 });
 export type ComputerPlugin = typeof ComputerPlugin.Type;
 
@@ -152,7 +157,7 @@ export const Connection = ESchema.make('Connection', {
     'v9',
     {
       kind: Schema.NullOr(ComputerKind),
-      plugins: Schema.Array(ComputerPlugin),
+      plugins: Schema.Array(ComputerPluginV9),
     },
     (v8) => ({
       ...v8,
@@ -164,6 +169,10 @@ export const Connection = ESchema.make('Connection', {
       })),
     }),
   )
+  .evolve('v10', { plugins: Schema.Array(ComputerPlugin) }, (v9) => ({
+    ...v9,
+    plugins: v9.plugins.map((plugin) => ({ ...plugin, takesLinks: false })),
+  }))
   .build();
 export type Connection = typeof Connection.Type;
 

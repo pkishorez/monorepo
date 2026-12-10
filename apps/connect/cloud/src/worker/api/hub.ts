@@ -42,6 +42,7 @@ const connectionOf =
         status: statusOf(computer.statuses, entry.name),
         title: reported === null ? null : titleOf(entry.name, reported),
         update: reported?.update ?? null,
+        takesLinks: reported?.takesLinks === true,
       };
     }),
   });

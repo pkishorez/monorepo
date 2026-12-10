@@ -64,9 +64,34 @@ describe('the Heartbeat', () => {
         status: { _tag: 'Starting', line: null },
         title: null,
         update: null,
+        takesLinks: false,
       },
     ]);
     expect(listed!.kind).toBeNull();
+  });
+
+  it('shows the Hub whether a Plugin takes shared links, as its Computer reported', async () => {
+    const ada = await signInWithTodos('ada');
+    await as(ada, (m) =>
+      m.Report({
+        ...reportOf('m4', { ready: ['todos'] }),
+        plugins: {
+          todos: {
+            version: '0.0.3',
+            title: 'To-dos',
+            takesLinks: true,
+            status: { _tag: 'Ready' },
+            update: null,
+          },
+        },
+      }),
+    );
+    const listed = (await as(ada, (m) => m.List())).find(
+      ({ id }) => id === 'm4',
+    );
+    expect(listed?.plugins).toMatchObject([
+      { plugin: 'todos', takesLinks: true },
+    ]);
   });
 
   it('shows the Hub what each Computer reported: its kind, and each Plugin’s title and the update it did not take', async () => {

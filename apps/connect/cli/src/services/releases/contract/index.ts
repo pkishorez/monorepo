@@ -24,6 +24,7 @@ export interface Release {
   readonly folder: string;
   readonly title: string;
   readonly reach: Reach | null;
+  readonly takesLinks?: boolean;
   readonly minCli: string;
   readonly tables: string | null;
 }

@@ -276,7 +276,7 @@ export const listen = (
   });
 
 const describe = (plugin: PluginServer) => {
-  const { name, title, about, minCli, reach, tools, tables } =
+  const { name, title, about, minCli, reach, takesLinks, tools, tables } =
     plugin.definition;
   return {
     name,
@@ -284,6 +284,7 @@ const describe = (plugin: PluginServer) => {
     about,
     minCli,
     ...(reach === undefined ? {} : { reach }),
+    ...(takesLinks ? { takesLinks } : {}),
     mcp: tools.length > 0,
     tools,
     tables: tables.map((table: Parameters<typeof TableSnapshot.capture>[0]) =>

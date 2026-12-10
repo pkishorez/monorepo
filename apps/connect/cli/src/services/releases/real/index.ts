@@ -61,6 +61,7 @@ const releaseIn = (folder: string, plugin: string, version: string) =>
       folder,
       title: pkg.title ?? plugin,
       reach: pkg.reach ?? null,
+      ...(pkg.takesLinks === true ? { takesLinks: true } : {}),
       minCli: pkg.minCli,
       tables: tables === null ? null : new TextDecoder().decode(tables),
     } satisfies Release;

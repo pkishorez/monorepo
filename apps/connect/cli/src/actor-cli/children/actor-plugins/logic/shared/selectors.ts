@@ -83,6 +83,7 @@ export const reportedOf = (model: Model): Record<string, ReportedPlugin> =>
           version: release?.version ?? '',
           title: release?.title ?? plugin,
           ...(release?.reach == null ? {} : { reach: release.reach }),
+          ...(release?.takesLinks === true ? { takesLinks: true } : {}),
           status: statusOf(model, plugin),
           update: update ?? null,
         },

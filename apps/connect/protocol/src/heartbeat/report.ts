@@ -88,6 +88,7 @@ export const ReportedPlugin = Schema.Struct({
   version: Schema.String.check(Schema.isMaxLength(128)),
   title: Schema.String.check(Schema.isMaxLength(200)),
   reach: Schema.optionalKey(Reach),
+  takesLinks: Schema.optionalKey(Schema.Boolean),
   status: PluginStatus,
   update: Schema.NullOr(Detail),
 });

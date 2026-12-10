@@ -58,6 +58,7 @@ describe("the Hub's calls", () => {
         status: null,
         title: null,
         update: null,
+        takesLinks: false,
       },
     ]);
   });
@@ -93,6 +94,7 @@ describe("the Hub's calls", () => {
         status: { _tag: 'Ready' },
         title: null,
         update: null,
+        takesLinks: false,
       },
     ]);
   });
