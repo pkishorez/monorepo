@@ -11,6 +11,7 @@ import {
   trimmed,
   type Word,
 } from '../server/edit/index.ts';
+import { levelAt } from '../server/edit/audio.ts';
 import type { Choice } from '../tables.ts';
 
 const RATE = 16_000;
@@ -39,7 +40,7 @@ const between = (ranges: ReadonlyArray<{ start: number; end: number }>) =>
 
 const BACKGROUNDS = {
   quiet: null,
-  noisy: 'anoisesrc=color=pink:amplitude=0.008:sample_rate=16000',
+  noisy: 'anoisesrc=color=pink:amplitude=0.008:sample_rate=16000:seed=7',
   music:
     'aevalsrc=0.05*sin(2*PI*220*t)+0.04*sin(2*PI*277*t)+0.04*sin(2*PI*330*t):s=16000',
 } as const;
@@ -290,5 +291,51 @@ describe('the crossfader', () => {
       ...Array.from({ length: 100 }, (_, i) => i),
       ...Array.from({ length: 100 }, (_, i) => 200 + i),
     ]);
+  });
+
+  it('lets a fading sound end before a pause is cut, so the join is even', () => {
+    const length = 30;
+    const said: ReadonlyArray<Word> = Array.from({ length: 56 }, (_, n) => {
+      const start = n < 20 ? n * 0.5 : 12 + (n - 20) * 0.5;
+      return { text: n === 19 ? 'reverb.' : 'word', start, end: start + 0.3 };
+    });
+    const tail = { start: 9.8, end: 10.6 };
+    const silence = { start: tail.start, end: 12.5 };
+    const pcm = new Int16Array(length * RATE);
+    for (let n = 0; n < pcm.length; n++) {
+      const t = n / RATE;
+      const voiced = said.some((word) => t >= word.start && t < word.end);
+      const fading =
+        t >= tail.start && t < tail.end
+          ? 0.2 * Math.exp(-6 * (t - tail.start))
+          : 0;
+      const bed = t >= silence.start && t < silence.end ? 0 : 0.03;
+      pcm[n] = Math.round(
+        32767 *
+          ((voiced ? 0.3 : 0) * Math.sin(2 * Math.PI * 190 * t) +
+            fading * Math.sin(2 * Math.PI * 330 * t) +
+            bed * Math.sin(2 * Math.PI * 110 * t)),
+      );
+    }
+    const levels = levelsOf(pcm, RATE);
+    const result = plan({
+      words: said,
+      sentences: sentences(said),
+      cuts: [],
+      levels,
+      choice: 'heavy',
+      duration: length,
+      fps: 30,
+      origin: 0,
+    });
+    const pause = result.removed.find(
+      (gone) => gone.start > tail.start && gone.end <= 12.05,
+    );
+    expect(pause?.kind).toBe('pause');
+    expect(levelAt(levels, pause!.start - 0.02)).toBeLessThan(
+      result.background.floor - 3,
+    );
+    for (const join of joinsOf(result, levels, said))
+      expect(join.jump).toBeLessThan(6);
   });
 });

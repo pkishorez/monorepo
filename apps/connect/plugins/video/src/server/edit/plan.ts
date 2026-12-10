@@ -261,11 +261,29 @@ const quietWindow = (input: PlanInput, bounds: Range, length: number) => {
   return { start, end: start + length };
 };
 
-const quietEdges = (levels: Levels, range: Range, quiet: number) => {
+const JOIN_MATCH = 6;
+
+const JOIN_REACH = 1;
+
+const quietEdges = (levels: Levels, range: Range, bg: Background) => {
+  const { db } = levels;
+  const at = (frame: number) =>
+    db[Math.max(0, Math.min(db.length - 1, frame))]!;
   let first = frameOf(levels, range.start);
   let last = frameOf(levels, range.end) - 1;
-  while (first < last && levels.db[first]! > quiet) first++;
-  while (last > first && levels.db[last]! > quiet) last--;
+  while (first < last && db[first]! > bg.quiet) first++;
+  while (last > first && db[last]! > bg.quiet) last--;
+  while (first < last) {
+    const left = at(first - JOIN_REACH);
+    const right = at(last + JOIN_REACH);
+    if (
+      Math.abs(left - right) <= JOIN_MATCH ||
+      Math.max(left, right) <= bg.floor - JOIN_MATCH
+    )
+      break;
+    if (left > right) first++;
+    else last--;
+  }
   return {
     start: levels.start + first * levels.step,
     end: levels.start + (last + 1) * levels.step,
@@ -289,7 +307,7 @@ const cutIn = (
       start: quietNear(input, window.start, region),
       end: quietNear(input, window.end, region),
     };
-    const quiet = quietEdges(input.levels, placed, bg.quiet);
+    const quiet = quietEdges(input.levels, placed, bg);
     return quiet.end - quiet.start < 2 * input.levels.step ? null : quiet;
   }
   const left = Math.max(0, must.start - region.start);
@@ -506,8 +524,8 @@ export const joinsOf = (
     const gap =
       (before === undefined ? 0 : Math.max(0, a.end - before.end)) +
       (after === undefined ? 0 : Math.max(0, after.start - b.start));
-    const left = levelAt(levels, a.end - 0.03);
-    const right = levelAt(levels, b.start + 0.03);
+    const left = levelAt(levels, a.end - levels.step);
+    const right = levelAt(levels, b.start);
     joins.push({
       at,
       gap,
