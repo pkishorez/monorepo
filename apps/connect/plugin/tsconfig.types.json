@@ -11,6 +11,7 @@
     "src/contract/host/index.ts",
     "src/contract/link/index.ts",
     "src/contract/version-log/index.ts",
+    "src/packages/packages.ts",
     "src/kit/node.ts",
     "src/kit/tab.ts",
     "src/kit/ui.ts",
