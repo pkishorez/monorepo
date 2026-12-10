@@ -4,7 +4,7 @@ import {
   type Entry,
   type Turn,
   Harness,
-  type HarnessFailed,
+  HarnessFailed,
   type HarnessStatus,
   type Request,
 } from '../contract/index.ts';
@@ -117,6 +117,28 @@ const firstWith = (value: unknown, key: string): unknown => {
 
 const quoted = (text: string) => /"([^"]+)"|“([^”]+)”/.exec(text);
 
+const namedIn = (value: unknown, words: string, key: string): unknown => {
+  if (Array.isArray(value)) {
+    for (const each of value) {
+      const found = namedIn(each, words, key);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  }
+  if (typeof value !== 'object' || value === null) return undefined;
+  const record = value as Record<string, unknown>;
+  const named = Object.values(record).some(
+    (field) =>
+      typeof field === 'string' && field.toLowerCase() === words.toLowerCase(),
+  );
+  if (named && key in record) return record[key];
+  for (const each of Object.values(record)) {
+    const found = namedIn(each, words, key);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+};
+
 const argsFor = (
   step: Step,
   text: string,
@@ -126,9 +148,10 @@ const argsFor = (
   const args: Record<string, unknown> = {};
   for (const key of requiredOf(step.tool)) {
     if (key === COMPUTER) continue;
-    const found = firstWith(last, key);
     const words = quoted(text);
-    args[key] = found ?? words?.[1] ?? words?.[2] ?? text.slice(0, 80);
+    const said = words?.[1] ?? words?.[2];
+    const named = said === undefined ? undefined : namedIn(last, said, key);
+    args[key] = named ?? said ?? firstWith(last, key) ?? text.slice(0, 80);
   }
   return args;
 };
@@ -161,8 +184,11 @@ export const STATUS: HarnessStatus = {
   ],
 };
 
+const NOT_READY = 'Claude Code isn’t ready on this Computer.';
+
 export const fakeHarness = (
   status: Effect.Effect<HarnessStatus> = Effect.succeed(STATUS),
+  held: Stream.Stream<boolean> = Stream.make(false),
 ) =>
   Layer.effect(
     Harness,
@@ -277,6 +303,8 @@ export const fakeHarness = (
               },
             });
           }
+          if (!stopped.has(session))
+            yield* Stream.runHead(Stream.filter(held, (now) => !now));
           const cancelled = stopped.has(session);
           const reply = cancelled ? '' : done(calls);
           if (reply !== '')
@@ -301,6 +329,11 @@ export const fakeHarness = (
         run: (turn) =>
           Stream.unwrap(
             Effect.gen(function* () {
+              const now = yield* status;
+              if (now.state !== 'ready')
+                return Stream.fail(
+                  new HarnessFailed({ why: now.problem ?? NOT_READY }),
+                );
               const out = yield* Queue.unbounded<
                 Entry,
                 HarnessFailed | Cause.Done

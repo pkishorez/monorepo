@@ -1,0 +1,442 @@
+import type { InstanceOf } from '@kestack/kabuki/types';
+import { Plugin } from '@kestack/connect-plugin/ui';
+import type {
+  ApprovalRow,
+  BotRow,
+  Model,
+  SessionRow,
+  Status,
+} from '../../../../actions.ts';
+import type { AppPick, Schedule } from '../../../../tables.ts';
+import type { BotsShape, Draft, Seen } from './shape.ts';
+
+type Data = InstanceOf<typeof BotsShape>;
+
+export interface Where {
+  readonly computer: string;
+  readonly computerName: string;
+  readonly online: boolean;
+}
+
+export interface Place {
+  readonly id: string;
+  readonly name: string;
+  readonly online: boolean;
+}
+
+export interface ShownBot extends BotRow, Where {}
+
+export interface ShownSession extends SessionRow, Where {
+  readonly botName: string;
+}
+
+export interface ShownApproval
+  extends Omit<ApprovalRow, 'computer' | 'computerName'>, Where {
+  readonly target: string | null;
+  readonly targetName: string | null;
+  readonly botName: string;
+  readonly sessionTitle: string;
+  readonly inputs: ReadonlyArray<readonly [string, string]>;
+}
+
+export interface Problem {
+  readonly computer: string;
+  readonly text: string;
+}
+
+const RECENT = 24 * 60 * 60 * 1000;
+
+const RECENT_MAX = 6;
+
+const WAITING_TOO = 'waiting';
+
+export const placesOf = (data: Data): ReadonlyArray<Place> =>
+  Plugin.computersOf(data.data.computers.value).map(({ id, name, online }) => ({
+    id,
+    name,
+    online,
+  }));
+
+export const computerKeysOf = (data: Data) =>
+  placesOf(data).map(({ id }) => id);
+
+const whereOf = (data: Data, computer: string): Where => {
+  const place = placesOf(data).find(({ id }) => id === computer);
+  return {
+    computer,
+    computerName: place?.name ?? 'A Computer',
+    online: place?.online ?? false,
+  };
+};
+
+const seenAll = (data: Data): ReadonlyArray<Seen> => {
+  const keys = computerKeysOf(data);
+  return data.model.seen.filter(({ computer }) => keys.includes(computer));
+};
+
+export const heardOf = (data: Data) =>
+  data.data.computers.value._tag !== 'Pending' &&
+  computerKeysOf(data).every((key) =>
+    data.model.seen.some((seen) => seen.computer === key && seen.heard),
+  );
+
+export const severalOf = (data: Data) => placesOf(data).length > 1;
+
+export const botsOf = (data: Data): ReadonlyArray<ShownBot> =>
+  seenAll(data)
+    .flatMap((seen) =>
+      seen.bots.map((bot) => ({ ...bot, ...whereOf(data, seen.computer) })),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name) || a.createdAt - b.createdAt);
+
+const nameOf = (seen: Seen, bot: string) =>
+  seen.bots.find(({ id }) => id === bot)?.name ?? 'A bot';
+
+export const sessionsOf = (data: Data): ReadonlyArray<ShownSession> =>
+  seenAll(data)
+    .flatMap((seen) =>
+      seen.sessions.map((session) => ({
+        ...session,
+        ...whereOf(data, seen.computer),
+        botName: nameOf(seen, session.bot),
+      })),
+    )
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+
+const inputsOf = (input: string): ReadonlyArray<readonly [string, string]> => {
+  try {
+    const parsed: unknown = JSON.parse(input);
+    if (typeof parsed !== 'object' || parsed === null) return [];
+    return Object.entries(parsed)
+      .filter(([key]) => key !== 'computer')
+      .map(([key, value]) => [
+        key.replaceAll('_', ' '),
+        typeof value === 'string' ? value : JSON.stringify(value),
+      ]);
+  } catch {
+    return [];
+  }
+};
+
+export const approvalsOf = (data: Data): ReadonlyArray<ShownApproval> =>
+  seenAll(data)
+    .flatMap((seen) =>
+      seen.approvals.map(
+        ({ computer: target, computerName: targetName, ...approval }) => ({
+          ...approval,
+          target,
+          targetName,
+          ...whereOf(data, seen.computer),
+          botName: nameOf(seen, approval.bot),
+          sessionTitle:
+            seen.sessions.find(({ id }) => id === approval.session)?.title ??
+            '',
+          inputs: inputsOf(approval.input),
+        }),
+      ),
+    )
+    .sort((a, b) => a.askedAt - b.askedAt);
+
+export const waitingOf = (data: Data) =>
+  approvalsOf(data).filter((approval) => approval.state === 'waiting');
+
+export const inboxOf = (data: Data, now: number) => {
+  const sessions = sessionsOf(data);
+  return {
+    waiting: waitingOf(data),
+    running: sessions.filter(({ state }) => state === 'running'),
+    finished: sessions
+      .filter(
+        ({ state, updatedAt }) =>
+          state !== 'running' &&
+          state !== WAITING_TOO &&
+          now - updatedAt < RECENT,
+      )
+      .slice(0, RECENT_MAX),
+  };
+};
+
+export const needsYouOf = (data: Data) => waitingOf(data).length;
+
+export const botShownOf = (data: Data): ShownBot | null => {
+  const page = data.model.page;
+  if (page._tag !== 'Bot' && page._tag !== 'Editor') return null;
+  return (
+    botsOf(data).find(
+      ({ id, computer }) => id === page.id && computer === page.computer,
+    ) ?? null
+  );
+};
+
+export const sessionShownOf = (data: Data): ShownSession | null => {
+  const page = data.model.page;
+  if (page._tag !== 'Session') return null;
+  return (
+    sessionsOf(data).find(
+      ({ id, computer }) => id === page.id && computer === page.computer,
+    ) ?? null
+  );
+};
+
+export const sessionsOfBot = (data: Data, bot: ShownBot) =>
+  sessionsOf(data).filter(
+    (session) => session.bot === bot.id && session.computer === bot.computer,
+  );
+
+export const approvalsOfSession = (data: Data, session: ShownSession) =>
+  approvalsOf(data).filter(
+    (approval) =>
+      approval.session === session.id && approval.computer === session.computer,
+  );
+
+export const botOfSession = (data: Data, session: ShownSession) =>
+  botsOf(data).find(
+    ({ id, computer }) => id === session.bot && computer === session.computer,
+  ) ?? null;
+
+export const statusOn = (data: Data, computer: string): Status | null =>
+  data.model.seen.find((seen) => seen.computer === computer)?.status ?? null;
+
+const STATUS_TEXT: Readonly<Record<Status['state'], string>> = {
+  ready: '',
+  missing: 'Claude Code isn’t installed',
+  signedOut: 'Claude Code isn’t signed in',
+  broken: 'Claude Code isn’t working',
+};
+
+export const problemsOf = (data: Data): ReadonlyArray<Problem> =>
+  placesOf(data).flatMap((place) => {
+    const status = statusOn(data, place.id);
+    if (status === null || status.state === 'ready') return [];
+    return [
+      {
+        computer: place.name,
+        text: `${STATUS_TEXT[status.state]} on ${place.name}, so its bots can’t run.${status.problem === null ? '' : ` ${status.problem}`}`,
+      },
+    ];
+  });
+
+export const modelsOf = (
+  data: Data,
+  computer: string | null,
+): ReadonlyArray<Model & { readonly starred: boolean }> => {
+  const status = computer === null ? null : statusOn(data, computer);
+  if (status === null) return [];
+  const starred = status.favourites.flatMap((id) =>
+    status.models.filter((model) => model.id === id),
+  );
+  const rest = status.models.filter(
+    ({ id }) => !status.favourites.includes(id),
+  );
+  return [
+    ...starred.map((model) => ({ ...model, starred: true })),
+    ...rest.map((model) => ({ ...model, starred: false })),
+  ];
+};
+
+export const defaultModelOf = (data: Data, computer: string | null) =>
+  modelsOf(data, computer)[0]?.id ?? '';
+
+export const editingOf = (data: Data) => data.model.page._tag === 'Editor';
+
+export const draftComputerOf = (data: Data): string | null => {
+  const draft = data.model.draft;
+  if (draft.computer !== null) return draft.computer;
+  const places = placesOf(data);
+  return (places.find(({ online }) => online) ?? places[0])?.id ?? null;
+};
+
+export interface AppChoice {
+  readonly name: string;
+  readonly title: string;
+  readonly computers: ReadonlyArray<Place>;
+  readonly pick: AppPick | null;
+}
+
+export const appChoicesOf = (data: Data): ReadonlyArray<AppChoice> | null => {
+  const catalogue =
+    data.data.catalogue.status === 'ready' ? data.data.catalogue.value : null;
+  if (catalogue === null) return null;
+  const titles = new Map<string, string>();
+  for (const computer of catalogue.computers)
+    for (const app of computer.apps) titles.set(app.name, app.title);
+  for (const pick of data.model.draft.apps)
+    if (!titles.has(pick.plugin)) titles.set(pick.plugin, pick.plugin);
+  return [...titles]
+    .map(([name, title]) => ({
+      name,
+      title,
+      computers: catalogue.computers
+        .filter((computer) => computer.apps.some((app) => app.name === name))
+        .map(({ id, name: label, online }) => ({ id, name: label, online })),
+      pick: data.model.draft.apps.find(({ plugin }) => plugin === name) ?? null,
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+};
+
+export const catalogueProblemOf = (data: Data) =>
+  data.data.catalogue.status === 'ready'
+    ? (data.data.catalogue.value?.problem ?? null)
+    : null;
+
+export const canSaveOf = (data: Data) => {
+  const draft = data.model.draft;
+  return (
+    draft.name.trim() !== '' &&
+    draft.instructions.trim() !== '' &&
+    draftComputerOf(data) !== null &&
+    !data.model.busy.includes('save')
+  );
+};
+
+export const busyOf = (data: Data, key: string) =>
+  data.model.busy.includes(key);
+
+export const messagesOf = (data: Data) =>
+  data.data.messages.status === 'ready' ? data.data.messages.value : null;
+
+type Held = Pick<Data, 'model'>;
+
+export const catalogueArgsOf = ({ model }: Held) => ({
+  computer: model.page._tag === 'Editor' ? (model.draft.computer ?? '') : '',
+});
+
+export const messagesArgsOf = ({ model }: Held) => {
+  const page = model.page;
+  return page._tag === 'Session'
+    ? { computer: page.computer, session: page.id }
+    : { computer: '', session: '' };
+};
+
+export const draftOfBot = (bot: ShownBot): Draft => ({
+  computer: bot.computer,
+  name: bot.name,
+  instructions: bot.instructions,
+  model: bot.model,
+  apps: bot.apps,
+  web: bot.web,
+  schedule: bot.schedule,
+});
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const WEEKDAYS = [1, 2, 3, 4, 5];
+
+export const scheduleText = (schedule: Schedule | null) => {
+  if (schedule === null) return 'Runs when you ask';
+  const days = [...schedule.days].sort();
+  if (days.length === 7) return `Every day at ${schedule.time}`;
+  if (days.length === 5 && WEEKDAYS.every((day) => days.includes(day)))
+    return `Weekdays at ${schedule.time}`;
+  return `${days.map((day) => DAYS[day]).join(', ')} at ${schedule.time}`;
+};
+
+export type Line =
+  | { readonly kind: 'you'; readonly id: string; readonly text: string }
+  | { readonly kind: 'reply'; readonly id: string; readonly text: string }
+  | {
+      readonly kind: 'tool';
+      readonly id: string;
+      readonly label: string;
+      readonly detail: string | null;
+      readonly outcome: 'pending' | 'done' | 'waiting' | 'refused';
+      readonly output: string;
+    }
+  | { readonly kind: 'note'; readonly id: string; readonly text: string }
+  | { readonly kind: 'failed'; readonly id: string; readonly text: string };
+
+const WAITING_PREFIX = 'Waiting for the person';
+
+const sentence = (words: string) => {
+  const text = words.replaceAll('_', ' ').trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+type MessagePart = NonNullable<
+  ReturnType<typeof messagesOf>
+>[number]['parts'][number];
+
+type ToolPart = Extract<MessagePart, { readonly type: 'tool' }>;
+
+const toolLine = (part: ToolPart) => {
+  if (part.kind === 'mcp') {
+    const [app, action] = part.tool.includes('__')
+      ? part.tool.split('__')
+      : [part.server, part.tool];
+    return {
+      label: sentence(action ?? part.tool),
+      detail: app === undefined ? null : sentence(app),
+    };
+  }
+  if (part.kind === 'web')
+    return part.query !== undefined
+      ? { label: 'Searched the web', detail: part.query }
+      : { label: 'Read a page', detail: part.url ?? null };
+  return { label: part.title, detail: null };
+};
+
+export const transcriptOf = (data: Data): ReadonlyArray<Line> | null => {
+  const messages = messagesOf(data);
+  if (messages === null) return null;
+  const lines: Array<Line> = [];
+  const tools = new Map<string, number>();
+  const streaming = { key: '', at: -1 };
+  for (const message of messages)
+    for (const [at, part] of message.parts.entries()) {
+      const id = `${message.id}:${at}`;
+      if (part.type !== 'chunk') streaming.at = -1;
+      if (part.type === 'prompt')
+        lines.push({ kind: 'you', id, text: part.text });
+      else if (part.type === 'text' && message.agent === null)
+        lines.push({ kind: 'reply', id, text: part.text });
+      else if (
+        part.type === 'chunk' &&
+        part.channel === 'text' &&
+        message.agent === null
+      ) {
+        const key = part.stream ?? '';
+        const last = streaming.at === -1 ? undefined : lines[streaming.at];
+        if (streaming.key === key && last?.kind === 'reply')
+          lines[streaming.at] = { ...last, text: last.text + part.text };
+        else {
+          streaming.key = key;
+          streaming.at = lines.length;
+          lines.push({ kind: 'reply', id, text: part.text });
+        }
+      } else if (part.type === 'tool' && part.name !== 'mcp__apps__computers') {
+        tools.set(part.id, lines.length);
+        lines.push({
+          kind: 'tool',
+          id,
+          ...toolLine(part),
+          outcome: 'pending',
+          output: '',
+        });
+      } else if (part.type === 'result') {
+        const index = tools.get(part.call);
+        const line = index === undefined ? undefined : lines[index];
+        if (index !== undefined && line?.kind === 'tool')
+          lines[index] = {
+            ...line,
+            outcome: !part.error
+              ? 'done'
+              : part.output.startsWith(WAITING_PREFIX)
+                ? 'waiting'
+                : 'refused',
+            output: part.output,
+          };
+      } else if (part.type === 'notice')
+        lines.push({ kind: 'note', id, text: part.text });
+      else if (part.type === 'end' && part.status === 'failed')
+        lines.push({
+          kind: 'failed',
+          id,
+          text: part.error ?? 'Claude stopped before it finished.',
+        });
+      else if (part.type === 'error')
+        lines.push({ kind: 'failed', id, text: part.message });
+    }
+  return lines.filter(
+    (line) => line.kind !== 'reply' || line.text.trim() !== '',
+  );
+};
