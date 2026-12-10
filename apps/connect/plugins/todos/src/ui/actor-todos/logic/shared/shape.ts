@@ -1,20 +1,24 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Computer, Plugin, Transport } from '@kestack/connect-plugin/ui';
-import { TITLE_MAX, Todo } from '../../../../actions.ts';
+import { Replica } from '@kestack/std-toolkit/replica';
+import { Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { TITLE_MAX, watch } from '../../../../actions.ts';
 import { TodosPlugin } from '../../../../plugin.ts';
 
-export const todos = Plugin.client(TodosPlugin);
+export const TodosReplica = Plugin.replica(TodosPlugin, {
+  todos: { from: watch },
+});
 
-export const PICKED_KEY = 'todos:picked';
-
-export const keptPick = () => {
-  try {
-    return globalThis.localStorage?.getItem(PICKED_KEY) ?? null;
-  } catch {
-    return null;
-  }
-};
+export const TodosOn = Replica.read('TodosOn', {
+  uses: [TodosReplica],
+  args: Schema.Struct({ computer: Schema.String }),
+  query:
+    ({ computer }) =>
+    (q) =>
+      q
+        .from({ todo: TodosReplica.at(computer).todos })
+        .orderBy(({ todo }) => todo.createdAt, 'desc'),
+});
 
 const asked = <F extends Schema.Struct.Fields>(
   fields: F,
@@ -23,22 +27,17 @@ const asked = <F extends Schema.Struct.Fields>(
 
 export const TodosShape = Actor.define('Todos', {
   description:
-    'Every Computer that runs Todos in a sidebar, and the to-dos of the one picked: writable while it is online, and the last this device saw, read-only, while it is away.',
-  requires: [Transport],
+    'Every Computer that runs Todos in a sidebar, and the to-dos of the one picked, kept on this device: writable while it is online, each change shown at once, and the last this device saw, read-only, while it is away.',
+  requires: [TodosReplica, Plugin.Connect, Transport],
   model: {
     draft: Schema.String,
     picked: Schema.NullOr(Schema.String),
-    adding: Schema.Boolean,
     problem: Schema.NullOr(Schema.String),
-    returned: Schema.Finite,
   },
   data: {
-    computers: { schema: Schema.NullOr(Schema.Array(Computer)), initial: null },
-    everywhere: {
-      schema: Schema.Record(Schema.String, Schema.Array(Todo)),
-      initial: {},
-    },
-    remembered: { schema: Schema.NullOr(Schema.String), initial: null },
+    computers: Plugin.Computers.result,
+    picked: Plugin.Picked.result,
+    todos: TodosOn.result,
   },
   message: {
     Drafted: asked(
@@ -51,7 +50,7 @@ export const TodosShape = Actor.define('Todos', {
     ),
     AddAsked: asked(
       {},
-      'Add the typed to-do to the Computer shown; refused while it is away',
+      'Add the typed to-do to the Computer shown, at once; it goes again if that Computer refuses it; refused while it is away',
     ),
     Marked: asked(
       { id: Schema.String, done: Schema.Boolean },
@@ -61,7 +60,7 @@ export const TodosShape = Actor.define('Todos', {
       { id: Schema.String },
       'Remove one to-do of the Computer shown, by its id, for good; refused while that Computer is away',
     ),
-    Added: { failed: Schema.NullOr(Schema.String) },
+    Settled: { place: Schema.String },
     Ended: { failed: Schema.NullOr(Schema.String) },
   },
 });

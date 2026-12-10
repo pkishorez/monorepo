@@ -20,9 +20,13 @@ hears each change, from the UI or from an agent.
 
 Its UI is one Kabuki Actor, `Todos`. It lists every Computer that runs
 todos in a sidebar and shows the to-dos of the one picked, which is where a
-new to-do goes. It follows `watch` on every Computer with `.everywhere`, so
-a Computer that goes away keeps its last list on this device, read-only,
-and writes go to the picked Computer with `.on(computer)`.
+new to-do goes. `TodosReplica` (`Plugin.replica` over `watch`) keeps each
+Computer's to-dos on this device, one Instance per Computer, so a reload
+offline still shows them and the Computers, read-only. Adding, marking and
+removing are `Plugin.mutation`s: the change shows at once, and goes back
+with why if the Computer refuses it. The Computer picked is `Plugin.pick`,
+kept per account on this device; the sidebar counts the open to-dos of the
+one shown.
 
 ## Usage
 
@@ -37,7 +41,11 @@ pnpm -F @kestack/connect-plugin-todos test
 - `tests/tables.test.ts` keeps the `todos` table safe to ship against its
   snapshot, and reads a Todo at every version it was stored at.
 - `ui/actor-todos/tests/stories.test.ts` plays every Story on three fake
-  Computers, each running the real server in memory.
+  Computers, each running the real server in memory, one of which can stop
+  answering.
+- `ui/actor-todos/tests/actor.test.ts` checks that an add shows at once, a
+  failed one goes back with why, and a page opened again offline shows the
+  to-dos it kept (`Plugin.layer` over one `MemoryStore`).
 
 ### Check it before a Release
 

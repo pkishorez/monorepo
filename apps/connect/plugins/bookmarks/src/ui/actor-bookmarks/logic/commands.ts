@@ -1,7 +1,72 @@
 import { Cause, Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Plugin } from '@kestack/connect-plugin/ui';
-import { bookmarks, PICKED_KEY } from './shared/index.ts';
+import {
+  removeBookmark,
+  saveBookmark,
+  setRead as setReadAction,
+  setTags as setTagsAction,
+} from '../../../actions.ts';
+import { BookmarksReplica } from './shared/index.ts';
+
+const siteOf = (url: string) => {
+  try {
+    return new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).host;
+  } catch {
+    return '';
+  }
+};
+
+const SaveBookmark = Plugin.mutation(BookmarksReplica, saveBookmark, {
+  into: 'bookmarks',
+  optimistic: ({ computer, input, pending }) =>
+    BookmarksReplica.at(computer).bookmarks.insert({
+      id: pending,
+      url: input.url,
+      title: input.url,
+      description: '',
+      icon: null,
+      image: null,
+      site: siteOf(input.url),
+      tags: input.tags ?? [],
+      read: false,
+      video: false,
+      savedAt: Date.now(),
+      metaFetchedAt: null,
+    }),
+});
+
+const changed =
+  (edit: (bookmark: { read: boolean; tags: ReadonlyArray<string> }) => void) =>
+  (computer: string, id: string) => {
+    const rows = BookmarksReplica.at(computer).bookmarks;
+    if (rows.has(id)) rows.update(id, edit);
+  };
+
+const SetRead = Plugin.mutation(BookmarksReplica, setReadAction, {
+  into: 'bookmarks',
+  optimistic: ({ computer, input }) =>
+    changed((bookmark) => {
+      bookmark.read = input.read;
+    })(computer, input.id),
+});
+
+const SetTags = Plugin.mutation(BookmarksReplica, setTagsAction, {
+  into: 'bookmarks',
+  optimistic: ({ computer, input }) =>
+    changed((bookmark) => {
+      bookmark.tags = input.tags;
+    })(computer, input.id),
+});
+
+const RemoveBookmark = Plugin.mutation(BookmarksReplica, removeBookmark, {
+  into: 'bookmarks',
+  optimistic: ({ computer, input }) => {
+    const rows = BookmarksReplica.at(computer).bookmarks;
+    if (rows.has(input.id)) rows.delete(input.id);
+  },
+  answer: ({ input }) => ({ removed: [input.id] }),
+});
 
 const WHY: Readonly<Record<string, string>> = {
   NotALink: 'That isn’t a web link. Paste an address like example.com/page.',
@@ -32,8 +97,8 @@ export const save = Command.make('save', {
   args: Schema.Struct({ place: Schema.String, url: Schema.String }),
   run: ({ place, url }) =>
     Effect.map(
-      Effect.exit(bookmarks.on(place).save_bookmark({ url })),
-      (exit) => ({ _tag: 'Saved' as const, failed: failedOf(exit) }),
+      Effect.exit(SaveBookmark({ computer: place, input: { url } })),
+      ended,
     ),
 });
 
@@ -44,7 +109,10 @@ export const setRead = Command.make('setRead', {
     read: Schema.Boolean,
   }),
   run: ({ place, id, read }) =>
-    Effect.map(Effect.exit(bookmarks.on(place).set_read({ id, read })), ended),
+    Effect.map(
+      Effect.exit(SetRead({ computer: place, input: { id, read } })),
+      ended,
+    ),
 });
 
 export const setTags = Command.make('setTags', {
@@ -54,25 +122,24 @@ export const setTags = Command.make('setTags', {
     tags: Schema.Array(Schema.String),
   }),
   run: ({ place, id, tags }) =>
-    Effect.map(Effect.exit(bookmarks.on(place).set_tags({ id, tags })), ended),
+    Effect.map(
+      Effect.exit(SetTags({ computer: place, input: { id, tags } })),
+      ended,
+    ),
 });
 
 export const remove = Command.make('remove', {
   args: Schema.Struct({ place: Schema.String, id: Schema.String }),
   run: ({ place, id }) =>
-    Effect.map(Effect.exit(bookmarks.on(place).remove_bookmark({ id })), ended),
+    Effect.map(
+      Effect.exit(RemoveBookmark({ computer: place, input: { id } })),
+      ended,
+    ),
 });
 
 export const remember = Command.make('remember', {
   args: Schema.Struct({ place: Schema.String }),
-  run: ({ place }) =>
-    Effect.sync(() => {
-      try {
-        globalThis.localStorage?.setItem(PICKED_KEY, place);
-      } catch {
-        return;
-      }
-    }),
+  run: ({ place }) => Effect.ignore(Plugin.pick(place)),
 });
 
 export const toVideo = Command.make('toVideo', {

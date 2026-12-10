@@ -1,4 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { Plugin } from '@kestack/connect-plugin/ui';
 import type { TodosShape } from './shape.ts';
 
 type Data = InstanceOf<typeof TodosShape>;
@@ -22,7 +23,7 @@ export interface Shown {
 }
 
 export const placesOf = (data: Data): ReadonlyArray<Place> =>
-  (data.data.computers.value ?? []).map((computer) => ({
+  Plugin.computersOf(data.data.computers.value).map((computer) => ({
     key: computer.id,
     computer: computer.name,
     reachable: computer.online,
@@ -39,27 +40,52 @@ export const pickOf = (
   return places.find((place) => place.reachable) ?? places[0] ?? null;
 };
 
-export const heardOf = (data: Data) => data.data.computers.value !== null;
+export const heardOf = (data: Data) =>
+  data.data.computers.value._tag !== 'Pending';
 
 export const pickedOf = (data: Data) =>
-  pickOf(placesOf(data), [data.model.picked, data.data.remembered.value]);
+  pickOf(placesOf(data), [
+    data.model.picked,
+    Plugin.pickedOf(data.data.picked.value),
+  ]);
+
+export const settlingOf = (data: Data): ReadonlyArray<string> => {
+  const picked = pickedOf(data);
+  return picked === null || picked.key === data.model.picked
+    ? []
+    : [picked.key];
+};
 
 export const switchesOf = (data: Data) => placesOf(data).length > 1;
 
-const todosAt = (data: Data, key: string) =>
-  data.data.everywhere.value[key] ?? null;
+const resultOf = (data: Data) => {
+  const picked = pickedOf(data);
+  const entry = data.data.todos;
+  return picked === null ||
+    picked.key !== data.model.picked ||
+    entry.status !== 'ready'
+    ? null
+    : entry.value;
+};
 
 export const isPending = (data: Data) => {
   const picked = pickedOf(data);
-  return picked !== null && todosAt(data, picked.key) === null;
+  if (picked === null || !picked.reachable) return false;
+  const result = resultOf(data);
+  return result === null || result._tag === 'Pending';
 };
 
 export const shownOf = (data: Data): ReadonlyArray<Shown> => {
   const picked = pickedOf(data);
-  if (picked === null) return [];
-  return (todosAt(data, picked.key) ?? []).map((todo) => ({
-    ...todo,
-    writable: picked.reachable,
+  const result = resultOf(data);
+  if (picked === null || result === null || result._tag === 'Pending')
+    return [];
+  return (result.value ?? []).map((todo) => ({
+    id: todo.id,
+    title: todo.title,
+    done: todo.done,
+    createdAt: todo.createdAt,
+    writable: picked.reachable && todo._meta !== undefined,
   }));
 };
 
@@ -68,11 +94,14 @@ export const openOf = (data: Data) =>
 
 export const doneOf = (data: Data) => shownOf(data).filter((todo) => todo.done);
 
-export const listedOf = (data: Data): ReadonlyArray<Listed> =>
-  placesOf(data).map((place) => ({
+export const listedOf = (data: Data): ReadonlyArray<Listed> => {
+  const picked = pickedOf(data);
+  const open = openOf(data).length;
+  return placesOf(data).map((place) => ({
     ...place,
-    count: (todosAt(data, place.key) ?? []).filter((todo) => !todo.done).length,
+    count: place.key === picked?.key ? open : 0,
   }));
+};
 
 export const whyNotAddOf = (data: Data): string | null => {
   if (!heardOf(data)) return null;
@@ -84,9 +113,7 @@ export const whyNotAddOf = (data: Data): string | null => {
 };
 
 export const canAddOf = (data: Data) =>
-  !data.model.adding &&
-  data.model.draft.trim() !== '' &&
-  whyNotAddOf(data) === null;
+  data.model.draft.trim() !== '' && whyNotAddOf(data) === null;
 
 export const rowOf = (data: Data, id: string) =>
   shownOf(data).find((todo) => todo.id === id) ?? null;

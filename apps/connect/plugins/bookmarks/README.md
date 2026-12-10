@@ -29,8 +29,10 @@ picked, newest first. Opening a link marks it read; a menu marks it read or
 unread, edits its tags or removes it, and a swipe left removes it. A video
 has "Save to Video", which takes the whole window to the Video Plugin's page
 on the same stage with `?add=<link>`, through `Plugin.appUrl`. As in todos,
-every Computer is followed with `.everywhere`, so one that is away keeps its
-last list on this device, read-only.
+`BookmarksReplica` keeps each Computer's links on this device, so a reload
+offline still shows them, read-only, and saving, marking read, tagging and
+removing are `Plugin.mutation`s that show at once and go back with why if
+the Computer refuses them. Search filters the rows kept here.
 
 ## Usage
 
@@ -48,7 +50,9 @@ pnpm -F @kestack/connect-plugin-bookmarks test
 - `tests/tables.test.ts` keeps the `bookmarks` table safe to ship against
   its snapshot.
 - `ui/actor-bookmarks/tests/` plays every Story on three fake Computers,
-  each running the real server in memory, and drives the row actions.
+  each running the real server in memory, and drives the row actions: a
+  save shows at once, a failed one goes back, and a page opened again
+  offline shows the links it kept.
 
 ### Check it before a Release
 

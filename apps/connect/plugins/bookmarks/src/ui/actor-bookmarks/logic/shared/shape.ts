@@ -1,20 +1,24 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Computer, Plugin, Transport } from '@kestack/connect-plugin/ui';
-import { Bookmark, LINK_MAX } from '../../../../actions.ts';
+import { Replica } from '@kestack/std-toolkit/replica';
+import { Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { LINK_MAX, watch } from '../../../../actions.ts';
 import { BookmarksPlugin } from '../../../../plugin.ts';
 
-export const bookmarks = Plugin.client(BookmarksPlugin);
+export const BookmarksReplica = Plugin.replica(BookmarksPlugin, {
+  bookmarks: { from: watch },
+});
 
-export const PICKED_KEY = 'bookmarks:picked';
-
-export const keptPick = () => {
-  try {
-    return globalThis.localStorage?.getItem(PICKED_KEY) ?? null;
-  } catch {
-    return null;
-  }
-};
+export const BookmarksOn = Replica.read('BookmarksOn', {
+  uses: [BookmarksReplica],
+  args: Schema.Struct({ computer: Schema.String }),
+  query:
+    ({ computer }) =>
+    (q) =>
+      q
+        .from({ bookmark: BookmarksReplica.at(computer).bookmarks })
+        .orderBy(({ bookmark }) => bookmark.savedAt, 'desc'),
+});
 
 export const Filter = Schema.Literals(['all', 'unread', 'videos']);
 export type Filter = typeof Filter.Type;
@@ -26,14 +30,12 @@ const asked = <F extends Schema.Struct.Fields>(
 
 export const BookmarksShape = Actor.define('Bookmarks', {
   description:
-    'Every Computer that runs Bookmarks in a sidebar, and the links saved on the one picked, newest first: writable while it is online, and the last this device saw, read-only, while it is away.',
-  requires: [Transport],
+    'Every Computer that runs Bookmarks in a sidebar, and the links saved on the one picked, newest first, kept on this device: writable while it is online, each change shown at once, and the last this device saw, read-only, while it is away.',
+  requires: [BookmarksReplica, Plugin.Connect, Transport],
   model: {
     draft: Schema.String,
     picked: Schema.NullOr(Schema.String),
-    saving: Schema.Boolean,
     problem: Schema.NullOr(Schema.String),
-    returned: Schema.Finite,
     query: Schema.String,
     filter: Filter,
     tag: Schema.NullOr(Schema.String),
@@ -41,12 +43,9 @@ export const BookmarksShape = Actor.define('Bookmarks', {
     tagsDraft: Schema.String,
   },
   data: {
-    computers: { schema: Schema.NullOr(Schema.Array(Computer)), initial: null },
-    everywhere: {
-      schema: Schema.Record(Schema.String, Schema.Array(Bookmark)),
-      initial: {},
-    },
-    remembered: { schema: Schema.NullOr(Schema.String), initial: null },
+    computers: Plugin.Computers.result,
+    picked: Plugin.Picked.result,
+    bookmarks: BookmarksOn.result,
   },
   message: {
     Drafted: asked(
@@ -59,7 +58,7 @@ export const BookmarksShape = Actor.define('Bookmarks', {
     ),
     SaveAsked: asked(
       {},
-      'Save the typed link to the Computer shown; a link already saved there is not saved twice; refused while it is away',
+      'Save the typed link to the Computer shown, at once; it goes again if that Computer refuses it, and a link already saved there is not saved twice; refused while it is away',
     ),
     Searched: asked(
       { text: Schema.String },
@@ -99,7 +98,7 @@ export const BookmarksShape = Actor.define('Bookmarks', {
       { id: Schema.String },
       'Leave for the Video app with this video link, to save it there',
     ),
-    Saved: { failed: Schema.NullOr(Schema.String) },
+    Settled: { place: Schema.String },
     Ended: { failed: Schema.NullOr(Schema.String) },
   },
 });

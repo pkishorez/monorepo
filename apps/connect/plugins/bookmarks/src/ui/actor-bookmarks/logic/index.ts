@@ -1,2 +1,7 @@
 export { init, updates } from './updates.ts';
-export { bookmarks, BookmarksShape, keptPick } from './shared/index.ts';
+export { workers } from './workers.ts';
+export {
+  BookmarksOn,
+  BookmarksReplica,
+  BookmarksShape,
+} from './shared/index.ts';

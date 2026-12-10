@@ -1,31 +1,24 @@
-import { Effect, Stream } from 'effect';
 import { View } from '@kestack/kabuki/react';
 import { Plugin } from '@kestack/connect-plugin/ui';
 import {
-  bookmarks,
+  BookmarksOn,
   BookmarksShape,
   init,
-  keptPick,
   updates,
+  workers,
 } from './logic/index.ts';
 import { Body } from './view/index.ts';
 
 export const Bookmarks = BookmarksShape.build({
   init,
   on: updates,
+  workers,
   data: {
-    computers: {
-      read: ({ set }) => Stream.runForEach(Plugin.computers, set),
-    },
-    everywhere: {
-      read: ({ set }) =>
-        Stream.runForEach(bookmarks.everywhere.watch(), (seen) =>
-          set(Object.fromEntries(seen)),
-        ),
-    },
-    remembered: {
-      read: ({ set }) => Effect.flatMap(Effect.sync(keptPick), set),
-    },
+    computers: Plugin.Computers.follow(() => ({})),
+    picked: Plugin.Picked.follow(() => ({})),
+    bookmarks: BookmarksOn.follow(({ model }) => ({
+      computer: model.picked ?? '',
+    })),
   },
 });
 

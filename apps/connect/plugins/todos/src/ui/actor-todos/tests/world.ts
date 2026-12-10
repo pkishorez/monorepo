@@ -1,0 +1,112 @@
+import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
+import { Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
+import { Fake } from '@kestack/kabuki/fake';
+import { TodosPlugin } from '../../../plugin.ts';
+import server from '../../../server.ts';
+import { TodosReplica } from '../index.ts';
+
+const World = Schema.Struct({
+  computers: Schema.Array(Computer),
+  silent: Schema.Array(Schema.String),
+});
+
+type World = typeof World.Type;
+
+export const COMPUTERS: World['computers'] = [
+  { id: 'ada', name: 'Ada-MacBook', online: true },
+  { id: 'studio', name: 'Studio', online: true },
+  { id: 'nas', name: 'Basement NAS', online: false },
+];
+
+const edited =
+  (state: SubscriptionRef.SubscriptionRef<World>, computer: string) =>
+  (edit: (world: World) => World) =>
+    Effect.flatMap(SubscriptionRef.get(state), (now) =>
+      now.computers.some(({ id }) => id === computer)
+        ? SubscriptionRef.set(state, edit(now))
+        : Effect.fail(`no Computer ${computer}`),
+    );
+
+const Named = Schema.Struct({ computer: Schema.String });
+
+const silenced = (
+  state: SubscriptionRef.SubscriptionRef<World>,
+  computer: string,
+  answering: Layer.Layer<never>,
+) =>
+  Layer.unwrap(
+    Effect.map(SubscriptionRef.get(state), ({ silent }) =>
+      silent.includes(computer)
+        ? Layer.effectContext(Effect.fail(`${computer} stopped answering`))
+        : answering,
+    ),
+  );
+
+export const computers = Fake.make({
+  name: 'computers',
+  state: World,
+  initial: { computers: COMPUTERS, silent: [] },
+  controls: {
+    PluginTurnedOff: Fake.control(World, Named, ({ computer }, state) =>
+      edited(
+        state,
+        computer,
+      )((now) => ({
+        ...now,
+        computers: now.computers.filter(({ id }) => id !== computer),
+      })),
+    ),
+    ComputerGoesAway: Fake.control(World, Named, ({ computer }, state) =>
+      edited(
+        state,
+        computer,
+      )((now) => ({
+        ...now,
+        computers: now.computers.map((each) =>
+          each.id === computer ? { ...each, online: false } : each,
+        ),
+      })),
+    ),
+    ComputerStopsAnswering: Fake.control(World, Named, ({ computer }, state) =>
+      edited(
+        state,
+        computer,
+      )((now) => ({ ...now, silent: [...now.silent, computer] })),
+    ),
+  },
+  layer: (state) =>
+    Layer.unwrap(
+      Effect.gen(function* () {
+        const protocols = new Map<string, Layer.Layer<never>>();
+        for (const { id } of COMPUTERS)
+          protocols.set(
+            id,
+            (yield* ServerPlugin.test(TodosPlugin, server, {
+              computer: id,
+            }).pipe(Effect.orDie)).protocol as Layer.Layer<never>,
+          );
+        return Plugin.layer({
+          replicas: [TodosReplica],
+          transport: Transports.fake({
+            session: SubscriptionRef.changes(state).pipe(
+              Stream.map((now) => ({
+                account: 'test',
+                computers: now.computers,
+              })),
+              Stream.changesWith(
+                (a, b) => JSON.stringify(a) === JSON.stringify(b),
+              ),
+            ),
+            protocol: (computer) =>
+              silenced(
+                state,
+                computer,
+                protocols.get(computer) ??
+                  Layer.effectContext(Effect.die(computer)),
+              ) as never,
+          }),
+        });
+      }),
+    ),
+});

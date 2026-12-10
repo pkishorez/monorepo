@@ -2,7 +2,6 @@ import { ArrowUpIcon, PlusIcon } from 'lucide-react';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useShortcut } from '@kestack/web-platform/ui/blocks/page';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { TITLE_MAX } from '../../../actions.ts';
 import type { Place } from '../logic/shared/index.ts';
 
@@ -14,7 +13,6 @@ const SEND =
 
 export function Composer({
   draft,
-  adding,
   picked,
   reason,
   canAdd,
@@ -22,7 +20,6 @@ export function Composer({
   onAdd,
 }: {
   readonly draft: string;
-  readonly adding: boolean;
   readonly picked: Place | null;
   readonly reason: ReactNode;
   readonly canAdd: boolean;
@@ -32,7 +29,7 @@ export function Composer({
   const blocked = picked === null || !picked.reachable;
   const field = useRef<HTMLInputElement>(null);
   useShortcut('n', () => field.current?.focus());
-  const shown = adding || draft.trim() !== '';
+  const shown = draft.trim() !== '';
   return (
     <>
       <form
@@ -73,11 +70,7 @@ export function Composer({
           onMouseDown={(event) => event.preventDefault()}
           className={SEND}
         >
-          {adding ? (
-            <Spinner aria-hidden />
-          ) : (
-            <ArrowUpIcon aria-hidden className="size-4.5" strokeWidth={2.5} />
-          )}
+          <ArrowUpIcon aria-hidden className="size-4.5" strokeWidth={2.5} />
         </button>
       </form>
       {reason !== null && reason !== undefined && reason !== false && (

@@ -109,7 +109,8 @@ function Accounts<A extends AnyActor>({
     () =>
       given === null || account === null
         ? null
-        : Layer.mergeAll(kitLayer({ account, replicas, device }), own).pipe(
+        : own.pipe(
+            Layer.provideMerge(kitLayer({ account, replicas, device })),
             Layer.provideMerge(Layer.succeedContext(given)),
           ),
     [given, account, replicas, device, own],
@@ -124,6 +125,11 @@ type Own<A extends AnyActor, Rs extends ReadonlyArray<AnyReplica>> = Exclude<
   Transport | KitGives<Rs>
 >;
 
+type OwnLayer<
+  A extends AnyActor,
+  Rs extends ReadonlyArray<AnyReplica>,
+> = Layer.Layer<Own<A, Rs>, never, Transport | KitGives<Rs>>;
+
 interface Options<Rs, L> {
   readonly replicas?: Rs;
   readonly layer?: L;
@@ -134,8 +140,8 @@ type UiOptions<A extends AnyActor, Rs extends ReadonlyArray<AnyReplica>> = [
 ] extends [never]
   ? [options?: Options<Rs, Layer.Layer<never>>]
   : [
-      options: Options<Rs, Layer.Layer<Own<A, Rs>>> & {
-        readonly layer: Layer.Layer<Own<A, Rs>>;
+      options: Options<Rs, OwnLayer<A, Rs>> & {
+        readonly layer: OwnLayer<A, Rs>;
       },
     ];
 

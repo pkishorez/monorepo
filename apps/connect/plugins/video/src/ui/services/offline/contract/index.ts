@@ -7,17 +7,23 @@ export class OfflineFailed extends Data.TaggedError('OfflineFailed')<{
 export class Offline extends Context.Service<
   Offline,
   {
-    readonly copies: Stream.Stream<ReadonlyArray<Copy>>;
+    readonly copies: (computer: string) => Stream.Stream<ReadonlyArray<Copy>>;
     readonly keep: (copy: {
+      readonly computer: string;
       readonly key: string;
       readonly title: string;
       readonly url: string;
     }) => Effect.Effect<void, OfflineFailed>;
-    readonly remove: (key: string) => Effect.Effect<void>;
-    readonly open: (key: string) => Effect.Effect<string, OfflineFailed>;
+    readonly remove: (at: At) => Effect.Effect<void>;
+    readonly open: (at: At) => Effect.Effect<string, OfflineFailed>;
     readonly close: (src: string) => Effect.Effect<void>;
   }
 >()('Video/service/Offline') {}
+
+export type At = {
+  readonly computer: string;
+  readonly key: string;
+};
 
 export type Copy = {
   readonly key: string;

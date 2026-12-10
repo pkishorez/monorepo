@@ -82,14 +82,13 @@ function Content({
   readonly self: BodyProps;
   readonly picked: Place | null;
 }) {
-  const { model, send } = self;
+  const { send } = self;
   const open = openOf(self);
   const done = doneOf(self);
   if (!heardOf(self) || isPending(self)) return <Loading />;
   if (open.length === 0 && done.length === 0)
     return <Nothing picked={picked} />;
   const lists = {
-    returned: model.returned,
     onMark: (id: string, isDone: boolean) =>
       send({ _tag: 'Marked', id, done: isDone }),
     onRemove: (id: string) => send({ _tag: 'Removed', id }),
@@ -158,7 +157,6 @@ export function Body(self: BodyProps) {
       dock={
         <Composer
           draft={model.draft}
-          adding={model.adding}
           picked={picked}
           reason={reason}
           canAdd={canAddOf(self)}

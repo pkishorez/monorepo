@@ -1,12 +1,26 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Computer, Plugin, Transport } from '@kestack/connect-plugin/ui';
-import { LINK_MAX, Video } from '../../../../actions.ts';
+import { Replica } from '@kestack/std-toolkit/replica';
+import { Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { LINK_MAX, watch } from '../../../../actions.ts';
 import { VideoPlugin } from '../../../../plugin.ts';
 import { Address } from '../../../services/address/contract/index.ts';
 import { Offline } from '../../../services/offline/contract/index.ts';
 
-export const videos = Plugin.client(VideoPlugin);
+export const VideoReplica = Plugin.replica(VideoPlugin, {
+  videos: { from: watch },
+});
+
+export const VideosOn = Replica.read('VideosOn', {
+  uses: [VideoReplica],
+  args: Schema.Struct({ computer: Schema.String }),
+  query:
+    ({ computer }) =>
+    (q) =>
+      q
+        .from({ video: VideoReplica.at(computer).videos })
+        .orderBy(({ video }) => video.savedAt, 'desc'),
+});
 
 export const Copy = Schema.Struct({
   key: Schema.String,
@@ -15,16 +29,6 @@ export const Copy = Schema.Struct({
   progress: Schema.Finite,
   size: Schema.NullOr(Schema.Finite),
 });
-
-export const PICKED_KEY = 'video:picked';
-
-export const keptPick = () => {
-  try {
-    return globalThis.localStorage?.getItem(PICKED_KEY) ?? null;
-  } catch {
-    return null;
-  }
-};
 
 export const keyOf = (computer: string, id: string) => `${computer}:${id}`;
 
@@ -38,11 +42,10 @@ const Link = Schema.String.check(Schema.isMaxLength(LINK_MAX));
 export const VideoShape = Actor.define('Video', {
   description:
     'Every Computer that runs Video in a sidebar, and the videos saved on the one picked, newest first, each downloading there one at a time: play a ready one from its Computer, or keep it on this device to play while away. A link the page is opened with, ?add=<link>, is offered to save.',
-  requires: [Transport, Offline, Address],
+  requires: [VideoReplica, Plugin.Connect, Transport, Offline, Address],
   model: {
     draft: Schema.String,
     picked: Schema.NullOr(Schema.String),
-    saving: Schema.Boolean,
     problem: Schema.NullOr(Schema.String),
     addDraft: Schema.NullOr(Schema.String),
     addClosed: Schema.Boolean,
@@ -50,12 +53,9 @@ export const VideoShape = Actor.define('Video', {
     src: Schema.NullOr(Schema.String),
   },
   data: {
-    computers: { schema: Schema.NullOr(Schema.Array(Computer)), initial: null },
-    everywhere: {
-      schema: Schema.Record(Schema.String, Schema.Array(Video)),
-      initial: {},
-    },
-    remembered: { schema: Schema.NullOr(Schema.String), initial: null },
+    computers: Plugin.Computers.result,
+    picked: Plugin.Picked.result,
+    videos: VideosOn.result,
     asked: { schema: Schema.NullOr(Schema.String), initial: null },
     copies: { schema: Schema.Array(Copy), initial: [] },
   },
@@ -63,7 +63,7 @@ export const VideoShape = Actor.define('Video', {
     Drafted: asked({ url: Link }, 'Type or paste the video link to save next'),
     SaveAsked: asked(
       {},
-      'Save the typed link to the Computer shown, which downloads it; a link already saved there is not saved twice; refused while it is away',
+      'Save the typed link to the Computer shown, at once, which downloads it; it goes again if that Computer refuses it, and a link already saved there is not saved twice; refused while it is away',
     ),
     Picked: asked(
       { place: Schema.String },
@@ -102,7 +102,7 @@ export const VideoShape = Actor.define('Video', {
       { id: Schema.String },
       'Remove one video, by its id, from its Computer for good, with its file and the copy kept on this device; refused while that Computer is away',
     ),
-    Saved: { failed: Schema.NullOr(Schema.String) },
+    Settled: { place: Schema.String },
     Opened: {
       src: Schema.NullOr(Schema.String),
       failed: Schema.NullOr(Schema.String),

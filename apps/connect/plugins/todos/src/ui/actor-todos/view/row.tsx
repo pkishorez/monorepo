@@ -81,13 +81,11 @@ const useSettling = (done: boolean, onMark: (done: boolean) => void) => {
 export function Row({
   ref,
   todo,
-  returned,
   onMark,
   onRemove,
 }: {
   readonly ref?: Ref<HTMLLIElement>;
   readonly todo: Shown;
-  readonly returned: number;
   readonly onMark: (done: boolean) => void;
   readonly onRemove: () => void;
 }) {
@@ -111,7 +109,6 @@ export function Row({
       transition={{ duration: 0.24, ease: EASE_OUT }}
     >
       <SwipeRow
-        key={`${todo.id}-${returned}`}
         direction="left"
         enabled={todo.writable}
         sounds={false}

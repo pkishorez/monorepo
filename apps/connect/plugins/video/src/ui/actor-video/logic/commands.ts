@@ -1,8 +1,53 @@
 import { Cause, Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
+import { Plugin } from '@kestack/connect-plugin/ui';
+import { removeVideo, retryVideo, saveVideo } from '../../../actions.ts';
 import { Address } from '../../services/address/contract/index.ts';
 import { Offline } from '../../services/offline/contract/index.ts';
-import { PICKED_KEY, videos } from './shared/index.ts';
+import { VideoReplica } from './shared/index.ts';
+
+const SaveVideo = Plugin.mutation(VideoReplica, saveVideo, {
+  into: 'videos',
+  optimistic: ({ computer, input, pending }) =>
+    VideoReplica.at(computer).videos.insert({
+      id: pending,
+      url: input.url,
+      title: null,
+      channel: null,
+      duration: null,
+      thumbnail: null,
+      state: 'queued',
+      progress: 0,
+      error: null,
+      file: null,
+      fileUrl: null,
+      size: null,
+      savedAt: Date.now(),
+      readyAt: null,
+    }),
+});
+
+const RetryVideo = Plugin.mutation(VideoReplica, retryVideo, {
+  into: 'videos',
+  optimistic: ({ computer, input }) => {
+    const videos = VideoReplica.at(computer).videos;
+    if (videos.get(input.id)?.state === 'failed')
+      videos.update(input.id, (video) => {
+        video.state = 'queued';
+        video.progress = 0;
+        video.error = null;
+      });
+  },
+});
+
+const RemoveVideo = Plugin.mutation(VideoReplica, removeVideo, {
+  into: 'videos',
+  optimistic: ({ computer, input }) => {
+    const videos = VideoReplica.at(computer).videos;
+    if (videos.has(input.id)) videos.delete(input.id);
+  },
+  answer: ({ input }) => ({ removed: [input.id] }),
+});
 
 const WHY: Readonly<Record<string, string>> = {
   NotALink:
@@ -35,19 +80,21 @@ const dropAsked = Effect.flatMap(Address, (address) => address.drop);
 export const save = Command.make('save', {
   args: Schema.Struct({ place: Schema.String, url: Schema.String }),
   run: ({ place, url }) =>
-    Effect.map(Effect.exit(videos.on(place).save_video({ url })), (exit) => ({
-      _tag: 'Saved' as const,
-      failed: failedOf(exit),
-    })),
+    Effect.map(
+      Effect.exit(SaveVideo({ computer: place, input: { url } })),
+      ended,
+    ),
 });
 
 export const add = Command.make('add', {
   args: Schema.Struct({ place: Schema.String, url: Schema.String }),
   run: ({ place, url }) =>
     Effect.gen(function* () {
-      const exit = yield* Effect.exit(videos.on(place).save_video({ url }));
+      const exit = yield* Effect.exit(
+        SaveVideo({ computer: place, input: { url } }),
+      );
       if (Exit.isSuccess(exit)) yield* dropAsked;
-      return { _tag: 'Saved' as const, failed: failedOf(exit) };
+      return ended(exit);
     }),
 });
 
@@ -59,7 +106,10 @@ export const dismiss = Command.make('dismiss', {
 export const retry = Command.make('retry', {
   args: Schema.Struct({ place: Schema.String, id: Schema.String }),
   run: ({ place, id }) =>
-    Effect.map(Effect.exit(videos.on(place).retry_video({ id })), ended),
+    Effect.map(
+      Effect.exit(RetryVideo({ computer: place, input: { id } })),
+      ended,
+    ),
 });
 
 export const remove = Command.make('remove', {
@@ -70,15 +120,20 @@ export const remove = Command.make('remove', {
   }),
   run: ({ place, id, key }) =>
     Effect.gen(function* () {
-      const exit = yield* Effect.exit(videos.on(place).remove_video({ id }));
+      const exit = yield* Effect.exit(
+        RemoveVideo({ computer: place, input: { id } }),
+      );
       if (Exit.isSuccess(exit))
-        yield* Effect.flatMap(Offline, (offline) => offline.remove(key));
+        yield* Effect.flatMap(Offline, (offline) =>
+          offline.remove({ computer: place, key }),
+        );
       return ended(exit);
     }),
 });
 
 export const keep = Command.make('keep', {
   args: Schema.Struct({
+    computer: Schema.String,
     key: Schema.String,
     title: Schema.String,
     url: Schema.String,
@@ -92,23 +147,24 @@ export const keep = Command.make('keep', {
 
 export const forget = Command.make('forget', {
   args: Schema.Struct({
+    computer: Schema.String,
     key: Schema.String,
     src: Schema.NullOr(Schema.String),
   }),
-  run: ({ key, src }) =>
+  run: ({ computer, key, src }) =>
     Effect.flatMap(Offline, (offline) =>
       Effect.andThen(
         src === null ? Effect.void : offline.close(src),
-        offline.remove(key),
+        offline.remove({ computer, key }),
       ),
     ),
 });
 
 export const open = Command.make('open', {
-  args: Schema.Struct({ key: Schema.String }),
-  run: ({ key }) =>
+  args: Schema.Struct({ computer: Schema.String, key: Schema.String }),
+  run: (at) =>
     Effect.map(
-      Effect.exit(Effect.flatMap(Offline, (offline) => offline.open(key))),
+      Effect.exit(Effect.flatMap(Offline, (offline) => offline.open(at))),
       (exit) => ({
         _tag: 'Opened' as const,
         src: Exit.isSuccess(exit) ? exit.value : null,
@@ -124,12 +180,5 @@ export const close = Command.make('close', {
 
 export const remember = Command.make('remember', {
   args: Schema.Struct({ place: Schema.String }),
-  run: ({ place }) =>
-    Effect.sync(() => {
-      try {
-        globalThis.localStorage?.setItem(PICKED_KEY, place);
-      } catch {
-        return;
-      }
-    }),
+  run: ({ place }) => Effect.ignore(Plugin.pick(place)),
 });

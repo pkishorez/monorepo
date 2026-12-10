@@ -29,12 +29,17 @@ Files.
 Its UI is one Kabuki Actor, `Video`: a bar to paste a link into, then the
 videos of the Computer picked, newest first, each with its thumbnail and
 state. A video that is ready plays from the Computer's Files url. "Keep
-offline" copies it to this device, into the Origin Private File System, or
-IndexedDB where that cannot write, and shows its progress; a kept video
-plays from the device, also when offline, until "Remove offline copy". A
-page opened with `?add=<link>`, as bookmarks' "Save to Video" does, asks to
-save that link, then drops it from the address. Every Computer is followed
-with `.everywhere`, so one that is away keeps its last list, read-only.
+offline" copies it to this device, through the kit's `Files` for that
+Computer: the private folder `connect-plugin/account/<a>/computer/<c>/`, or
+its `files` database where that cannot write, and shows its progress; a
+kept video plays from the device, also when offline, until "Remove offline
+copy". The copies go with the account or the Computer when the kit tidies
+them, and the old `video-offline` database and `videos/` folder are
+deleted at start. A page opened with `?add=<link>`, as bookmarks' "Save to
+Video" does, asks to save that link, then drops it from the address.
+`VideoReplica` keeps each Computer's list on this device, so a reload
+offline still shows it, read-only, and saving, retrying and removing are
+`Plugin.mutation`s that show at once and go back with why if refused.
 
 ## Usage
 
@@ -54,7 +59,8 @@ pnpm -F @kestack/connect-plugin-video test
   snapshot.
 - `ui/actor-video/tests/` plays every Story on three fake Computers, each
   running the real server in memory over fake tools, with a fake device
-  for offline copies.
+  for offline copies, and checks that a save shows at once, a failed retry
+  goes back, and a page opened again offline shows the list it kept.
 
 ### Check it before a Release
 

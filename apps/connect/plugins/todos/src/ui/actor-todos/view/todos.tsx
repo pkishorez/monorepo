@@ -5,13 +5,11 @@ import { Row } from './row.tsx';
 export function Todos({
   label,
   todos,
-  returned,
   onMark,
   onRemove,
 }: {
   readonly label: string;
   readonly todos: ReadonlyArray<Shown>;
-  readonly returned: number;
   readonly onMark: (id: string, done: boolean) => void;
   readonly onRemove: (id: string) => void;
 }) {
@@ -22,7 +20,6 @@ export function Todos({
           <Row
             key={todo.id}
             todo={todo}
-            returned={returned}
             onMark={(done) => onMark(todo.id, done)}
             onRemove={() => onRemove(todo.id)}
           />

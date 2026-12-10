@@ -1,4 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { Plugin } from '@kestack/connect-plugin/ui';
 import type { Bookmark } from '../../../../actions.ts';
 import type { BookmarksShape } from './shape.ts';
 
@@ -19,7 +20,7 @@ export interface Shown extends Bookmark {
 }
 
 export const placesOf = (data: Data): ReadonlyArray<Place> =>
-  (data.data.computers.value ?? []).map((computer) => ({
+  Plugin.computersOf(data.data.computers.value).map((computer) => ({
     key: computer.id,
     computer: computer.name,
     reachable: computer.online,
@@ -36,31 +37,63 @@ export const pickOf = (
   return places.find((place) => place.reachable) ?? places[0] ?? null;
 };
 
-export const heardOf = (data: Data) => data.data.computers.value !== null;
+export const heardOf = (data: Data) =>
+  data.data.computers.value._tag !== 'Pending';
 
 export const pickedOf = (data: Data) =>
-  pickOf(placesOf(data), [data.model.picked, data.data.remembered.value]);
+  pickOf(placesOf(data), [
+    data.model.picked,
+    Plugin.pickedOf(data.data.picked.value),
+  ]);
+
+export const settlingOf = (data: Data): ReadonlyArray<string> => {
+  const picked = pickedOf(data);
+  return picked === null || picked.key === data.model.picked
+    ? []
+    : [picked.key];
+};
 
 export const switchesOf = (data: Data) => placesOf(data).length > 1;
 
-const bookmarksAt = (data: Data, key: string) =>
-  data.data.everywhere.value[key] ?? null;
+const resultOf = (data: Data) => {
+  const picked = pickedOf(data);
+  const entry = data.data.bookmarks;
+  return picked === null ||
+    picked.key !== data.model.picked ||
+    entry.status !== 'ready'
+    ? null
+    : entry.value;
+};
 
 export const isPending = (data: Data) => {
   const picked = pickedOf(data);
-  return (
-    picked !== null &&
-    picked.reachable &&
-    bookmarksAt(data, picked.key) === null
-  );
+  if (picked === null || !picked.reachable) return false;
+  const result = resultOf(data);
+  return result === null || result._tag === 'Pending';
 };
 
 export const allOf = (data: Data): ReadonlyArray<Shown> => {
   const picked = pickedOf(data);
-  if (picked === null) return [];
-  return [...(bookmarksAt(data, picked.key) ?? [])]
+  const result = resultOf(data);
+  if (picked === null || result === null || result._tag === 'Pending')
+    return [];
+  return [...(result.value ?? [])]
     .sort((a, b) => b.savedAt - a.savedAt)
-    .map((bookmark) => ({ ...bookmark, writable: picked.reachable }));
+    .map((bookmark) => ({
+      id: bookmark.id,
+      url: bookmark.url,
+      title: bookmark.title,
+      description: bookmark.description,
+      icon: bookmark.icon,
+      image: bookmark.image,
+      site: bookmark.site,
+      tags: bookmark.tags,
+      read: bookmark.read,
+      video: bookmark.video,
+      savedAt: bookmark.savedAt,
+      metaFetchedAt: bookmark.metaFetchedAt,
+      writable: picked.reachable && bookmark._meta !== undefined,
+    }));
 };
 
 const wordsOf = (text: string) =>
@@ -101,13 +134,14 @@ export const isNarrowedOf = (data: Data) =>
 export const unreadOf = (data: Data) =>
   allOf(data).filter((bookmark) => !bookmark.read).length;
 
-export const listedOf = (data: Data): ReadonlyArray<Listed> =>
-  placesOf(data).map((place) => ({
+export const listedOf = (data: Data): ReadonlyArray<Listed> => {
+  const picked = pickedOf(data);
+  const unread = unreadOf(data);
+  return placesOf(data).map((place) => ({
     ...place,
-    count: (bookmarksAt(data, place.key) ?? []).filter(
-      (bookmark) => !bookmark.read,
-    ).length,
+    count: place.key === picked?.key ? unread : 0,
   }));
+};
 
 export const whyNotSaveOf = (data: Data): string | null => {
   if (!heardOf(data)) return null;
@@ -119,9 +153,7 @@ export const whyNotSaveOf = (data: Data): string | null => {
 };
 
 export const canSaveOf = (data: Data) =>
-  !data.model.saving &&
-  data.model.draft.trim() !== '' &&
-  whyNotSaveOf(data) === null;
+  data.model.draft.trim() !== '' && whyNotSaveOf(data) === null;
 
 export const rowOf = (data: Data, id: string) =>
   allOf(data).find((bookmark) => bookmark.id === id) ?? null;

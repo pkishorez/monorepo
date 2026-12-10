@@ -135,7 +135,6 @@ function Actions({
 
 export function Row({
   bookmark,
-  returned,
   onOpen,
   onRead,
   onTags,
@@ -144,7 +143,6 @@ export function Row({
   onRemove,
 }: {
   readonly bookmark: Shown;
-  readonly returned: number;
   readonly onOpen: () => void;
   readonly onRead: (read: boolean) => void;
   readonly onTags: () => void;
@@ -162,7 +160,6 @@ export function Row({
       transition={{ duration: 0.24, ease: EASE_OUT }}
     >
       <SwipeRow
-        key={`${bookmark.id}-${returned}`}
         direction="left"
         enabled={bookmark.writable}
         sounds={false}

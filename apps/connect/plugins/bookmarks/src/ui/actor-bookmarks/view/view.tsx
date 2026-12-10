@@ -94,7 +94,7 @@ function Content({
   readonly self: BodyProps;
   readonly picked: Place | null;
 }) {
-  const { model, send } = self;
+  const { send } = self;
   if (!heardOf(self) || isPending(self)) return <Loading />;
   const shown = shownOf(self);
   if (shown.length === 0)
@@ -108,7 +108,6 @@ function Content({
               <Row
                 key={bookmark.id}
                 bookmark={bookmark}
-                returned={model.returned}
                 onOpen={() => send({ _tag: 'Opened', id: bookmark.id })}
                 onRead={(read) =>
                   send({ _tag: 'ReadSet', id: bookmark.id, read })
@@ -176,7 +175,6 @@ export function Body(self: BodyProps) {
         <Banner picked={picked} />
         <Saver
           draft={model.draft}
-          saving={model.saving}
           picked={picked}
           canSave={canSaveOf(self)}
           onDraft={(url) => send({ _tag: 'Drafted', url })}

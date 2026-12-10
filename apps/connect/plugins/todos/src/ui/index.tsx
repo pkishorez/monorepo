@@ -1,5 +1,5 @@
 import { Plugin } from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '../plugin.ts';
-import { TodosView } from './actor-todos/index.ts';
+import { TodosReplica, TodosView } from './actor-todos/index.ts';
 
-export default Plugin.ui(TodosPlugin, TodosView);
+export default Plugin.ui(TodosPlugin, TodosView, { replicas: [TodosReplica] });

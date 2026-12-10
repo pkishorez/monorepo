@@ -133,13 +133,16 @@ export const idbDevice = (indexedDB?: IDBFactory): Device => {
   };
 };
 
-export const memoryDevice = (): Device => {
+export const memoryDevice = (given?: Layer.Layer<Store>): Device => {
   let last: string | null = null;
   const stores = new Map<string, Layer.Layer<Store>>();
   const storeOf = (account: string) => {
     let found = stores.get(account);
     if (found === undefined)
-      stores.set(account, (found = MemoryStore.make({ name: account })));
+      stores.set(
+        account,
+        (found = given ?? MemoryStore.make({ name: account })),
+      );
     return found;
   };
   return {

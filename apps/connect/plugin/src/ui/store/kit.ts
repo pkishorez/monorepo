@@ -1,6 +1,10 @@
 import { Effect, Layer } from 'effect';
 import type { Context } from 'effect';
-import { Replicas, type ReplicaOf } from '@kestack/std-toolkit/replica';
+import {
+  Replicas,
+  type ReplicaOf,
+  type Store,
+} from '@kestack/std-toolkit/replica';
 import type { Transport } from '../transport.js';
 import { Account, Connect } from './replica/connect.js';
 import { Files } from './tree/files.js';
@@ -49,9 +53,10 @@ export const layer = <
   readonly transport: Layer.Layer<Transport>;
   readonly replicas?: Rs;
   readonly account?: string;
+  readonly store?: Layer.Layer<Store>;
 }): Layer.Layer<KitGives<Rs> | Transport> =>
   kitLayer({
     account: options.account ?? 'test',
     replicas: options.replicas ?? ([] as unknown as Rs),
-    device: memoryDevice(),
+    device: memoryDevice(options.store),
   }).pipe(Layer.provideMerge(options.transport));

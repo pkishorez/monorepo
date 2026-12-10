@@ -1,28 +1,37 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
+import { Plugin } from '@kestack/connect-plugin/ui';
 import { Bookmarks } from '../index.ts';
 
 const story = Story.for(Bookmarks);
 
 type Seen = Instance<typeof Bookmarks>;
 
-const computerCountOf = (seen: Seen) =>
-  (seen.data?.computers?.value ?? []).length;
+const computersOf = (seen: Seen) =>
+  seen.data?.computers?.value === undefined
+    ? []
+    : Plugin.computersOf(seen.data.computers.value);
+
+const computerCountOf = (seen: Seen) => computersOf(seen).length;
+
+const savedOn = (seen: Seen) => {
+  const result = seen.data?.bookmarks?.value;
+  return result === undefined || result._tag === 'Pending'
+    ? []
+    : (result.value ?? []);
+};
 
 const showing = (key: string) => (seen: Seen) => seen.model.picked === key;
 
 const away = (computer: string) => (seen: Seen) =>
-  (seen.data?.computers?.value ?? []).some(
-    (each) => each.id === computer && !each.online,
-  );
+  computersOf(seen).some((each) => each.id === computer && !each.online);
 
-const savedOn = (place: string, seen: Seen) =>
-  seen.data?.everywhere?.value[place] ?? [];
-
-const keeps = (place: string, url: string, title: string) => (seen: Seen) =>
-  !seen.model.saving &&
-  savedOn(place, seen).some(
-    (bookmark) => bookmark.url === url && bookmark.title === title,
+const keeps = (url: string, title: string) => (seen: Seen) =>
+  savedOn(seen).some(
+    (bookmark) =>
+      bookmark.url === url &&
+      bookmark.title === title &&
+      bookmark._meta !== undefined,
   );
 
 const POST = 'https://example.com/post';
@@ -34,7 +43,8 @@ const turnedOff = (computer: string) =>
 
 export const stories = [
   story('Opens Bookmarks on several Computers', {
-    expect: (seen) => computerCountOf(seen) === 3 && seen.model.picked === null,
+    expect: (seen) =>
+      computerCountOf(seen) === 3 && seen.model.picked === 'ada',
     next: [
       story('picks Ada-MacBook', {
         steps: [story.send({ _tag: 'Picked', place: 'ada' })],
@@ -45,7 +55,7 @@ export const stories = [
               story.send({ _tag: 'Drafted', url: 'example.com/post' }),
               story.send({ _tag: 'SaveAsked' }),
             ],
-            expect: keeps('ada', POST, 'A post worth reading'),
+            expect: keeps(POST, 'A post worth reading'),
             next: [
               story('searches for words in its title', {
                 steps: [
@@ -53,7 +63,7 @@ export const stories = [
                 ],
                 expect: (seen) =>
                   seen.model.query === 'worth reading' &&
-                  keeps('ada', POST, 'A post worth reading')(seen),
+                  keeps(POST, 'A post worth reading')(seen),
               }),
               story('saves a video link, and shows only videos', {
                 steps: [
@@ -63,7 +73,7 @@ export const stories = [
                 ],
                 expect: (seen) =>
                   seen.model.filter === 'videos' &&
-                  savedOn('ada', seen).some(
+                  savedOn(seen).some(
                     (bookmark) =>
                       bookmark.url === VIDEO &&
                       bookmark.video &&
@@ -78,18 +88,37 @@ export const stories = [
                 ],
                 expect: (seen) =>
                   away('ada')(seen) &&
-                  keeps('ada', POST, 'A post worth reading')(seen),
+                  keeps(POST, 'A post worth reading')(seen),
               }),
             ],
           }),
-          story('pastes something that is not a link', {
+          story('pastes something that is not a link, which goes again', {
             steps: [
               story.send({ _tag: 'Drafted', url: 'not a link' }),
               story.send({ _tag: 'SaveAsked' }),
             ],
             expect: (seen) =>
-              !seen.model.saving &&
-              (seen.model.problem ?? '').startsWith('That isn’t a web link'),
+              (seen.model.problem ?? '').startsWith('That isn’t a web link') &&
+              !savedOn(seen).some((bookmark) => bookmark.url === 'not a link'),
+          }),
+          story('Ada-MacBook stops answering', {
+            steps: [
+              Story.control('computers', 'ComputerStopsAnswering', {
+                computer: 'ada',
+              }),
+            ],
+            expect: showing('ada'),
+            next: [
+              story('saves a link, which goes again', {
+                steps: [
+                  story.send({ _tag: 'Drafted', url: 'example.com/later' }),
+                  story.send({ _tag: 'SaveAsked' }),
+                ],
+                expect: (seen) =>
+                  (seen.model.problem ?? '').startsWith('Couldn’t reach') &&
+                  savedOn(seen).length === 0,
+              }),
+            ],
           }),
         ],
       }),

@@ -1,27 +1,37 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
+import { Plugin } from '@kestack/connect-plugin/ui';
 import { Video } from '../index.ts';
 
 const story = Story.for(Video);
 
 type Seen = Instance<typeof Video>;
 
-const computerCountOf = (seen: Seen) =>
-  (seen.data?.computers?.value ?? []).length;
+const computersOf = (seen: Seen) =>
+  seen.data?.computers?.value === undefined
+    ? []
+    : Plugin.computersOf(seen.data.computers.value);
+
+const computerCountOf = (seen: Seen) => computersOf(seen).length;
 
 const showing = (key: string) => (seen: Seen) => seen.model.picked === key;
 
 const away = (computer: string) => (seen: Seen) =>
-  (seen.data?.computers?.value ?? []).some(
-    (each) => each.id === computer && !each.online,
-  );
+  computersOf(seen).some((each) => each.id === computer && !each.online);
 
-const savedOn = (place: string, seen: Seen) =>
-  seen.data?.everywhere?.value[place] ?? [];
+const savedOn = (place: string, seen: Seen) => {
+  const result = seen.data?.videos?.value;
+  return seen.model.picked !== place ||
+    result === undefined ||
+    result._tag === 'Pending'
+    ? []
+    : (result.value ?? []);
+};
 
 const has = (place: string, url: string, state: string) => (seen: Seen) =>
   savedOn(place, seen).some(
-    (video) => video.url === url && video.state === state,
+    (video) =>
+      video.url === url && video.state === state && video._meta !== undefined,
   );
 
 const kept = (key: string) => (seen: Seen) =>
@@ -38,7 +48,8 @@ const turnedOff = (computer: string) =>
 
 export const stories = [
   story('Opens Video on several Computers', {
-    expect: (seen) => computerCountOf(seen) === 3 && seen.model.picked === null,
+    expect: (seen) =>
+      computerCountOf(seen) === 3 && seen.model.picked === 'ada',
     next: [
       story('picks Ada-MacBook', {
         steps: [story.send({ _tag: 'Picked', place: 'ada' })],
@@ -78,17 +89,36 @@ export const stories = [
             ],
             expect: has('ada', 'https://vimeo.com/22', 'ready'),
             next: [
-              story('pastes something that is not a link', {
+              story('pastes something that is not a link, which goes again', {
                 steps: [
                   story.send({ _tag: 'Drafted', url: 'not a link' }),
                   story.send({ _tag: 'SaveAsked' }),
                 ],
                 expect: (seen) =>
-                  !seen.model.saving &&
                   (seen.model.problem ?? '').startsWith(
                     'That isn’t a web link',
+                  ) &&
+                  !savedOn('ada', seen).some(
+                    (video) => video.url === 'not a link',
                   ),
               }),
+              story(
+                'Ada-MacBook stops answering, and a saved link goes again',
+                {
+                  steps: [
+                    Story.control('computers', 'ComputerStopsAnswering', {
+                      computer: 'ada',
+                    }),
+                    story.send({ _tag: 'Drafted', url: 'vimeo.com/33' }),
+                    story.send({ _tag: 'SaveAsked' }),
+                  ],
+                  expect: (seen) =>
+                    (seen.model.problem ?? '').startsWith('Couldn’t reach') &&
+                    !savedOn('ada', seen).some(
+                      (video) => video.url === 'vimeo.com/33',
+                    ),
+                },
+              ),
             ],
           }),
         ],

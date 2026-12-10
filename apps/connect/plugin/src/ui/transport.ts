@@ -22,15 +22,9 @@ export type Computer = typeof Computer.Type;
 export const Session = DoorSession;
 export type Session = typeof Session.Type;
 
-export interface Kept {
-  readonly read: (key: string) => Effect.Effect<string | null>;
-  readonly write: (key: string, text: string) => Effect.Effect<void>;
-}
-
 export interface TransportService {
   readonly session: Stream.Stream<Session>;
   readonly protocol: (computer: string) => Layer.Layer<RpcClient.Protocol>;
-  readonly kept: Kept;
 }
 
 export class Transport extends Context.Service<Transport, TransportService>()(
@@ -62,14 +56,6 @@ const askSession = Effect.tryPromise(() =>
   ),
 ).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Session)));
 
-export const inMemory = (): Kept => {
-  const kept = new Map<string, string>();
-  return {
-    read: (key) => Effect.sync(() => kept.get(key) ?? null),
-    write: (key, text) => Effect.sync(() => void kept.set(key, text)),
-  };
-};
-
 const sameSession = (a: Session, b: Session) =>
   JSON.stringify(a) === JSON.stringify(b);
 
@@ -98,7 +84,6 @@ const real: Layer.Layer<Transport> = Layer.effect(
       session: freshFrom(last),
       protocol: (computer) =>
         sameOrigin(`/c/${encodeURIComponent(computer)}/rpc`),
-      kept: inMemory(),
     };
   }),
 );
@@ -109,7 +94,6 @@ type Given<A> =
 
 export type FakeOptions = {
   readonly protocol: (computer: string) => Layer.Layer<RpcClient.Protocol>;
-  readonly kept?: Kept;
 } & (
   | {
       readonly account?: string;
@@ -141,7 +125,6 @@ const fake = (options: FakeOptions): Layer.Layer<Transport> =>
   Layer.succeed(Transport, {
     session: sessionOf(options),
     protocol: options.protocol,
-    kept: options.kept ?? inMemory(),
   });
 
-export const Transports = { real, fake, inMemory } as const;
+export const Transports = { real, fake } as const;

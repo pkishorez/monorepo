@@ -1,13 +1,19 @@
-import { Effect, Layer, SubscriptionRef } from 'effect';
+import { Effect, Layer, Stream, SubscriptionRef } from 'effect';
 import { type Copy, Offline, OfflineFailed } from '../contract/index.ts';
 
-export const FAKE_SIZE = 48_000_000;
+const FAKE_SIZE = 48_000_000;
+
+const on = (computer: string) => (copy: Copy) =>
+  copy.key.startsWith(`${computer}:`);
 
 export const fakeOffline = (
   kept: SubscriptionRef.SubscriptionRef<ReadonlyArray<Copy>>,
 ): Layer.Layer<Offline> =>
   Layer.succeed(Offline, {
-    copies: SubscriptionRef.changes(kept),
+    copies: (computer) =>
+      SubscriptionRef.changes(kept).pipe(
+        Stream.map((now) => now.filter(on(computer))),
+      ),
     keep: ({ key, title, url }) =>
       Effect.gen(function* () {
         if (url === '')
@@ -33,11 +39,11 @@ export const fakeOffline = (
           size: FAKE_SIZE,
         });
       }),
-    remove: (key) =>
+    remove: ({ key }) =>
       SubscriptionRef.update(kept, (now) =>
         now.filter((each) => each.key !== key),
       ),
-    open: (key) =>
+    open: ({ key }) =>
       Effect.flatMap(SubscriptionRef.get(kept), (now) =>
         now.some((each) => each.key === key && each.state === 'kept')
           ? Effect.succeed(`blob:fake/${key}`)
@@ -47,8 +53,3 @@ export const fakeOffline = (
       ),
     close: () => Effect.void,
   });
-
-export const inMemory = Effect.map(
-  SubscriptionRef.make<ReadonlyArray<Copy>>([]),
-  fakeOffline,
-);

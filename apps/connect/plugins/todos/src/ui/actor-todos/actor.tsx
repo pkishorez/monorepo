@@ -1,25 +1,16 @@
-import { Effect, Stream } from 'effect';
 import { View } from '@kestack/kabuki/react';
 import { Plugin } from '@kestack/connect-plugin/ui';
-import { init, keptPick, todos, TodosShape, updates } from './logic/index.ts';
+import { init, TodosOn, TodosShape, updates, workers } from './logic/index.ts';
 import { Body } from './view/index.ts';
 
 export const Todos = TodosShape.build({
   init,
   on: updates,
+  workers,
   data: {
-    computers: {
-      read: ({ set }) => Stream.runForEach(Plugin.computers, set),
-    },
-    everywhere: {
-      read: ({ set }) =>
-        Stream.runForEach(todos.everywhere.watch(), (seen) =>
-          set(Object.fromEntries(seen)),
-        ),
-    },
-    remembered: {
-      read: ({ set }) => Effect.flatMap(Effect.sync(keptPick), set),
-    },
+    computers: Plugin.Computers.follow(() => ({})),
+    picked: Plugin.Picked.follow(() => ({})),
+    todos: TodosOn.follow(({ model }) => ({ computer: model.picked ?? '' })),
   },
 });
 

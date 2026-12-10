@@ -150,7 +150,6 @@ export function Body(self: BodyProps) {
         <Banner picked={picked} />
         <Saver
           draft={model.draft}
-          saving={model.saving}
           picked={picked}
           canSave={canSaveOf(self)}
           onDraft={(url) => send({ _tag: 'Drafted', url })}

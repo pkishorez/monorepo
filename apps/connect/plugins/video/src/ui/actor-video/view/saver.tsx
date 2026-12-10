@@ -1,7 +1,6 @@
 import { ArrowUpIcon, ClapperboardIcon } from 'lucide-react';
 import { useRef } from 'react';
 import { useShortcut } from '@kestack/web-platform/ui/blocks/page';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { LINK_MAX } from '../../../actions.ts';
 import type { Place } from '../logic/shared/index.ts';
 
@@ -13,14 +12,12 @@ const SEND =
 
 export function Saver({
   draft,
-  saving,
   picked,
   canSave,
   onDraft,
   onSave,
 }: {
   readonly draft: string;
-  readonly saving: boolean;
   readonly picked: Place | null;
   readonly canSave: boolean;
   readonly onDraft: (url: string) => void;
@@ -29,7 +26,7 @@ export function Saver({
   const blocked = picked === null || !picked.reachable;
   const field = useRef<HTMLInputElement>(null);
   useShortcut('n', () => field.current?.focus());
-  const shown = saving || draft.trim() !== '';
+  const shown = draft.trim() !== '';
   return (
     <form
       noValidate
@@ -76,11 +73,7 @@ export function Saver({
         onMouseDown={(event) => event.preventDefault()}
         className={SEND}
       >
-        {saving ? (
-          <Spinner aria-hidden />
-        ) : (
-          <ArrowUpIcon aria-hidden className="size-4.5" strokeWidth={2.5} />
-        )}
+        <ArrowUpIcon aria-hidden className="size-4.5" strokeWidth={2.5} />
       </button>
     </form>
   );

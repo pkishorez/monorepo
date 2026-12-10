@@ -20,9 +20,7 @@ export const init: InitOf<typeof BookmarksShape> = () => ({
   model: {
     draft: '',
     picked: null,
-    saving: false,
     problem: null,
-    returned: 0,
     query: '',
     filter: 'all',
     tag: null,
@@ -41,36 +39,29 @@ const writableRow = (data: Data, id: string) => {
     : { place: picked.key, row };
 };
 
-const refused = (data: Data) => ({
-  model: { returned: data.model.returned + 1 },
-});
-
 export const updates: UpdatesOf<typeof BookmarksShape> = {
   Drafted: ({ url }) => ({ model: { draft: url } }),
   Picked: ({ place }) => ({
     model: { picked: place, problem: null, tag: null, tagging: null },
     command: remember({ place }),
   }),
+  Settled: ({ place }) => ({ model: { picked: place } }),
   SaveAsked: (_, data) => {
     const target = pickedOf(data);
     return target === null || !canSaveOf(data)
       ? {}
       : {
-          model: { draft: '', saving: true, problem: null },
+          model: { draft: '', problem: null },
           command: save({ place: target.key, url: data.model.draft.trim() }),
         };
   },
-  Saved: ({ failed }) =>
-    failed === null
-      ? { model: { saving: false } }
-      : { model: { saving: false, problem: failed } },
   Searched: ({ text }) => ({ model: { query: text } }),
   Filtered: ({ filter }) => ({ model: { filter } }),
   TagPicked: ({ tag }) => ({ model: { tag } }),
   ReadSet: ({ id, read }, data) => {
     const found = writableRow(data, id);
     return found === null
-      ? refused(data)
+      ? {}
       : {
           model: { problem: null },
           command: setRead({ place: found.place, id, read }),
@@ -113,7 +104,7 @@ export const updates: UpdatesOf<typeof BookmarksShape> = {
   Removed: ({ id }, data) => {
     const found = writableRow(data, id);
     return found === null
-      ? refused(data)
+      ? {}
       : {
           model: { problem: null },
           command: remove({ place: found.place, id }),
@@ -125,8 +116,6 @@ export const updates: UpdatesOf<typeof BookmarksShape> = {
       ? {}
       : { model: { problem: null }, command: toVideo({ url: row.url }) };
   },
-  Ended: ({ failed }, { model }) =>
-    failed === null
-      ? {}
-      : { model: { problem: failed, returned: model.returned + 1 } },
+  Ended: ({ failed }) =>
+    failed === null ? {} : { model: { problem: failed } },
 };

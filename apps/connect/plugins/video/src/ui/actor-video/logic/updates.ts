@@ -23,7 +23,6 @@ export const init: InitOf<typeof VideoShape> = () => ({
   model: {
     draft: '',
     picked: null,
-    saving: false,
     problem: null,
     addDraft: null,
     addClosed: false,
@@ -52,14 +51,11 @@ export const updates: UpdatesOf<typeof VideoShape> = {
     return target === null || !canSaveOf(data)
       ? {}
       : {
-          model: { draft: '', saving: true, problem: null },
+          model: { draft: '', problem: null },
           command: save({ place: target.key, url: data.model.draft.trim() }),
         };
   },
-  Saved: ({ failed }) => ({
-    model:
-      failed === null ? { saving: false } : { saving: false, problem: failed },
-  }),
+  Settled: ({ place }) => ({ model: { picked: place } }),
   Picked: ({ place }) => ({
     model: { picked: place, problem: null },
     command: remember({ place }),
@@ -72,7 +68,6 @@ export const updates: UpdatesOf<typeof VideoShape> = {
     return {
       model: {
         addClosed: true,
-        saving: true,
         problem: null,
         picked: adding.target.key,
       },
@@ -81,11 +76,12 @@ export const updates: UpdatesOf<typeof VideoShape> = {
   },
   AddDismissed: () => ({ model: { addClosed: true }, command: dismiss({}) }),
   Played: ({ id }, data) => {
+    const picked = pickedOf(data);
     const row = rowOf(data, id);
-    if (row === null || !row.playable) return {};
+    if (picked === null || row === null || !row.playable) return {};
     const opened = { model: { playing: id, src: null, problem: null } };
     return row.copy?.state === 'kept'
-      ? { ...opened, command: open({ key: row.key }) }
+      ? { ...opened, command: open({ computer: picked.key, key: row.key }) }
       : opened;
   },
   Opened: ({ src, failed }, data) => {
@@ -121,6 +117,7 @@ export const updates: UpdatesOf<typeof VideoShape> = {
     return {
       model: { problem: null },
       command: keep({
+        computer: found.place,
         key: found.row.key,
         title: found.row.title ?? found.row.url,
         url: found.row.fileUrl,
@@ -128,12 +125,14 @@ export const updates: UpdatesOf<typeof VideoShape> = {
     };
   },
   CopyRemoved: ({ id }, data) => {
+    const picked = pickedOf(data);
     const row = rowOf(data, id);
-    if (row === null || row.copy === null) return {};
+    if (picked === null || row === null || row.copy === null) return {};
     const playingHere = data.model.playing === id && data.model.src !== null;
     return {
       model: playingHere ? { playing: null, src: null } : {},
       command: forget({
+        computer: picked.key,
         key: row.key,
         src: playingHere ? data.model.src : null,
       }),

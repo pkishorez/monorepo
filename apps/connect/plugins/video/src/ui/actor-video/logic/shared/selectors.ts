@@ -1,4 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { Plugin } from '@kestack/connect-plugin/ui';
 import type { Video } from '../../../../actions.ts';
 import type { Copy } from '../../../services/offline/contract/index.ts';
 import { keyOf, type VideoShape } from './shape.ts';
@@ -29,7 +30,7 @@ export interface Adding {
 }
 
 export const placesOf = (data: Data): ReadonlyArray<Place> =>
-  (data.data.computers.value ?? []).map((computer) => ({
+  Plugin.computersOf(data.data.computers.value).map((computer) => ({
     key: computer.id,
     computer: computer.name,
     reachable: computer.online,
@@ -46,21 +47,39 @@ const pickOf = (
   return places.find((place) => place.reachable) ?? places[0] ?? null;
 };
 
-export const heardOf = (data: Data) => data.data.computers.value !== null;
+export const heardOf = (data: Data) =>
+  data.data.computers.value._tag !== 'Pending';
 
 export const pickedOf = (data: Data) =>
-  pickOf(placesOf(data), [data.model.picked, data.data.remembered.value]);
+  pickOf(placesOf(data), [
+    data.model.picked,
+    Plugin.pickedOf(data.data.picked.value),
+  ]);
+
+export const settlingOf = (data: Data): ReadonlyArray<string> => {
+  const picked = pickedOf(data);
+  return picked === null || picked.key === data.model.picked
+    ? []
+    : [picked.key];
+};
 
 export const switchesOf = (data: Data) => placesOf(data).length > 1;
 
-const videosAt = (data: Data, key: string) =>
-  data.data.everywhere.value[key] ?? null;
+const resultOf = (data: Data) => {
+  const picked = pickedOf(data);
+  const entry = data.data.videos;
+  return picked === null ||
+    picked.key !== data.model.picked ||
+    entry.status !== 'ready'
+    ? null
+    : entry.value;
+};
 
 export const isPending = (data: Data) => {
   const picked = pickedOf(data);
-  return (
-    picked !== null && picked.reachable && videosAt(data, picked.key) === null
-  );
+  if (picked === null || !picked.reachable) return false;
+  const result = resultOf(data);
+  return result === null || result._tag === 'Pending';
 };
 
 const busy = (video: Video) =>
@@ -68,17 +87,36 @@ const busy = (video: Video) =>
 
 export const allOf = (data: Data): ReadonlyArray<Shown> => {
   const picked = pickedOf(data);
-  if (picked === null) return [];
-  const copies = data.data.copies.value;
-  return [...(videosAt(data, picked.key) ?? [])]
+  const result = resultOf(data);
+  if (picked === null || result === null || result._tag === 'Pending')
+    return [];
+  const copies =
+    data.data.copies.status === 'ready' ? data.data.copies.value : [];
+  return [...(result.value ?? [])]
     .sort((a, b) => b.savedAt - a.savedAt)
-    .map((video) => {
+    .map(({ _meta, ...row }) => {
+      const video: Video = {
+        id: row.id,
+        url: row.url,
+        title: row.title,
+        channel: row.channel,
+        duration: row.duration,
+        thumbnail: row.thumbnail,
+        state: row.state,
+        progress: row.progress,
+        error: row.error,
+        file: row.file,
+        fileUrl: row.fileUrl,
+        size: row.size,
+        savedAt: row.savedAt,
+        readyAt: row.readyAt,
+      };
       const key = keyOf(picked.key, video.id);
       const copy = copies.find((each) => each.key === key) ?? null;
       return {
         ...video,
         key,
-        writable: picked.reachable,
+        writable: picked.reachable && _meta !== undefined,
         copy,
         playable:
           video.state === 'ready' &&
@@ -98,11 +136,14 @@ export const countOf = (data: Data): string | null => {
   return all.length === 1 ? '1 video' : `${all.length} videos`;
 };
 
-export const listedOf = (data: Data): ReadonlyArray<Listed> =>
-  placesOf(data).map((place) => ({
+export const listedOf = (data: Data): ReadonlyArray<Listed> => {
+  const picked = pickedOf(data);
+  const busyHere = allOf(data).filter(busy).length;
+  return placesOf(data).map((place) => ({
     ...place,
-    count: (videosAt(data, place.key) ?? []).filter(busy).length,
+    count: place.key === picked?.key ? busyHere : 0,
   }));
+};
 
 export const whyNotSaveOf = (data: Data): string | null => {
   if (!heardOf(data)) return null;
@@ -114,9 +155,7 @@ export const whyNotSaveOf = (data: Data): string | null => {
 };
 
 export const canSaveOf = (data: Data) =>
-  !data.model.saving &&
-  data.model.draft.trim() !== '' &&
-  whyNotSaveOf(data) === null;
+  data.model.draft.trim() !== '' && whyNotSaveOf(data) === null;
 
 export const addingOf = (data: Data): Adding | null => {
   const asked = data.data.asked.value;

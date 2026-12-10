@@ -1,4 +1,4 @@
-export { keptPick, keyOf, PICKED_KEY, videos, VideoShape } from './shape.ts';
+export { keyOf, VideoReplica, VideosOn, VideoShape } from './shape.ts';
 export {
   addingOf,
   allOf,
@@ -11,6 +11,7 @@ export {
   placesOf,
   playingOf,
   rowOf,
+  settlingOf,
   srcOf,
   switchesOf,
   whyNotSaveOf,

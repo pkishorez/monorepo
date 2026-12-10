@@ -1,6 +1,39 @@
 import { Cause, Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { PICKED_KEY, todos } from './shared/index.ts';
+import { Plugin } from '@kestack/connect-plugin/ui';
+import { addTodo, removeTodo, setDone } from '../../../actions.ts';
+import { TodosReplica } from './shared/index.ts';
+
+const AddTodo = Plugin.mutation(TodosReplica, addTodo, {
+  into: 'todos',
+  optimistic: ({ computer, input, pending }) =>
+    TodosReplica.at(computer).todos.insert({
+      id: pending,
+      title: input.title,
+      done: false,
+      createdAt: Date.now(),
+    }),
+});
+
+const SetDone = Plugin.mutation(TodosReplica, setDone, {
+  into: 'todos',
+  optimistic: ({ computer, input }) => {
+    const todos = TodosReplica.at(computer).todos;
+    if (todos.has(input.id))
+      todos.update(input.id, (todo) => {
+        todo.done = input.done;
+      });
+  },
+});
+
+const RemoveTodo = Plugin.mutation(TodosReplica, removeTodo, {
+  into: 'todos',
+  optimistic: ({ computer, input }) => {
+    const todos = TodosReplica.at(computer).todos;
+    if (todos.has(input.id)) todos.delete(input.id);
+  },
+  answer: ({ input }) => ({ removed: [input.id] }),
+});
 
 const failedOf = (exit: Exit.Exit<unknown, unknown>) => {
   if (Exit.isSuccess(exit)) return null;
@@ -21,10 +54,10 @@ const ended = (exit: Exit.Exit<unknown, unknown>) => ({
 export const add = Command.make('add', {
   args: Schema.Struct({ place: Schema.String, title: Schema.String }),
   run: ({ place, title }) =>
-    Effect.map(Effect.exit(todos.on(place).add_todo({ title })), (exit) => ({
-      _tag: 'Added' as const,
-      failed: failedOf(exit),
-    })),
+    Effect.map(
+      Effect.exit(AddTodo({ computer: place, input: { title } })),
+      ended,
+    ),
 });
 
 export const mark = Command.make('mark', {
@@ -34,23 +67,22 @@ export const mark = Command.make('mark', {
     done: Schema.Boolean,
   }),
   run: ({ place, id, done }) =>
-    Effect.map(Effect.exit(todos.on(place).set_done({ id, done })), ended),
+    Effect.map(
+      Effect.exit(SetDone({ computer: place, input: { id, done } })),
+      ended,
+    ),
 });
 
 export const remove = Command.make('remove', {
   args: Schema.Struct({ place: Schema.String, id: Schema.String }),
   run: ({ place, id }) =>
-    Effect.map(Effect.exit(todos.on(place).remove_todo({ id })), ended),
+    Effect.map(
+      Effect.exit(RemoveTodo({ computer: place, input: { id } })),
+      ended,
+    ),
 });
 
 export const remember = Command.make('remember', {
   args: Schema.Struct({ place: Schema.String }),
-  run: ({ place }) =>
-    Effect.sync(() => {
-      try {
-        globalThis.localStorage?.setItem(PICKED_KEY, place);
-      } catch {
-        return;
-      }
-    }),
+  run: ({ place }) => Effect.ignore(Plugin.pick(place)),
 });

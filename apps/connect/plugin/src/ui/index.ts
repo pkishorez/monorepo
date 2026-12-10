@@ -1,5 +1,5 @@
 import { appUrl } from './app-url.js';
-import { client, computers } from './client.js';
+import { client } from './client.js';
 import { ui } from './mount.js';
 import { layer } from './store/kit.js';
 import {
@@ -26,7 +26,6 @@ export const Plugin = {
   pick,
   layer,
   appUrl,
-  computers,
 } as const;
 
 export { ComputerSwitcher, ComputerTitle } from './shell/computer-switcher.js';
@@ -34,7 +33,7 @@ export { PageShell } from './shell/page-shell.js';
 export { Computer, Session, Transport, Transports } from './transport.js';
 export { Account } from './store/replica/connect.js';
 export { Files } from './store/tree/files.js';
-export type { Client, Everywhere } from './client.js';
+export type { Client } from './client.js';
 export type { PluginUi } from './mount.js';
 export type {
   Answered,
@@ -48,4 +47,4 @@ export type {
   SwitcherComputer,
 } from './shell/computer-switcher.js';
 export type { PageShellProps } from './shell/page-shell.js';
-export type { FakeOptions, Kept, TransportService } from './transport.js';
+export type { FakeOptions, TransportService } from './transport.js';

@@ -1,11 +1,4 @@
-import {
-  Effect,
-  Fiber,
-  Layer,
-  type Scope,
-  Stream,
-  SubscriptionRef,
-} from 'effect';
+import { Effect, Layer, type Scope, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Plugin as Server } from '../server/index.ts';
 import { type Computer, Plugin, Transports } from '../ui/index.ts';
@@ -56,50 +49,6 @@ describe('Plugin.client', () => {
           );
           expect(missing._tag).toBe('Missing');
         }).pipe(Effect.provide(transport));
-      }),
-    ));
-
-  it('streams from every Computer, and keeps the last of one that goes away', () =>
-    live(
-      Effect.gen(function* () {
-        const computers = yield* SubscriptionRef.make(both);
-        const transport = yield* world(computers);
-        const seen = yield* Stream.runCollect(
-          notes.everywhere.ticks({ from: 1 }).pipe(
-            Stream.filter(
-              (all) => all.get('mac') === 3 && all.get('nas') === 3,
-            ),
-            Stream.take(1),
-          ),
-        ).pipe(Effect.provide(transport));
-        expect(Array.from(seen).length).toBe(1);
-        yield* SubscriptionRef.set(computers, [
-          { id: 'mac', name: 'Mac', online: true },
-          { id: 'nas', name: 'NAS', online: false },
-        ]);
-        const after = yield* Stream.runHead(
-          notes.everywhere
-            .ticks({ from: 1 })
-            .pipe(Stream.filter((all) => all.get('mac') === 3)),
-        ).pipe(Effect.provide(transport));
-        expect(after._tag === 'Some' && after.value.get('nas')).toBe(3);
-      }),
-    ));
-
-  it('follows the Computers', () =>
-    live(
-      Effect.gen(function* () {
-        const computers = yield* SubscriptionRef.make(both);
-        const transport = yield* world(computers);
-        const heard = yield* Effect.forkChild(
-          Stream.runCollect(Stream.take(Plugin.computers, 2)).pipe(
-            Effect.provide(transport),
-          ),
-        );
-        yield* Effect.sleep('10 millis');
-        yield* SubscriptionRef.set(computers, both.slice(0, 1));
-        const lists = Array.from(yield* Fiber.join(heard));
-        expect(lists.map((list) => list.length)).toEqual([2, 1]);
       }),
     ));
 });

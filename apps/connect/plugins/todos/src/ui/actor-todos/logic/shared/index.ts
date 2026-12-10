@@ -1,4 +1,4 @@
-export { keptPick, PICKED_KEY, todos, TodosShape } from './shape.ts';
+export { TodosOn, TodosReplica, TodosShape } from './shape.ts';
 export {
   canAddOf,
   doneOf,
@@ -10,6 +10,7 @@ export {
   pickOf,
   placesOf,
   rowOf,
+  settlingOf,
   shownOf,
   switchesOf,
   whyNotAddOf,

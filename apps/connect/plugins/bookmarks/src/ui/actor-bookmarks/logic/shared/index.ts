@@ -1,9 +1,8 @@
 export {
-  bookmarks,
+  BookmarksOn,
+  BookmarksReplica,
   BookmarksShape,
   Filter,
-  keptPick,
-  PICKED_KEY,
 } from './shape.ts';
 export {
   allOf,
@@ -17,6 +16,7 @@ export {
   pickOf,
   placesOf,
   rowOf,
+  settlingOf,
   shownOf,
   switchesOf,
   taggingOf,

@@ -3,25 +3,17 @@ import { View } from '@kestack/kabuki/react';
 import { Plugin } from '@kestack/connect-plugin/ui';
 import { Address } from '../services/address/contract/index.ts';
 import { Offline } from '../services/offline/contract/index.ts';
-import { init, keptPick, updates, videos, VideoShape } from './logic/index.ts';
+import { init, updates, VideosOn, VideoShape, workers } from './logic/index.ts';
 import { Body } from './view/index.ts';
 
 export const Video = VideoShape.build({
   init,
   on: updates,
+  workers,
   data: {
-    computers: {
-      read: ({ set }) => Stream.runForEach(Plugin.computers, set),
-    },
-    everywhere: {
-      read: ({ set }) =>
-        Stream.runForEach(videos.everywhere.watch(), (seen) =>
-          set(Object.fromEntries(seen)),
-        ),
-    },
-    remembered: {
-      read: ({ set }) => Effect.flatMap(Effect.sync(keptPick), set),
-    },
+    computers: Plugin.Computers.follow(() => ({})),
+    picked: Plugin.Picked.follow(() => ({})),
+    videos: VideosOn.follow(({ model }) => ({ computer: model.picked ?? '' })),
     asked: {
       read: ({ set }) =>
         Effect.flatMap(Address, (address) =>
@@ -29,9 +21,10 @@ export const Video = VideoShape.build({
         ),
     },
     copies: {
-      read: ({ set }) =>
+      args: ({ model }) => ({ computer: model.picked ?? '' }),
+      read: ({ args, set }) =>
         Effect.flatMap(Offline, (offline) =>
-          Stream.runForEach(offline.copies, set),
+          Stream.runForEach(offline.copies(args.computer), set),
         ),
     },
   },

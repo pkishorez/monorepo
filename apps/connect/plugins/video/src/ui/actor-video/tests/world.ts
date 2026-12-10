@@ -1,6 +1,6 @@
-import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
+import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
-import { Computer, Transport, Transports } from '@kestack/connect-plugin/ui';
+import { Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
 import { Fake } from '@kestack/kabuki/fake';
 import { VideoPlugin } from '../../../plugin.ts';
 import { videoServer } from '../../../server/index.ts';
@@ -9,12 +9,18 @@ import { fakeTools, tools } from '../../../tests/fakes.ts';
 import { Address } from '../../services/address/contract/index.ts';
 import { fakeAddress } from '../../services/address/fake/index.ts';
 import { Offline } from '../../services/offline/contract/index.ts';
-import { Copy } from '../logic/shared/shape.ts';
 import { fakeOffline } from '../../services/offline/fake/index.ts';
+import { VideoReplica } from '../index.ts';
+import { Copy } from '../logic/shared/shape.ts';
 
-const Computers = Schema.Array(Computer);
+const World = Schema.Struct({
+  computers: Schema.Array(Computer),
+  silent: Schema.Array(Schema.String),
+});
 
-export const COMPUTERS: typeof Computers.Type = [
+type World = typeof World.Type;
+
+export const COMPUTERS: World['computers'] = [
   { id: 'ada', name: 'Ada-MacBook', online: true },
   { id: 'studio', name: 'Studio', online: true },
   { id: 'nas', name: 'Basement NAS', online: false },
@@ -75,36 +81,59 @@ export const serverOn = (computer: string) =>
   ).pipe(Effect.orDie);
 
 const edited =
-  (
-    state: SubscriptionRef.SubscriptionRef<typeof Computers.Type>,
-    computer: string,
-  ) =>
-  (edit: (computers: typeof Computers.Type) => typeof Computers.Type) =>
+  (state: SubscriptionRef.SubscriptionRef<World>, computer: string) =>
+  (edit: (world: World) => World) =>
     Effect.flatMap(SubscriptionRef.get(state), (now) =>
-      now.some(({ id }) => id === computer)
+      now.computers.some(({ id }) => id === computer)
         ? SubscriptionRef.set(state, edit(now))
         : Effect.fail(`no Computer ${computer}`),
     );
 
 const Named = Schema.Struct({ computer: Schema.String });
 
+const silenced = (
+  state: SubscriptionRef.SubscriptionRef<World>,
+  computer: string,
+  answering: Layer.Layer<never>,
+) =>
+  Layer.unwrap(
+    Effect.map(SubscriptionRef.get(state), ({ silent }) =>
+      silent.includes(computer)
+        ? Layer.effectContext(Effect.fail(`${computer} stopped answering`))
+        : answering,
+    ),
+  );
+
 export const computers = Fake.make({
   name: 'computers',
-  state: Computers,
-  initial: COMPUTERS,
+  state: World,
+  initial: { computers: COMPUTERS, silent: [] },
   controls: {
-    PluginTurnedOff: Fake.control(Computers, Named, ({ computer }, state) =>
-      edited(state, computer)((now) => now.filter(({ id }) => id !== computer)),
-    ),
-    ComputerGoesAway: Fake.control(Computers, Named, ({ computer }, state) =>
+    PluginTurnedOff: Fake.control(World, Named, ({ computer }, state) =>
       edited(
         state,
         computer,
-      )((now) =>
-        now.map((each) =>
+      )((now) => ({
+        ...now,
+        computers: now.computers.filter(({ id }) => id !== computer),
+      })),
+    ),
+    ComputerGoesAway: Fake.control(World, Named, ({ computer }, state) =>
+      edited(
+        state,
+        computer,
+      )((now) => ({
+        ...now,
+        computers: now.computers.map((each) =>
           each.id === computer ? { ...each, online: false } : each,
         ),
-      ),
+      })),
+    ),
+    ComputerStopsAnswering: Fake.control(World, Named, ({ computer }, state) =>
+      edited(
+        state,
+        computer,
+      )((now) => ({ ...now, silent: [...now.silent, computer] })),
     ),
   },
   layer: (state) =>
@@ -116,14 +145,29 @@ export const computers = Fake.make({
             id,
             (yield* serverOn(id)).protocol as Layer.Layer<never>,
           );
-        return Transports.fake({
-          computers: state,
-          protocol: (computer) =>
-            (protocols.get(computer) ??
-              Layer.effectContext(Effect.die(computer))) as never,
+        return Plugin.layer({
+          replicas: [VideoReplica],
+          transport: Transports.fake({
+            session: SubscriptionRef.changes(state).pipe(
+              Stream.map((now) => ({
+                account: 'test',
+                computers: now.computers,
+              })),
+              Stream.changesWith(
+                (a, b) => JSON.stringify(a) === JSON.stringify(b),
+              ),
+            ),
+            protocol: (computer) =>
+              silenced(
+                state,
+                computer,
+                protocols.get(computer) ??
+                  Layer.effectContext(Effect.die(computer)),
+              ) as never,
+          }),
         });
       }),
-    ) as Layer.Layer<Transport>,
+    ),
 });
 
 const Copies = Schema.Array(Copy);
