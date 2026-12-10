@@ -16,6 +16,7 @@ export const BookmarksPlugin = Plugin.define({
   about:
     'Links saved on each Computer, each with its title, description and icon fetched from the page: save one, list or search them, tag them, mark them read, remove them. Video links are marked as videos.',
   minCli: '0.0.6',
+  takesLinks: true,
   tables: [bookmarksTable],
   actions: [
     saveBookmark,

@@ -41,11 +41,19 @@ const VIDEO = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 const turnedOff = (computer: string) =>
   Story.control('computers', 'PluginTurnedOff', { computer });
 
+const SHARED = 'https://example.com/shared-from-safari';
+
 export const stories = [
   story('Opens Bookmarks on several Computers', {
     expect: (seen) =>
       computerCountOf(seen) === 3 && seen.model.picked === 'ada',
     next: [
+      story('gets a link shared from another app on the phone', {
+        steps: [Story.control('computers', 'LinkShared', { url: SHARED })],
+        expect: (seen) =>
+          seen.model.shared.length === 0 &&
+          savedOn(seen).some((bookmark) => bookmark.url === SHARED),
+      }),
       story('picks Ada-MacBook', {
         steps: [story.send({ _tag: 'Picked', place: 'ada' })],
         expect: showing('ada'),

@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
-import { Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { Phone, Plugin, Transport } from '@kestack/connect-plugin/ui';
 import { LINK_MAX, watch } from '../../../../actions.ts';
 import { BookmarksPlugin } from '../../../../plugin.ts';
 
@@ -31,7 +31,7 @@ const asked = <F extends Schema.Struct.Fields>(
 export const BookmarksShape = Actor.define('Bookmarks', {
   description:
     'Every Computer that runs Bookmarks in a sidebar, and the links saved on the one picked, newest first, kept on this device: writable while it is online, each change shown at once, and the last this device saw, read-only, while it is away.',
-  requires: [BookmarksReplica, Plugin.Connect, Transport],
+  requires: [BookmarksReplica, Plugin.Connect, Transport, Phone],
   model: {
     draft: Schema.String,
     picked: Schema.NullOr(Schema.String),
@@ -41,6 +41,9 @@ export const BookmarksShape = Actor.define('Bookmarks', {
     tag: Schema.NullOr(Schema.String),
     tagging: Schema.NullOr(Schema.String),
     tagsDraft: Schema.String,
+    shared: Schema.Array(
+      Schema.Struct({ id: Schema.String, url: Schema.String }),
+    ),
   },
   data: {
     computers: Plugin.Computers.result,
@@ -99,6 +102,8 @@ export const BookmarksShape = Actor.define('Bookmarks', {
       'Leave for the Video app with this video link, to save it there',
     ),
     Settled: { place: Schema.String },
+    LinkShared: { id: Schema.String, url: Schema.String },
+    SharedSaving: { id: Schema.String },
     Ended: { failed: Schema.NullOr(Schema.String) },
   },
 });

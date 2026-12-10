@@ -3,6 +3,7 @@ import {
   remember,
   remove,
   save,
+  saveShared,
   setRead,
   setTags,
   toVideo,
@@ -26,6 +27,7 @@ export const init: InitOf<typeof BookmarksShape> = () => ({
     tag: null,
     tagging: null,
     tagsDraft: '',
+    shared: [],
   },
 });
 
@@ -46,6 +48,23 @@ export const updates: UpdatesOf<typeof BookmarksShape> = {
     command: remember({ place }),
   }),
   Settled: ({ place }) => ({ model: { picked: place } }),
+  LinkShared: ({ id, url }, { model }) =>
+    model.shared.some((each) => each.id === id)
+      ? {}
+      : { model: { shared: [...model.shared, { id, url }] } },
+  SharedSaving: ({ id }, data) => {
+    const link = data.model.shared.find((each) => each.id === id);
+    const target = pickedOf(data);
+    return link === undefined || target === null
+      ? {}
+      : {
+          model: {
+            shared: data.model.shared.filter((each) => each.id !== id),
+            problem: null,
+          },
+          command: saveShared({ place: target.key, url: link.url, link: id }),
+        };
+  },
   SaveAsked: (_, data) => {
     const target = pickedOf(data);
     return target === null || !canSaveOf(data)

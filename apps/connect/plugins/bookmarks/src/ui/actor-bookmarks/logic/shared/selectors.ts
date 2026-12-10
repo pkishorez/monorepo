@@ -184,3 +184,10 @@ export const knownTagsOf = (data: Data): ReadonlyArray<string> => {
     .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
     .map(([tag]) => tag);
 };
+
+export const sharedReadyOf = (data: Data): ReadonlyArray<string> => {
+  const picked = pickedOf(data);
+  return heardOf(data) && picked !== null && picked.reachable
+    ? data.model.shared.map(({ id }) => id)
+    : [];
+};

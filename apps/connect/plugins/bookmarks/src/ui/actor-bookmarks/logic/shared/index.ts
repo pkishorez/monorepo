@@ -17,6 +17,7 @@ export {
   placesOf,
   rowOf,
   settlingOf,
+  sharedReadyOf,
   shownOf,
   switchesOf,
   taggingOf,

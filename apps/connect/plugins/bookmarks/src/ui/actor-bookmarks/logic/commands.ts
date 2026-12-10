@@ -1,6 +1,6 @@
 import { Cause, Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { Plugin } from '@kestack/connect-plugin/ui';
+import { Phone, Plugin } from '@kestack/connect-plugin/ui';
 import {
   removeBookmark,
   saveBookmark,
@@ -100,6 +100,25 @@ export const save = Command.make('save', {
       Effect.exit(SaveBookmark({ computer: place, input: { url } })),
       ended,
     ),
+});
+
+export const saveShared = Command.make('saveShared', {
+  args: Schema.Struct({
+    place: Schema.String,
+    url: Schema.String,
+    link: Schema.String,
+  }),
+  run: ({ place, url, link }) =>
+    Effect.gen(function* () {
+      const phone = yield* Phone;
+      const exit = yield* Effect.exit(
+        SaveBookmark({ computer: place, input: { url } }),
+      );
+      const failed = failedOf(exit);
+      yield* phone.took(link);
+      yield* phone.feel(failed === null ? 'success' : 'failure');
+      return { _tag: 'Ended' as const, failed };
+    }),
 });
 
 export const setRead = Command.make('setRead', {
