@@ -16,8 +16,11 @@ export type {
 } from './about.js';
 export type { ClaudeService, FlagSettings } from './claude.js';
 export type {
+  ClaudeAnswer,
   ClaudeOptions,
   ClaudeRequest,
+  ElicitationAsk,
+  ToolRequest,
   CreateInput,
   ForkInput,
   Live,

@@ -1,7 +1,7 @@
 {
   "name": "@kestack/ai-toolkit",
   "version": "0.0.6",
-  "description": "Coding agent harnesses as Effect Services, each true to its own harness: Claude Code, Codex, OpenCode, Antigravity and any ACP agent, with one live instance per session and a fake for each, and projectors that turn their records into Messages",
+  "description": "Coding agent harnesses as Effect Services, each true to its own harness: Claude Code, Codex, OpenCode, Antigravity and any ACP agent, with one live instance per session and a fake for each, one Agent over them that asks a question and holds every request for the person, and projectors that turn their records into Messages",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -15,6 +15,11 @@
     "LICENSE"
   ],
   "exports": {
+    "./agent": {
+      "@kestack/source": "./src/agent/index.ts",
+      "types": "./dist/agent/index.d.ts",
+      "default": "./dist/agent/index.js"
+    },
     "./harness/claude": {
       "@kestack/source": "./src/harness/claude/contract/index.ts",
       "types": "./dist/harness/claude/contract/index.d.ts",

@@ -1,15 +1,53 @@
-import type { PermissionResult } from '@anthropic-ai/claude-agent-sdk';
 import type {
+  PermissionResult,
+  PermissionUpdate,
+} from '@anthropic-ai/claude-agent-sdk';
+import type {
+  ClaudeAnswer,
   ClaudeRequest,
+  ElicitationAsk,
   Out,
+  ToolRequest,
 } from '../../../harness/claude/contract/index.ts';
-import { make, type Projector, type Reply } from '../../shared/index.ts';
-import { project } from './project.ts';
+import {
+  contentOfReply,
+  make,
+  type Projector,
+  type Reply,
+} from '../../shared/index.ts';
+import { project, questionOf } from './project.ts';
 import { itemsOf } from './tools.ts';
 
 const DECLINED = 'The user declined.';
 
-const answer = (request: ClaudeRequest, reply: Reply): PermissionResult => {
+const forSession = (
+  suggestions: ReadonlyArray<PermissionUpdate> | undefined,
+): Array<PermissionUpdate> => {
+  const all = suggestions ?? [];
+  const rules = all.filter((suggestion) => suggestion.type === 'addRules');
+  return rules.length > 0
+    ? rules.map((rule) => ({ ...rule, destination: 'session' as const }))
+    : all.filter((suggestion) => suggestion.destination === 'session');
+};
+
+const elicitationAnswer = (
+  request: ElicitationAsk,
+  reply: Reply,
+): ClaudeAnswer => {
+  if (reply === null) return { action: 'decline' };
+  const { elicitation } = request;
+  if (elicitation.mode === 'url' || elicitation.requestedSchema === undefined)
+    return {
+      action:
+        reply['decision']?.choices[0] === 'decline' ? 'decline' : 'accept',
+    };
+  return {
+    action: 'accept',
+    content: contentOfReply(elicitation.requestedSchema, reply),
+  };
+};
+
+const toolAnswer = (request: ToolRequest, reply: Reply): PermissionResult => {
   if (reply === null) return { behavior: 'deny', message: DECLINED };
   if (request.toolName === 'AskUserQuestion') {
     const answers = Object.fromEntries(
@@ -31,17 +69,23 @@ const answer = (request: ClaudeRequest, reply: Reply): PermissionResult => {
     return {
       behavior: 'allow',
       updatedInput: request.input,
-      ...(decision === 'always' && request.options.suggestions !== undefined
-        ? { updatedPermissions: request.options.suggestions }
+      ...(decision === 'always'
+        ? { updatedPermissions: forSession(request.options.suggestions) }
         : {}),
     };
   return { behavior: 'deny', message: given?.text ?? DECLINED };
 };
 
-export const claude: Projector<Out, ClaudeRequest, PermissionResult> = make(
+const answer = (request: ClaudeRequest, reply: Reply): ClaudeAnswer =>
+  'elicitation' in request
+    ? elicitationAnswer(request, reply)
+    : toolAnswer(request, reply);
+
+export const claude: Projector<Out, ClaudeRequest, ClaudeAnswer> = make(
   project,
   {
     answer,
+    question: questionOf,
     requestId: (request) => request.options.requestId,
     isDelta: (out) =>
       out._tag === 'Record' && out.record.type === 'stream_event',

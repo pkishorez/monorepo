@@ -13,6 +13,8 @@ The page contract: `project(entries, { session })` takes a page of stored record
 - A `question` names its `request` (answer it with `answer` and the harness's `respond`) and the `call` it is about. It is open while that request is in the harness's `Live.requests`.
 - Streamed text: a `chunk` joins the chunk before it of the same agent, channel and `stream`; a whole `text` or `reasoning` drops the chunks it repeats. `project` does both inside a page; `join` does them across a page edge. Claude's and Codex's chunks are repeated whole later (`isDelta` says which records those are, so a Plugin may keep them only while a Run streams); Antigravity's chunks are its only text.
 
+Stored Agent entries project one at a time through `agent.project`: each entry makes at most one Message, under the id the store gave it, and no later entry changes it. Text there comes only from `Text` entries (a `chunk` with its `stream` block and `offset`); a whole record's text is left out, since its batches already said it. `Answered` and `Expired` entries close a question, as `answered` and `expired` parts. An entry this version does not know is an `unknown` part holding it.
+
 A call is older than its result, its sub-agent's work and its question, so when pages load from the end backwards, anything a loaded Message points to is loaded too. The main agent's own prompt is not projected (the Plugin shows its own record of it, as a `prompt` part); a steer is, from `Steered`, where the agent took it. No projector makes an `aside` part: it is for a Plugin's own record of a side question and its answer, asked of a throwaway fork the agent never sees. Tool output and file contents past `limit` characters (4000 by default) are cut and marked `truncated`; project the one record again with a larger `limit` for the whole of it.
 
 ## Install
@@ -28,6 +30,10 @@ See the [top README](../../README.md). Only `effect` is needed: the projectors i
 | `claude`           | The projector of Claude Code's records.                                                              |
 | `codex`            | The projector of Codex's records.                                                                    |
 | `antigravity`      | The projector of Antigravity's records.                                                              |
+| `opencode`         | The projector of OpenCode's records.                                                                 |
+| `agent.project`    | Projects one stored Agent entry to at most one Message that never changes, for any harness.          |
+| `claude.one`       | Projects one record, as every projector's `one` does; `agent.project` uses it.                       |
+| `claude.question`  | The question part a person answers for a harness request.                                            |
 | `claude.project`   | Projects a page of records to Messages, as every projector's `project` does.                         |
 | `claude.answer`    | Turns a person's `Reply` to a question into the harness's own answer for `respond`.                  |
 | `claude.requestId` | The id a question part names for a harness request, to find it in `Live.requests`.                   |

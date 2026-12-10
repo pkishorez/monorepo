@@ -8,7 +8,7 @@ The Layer starts one OpenCode host with `@opencode/sdk/effect`'s `OpenCode.creat
 
 `send` with `mode: 'steer'` joins the Run in progress instead of waiting: it prompts with OpenCode's `delivery: 'steer'`, skipping anything queued, and streams the Run it joined from its start. The steer's inbox message comes back as `Steered` where OpenCode delivers it. Only the prompt is used then. With no live instance, or none running, it is a plain `send`, so it always works. OpenCode delivers every prompt as `steer` by default, and a steer that reaches a session that has just gone idle starts a new execution, so a Run with a steer not yet delivered lasts until that steer is delivered and its execution ends.
 
-Records are the host's events for that session, unchanged. `permission.asked` and `form.created` (OpenCode's questions) come as `Requested`; `respond` answers with OpenCode's own reply, `{ decision, message? }` for a permission or `{ answer }` for a form. A Run ends on the first `session.execution.succeeded`, `failed` or `interrupted` after its own prompt was delivered, as `completed`, `failed` or `cancelled`. OpenCode gives no final result and no fork point of its own at the end of a Run, so `Ended` has neither; fork takes the id of the message to fork `before`.
+Records are the host's events for that session, unchanged. `permission.asked` and `form.created` (OpenCode's questions) come as `Requested`; `respond` answers with OpenCode's own reply, `{ decision, message? }` for a permission or `{ answer }` for a form. An MCP server's elicitation is a form OpenCode files under the session `global`, not under the session that called the tool, with only the folder in its `location`. Such a form, and its `form.replied` or `form.cancelled`, is taken by a Run in progress whose session is in that folder, and `respond` answers it as `global` in that folder, the one reply OpenCode takes for it. OpenCode says nothing more about which session asked, so two sessions running in one folder at once both get the form, and the first answer settles it for both. A Run ends on the first `session.execution.succeeded`, `failed` or `interrupted` after its own prompt was delivered, as `completed`, `failed` or `cancelled`. OpenCode gives no final result and no fork point of its own at the end of a Run, so `Ended` has neither; fork takes the id of the message to fork `before`.
 
 The Service also answers, per call, with OpenCode's own inputs and outputs: `sessions`, `session`, `messages`, `message`, `context`, `diff`, `compact`, `revert`, `unrevert`, `commitRevert`, `update`, `remove`, `switchModel`, `switchAgent`, `permissions`, `forms`, `providers`, `models`, `defaultModel`, `agents`, `commands`, `skills`, `config`, `mcp` and `usageLimits`. `client` is the SDK's whole client, for everything else.
 
@@ -36,13 +36,13 @@ See the [top README](../../../README.md).
 
 ### `@kestack/ai-toolkit/harness/opencode/fake`
 
-| Export       | What it does                                                                                                            |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `layer`      | The whole Service without OpenCode: a Run replays the recording named by its prompt text, or the first, with fresh ids. |
-| `recordings` | The recordings the e2e test saved from the real OpenCode: `create`, `send`, `fork`, `permission` and `cancel`.          |
-| `methods`    | The fixed answers of the harness-specific methods, recorded by the e2e test.                                            |
+| Export       | What it does                                                                                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer`      | The whole Service without OpenCode: a Run replays the recording named by its prompt text, or the first, with fresh ids.                                                |
+| `recordings` | The recordings saved from the real OpenCode: `create`, `send`, `fork`, `permission` and `cancel` by the e2e test, and `elicitation`, an MCP form filed under `global`. |
+| `methods`    | The fixed answers of the harness-specific methods, recorded by the e2e test.                                                                                           |
 
-In the fake, a requested permission or form waits for `respond`, `cancel` ends the Run `cancelled`, a recording with no end ends its Run `failed` the way a lost host would, and the harness-specific methods answer from the `methods` option or the recorded `methods`.
+In the fake, a requested permission or form waits for `respond` and goes on once `respond` has returned, `cancel` ends the Run `cancelled`, a recording with no end ends its Run `failed` the way a lost host would, and the harness-specific methods answer from the `methods` option or the recorded `methods`.
 
 ## Usage
 

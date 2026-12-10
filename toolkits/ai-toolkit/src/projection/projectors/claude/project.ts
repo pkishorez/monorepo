@@ -10,6 +10,7 @@ import {
   cut,
   field,
   isObject,
+  itemsOfForm,
   num,
   oneLine,
   str,
@@ -185,13 +186,74 @@ const recordOf = (record: SDKMessage, limit: number): Projected | undefined => {
   }
 };
 
+const elicitationOf = (
+  request: Extract<ClaudeRequest, { readonly elicitation: unknown }>,
+): Question => {
+  const { elicitation } = request;
+  const title =
+    elicitation.title ??
+    elicitation.displayName ??
+    `${elicitation.serverName} asks`;
+  const detail =
+    elicitation.mode === 'url'
+      ? [elicitation.message, elicitation.url].filter(Boolean).join('\n')
+      : elicitation.message;
+  const items = itemsOfForm(elicitation.requestedSchema);
+  return {
+    type: 'question',
+    request: request.options.requestId,
+    kind: 'question',
+    title: oneLine(title),
+    ...(detail === '' ? {} : { detail }),
+    items:
+      items.length > 0
+        ? items
+        : [
+            {
+              id: 'decision',
+              text: elicitation.message,
+              choices: [
+                { id: 'accept', label: 'Accept' },
+                { id: 'decline', label: 'Decline' },
+              ],
+              multiple: false,
+              other: false,
+              secret: false,
+            },
+          ],
+  };
+};
+
 export const questionOf = (request: ClaudeRequest): Question => {
+  if ('elicitation' in request) return elicitationOf(request);
   const call = request.options.toolUseID;
   const base = {
     type: 'question' as const,
     request: request.options.requestId,
     call,
   };
+  if (request.toolName === 'ExitPlanMode') {
+    const plan = str(request.input['plan']);
+    return {
+      ...base,
+      kind: 'approval',
+      title: 'Approve the plan?',
+      ...(plan === undefined ? {} : { detail: plan }),
+      items: [
+        {
+          id: 'decision',
+          text: 'Start on this plan?',
+          choices: [
+            { id: 'allow', label: 'Approve' },
+            { id: 'deny', label: 'Keep planning' },
+          ],
+          multiple: false,
+          other: true,
+          secret: false,
+        },
+      ],
+    };
+  }
   if (request.toolName === 'AskUserQuestion') {
     const items = itemsOf(request.input);
     return {
@@ -204,7 +266,10 @@ export const questionOf = (request: ClaudeRequest): Question => {
   const name = request.options.displayName ?? request.toolName;
   const what = request.options.description;
   const detail = request.options.decisionReason ?? request.options.blockedPath;
-  const always = (request.options.suggestions ?? []).length > 0;
+  const always = (request.options.suggestions ?? []).some(
+    (suggestion) =>
+      suggestion.type === 'addRules' || suggestion.destination === 'session',
+  );
   return {
     ...base,
     kind: 'approval',

@@ -103,7 +103,9 @@ describe('the Codex projector', () => {
       });
       expect(question?.items[0]?.choices.map((choice) => choice.id)).toEqual([
         'accept',
+        'acceptForSession',
         'acceptWithExecpolicyAmendment',
+        'decline',
         'cancel',
       ]);
       expect(partsOf(messages, 'result')[0]).toMatchObject({

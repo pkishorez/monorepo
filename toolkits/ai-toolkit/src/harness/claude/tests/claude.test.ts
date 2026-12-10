@@ -71,7 +71,8 @@ const allow = (id: string) =>
     const request = live[0]?.requests[0];
     yield* claude.respond(id, requestIdOf(live), {
       behavior: 'allow',
-      updatedInput: request?.input ?? {},
+      updatedInput:
+        request !== undefined && 'input' in request ? request.input : {},
     });
   });
 
@@ -233,7 +234,12 @@ describe('Claude on the fake driver', () => {
       const claude = yield* Claude;
       const run = yield* pausedAtRequest;
       const live = yield* claude.live;
-      expect(live[0]?.requests[0]?.toolName).toBe('Write');
+      const request = live[0]?.requests[0];
+      expect(
+        request !== undefined && 'toolName' in request
+          ? request.toolName
+          : undefined,
+      ).toBe('Write');
       yield* allow(run.id);
       yield* Fiber.join(run.fiber);
       const again = yield* Effect.flip(

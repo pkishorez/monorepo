@@ -10,7 +10,7 @@ import {
   type Projector,
   type Reply,
 } from '../../shared/index.ts';
-import { project } from './project.ts';
+import { project, questionOf } from './project.ts';
 
 const answer = (request: Request, reply: Reply): Answer => {
   const chosen = reply?.['decision']?.choices[0];
@@ -28,6 +28,7 @@ const answer = (request: Request, reply: Reply): Answer => {
 
 export const antigravity: Projector<Out, Request, Answer> = make(project, {
   answer,
+  question: questionOf,
   requestId: (request) => String(request.id),
   isDelta: () => false,
 });

@@ -6,7 +6,6 @@ import type {
   ListSubagentsOptions,
   McpServerStatus,
   PermissionMode,
-  PermissionResult,
   Query,
   SDKControlGetContextUsageResponse,
   SDKSessionInfo,
@@ -17,6 +16,7 @@ import { Context, type Effect, type Stream } from 'effect';
 import type { About, Limits } from './about.js';
 import type { ClaudeError, NotLive } from './errors.js';
 import type {
+  ClaudeAnswer,
   CreateInput,
   ForkInput,
   Live,
@@ -34,7 +34,7 @@ export interface ClaudeService {
   readonly respond: (
     id: string,
     requestId: string,
-    answer: PermissionResult,
+    answer: ClaudeAnswer,
   ) => Effect.Effect<void, NotLive | ClaudeError>;
   readonly cancel: (id: string) => Effect.Effect<void, NotLive>;
   readonly watch: (id: string) => Stream.Stream<Live>;

@@ -70,7 +70,7 @@ const program = Effect.gen(function* () {
     .create({
       session: { cwd: '/tmp/work', mcpServers: [] },
       config: [
-        { configId: 'model', value: 'gemini-3.8-flash' },
+        { configId: 'model', value: 'gemini-4-hydrogen' },
         { configId: 'thought_level', value: 'low' },
       ],
       prompt: text('Use run_command to run: sleep 5 ; then reply done'),

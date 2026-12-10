@@ -46,7 +46,17 @@ const save = (name: string, outs: ReadonlyArray<Out>) => {
     name,
     entries: outs.flatMap((out): ReadonlyArray<RecordingEntry> => {
       if (out._tag === 'Record') return [{ message: out.record }];
-      if (out._tag === 'Requested') return [{ request: out.request }];
+      if (out._tag === 'Requested')
+        return 'elicitation' in out.request
+          ? [
+              {
+                elicitation: {
+                  request: out.request.elicitation,
+                  requestId: out.request.options.requestId,
+                },
+              },
+            ]
+          : [{ request: out.request }];
       return [];
     }),
   };
@@ -386,7 +396,8 @@ describe.runIf(e2e)('Claude against the real claude', () => {
               .pipe(
                 Stream.tap((out) => {
                   if (out._tag === 'Started') id = out.id;
-                  if (out._tag !== 'Requested') return Effect.void;
+                  if (out._tag !== 'Requested' || !('toolName' in out.request))
+                    return Effect.void;
                   return claude.respond(id, out.request.options.requestId, {
                     behavior: 'allow',
                     updatedInput: out.request.input,
@@ -398,9 +409,11 @@ describe.runIf(e2e)('Claude against the real claude', () => {
           const requested = outs.flatMap((out) =>
             out._tag === 'Requested' ? [out.request] : [],
           );
-          expect(requested.map((request) => request.toolName)).toEqual([
-            'Write',
-          ]);
+          expect(
+            requested.map((request) =>
+              'toolName' in request ? request.toolName : 'elicitation',
+            ),
+          ).toEqual(['Write']);
           expect(ended(outs).status).toBe('completed');
           expect(existsSync(join(cwd, 'note.txt'))).toBe(true);
           save('permission', outs);
@@ -425,7 +438,8 @@ describe.runIf(e2e)('Claude against the real claude', () => {
               .pipe(
                 Stream.tap((out) => {
                   if (out._tag === 'Started') id = out.id;
-                  if (out._tag !== 'Requested') return Effect.void;
+                  if (out._tag !== 'Requested' || !('toolName' in out.request))
+                    return Effect.void;
                   const questions = out.request.input['questions'];
                   const first: unknown = Array.isArray(questions)
                     ? questions[0]
@@ -452,6 +466,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
             outs.some(
               (out) =>
                 out._tag === 'Requested' &&
+                'toolName' in out.request &&
                 out.request.toolName === 'AskUserQuestion',
             ),
           ).toBe(true);

@@ -230,14 +230,50 @@ const decisionsOf = (
   fallback: ReadonlyArray<string>,
 ): ReadonlyArray<Choice> =>
   (available ?? fallback).flatMap((one) => {
-    const id =
-      typeof one === 'string'
-        ? one
-        : typeof one === 'object' && one !== null
-          ? Object.keys(one)[0]
-          : undefined;
+    const id = decisionId(one);
     return id === undefined ? [] : [{ id, label: DECISIONS[id] ?? id }];
   });
+
+const decisionId = (one: unknown): string | undefined =>
+  typeof one === 'string'
+    ? one
+    : typeof one === 'object' && one !== null
+      ? Object.keys(one)[0]
+      : undefined;
+
+const withSession = (
+  available: ReadonlyArray<unknown> | null | undefined,
+): ReadonlyArray<unknown> | null | undefined => {
+  if (available === null || available === undefined) return available;
+  const ids = available.map(decisionId);
+  const [first, ...rest] = available;
+  if (first === undefined) return available;
+  return [
+    first,
+    ...(ids.includes('acceptForSession') ? [] : ['acceptForSession']),
+    ...rest.filter((one) => decisionId(one) !== 'cancel'),
+    ...(ids.includes('decline') ? [] : ['decline']),
+    ...rest.filter((one) => decisionId(one) === 'cancel'),
+  ];
+};
+
+type Elicitation = Extract<
+  ServerRequest,
+  { method: 'mcpServer/elicitation/request' }
+>['params'];
+
+export const isToolApproval = (params: Elicitation): boolean =>
+  params.mode === 'form' &&
+  typeof params._meta === 'object' &&
+  params._meta !== null &&
+  !Array.isArray(params._meta) &&
+  params._meta['codex_approval_kind'] === 'mcp_tool_call';
+
+const persists = (meta: unknown, scope: string): boolean => {
+  if (typeof meta !== 'object' || meta === null) return false;
+  const persist = (meta as Record<string, unknown>)['persist'];
+  return Array.isArray(persist) && persist.includes(scope);
+};
 
 const approval = (
   request: ServerRequest,
@@ -265,7 +301,7 @@ export const questionOf = (request: ServerRequest): Question | undefined => {
         params.itemId,
         command === '' ? 'Run a command?' : `Run ${command}?`,
         params.reason,
-        decisionsOf(params.availableDecisions, [
+        decisionsOf(withSession(params.availableDecisions), [
           'accept',
           'acceptForSession',
           'decline',
@@ -332,6 +368,14 @@ export const questionOf = (request: ServerRequest): Question | undefined => {
         return approval(request, undefined, params.message, params.url, [
           { id: 'accept', label: 'Done' },
           { id: 'decline', label: 'Decline' },
+        ]);
+      if (params.mode === 'form' && isToolApproval(params))
+        return approval(request, undefined, params.message, params.serverName, [
+          { id: 'accept', label: 'Allow' },
+          ...(persists(params._meta, 'session')
+            ? [{ id: 'acceptForSession', label: 'Allow for this session' }]
+            : []),
+          { id: 'decline', label: 'Deny' },
         ]);
       if (params.mode === 'openai/userVerification')
         return approval(request, undefined, params.title, params.description, [
