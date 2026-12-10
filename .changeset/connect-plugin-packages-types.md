@@ -1,5 +1,6 @@
 ---
 '@kestack/connect-plugin': patch
+'@kestack/connect': patch
 ---
 
-`@kestack/connect-plugin/packages` ships its types, so a TypeScript project that imports it builds.
+Every entry ships its types: `@kestack/connect-plugin/packages`, `@kestack/connect-plugin/page` and `@kestack/connect/upload`, so a TypeScript project that imports them builds.
