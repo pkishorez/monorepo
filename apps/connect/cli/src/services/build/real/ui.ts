@@ -73,6 +73,14 @@ const themeOf = (tmp: string, root: string) => {
 };
 
 const PAGE = `@layer base {
+  :root {
+    --hairline: 1px;
+  }
+  @media (min-resolution: 2dppx) {
+    :root {
+      --hairline: 0.5px;
+    }
+  }
   html {
     color-scheme: light dark;
     overflow: hidden;
