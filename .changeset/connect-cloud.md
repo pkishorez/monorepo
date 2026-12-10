@@ -36,3 +36,4 @@ Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heart
 
 - `pnpm dev` runs the Hub on fakes, every moment of it a Story that DevTools, an agent with `kabuki_play` and `pnpm test` can play; `pnpm dev:real` runs the Worker under `alchemy dev`.
 - Each pull request gets its own Connect. Production deploys only while `CONNECT_PROD_DEPLOYS` is `on`, and only once the CLI it expects is on npm as latest.
+- An app's tab opens its page while its Computers are offline, so it shows what it kept on this device.

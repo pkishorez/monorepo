@@ -114,9 +114,11 @@ The app's page fills the panel in an `IFrame` of `<app>-plugin.<zone>`,
 loads. While its address is being found it waits; with no door at all it
 says the page can’t be reached from here.
 
-When it runs nowhere it can be used, the panel says why over its glyph:
-"<App> is getting ready", "ran into a problem", "is on a Computer that’s
-offline" or "isn’t running", one line on when it opens, a row per Computer
+When every Computer that runs it is offline, or this device is, the page
+still opens: it shows what it kept on this device, such as Video's offline
+copies, from its own cache. Otherwise, when it runs nowhere it can be used,
+the panel says why over its glyph: "<App> is getting ready", "ran into a
+problem" or "isn’t running", one line on when it opens, a row per Computer
 with its dot and status, and **Open Computers**.
 
 ### Settings
