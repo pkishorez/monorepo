@@ -12,6 +12,8 @@ import {
   busyOf,
   canSaveOf,
   heardOf,
+  linkOf,
+  linkText,
   needsYouOf,
   problemsOf,
   sessionShownOf,
@@ -72,6 +74,30 @@ function Tabs({ self }: { readonly self: BodyProps }) {
   );
 }
 
+function Shared({ self }: { readonly self: BodyProps }) {
+  const link = linkOf(self);
+  if (link === null) return null;
+  return (
+    <section
+      aria-label="Shared link"
+      className="flex items-center gap-3 rounded-2xl bg-muted py-2 ps-4 pe-2"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-control">Which bot is this for?</p>
+        <p className="truncate text-caption text-muted-foreground">
+          {linkText(link.url)}
+        </p>
+      </div>
+      <Button
+        variant="ghost"
+        onClick={() => self.send({ _tag: 'LinkDropped', id: link.id })}
+      >
+        Cancel
+      </Button>
+    </section>
+  );
+}
+
 function Home({ self }: { readonly self: BodyProps }) {
   const { send } = self;
   const onBots = self.model.page._tag === 'Bots';
@@ -91,6 +117,7 @@ function Home({ self }: { readonly self: BodyProps }) {
     >
       <div className="flex flex-1 flex-col gap-5">
         <Tabs self={self} />
+        <Shared self={self} />
         <Problems self={self} />
         {!heardOf(self) ? (
           <Loading />

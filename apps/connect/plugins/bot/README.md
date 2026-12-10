@@ -14,13 +14,20 @@ The words are in [../../CONTEXT.md](../../CONTEXT.md).
 
 Claude gets no shell, no files and no settings from disk: `--tools` is empty
 unless the bot may search or read the web, and its one MCP server is a local
-door on 127.0.0.1 with a secret for that session. Behind the door a gate
+door on 127.0.0.1 with a secret made for that one turn. Claude takes the
+secret as an argument, so other programs the User runs can see it while
+the turn lasts; it opens nothing but that bot's ticked apps. Behind the door a gate
 lists only the ticked apps' tools, narrows `computer` to the ticked
 Computers, and refuses anything else. A tool marked `destructiveHint` in an
 app set to "Ask me" is never called by Claude: its permission request
 becomes an Approval row and the turn ends. Approving makes exactly that
 call, once, then carries the session on; declining carries on without it.
-Both work the same after a restart.
+Both work the same after a restart, or when the User answers before the
+turn has ended.
+
+A link shared from another app on the phone opens Bot's list: the User
+picks a bot, adds words if they like, and sends it. When a bot needs the
+User while Connect is in the background, the phone says so.
 
 The server is a headless Kabuki tree: `Bot` (Opening, Open or Failed) keeps
 every bot, session and approval in its `bot` table and starts each bot on

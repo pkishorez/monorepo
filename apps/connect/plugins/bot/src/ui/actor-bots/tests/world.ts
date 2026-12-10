@@ -1,6 +1,11 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
-import { Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
+import {
+  Computer,
+  Phone,
+  Plugin,
+  Transports,
+} from '@kestack/connect-plugin/ui';
 import { Fake } from '@kestack/kabuki/fake';
 import { BotPlugin } from '../../../plugin.ts';
 import { botServer } from '../../../server/serve.ts';
@@ -24,6 +29,10 @@ const World = Schema.Struct({
   computers: Schema.Array(Computer),
   claude: Schema.Record(Schema.String, Claude),
   held: Schema.Boolean,
+  shared: Schema.Array(
+    Schema.Struct({ id: Schema.String, url: Schema.String, at: Schema.Finite }),
+  ),
+  taken: Schema.Array(Schema.String),
   cloud: Cloud,
 });
 
@@ -126,6 +135,8 @@ export const INITIAL: World = {
   computers: COMPUTERS,
   claude: { mini: 'ready', air: 'ready' },
   held: false,
+  shared: [],
+  taken: [],
   cloud: CLOUD,
 };
 
@@ -147,6 +158,31 @@ export const fakeTransport = (state: SubscriptionRef.SubscriptionRef<World>) =>
         (protocols.get(computer) ??
           Layer.effectContext(Effect.die(computer))) as never,
     });
+  });
+
+const phoneOf = (state: SubscriptionRef.SubscriptionRef<World>) =>
+  Layer.succeed(Phone, {
+    offers: Effect.succeed({
+      feel: true,
+      notify: true,
+      download: false,
+      links: true,
+    }),
+    feel: () => Effect.void,
+    notify: () => Effect.void,
+    links: SubscriptionRef.changes(state).pipe(
+      Stream.flatMap((now) =>
+        Stream.fromIterable(
+          now.shared.filter(({ id }) => !now.taken.includes(id)),
+        ),
+      ),
+      Stream.changesWith((a, b) => a.id === b.id),
+    ),
+    took: (id) =>
+      SubscriptionRef.update(state, (now) => ({
+        ...now,
+        taken: [...now.taken, id],
+      })),
   });
 
 const Named = Schema.Struct({ computer: Schema.String });
@@ -195,6 +231,21 @@ export const connect = Fake.make({
       }),
       ({ slow }, state) => set(state, (now) => ({ ...now, held: slow })),
     ),
+    LinkShared: Fake.control(
+      World,
+      Schema.Struct({ url: Schema.String }).annotate({
+        description:
+          'Another app on the phone shares a link, and the Hub gives it to Bot',
+      }),
+      ({ url }, state) =>
+        set(state, (now) => ({
+          ...now,
+          shared: [
+            ...now.shared,
+            { id: `link-${now.shared.length + 1}`, url, at: 0 },
+          ],
+        })),
+    ),
     CloudGoesAway: Fake.control(
       World,
       Schema.Struct({}).annotate({
@@ -208,7 +259,11 @@ export const connect = Fake.make({
   layer: (state) =>
     Layer.unwrap(
       Effect.map(fakeTransport(state), (transport) =>
-        Plugin.layer({ replicas: [BotReplica], transport }),
+        Plugin.layer({
+          replicas: [BotReplica],
+          transport,
+          phone: phoneOf(state),
+        }),
       ),
     ),
 });

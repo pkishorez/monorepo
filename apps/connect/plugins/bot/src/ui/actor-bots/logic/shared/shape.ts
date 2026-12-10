@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { MessageSchema } from '@kestack/ai-toolkit/projection';
 import { Actor } from '@kestack/kabuki';
-import { Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { Phone, Plugin, Transport } from '@kestack/connect-plugin/ui';
 import {
   ApprovalRow,
   BotRow,
@@ -70,15 +70,22 @@ const Instructions = Schema.String.check(Schema.isMaxLength(INSTRUCTIONS_MAX));
 
 const Text = Schema.String.check(Schema.isMaxLength(MESSAGE_MAX));
 
+export const SharedLink = Schema.Struct({
+  id: Schema.String,
+  url: Schema.String,
+});
+export type SharedLink = typeof SharedLink.Type;
+
 export const BotsShape = Actor.define('Bots', {
   description:
     'Every bot on every Computer, in three places: the Inbox (what needs the person, what is running, what just finished), a bot (its job, its sessions, Run now), and a session (what the bot said and did, with its approvals); and the form that makes or edits a bot.',
-  requires: [BotReplica, Plugin.Connect, Transport],
+  requires: [BotReplica, Plugin.Connect, Transport, Phone],
   model: {
     page: Page,
     seen: Schema.Array(Seen),
     draft: Draft,
     message: Schema.String,
+    shared: Schema.Array(SharedLink),
     busy: Schema.Array(Schema.String),
     problem: Schema.NullOr(Schema.String),
   },
@@ -173,9 +180,18 @@ export const BotsShape = Actor.define('Bots', {
       { computer: Schema.String, model: Schema.String },
       'Star or unstar one model on a Computer; the first star is the default for a new bot',
     ),
+    LinkDropped: asked(
+      { id: Schema.String },
+      'Forget a link shared from another app without giving it to a bot',
+    ),
+    LinkShared: { id: Schema.String, url: Schema.String },
     Seen: Seen,
     Saved: { computer: Schema.String, id: Schema.String },
-    Started: { computer: Schema.String, id: Schema.String },
+    Started: {
+      computer: Schema.String,
+      id: Schema.String,
+      link: Schema.NullOr(Schema.String),
+    },
     Starred: { computer: Schema.String, status: Status },
     Ended: { key: Schema.String, failed: Schema.NullOr(Schema.String) },
   },

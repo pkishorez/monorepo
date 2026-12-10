@@ -7,6 +7,8 @@ export {
   botShownOf,
   botsOf,
   answeringOf,
+  linkOf,
+  linkText,
   answerKey,
   busyOf,
   canSaveOf,

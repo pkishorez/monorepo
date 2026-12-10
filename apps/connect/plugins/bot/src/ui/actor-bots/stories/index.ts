@@ -7,6 +7,7 @@ import {
   botsOf,
   catalogueProblemOf,
   heardOf,
+  linkOf,
   problemsOf,
   sessionShownOf,
   sessionsOf,
@@ -27,6 +28,8 @@ const TIDY = 'bot-2';
 const TIDYING = 'session-2';
 
 const ASKED = 'approval-1';
+
+const LINK = 'https://example.com/a-talk';
 
 const sessionState = (id: string) => (seen: Seen) =>
   sessionsOf(seen).find(
@@ -129,6 +132,30 @@ export const stories = [
             expect: (seen) =>
               seen.model.page._tag === 'Bots' &&
               !botsOf(seen).some((bot) => bot.id === TIDY),
+          }),
+        ],
+      }),
+    ],
+  }),
+  story('Opens Bot to take a link shared from another app', {
+    expect: settled,
+    next: [
+      story('gets the link, and asks which bot it is for', {
+        steps: [Story.control('connect', 'LinkShared', { url: LINK })],
+        expect: (seen) =>
+          seen.model.page._tag === 'Bots' && linkOf(seen)?.url === LINK,
+        next: [
+          story('picks Morning digest and sends it', {
+            steps: [
+              story.send({ _tag: 'BotOpened', computer: MINI, id: DIGEST }),
+              story.send({ _tag: 'SendAsked' }),
+            ],
+            expect: (seen) =>
+              sessionShownOf(seen)?.title === LINK && linkOf(seen) === null,
+          }),
+          story('cancels it', {
+            steps: [story.send({ _tag: 'LinkDropped', id: 'link-1' })],
+            expect: (seen) => linkOf(seen) === null,
           }),
         ],
       }),

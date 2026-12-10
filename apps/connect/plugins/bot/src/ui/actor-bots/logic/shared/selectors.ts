@@ -322,6 +322,15 @@ export const canSaveOf = (data: Data) => {
   );
 };
 
+export const linkOf = (data: Data) => data.model.shared[0] ?? null;
+
+const LINK_MAX = 60;
+
+export const linkText = (url: string) => {
+  const plain = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+  return plain.length > LINK_MAX ? `${plain.slice(0, LINK_MAX - 1)}…` : plain;
+};
+
 export const answerKey = (approval: string, approve: boolean) =>
   `${approval}:${approve ? 'approve' : 'decline'}`;
 

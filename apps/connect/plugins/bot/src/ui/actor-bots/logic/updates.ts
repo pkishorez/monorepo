@@ -1,6 +1,7 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 import {
   answer,
+  dropLink,
   favourites,
   remove,
   run,
@@ -18,6 +19,7 @@ import {
   type Draft,
   draftComputerOf,
   draftOfBot,
+  linkOf,
   sessionShownOf,
   statusOn,
 } from './shared/index.ts';
@@ -40,6 +42,7 @@ export const init: InitOf<typeof BotsShape> = () => ({
     seen: [],
     draft: EMPTY,
     message: '',
+    shared: [],
     busy: [],
     problem: null,
   },
@@ -67,10 +70,16 @@ const shown = (page: Data['model']['page']) => ({
   model: { page, message: '', problem: null },
 });
 
+const atBot = (data: Data, computer: string, id: string) => ({
+  page: { _tag: 'Bot' as const, computer, id },
+  message: linkOf(data)?.url ?? '',
+  problem: null,
+});
+
 export const updates: UpdatesOf<typeof BotsShape> = {
   InboxShown: () => shown({ _tag: 'Inbox' }),
   BotsShown: () => shown({ _tag: 'Bots' }),
-  BotOpened: ({ computer, id }) => shown({ _tag: 'Bot', computer, id }),
+  BotOpened: ({ computer, id }, data) => ({ model: atBot(data, computer, id) }),
   SessionOpened: ({ computer, id }) => shown({ _tag: 'Session', computer, id }),
   BackAsked: (_, data) => {
     const page = data.model.page;
@@ -177,7 +186,12 @@ export const updates: UpdatesOf<typeof BotsShape> = {
       ? {}
       : {
           model: { busy: busy(data, 'run'), problem: null },
-          command: run({ computer: bot.computer, bot: bot.id, message: null }),
+          command: run({
+            computer: bot.computer,
+            bot: bot.id,
+            message: null,
+            link: null,
+          }),
         };
   },
   MessageDrafted: ({ text }) => ({ model: { message: text } }),
@@ -201,7 +215,12 @@ export const updates: UpdatesOf<typeof BotsShape> = {
       ? {}
       : {
           model: { message: '', busy: busy(data, 'run'), problem: null },
-          command: run({ computer: bot.computer, bot: bot.id, message: text }),
+          command: run({
+            computer: bot.computer,
+            bot: bot.id,
+            message: text,
+            link: linkOf(data)?.id ?? null,
+          }),
         };
   },
   StopAsked: (_, data) => {
@@ -223,6 +242,20 @@ export const updates: UpdatesOf<typeof BotsShape> = {
           },
           command: answer({ computer, approval, approve }),
         },
+  LinkShared: ({ id, url }, data) =>
+    data.model.shared.some((each) => each.id === id)
+      ? {}
+      : {
+          model: {
+            shared: [...data.model.shared, { id, url }],
+            page: { _tag: 'Bots' },
+            problem: null,
+          },
+        },
+  LinkDropped: ({ id }, data) => ({
+    model: { shared: data.model.shared.filter((each) => each.id !== id) },
+    command: dropLink({ link: id }),
+  }),
   FavouriteToggled: ({ computer, model }, data) => {
     const status = statusOn(data, computer);
     if (status === null) return {};
@@ -249,12 +282,13 @@ export const updates: UpdatesOf<typeof BotsShape> = {
   Saved: ({ computer, id }, data) => ({
     model: {
       busy: data.model.busy.filter((each) => each !== 'save'),
-      page: { _tag: 'Bot', computer, id },
+      ...atBot(data, computer, id),
       draft: EMPTY,
     },
   }),
-  Started: ({ computer, id }, data) => ({
+  Started: ({ computer, id, link }, data) => ({
     model: {
+      shared: data.model.shared.filter((each) => each.id !== link),
       busy: data.model.busy.filter((each) => each !== 'run'),
       page: { _tag: 'Session', computer, id },
       message: '',

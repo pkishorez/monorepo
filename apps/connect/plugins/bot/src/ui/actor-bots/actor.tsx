@@ -11,6 +11,7 @@ import {
   init,
   messagesArgsOf,
   updates,
+  workers,
 } from './logic/index.ts';
 import { Body } from './view/index.ts';
 
@@ -19,6 +20,7 @@ const bot = Plugin.client(BotPlugin);
 export const Bots = BotsShape.build({
   init,
   on: updates,
+  workers,
   data: {
     computers: Plugin.Computers.follow(() => ({})),
     messages: {

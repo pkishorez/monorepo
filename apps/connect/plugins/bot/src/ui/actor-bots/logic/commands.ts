@@ -1,6 +1,6 @@
 import { Cause, Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { Plugin } from '@kestack/connect-plugin/ui';
+import { Phone, Plugin } from '@kestack/connect-plugin/ui';
 import {
   answer as answerAction,
   removeBot,
@@ -114,14 +114,18 @@ export const run = Command.make('run', {
     computer: Schema.String,
     bot: Schema.String,
     message: Schema.NullOr(Schema.String),
+    link: Schema.NullOr(Schema.String),
   }),
-  run: ({ computer, bot, message }) =>
+  run: ({ computer, bot, message, link }) =>
     Effect.gen(function* () {
       const exit = yield* Effect.exit(
         RunBot({ computer, input: { bot, message } }),
       );
+      const phone = yield* Phone;
+      yield* phone.feel(Exit.isSuccess(exit) ? 'tap' : 'failure');
+      if (Exit.isSuccess(exit) && link !== null) yield* phone.took(link);
       return Exit.isSuccess(exit)
-        ? { _tag: 'Started' as const, computer, id: exit.value.id }
+        ? { _tag: 'Started' as const, computer, id: exit.value.id, link }
         : ended('run')(exit);
     }),
 });
@@ -155,10 +159,20 @@ export const answer = Command.make('answer', {
     approve: Schema.Boolean,
   }),
   run: ({ computer, approval, approve }) =>
-    Effect.map(
-      Effect.exit(Answer({ computer, input: { approval, approve } })),
-      ended(answerKey(approval, approve)),
-    ),
+    Effect.gen(function* () {
+      const phone = yield* Phone;
+      yield* phone.feel('tap');
+      const exit = yield* Effect.exit(
+        Answer({ computer, input: { approval, approve } }),
+      );
+      yield* phone.feel(Exit.isSuccess(exit) ? 'success' : 'failure');
+      return ended(answerKey(approval, approve))(exit);
+    }),
+});
+
+export const dropLink = Command.make('dropLink', {
+  args: Schema.Struct({ link: Schema.String }),
+  run: ({ link }) => Effect.flatMap(Phone, (phone) => phone.took(link)),
 });
 
 export const favourites = Command.make('favourites', {
