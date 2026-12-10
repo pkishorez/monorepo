@@ -4,6 +4,7 @@ import { Pages } from '../../../../../../../../../services/pages/contract/index.
 import { Storage } from '../../../../../../../../../services/storage/contract/index.ts';
 import {
   Computer,
+  Door,
   Person,
   Plugin,
 } from '../../../../../../logic/shared/index.ts';
@@ -20,12 +21,6 @@ export const Kept = Schema.Struct({
   databases: Schema.Array(KeptDatabase),
 });
 export type Kept = typeof Kept.Type;
-
-export const Door = Schema.Struct({
-  plugin: Schema.String,
-  url: Schema.NullOr(Schema.String),
-});
-export type Door = typeof Door.Type;
 
 export const ThisDeviceShape = Actor.define('ThisDevice', {
   description:

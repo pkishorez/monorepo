@@ -1,7 +1,12 @@
 import { Story } from '@kestack/kabuki/fake';
 import type { Instance } from '@kestack/kabuki/types';
 import { Computers } from '../index.ts';
-import { computerRowsOf } from '../logic/shared/index.ts';
+import {
+  appGroupsOf,
+  computerRowsOf,
+  type Grouping,
+  groupingOf,
+} from '../logic/shared/index.ts';
 
 const story = Story.for(Computers);
 
@@ -11,6 +16,39 @@ const MACBOOK = 'ada-macbook';
 
 const rowsOf = ({ model, props }: Seen) =>
   props === undefined ? [] : computerRowsOf({ model, props });
+
+const appsOf = ({ model, props, data }: Seen) =>
+  props === undefined ? [] : appGroupsOf({ model, props, data });
+
+const OFFLINE = 'This browser is offline.';
+
+const ADA = 'ada@kestack.test';
+
+const group = (grouping: Grouping) =>
+  story.send({ _tag: 'GroupingChosen', grouping });
+
+const online = (value: boolean) =>
+  Story.control('network', 'SetOnline', { online: value });
+
+const grouped =
+  (grouping: Grouping, check: (computers: Seen) => boolean = () => true) =>
+  (computers: Seen) =>
+    groupingOf(computers) === grouping &&
+    groupingOf({
+      model: { ...computers.model, grouping: null },
+      data: computers.data,
+    }) === grouping &&
+    check(computers);
+
+const apps =
+  (...expected: ReadonlyArray<string>) =>
+  (computers: Seen) =>
+    appsOf(computers)
+      .map(
+        ({ title, url, places }) =>
+          `${title}${url === null ? '' : ' ↗'}: ${places.map(({ name }) => name).join(' ')}`,
+      )
+      .join('\n') === expected.join('\n');
 
 const UNREACHABLE =
   'Could not reach Cloud at https://connect.fake. Check your connection.';
@@ -42,7 +80,55 @@ const names =
       .map(({ name, online }) => `${name} ${online ? 'online' : 'offline'}`)
       .join() === expected.join();
 
+const FURNISHED = ['Ada-MacBook', 'Ada-Mac-mini', 'Build-box'].join(' ');
+
 export const stories = [
+  story('shows each app with the Computers it is on', {
+    expect: grouped(
+      'app',
+      apps(
+        `Todos ↗: ${FURNISHED}`,
+        `Bookmarks ↗: ${FURNISHED}`,
+        `Video ↗: ${FURNISHED}`,
+      ),
+    ),
+    next: [
+      story('groups by Computer', {
+        steps: [group('computer')],
+        expect: grouped(
+          'computer',
+          names(
+            'Ada-MacBook online',
+            'Ada-Mac-mini online',
+            'Build-box offline',
+          ),
+        ),
+        next: [
+          story('groups by app again', {
+            steps: [group('app')],
+            expect: grouped('app'),
+          }),
+        ],
+      }),
+      story('goes offline', {
+        steps: [online(false)],
+        expect: grouped(
+          'app',
+          (computers) =>
+            computers.props?.stale === OFFLINE &&
+            appsOf(computers).every(({ places }) =>
+              places.every(({ stale }) => stale),
+            ),
+        ),
+        next: [
+          story('groups by Computer while offline', {
+            steps: [group('computer')],
+            expect: grouped('computer'),
+          }),
+        ],
+      }),
+    ],
+  }),
   story('runs its apps differently', {
     next: [
       story('stops Todos', {
@@ -131,6 +217,36 @@ export const emptyStories = [
     ],
     expect: (computers) =>
       names('Ada-MacBook online')(computers) &&
-      rowsOf(computers).every(({ noApps }) => noApps),
+      rowsOf(computers).every(({ noApps }) => noApps) &&
+      grouped('app', apps())(computers),
+    next: [
+      story('groups by Computer', {
+        steps: [group('computer')],
+        expect: grouped('computer', (computers) =>
+          rowsOf(computers).every(({ noApps }) => noApps),
+        ),
+      }),
+      story('adds Todos', {
+        steps: [
+          Story.control('cloud', 'AddApp', {
+            email: ADA,
+            source: 'github.com/pkishorez/monorepo#todos',
+          }),
+        ],
+        expect: apps('Todos ↗: Ada-MacBook'),
+        next: [
+          story('another browser turns Todos off on it', {
+            steps: [
+              Story.control('cloud', 'TurnAppOff', {
+                email: ADA,
+                computer: 'Ada-MacBook',
+                app: 'todos',
+              }),
+            ],
+            expect: apps('Todos ↗: '),
+          }),
+        ],
+      }),
+    ],
   }),
 ];

@@ -1,9 +1,10 @@
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { Doors } from '../../../../../services/doors/contract/index.ts';
 import { Network } from '../../../../../services/network/contract/index.ts';
+import { Pages } from '../../../../../services/pages/contract/index.ts';
 import {
   ComputerPlugin,
   Listing,
@@ -29,6 +30,34 @@ export const Plugin = Schema.Struct({
   source: Schema.String,
 });
 export type Plugin = typeof Plugin.Type;
+
+export const Door = Schema.Struct({
+  plugin: Schema.String,
+  url: Schema.NullOr(Schema.String),
+});
+export type Door = typeof Door.Type;
+
+export const pageDoors = {
+  args: ({
+    props,
+  }: {
+    readonly props: {
+      readonly plugins: ReadonlyArray<{ readonly name: string }>;
+    };
+  }) => ({ plugins: props.plugins.map(({ name }) => name) }),
+  read: ({
+    args,
+    set,
+  }: {
+    readonly args: { readonly plugins: ReadonlyArray<string> };
+    readonly set: (doors: ReadonlyArray<Door>) => Effect.Effect<void>;
+  }) =>
+    Effect.flatMap(Pages, (pages) =>
+      Effect.forEach(args.plugins, (plugin) =>
+        Effect.map(pages.url(plugin), (url) => ({ plugin, url })),
+      ),
+    ).pipe(Effect.flatMap(set)),
+};
 
 const PluginAt = { computer: Schema.String, plugin: Schema.String };
 

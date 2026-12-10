@@ -44,6 +44,13 @@ export const TabRow = EntityESchema.make('Tab', 'id', {
   tab: Schema.String,
 }).build();
 
+export const Grouping = Schema.Literals(['app', 'computer']);
+export type Grouping = typeof Grouping.Type;
+
+export const GroupingRow = EntityESchema.make('Grouping', 'id', {
+  by: Grouping,
+}).build();
+
 const listedFor = (account: string) =>
   Stream.unwrap(
     Effect.map(Cloud, (cloud) =>
@@ -102,6 +109,7 @@ export const Listing = Replica.make('listing', {
       }),
     },
     tab: { schema: TabRow },
+    grouping: { schema: GroupingRow },
   },
 });
 

@@ -6,5 +6,5 @@ export {
   peopleOf,
   storedRowsOf,
 } from './selectors.ts';
-export { Door, Kept, ThisDeviceShape } from './shape.ts';
+export { Kept, ThisDeviceShape } from './shape.ts';
 export type { AppRow, StoredRow } from './selectors.ts';

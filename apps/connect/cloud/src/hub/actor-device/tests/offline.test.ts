@@ -5,6 +5,7 @@ import { Router } from '@kestack/kabuki/routing';
 import { describe, expect, it, vi } from 'vitest';
 import { world } from '../../../fake.ts';
 import { listingOf } from '../children/actor-account/logic/shared/index.ts';
+import { groupingOf } from '../children/actor-account/children/actor-computers/logic/shared/index.ts';
 import { DeviceView, router } from '../index.ts';
 
 const aPageThatIsNeverRestored = () => {};
@@ -55,6 +56,27 @@ const shownOf = (runtime: Runtime<any>): Shown | null => {
       }
     : { tag: listing._tag, computers: [], tabs: [], stale: null };
 };
+
+const computersOf = (runtime: Runtime<any>) =>
+  (
+    runtime.root as {
+      readonly children?: {
+        readonly page?: {
+          readonly children?: {
+            readonly account?: {
+              readonly children?: { readonly computers?: unknown };
+            };
+          };
+        };
+      };
+    }
+  ).children?.page?.children?.account?.children?.computers as
+    | {
+        readonly model: { readonly grouping: 'app' | 'computer' | null };
+        readonly data: never;
+        send(message: object): unknown;
+      }
+    | undefined;
 
 const until = (
   runtime: Runtime<any>,
@@ -114,5 +136,61 @@ describe('the Hub offline', () => {
       tabs: ['todos'],
       stale: 'This browser is offline.',
     });
+  });
+
+  it('groups the Computers tab as last chosen, when reloaded offline', async () => {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const first = yield* opened([
+            control('accounts', 'SignInInAnotherTab', { email: ADA, name: '' }),
+            control('cloud', 'ConnectComputer', {
+              email: ADA,
+              name: 'Ada-MacBook',
+              kind: 'mac',
+            }),
+          ]);
+          yield* until(first, (shown) => shown?.computers.length === 1);
+          computersOf(first)?.send({
+            _tag: 'GroupingChosen',
+            grouping: 'computer',
+          });
+          for (let tries = 0; tries < 300; tries++) {
+            const computers = computersOf(first);
+            if (
+              computers !== undefined &&
+              groupingOf({
+                model: { ...computers.model, grouping: null },
+                data: computers.data,
+              }) === 'computer'
+            )
+              return;
+            yield* Effect.sleep('10 millis');
+          }
+          return yield* Effect.die('the grouping was never kept');
+        }),
+      ),
+    );
+    const grouping = await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const second = yield* opened([
+            control('network', 'SetOnline', { online: false }),
+            control('accounts', 'SetAuthWorker', { authWorker: 'unreachable' }),
+          ]);
+          yield* until(second, (shown) => shown?.computers.length === 1);
+          for (let tries = 0; tries < 300; tries++) {
+            const computers = computersOf(second);
+            if (computers !== undefined) {
+              const now = groupingOf(computers);
+              if (now === 'computer') return now;
+            }
+            yield* Effect.sleep('10 millis');
+          }
+          return groupingOf(computersOf(second)!);
+        }),
+      ),
+    );
+    expect(grouping).toBe('computer');
   });
 });

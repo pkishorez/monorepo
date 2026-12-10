@@ -73,7 +73,7 @@ A Computer with an address, Last Seen within the last 45 seconds by Cloud's cloc
 _Avoid_: online, up, alive
 
 **Listing**:
-What the Hub keeps of one account in this browser, a Replica under `connect:replica`: its Computers, each with the apps on it, its Plugin list, and the tab it last left open. It is fetched only for the Active Account while it is verified and the browser is online; otherwise the Hub shows the last one kept, under the stale banner. The Device deletes an account's Listing once that account is no longer signed in here.
+What the Hub keeps of one account in this browser, a Replica under `connect:replica`: its Computers, each with the apps on it, its Plugin list, the tab it last left open, and how its Computers tab is grouped (by app or by Computer). It is fetched only for the Active Account while it is verified and the browser is online; otherwise the Hub shows the last one kept, under the stale banner. The Device deletes an account's Listing once that account is no longer signed in here.
 _Avoid_: cache, snapshot
 
 **Known door**:

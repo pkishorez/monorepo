@@ -4,15 +4,32 @@ import {
   attemptOf,
   type Change,
   type Computer,
+  type Door,
   failureOf,
   pendingOf,
   shownOf,
   titleOf,
   type Write,
 } from '../../../../logic/shared/index.ts';
-import type { ComputersShape } from './shape.ts';
+import type { ComputersShape, Grouping } from './shape.ts';
 
 type Self = Pick<InstanceOf<typeof ComputersShape>, 'model' | 'props'>;
+
+type Kept =
+  | { readonly _tag: 'Pending' }
+  | {
+      readonly _tag: 'Success' | 'Failure';
+      readonly value: ReadonlyArray<{ readonly by: Grouping }> | null;
+    };
+
+interface Held {
+  readonly data?:
+    | {
+        readonly grouping?: { readonly value: Kept | null };
+        readonly doors?: { readonly value: ReadonlyArray<Door> };
+      }
+    | undefined;
+}
 
 export interface Failed {
   readonly id: string;
@@ -122,3 +139,50 @@ export const computerRowsOf = ({
       noApps: computer.plugins.length === 0,
     };
   });
+
+export const groupingOf = ({
+  model,
+  data,
+}: {
+  readonly model: { readonly grouping: Grouping | null };
+} & Held): Grouping | null => {
+  if (model.grouping !== null) return model.grouping;
+  const kept = data?.grouping?.value ?? { _tag: 'Pending' };
+  return kept._tag === 'Pending' ? null : (kept.value?.[0]?.by ?? 'app');
+};
+
+export interface AppPlace {
+  readonly id: string;
+  readonly name: string;
+  readonly tone: StatusTone;
+  readonly stale: boolean;
+  readonly line: string;
+}
+
+export interface AppGroup {
+  readonly plugin: string;
+  readonly title: string;
+  readonly url: string | null;
+  readonly places: ReadonlyArray<AppPlace>;
+}
+
+export const appGroupsOf = (self: Self & Held): ReadonlyArray<AppGroup> => {
+  const rows = computerRowsOf(self);
+  const doors = self.data?.doors?.value ?? [];
+  return self.props.plugins.map(({ name }) => ({
+    plugin: name,
+    title: titleOf(self.props.computers, name),
+    url: doors.find(({ plugin }) => plugin === name)?.url ?? null,
+    places: rows.flatMap((computer) =>
+      computer.plugins
+        .filter(({ plugin }) => plugin === name)
+        .map(({ tone, stale, line }) => ({
+          id: computer.id,
+          name: computer.name,
+          tone,
+          stale,
+          line,
+        })),
+    ),
+  }));
+};

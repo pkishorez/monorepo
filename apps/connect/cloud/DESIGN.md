@@ -67,7 +67,8 @@ bottom `TabBar`, which scrolls sideways when the apps outgrow it; from
 48rem it is a rail at the side. An app's tab shows its glyph, with a red or
 grey dot when it failed or is only on an offline Computer. Each panel stays
 mounted once opened, so an app keeps its place. The Hub remembers each
-Account's last tab in its Listing, so it outlives a reload and goes when
+Account's last tab, and how its Computers tab is grouped, in its Listing,
+so they outlive a reload and go when
 the account signs out.
 
 ## 4. Screens
@@ -89,8 +90,24 @@ isn’t answering", why, and that Connect keeps trying.
 ### Computers
 
 Header "Computers" with a `+` that opens the connect command in a sheet.
-Then the stale banner if Cloud stopped answering, then a section per
-Computer:
+Then a small `SegmentedControl`, "Group by": **By app** (the default) and
+**By Computer**. The Listing keeps the choice for the Account, so it holds
+offline and after a reload; until the kept choice is read, neither the
+control nor a grouping shows, so the view never flips. Then the stale banner
+if Cloud stopped answering.
+
+**By app**: a section per app on the account's list, in its order.
+
+- **Header**: its glyph, its title, and **Open ↗**, a link to the app's
+  own address (`<app>-plugin.<zone>`, the page the app's tab frames) in a
+  new tab, where the app installs on its own. No link when its address
+  can't be found from here.
+- **Its Computers**: a row each with a dot, the Computer's name and the
+  app's status line there, as By Computer shows it. No Stop or Start here.
+  An app no Computer has on says "It isn’t on any Computer. Turn it on in
+  Settings."
+
+**By Computer**: a section per Computer:
 
 - **Header**: its name and one caption with a dot: "Online · Mac",
   "Online · Needs an update", "Offline · seen 3 min ago · Linux". A `⋯`
@@ -99,13 +116,15 @@ Computer:
   and data stay on it).
 - **Its apps**: a row each with glyph, title, a dot and status line ("·
   Docker" under Docker), and **Stop** or **Start** while it is online. A
-  held update reads "Update held: <why>" under the row. With no app on the
-  list yet, as on a new account: "No apps yet. Add one with `ke-connect
-  add`." With apps on the list but none on here: "No apps are on here.
-  Turn one on in Settings."
+  held update reads "Update held: <why>" under the row. With apps on the
+  list but none on here: "No apps are on here. Turn one on in Settings."
 
-No Computer yet: "Connect your first Computer", the line to run with the
-email to sign in as, the command to copy, and "Waiting for your Computer…".
+With no app on the list yet, as on a new account, both groupings say "No
+apps yet. Add one with `ke-connect add`."
+
+No Computer yet: no control; "Connect your first Computer", the line to
+run with the email to sign in as, the command to copy, and "Waiting for
+your Computer…".
 
 ### An app's tab
 

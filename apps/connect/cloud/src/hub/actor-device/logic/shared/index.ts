@@ -4,6 +4,8 @@ export {
   ComputerRow,
   DeviceShape,
   Failure,
+  Grouping,
+  GroupingRow,
   Listing,
   PluginRow,
   router,

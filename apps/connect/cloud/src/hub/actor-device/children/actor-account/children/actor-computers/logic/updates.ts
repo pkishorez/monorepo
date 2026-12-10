@@ -5,14 +5,18 @@ import {
   writesDismissed,
   writesEnded,
 } from '../../../logic/shared/index.ts';
-import { change } from './commands.ts';
+import { change, keepGrouping } from './commands.ts';
 import type { ComputersShape } from './shared/index.ts';
 
 export const init: InitOf<typeof ComputersShape> = ({ account }) => ({
-  model: { account, writes: [] },
+  model: { account, grouping: null, writes: [] },
 });
 
 export const updates: UpdatesOf<typeof ComputersShape> = {
+  GroupingChosen: ({ grouping }, { model }) => ({
+    model: { grouping },
+    command: keepGrouping({ account: model.account, grouping }),
+  }),
   ChangeChosen: ({ change: chosen }, { model }) => {
     const writes = writesChosen(model.writes, chosen);
     return writes === null

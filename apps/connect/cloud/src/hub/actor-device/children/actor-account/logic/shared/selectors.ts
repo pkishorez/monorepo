@@ -113,8 +113,8 @@ const listedOf = (account: Account): Listed => {
 };
 
 export const computersPropsOf = (account: Placed) => {
-  const { computers, stale } = listedOf(account);
-  return { computers, stale, email: account.props.active.email };
+  const { computers, plugins, stale } = listedOf(account);
+  return { computers, plugins, stale, email: account.props.active.email };
 };
 
 export const settingsPropsOf = (account: Placed) => {

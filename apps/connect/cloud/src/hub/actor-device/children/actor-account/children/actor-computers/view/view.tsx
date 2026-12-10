@@ -1,3 +1,4 @@
+import { Schema } from 'effect';
 import { PlusIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
@@ -9,17 +10,29 @@ import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@kestack/web-platform/ui/components/segmented-control';
+import {
   DialogActions,
   DialogClose,
 } from '@kestack/web-platform/ui/components/dialog';
-import { type ComputersShape, computerRowsOf } from '../logic/shared/index.ts';
+import {
+  appGroupsOf,
+  type ComputersShape,
+  computerRowsOf,
+  Grouping,
+  groupingOf,
+} from '../logic/shared/index.ts';
 import {
   ConnectCommand,
   Sheet,
   useOpened,
 } from '../../../view/shared/index.ts';
+import { AppSection } from './app-section.tsx';
 import { ComputerSection } from './computer-section.tsx';
 import { Empty } from './empty.tsx';
+import { NoApps } from './no-apps.tsx';
 
 function ConnectButton() {
   const opened = useOpened();
@@ -49,8 +62,45 @@ function ConnectButton() {
   );
 }
 
-export function Body(self: ViewPropsOf<typeof ComputersShape>) {
+type Self = ViewPropsOf<typeof ComputersShape>;
+
+const isGrouping = Schema.is(Grouping);
+
+function GroupingControl({
+  grouping,
+  onChoose,
+}: {
+  readonly grouping: Grouping;
+  readonly onChoose: (grouping: Grouping) => void;
+}) {
+  return (
+    <SegmentedControl
+      aria-label="Group by"
+      size="sm"
+      value={grouping}
+      onValueChange={(next) => {
+        if (isGrouping(next)) onChoose(next);
+      }}
+      className="mb-2 w-full max-w-xs"
+    >
+      <SegmentedControlItem value="app">By app</SegmentedControlItem>
+      <SegmentedControlItem value="computer">By Computer</SegmentedControlItem>
+    </SegmentedControl>
+  );
+}
+
+function ByApp({ self }: { readonly self: Self }) {
+  const apps = appGroupsOf(self);
+  return apps.length === 0 ? (
+    <NoApps className="pt-2" />
+  ) : (
+    apps.map((app) => <AppSection key={app.plugin} app={app} />)
+  );
+}
+
+export function Body(self: Self) {
   const rows = computerRowsOf(self);
+  const grouping = groupingOf(self);
   const send = self.send;
   return (
     <Page
@@ -65,6 +115,14 @@ export function Body(self: ViewPropsOf<typeof ComputersShape>) {
         </Header>
       }
     >
+      {rows.length > 0 && grouping !== null && (
+        <GroupingControl
+          grouping={grouping}
+          onChoose={(chosen) =>
+            send({ _tag: 'GroupingChosen', grouping: chosen })
+          }
+        />
+      )}
       {self.props.stale !== null && (
         <StaleBanner className="mb-2">
           Cloud isn’t answering, so this may be out of date. {self.props.stale}
@@ -72,6 +130,8 @@ export function Body(self: ViewPropsOf<typeof ComputersShape>) {
       )}
       {rows.length === 0 ? (
         <Empty email={self.props.email} />
+      ) : grouping === null ? null : grouping === 'app' ? (
+        <ByApp self={self} />
       ) : (
         rows.map((computer) => (
           <ComputerSection

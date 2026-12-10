@@ -19,6 +19,7 @@ import {
   INSET_LIST_CLASS,
   useOpened,
 } from '../../../view/shared/index.ts';
+import { NoApps } from './no-apps.tsx';
 import { PluginRow } from './plugin-row.tsx';
 import { RenameSheet } from './rename-sheet.tsx';
 
@@ -108,10 +109,7 @@ export function ComputerSection({
         />
       )}
       {computer.noApps ? (
-        <p className="text-body text-pretty text-muted-foreground">
-          No apps yet. Add one with{' '}
-          <code className="font-mono text-foreground">ke-connect add</code>.
-        </p>
+        <NoApps />
       ) : computer.plugins.length === 0 ? (
         <p className="text-body text-muted-foreground">
           No apps are on here. Turn one on in Settings.
