@@ -39,3 +39,4 @@
 - At start, `ke-connect` deletes what older versions kept in its cache; a file still in use is left, with a warning.
 - `pnpm dev` runs the CLI against fakes of every Service, and `dev:real` runs a real Computer against a branch's Cloud, keeping its data in `KE_CONNECT_DEV_HOME` when set.
 - A Plugin added from a local folder gets a new Version when a workspace package it is built from changes, such as the kit, not only its own folder.
+- A Plugin's `plugin.json` and its report carry `takesLinks`, so the Hub knows which apps take shared links.

@@ -8,3 +8,4 @@ The bookmarks Plugin is new. It saves any link on a Computer, fetches its title,
 - Saving answers at once and fetches the page in the background, best effort: five seconds and half a megabyte at most. A link already saved, however it is written, comes back instead of a second copy.
 - A link to YouTube, Vimeo or a `.mp4`, `.webm`, `.mov` or `.m3u8` file is a video, and "Save to Video" opens the Video Plugin's page with `?add=<link>`.
 - Its UI has a bar to paste a link into, search, and All, Unread and Videos, for the Computer picked from a list of every Computer that runs it. It keeps each Computer's links on this device, so a reload offline still shows them, read-only. A save, a read mark, tags and a removal show at once and go back, with why, if the Computer refuses them.
+- It takes links shared from other apps on the phone: each is saved to the Computer picked, once one can be reached.

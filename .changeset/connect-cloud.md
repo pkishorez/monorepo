@@ -43,3 +43,7 @@ Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heart
 - An app's page that kept a copy of its UI naming no Version, as one kept while its Computer had not said its Version yet, fetches the served one and reloads into it once, instead of running the old copy for good.
 - The Hub ships its icons, the Connect mark on a dark tile, so Android's Chrome offers to install it.
 - The Hub tells each app's frame the room its edges must keep clear of the screen, so an app no longer leaves the home indicator's room above the tab bar.
+- Inside Connect's apps, the Hub answers an app's frame on the Phone line: taps, notifications while Connect is in the background, and downloads the phone keeps even with Connect closed, each kept to that app and Account. Tapping a "Ready offline" notification opens that app.
+- The door signs File links, `POST /connect/link` from an app's own origin, signed in, and serves them at `GET|HEAD /connect/file/<token>` with every check a cookie request gets, Range included.
+- A link another app on the phone shares opens "Open in…" with the apps that take links, last used first, or goes straight to the only one; it waits until an app has it. The report and `connections` (v11) carry `takesLinks`.
+- Choosing a tab ticks and turning an app on or off taps on a phone; a refusal is felt.

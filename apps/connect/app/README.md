@@ -26,6 +26,19 @@ the Hub and every app's site. Without that, iOS runs no service worker in
 it. The web view does not bounce past its edges, since the Hub lays itself
 out at the screen's height.
 
+The apps give the Hub the phone: background downloads, taps, notifications
+and links other apps share
+([ADR 0052](../docs/adr/0052-an-app-reaches-the-phone-through-the-hub.md)).
+iOS has a share extension, `ConnectShare`, which saves a shared link in the
+App Group `group.app.kishore.connect` and opens Connect on its scheme;
+Android takes a `SEND` of text on its main activity. The link waits there
+until an app takes it, so sharing works when Connect was closed. Downloads
+run in the background session `AppDelegate` hands to
+[`@kestack/plugin-background-download`](../../../plugins/background-download/README.md).
+The extension was added once with
+[`@kestack/plugin-share-target`](../../../plugins/share-target/README.md)'s
+`scripts/add-share-extension.rb`.
+
 ## Usage
 
 ### Put the app on a phone

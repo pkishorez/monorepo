@@ -278,7 +278,7 @@ error?, for?, changes?, confirm? })` declares an action; `for` is `'rpc'`, `'mcp
 true` marks one that changes something, and `confirm: true` one Bot asks the
 User about before it calls it. `Action.stream(name, { input?,
 output, error? })` declares a stream, RPC only. `Plugin.define({ name,
-title, about, minCli, tables, actions, reach? })` declares the Plugin. The
+title, about, minCli, tables, actions, reach?, takesLinks? })` declares the Plugin. The
 types derive an Effect `RpcGroup` and an `effect/ai` Toolkit from it.
 _Avoid_: Plugin Contract, Plugin.answer
 
@@ -303,6 +303,30 @@ Computer. `Plugin.client(def).on(computer).<action>(…)` calls one
 Computer at `/c/<computer>/rpc` on the same origin. `Plugin.layer` gives
 an App the same kit in memory, for tests and Stories.
 _Avoid_: page runtime, boot, Directory (in a Plugin UI), tab, version-log
+
+**Phone line**:
+The frame of an app and the Hub, by `postMessage`, in the shapes of
+`protocol/forward/phone.ts`: an app asks to tap, notify, download or take
+shared links, and the Hub's `Phone` asks the phone. Outside Connect's apps,
+or with an older Hub, the answer is "no phone" (ADR 0052).
+_Avoid_: bridge (for this), native API
+
+**Kept file**:
+A file `Files.at(computer).keep` copies into the app's OPFS folder for that
+Computer, by key, with its record beside it: streamed in a browser,
+downloaded by the phone and moved in pieces in Connect's apps.
+_Avoid_: offline copy (in the kit), cache
+
+**File link**:
+`/connect/file/<token>`, a link the door signs with a Computer's Computer
+Key to one path among an app's Files there, for a day at most, read only.
+The phone downloads through it.
+_Avoid_: share link, presigned URL
+
+**Shared link**:
+A link another app on the phone shares to Connect. It waits on the phone
+until an app that `takesLinks` has kept it; the Hub asks "Open in…" which.
+_Avoid_: share (alone), intent
 
 **Session**:
 What a Plugin door's `/connect/computers` answers: the Active Account and

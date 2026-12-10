@@ -64,6 +64,18 @@ and clears only what the Hub keeps; each app clears its own from its About
 screen
 ([ADR 0049](../docs/adr/0049-each-origin-shows-and-clears-only-what-it-keeps.md)).
 
+Inside Connect's iOS and Android apps, the Hub is how an app's frame
+reaches the phone
+([ADR 0052](../docs/adr/0052-an-app-reaches-the-phone-through-the-hub.md)).
+Its `Phone` service answers what a frame asks over the Phone line, only for
+the frame it drew for that app and Account: taps, notifications while
+Connect is in the background, and downloads, each id prefixed by the app
+and Account. The door signs File links for the phone's downloader, at
+`POST /connect/link` and `GET|HEAD /connect/file/<token>`. A link another
+app shares opens "Open in…" with the apps that take links, last used
+first, or goes straight to the only one. Choosing a tab ticks and turning
+an app on or off taps; nothing taps on scroll or load.
+
 The package has two subpaths: `./server` is `serveOver` and `serve` for a
 host, and `./client` is `CloudClient`, the Hub's calls as the Hub makes
 them.
