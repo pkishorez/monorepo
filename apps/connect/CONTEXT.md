@@ -318,8 +318,8 @@ downloaded by the phone and moved in pieces in Connect's apps.
 _Avoid_: offline copy (in the kit), cache
 
 **File link**:
-`/connect/file/<token>`, a link the door signs with a Computer's Computer
-Key to one path among an app's Files there, for a day at most, read only.
+`/connect/file/<token>`, a link the door signs with Cloud's own link
+key to one path among an app's Files there, for a day at most, read only.
 The phone downloads through it.
 _Avoid_: share link, presigned URL
 

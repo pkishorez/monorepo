@@ -667,6 +667,7 @@ describe("the Plugin door's install", () => {
       origins: ORIGINS,
       driver,
       stage: null,
+      linkKey: 'link-key',
     });
     const get = (path: string) => serve(new Request(`${DOOR}${path}`));
     expect((await get('/')).status).toBe(503);

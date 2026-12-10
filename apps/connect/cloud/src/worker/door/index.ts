@@ -316,7 +316,7 @@ export const doorOver = (options: DoorOptions) => {
         );
       const until = options.now() + LINK_MAX_AGE;
       const token = yield* Effect.promise(() =>
-        signFileLink(computer.key, {
+        signFileLink(options.linkKey, {
           user: userId,
           plugin: page.plugin,
           computer: id,
@@ -337,15 +337,9 @@ export const doorOver = (options: DoorOptions) => {
       const claimed = readFileLink(token);
       if (claimed === null || claimed.plugin !== page.plugin)
         return problem(403, 'BadLink', 'This link is not for this Plugin.');
-      const computer = (yield* store.computers(claimed.user)).find(
-        (each) => each.id === claimed.computer,
+      const link = yield* Effect.promise(() =>
+        verifyFileLink(options.linkKey, token, options.now()),
       );
-      const link =
-        computer === undefined
-          ? null
-          : yield* Effect.promise(() =>
-              verifyFileLink(computer.key, token, options.now()),
-            );
       if (link === null)
         return problem(
           403,
@@ -506,6 +500,7 @@ export interface DoorOptions {
   readonly whoIs: (request: Request) => Promise<Principal | null>;
   readonly fetch: typeof globalThis.fetch;
   readonly now: () => number;
+  readonly linkKey: string;
 }
 
 export type { DoorComputer } from './forward.js';

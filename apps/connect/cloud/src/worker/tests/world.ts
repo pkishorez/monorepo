@@ -82,6 +82,8 @@ const tunnel = async (input: RequestInfo | URL, init?: RequestInit) => {
 };
 
 export let now = Date.now();
+export const LINK_KEY = 'cloud-link-key';
+
 export const setNow = (at: number) => {
   now = at;
 };
@@ -100,6 +102,7 @@ export const cloudAs = (
     authInfo: { url: 'https://auth.test' },
     origins: ORIGINS,
     driver,
+    linkKey: LINK_KEY,
     stage: options.stage ?? null,
     fetch: tunnel,
     now: () => now,

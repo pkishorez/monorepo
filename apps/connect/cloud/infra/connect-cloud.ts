@@ -1,4 +1,4 @@
-import { Stage } from 'alchemy';
+import { makeRandom, Stage } from 'alchemy';
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import * as Output from 'alchemy/Output';
 import { Effect } from 'effect';
@@ -61,6 +61,7 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
         HOST_STAGE: deployed && at.stage !== 'prod' ? at.stage : '',
         MIN_CLI: yield* minCli,
         DB: ConnectCloudDatabase,
+        LINK_KEY: yield* makeRandom('LinkKey'),
         COMMIT: process.env['CONNECT_COMMIT'] ?? 'local',
         DEPLOYED_AT: new Date().toISOString(),
       },

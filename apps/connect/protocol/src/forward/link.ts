@@ -51,13 +51,13 @@ const signed = (body: string) => bytesOf(`file-link\n${body}`);
 const TOKEN = /^([A-Za-z0-9_-]{1,4096})\.([A-Za-z0-9_-]{43})$/;
 
 export const signFileLink = async (
-  computerKey: string,
+  linkKey: string,
   link: FileLink,
 ): Promise<string> => {
   const body = base64url(bytesOf(Schema.encodeSync(FileLinkJson)(link)));
   const signature = await crypto.subtle.sign(
     'HMAC',
-    await hmacKey(computerKey, 'sign'),
+    await hmacKey(linkKey, 'sign'),
     signed(body),
   );
   return `${body}.${base64url(new Uint8Array(signature))}`;
@@ -76,7 +76,7 @@ export const readFileLink = (token: string): FileLink | null => {
 };
 
 export const verifyFileLink = async (
-  computerKey: string,
+  linkKey: string,
   token: string,
   now: number,
 ): Promise<FileLink | null> => {
@@ -93,7 +93,7 @@ export const verifyFileLink = async (
     return null;
   const valid = await crypto.subtle.verify(
     'HMAC',
-    await hmacKey(computerKey, 'verify'),
+    await hmacKey(linkKey, 'verify'),
     new Uint8Array(signature),
     signed(found[1]!),
   );

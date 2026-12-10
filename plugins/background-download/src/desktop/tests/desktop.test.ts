@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -163,6 +163,9 @@ describe('the desktop download', () => {
       title: 'R',
     });
     await until(() => (first.changes.at(-1)?.received ?? 0) >= 1024);
+    // Counted before it is written: wait until the 1 KB is on disk too.
+    const file = join(first.dataDir, 'files', 'r');
+    await until(() => existsSync(file) && statSync(file).size >= 1024);
     // A quit: the plugin is gone with its download unfinished on disk.
     const again = make(first.dataDir);
     // The server's slow route stops after 1 KB, so the resumed request asks for the rest.

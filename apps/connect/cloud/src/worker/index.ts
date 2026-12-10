@@ -42,6 +42,7 @@ export const serveOver = (options: ServeOptions) => {
     whoIs: options.whoIs,
     fetch: options.fetch ?? ((input, init) => fetch(input, init)),
     now: options.now ?? Date.now,
+    linkKey: options.linkKey,
   });
   const mcp = mcpOver({
     store: {
@@ -77,6 +78,7 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly database: D1SQLiteConfig<Statement>['database'];
   readonly stage: string | null;
   readonly minCli?: string;
+  readonly linkKey: string;
 }) => {
   const { auth: authOptions, database, ...rest } = options;
   return serveOver({
@@ -96,6 +98,7 @@ export interface ServeOptions {
   readonly driver: SQLiteDriver;
   readonly stage: string | null;
   readonly minCli?: string;
+  readonly linkKey: string;
   readonly fetch?: typeof globalThis.fetch;
   readonly now?: () => number;
 }

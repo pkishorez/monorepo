@@ -171,6 +171,7 @@ export const makeWorld = async (name: string) => {
     authInfo: { url: authUrl },
     origins: [`https://*.${ZONE}`],
     driver,
+    linkKey: 'cloud-link-key',
     stage: null,
     fetch: tunnel,
   });

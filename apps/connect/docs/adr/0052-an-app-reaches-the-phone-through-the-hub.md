@@ -22,7 +22,7 @@ ids with the app and the Account.
 sends no cookie, so the Hub's door gives a signed link instead:
 `POST /connect/link` from the app's own origin, signed in, for one path
 among the app's Files on one Computer. The link is
-`/connect/file/<token>`, an HMAC under that Computer's Computer Key over the
+`/connect/file/<token>`, an HMAC under a key only Cloud holds, over the
 User, the app, the Computer, the path and when it ends, at most a day away.
 It is good for `GET` and `HEAD` only, and the door still makes every check a
 cookie request makes before it forwards it, Range included.
@@ -56,9 +56,10 @@ frame, which acknowledges it once kept.
 
 ## Consequences
 
-- The CLI rotates the Computer Key every hour, so a signed link stops
-  working at the next rotation, well before a day. A download still running
-  then fails, says so, and is kept again by hand.
+- Cloud holds one key for links, made at its first deploy. It is not the
+  Computer Key, which the CLI rotates every hour: a long download goes on
+  with the same link all day. Turning the app off on that Computer, or
+  removing the Computer, still ends the link at once.
 - A download that finishes while Connect is closed is moved and announced
   the next time Connect opens; the "Ready offline" notification comes only
   while Connect runs in the background.

@@ -130,7 +130,7 @@ describe('a signed link to one file', () => {
     const given = await linkFor(ada, 'l3', 'a.mp4');
     const token = given.url.slice(`${DOOR}${FILE_LINK_PREFIX}`.length);
     const [body, signature] = token.split('.') as [string, string];
-    const altered = await signFileLink('key-l4', {
+    const altered = await signFileLink('key-l3', {
       ...readFileLink(token)!,
       computer: 'l4',
     });
@@ -153,6 +153,15 @@ describe('a signed link to one file', () => {
     await as(ada, (m) => m.Report(reportOf('l3')));
     expect((await ask(null, given.url)).status).toBe(403);
     expect(tunnels).toHaveLength(0);
+  });
+
+  it('goes on working after the Computer changes its key, which it does every hour', async () => {
+    const ada = await signInWithTodos('ada');
+    await as(ada, (m) => m.Report(reportOf('l6')));
+    const given = await linkFor(ada, 'l6', 'a.mp4');
+    await as(ada, (m) => m.Report({ ...reportOf('l6'), key: 'next-key' }));
+    expect((await ask(null, given.url)).status).toBe(200);
+    expect(tunnels).toHaveLength(1);
   });
 
   it('still passes every check of the forward: the Plugin on that Computer, and the Computer online', async () => {
