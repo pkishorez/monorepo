@@ -13,6 +13,7 @@
     "deploy:prod": "ALLOW_DEPLOY=true alchemy deploy --stage prod"
   },
   "dependencies": {
+    "@kestack/brand": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/dune": "workspace:*",
     "@kestack/kabuki": "workspace:*",

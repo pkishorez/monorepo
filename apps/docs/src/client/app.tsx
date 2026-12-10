@@ -63,7 +63,12 @@ export default Start.app({
     prompts: { update: 'reload', install: 'off' },
     head: (
       <>
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link
+          rel="icon"
+          type="image/svg+xml"
+          href="/favicon.svg"
+          data-theme-href="/favicon-{theme}.svg"
+        />
         <link
           rel="icon"
           type="image/png"

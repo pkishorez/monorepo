@@ -64,6 +64,18 @@ describe('before the first paint', () => {
     expect(shown()).toBe('light');
   });
 
+  it("points each icon link at the theme's own file, and again on a switch", () => {
+    document.cookie = 'kui-theme=forest; Path=/';
+    document.head.innerHTML =
+      '<link rel="icon" href="/favicon.svg" data-theme-href="/favicon-{theme}.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">';
+    run(window, themeScript());
+    const [themed, plain] = document.querySelectorAll('link');
+    expect(themed!.getAttribute('href')).toBe('/favicon-forest.svg');
+    switchTo('paper');
+    expect(themed!.getAttribute('href')).toBe('/favicon-paper.svg');
+    expect(plain!.getAttribute('href')).toBe('/apple-touch-icon.png');
+  });
+
   it('reads the cookie, which every app on the site shares', () => {
     document.cookie = 'kui-theme=paper; Path=/';
     run(window, themeScript());
