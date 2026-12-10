@@ -3,23 +3,24 @@ import {
   type InitializeResponse,
   methods,
   type NewSessionRequest,
+  RequestError,
 } from '@agentclientprotocol/sdk/unstable';
 import {
   Deferred,
   Effect,
-  Layer,
   Stream,
   SubscriptionRef,
   SynchronizedRef,
 } from 'effect';
-import type { Duration } from 'effect';
+import type { Duration, Scope } from 'effect';
 import {
-  Antigravity,
+  type About,
   AntigravityError,
-  type CreateInput,
+  type AntigravityService,
   type Flags,
   NotLive,
   type Out,
+  type RunInput,
   type SendInput,
 } from '../contract/index.ts';
 import { call, connect, Driver } from './driver.ts';
@@ -34,7 +35,7 @@ export interface Options {
   readonly linger?: Duration.Input;
 }
 
-const withSystemPrompt = (input: CreateInput): NewSessionRequest =>
+const withSystemPrompt = (input: RunInput): NewSessionRequest =>
   input.systemPrompt === undefined
     ? input.session
     : {
@@ -45,7 +46,12 @@ const withSystemPrompt = (input: CreateInput): NewSessionRequest =>
         },
       };
 
-export const make = (options: Options = {}) =>
+const signedOut = (error: AntigravityError) =>
+  error.cause instanceof RequestError && error.cause.code === -32000;
+
+export const make = (
+  options: Options = {},
+): Effect.Effect<AntigravityService, never, Driver | Scope.Scope> =>
   Effect.gen(function* () {
     const driver = yield* Driver;
     const parent = yield* Effect.scope;
@@ -54,9 +60,9 @@ export const make = (options: Options = {}) =>
 
     const forget = (instance: Instance) =>
       SynchronizedRef.update(instances, (map) => {
-        if (map.get(instance.id) !== instance) return map;
+        if (map.get(instance.session) !== instance) return map;
         const next = new Map(map);
-        next.delete(instance.id);
+        next.delete(instance.session);
         return next;
       });
 
@@ -69,15 +75,17 @@ export const make = (options: Options = {}) =>
         Effect.provideService(Driver, driver),
       );
 
-    const find = (id: string) =>
-      SynchronizedRef.get(instances).pipe(Effect.map((map) => map.get(id)));
+    const find = (session: string) =>
+      SynchronizedRef.get(instances).pipe(
+        Effect.map((map) => map.get(session)),
+      );
 
-    const found = (id: string) =>
-      find(id).pipe(
+    const found = (session: string) =>
+      find(session).pipe(
         Effect.flatMap((instance) =>
           instance
             ? Effect.succeed(instance)
-            : Effect.fail(new NotLive({ id })),
+            : Effect.fail(new NotLive({ id: session })),
         ),
       );
 
@@ -97,7 +105,7 @@ export const make = (options: Options = {}) =>
         ).pipe(
           Effect.map(
             (instance) =>
-              [instance, new Map(map).set(instance.id, instance)] as const,
+              [instance, new Map(map).set(instance.session, instance)] as const,
           ),
         );
       });
@@ -138,8 +146,31 @@ export const make = (options: Options = {}) =>
         ),
       ).pipe(Effect.provideService(Driver, driver));
 
-    return Antigravity.of({
-      create: (input) =>
+    const about = (flags?: Flags) =>
+      once(flags, (agent, initialize) =>
+        call(() =>
+          agent.request(methods.agent.session.new, {
+            cwd: process.cwd(),
+            mcpServers: [],
+          }),
+        ).pipe(
+          Effect.tap((session) =>
+            call(() =>
+              agent.request(methods.agent.session.close, {
+                sessionId: session.sessionId,
+              }),
+            ).pipe(Effect.ignore),
+          ),
+          Effect.map((session): About => ({ initialize, session })),
+          Effect.catchIf(signedOut, () =>
+            Effect.succeed<About>({ initialize }),
+          ),
+        ),
+      );
+
+    return {
+      harness: 'antigravity',
+      run: (input) =>
         Stream.unwrap(
           Effect.gen(function* () {
             const instance = yield* start(
@@ -154,7 +185,7 @@ export const make = (options: Options = {}) =>
                 ),
             );
             yield* SynchronizedRef.update(instances, (map) =>
-              new Map(map).set(instance.id, instance),
+              new Map(map).set(instance.session, instance),
             );
             const run = yield* instance.submit(input);
             return run
@@ -163,15 +194,15 @@ export const make = (options: Options = {}) =>
           }),
         ),
       send: (input) => Stream.unwrap(send(input)),
-      respond: (id, requestId, answer) =>
-        found(id).pipe(
+      respond: (session, requestId, answer) =>
+        found(session).pipe(
           Effect.flatMap((instance) => instance.respond(requestId, answer)),
         ),
-      cancel: (id) =>
-        found(id).pipe(Effect.flatMap((instance) => instance.cancel)),
-      watch: (id) =>
+      cancel: (session) =>
+        found(session).pipe(Effect.flatMap((instance) => instance.cancel)),
+      watch: (session) =>
         Stream.unwrap(
-          find(id).pipe(
+          find(session).pipe(
             Effect.flatMap((instance) =>
               instance
                 ? instance.hold.pipe(
@@ -194,16 +225,17 @@ export const make = (options: Options = {}) =>
       ),
       initialize: (flags) =>
         once(flags, (_, initialize) => Effect.succeed(initialize)),
+      about,
       listSessions: (request = {}, flags) =>
         once(flags, (agent) =>
           call(() => agent.request(methods.agent.session.list, request)),
         ),
-      closeSession: (id) =>
-        found(id).pipe(
+      closeSession: (session) =>
+        found(session).pipe(
           Effect.flatMap((instance) =>
             call(() =>
               instance.agent.request(methods.agent.session.close, {
-                sessionId: id,
+                sessionId: session,
               }),
             ).pipe(Effect.andThen(instance.stop)),
           ),
@@ -213,10 +245,7 @@ export const make = (options: Options = {}) =>
           Effect.flatMap((instance) => instance.setConfigOption(request)),
         ),
       prompt: driver.print,
-      connection: (id) =>
-        found(id).pipe(Effect.map((instance) => instance.agent)),
-    });
+      connection: (session) =>
+        found(session).pipe(Effect.map((instance) => instance.agent)),
+    };
   });
-
-export const layer = (options: Options = {}) =>
-  Layer.effect(Antigravity, make(options));

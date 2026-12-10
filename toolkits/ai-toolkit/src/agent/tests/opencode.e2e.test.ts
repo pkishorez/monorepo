@@ -3,11 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, layer } from '@effect/vitest';
 import { Effect, Layer, Stream } from 'effect';
-import { OpenCode } from '../../harness/opencode/contract/index.ts';
-import { layer as openCodeReal } from '../../harness/opencode/real/index.ts';
-import { Agent, type Entry, type RunInput } from '../index.ts';
-import { makeAgent } from '../shared/index.ts';
-import { opencodeAdapter } from '../shared/opencode.ts';
+import { makeOpenCode } from '../../harness/opencode/real/index.ts';
+import { Agent, makeAgent, type Entry, type RunInput } from '../index.ts';
 import { startModel } from './fixtures/model.ts';
 
 const e2e = process.env['AI_TOOLKIT_E2E'] === '1';
@@ -52,13 +49,12 @@ const content = JSON.stringify({
   },
 });
 
-const base: Omit<RunInput, 'prompt'> = {
-  harness: 'opencode',
+const base: Omit<RunInput<'opencode'>, 'prompt'> = {
   cwd,
   model: { id: 'mock/mock-1' },
 };
 
-const clean: Omit<RunInput, 'prompt'> = {
+const clean: Omit<RunInput<'opencode'>, 'prompt'> = {
   ...base,
   setup: {
     defaults: 'none',
@@ -72,21 +68,16 @@ const clean: Omit<RunInput, 'prompt'> = {
 
 const agentLayer = Layer.effect(
   Agent,
-  Effect.gen(function* () {
-    const service = yield* OpenCode;
-    return yield* makeAgent({
-      opencode: opencodeAdapter(service, { clean: true }),
-    });
-  }),
-).pipe(
-  Layer.provide(
-    openCodeReal({
+  Effect.flatMap(
+    makeOpenCode({
       linger: '5 seconds',
+      defaults: 'none',
       host: {
         config: { directory: settings, project: false, claude: false, content },
         instructions: { claude: false },
       },
     }),
+    makeAgent,
   ),
 );
 

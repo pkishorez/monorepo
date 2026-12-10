@@ -156,7 +156,8 @@ export const make = (options: Options = {}) =>
       );
 
     return Codex.of({
-      create: (input) =>
+      harness: 'codex',
+      run: (input) =>
         run(
           fresh(
             (connection) =>
@@ -176,7 +177,10 @@ export const make = (options: Options = {}) =>
           fresh(
             (connection) =>
               connection
-                .request('thread/fork', { ...input.thread, threadId: input.id })
+                .request('thread/fork', {
+                  ...input.thread,
+                  threadId: input.session,
+                })
                 .pipe(
                   Effect.flatMap((answer) =>
                     opened(connection, answer.thread.id, answer),
@@ -189,18 +193,18 @@ export const make = (options: Options = {}) =>
       send: (input) =>
         run(
           Effect.succeed({
-            id: input.id,
+            id: input.session,
             open: driver.start(input.thread?.cwd ?? undefined).pipe(
               Effect.flatMap((connection) =>
                 connection
                   .request('thread/resume', {
                     ...input.thread,
-                    threadId: input.id,
+                    threadId: input.session,
                     excludeTurns: true,
                   })
                   .pipe(
                     Effect.flatMap((answer) =>
-                      opened(connection, input.id, answer),
+                      opened(connection, input.session, answer),
                     ),
                   ),
               ),
@@ -209,14 +213,15 @@ export const make = (options: Options = {}) =>
           input.turn,
           input.mode,
         ),
-      respond: (id, requestId, answer) =>
-        Effect.flatMap(found(id), (instance) =>
+      respond: (session, requestId, answer) =>
+        Effect.flatMap(found(session), (instance) =>
           instance.respond(requestId, answer),
         ),
-      cancel: (id) => Effect.flatMap(found(id), (instance) => instance.cancel),
-      watch: (id) =>
+      cancel: (session) =>
+        Effect.flatMap(found(session), (instance) => instance.cancel),
+      watch: (session) =>
         Stream.unwrap(
-          Effect.map(RcMap.getOption(map, id), (instance) =>
+          Effect.map(RcMap.getOption(map, session), (instance) =>
             Option.match(instance, {
               onNone: () => Stream.empty,
               onSome: (instance) =>
@@ -231,14 +236,14 @@ export const make = (options: Options = {}) =>
           SubscriptionRef.get(instance.state),
         ),
       ),
-      request: (id, method, params) =>
-        Effect.flatMap(found(id), (instance) =>
+      request: (session, method, params) =>
+        Effect.flatMap(found(session), (instance) =>
           instance.request(method, params),
         ),
-      compact: (id) =>
-        Effect.flatMap(found(id), (instance) =>
+      compact: (session) =>
+        Effect.flatMap(found(session), (instance) =>
           Effect.asVoid(
-            instance.request('thread/compact/start', { threadId: id }),
+            instance.request('thread/compact/start', { threadId: session }),
           ),
         ),
       models: (params = {}) => ask('model/list', params),
@@ -249,6 +254,10 @@ export const make = (options: Options = {}) =>
       read: (params) => ask('thread/read', params),
       skills: (params = {}) => ask('skills/list', params, params.cwds?.[0]),
       mcpStatus: (params = {}) => ask('mcpServerStatus/list', params),
+      about: (cwd) =>
+        Effect.scoped(
+          Effect.map(driver.start(cwd), (connection) => connection.about),
+        ),
       config: (params = {}) => ask('config/read', params, params.cwd),
     });
   });

@@ -73,7 +73,7 @@ const said = (outs: ReadonlyArray<Out>) =>
 
 const idOf = (outs: ReadonlyArray<Out>) => {
   const first = outs[0];
-  return first?._tag === 'Started' ? first.id : '';
+  return first?._tag === 'Started' ? first.session : '';
 };
 
 const collect = <R, R2 = never>(
@@ -121,7 +121,7 @@ describe.runIf(process.env['AI_TOOLKIT_E2E'] === '1')(
           expect(initialize.agentInfo?.name).toContain('Antigravity');
 
           const created = yield* collect(
-            service.create({
+            service.run({
               session,
               config: cheap,
               prompt: text('Reply with the single word: hi'),
@@ -130,7 +130,7 @@ describe.runIf(process.env['AI_TOOLKIT_E2E'] === '1')(
           const id = idOf(created);
           expect(ended(created)?.status).toBe('completed');
           yield* save('create', recordingOf(created));
-          const live = (yield* service.live).find((one) => one.id === id);
+          const live = (yield* service.live).find((one) => one.session === id);
           const current = (configId: string) =>
             live?.configOptions?.find((option) => option.id === configId)
               ?.currentValue;
@@ -313,11 +313,14 @@ describe.runIf(process.env['AI_TOOLKIT_E2E'] === '1')(
           });
           expect(structured.structured_output).toEqual({ word: 'hi' });
 
+          const about = yield* service.about();
+          expect(about.session?._meta?.['antigravity']).toBeDefined();
           yield* save('agent', {
             initialize,
             session: {
               modes: live?.modes,
               configOptions: live?.configOptions,
+              _meta: about.session?._meta,
             },
             commands: live?.commands.slice(0, 3),
             sessions: {

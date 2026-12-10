@@ -3,35 +3,34 @@ import { Effect, Fiber, Layer, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import {
   type Answer,
-  type CreateInput,
-  OpenCode,
   type OpenCodeService,
+  type RunInput as OpenCodeRunInput,
 } from '../../harness/opencode/contract/index.ts';
-import { layer as openCodeFake } from '../../harness/opencode/fake/index.ts';
+import { makeOpenCode } from '../../harness/opencode/fake/index.ts';
 import { agent as projector, type Reply } from '../../projection/index.ts';
 import {
   Agent,
+  makeAgent,
+  type AgentError,
   type Entry,
   type Event,
   type Request,
   type RunInput,
 } from '../index.ts';
-import { makeAgent } from '../shared/index.ts';
-import { opencodeAdapter } from '../shared/opencode.ts';
 
 const cwd = '/tmp/opencode-e2e';
 
 interface Calls {
-  readonly created: Array<CreateInput>;
+  readonly created: Array<OpenCodeRunInput>;
   readonly answered: Array<Answer>;
   readonly updated: Array<unknown>;
 }
 
 const spied = (service: OpenCodeService, calls: Calls): OpenCodeService => ({
   ...service,
-  create: (input) => {
+  run: (input) => {
     calls.created.push(input);
-    return service.create(input);
+    return service.run(input);
   },
   respond: (id, request, answer) => {
     calls.answered.push(answer);
@@ -53,20 +52,26 @@ const agent =
       Layer.effect(
         Agent,
         Effect.gen(function* () {
-          const service = yield* OpenCode;
-          return yield* makeAgent({
-            opencode: opencodeAdapter(spied(service, calls), { clean }),
+          const service = yield* makeOpenCode({
+            linger: '10 millis',
+            ...(clean ? { defaults: 'none' as const } : {}),
           });
+          return yield* makeAgent(spied(service, calls));
         }),
-      ).pipe(Layer.provide(openCodeFake({ linger: '10 millis' }))),
+      ),
     );
 
-const input = (prompt: string, extra: Partial<RunInput> = {}): RunInput => ({
-  harness: 'opencode',
+const input = (
+  prompt: string,
+  extra: Partial<RunInput<'opencode'>> = {},
+): RunInput<'opencode'> => ({
   cwd,
   prompt,
   ...extra,
 });
+
+const messageOf = (error: AgentError): string =>
+  error._tag === 'Failed' ? error.message : error._tag;
 
 const collect = <E>(stream: Stream.Stream<Entry, E>) =>
   Effect.map(Stream.runCollect(stream), (entries) => [...entries]);
@@ -255,7 +260,7 @@ describe('the Agent over the fake OpenCode', () => {
           }),
         ),
       );
-      expect(calls.created[0]?.session).toEqual({
+      expect(calls.created[0]?.options).toEqual({
         location: { directory: cwd },
         permissions: [
           { action: 'shell', resource: '*', effect: 'ask' },
@@ -272,7 +277,7 @@ describe('the Agent over the fake OpenCode', () => {
       yield* collect(
         service.run(input('create', { policy: { level: 'full' } })),
       );
-      expect(calls.created[1]?.session?.permissions).toEqual([
+      expect(calls.created[1]?.options?.permissions).toEqual([
         { action: '*', resource: '*', effect: 'allow' },
       ]);
     }).pipe(agent(calls));
@@ -282,7 +287,7 @@ describe('the Agent over the fake OpenCode', () => {
     const calls = fresh();
     return Effect.gen(function* () {
       const service = yield* Agent;
-      expect(service.capabilities('opencode').clean).toEqual({
+      expect(service.capabilities.clean).toEqual({
         settings: true,
         skills: true,
         mcp: true,
@@ -290,7 +295,7 @@ describe('the Agent over the fake OpenCode', () => {
       yield* collect(
         service.run(input('create', { setup: { defaults: 'none' } })),
       );
-      expect(calls.created[0]?.session?.permissions).toEqual([
+      expect(calls.created[0]?.options?.permissions).toEqual([
         { action: 'skill', resource: '*', effect: 'deny' },
       ]);
     }).pipe(agent(calls, true));
@@ -299,7 +304,7 @@ describe('the Agent over the fake OpenCode', () => {
   it.effect('setup refuses what the host cannot give', () =>
     Effect.gen(function* () {
       const service = yield* Agent;
-      expect(service.capabilities('opencode').clean).toEqual({
+      expect(service.capabilities.clean).toEqual({
         settings: false,
         skills: true,
         mcp: false,
@@ -307,7 +312,7 @@ describe('the Agent over the fake OpenCode', () => {
       const none = yield* Effect.flip(
         collect(service.run(input('create', { setup: { defaults: 'none' } }))),
       );
-      expect(none.message).toContain('host');
+      expect(messageOf(none)).toContain('host');
       const waiting = yield* Effect.flip(
         collect(
           service.run(
@@ -319,11 +324,11 @@ describe('the Agent over the fake OpenCode', () => {
       ).pipe(Effect.forkChild);
       yield* TestClock.adjust('10 seconds');
       const mcp = yield* Fiber.join(waiting);
-      expect(mcp.message).toContain('fixture not found');
+      expect(messageOf(mcp)).toContain('fixture not found');
       const model = yield* Effect.flip(
         collect(service.run(input('create', { model: { id: 'haiku' } }))),
       );
-      expect(model.message).toContain('provider/model');
+      expect(messageOf(model)).toContain('provider/model');
     }).pipe(agent()),
   );
 

@@ -1,14 +1,14 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Fiber, Layer, Stream } from 'effect';
 import {
-  Codex,
-  type CreateInput,
+  type CodexService,
   type ForkInput,
+  type RunInput as CodexRunInput,
   type ServerNotification,
 } from '../../harness/codex/contract/index.ts';
 import {
   answers as recorded,
-  layer as codexFake,
+  makeCodex,
   recordings as recordedRuns,
   type Answers,
   type Recording,
@@ -16,13 +16,12 @@ import {
 } from '../../harness/codex/fake/index.ts';
 import {
   Agent,
+  makeAgent,
   type Entry,
   type Event,
   type Request,
   type RunInput,
 } from '../index.ts';
-import { makeAgent } from '../shared/index.ts';
-import { codexAdapter } from '../shared/codex.ts';
 
 const cwd = '/tmp/agent-codex-fake';
 const THREAD = 'thread-recorded';
@@ -153,38 +152,39 @@ const answers: Answers = {
 };
 
 const calls = {
-  create: [] as Array<CreateInput>,
+  run: [] as Array<CodexRunInput>,
   fork: [] as Array<ForkInput>,
 };
 
 const spied = Layer.effect(
   Agent,
   Effect.gen(function* () {
-    const service = yield* Codex;
-    return yield* makeAgent({
-      codex: codexAdapter({
-        ...service,
-        create: (input) => {
-          calls.create.push(input);
-          return service.create(input);
-        },
-        fork: (input) => {
-          calls.fork.push(input);
-          return service.fork(input);
-        },
-      }),
+    const service = yield* makeCodex({
+      recordings,
+      answers,
+      linger: '1 minute',
     });
+    const watched: CodexService = {
+      ...service,
+      run: (input) => {
+        calls.run.push(input);
+        return service.run(input);
+      },
+      fork: (input) => {
+        calls.fork.push(input);
+        return service.fork(input);
+      },
+    };
+    return yield* makeAgent(watched);
   }),
 );
 
-const agent = Effect.provide(
-  spied.pipe(
-    Layer.provide(codexFake({ recordings, answers, linger: '1 minute' })),
-  ),
-);
+const agent = Effect.provide(spied);
 
-const input = (prompt: string, extra: Partial<RunInput> = {}): RunInput => ({
-  harness: 'codex',
+const input = (
+  prompt: string,
+  extra: Partial<RunInput<'codex'>> = {},
+): RunInput<'codex'> => ({
   cwd,
   prompt,
   ...extra,
@@ -224,9 +224,9 @@ const requests = (entries: ReadonlyArray<Entry>): ReadonlyArray<Request> =>
     event._tag === 'Requested' ? [event.request] : [],
   );
 
-const lastCreate = () => {
-  const found = calls.create.at(-1);
-  if (found === undefined) throw new Error('No create');
+const lastRun = () => {
+  const found = calls.run.at(-1);
+  if (found === undefined) throw new Error('No run');
   return found;
 };
 
@@ -294,7 +294,7 @@ describe('the Agent over the fake Codex', () => {
           }),
         ),
       );
-      const { turn } = lastCreate();
+      const { turn } = lastRun();
       expect(turn.input).toEqual([
         { type: 'text', text: 'create', text_elements: [] },
         { type: 'image', url: 'data:image/png;base64,AAAA' },
@@ -310,7 +310,7 @@ describe('the Agent over the fake Codex', () => {
       const seen: Array<unknown> = [];
       for (const level of ['ask', 'edits', 'auto', 'full'] as const) {
         yield* collect(service.run(input('create', { policy: { level } })));
-        const { thread } = lastCreate();
+        const { thread } = lastRun();
         seen.push([
           thread?.sandbox,
           thread?.approvalPolicy,
@@ -337,7 +337,7 @@ describe('the Agent over the fake Codex', () => {
           }),
         ),
       );
-      expect(lastCreate().turn.collaborationMode).toEqual({
+      expect(lastRun().turn.collaborationMode).toEqual({
         mode: 'plan',
         settings: {
           model: 'gpt-recorded',
@@ -366,7 +366,7 @@ describe('the Agent over the fake Codex', () => {
           }),
         ),
       );
-      const { thread } = lastCreate();
+      const { thread } = lastRun();
       const config = thread?.config ?? {};
       expect(config).toMatchObject({
         'features.apps': false,
@@ -544,7 +544,8 @@ describe('the Agent over the fake Codex', () => {
   it.effect('Codex can do everything the Agent asks of it', () =>
     Effect.gen(function* () {
       const service = yield* Agent;
-      expect(service.capabilities('codex')).toEqual({
+      expect(service.harness).toBe('codex');
+      expect(service.capabilities).toEqual({
         steer: true,
         fork: true,
         always: true,
@@ -553,6 +554,23 @@ describe('the Agent over the fake Codex', () => {
         levels: ['ask', 'edits', 'auto', 'full'],
         clean: { settings: false, skills: true, mcp: true },
       });
+    }).pipe(agent),
+  );
+
+  it.effect('status shows Codex installed with its models', () =>
+    Effect.gen(function* () {
+      const service = yield* Agent;
+      const status = yield* service.status;
+      expect(status).toMatchObject({
+        installed: true,
+        version: '0.164.0',
+        signedIn: true,
+        plan: 'plus',
+      });
+      if (!status.installed) return;
+      expect(status.models.find((model) => model.default)?.id).toBe(
+        'gpt-6.1-terra',
+      );
     }).pipe(agent),
   );
 });

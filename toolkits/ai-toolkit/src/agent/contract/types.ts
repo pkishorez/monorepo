@@ -1,7 +1,56 @@
 import type { Data, Duration, Effect } from 'effect';
+import type {
+  Antigravity,
+  ConfigValue,
+  Flags,
+} from '../../harness/antigravity/contract/index.ts';
+import type {
+  Claude,
+  ClaudeOptions,
+} from '../../harness/claude/contract/index.ts';
+import type {
+  Codex,
+  ThreadStartParams,
+  TurnInput,
+} from '../../harness/codex/contract/index.ts';
+import type {
+  OpenCode,
+  SessionOptions,
+} from '../../harness/opencode/contract/index.ts';
 import type { Item, Reply } from '../../projection/index.ts';
 
-export type Harness = 'claude' | 'codex' | 'opencode' | 'antigravity';
+export interface Clients {
+  readonly claude: Claude['Service'];
+  readonly codex: Codex['Service'];
+  readonly opencode: OpenCode['Service'];
+  readonly antigravity: Antigravity['Service'];
+}
+
+export type Harness = keyof Clients;
+
+export type Client = Clients[Harness];
+
+export interface Natives {
+  readonly claude: ClaudeOptions;
+  readonly codex: {
+    readonly thread?: Pick<
+      ThreadStartParams,
+      | 'cwd'
+      | 'config'
+      | 'sandbox'
+      | 'approvalPolicy'
+      | 'approvalsReviewer'
+      | 'model'
+      | 'developerInstructions'
+    >;
+    readonly turn?: Partial<TurnInput>;
+  };
+  readonly opencode: SessionOptions;
+  readonly antigravity: {
+    readonly config?: ReadonlyArray<ConfigValue>;
+    readonly flags?: Flags;
+  };
+}
 
 export type Level = 'ask' | 'edits' | 'auto' | 'full';
 
@@ -45,8 +94,7 @@ export interface Batching {
   readonly every: Duration.Input;
 }
 
-export interface RunInput {
-  readonly harness: Harness;
+export interface RunInput<H extends Harness = Harness> {
   readonly cwd: string;
   readonly prompt: string;
   readonly images?: ReadonlyArray<Image>;
@@ -54,22 +102,22 @@ export interface RunInput {
   readonly policy?: Policy;
   readonly model?: Model;
   readonly stream?: Batching | 'raw';
-  readonly native?: unknown;
+  readonly native?: Natives[H];
 }
 
 export type Mode = 'queue' | 'steer';
 
-export interface SendInput extends RunInput {
+export interface SendInput<H extends Harness = Harness> extends RunInput<H> {
   readonly session: string;
   readonly mode?: Mode;
 }
 
-export interface ForkInput extends RunInput {
+export interface ForkInput<H extends Harness = Harness> extends RunInput<H> {
   readonly session: string;
   readonly at?: string;
 }
 
-export interface AskInput extends RunInput {
+export interface AskInput<H extends Harness = Harness> extends RunInput<H> {
   readonly onRequest: (request: Request) => Effect.Effect<Reply>;
 }
 
@@ -85,7 +133,7 @@ export interface Request {
 
 export type Channel = 'text' | 'reasoning';
 
-export type Status = 'completed' | 'cancelled' | 'failed';
+export type Outcome = 'completed' | 'cancelled' | 'failed';
 
 export type Event = Data.TaggedEnum<{
   Started: { readonly session: string };
@@ -108,7 +156,7 @@ export type Event = Data.TaggedEnum<{
   Steered: { readonly message: unknown };
   Drift: { readonly block: string; readonly text: string };
   Ended: {
-    readonly status: Status;
+    readonly status: Outcome;
     readonly at?: string;
     readonly error?: string;
     readonly text?: string;
@@ -133,7 +181,7 @@ export interface Live {
 
 export interface Answer {
   readonly session: string;
-  readonly status: Status;
+  readonly status: Outcome;
   readonly text: string;
   readonly error?: string;
 }
@@ -151,3 +199,21 @@ export interface Capabilities {
     readonly mcp: boolean;
   };
 }
+
+export interface ModelInfo {
+  readonly id: string;
+  readonly name: string;
+  readonly efforts: ReadonlyArray<Effort>;
+  readonly default: boolean;
+}
+
+export type Status =
+  | { readonly installed: false }
+  | {
+      readonly installed: true;
+      readonly version?: string;
+      readonly signedIn: boolean | 'unknown';
+      readonly account?: string;
+      readonly plan?: string;
+      readonly models: ReadonlyArray<ModelInfo>;
+    };

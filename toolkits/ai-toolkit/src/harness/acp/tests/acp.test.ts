@@ -61,7 +61,7 @@ const requestedOn = (stream: Stream.Stream<Out, unknown>) =>
     const fiber = yield* stream.pipe(
       Stream.tap((out) =>
         out._tag === 'Started'
-          ? Deferred.succeed(started, out.id)
+          ? Deferred.succeed(started, out.session)
           : out._tag === 'Requested'
             ? Deferred.succeed(requested, out)
             : Effect.void,
@@ -77,15 +77,15 @@ const requestedOn = (stream: Stream.Stream<Out, unknown>) =>
   });
 
 describe('Acp fake', () => {
-  it.effect('create starts a session and replays its first Run', () =>
+  it.effect('run starts a session and replays its first Run', () =>
     Effect.gen(function* () {
       const service = yield* Agent;
       const outs = yield* service
-        .create({ session: { cwd, mcpServers: [] }, prompt: text('reply') })
+        .run({ session: { cwd, mcpServers: [] }, prompt: text('reply') })
         .pipe(Stream.runCollect);
       const first = outs[0];
       expect(first?._tag).toBe('Started');
-      const id = first?._tag === 'Started' ? first.id : '';
+      const id = first?._tag === 'Started' ? first.session : '';
       const records = outs.filter((out) => out._tag === 'Record');
       expect(records.length).toBe(reply.steps.length);
       expect(
@@ -96,7 +96,7 @@ describe('Acp fake', () => {
       expect(last(outs).status).toBe('completed');
       expect(last(outs).result).toEqual(reply.response);
       const live = yield* service.live;
-      expect(live.map((entry) => [entry.id, entry.status])).toEqual([
+      expect(live.map((entry) => [entry.session, entry.status])).toEqual([
         [id, 'ready'],
       ]);
       expect(live[0]?.initialize).toEqual(reply.initialize);
@@ -107,9 +107,9 @@ describe('Acp fake', () => {
     Effect.gen(function* () {
       const service = yield* Agent;
       const created = yield* service
-        .create({ session: { cwd, mcpServers: [] }, prompt: text('reply') })
+        .run({ session: { cwd, mcpServers: [] }, prompt: text('reply') })
         .pipe(Stream.runCollect);
-      const id = created[0]?._tag === 'Started' ? created[0].id : '';
+      const id = created[0]?._tag === 'Started' ? created[0].session : '';
       const sent = yield* service
         .send({ session: session(id), prompt: text('reply') })
         .pipe(Stream.runCollect);
@@ -130,7 +130,7 @@ describe('Acp fake', () => {
       const outs = yield* service
         .send({ session: session('old-session'), prompt: text('reply') })
         .pipe(Stream.runCollect);
-      expect(outs[0]).toEqual({ _tag: 'Started', id: 'old-session' });
+      expect(outs[0]).toEqual({ _tag: 'Started', session: 'old-session' });
       expect(last(outs).status).toBe('completed');
     }).pipe(
       Effect.provide(layer(Agent, { recordings: [withCapabilities(caps)] })),
@@ -157,7 +157,7 @@ describe('Acp fake', () => {
     Effect.gen(function* () {
       const service = yield* Agent;
       const { fiber, id, pending } = yield* requestedOn(
-        service.create({
+        service.run({
           session: { cwd, mcpServers: [] },
           prompt: text('permission'),
         }),
@@ -189,7 +189,7 @@ describe('Acp fake', () => {
     Effect.gen(function* () {
       const service = yield* Agent;
       const { fiber, id, pending } = yield* requestedOn(
-        service.create({
+        service.run({
           session: { cwd, mcpServers: [] },
           prompt: text('permission'),
         }),
@@ -207,7 +207,7 @@ describe('Acp fake', () => {
     Effect.gen(function* () {
       const service = yield* Agent;
       const { fiber, id } = yield* requestedOn(
-        service.create({
+        service.run({
           session: { cwd, mcpServers: [] },
           prompt: text('permission'),
         }),
@@ -223,7 +223,7 @@ describe('Acp fake', () => {
     Effect.gen(function* () {
       const service = yield* Agent;
       const { fiber, id, pending } = yield* requestedOn(
-        service.create({
+        service.run({
           session: { cwd, mcpServers: [] },
           prompt: text('question'),
         }),
@@ -257,7 +257,7 @@ describe('Acp fake', () => {
       Effect.gen(function* () {
         const service = yield* Agent;
         const { fiber, id, pending } = yield* requestedOn(
-          service.create({
+          service.run({
             session: { cwd, mcpServers: [] },
             prompt: text('question'),
           }),
@@ -271,7 +271,7 @@ describe('Acp fake', () => {
     Effect.gen(function* () {
       const service = yield* Agent;
       const { fiber, id } = yield* requestedOn(
-        service.create({
+        service.run({
           session: { cwd, mcpServers: [] },
           prompt: text('question'),
         }),
@@ -309,7 +309,7 @@ describe('Acp fake', () => {
     Effect.gen(function* () {
       const service = yield* Agent;
       yield* service
-        .create({ session: { cwd, mcpServers: [] }, prompt: text('reply') })
+        .run({ session: { cwd, mcpServers: [] }, prompt: text('reply') })
         .pipe(Stream.runCollect);
       yield* TestClock.adjust('29 seconds');
       expect((yield* service.live).length).toBe(1);
@@ -322,9 +322,9 @@ describe('Acp fake', () => {
     Effect.gen(function* () {
       const service = yield* Agent;
       const outs = yield* service
-        .create({ session: { cwd, mcpServers: [] }, prompt: text('reply') })
+        .run({ session: { cwd, mcpServers: [] }, prompt: text('reply') })
         .pipe(Stream.runCollect);
-      const id = outs[0]?._tag === 'Started' ? outs[0].id : '';
+      const id = outs[0]?._tag === 'Started' ? outs[0].session : '';
       yield* TestClock.adjust('20 seconds');
       const watching = yield* service
         .watch(id)
@@ -343,12 +343,12 @@ describe('Acp fake', () => {
     Effect.gen(function* () {
       const service = yield* Agent;
       const head = yield* service
-        .create({
+        .run({
           session: { cwd, mcpServers: [] },
           prompt: text('permission'),
         })
         .pipe(Stream.take(1), Stream.runCollect);
-      const id = head[0]?._tag === 'Started' ? head[0].id : '';
+      const id = head[0]?._tag === 'Started' ? head[0].session : '';
       const live = yield* service.watch(id).pipe(
         Stream.filter((entry) => entry.requests.length === 1),
         Stream.runHead,
@@ -369,15 +369,15 @@ describe('Acp fake', () => {
       Effect.gen(function* () {
         const service = yield* Agent;
         const outs = yield* service
-          .create({ session: { cwd, mcpServers: [] }, prompt: text('die') })
+          .run({ session: { cwd, mcpServers: [] }, prompt: text('die') })
           .pipe(Stream.runCollect);
-        const id = outs[0]?._tag === 'Started' ? outs[0].id : '';
+        const id = outs[0]?._tag === 'Started' ? outs[0].session : '';
         expect(last(outs).status).toBe('failed');
         expect((yield* service.live).length).toBe(0);
         const resumed = yield* service
           .send({ session: session(id), prompt: text('reply') })
           .pipe(Stream.runCollect);
-        expect(resumed[0]).toEqual({ _tag: 'Started', id });
+        expect(resumed[0]).toEqual({ _tag: 'Started', session: id });
         expect(last(resumed).status).toBe('completed');
       }).pipe(
         Effect.provide(
@@ -412,7 +412,7 @@ describe('Acp fake', () => {
         .fork({ session: session('source'), prompt: text('reply') })
         .pipe(Stream.runCollect);
       expect(outs[0]?._tag).toBe('Started');
-      expect(outs[0]).not.toEqual({ _tag: 'Started', id: 'source' });
+      expect(outs[0]).not.toEqual({ _tag: 'Started', session: 'source' });
       expect(last(outs).status).toBe('completed');
     }).pipe(
       Effect.provide(
@@ -429,9 +429,9 @@ describe('Acp fake', () => {
       expect(yield* service.initialize).toEqual(reply.initialize);
       expect(yield* service.listSessions({ cwd })).toEqual({ sessions: [] });
       const outs = yield* service
-        .create({ session: { cwd, mcpServers: [] }, prompt: text('reply') })
+        .run({ session: { cwd, mcpServers: [] }, prompt: text('reply') })
         .pipe(Stream.runCollect);
-      const id = outs[0]?._tag === 'Started' ? outs[0].id : '';
+      const id = outs[0]?._tag === 'Started' ? outs[0].session : '';
       yield* service.setMode({ sessionId: id, modeId: 'plan' });
       yield* service.setConfigOption({
         sessionId: id,
@@ -457,17 +457,20 @@ describe('Acp fake', () => {
             : [],
         );
       const fromGoose = yield* goose
-        .create({ session: { cwd, mcpServers: [] }, prompt: text('hello') })
+        .run({ session: { cwd, mcpServers: [] }, prompt: text('hello') })
         .pipe(Stream.runCollect);
       const fromKiro = yield* kiro
-        .create({ session: { cwd, mcpServers: [] }, prompt: text('hello') })
+        .run({ session: { cwd, mcpServers: [] }, prompt: text('hello') })
         .pipe(Stream.runCollect);
-      const gooseId = fromGoose[0]?._tag === 'Started' ? fromGoose[0].id : '';
-      const kiroId = fromKiro[0]?._tag === 'Started' ? fromKiro[0].id : '';
+      const gooseId =
+        fromGoose[0]?._tag === 'Started' ? fromGoose[0].session : '';
+      const kiroId = fromKiro[0]?._tag === 'Started' ? fromKiro[0].session : '';
       expect(said(fromGoose)).toEqual(['YES']);
       expect(said(fromKiro)).not.toEqual(['YES']);
-      expect((yield* goose.live).map((live) => live.id)).toEqual([gooseId]);
-      expect((yield* kiro.live).map((live) => live.id)).toEqual([kiroId]);
+      expect((yield* goose.live).map((live) => live.session)).toEqual([
+        gooseId,
+      ]);
+      expect((yield* kiro.live).map((live) => live.session)).toEqual([kiroId]);
       const error = yield* kiro.cancel(gooseId).pipe(Effect.flip);
       expect(error._tag).toBe('NotLive');
     }).pipe(

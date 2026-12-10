@@ -1,11 +1,12 @@
 import { Duration, Effect, Scope, Stream } from 'effect';
 import {
-  AgentError,
-  NotLive,
+  Failed,
+  NoRequest,
+  NoSession,
+  type AgentError,
   type AgentService,
   type Answer,
   type Batching,
-  type Capabilities,
   type Entry,
   type Harness,
   type Live,
@@ -18,16 +19,6 @@ import { makeFeed, type Feed } from './feed.ts';
 
 export const BATCHING: Batching = { words: 200, every: Duration.seconds(5) };
 
-const NONE: Capabilities = {
-  steer: false,
-  fork: false,
-  always: false,
-  elicitation: false,
-  plan: false,
-  levels: [],
-  clean: { settings: false, skills: false, mcp: false },
-};
-
 interface Buffer {
   readonly block: string;
   readonly channel: Piece['channel'];
@@ -38,7 +29,6 @@ interface Buffer {
 }
 
 interface Run {
-  readonly harness: Harness;
   readonly input: RunInput;
   readonly feed: Feed<Entry, AgentError>;
   readonly open: Map<string, Request>;
@@ -54,18 +44,26 @@ interface Run {
   ended: boolean;
 }
 
+const messageOf = (error: AgentError): string =>
+  error._tag === 'Failed'
+    ? error.message
+    : error._tag === 'Unsupported'
+      ? `${error.feature} is not supported`
+      : error._tag === 'NoSession'
+        ? `No session ${error.session}`
+        : `No request ${error.request}`;
+
 const wordsOf = (text: string): number => {
   const trimmed = text.trim();
   return trimmed === '' ? 0 : trimmed.split(/\s+/).length;
 };
 
-export const makeAgent = (
-  adapters: Partial<Record<Harness, Adapter>>,
-): Effect.Effect<AgentService, never, Scope.Scope> =>
+export const makeCore = <H extends Harness>(
+  adapter: Adapter<H>,
+): Effect.Effect<AgentService<H>, never, Scope.Scope> =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
     const active = new Map<string, Array<Run>>();
-    const harnessOf = new Map<string, Harness>();
     const watchers = new Map<string, Feed<Live, never>>();
 
     const watcher = (session: string) => {
@@ -80,7 +78,7 @@ export const makeAgent = (
       const runs = active.get(session) ?? [];
       return {
         session,
-        harness: harnessOf.get(session) ?? 'claude',
+        harness: adapter.harness,
         running: runs.length > 0,
         requests: runs.flatMap((run) => [...run.open.values()]),
       };
@@ -90,21 +88,11 @@ export const makeAgent = (
       if (session !== undefined) watcher(session).publish(liveOf(session));
     };
 
-    const adapterOf = (harness: Harness) =>
-      Effect.suspend(() => {
-        const adapter = adapters[harness];
-        return adapter === undefined
-          ? Effect.fail(
-              new AgentError({ message: `${harness} is not provided` }),
-            )
-          : Effect.succeed(adapter);
-      });
-
     const publish = (run: Run, event: Event) => {
       if (run.session === undefined) return;
       run.feed.publish({
         v: 1,
-        harness: run.harness,
+        harness: adapter.harness,
         session: run.session,
         at: Date.now(),
         event,
@@ -233,7 +221,6 @@ export const makeAgent = (
       switch (step._tag) {
         case 'Started': {
           run.session = step.session;
-          harnessOf.set(step.session, run.harness);
           active.set(step.session, [...(active.get(step.session) ?? []), run]);
           publish(run, Event.Started({ session: step.session }));
           publish(
@@ -277,14 +264,9 @@ export const makeAgent = (
       }
     };
 
-    const drive = (
-      harness: Harness,
-      input: RunInput,
-      steps: Stream.Stream<Step, AgentError>,
-    ) =>
+    const drive = (input: RunInput, steps: Stream.Stream<Step, AgentError>) =>
       Effect.gen(function* () {
         const run: Run = {
-          harness,
           input,
           feed: makeFeed<Entry, AgentError>('all'),
           open: new Map(),
@@ -309,7 +291,7 @@ export const makeAgent = (
                   run,
                   Step.Ended({
                     status: 'failed',
-                    error: `${harness} ended the Run without an end`,
+                    error: `${adapter.harness} ended the Run without an end`,
                     native: null,
                   }),
                 ),
@@ -322,7 +304,7 @@ export const makeAgent = (
                     run,
                     Step.Ended({
                       status: 'failed',
-                      error: error.message,
+                      error: messageOf(error),
                       native: null,
                     }),
                   );
@@ -336,22 +318,15 @@ export const makeAgent = (
     const oldest = (session: string): Run | undefined =>
       active.get(session)?.[0];
 
-    const service: AgentService = {
-      run: (input) =>
-        Stream.unwrap(
-          Effect.flatMap(adapterOf(input.harness), (adapter) =>
-            drive(input.harness, input, adapter.run(input)),
-          ),
-        ),
-      fork: (input) =>
-        Stream.unwrap(
-          Effect.flatMap(adapterOf(input.harness), (adapter) =>
-            drive(input.harness, input, adapter.fork(input)),
-          ),
-        ),
+    const service: AgentService<H> = {
+      harness: adapter.harness,
+      capabilities: adapter.capabilities,
+      status: adapter.status,
+      run: (input) => Stream.unwrap(drive(input, adapter.run(input))),
+      fork: (input) => Stream.unwrap(drive(input, adapter.fork(input))),
       send: (input) =>
         Stream.unwrap(
-          Effect.flatMap(adapterOf(input.harness), (adapter) => {
+          Effect.suspend(() => {
             const joined = oldest(input.session);
             if (input.mode === 'steer' && joined !== undefined)
               return adapter
@@ -362,24 +337,21 @@ export const makeAgent = (
                   Effect.forkIn(scope),
                   Effect.as(joined.feed.read),
                 );
-            return drive(input.harness, input, adapter.send(input));
+            return drive(input, adapter.send(input));
           }),
         ),
       respond: (session, id, reply) =>
         Effect.suspend(() => {
           const runs = active.get(session);
-          if (runs === undefined) return Effect.fail(new NotLive({ session }));
+          if (runs === undefined)
+            return Effect.fail(new NoSession({ session }));
           const run = runs.find((one) => one.open.has(id));
           const request = run?.open.get(id);
           if (run === undefined || request === undefined)
-            return Effect.fail(
-              new AgentError({ message: `No request ${id} is open` }),
-            );
+            return Effect.fail(new NoRequest({ session, request: id }));
           run.open.delete(id);
           run.answering.set(id, reply);
-          return Effect.flatMap(adapterOf(run.harness), (adapter) =>
-            adapter.respond(session, request, reply),
-          ).pipe(
+          return adapter.respond(session, request, reply).pipe(
             Effect.matchEffect({
               onSuccess: () =>
                 Effect.sync(() => {
@@ -397,13 +369,11 @@ export const makeAgent = (
           );
         }),
       cancel: (session) =>
-        Effect.suspend(() => {
-          const harness = harnessOf.get(session);
-          const adapter = harness === undefined ? undefined : adapters[harness];
-          if (adapter === undefined || !active.has(session))
-            return Effect.fail(new NotLive({ session }));
-          return adapter.cancel(session);
-        }),
+        Effect.suspend(() =>
+          active.has(session)
+            ? adapter.cancel(session)
+            : Effect.fail(new NoSession({ session })),
+        ),
       watch: (session) =>
         Stream.unwrap(
           Effect.sync(() => {
@@ -412,7 +382,6 @@ export const makeAgent = (
             return feed.read;
           }),
         ),
-      capabilities: (harness) => adapters[harness]?.capabilities ?? NONE,
       ask: ({ onRequest, ...input }) =>
         Effect.gen(function* () {
           let answer: Answer | undefined;
@@ -422,7 +391,12 @@ export const makeAgent = (
               if (event._tag === 'Requested')
                 return Effect.flatMap(onRequest(event.request), (reply) =>
                   service.respond(entry.session, event.request.id, reply),
-                ).pipe(Effect.catchTag('NotLive', () => Effect.void));
+                ).pipe(
+                  Effect.catchTags({
+                    NoSession: () => Effect.void,
+                    NoRequest: () => Effect.void,
+                  }),
+                );
               if (event._tag === 'Ended')
                 answer = {
                   session: entry.session,
@@ -434,7 +408,7 @@ export const makeAgent = (
             }),
           );
           if (answer === undefined)
-            return yield* new AgentError({ message: 'The Run gave no end' });
+            return yield* new Failed({ message: 'The Run gave no end' });
           return answer;
         }),
     };

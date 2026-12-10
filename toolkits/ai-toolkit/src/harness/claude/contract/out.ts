@@ -46,7 +46,7 @@ export type ClaudeAnswer = PermissionResult | ElicitationResult;
 export type Status = 'completed' | 'cancelled' | 'failed';
 
 export type Out = Data.TaggedEnum<{
-  Started: { readonly id: string };
+  Started: { readonly session: string };
   Queued: { readonly position: number };
   Record: { readonly record: SDKMessage };
   Requested: { readonly request: ClaudeRequest };
@@ -60,7 +60,7 @@ export type Out = Data.TaggedEnum<{
 }>;
 
 export interface Live {
-  readonly id: string;
+  readonly session: string;
   readonly cwd: string;
   readonly status: 'starting' | 'running' | 'ready';
   readonly queue: number;
@@ -70,7 +70,7 @@ export interface Live {
   readonly rateLimit?: SDKRateLimitInfo;
 }
 
-export interface CreateInput {
+export interface RunInput {
   readonly cwd: string;
   readonly prompt: Prompt;
   readonly options?: ClaudeOptions;
@@ -78,13 +78,13 @@ export interface CreateInput {
 
 export type Mode = 'queue' | 'steer';
 
-export interface SendInput extends CreateInput {
-  readonly id: string;
+export interface SendInput extends RunInput {
+  readonly session: string;
   readonly mode?: Mode;
 }
 
-export interface ForkInput extends CreateInput {
-  readonly id: string;
+export interface ForkInput extends RunInput {
+  readonly session: string;
   readonly at?: string;
 }
 

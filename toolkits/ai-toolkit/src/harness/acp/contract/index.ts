@@ -47,7 +47,7 @@ export interface RunOptions {
   readonly config?: ReadonlyArray<ConfigValue>;
 }
 
-export interface CreateInput extends RunOptions {
+export interface RunInput extends RunOptions {
   readonly session: NewSessionRequest;
 }
 
@@ -78,7 +78,7 @@ export type Requested = { readonly _tag: 'Requested' } & Pending;
 export type Out =
   | Requested
   | Data.TaggedEnum<{
-      Started: { readonly id: SessionId };
+      Started: { readonly session: SessionId };
       Queued: { readonly position: number };
       Record: { readonly record: SessionNotification };
       Ended: {
@@ -89,7 +89,7 @@ export type Out =
     }>;
 
 export interface Live {
-  readonly id: SessionId;
+  readonly session: SessionId;
   readonly status: 'starting' | 'running' | 'ready';
   readonly queue: number;
   readonly requests: ReadonlyArray<Pending>;
@@ -99,16 +99,16 @@ export interface Live {
 }
 
 export interface AcpAgent {
-  readonly create: (input: CreateInput) => Stream.Stream<Out, AcpError>;
+  readonly run: (input: RunInput) => Stream.Stream<Out, AcpError>;
   readonly fork: (input: ForkInput) => Stream.Stream<Out, AcpError>;
   readonly send: (input: SendInput) => Stream.Stream<Out, AcpError>;
   readonly respond: (
-    id: SessionId,
+    session: SessionId,
     requestId: JsonRpcId,
     answer: Answer,
   ) => Effect.Effect<void, NotLive | AcpError>;
-  readonly cancel: (id: SessionId) => Effect.Effect<void, NotLive>;
-  readonly watch: (id: SessionId) => Stream.Stream<Live>;
+  readonly cancel: (session: SessionId) => Effect.Effect<void, NotLive>;
+  readonly watch: (session: SessionId) => Stream.Stream<Live>;
   readonly live: Effect.Effect<ReadonlyArray<Live>>;
   readonly initialize: Effect.Effect<InitializeResponse, AcpError>;
   readonly listSessions: (
@@ -120,5 +120,7 @@ export interface AcpAgent {
   readonly setConfigOption: (
     request: SetSessionConfigOptionRequest,
   ) => Effect.Effect<SetSessionConfigOptionResponse, NotLive | AcpError>;
-  readonly connection: (id: SessionId) => Effect.Effect<ClientContext, NotLive>;
+  readonly connection: (
+    session: SessionId,
+  ) => Effect.Effect<ClientContext, NotLive>;
 }

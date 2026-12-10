@@ -29,7 +29,7 @@ import {
   type Flags,
   type Live,
   type Request,
-  type RunInput,
+  type RunOptions,
 } from '../contract/index.ts';
 import { call, connect } from './driver.ts';
 import { Out } from './out.ts';
@@ -58,12 +58,12 @@ export interface Opened {
 }
 
 export interface Instance {
-  readonly id: string;
+  readonly session: string;
   readonly agent: ClientContext;
   readonly live: SubscriptionRef.SubscriptionRef<Live>;
   readonly gone: Deferred.Deferred<void>;
   readonly hold: Effect.Effect<void, never, Scope.Scope>;
-  readonly submit: (input: RunInput) => Effect.Effect<Run | undefined>;
+  readonly submit: (input: RunOptions) => Effect.Effect<Run | undefined>;
   readonly join: (
     message: Array<ContentBlock>,
   ) => Effect.Effect<Run | undefined>;
@@ -225,7 +225,7 @@ export const make = Effect.fn('Antigravity.instance')(function* (
   );
   const agent = connection.agent;
   const live = yield* SubscriptionRef.make<Live>({
-    id: '',
+    session: '',
     status: 'starting',
     queue: 0,
     requests: [],
@@ -237,10 +237,10 @@ export const make = Effect.fn('Antigravity.instance')(function* (
   const opened = yield* options
     .open(agent)
     .pipe(Effect.onError(() => Scope.close(scope, Exit.void)));
-  const id = opened.sessionId;
+  const session = opened.sessionId;
   yield* SubscriptionRef.update(live, (now): Live => ({
     ...now,
-    id,
+    session,
     status: 'ready',
     ...(opened.modes === undefined ? {} : { modes: opened.modes }),
     ...(opened.configOptions === undefined
@@ -294,7 +294,7 @@ export const make = Effect.fn('Antigravity.instance')(function* (
   const prompt = (run: Run, index: number) =>
     call(() =>
       agent.request(methods.agent.session.prompt, {
-        sessionId: id,
+        sessionId: session,
         prompt: run.prompts[index] ?? [],
       }),
     ).pipe(
@@ -306,13 +306,13 @@ export const make = Effect.fn('Antigravity.instance')(function* (
       Effect.forkIn(scope),
     );
 
-  const turn = (run: Run, input: RunInput) =>
+  const turn = (run: Run, input: RunOptions) =>
     Effect.gen(function* () {
       for (const value of input.config ?? []) {
         yield* call(() =>
           agent.request(methods.agent.session.setConfigOption, {
             ...value,
-            sessionId: id,
+            sessionId: session,
           }),
         );
       }
@@ -324,11 +324,11 @@ export const make = Effect.fn('Antigravity.instance')(function* (
       ),
     );
 
-  const submit = (input: RunInput) =>
+  const submit = (input: RunOptions) =>
     Effect.gen(function* () {
       if (yield* Deferred.isDone(gone)) return undefined;
       const run: Run = {
-        elements: [Out.Started({ id })],
+        elements: [Out.Started({ session })],
         size: yield* SubscriptionRef.make(1),
         prompts: [input.prompt],
         end: yield* Deferred.make<Out>(),
@@ -400,7 +400,7 @@ export const make = Effect.fn('Antigravity.instance')(function* (
   const cancel = Effect.gen(function* () {
     yield* Effect.promise(() =>
       agent
-        .notify(methods.agent.session.cancel, { sessionId: id })
+        .notify(methods.agent.session.cancel, { sessionId: session })
         .catch(() => undefined),
     );
     for (const entry of pending.values()) {
@@ -418,7 +418,7 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     );
 
   const self: Instance = {
-    id,
+    session,
     agent,
     live,
     gone,

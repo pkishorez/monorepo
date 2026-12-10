@@ -270,120 +270,6 @@
         "isDefault": false
       },
       {
-        "id": "gpt-5.6-sol",
-        "model": "gpt-5.6-sol",
-        "upgrade": null,
-        "upgradeInfo": null,
-        "availabilityNux": null,
-        "displayName": "GPT-5.6-Sol",
-        "description": "Legacy model for coding and everyday work.",
-        "modelSpecialty": null,
-        "hidden": false,
-        "supportedReasoningEfforts": [
-          {
-            "reasoningEffort": "low",
-            "description": "Fast responses with lighter reasoning"
-          },
-          {
-            "reasoningEffort": "medium",
-            "description": "Balances speed and reasoning depth for everyday tasks"
-          },
-          {
-            "reasoningEffort": "high",
-            "description": "Greater reasoning depth for complex problems"
-          },
-          {
-            "reasoningEffort": "xhigh",
-            "description": "Extra high reasoning depth for complex problems"
-          },
-          {
-            "reasoningEffort": "max",
-            "description": "Maximum reasoning depth for the hardest problems"
-          },
-          {
-            "reasoningEffort": "ultra",
-            "description": "Maximum reasoning with automatic task delegation"
-          }
-        ],
-        "defaultReasoningEffort": "low",
-        "inputModalities": ["text", "image"],
-        "supportsPersonality": false,
-        "multiAgentVersion": "v2",
-        "additionalSpeedTiers": ["fast"],
-        "serviceTiers": [
-          {
-            "id": "priority",
-            "name": "Fast",
-            "description": "1.5x speed, increased usage"
-          }
-        ],
-        "defaultServiceTier": null,
-        "availableAccessPrograms": {
-          "cyber": ["standard"]
-        },
-        "isDefault": false
-      },
-      {
-        "id": "gpt-5.6-terra",
-        "model": "gpt-5.6-terra",
-        "upgrade": "gpt-6.1-terra",
-        "upgradeInfo": {
-          "model": "gpt-6.1-terra",
-          "upgradeCopy": null,
-          "modelLink": null,
-          "migrationMarkdown": "GPT-5.6 Terra retires on December 23, 2026.\n\nSwitch to GPT-6.1 Terra to continue working in Codex.",
-          "retirementAt": 1798056000
-        },
-        "availabilityNux": null,
-        "displayName": "GPT-5.6-Terra",
-        "description": "Legacy balanced model for agentic coding.",
-        "modelSpecialty": null,
-        "hidden": false,
-        "supportedReasoningEfforts": [
-          {
-            "reasoningEffort": "low",
-            "description": "Fast responses with lighter reasoning"
-          },
-          {
-            "reasoningEffort": "medium",
-            "description": "Balances speed and reasoning depth for everyday tasks"
-          },
-          {
-            "reasoningEffort": "high",
-            "description": "Greater reasoning depth for complex problems"
-          },
-          {
-            "reasoningEffort": "xhigh",
-            "description": "Extra high reasoning depth for complex problems"
-          },
-          {
-            "reasoningEffort": "max",
-            "description": "Maximum reasoning depth for the hardest problems"
-          },
-          {
-            "reasoningEffort": "ultra",
-            "description": "Maximum reasoning with automatic task delegation"
-          }
-        ],
-        "defaultReasoningEffort": "medium",
-        "inputModalities": ["text", "image"],
-        "supportsPersonality": false,
-        "multiAgentVersion": "v2",
-        "additionalSpeedTiers": ["fast"],
-        "serviceTiers": [
-          {
-            "id": "priority",
-            "name": "Fast",
-            "description": "1.5x speed, increased usage"
-          }
-        ],
-        "defaultServiceTier": null,
-        "availableAccessPrograms": {
-          "cyber": ["standard"]
-        },
-        "isDefault": false
-      },
-      {
         "id": "gpt-5.6-luna",
         "model": "gpt-5.6-luna",
         "upgrade": null,
@@ -436,9 +322,15 @@
     ],
     "nextCursor": null
   },
+  "initialize": {
+    "userAgent": "ai-toolkit/0.164.0 (Mac OS 27.0.1; arm64) kitty (ai-toolkit; 0.0.0)",
+    "codexHome": "/home/user/.codex",
+    "platformFamily": "unix",
+    "platformOs": "macos"
+  },
   "thread/start": {
     "thread": {
-      "id": "01a216f7-549c-7f40-81cc-631a85ada85e",
+      "id": "01a2606a-a251-7ad0-8425-b79ef35c65dc",
       "environments": [
         {
           "environmentId": "local",
@@ -447,7 +339,7 @@
         }
       ],
       "extra": null,
-      "sessionId": "01a216f7-549c-7f40-81cc-631a85ada85e",
+      "sessionId": "01a2606a-a251-7ad0-8425-b79ef35c65dc",
       "forkedFromId": null,
       "parentThreadId": null,
       "preview": "",
@@ -459,9 +351,9 @@
       "modelProvider": "openai",
       "model": "gpt-6-astra",
       "reasoningEffort": "xhigh",
-      "createdAt": 1795681637,
-      "updatedAt": 1795681637,
-      "recencyAt": 1795681637,
+      "createdAt": 1796913930,
+      "updatedAt": 1796913930,
+      "recencyAt": 1796913930,
       "status": {
         "type": "idle"
       },
@@ -515,14 +407,14 @@
       "limitName": null,
       "normalModelSlug": null,
       "primary": {
-        "usedPercent": 0,
+        "usedPercent": 5,
         "windowDurationMins": 300,
-        "resetsAt": 1795698577
+        "resetsAt": 1796925468
       },
       "secondary": {
         "usedPercent": 2,
         "windowDurationMins": 10080,
-        "resetsAt": 1796218099
+        "resetsAt": 1797493693
       },
       "credits": {
         "hasCredits": false,
@@ -540,14 +432,14 @@
         "limitName": null,
         "normalModelSlug": null,
         "primary": {
-          "usedPercent": 0,
+          "usedPercent": 5,
           "windowDurationMins": 300,
-          "resetsAt": 1795698577
+          "resetsAt": 1796925468
         },
         "secondary": {
           "usedPercent": 2,
           "windowDurationMins": 10080,
-          "resetsAt": 1796218099
+          "resetsAt": 1797493693
         },
         "credits": {
           "hasCredits": false,
@@ -561,26 +453,8 @@
       }
     },
     "rateLimitResetCredits": {
-      "availableCount": 4,
+      "availableCount": 2,
       "credits": [
-        {
-          "id": "RateLimitResetCredit_797ce19d6b848191a07c4f17d515a4b8",
-          "resetType": "codexRateLimits",
-          "status": "available",
-          "grantedAt": 1793476479,
-          "expiresAt": 1796068479,
-          "title": "Full reset (Weekly + 5 hr)",
-          "description": "Thanks for using Codex! You've been granted one free rate limit reset."
-        },
-        {
-          "id": "RateLimitResetCredit_f24a7cc3bee88191aee77132e662c3b9",
-          "resetType": "codexRateLimits",
-          "status": "available",
-          "grantedAt": 1793572169,
-          "expiresAt": 1796164169,
-          "title": "Full reset (Weekly + 5 hr)",
-          "description": "Thanks for using Codex! You've been granted one free rate limit reset."
-        },
         {
           "id": "RateLimitResetCredit_2dd8150bfaec8191be81e99ca4a933e3",
           "resetType": "codexRateLimits",
@@ -606,10 +480,10 @@
   },
   "account/usage/read": {
     "summary": {
-      "lifetimeTokens": 7905629629,
+      "lifetimeTokens": 7966681569,
       "peakDailyTokens": 475265719,
       "longestRunningTurnSec": 60892,
-      "currentStreakDays": 10,
+      "currentStreakDays": 23,
       "longestStreakDays": 68
     },
     "dailyUsageBuckets": [
@@ -1363,7 +1237,59 @@
       },
       {
         "startDate": "2026-11-25",
-        "tokens": 3347622
+        "tokens": 4259309
+      },
+      {
+        "startDate": "2026-11-26",
+        "tokens": 16587143
+      },
+      {
+        "startDate": "2026-11-27",
+        "tokens": 3025221
+      },
+      {
+        "startDate": "2026-11-28",
+        "tokens": 4449501
+      },
+      {
+        "startDate": "2026-11-29",
+        "tokens": 973338
+      },
+      {
+        "startDate": "2026-11-30",
+        "tokens": 2145098
+      },
+      {
+        "startDate": "2026-12-01",
+        "tokens": 1367735
+      },
+      {
+        "startDate": "2026-12-02",
+        "tokens": 19994990
+      },
+      {
+        "startDate": "2026-12-03",
+        "tokens": 4081442
+      },
+      {
+        "startDate": "2026-12-04",
+        "tokens": 891315
+      },
+      {
+        "startDate": "2026-12-05",
+        "tokens": 873104
+      },
+      {
+        "startDate": "2026-12-06",
+        "tokens": 605588
+      },
+      {
+        "startDate": "2026-12-07",
+        "tokens": 4455959
+      },
+      {
+        "startDate": "2026-12-08",
+        "tokens": 689819
       }
     ],
     "threadUsage": null
@@ -1371,10 +1297,10 @@
   "thread/list": {
     "data": [
       {
-        "id": "01a216f8-62b2-7083-9a54-3e3c0cd4797d",
+        "id": "01a2606b-dd1c-71d2-9ed6-5480efc4b3ac",
         "environments": null,
         "extra": null,
-        "sessionId": "01a216f8-62b2-7083-9a54-3e3c0cd4797d",
+        "sessionId": "01a2606b-dd1c-71d2-9ed6-5480efc4b3ac",
         "forkedFromId": null,
         "parentThreadId": null,
         "preview": "Give the answer ok.",
@@ -1386,13 +1312,13 @@
         "modelProvider": "openai",
         "model": "gpt-6-luna",
         "reasoningEffort": "low",
-        "createdAt": 1795681706,
-        "updatedAt": 1795681711,
-        "recencyAt": 1795681706,
+        "createdAt": 1796914011,
+        "updatedAt": 1796914017,
+        "recencyAt": 1796914011,
         "status": {
           "type": "notLoaded"
         },
-        "path": "/home/user/.codex/sessions/2026/11/26/rollout-2026-11-26T13-58-26-01a216f8-62b2-7083-9a54-3e3c0cd4797d.jsonl",
+        "path": "/home/user/.codex/sessions/2026/12/10/rollout-2026-12-10T20-16-51-01a2606b-dd1c-71d2-9ed6-5480efc4b3ac.jsonl",
         "cwd": "/tmp/codex-e2e",
         "cliVersion": "0.164.0",
         "originator": "ai-toolkit",
@@ -1407,10 +1333,10 @@
         "turns": []
       },
       {
-        "id": "01a216f8-451a-74d0-9d04-1a71d29b899e",
+        "id": "01a2606b-be68-7c31-8285-2768c3d43791",
         "environments": null,
         "extra": null,
-        "sessionId": "01a216f8-451a-74d0-9d04-1a71d29b899e",
+        "sessionId": "01a2606b-be68-7c31-8285-2768c3d43791",
         "forkedFromId": null,
         "parentThreadId": null,
         "preview": "Run `sleep 30` in the shell, then reply done.",
@@ -1422,13 +1348,13 @@
         "modelProvider": "openai",
         "model": "gpt-6-luna",
         "reasoningEffort": "low",
-        "createdAt": 1795681699,
-        "updatedAt": 1795681706,
-        "recencyAt": 1795681699,
+        "createdAt": 1796914003,
+        "updatedAt": 1796914011,
+        "recencyAt": 1796914003,
         "status": {
           "type": "notLoaded"
         },
-        "path": "/home/user/.codex/sessions/2026/11/26/rollout-2026-11-26T13-58-19-01a216f8-451a-74d0-9d04-1a71d29b899e.jsonl",
+        "path": "/home/user/.codex/sessions/2026/12/10/rollout-2026-12-10T20-16-43-01a2606b-be68-7c31-8285-2768c3d43791.jsonl",
         "cwd": "/tmp/codex-e2e",
         "cliVersion": "0.164.0",
         "originator": "ai-toolkit",
@@ -1444,27 +1370,27 @@
       }
     ],
     "readStates": {
-      "01a216f8-62b2-7083-9a54-3e3c0cd4797d": {
+      "01a2606b-dd1c-71d2-9ed6-5480efc4b3ac": {
         "firstUnread": {
           "type": "turn",
-          "turnId": "01a216f8-62d5-7141-ab29-080111a99b71"
+          "turnId": "01a2606b-dd3f-7b03-9a6a-eaddee046e4f"
         },
-        "revision": "be33a879-0a99-4b6d-82fd-f728b2ccd700"
+        "revision": "0bc54866-75b5-41ed-8495-9ff5de9303f9"
       },
-      "01a216f8-451a-74d0-9d04-1a71d29b899e": {
+      "01a2606b-be68-7c31-8285-2768c3d43791": {
         "firstUnread": null,
-        "revision": "initial:01a216f8-451a-74d0-9d04-1a71d29b899e"
+        "revision": "initial:01a2606b-be68-7c31-8285-2768c3d43791"
       }
     },
-    "nextCursor": "2026-11-26T13:58:19Z",
-    "backwardsCursor": "2026-11-26T08:28:26.675Z"
+    "nextCursor": "2026-12-10T20:16:43Z",
+    "backwardsCursor": "2026-12-10T14:46:51.420Z"
   },
   "thread/read": {
     "thread": {
-      "id": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+      "id": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
       "environments": null,
       "extra": null,
-      "sessionId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+      "sessionId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
       "forkedFromId": null,
       "parentThreadId": null,
       "preview": "Reply with the single word: one",
@@ -1476,13 +1402,13 @@
       "modelProvider": "openai",
       "model": "gpt-6-luna",
       "reasoningEffort": "low",
-      "createdAt": 1795681637,
-      "updatedAt": 1795681654,
-      "recencyAt": 1795681648,
+      "createdAt": 1796913931,
+      "updatedAt": 1796913948,
+      "recencyAt": 1796913942,
       "status": {
         "type": "notLoaded"
       },
-      "path": "/home/user/.codex/sessions/2026/11/26/rollout-2026-11-26T13-57-17-01a216f7-55e8-7f33-b37d-6e279dd5d84a.jsonl",
+      "path": "/home/user/.codex/sessions/2026/12/10/rollout-2026-12-10T20-15-31-01a2606a-a43b-7cc1-a014-e0e0e4f69ce4.jsonl",
       "cwd": "/tmp/codex-e2e",
       "cliVersion": "0.164.0",
       "originator": "ai-toolkit",
@@ -1499,9 +1425,9 @@
     "readState": {
       "firstUnread": {
         "type": "turn",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea"
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638"
       },
-      "revision": "fa87f160-d4dc-47ff-bef3-a436d62c7367"
+      "revision": "6027709d-4647-4ab5-aa1f-a19edc308a62"
     }
   },
   "skills/list": {
@@ -1518,9 +1444,9 @@
             "pluginId": null
           },
           {
-            "name": "artifact-emulator",
-            "description": "See a page, slide deck or design canvas artifact you made, close to how a person will see it: open its files in the real artifact viewer inside this cloud session, then screenshot it and read its console errors with a short Python Playwright script. Use it when the person asks to see or check how it looks, or when the artifact type's own instructions tell you to check. Where a type's instructions say not to check unless asked, they win. Never a step before saving or publishing, nor a routine after every save. Not for web apps or pages that are not artifacts. Cloud sessions only (built for cloud Cowork): elsewhere its script stops with a one-line reason. Only you see the result.",
-            "path": "/home/user/.dotfiles/ai/skills/synced/f892041a-4afd-4bd3-b3b1-6d6f8bc4af48_c208467d-b310-4c9c-b49a-f267388e4c5e/artifact-emulator/SKILL.md",
+            "name": "bro",
+            "description": "Bro, that last message did not land. Say it again, short and simple.",
+            "path": "/home/user/.dotfiles/ai/library/think/bro/SKILL.md",
             "scope": "user",
             "enabled": true,
             "pluginId": null

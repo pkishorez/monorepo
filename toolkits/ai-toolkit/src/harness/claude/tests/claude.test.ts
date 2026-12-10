@@ -4,11 +4,13 @@ import { TestClock } from 'effect/testing';
 import { Claude, ClaudeError, NotLive, type Live } from '../contract/index.js';
 import {
   answers,
-  type FakeOptions,
+  makeClaude,
+  type Options,
   layer,
   type Recording,
   recordings,
 } from '../fake/index.js';
+import { makeClaude as makeReal } from '../real/index.js';
 import { Out } from '../shared/index.js';
 
 const cwd = '/tmp/claude-fake';
@@ -31,7 +33,7 @@ const ended = (outs: ReadonlyArray<Out>) => {
 const idOf = (outs: ReadonlyArray<Out>): string => {
   const first = outs[0];
   if (first?._tag !== 'Started') throw new Error('No Started first');
-  return first.id;
+  return first.session;
 };
 
 const tags = (outs: ReadonlyArray<Out>) =>
@@ -56,7 +58,7 @@ const startedId = (stream: Stream.Stream<Out, ClaudeError>) =>
 
 const pausedAtRequest = Effect.gen(function* () {
   const claude = yield* Claude;
-  const run = yield* startedId(claude.create({ cwd, prompt: 'permission' }));
+  const run = yield* startedId(claude.run({ cwd, prompt: 'permission' }));
   yield* until(run.id, (live) => live.requests.length === 1);
   return run;
 });
@@ -76,13 +78,30 @@ const allow = (id: string) =>
     });
   });
 
-const fake = (options?: FakeOptions) => Effect.provide(layer(options));
+const fake = (options?: Options) => Effect.provide(layer(options));
 
 describe('Claude on the fake driver', () => {
-  it.effect('create gives Started first, the records, then Ended', () =>
+  it.effect('makeClaude gives the Service as a plain value', () =>
+    Effect.gen(function* () {
+      const claude = yield* makeClaude();
+      expect(claude.harness).toBe('claude');
+      const outs = yield* collect(claude.run({ cwd, prompt: 'create' }));
+      expect(ended(outs).status).toBe('completed');
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('the real makeClaude starts nothing until it is used', () =>
+    Effect.gen(function* () {
+      const claude = yield* makeReal({ executable: '/nowhere/claude' });
+      expect(claude.harness).toBe('claude');
+      expect(yield* claude.live).toEqual([]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('run gives Started first, the records, then Ended', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;
-      const outs = yield* collect(claude.create({ cwd, prompt: 'create' }));
+      const outs = yield* collect(claude.run({ cwd, prompt: 'create' }));
       const id = idOf(outs);
       const records = outs.flatMap((out) =>
         out._tag === 'Record' ? [out.record] : [],
@@ -99,14 +118,16 @@ describe('Claude on the fake driver', () => {
   it.effect('send goes to the live instance', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;
-      const id = idOf(yield* collect(claude.create({ cwd, prompt: 'create' })));
+      const id = idOf(yield* collect(claude.run({ cwd, prompt: 'create' })));
       const watching = yield* claude
         .watch(id)
         .pipe(Stream.runCollect, Effect.forkChild);
-      const outs = yield* collect(claude.send({ id, cwd, prompt: 'send' }));
-      expect(outs[0]).toEqual(Out.Started({ id }));
+      const outs = yield* collect(
+        claude.send({ session: id, cwd, prompt: 'send' }),
+      );
+      expect(outs[0]).toEqual(Out.Started({ session: id }));
       expect(ended(outs).status).toBe('completed');
-      expect((yield* claude.live).map((live) => live.id)).toEqual([id]);
+      expect((yield* claude.live).map((live) => live.session)).toEqual([id]);
       expect(watching.pollUnsafe()).toBeUndefined();
     }).pipe(fake()),
   );
@@ -116,20 +137,22 @@ describe('Claude on the fake driver', () => {
       const claude = yield* Claude;
       const id = crypto.randomUUID();
       expect(yield* claude.live).toEqual([]);
-      const outs = yield* collect(claude.send({ id, cwd, prompt: 'send' }));
-      expect(outs[0]).toEqual(Out.Started({ id }));
+      const outs = yield* collect(
+        claude.send({ session: id, cwd, prompt: 'send' }),
+      );
+      expect(outs[0]).toEqual(Out.Started({ session: id }));
       expect(ended(outs).status).toBe('completed');
-      expect((yield* claude.live).map((live) => live.id)).toEqual([id]);
+      expect((yield* claude.live).map((live) => live.session)).toEqual([id]);
     }).pipe(fake()),
   );
 
   it.effect('fork starts a new session', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;
-      const first = yield* collect(claude.create({ cwd, prompt: 'create' }));
+      const first = yield* collect(claude.run({ cwd, prompt: 'create' }));
       const outs = yield* collect(
         claude.fork({
-          id: idOf(first),
+          session: idOf(first),
           at: ended(first).at ?? '',
           cwd,
           prompt: 'fork',
@@ -145,7 +168,7 @@ describe('Claude on the fake driver', () => {
       const claude = yield* Claude;
       const first = yield* pausedAtRequest;
       const second = yield* claude
-        .send({ id: first.id, cwd, prompt: 'send' })
+        .send({ session: first.id, cwd, prompt: 'send' })
         .pipe(collect, Effect.forkChild);
       yield* until(first.id, (live) => live.queue === 1);
       yield* allow(first.id);
@@ -163,7 +186,12 @@ describe('Claude on the fake driver', () => {
       const claude = yield* Claude;
       const run = yield* pausedAtRequest;
       const steer = yield* startedId(
-        claude.send({ id: run.id, cwd, prompt: 'also this', mode: 'steer' }),
+        claude.send({
+          session: run.id,
+          cwd,
+          prompt: 'also this',
+          mode: 'steer',
+        }),
       );
       yield* allow(run.id);
       yield* Fiber.join(run.fiber);
@@ -181,9 +209,9 @@ describe('Claude on the fake driver', () => {
   it.effect('a steer with no Run in progress runs as its own Run', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;
-      const id = idOf(yield* collect(claude.create({ cwd, prompt: 'create' })));
+      const id = idOf(yield* collect(claude.run({ cwd, prompt: 'create' })));
       const outs = yield* collect(
-        claude.send({ id, cwd, prompt: 'send', mode: 'steer' }),
+        claude.send({ session: id, cwd, prompt: 'send', mode: 'steer' }),
       );
       expect(tags(outs)).toEqual(['Started', 'Ended']);
       expect(ended(outs).status).toBe('completed');
@@ -195,11 +223,11 @@ describe('Claude on the fake driver', () => {
       const claude = yield* Claude;
       const id = crypto.randomUUID();
       const outs = yield* collect(
-        claude.send({ id, cwd, prompt: 'send', mode: 'steer' }),
+        claude.send({ session: id, cwd, prompt: 'send', mode: 'steer' }),
       );
-      expect(outs[0]).toEqual(Out.Started({ id }));
+      expect(outs[0]).toEqual(Out.Started({ session: id }));
       expect(ended(outs).status).toBe('completed');
-      expect((yield* claude.live).map((live) => live.id)).toEqual([id]);
+      expect((yield* claude.live).map((live) => live.session)).toEqual([id]);
     }).pipe(fake()),
   );
 
@@ -208,11 +236,16 @@ describe('Claude on the fake driver', () => {
       const claude = yield* Claude;
       const run = yield* pausedAtRequest;
       const queued = yield* claude
-        .send({ id: run.id, cwd, prompt: 'send' })
+        .send({ session: run.id, cwd, prompt: 'send' })
         .pipe(collect, Effect.forkChild);
       yield* until(run.id, (live) => live.queue === 1);
       const steer = yield* startedId(
-        claude.send({ id: run.id, cwd, prompt: 'also this', mode: 'steer' }),
+        claude.send({
+          session: run.id,
+          cwd,
+          prompt: 'also this',
+          mode: 'steer',
+        }),
       );
       expect((yield* claude.live)[0]?.queue).toBe(1);
       yield* allow(run.id);
@@ -280,7 +313,7 @@ describe('Claude on the fake driver', () => {
   it.effect('an instance lingers after its last Run, then stops', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;
-      yield* collect(claude.create({ cwd, prompt: 'create' }));
+      yield* collect(claude.run({ cwd, prompt: 'create' }));
       yield* TestClock.adjust('29 seconds');
       expect(yield* claude.live).toHaveLength(1);
       yield* TestClock.adjust('2 seconds');
@@ -291,7 +324,7 @@ describe('Claude on the fake driver', () => {
   it.effect('a watch reader holds the instance', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;
-      const id = idOf(yield* collect(claude.create({ cwd, prompt: 'create' })));
+      const id = idOf(yield* collect(claude.run({ cwd, prompt: 'create' })));
       const watching = yield* claude
         .watch(id)
         .pipe(Stream.runDrain, Effect.forkChild);
@@ -320,13 +353,15 @@ describe('Claude on the fake driver', () => {
       const claude = yield* Claude;
       const outs = yield* collect(
         claude
-          .create({ cwd, prompt: 'permission' })
+          .run({ cwd, prompt: 'permission' })
           .pipe(Stream.takeUntil((out) => out._tag === 'Requested')),
       );
       const id = idOf(outs);
       yield* allow(id);
       yield* until(id, (live) => live.status === 'ready');
-      const next = yield* collect(claude.send({ id, cwd, prompt: 'send' }));
+      const next = yield* collect(
+        claude.send({ session: id, cwd, prompt: 'send' }),
+      );
       expect(tags(next)).toEqual(['Started', 'Ended']);
       expect(ended(next).status).toBe('completed');
     }).pipe(fake()),
@@ -335,12 +370,14 @@ describe('Claude on the fake driver', () => {
   it.effect('the process dying mid-Run ends it failed, and send resumes', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;
-      const outs = yield* collect(claude.create({ cwd, prompt: 'dies' }));
+      const outs = yield* collect(claude.run({ cwd, prompt: 'dies' }));
       const id = idOf(outs);
       expect(ended(outs)).toMatchObject({ status: 'failed', error: 'killed' });
       yield* Effect.yieldNow;
       expect(yield* claude.live).toEqual([]);
-      const next = yield* collect(claude.send({ id, cwd, prompt: 'create' }));
+      const next = yield* collect(
+        claude.send({ session: id, cwd, prompt: 'create' }),
+      );
       expect(ended(next).status).toBe('completed');
     }).pipe(
       fake({
@@ -361,7 +398,7 @@ describe('Claude on the fake driver', () => {
   it.effect('a wait in a recording pauses its replay there', () =>
     Effect.gen(function* () {
       const claude = yield* Claude;
-      const run = yield* collect(claude.create({ cwd, prompt: 'slow' })).pipe(
+      const run = yield* collect(claude.run({ cwd, prompt: 'slow' })).pipe(
         Effect.forkChild,
       );
       yield* Effect.sleep('10 millis').pipe(TestClock.withLive);
@@ -389,7 +426,7 @@ describe('Claude on the fake driver', () => {
       const claude = yield* Claude;
       const about = yield* claude.about({ cwd });
       expect(about.models.length).toBeGreaterThan(0);
-      const id = idOf(yield* collect(claude.create({ cwd, prompt: 'create' })));
+      const id = idOf(yield* collect(claude.run({ cwd, prompt: 'create' })));
       expect((yield* claude.contextUsage(id)).totalTokens).toBeGreaterThan(0);
       expect(yield* claude.mcpServerStatus(id)).toEqual([]);
       expect(yield* claude.listSessions()).toEqual([]);

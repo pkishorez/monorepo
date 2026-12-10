@@ -18,13 +18,14 @@ import {
 } from '../../harness/claude/contract/index.ts';
 import { claude } from '../../projection/index.ts';
 import {
-  AgentError,
-  NotLive,
+  Failed,
+  NoSession,
   type Capabilities,
   type McpServer,
   type Policy,
   type RunInput,
   type Setup,
+  type Status,
 } from '../contract/index.ts';
 import { Step, type Adapter, type Piece } from './adapter.ts';
 import { requestOf } from './request.ts';
@@ -115,7 +116,7 @@ const policyOf = (policy: Policy | undefined): ClaudeOptions => {
   };
 };
 
-const optionsOf = (input: RunInput): ClaudeOptions => {
+const optionsOf = (input: RunInput<'claude'>): ClaudeOptions => {
   const native = (input.native ?? {}) as ClaudeOptions;
   return {
     ...setupOf(input.setup),
@@ -129,7 +130,7 @@ const optionsOf = (input: RunInput): ClaudeOptions => {
   } satisfies Partial<Options>;
 };
 
-const promptOf = (input: RunInput): Prompt =>
+const promptOf = (input: RunInput<'claude'>): Prompt =>
   input.images === undefined || input.images.length === 0
     ? input.prompt
     : [
@@ -201,7 +202,7 @@ const translator = () => {
   return (out: Out): Step => {
     switch (out._tag) {
       case 'Started':
-        return Step.Started({ session: out.id });
+        return Step.Started({ session: out.session });
       case 'Queued':
         return Step.Queued({ position: out.position });
       case 'Record': {
@@ -248,7 +249,7 @@ const translator = () => {
 };
 
 const failed = (error: ClaudeError) =>
-  new AgentError({ message: error.message, cause: error });
+  new Failed({ message: error.message, cause: error });
 
 const steps = (outs: Stream.Stream<Out, ClaudeError>) =>
   Stream.suspend(() => {
@@ -258,15 +259,22 @@ const steps = (outs: Stream.Stream<Out, ClaudeError>) =>
 
 const notLive =
   (session: string) =>
-  (error: ClaudeNotLive | ClaudeError): NotLive | AgentError =>
-    error._tag === 'NotLive' ? new NotLive({ session }) : failed(error);
+  (error: ClaudeNotLive | ClaudeError): NoSession | Failed =>
+    error._tag === 'NotLive' ? new NoSession({ session }) : failed(error);
 
-export const claudeAdapter = (service: ClaudeService): Adapter => ({
+const missing = (error: ClaudeError): boolean =>
+  error.message.startsWith('Claude Code is not installed') ||
+  (typeof error.cause === 'object' &&
+    error.cause !== null &&
+    'code' in error.cause &&
+    error.cause.code === 'ENOENT');
+
+export const claudeAdapter = (service: ClaudeService): Adapter<'claude'> => ({
   harness: 'claude',
   capabilities,
   run: (input) =>
     steps(
-      service.create({
+      service.run({
         cwd: input.cwd,
         prompt: promptOf(input),
         options: optionsOf(input),
@@ -275,7 +283,7 @@ export const claudeAdapter = (service: ClaudeService): Adapter => ({
   send: (input) =>
     steps(
       service.send({
-        id: input.session,
+        session: input.session,
         cwd: input.cwd,
         prompt: promptOf(input),
         options: optionsOf(input),
@@ -285,7 +293,7 @@ export const claudeAdapter = (service: ClaudeService): Adapter => ({
   fork: (input) =>
     steps(
       service.fork({
-        id: input.session,
+        session: input.session,
         cwd: input.cwd,
         prompt: promptOf(input),
         options: optionsOf(input),
@@ -309,5 +317,32 @@ export const claudeAdapter = (service: ClaudeService): Adapter => ({
   cancel: (session) =>
     service
       .cancel(session)
-      .pipe(Effect.mapError(() => new NotLive({ session }))),
+      .pipe(Effect.mapError(() => new NoSession({ session }))),
+  status: service.about().pipe(
+    Effect.map((about): Status => {
+      const { account } = about;
+      const signedIn =
+        account.provider !== 'firstParty' ||
+        account.email !== null ||
+        account.apiKey !== null;
+      return {
+        installed: true,
+        ...(about.version === null ? {} : { version: about.version }),
+        signedIn,
+        ...(account.email === null ? {} : { account: account.email }),
+        ...(account.plan === null ? {} : { plan: account.plan }),
+        models: about.models.map((model) => ({
+          id: model.id,
+          name: model.name,
+          efforts: model.efforts,
+          default: model.id === 'default',
+        })),
+      };
+    }),
+    Effect.catch((error) =>
+      missing(error)
+        ? Effect.succeed<Status>({ installed: false })
+        : Effect.fail(failed(error)),
+    ),
+  ),
 });

@@ -67,7 +67,7 @@ export interface Instance {
 }
 
 export interface InstanceConfig {
-  readonly id: string;
+  readonly session: string;
   readonly cwd: string;
   readonly options: Options;
 }
@@ -128,7 +128,7 @@ export const makeInstance = (
     let rateLimit: SDKRateLimitInfo | undefined;
 
     const live = (): Live => ({
-      id: config.id,
+      session: config.session,
       cwd: config.cwd,
       status: !started
         ? 'starting'
@@ -208,7 +208,7 @@ export const makeInstance = (
         message: { role: 'user', content: prompt },
         parent_tool_use_id: null,
         uuid,
-        session_id: config.id,
+        session_id: config.session,
         ...(steer ? { priority: 'next' as const } : {}),
       };
       connection.write(message);
@@ -359,7 +359,7 @@ export const makeInstance = (
           result: undefined,
           cancelling: false,
         };
-        run.log.publish(Out.Started({ id: config.id }));
+        run.log.publish(Out.Started({ session: config.session }));
         if (isGone)
           run.log.fail(new ClaudeError({ message: 'Claude Code exited' }));
         else if (current === undefined) begin(run);

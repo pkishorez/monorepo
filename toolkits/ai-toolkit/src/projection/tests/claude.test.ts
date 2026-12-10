@@ -21,21 +21,19 @@ const run = (prompt: string, reply: Reply = null) =>
   Effect.gen(function* () {
     const service = yield* Claude;
     let id = '';
-    const outs = yield* service
-      .create({ cwd: '/tmp/claude-fake', prompt })
-      .pipe(
-        Stream.tap((out) => {
-          if (out._tag === 'Started') id = out.id;
-          if (out._tag !== 'Requested') return Effect.void;
-          const answer = claude.answer(out.request, reply);
-          return answer === undefined
-            ? Effect.void
-            : service
-                .respond(id, claude.requestId(out.request), answer)
-                .pipe(Effect.orDie);
-        }),
-        Stream.runCollect,
-      );
+    const outs = yield* service.run({ cwd: '/tmp/claude-fake', prompt }).pipe(
+      Stream.tap((out) => {
+        if (out._tag === 'Started') id = out.session;
+        if (out._tag !== 'Requested') return Effect.void;
+        const answer = claude.answer(out.request, reply);
+        return answer === undefined
+          ? Effect.void
+          : service
+              .respond(id, claude.requestId(out.request), answer)
+              .pipe(Effect.orDie);
+      }),
+      Stream.runCollect,
+    );
     return claude.project(entriesOf([...outs]), { session: id });
   }).pipe(fake);
 
@@ -43,14 +41,14 @@ const steered = Effect.gen(function* () {
   const service = yield* Claude;
   const cwd = '/tmp/claude-fake';
   let id = '';
-  const outs = yield* service.create({ cwd, prompt: 'permission' }).pipe(
+  const outs = yield* service.run({ cwd, prompt: 'permission' }).pipe(
     Stream.tap((out) =>
       Effect.gen(function* () {
-        if (out._tag === 'Started') id = out.id;
+        if (out._tag === 'Started') id = out.session;
         if (out._tag !== 'Requested') return;
         const joined = yield* Deferred.make<void>();
         yield* service
-          .send({ id, cwd, prompt: 'And BANANA.', mode: 'steer' })
+          .send({ session: id, cwd, prompt: 'And BANANA.', mode: 'steer' })
           .pipe(
             Stream.tap(() => Deferred.succeed(joined, undefined)),
             Stream.runDrain,

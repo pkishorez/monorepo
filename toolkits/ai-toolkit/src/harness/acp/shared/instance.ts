@@ -80,7 +80,7 @@ export interface Opened {
 }
 
 export interface Instance {
-  readonly id: SessionId;
+  readonly session: SessionId;
   readonly agent: ClientContext;
   readonly initialize: InitializeResponse;
   readonly live: SubscriptionRef.SubscriptionRef<Live>;
@@ -274,11 +274,11 @@ export const make = Effect.fn('Acp.instance')(function* (
     return { connection, initialize, opened };
   }).pipe(Effect.onError(() => Scope.close(scope, Exit.void)));
 
-  const id = opened.sessionId;
+  const session = opened.sessionId;
   const agent = connection.agent;
   const gone = yield* Deferred.make<void>();
   const live = yield* SubscriptionRef.make<Live>({
-    id,
+    session,
     status: 'ready',
     queue: 0,
     requests: [],
@@ -327,7 +327,7 @@ export const make = Effect.fn('Acp.instance')(function* (
         const modeId = run.mode;
         yield* call(() =>
           agent.request(methods.agent.session.setMode, {
-            sessionId: id,
+            sessionId: session,
             modeId,
           }),
         );
@@ -336,13 +336,13 @@ export const make = Effect.fn('Acp.instance')(function* (
         yield* call(() =>
           agent.request(methods.agent.session.setConfigOption, {
             ...value,
-            sessionId: id,
+            sessionId: session,
           }),
         );
       }
       const result = yield* call(() =>
         agent.request(methods.agent.session.prompt, {
-          sessionId: id,
+          sessionId: session,
           prompt: run.prompt,
         }),
       );
@@ -359,7 +359,7 @@ export const make = Effect.fn('Acp.instance')(function* (
   const submit = (run: RunOptions) =>
     Effect.gen(function* () {
       const size = yield* SubscriptionRef.make(1);
-      const current: Run = { elements: [Out.Started({ id })], size };
+      const current: Run = { elements: [Out.Started({ session })], size };
       const previous = state.tail;
       const mine = yield* Deferred.make<void>();
       state.tail = mine;
@@ -416,7 +416,7 @@ export const make = Effect.fn('Acp.instance')(function* (
   const cancel = Effect.gen(function* () {
     yield* Effect.promise(() =>
       agent
-        .notify(methods.agent.session.cancel, { sessionId: id })
+        .notify(methods.agent.session.cancel, { sessionId: session })
         .catch(() => undefined),
     );
     for (const entry of waiting.values()) {
@@ -447,7 +447,7 @@ export const make = Effect.fn('Acp.instance')(function* (
     );
 
   const self: Instance = {
-    id,
+    session,
     agent,
     initialize,
     live,

@@ -52,8 +52,8 @@ export type FormAnswer = Omit<
 
 export type Answer = PermissionAnswer | FormAnswer;
 
-export interface CreateInput {
-  readonly session?: SessionOptions;
+export interface RunInput {
+  readonly options?: SessionOptions;
   readonly prompt: Prompt;
 }
 
@@ -61,12 +61,15 @@ export type ForkOptions = Parameters<SessionApi['fork']>[0] & {
   readonly sessionID: SessionID;
 };
 
-export type ForkInput = ForkOptions & { readonly prompt: Prompt };
+export type ForkInput = Omit<ForkOptions, 'sessionID'> & {
+  readonly session: SessionID;
+  readonly prompt: Prompt;
+};
 
 export type Mode = 'queue' | 'steer';
 
 export interface SendInput {
-  readonly sessionID: SessionID;
+  readonly session: SessionID;
   readonly prompt: Prompt;
   readonly mode?: Mode;
 }
@@ -74,7 +77,7 @@ export interface SendInput {
 export type Status = 'completed' | 'cancelled' | 'failed';
 
 export type Out = Data.TaggedEnum<{
-  Started: { readonly id: SessionID };
+  Started: { readonly session: SessionID };
   Queued: { readonly position: number };
   Record: { readonly record: Event };
   Requested: { readonly request: Request };
@@ -83,7 +86,7 @@ export type Out = Data.TaggedEnum<{
 }>;
 
 export interface Live {
-  readonly id: SessionID;
+  readonly session: SessionID;
   readonly status: 'running' | 'ready';
   readonly queue: number;
   readonly requests: ReadonlyArray<Request>;
@@ -121,4 +124,8 @@ export interface Methods {
   readonly config: Lift<Client['config']['get']>;
   readonly mcp: Lift<Client['mcp']['list']>;
   readonly usageLimits: Lift<Client['usage']['limits']>;
+  readonly integrations: Lift<Client['integration']['list']>;
+  readonly info: Lift<Client['server']['info']>;
 }
+
+export type Defaults = 'user' | 'none';

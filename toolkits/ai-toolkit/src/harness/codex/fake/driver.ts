@@ -2,6 +2,7 @@ import { Deferred, Effect, Fiber, Layer, Queue, Stream } from 'effect';
 import {
   CodexError,
   type Method,
+  type InitializeResponse,
   type Params,
   type RequestId,
   type Result,
@@ -28,6 +29,14 @@ const turnOf = (id: string, status: Turn['status']): Turn => ({
   completedAt: null,
   durationMs: null,
 });
+
+const about: InitializeResponse = {
+  userAgent:
+    'ai-toolkit/0.164.0 (Mac OS 26.0.0; arm64) fake (ai-toolkit; 0.0.0)',
+  codexHome: '/fake/.codex',
+  platformFamily: 'unix',
+  platformOs: 'macos',
+};
 
 const choose = (options: Options, params: TurnStartParams) => {
   const first = params.input[0];
@@ -193,6 +202,7 @@ const start = (options: Options) => () =>
             : Deferred.succeed(answered, undefined);
         }),
       messages: Stream.fromQueue(messages),
+      about: options.answers.initialize ?? about,
     } satisfies Connection;
   });
 

@@ -25,21 +25,30 @@ imports across them. Each folder could be lifted out as its own package.
 ## The Service
 
 Named for the harness: `Claude`, `Codex`, `OpenCode`, `Antigravity`,
-keyed `'@kestack/ai-toolkit/<Name>'`. ACP is the exception: any number of
+keyed `'@kestack/ai-toolkit/<Name>'`. The Service value carries its
+`harness` name (`'claude'`, `'codex'`, …). `real/` and `fake/` each give
+`make<Name>(options)` (`makeClaude`, `makeCodex`, `makeOpenCode`,
+`makeAntigravity`), an `Effect<Service, never, Scope>` that needs nothing
+else and starts nothing until first used, so it succeeds even when the
+harness is not installed; and `layer(options)` for a Layer of the tag. A
+real `make` takes `home`, the harness's own config folder, where the harness
+has one. ACP is the exception: any number of
 agents speak it, so its `contract/` exports the Service's type, `AcpAgent`,
 and the app declares one plain `Context.Service` per agent; `real/` and
 `fake/` give `make(options)` for the Service value and `layer(tag, options)`
 for a Layer of that tag. Session verbs, where the harness can do them:
 
-| Method                           | Returns                          | Meaning                                                           |
-| -------------------------------- | -------------------------------- | ----------------------------------------------------------------- |
-| `create(input)`                  | `Stream<Out, Error>`             | A new session and its first Run. First element `Started`.         |
-| `fork(input)`                    | `Stream<Out, Error>`             | A new session from another's point, and its first Run.            |
-| `send(input)`                    | `Stream<Out, Error>`             | A Run on an existing session: routed to the live one, or resumed. |
-| `respond(id, requestId, answer)` | `Effect<void, NotLive \| Error>` | Answer a pending request (permission, question, elicitation).     |
-| `cancel(id)`                     | `Effect<void, NotLive>`          | Stop the Run in progress.                                         |
-| `watch(id)`                      | `Stream<Live>`                   | The live instance as it changes; ends when it goes.               |
-| `live`                           | `Effect<ReadonlyArray<Live>>`    | Every live instance now.                                          |
+| Method                                | Returns                          | Meaning                                                           |
+| ------------------------------------- | -------------------------------- | ----------------------------------------------------------------- |
+| `run(input)`                          | `Stream<Out, Error>`             | A new session and its first Run. First element `Started`.         |
+| `fork(input)`                         | `Stream<Out, Error>`             | A new session from another's point, and its first Run.            |
+| `send(input)`                         | `Stream<Out, Error>`             | A Run on an existing session: routed to the live one, or resumed. |
+| `respond(session, requestId, answer)` | `Effect<void, NotLive \| Error>` | Answer a pending request (permission, question, elicitation).     |
+| `cancel(session)`                     | `Effect<void, NotLive>`          | Stop the Run in progress.                                         |
+| `watch(session)`                      | `Stream<Live>`                   | The live instance as it changes; ends when it goes.               |
+| `live`                                | `Effect<ReadonlyArray<Live>>`    | Every live instance now.                                          |
+
+`send` and `fork` name the session in a `session` field.
 
 `send` takes `mode: 'queue' | 'steer'` where the harness steers (default
 `queue`); a harness that cannot steer has no `mode`. `queue` waits behind the
@@ -67,7 +76,7 @@ Schema does not accept fails with `<Name>Error`.
 
 A tagged union per harness, always in this order for one Run:
 
-- `Started { id }`: the native id. First on `create` and `fork`; on `send`
+- `Started { session }`: the native id. First on `run` and `fork`; on `send`
   too, for symmetry. Sent as soon as the harness says it.
 - `Queued { position }`: only when `send` arrived while a Run was in
   progress; the stream waits until its Run starts.
@@ -83,7 +92,7 @@ A tagged union per harness, always in this order for one Run:
 
 ### `Live`
 
-`{ id, status: 'starting' | 'running' | 'ready', queue: number, requests:
+`{ session, status: 'starting' | 'running' | 'ready', queue: number, requests:
 ReadonlyArray<native request>, … }`, plus whatever else the harness knows
 live.
 

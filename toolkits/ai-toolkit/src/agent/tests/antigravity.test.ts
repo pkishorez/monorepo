@@ -1,18 +1,22 @@
 import type { SessionUpdate } from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Layer, Stream } from 'effect';
-import {
-  Antigravity,
-  type CreateInput,
+import type {
+  AntigravityService,
+  RunInput as AntigravityRunInput,
 } from '../../harness/antigravity/contract/index.ts';
 import {
-  layer as fakeLayer,
+  makeAntigravity,
   recordings,
   type Recording,
 } from '../../harness/antigravity/fake/index.ts';
-import { Agent, type Entry, type Event, type RunInput } from '../index.ts';
-import { makeAgent } from '../shared/agent.ts';
-import { antigravityAdapter } from '../shared/antigravity.ts';
+import {
+  Agent,
+  makeAgent,
+  type Entry,
+  type Event,
+  type RunInput,
+} from '../index.ts';
 
 const cwd = '/tmp/agent-antigravity-fake';
 
@@ -58,24 +62,33 @@ const chunks: Recording = {
   response: { stopReason: 'end_turn' },
 };
 
-const fake = fakeLayer({
+const fake = makeAntigravity({
   linger: '1 second',
   pace: '5 millis',
   recordings: { ...recordings, chunks },
 });
 
-const agentLayer = Layer.effect(
-  Agent,
-  Effect.gen(function* () {
-    const service = yield* Antigravity;
-    return yield* makeAgent({ antigravity: antigravityAdapter(service) });
-  }),
+const provided = Effect.provide(
+  Layer.effect(Agent, Effect.flatMap(fake, makeAgent)),
 );
 
-const provided = Effect.provide(agentLayer.pipe(Layer.provideMerge(fake)));
+const spied = (created: Array<AntigravityRunInput>) =>
+  Effect.gen(function* () {
+    const agy = yield* fake;
+    const watched: AntigravityService = {
+      ...agy,
+      run: (input) => {
+        created.push(input);
+        return agy.run(input);
+      },
+    };
+    return yield* makeAgent(watched);
+  });
 
-const input = (prompt: string, extra: Partial<RunInput> = {}): RunInput => ({
-  harness: 'antigravity',
+const input = (
+  prompt: string,
+  extra: Partial<RunInput<'antigravity'>> = {},
+): RunInput<'antigravity'> => ({
   cwd,
   prompt,
   ...extra,
@@ -310,17 +323,8 @@ describe('the Agent over the fake Antigravity', () => {
 
   it.effect('setup, model, effort and policy reach session/new', () =>
     Effect.gen(function* () {
-      const agy = yield* Antigravity;
-      const created: Array<CreateInput> = [];
-      const service = yield* makeAgent({
-        antigravity: antigravityAdapter({
-          ...agy,
-          create: (input) => {
-            created.push(input);
-            return agy.create(input);
-          },
-        }),
-      });
+      const created: Array<AntigravityRunInput> = [];
+      const service = yield* spied(created);
       yield* collect(
         service.run(
           input('create', {
@@ -363,44 +367,51 @@ describe('the Agent over the fake Antigravity', () => {
           ],
         },
       });
-    }).pipe(provided),
+    }).pipe(Effect.scoped),
   );
 
   it.effect('plan wins over the level', () =>
     Effect.gen(function* () {
-      const agy = yield* Antigravity;
-      const created: Array<CreateInput> = [];
-      const service = yield* makeAgent({
-        antigravity: antigravityAdapter({
-          ...agy,
-          create: (input) => {
-            created.push(input);
-            return agy.create(input);
-          },
-        }),
-      });
+      const created: Array<AntigravityRunInput> = [];
+      const service = yield* spied(created);
       yield* collect(
         service.run(input('create', { policy: { level: 'full', plan: true } })),
       );
       expect(created[0]?.config).toEqual([{ configId: 'mode', value: 'plan' }]);
       expect(created[0]?.flags).toBeUndefined();
-    }).pipe(provided),
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('fork fails with an AgentError', () =>
+  it.effect('fork is Unsupported', () =>
     Effect.gen(function* () {
       const service = yield* Agent;
       const error = yield* collect(
         service.fork({ ...input('create'), session: 'any' }),
       ).pipe(Effect.flip);
-      expect(error._tag).toBe('AgentError');
-      expect(service.capabilities('antigravity')).toMatchObject({
+      expect(error).toMatchObject({ _tag: 'Unsupported', feature: 'fork' });
+      expect(service.capabilities).toMatchObject({
         steer: true,
         fork: false,
         always: false,
         elicitation: false,
         clean: { settings: false, skills: false, mcp: false },
       });
+    }).pipe(provided),
+  );
+
+  it.effect('status shows Antigravity installed with its tier', () =>
+    Effect.gen(function* () {
+      const service = yield* Agent;
+      const status = yield* service.status;
+      expect(status).toMatchObject({
+        installed: true,
+        signedIn: true,
+        plan: 'Antigravity Starter Quota',
+      });
+      if (!status.installed) return;
+      expect(status.models.find((model) => model.default)?.id).toBe(
+        'gemini-3.8-flash',
+      );
     }).pipe(provided),
   );
 });

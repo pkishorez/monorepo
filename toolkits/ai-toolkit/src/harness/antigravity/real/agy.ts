@@ -15,6 +15,7 @@ import { Driver } from '../shared/index.ts';
 
 export interface Options {
   readonly binary?: string;
+  readonly home?: string;
 }
 
 const json = (value: Readonly<Record<string, unknown>> | string) =>
@@ -68,12 +69,22 @@ export const layer = (options: Options = {}) =>
           const input = yield* Queue.unbounded<Uint8Array, Cause.Done>();
           const handle = yield* spawner
             .spawn(
-              ChildProcess.make(binary, [...acpArgs(flags)], {
-                cwd,
-                stdin: Stream.fromQueue(input),
-                stderr: 'ignore',
-                forceKillAfter: '3 seconds',
-              }),
+              ChildProcess.make(
+                binary,
+                [
+                  ...acpArgs(
+                    options.home === undefined
+                      ? flags
+                      : { geminiDir: options.home, ...flags },
+                  ),
+                ],
+                {
+                  cwd,
+                  stdin: Stream.fromQueue(input),
+                  stderr: 'ignore',
+                  forceKillAfter: '3 seconds',
+                },
+              ),
             )
             .pipe(Effect.mapError(failure(`${binary} acp could not start`)));
           const writable = new WritableStream<Uint8Array>({

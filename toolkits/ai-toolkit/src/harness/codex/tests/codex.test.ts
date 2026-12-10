@@ -9,6 +9,8 @@ import {
   type Recording,
   recordings,
 } from '../fake/index.ts';
+import { makeCodex as makeFakeCodex } from '../fake/index.ts';
+import { makeCodex as makeRealCodex } from '../real/index.ts';
 import { Driver, layer as routerLayer } from '../shared/index.ts';
 
 const text = (value: string) => [
@@ -60,7 +62,7 @@ const setup = (
 const startedId = (outs: ReadonlyArray<Out>) => {
   const first = outs[0];
   if (first?._tag !== 'Started') throw new Error('No Started first');
-  return first.id;
+  return first.session;
 };
 
 const ended = (outs: ReadonlyArray<Out>) => {
@@ -78,7 +80,7 @@ const until = (id: string, check: (live: Live) => boolean) =>
 const startBlocked = Effect.gen(function* () {
   const codex = yield* Codex;
   const outs: Array<Out> = [];
-  const first = yield* codex.create({ turn: turn('approval') }).pipe(
+  const first = yield* codex.run({ turn: turn('approval') }).pipe(
     Stream.runForEach((out) => Effect.sync(() => outs.push(out))),
     Effect.forkChild,
   );
@@ -103,7 +105,7 @@ describe('Codex on the fake driver', () => {
       Effect.gen(function* () {
         const codex = yield* Codex;
         const outs = yield* Stream.runCollect(
-          codex.create({ turn: turn('create') }),
+          codex.run({ turn: turn('create') }),
         );
         const id = startedId(outs);
         expect(id).not.toBe(recordings['create']?.thread);
@@ -119,7 +121,7 @@ describe('Codex on the fake driver', () => {
     Effect.gen(function* () {
       const codex = yield* Codex;
       const outs = yield* Stream.runCollect(
-        codex.create({ turn: turn('structured') }),
+        codex.run({ turn: turn('structured') }),
       );
       expect(JSON.parse(ended(outs).result ?? '')).toEqual({ answer: 'ok' });
     }).pipe(Effect.provide(codexFakeLayer({ linger: 0 }))),
@@ -130,15 +132,15 @@ describe('Codex on the fake driver', () => {
     return Effect.gen(function* () {
       const codex = yield* Codex;
       const id = startedId(
-        yield* Stream.runCollect(codex.create({ turn: turn('create') })),
+        yield* Stream.runCollect(codex.run({ turn: turn('create') })),
       );
       const sent = yield* Stream.runCollect(
-        codex.send({ id, turn: turn('create') }),
+        codex.send({ session: id, turn: turn('create') }),
       );
       expect(startedId(sent)).toBe(id);
       expect(ended(sent).status).toBe('completed');
       expect(methods).not.toContain('thread/resume');
-      expect((yield* codex.live).map((live) => live.id)).toEqual([id]);
+      expect((yield* codex.live).map((live) => live.session)).toEqual([id]);
     }).pipe(Effect.provide(layer));
   });
 
@@ -147,11 +149,11 @@ describe('Codex on the fake driver', () => {
     return Effect.gen(function* () {
       const codex = yield* Codex;
       const id = startedId(
-        yield* Stream.runCollect(codex.create({ turn: turn('create') })),
+        yield* Stream.runCollect(codex.run({ turn: turn('create') })),
       );
       yield* gone;
       const sent = yield* Stream.runCollect(
-        codex.send({ id, turn: turn('create') }),
+        codex.send({ session: id, turn: turn('create') }),
       );
       expect(startedId(sent)).toBe(id);
       expect(ended(sent).status).toBe('completed');
@@ -163,12 +165,16 @@ describe('Codex on the fake driver', () => {
     Effect.gen(function* () {
       const codex = yield* Codex;
       const first = yield* Stream.runCollect(
-        codex.create({ turn: turn('create') }),
+        codex.run({ turn: turn('create') }),
       );
       const id = startedId(first);
       const at = ended(first).at ?? null;
       const forked = yield* Stream.runCollect(
-        codex.fork({ id, thread: { lastTurnId: at }, turn: turn('create') }),
+        codex.fork({
+          session: id,
+          thread: { lastTurnId: at },
+          turn: turn('create'),
+        }),
       );
       expect(startedId(forked)).not.toBe(id);
       expect(ended(forked).status).toBe('completed');
@@ -180,10 +186,10 @@ describe('Codex on the fake driver', () => {
       const codex = yield* Codex;
       const { id, first, request } = yield* startBlocked;
       const second = yield* Stream.runCollect(
-        codex.send({ id, turn: turn('create') }),
+        codex.send({ session: id, turn: turn('create') }),
       ).pipe(Effect.forkChild);
       const third = yield* Stream.runCollect(
-        codex.send({ id, turn: turn('create') }),
+        codex.send({ session: id, turn: turn('create') }),
       ).pipe(Effect.forkChild);
       yield* until(id, (live) => live.queue === 2);
       yield* codex.respond(id, request.id, accept);
@@ -193,7 +199,7 @@ describe('Codex on the fake driver', () => {
         yield* Fiber.join(third),
       ];
       expect(two.slice(0, 2)).toEqual([
-        { _tag: 'Started', id },
+        { _tag: 'Started', session: id },
         { _tag: 'Queued', position: 1 },
       ]);
       expect(three[1]).toEqual({ _tag: 'Queued', position: 2 });
@@ -208,7 +214,11 @@ describe('Codex on the fake driver', () => {
       const codex = yield* Codex;
       const { id, outs, first, request } = yield* startBlocked;
       const steer = yield* Stream.runCollect(
-        codex.send({ id, turn: turn('Also say STEERED.'), mode: 'steer' }),
+        codex.send({
+          session: id,
+          turn: turn('Also say STEERED.'),
+          mode: 'steer',
+        }),
       ).pipe(Effect.forkChild);
       while (!outs.some((out) => out._tag === 'Steered'))
         yield* Effect.yieldNow;
@@ -238,10 +248,10 @@ describe('Codex on the fake driver', () => {
     return Effect.gen(function* () {
       const codex = yield* Codex;
       const id = startedId(
-        yield* Stream.runCollect(codex.create({ turn: turn('create') })),
+        yield* Stream.runCollect(codex.run({ turn: turn('create') })),
       );
       const sent = yield* Stream.runCollect(
-        codex.send({ id, turn: turn('create'), mode: 'steer' }),
+        codex.send({ session: id, turn: turn('create'), mode: 'steer' }),
       );
       expect(startedId(sent)).toBe(id);
       expect(sent.some((out) => out._tag === 'Steered')).toBe(false);
@@ -258,11 +268,11 @@ describe('Codex on the fake driver', () => {
     return Effect.gen(function* () {
       const codex = yield* Codex;
       const id = startedId(
-        yield* Stream.runCollect(codex.create({ turn: turn('create') })),
+        yield* Stream.runCollect(codex.run({ turn: turn('create') })),
       );
       yield* gone;
       const sent = yield* Stream.runCollect(
-        codex.send({ id, turn: turn('create'), mode: 'steer' }),
+        codex.send({ session: id, turn: turn('create'), mode: 'steer' }),
       );
       expect(startedId(sent)).toBe(id);
       expect(ended(sent).status).toBe('completed');
@@ -276,11 +286,11 @@ describe('Codex on the fake driver', () => {
       const codex = yield* Codex;
       const { id, outs, first, request } = yield* startBlocked;
       const queued = yield* Stream.runCollect(
-        codex.send({ id, turn: turn('create') }),
+        codex.send({ session: id, turn: turn('create') }),
       ).pipe(Effect.forkChild);
       yield* until(id, (live) => live.queue === 1);
       const steer = yield* Stream.runCollect(
-        codex.send({ id, turn: turn('Hurry.'), mode: 'steer' }),
+        codex.send({ session: id, turn: turn('Hurry.'), mode: 'steer' }),
       ).pipe(Effect.forkChild);
       while (!outs.some((out) => out._tag === 'Steered'))
         yield* Effect.yieldNow;
@@ -302,7 +312,7 @@ describe('Codex on the fake driver', () => {
       const codex = yield* Codex;
       const { id, outs, first, request } = yield* startBlocked;
       const steer = yield* Stream.runCollect(
-        codex.send({ id, turn: turn('create'), mode: 'steer' }),
+        codex.send({ session: id, turn: turn('create'), mode: 'steer' }),
       ).pipe(Effect.forkChild);
       yield* until(id, (live) => live.queue === 1);
       yield* codex.respond(id, request.id, accept);
@@ -310,7 +320,7 @@ describe('Codex on the fake driver', () => {
       const later = yield* Fiber.join(steer);
       expect(outs.some((out) => out._tag === 'Steered')).toBe(false);
       expect(later.slice(0, 2)).toEqual([
-        { _tag: 'Started', id },
+        { _tag: 'Started', session: id },
         { _tag: 'Queued', position: 1 },
       ]);
       expect(ended(later).status).toBe('completed');
@@ -323,7 +333,7 @@ describe('Codex on the fake driver', () => {
       const { id, outs, first, request } = yield* startBlocked;
       const [live] = yield* codex.live;
       expect(live).toMatchObject({
-        id,
+        session: id,
         status: 'running',
         requests: [request],
       });
@@ -372,10 +382,10 @@ describe('Codex on the fake driver', () => {
     Effect.gen(function* () {
       const codex = yield* Codex;
       const id = startedId(
-        yield* Stream.runCollect(codex.create({ turn: turn('create') })),
+        yield* Stream.runCollect(codex.run({ turn: turn('create') })),
       );
       yield* TestClock.adjust('29 seconds');
-      expect((yield* codex.live).map((live) => live.id)).toEqual([id]);
+      expect((yield* codex.live).map((live) => live.session)).toEqual([id]);
       yield* TestClock.adjust('2 seconds');
       expect(yield* codex.live).toEqual([]);
     }).pipe(Effect.provide(setup({ linger: '30 seconds' }).layer)),
@@ -398,7 +408,7 @@ describe('Codex on the fake driver', () => {
       return Effect.gen(function* () {
         const codex = yield* Codex;
         const outs = yield* Stream.runCollect(
-          codex.create({ turn: turn('dying') }),
+          codex.run({ turn: turn('dying') }),
         );
         const id = startedId(outs);
         expect(outs.some((out) => out._tag === 'Requested')).toBe(true);
@@ -408,7 +418,7 @@ describe('Codex on the fake driver', () => {
         });
         yield* gone;
         const sent = yield* Stream.runCollect(
-          codex.send({ id, turn: turn('create') }),
+          codex.send({ session: id, turn: turn('create') }),
         );
         expect(ended(sent).status).toBe('completed');
         expect(methods).toContain('thread/resume');
@@ -423,7 +433,7 @@ describe('Codex on the fake driver', () => {
       const now = yield* codex.watch(id).pipe(Stream.runHead);
       expect(now).toMatchObject({
         _tag: 'Some',
-        value: { id, status: 'running', requests: [request] },
+        value: { session: id, status: 'running', requests: [request] },
       });
       yield* codex.respond(id, request.id, accept);
       yield* Fiber.join(first);
@@ -440,7 +450,7 @@ describe('Codex on the fake driver', () => {
       const codex = yield* Codex;
       const outs = yield* Stream.runCollect(
         codex
-          .create({ turn: turn('create') })
+          .run({ turn: turn('create') })
           .pipe(Stream.tap(() => Effect.yieldNow)),
       );
       const recorded = recordings['create']?.messages.length ?? 0;
@@ -455,7 +465,7 @@ describe('Codex on the fake driver', () => {
     Effect.gen(function* () {
       const codex = yield* Codex;
       const head = yield* Stream.runCollect(
-        codex.create({ turn: turn('approval') }).pipe(Stream.take(1)),
+        codex.run({ turn: turn('approval') }).pipe(Stream.take(1)),
       );
       const id = startedId(head);
       const [blocked] = yield* until(
@@ -490,5 +500,41 @@ describe('Codex on the fake driver', () => {
       expect(yield* codex.mcpStatus()).toEqual(answers['mcpServerStatus/list']);
       expect(yield* codex.config()).toEqual(answers['config/read']);
     }).pipe(Effect.provide(codexFakeLayer())),
+  );
+
+  it.effect('names its harness and tells what Codex it runs', () =>
+    Effect.gen(function* () {
+      const codex = yield* Codex;
+      expect(codex.harness).toBe('codex');
+      expect((yield* codex.about()).userAgent).toMatch(/^[^/]+\/\d+\.\d+/);
+    }).pipe(Effect.provide(codexFakeLayer())),
+  );
+
+  it.effect('makes the fake Service as a plain value', () =>
+    Effect.gen(function* () {
+      const codex = yield* makeFakeCodex({ linger: 0 });
+      const outs = yield* Stream.runCollect(
+        codex.run({ turn: turn('create') }),
+      );
+      expect(ended(outs).status).toBe('completed');
+    }),
+  );
+});
+
+describe('Codex on the real driver', () => {
+  it.live('makes the Service without the CLI and fails on first use', () =>
+    Effect.gen(function* () {
+      const codex = yield* makeRealCodex({
+        command: 'codex-not-installed-for-this-test',
+        home: '/nowhere',
+      });
+      expect(codex.harness).toBe('codex');
+      expect(yield* Effect.flip(codex.models())).toMatchObject({
+        _tag: 'CodexError',
+      });
+      expect(yield* Effect.flip(codex.about())).toMatchObject({
+        _tag: 'CodexError',
+      });
+    }),
   );
 });

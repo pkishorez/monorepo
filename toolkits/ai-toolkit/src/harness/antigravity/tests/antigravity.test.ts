@@ -5,7 +5,11 @@ import type {
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Fiber, Stream } from 'effect';
 import { Antigravity, type Live, type Out } from '../contract/index.ts';
-import { layer as antigravityFakeLayer, recordings } from '../fake/index.ts';
+import {
+  layer as antigravityFakeLayer,
+  makeAntigravity,
+  recordings,
+} from '../fake/index.ts';
 const base = recordings['create'] ?? {
   steps: [],
   response: { stopReason: 'end_turn' },
@@ -41,7 +45,7 @@ const ended = (outs: ReadonlyArray<Out>) => {
 };
 const idOf = (outs: ReadonlyArray<Out>) => {
   const first = outs[0];
-  return first?._tag === 'Started' ? first.id : '';
+  return first?._tag === 'Started' ? first.session : '';
 };
 
 const collect = <R>(
@@ -57,7 +61,7 @@ const collect = <R>(
 const created = Effect.gen(function* () {
   const service = yield* Antigravity;
   return yield* collect(
-    service.create({ session: { cwd, mcpServers: [] }, prompt: text('hi') }),
+    service.run({ session: { cwd, mcpServers: [] }, prompt: text('hi') }),
   );
 });
 
@@ -125,7 +129,7 @@ const failsWith = <A, E>(effect: Effect.Effect<A, E>) =>
   );
 
 describe('Antigravity on the fake agy', () => {
-  it.live('create opens a session and ends its first Run', () =>
+  it.live('run opens a session and ends its first Run', () =>
     Effect.gen(function* () {
       const service = yield* Antigravity;
       const outs = yield* created;
@@ -135,7 +139,7 @@ describe('Antigravity on the fake agy', () => {
       expect(ended(outs)?.status).toBe('completed');
       expect(ended(outs)?.result?.stopReason).toBe('end_turn');
       const [live] = yield* service.live;
-      expect(live?.id).toBe(id);
+      expect(live?.session).toBe(id);
       expect(live?.status).toBe('ready');
       expect(live?.commands.length).toBeGreaterThan(0);
       expect(live?.initialize.agentInfo?.name).toContain('Antigravity');
@@ -162,7 +166,7 @@ describe('Antigravity on the fake agy', () => {
       const outs = yield* send(id, 'resumed');
       expect(idOf(outs)).toBe(id);
       expect(ended(outs)?.status).toBe('completed');
-      expect((yield* service.live).map((live) => live.id)).toEqual([id]);
+      expect((yield* service.live).map((live) => live.session)).toEqual([id]);
     }).pipe(Effect.provide(layer)),
   );
 
@@ -225,7 +229,7 @@ describe('Antigravity on the fake agy', () => {
       const outs = yield* collect(steer(id, 'resumed'));
       expect(idOf(outs)).toBe(id);
       expect(ended(outs)?.status).toBe('completed');
-      expect((yield* service.live).map((live) => live.id)).toEqual([id]);
+      expect((yield* service.live).map((live) => live.session)).toEqual([id]);
     }).pipe(Effect.provide(layer)),
   );
 
@@ -307,7 +311,7 @@ describe('Antigravity on the fake agy', () => {
         out._tag === 'Requested' ? service.cancel(id) : Effect.void,
       );
       expect(ended(outs)?.status).toBe('cancelled');
-      expect((yield* service.live).map((live) => live.id)).toEqual([id]);
+      expect((yield* service.live).map((live) => live.session)).toEqual([id]);
       const again = yield* send(id, 'send');
       expect(ended(again)?.status).toBe('completed');
       expect(yield* service.connection(id)).toBe(before);
@@ -338,7 +342,7 @@ describe('Antigravity on the fake agy', () => {
     Effect.gen(function* () {
       const service = yield* Antigravity;
       const id = idOf(yield* created);
-      expect((yield* service.live).map((live) => live.id)).toEqual([id]);
+      expect((yield* service.live).map((live) => live.session)).toEqual([id]);
       yield* Effect.sleep('250 millis');
       expect(yield* service.live).toEqual([]);
     }).pipe(Effect.provide(layer)),
@@ -364,7 +368,7 @@ describe('Antigravity on the fake agy', () => {
       const id = idOf(yield* created);
       const now = yield* service.watch(id).pipe(Stream.runHead);
       expect(now._tag === 'Some' && now.value).toMatchObject({
-        id,
+        session: id,
         status: 'ready',
         queue: 0,
         cwd,
@@ -435,5 +439,31 @@ describe('Antigravity on the fake agy', () => {
       yield* service.closeSession(id);
       expect(yield* service.live).toEqual([]);
     }).pipe(Effect.provide(layer)),
+  );
+
+  it.live('about tells version, tier and models', () =>
+    Effect.gen(function* () {
+      const service = yield* Antigravity;
+      expect(service.harness).toBe('antigravity');
+      const about = yield* service.about();
+      expect(about.initialize.agentInfo?.version).toBeDefined();
+      expect(about.initialize.authMethods?.length).toBeGreaterThan(0);
+      expect(about.session?._meta?.['antigravity']).toMatchObject({
+        tier: { id: 'free-tier' },
+      });
+      expect(
+        about.session?.configOptions?.map((option) => option.id),
+      ).toContain('model');
+      expect(yield* service.live).toEqual([]);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.live('about has no session when signed out', () =>
+    Effect.gen(function* () {
+      const service = yield* makeAntigravity({ signedIn: false });
+      const about = yield* service.about();
+      expect(about.initialize.agentInfo?.version).toBeDefined();
+      expect(about.session).toBeUndefined();
+    }).pipe(Effect.scoped),
   );
 });

@@ -4,11 +4,8 @@ import { join } from 'node:path';
 import type { SessionNotification } from '@agentclientprotocol/sdk/unstable';
 import { afterAll, describe, expect, layer } from '@effect/vitest';
 import { Effect, Layer, Stream } from 'effect';
-import { Antigravity } from '../../harness/antigravity/contract/index.ts';
-import { layer as antigravityReal } from '../../harness/antigravity/real/index.ts';
-import { Agent, type Entry, type RunInput } from '../index.ts';
-import { makeAgent } from '../shared/agent.ts';
-import { antigravityAdapter } from '../shared/antigravity.ts';
+import { makeAntigravity } from '../../harness/antigravity/real/index.ts';
+import { Agent, makeAgent, type Entry, type RunInput } from '../index.ts';
 
 const e2e = process.env['AI_TOOLKIT_E2E'] === '1';
 const TIMEOUT = 180_000;
@@ -16,8 +13,7 @@ const cwd = e2e
   ? realpathSync(mkdtempSync(join(tmpdir(), 'ai-toolkit-agent-agy-')))
   : '';
 
-const base: Omit<RunInput, 'prompt'> = {
-  harness: 'antigravity',
+const base: Omit<RunInput<'antigravity'>, 'prompt'> = {
   cwd,
   model: { id: 'gemini-4-hydrogen', effort: 'low' },
   policy: { level: 'ask' },
@@ -29,10 +25,7 @@ const LONG =
 
 const agentLayer = Layer.effect(
   Agent,
-  Effect.gen(function* () {
-    const service = yield* Antigravity;
-    return yield* makeAgent({ antigravity: antigravityAdapter(service) });
-  }),
+  Effect.flatMap(makeAntigravity({ linger: '5 seconds' }), makeAgent),
 );
 
 const tags = (entries: ReadonlyArray<Entry>) =>
@@ -59,12 +52,7 @@ const configOf = (entries: ReadonlyArray<Entry>) =>
 describe.runIf(e2e)('the Agent against the real agy', () => {
   afterAll(() => rmSync(cwd, { recursive: true, force: true }));
 
-  layer(
-    agentLayer.pipe(
-      Layer.provideMerge(antigravityReal({ linger: '5 seconds' })),
-    ),
-    { timeout: TIMEOUT },
-  )((it) => {
+  layer(agentLayer, { timeout: TIMEOUT })((it) => {
     it.effect(
       'batches add up to the answer, with the model and effort applied',
       () =>

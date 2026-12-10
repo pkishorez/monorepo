@@ -8,11 +8,11 @@ import {
   type Out,
   type SessionID,
 } from '../contract/index.js';
-import { layer, type LayerOptions, recordings } from '../fake/index.js';
+import { layer, type Options, recordings } from '../fake/index.js';
 
 const run = <A, E>(
   body: Effect.Effect<A, E, OpenCode>,
-  options: LayerOptions = {},
+  options: Options = {},
 ) => body.pipe(Effect.provide(layer(options)));
 
 const start = (stream: Stream.Stream<Out, OpenCodeError>) =>
@@ -21,7 +21,7 @@ const start = (stream: Stream.Stream<Out, OpenCodeError>) =>
     const fiber = yield* stream.pipe(
       Stream.tap((out) =>
         out._tag === 'Started'
-          ? Deferred.succeed(started, out.id)
+          ? Deferred.succeed(started, out.session)
           : Effect.void,
       ),
       Stream.runCollect,
@@ -73,7 +73,7 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const outs = yield* opencode
-          .create({ prompt: { text: 'hi' } })
+          .run({ prompt: { text: 'hi' } })
           .pipe(Stream.runCollect);
         const first = outs[0];
         expect(first?._tag).toBe('Started');
@@ -81,7 +81,7 @@ describe('OpenCode on the fake', () => {
           _tag: 'Ended',
           status: 'completed',
         });
-        const id = first?._tag === 'Started' ? first.id : undefined;
+        const id = first?._tag === 'Started' ? first.session : undefined;
         const original = recordings['create']?.[0];
         expect(id).not.toBe(
           original?.type === 'session.inbox.enqueued'
@@ -102,15 +102,18 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const created = yield* opencode
-          .create({ prompt: { text: 'create' } })
+          .run({ prompt: { text: 'create' } })
           .pipe(Stream.runCollect);
-        const id = created[0]?._tag === 'Started' ? created[0].id : undefined;
+        const id =
+          created[0]?._tag === 'Started' ? created[0].session : undefined;
         if (id === undefined) throw new Error('No id');
-        expect((yield* opencode.live).map((live) => live.id)).toEqual([id]);
+        expect((yield* opencode.live).map((live) => live.session)).toEqual([
+          id,
+        ]);
         const sent = yield* opencode
-          .send({ sessionID: id, prompt: { text: 'send' } })
+          .send({ session: id, prompt: { text: 'send' } })
           .pipe(Stream.runCollect);
-        expect(sent[0]).toMatchObject({ _tag: 'Started', id });
+        expect(sent[0]).toMatchObject({ _tag: 'Started', session: id });
         expect(last(sent)).toMatchObject({ status: 'completed' });
         expect(yield* opencode.live).toHaveLength(1);
       }),
@@ -122,14 +125,15 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const created = yield* opencode
-          .create({ prompt: { text: 'create' } })
+          .run({ prompt: { text: 'create' } })
           .pipe(Stream.runCollect);
-        const id = created[0]?._tag === 'Started' ? created[0].id : undefined;
+        const id =
+          created[0]?._tag === 'Started' ? created[0].session : undefined;
         if (id === undefined) throw new Error('No id');
         yield* TestClock.adjust('31 seconds');
         expect(yield* opencode.live).toEqual([]);
         const sent = yield* opencode
-          .send({ sessionID: id, prompt: { text: 'send' } })
+          .send({ session: id, prompt: { text: 'send' } })
           .pipe(Stream.runCollect);
         expect(tags(sent)[0]).toBe('Started');
         expect(last(sent)).toMatchObject({ status: 'completed' });
@@ -141,13 +145,13 @@ describe('OpenCode on the fake', () => {
     run(
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
-        const first = yield* start(opencode.create({ prompt: permission }));
+        const first = yield* start(opencode.run({ prompt: permission }));
         const request = yield* asked(first.id);
         const second = yield* start(
-          opencode.send({ sessionID: first.id, prompt: { text: 'send' } }),
+          opencode.send({ session: first.id, prompt: { text: 'send' } }),
         );
         const third = yield* start(
-          opencode.send({ sessionID: first.id, prompt: { text: 'send' } }),
+          opencode.send({ session: first.id, prompt: { text: 'send' } }),
         );
         expect((yield* opencode.live)[0]?.queue).toBe(2);
         yield* opencode.respond(first.id, request, { decision: 'once' });
@@ -169,7 +173,7 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const { id, fiber } = yield* start(
-          opencode.create({ prompt: permission }),
+          opencode.run({ prompt: permission }),
         );
         const request = yield* asked(id);
         yield* opencode.respond(id, request, { decision: 'once' });
@@ -192,12 +196,12 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const { id, fiber } = yield* start(
-          opencode.create({ prompt: permission }),
+          opencode.run({ prompt: permission }),
         );
         const request = yield* asked(id);
         const steer = yield* steering(
           opencode.send({
-            sessionID: id,
+            session: id,
             prompt: { text: 'also this' },
             mode: 'steer',
           }),
@@ -219,14 +223,15 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const created = yield* opencode
-          .create({ prompt: { text: 'create' } })
+          .run({ prompt: { text: 'create' } })
           .pipe(Stream.runCollect);
-        const id = created[0]?._tag === 'Started' ? created[0].id : undefined;
+        const id =
+          created[0]?._tag === 'Started' ? created[0].session : undefined;
         if (id === undefined) throw new Error('No id');
         const sent = yield* opencode
-          .send({ sessionID: id, prompt: { text: 'send' }, mode: 'steer' })
+          .send({ session: id, prompt: { text: 'send' }, mode: 'steer' })
           .pipe(Stream.runCollect);
-        expect(sent[0]).toMatchObject({ _tag: 'Started', id });
+        expect(sent[0]).toMatchObject({ _tag: 'Started', session: id });
         expect(tags(sent)).not.toContain('Queued');
         expect(tags(sent)).not.toContain('Steered');
         expect(last(sent)).toMatchObject({ status: 'completed' });
@@ -239,14 +244,15 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const created = yield* opencode
-          .create({ prompt: { text: 'create' } })
+          .run({ prompt: { text: 'create' } })
           .pipe(Stream.runCollect);
-        const id = created[0]?._tag === 'Started' ? created[0].id : undefined;
+        const id =
+          created[0]?._tag === 'Started' ? created[0].session : undefined;
         if (id === undefined) throw new Error('No id');
         yield* TestClock.adjust('31 seconds');
         expect(yield* opencode.live).toEqual([]);
         const sent = yield* opencode
-          .send({ sessionID: id, prompt: { text: 'send' }, mode: 'steer' })
+          .send({ session: id, prompt: { text: 'send' }, mode: 'steer' })
           .pipe(Stream.runCollect);
         expect(tags(sent)[0]).toBe('Started');
         expect(last(sent)).toMatchObject({ status: 'completed' });
@@ -258,14 +264,14 @@ describe('OpenCode on the fake', () => {
     run(
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
-        const first = yield* start(opencode.create({ prompt: permission }));
+        const first = yield* start(opencode.run({ prompt: permission }));
         const request = yield* asked(first.id);
         const queued = yield* start(
-          opencode.send({ sessionID: first.id, prompt: { text: 'send' } }),
+          opencode.send({ session: first.id, prompt: { text: 'send' } }),
         );
         const steer = yield* steering(
           opencode.send({
-            sessionID: first.id,
+            session: first.id,
             prompt: { text: 'also this' },
             mode: 'steer',
           }),
@@ -290,7 +296,7 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const { id, fiber } = yield* start(
-          opencode.create({ prompt: permission }),
+          opencode.run({ prompt: permission }),
         );
         yield* asked(id);
         yield* opencode.cancel(id);
@@ -323,7 +329,7 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         yield* opencode
-          .create({ prompt: { text: 'create' } })
+          .run({ prompt: { text: 'create' } })
           .pipe(Stream.runDrain);
         yield* TestClock.adjust('5 seconds');
         expect(yield* opencode.live).toHaveLength(1);
@@ -339,7 +345,7 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const crashed = yield* start(
-          opencode.create({ prompt: { text: 'crash' } }),
+          opencode.run({ prompt: { text: 'crash' } }),
         );
         const watched = yield* opencode
           .watch(crashed.id)
@@ -349,7 +355,7 @@ describe('OpenCode on the fake', () => {
         yield* Fiber.join(watched);
         expect(yield* opencode.live).toEqual([]);
         const resumed = yield* opencode
-          .send({ sessionID: crashed.id, prompt: { text: 'create' } })
+          .send({ session: crashed.id, prompt: { text: 'create' } })
           .pipe(Stream.runCollect);
         expect(last(resumed)).toMatchObject({ status: 'completed' });
       }),
@@ -367,12 +373,12 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const { id, fiber } = yield* start(
-          opencode.create({ prompt: permission }),
+          opencode.run({ prompt: permission }),
         );
         const request = yield* asked(id);
         const now = yield* opencode.watch(id).pipe(Stream.runHead);
         expect(now._tag === 'Some' ? now.value : undefined).toMatchObject({
-          id,
+          session: id,
           status: 'running',
           queue: 0,
         });
@@ -389,7 +395,7 @@ describe('OpenCode on the fake', () => {
         const latch = yield* Deferred.make<void>();
         const { id, fiber } = yield* start(
           opencode
-            .create({ prompt: { text: 'create' } })
+            .run({ prompt: { text: 'create' } })
             .pipe(
               Stream.tap((out) =>
                 out._tag === 'Started' ? Effect.void : Deferred.await(latch),
@@ -409,14 +415,42 @@ describe('OpenCode on the fake', () => {
       Effect.gen(function* () {
         const opencode = yield* OpenCode;
         const head = yield* opencode
-          .create({ prompt: permission })
+          .run({ prompt: permission })
           .pipe(Stream.take(1), Stream.runCollect);
-        const id = head[0]?._tag === 'Started' ? head[0].id : undefined;
+        const id = head[0]?._tag === 'Started' ? head[0].session : undefined;
         if (id === undefined) throw new Error('No id');
         const request = yield* asked(id);
         yield* opencode.respond(id, request, { decision: 'once' });
         const ready = yield* until(id, (live) => live.status === 'ready');
         expect(ready._tag).toBe('Some');
+      }),
+    ),
+  );
+
+  it.effect('the Service names its harness and how it was built', () =>
+    Effect.gen(function* () {
+      const user = yield* OpenCode.pipe(Effect.provide(layer()));
+      const none = yield* OpenCode.pipe(
+        Effect.provide(layer({ defaults: 'none' })),
+      );
+      expect([user.harness, user.clean, none.clean]).toEqual([
+        'opencode',
+        false,
+        true,
+      ]);
+    }),
+  );
+
+  it.effect('the recorded methods answer version and connections', () =>
+    run(
+      Effect.gen(function* () {
+        const opencode = yield* OpenCode;
+        expect((yield* opencode.info()).version).toBe('2.4.1');
+        const { data } = yield* opencode.integrations();
+        expect(data.length).toBeGreaterThan(0);
+        expect(
+          data.every((integration) => Array.isArray(integration.connections)),
+        ).toBe(true);
       }),
     ),
   );

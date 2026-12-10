@@ -1,32 +1,31 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Layer, Schema, Stream } from 'effect';
-import { layer as claudeFake } from '../../harness/claude/fake/index.js';
+import { makeClaude } from '../../harness/claude/fake/index.js';
 import {
   agent as projector,
   MessageSchema,
   type Message,
   type Part,
 } from '../../projection/index.ts';
-import { Agent, type Entry } from '../index.ts';
-import { layer } from '../shared/index.ts';
+import { Agent, makeAgent, type Entry } from '../index.ts';
 
-const provided = Effect.provide(layer().pipe(Layer.provide(claudeFake())));
+const provided = Effect.provide(
+  Layer.effect(Agent, Effect.flatMap(makeClaude(), makeAgent)),
+);
 
 const runOf = (prompt: string) =>
   Effect.gen(function* () {
     const service = yield* Agent;
-    const entries = yield* service
-      .run({ harness: 'claude', cwd: '/tmp/agent-fake', prompt })
-      .pipe(
-        Stream.tap((entry) =>
-          entry.event._tag === 'Requested'
-            ? service.respond(entry.session, entry.event.request.id, {
-                decision: { choices: ['allow'] },
-              })
-            : Effect.void,
-        ),
-        Stream.runCollect,
-      );
+    const entries = yield* service.run({ cwd: '/tmp/agent-fake', prompt }).pipe(
+      Stream.tap((entry) =>
+        entry.event._tag === 'Requested'
+          ? service.respond(entry.session, entry.event.request.id, {
+              decision: { choices: ['allow'] },
+            })
+          : Effect.void,
+      ),
+      Stream.runCollect,
+    );
     return [...entries];
   });
 

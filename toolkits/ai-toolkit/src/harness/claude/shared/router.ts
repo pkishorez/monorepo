@@ -25,6 +25,7 @@ export interface RouterConfig {
   readonly linger?: Duration.Input;
   readonly env: Record<string, string | undefined>;
   readonly executable: string | undefined;
+  readonly home?: string;
 }
 
 interface Entry {
@@ -48,7 +49,7 @@ const attempt = <A>(what: string, run: () => Promise<A>) =>
       new ClaudeError({ message: `Claude Code did not ${what}`, cause }),
   });
 
-export const makeClaude = (
+export const makeRouter = (
   config: RouterConfig,
 ): Effect.Effect<ClaudeService, never, ClaudeDriver | Scope.Scope> =>
   Effect.gen(function* () {
@@ -74,28 +75,31 @@ export const makeClaude = (
           : { pathToClaudeCodeExecutable: executable }),
         env: {
           ...(options?.env ?? config.env),
+          ...(config.home === undefined
+            ? {}
+            : { CLAUDE_CONFIG_DIR: config.home }),
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1',
         },
         extraArgs: { ...options?.extraArgs, 'replay-user-messages': null },
       };
     };
 
-    const drop = (id: string, instance: Instance) =>
+    const drop = (session: string, instance: Instance) =>
       Effect.suspend(() => {
-        const entry = entries.get(id);
+        const entry = entries.get(session);
         if (entry?.instance !== instance) return Effect.void;
-        entries.delete(id);
+        entries.delete(session);
         return Scope.close(entry.scope, Exit.void);
       });
 
-    const release = (id: string, entry: Entry) =>
+    const release = (session: string, entry: Entry) =>
       Effect.suspend(() => {
         entry.refs -= 1;
         if (entry.refs > 0) return Effect.void;
         return Effect.sleep(linger).pipe(
           Effect.andThen(
             Effect.suspend(() =>
-              entry.refs === 0 ? drop(id, entry.instance) : Effect.void,
+              entry.refs === 0 ? drop(session, entry.instance) : Effect.void,
             ),
           ),
           Effect.forkIn(scope),
@@ -116,11 +120,11 @@ export const makeClaude = (
         );
       });
 
-    const open = (id: string, options: Options) =>
+    const open = (session: string, options: Options) =>
       Effect.gen(function* () {
         const instanceScope = yield* Scope.fork(scope);
         const instance = yield* makeInstance({
-          id,
+          session,
           cwd: options.cwd ?? '',
           options,
         }).pipe(
@@ -134,30 +138,32 @@ export const makeClaude = (
           refs: 0,
           linger: undefined,
         };
-        entries.set(id, entry);
+        entries.set(session, entry);
         yield* instance.gone.pipe(
-          Effect.andThen(drop(id, instance)),
+          Effect.andThen(drop(session, instance)),
           Effect.forkIn(scope),
         );
         return entry;
       });
 
-    const hold = (id: string, options: Options) =>
+    const hold = (session: string, options: Options) =>
       Effect.acquireRelease(
         lock.withPermits(1)(
           Effect.suspend(() => {
-            const found = entries.get(id);
+            const found = entries.get(session);
             return Effect.flatMap(
-              found === undefined ? open(id, options) : Effect.succeed(found),
+              found === undefined
+                ? open(session, options)
+                : Effect.succeed(found),
               take,
             );
           }),
         ),
-        (entry) => release(id, entry),
+        (entry) => release(session, entry),
       );
 
-    const run = (
-      id: string,
+    const runOn = (
+      session: string,
       options: Options,
       prompt: Prompt,
       mode: Mode = 'queue',
@@ -166,7 +172,7 @@ export const makeClaude = (
         Effect.uninterruptible(
           Effect.gen(function* () {
             const holder = yield* Scope.fork(scope);
-            const entry = yield* hold(id, options).pipe(
+            const entry = yield* hold(session, options).pipe(
               Scope.provide(holder),
               Effect.onError(() => Scope.close(holder, Exit.void)),
             );
@@ -181,20 +187,20 @@ export const makeClaude = (
         ),
       );
 
-    const liveOne = (id: string) =>
+    const liveOne = (session: string) =>
       Effect.suspend(() => {
-        const entry = entries.get(id);
+        const entry = entries.get(session);
         return entry === undefined
-          ? Effect.fail(new NotLive({ id }))
+          ? Effect.fail(new NotLive({ id: session }))
           : Effect.succeed(entry.instance);
       });
 
     const ask = <A>(
-      id: string,
+      session: string,
       what: string,
       call: (instance: Instance) => Promise<A>,
     ) =>
-      Effect.flatMap(liveOne(id), (instance) =>
+      Effect.flatMap(liveOne(session), (instance) =>
         attempt(what, () => call(instance)),
       );
 
@@ -226,47 +232,48 @@ export const makeClaude = (
     const sessions = driver.sessions;
 
     const service: ClaudeService = {
-      create: (input) => {
-        const id = crypto.randomUUID();
-        return run(
-          id,
-          optionsOf(input.cwd, input.options, { sessionId: id }),
+      harness: 'claude',
+      run: (input) => {
+        const session = crypto.randomUUID();
+        return runOn(
+          session,
+          optionsOf(input.cwd, input.options, { sessionId: session }),
           input.prompt,
         );
       },
       fork: (input) => {
-        const id = crypto.randomUUID();
-        return run(
-          id,
+        const session = crypto.randomUUID();
+        return runOn(
+          session,
           optionsOf(input.cwd, input.options, {
-            resume: input.id,
+            resume: input.session,
             forkSession: true,
-            sessionId: id,
+            sessionId: session,
             ...(input.at === undefined ? {} : { resumeSessionAt: input.at }),
           }),
           input.prompt,
         );
       },
       send: (input) =>
-        run(
-          input.id,
-          optionsOf(input.cwd, input.options, { resume: input.id }),
+        runOn(
+          input.session,
+          optionsOf(input.cwd, input.options, { resume: input.session }),
           input.prompt,
           input.mode,
         ),
-      respond: (id, requestId, answer) =>
-        Effect.flatMap(liveOne(id), (instance) =>
+      respond: (session, requestId, answer) =>
+        Effect.flatMap(liveOne(session), (instance) =>
           instance.respond(requestId, answer),
         ),
-      cancel: (id) =>
-        Effect.flatMap(liveOne(id), (instance) => instance.cancel),
-      watch: (id) =>
+      cancel: (session) =>
+        Effect.flatMap(liveOne(session), (instance) => instance.cancel),
+      watch: (session) =>
         Stream.unwrap(
           Effect.suspend(() => {
-            const entry = entries.get(id);
+            const entry = entries.get(session);
             if (entry === undefined) return Effect.succeed(Stream.empty);
             return Effect.acquireRelease(take(entry), () =>
-              release(id, entry),
+              release(session, entry),
             ).pipe(Effect.as(entry.instance.watch));
           }),
         ),
@@ -285,48 +292,56 @@ export const makeClaude = (
         briefly(input, 'report its limits', (control) => control.usage()).pipe(
           Effect.flatMap(checkedLimits),
         ),
-      contextUsage: (id) =>
-        ask(id, 'report its context usage', (instance) =>
+      contextUsage: (session) =>
+        ask(session, 'report its context usage', (instance) =>
           instance.control.getContextUsage(),
         ),
-      mcpServerStatus: (id) =>
-        ask(id, 'report its MCP servers', (instance) =>
+      mcpServerStatus: (session) =>
+        ask(session, 'report its MCP servers', (instance) =>
           instance.control.mcpServerStatus(),
         ),
-      setModel: (id, model) =>
-        ask(id, 'change model', (instance) => instance.control.setModel(model)),
-      setPermissionMode: (id, mode) =>
-        ask(id, 'change permission mode', (instance) =>
+      setModel: (session, model) =>
+        ask(session, 'change model', (instance) =>
+          instance.control.setModel(model),
+        ),
+      setPermissionMode: (session, mode) =>
+        ask(session, 'change permission mode', (instance) =>
           instance.control.setPermissionMode(mode),
         ),
-      applyFlagSettings: (id, settings) =>
-        ask(id, 'apply the settings', (instance) =>
+      applyFlagSettings: (session, settings) =>
+        ask(session, 'apply the settings', (instance) =>
           instance.control.applyFlagSettings(settings),
         ),
 
       listSessions: (options) =>
         attempt('list sessions', () => sessions.listSessions(options)),
-      sessionInfo: (id, options) =>
-        attempt('read the session', () => sessions.getSessionInfo(id, options)),
-      sessionMessages: (id, options) =>
+      sessionInfo: (session, options) =>
         attempt('read the session', () =>
-          sessions.getSessionMessages(id, options),
+          sessions.getSessionInfo(session, options),
         ),
-      listSubagents: (id, options) =>
-        attempt('list subagents', () => sessions.listSubagents(id, options)),
-      subagentMessages: (id, agentId, options) =>
+      sessionMessages: (session, options) =>
+        attempt('read the session', () =>
+          sessions.getSessionMessages(session, options),
+        ),
+      listSubagents: (session, options) =>
+        attempt('list subagents', () =>
+          sessions.listSubagents(session, options),
+        ),
+      subagentMessages: (session, agentId, options) =>
         attempt('read the subagent', () =>
-          sessions.getSubagentMessages(id, agentId, options),
+          sessions.getSubagentMessages(session, agentId, options),
         ),
-      renameSession: (id, title, options) =>
+      renameSession: (session, title, options) =>
         attempt('rename the session', () =>
-          sessions.renameSession(id, title, options),
+          sessions.renameSession(session, title, options),
         ),
-      tagSession: (id, tag, options) =>
-        attempt('tag the session', () => sessions.tagSession(id, tag, options)),
-      deleteSession: (id, options) =>
+      tagSession: (session, tag, options) =>
+        attempt('tag the session', () =>
+          sessions.tagSession(session, tag, options),
+        ),
+      deleteSession: (session, options) =>
         attempt('delete the session', () =>
-          sessions.deleteSession(id, options),
+          sessions.deleteSession(session, options),
         ),
     };
     return service;

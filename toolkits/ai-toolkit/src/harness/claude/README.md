@@ -4,9 +4,11 @@ Claude Code as one Effect Service, through the Claude Agent SDK, typed in the SD
 
 ## Big picture
 
-`Claude` follows the [harness contract](../../../docs/contract.md). Each live session is one SDK `query()` in streaming-input mode; a Run is one pushed user message and every record until Claude Code answers it. Records, requests (`canUseTool`'s and `onElicitation`'s arguments), answers (`PermissionResult` or `ElicitationResult`) and options (`Options`, minus `abortController`, `canUseTool`, `continue`, `cwd`, `forkSession`, `onElicitation`, `resume`, `resumeSessionAt` and `sessionId`, which the toolkit owns) are the SDK's types. `create` picks the session id itself (`sessionId`), so `Started` comes at once; `send` resumes (`resume`) when no process is live; `fork` resumes with `forkSession`, a fresh `sessionId`, and `resumeSessionAt` set to the `at` of an `Ended`, the last main-thread message uuid of that Run. `send`'s `mode` is `queue` (the default: wait behind a Run in progress) or `steer`: join the Run in progress, pushed with `priority: 'next'`, ahead of anything queued, and stream that Run from its start. With no Run in progress, live or not, a steer runs like any `send`.
+`Claude` follows the [harness contract](../../../docs/contract.md). Each live session is one SDK `query()` in streaming-input mode; a Run is one pushed user message and every record until Claude Code answers it. Records, requests (`canUseTool`'s and `onElicitation`'s arguments), answers (`PermissionResult` or `ElicitationResult`) and options (`Options`, minus `abortController`, `canUseTool`, `continue`, `cwd`, `forkSession`, `onElicitation`, `resume`, `resumeSessionAt` and `sessionId`, which the toolkit owns) are the SDK's types. `run` picks the session id itself (`sessionId`), so `Started` comes at once; `send` resumes (`resume`) when no process is live; `fork` resumes with `forkSession`, a fresh `sessionId`, and `resumeSessionAt` set to the `at` of an `Ended`, the last main-thread message uuid of that Run. `send`'s `mode` is `queue` (the default: wait behind a Run in progress) or `steer`: join the Run in progress, pushed with `priority: 'next'`, ahead of anything queued, and stream that Run from its start. With no Run in progress, live or not, a steer runs like any `send`.
 
-It runs the Claude Code the user installed: `claude` on `PATH`, or the Layer's `executable`, or `pathToClaudeCodeExecutable`. It never falls back to the copy bundled in the SDK's platform package; with none installed, the stream fails with `ClaudeError`.
+It runs the Claude Code the user installed: `claude` on `PATH`, or the `executable` option, or `pathToClaudeCodeExecutable`. It never falls back to the copy bundled in the SDK's platform package. `makeClaude` and `layer` never fail and start nothing: with none installed, each call that starts Claude Code, `about` included, fails with `ClaudeError` (`Claude Code is not installed: …`).
+
+The `home` option is a Claude Code config folder in place of `~/.claude`: it is set as `CLAUDE_CONFIG_DIR` in the env of every process the toolkit starts, `about` and `limits` included, and `process.env` is never changed. The SDK's session functions (`listSessions` and the rest) read `CLAUDE_CONFIG_DIR` from the toolkit's own process, so with a `home` each one runs in a short-lived Node process with that env instead; given a `sessionStore`, they run in place. A fresh `home` is signed out: `about().account` has `email`, `organization`, `plan` and `apiKey` all `null`, and `limits().available` is false.
 
 What Claude Code does, found by running it (Claude Code 2.1.332, SDK 0.3.309):
 
@@ -30,7 +32,8 @@ See the [contract](../../../docs/contract.md); this subpath needs `@anthropic-ai
 | Export                     | What it does                                                                                                                                         |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Claude`                   | The Service tag, keyed `@kestack/ai-toolkit/Claude`.                                                                                                 |
-| `Claude.create`            | Starts a session and its first Run; `Started` first, `Ended` last.                                                                                   |
+| `Claude.harness`           | The harness's name, `'claude'`.                                                                                                                      |
+| `Claude.run`               | Starts a session and its first Run; `Started` first, `Ended` last.                                                                                   |
 | `Claude.fork`              | Starts a new session from another one, at an `Ended`'s `at` or its end, and runs its first Run.                                                      |
 | `Claude.send`              | Runs a prompt on a session: live, resumed, queued, or with `mode: 'steer'` joining the Run.                                                          |
 | `Claude.respond`           | Answers a pending request: a `PermissionResult` for a tool, an `ElicitationResult` for an elicitation.                                               |
@@ -57,17 +60,19 @@ See the [contract](../../../docs/contract.md); this subpath needs `@anthropic-ai
 
 ### `@kestack/ai-toolkit/harness/claude/real`
 
-| Export  | What it does                                                                        |
-| ------- | ----------------------------------------------------------------------------------- |
-| `layer` | The `Claude` Layer, with `linger` (default 30 seconds) and the `executable` to run. |
+| Export       | What it does                                                                                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `makeClaude` | The `Claude` Service as a plain value in a Scope, with `linger` (default 30 seconds), the `executable` to run and its `home`. |
+| `layer`      | The `Claude` Layer of `makeClaude`, with the same options.                                                                    |
 
 ### `@kestack/ai-toolkit/harness/claude/fake`
 
-| Export       | What it does                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------- |
-| `layer`      | The `Claude` Layer without Claude Code, replaying recordings; same routing as the real one. |
-| `recordings` | The Runs the e2e test recorded from the real Claude Code.                                   |
-| `answers`    | The fixed answers of the harness-specific methods, recorded the same way.                   |
+| Export       | What it does                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `makeClaude` | The `Claude` Service without Claude Code, as a plain value in a Scope, replaying recordings. |
+| `layer`      | The `Claude` Layer of the fake `makeClaude`; same routing as the real one.                   |
+| `recordings` | The Runs the e2e test recorded from the real Claude Code.                                    |
+| `answers`    | The fixed answers of the harness-specific methods, recorded the same way.                    |
 
 ## Usage
 
@@ -82,10 +87,10 @@ import * as ClaudeReal from '@kestack/ai-toolkit/harness/claude/real';
 
 const program = Effect.gen(function* () {
   const claude = yield* Claude;
-  let id = '';
+  let session = '';
   let steered = false;
   return yield* claude
-    .create({
+    .run({
       cwd,
       prompt:
         'Use the Bash tool to run `sleep 3; echo one`. Then reply with the output.',
@@ -93,13 +98,13 @@ const program = Effect.gen(function* () {
     })
     .pipe(
       Stream.tap((out) => {
-        if (out._tag === 'Started') id = out.id;
+        if (out._tag === 'Started') session = out.session;
         if (steered || out._tag !== 'Record' || out.record.type !== 'assistant')
           return Effect.void;
         steered = true;
         return claude
           .send({
-            id,
+            session,
             cwd,
             prompt: 'Also end your reply with the word BANANA.',
             mode: 'steer',
@@ -121,7 +126,7 @@ Effect.runPromise(program.pipe(Effect.provide(ClaudeReal.layer())));
 
 ```ts
 claude
-  .create({
+  .run({
     cwd,
     prompt: 'Create note.txt containing: hi',
     options: { model: 'haiku' },
@@ -129,7 +134,7 @@ claude
   .pipe(
     Stream.tap((out) =>
       out._tag === 'Requested'
-        ? claude.respond(id, out.request.options.requestId, {
+        ? claude.respond(session, out.request.options.requestId, {
             behavior: 'allow',
             updatedInput: out.request.input,
           })
@@ -148,7 +153,7 @@ claude
 import * as ClaudeFake from '@kestack/ai-toolkit/harness/claude/fake';
 
 const outs =
-  yield * claude.create({ cwd, prompt: 'permission' }).pipe(Stream.runCollect);
+  yield * claude.run({ cwd, prompt: 'permission' }).pipe(Stream.runCollect);
 // ...
 program.pipe(Effect.provide(ClaudeFake.layer({ linger: '5 seconds' })));
 ```

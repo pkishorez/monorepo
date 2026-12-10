@@ -2,21 +2,20 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  deleteSession,
-  getSessionInfo,
-  getSessionMessages,
-  getSubagentMessages,
-  listSessions,
-  listSubagents,
   query,
-  renameSession,
-  tagSession,
   type Query,
   type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import { Effect, Layer, Stream } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 import { ClaudeError } from '../contract/index.js';
-import { ClaudeDriver, type Connection, type Driver } from '../shared/index.js';
+import {
+  ClaudeDriver,
+  type Driver,
+  type Connection,
+  type Sessions,
+} from '../shared/index.js';
+import { inHome, local } from './sessions.js';
 
 const input = () => {
   const waiting: Array<SDKUserMessage> = [];
@@ -72,7 +71,7 @@ const connect = (live: Query, write: Connection['write']): Connection => {
   };
 };
 
-export const realDriver: Driver = {
+const driverOf = (sessions: Sessions): Driver => ({
   open: (options) =>
     options.pathToClaudeCodeExecutable === undefined
       ? Effect.fail(
@@ -111,16 +110,14 @@ export const realDriver: Driver = {
     }),
     (dir) => Effect.sync(() => rmSync(dir, { recursive: true, force: true })),
   ),
-  sessions: {
-    listSessions,
-    getSessionInfo,
-    getSessionMessages,
-    listSubagents,
-    getSubagentMessages,
-    renameSession,
-    tagSession,
-    deleteSession,
-  },
-};
+  sessions,
+});
 
-export const layerReal = Layer.succeed(ClaudeDriver, realDriver);
+export const layer = (home: string | undefined) =>
+  Layer.effect(
+    ClaudeDriver,
+    Effect.gen(function* () {
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+      return driverOf(home === undefined ? local : inHome(home, spawner));
+    }),
+  );

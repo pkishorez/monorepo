@@ -34,9 +34,9 @@ const lastEnded = <A extends { readonly _tag: string }>(
 
 const firstId = (outs: ReadonlyArray<{ readonly _tag: string }>): string => {
   const first = outs[0];
-  if (first?._tag !== 'Started' || !('id' in first))
+  if (first?._tag !== 'Started' || !('session' in first))
     throw new Error('No Started first');
-  return String(first.id);
+  return String(first.session);
 };
 
 afterAll(() => {
@@ -59,7 +59,7 @@ describe.runIf(e2e)('a Claude session handed over to Codex', () => {
           const codex = yield* Codex;
 
           const first = yield* Stream.runCollect(
-            claude.create({
+            claude.run({
               cwd,
               prompt:
                 'Remember this: the release codename is BLUE-HERON-42. Reply with just OK.',
@@ -71,7 +71,7 @@ describe.runIf(e2e)('a Claude session handed over to Codex', () => {
 
           const summarized = yield* Stream.runCollect(
             claude.fork({
-              id: claudeId,
+              session: claudeId,
               cwd,
               prompt:
                 'Summarize this conversation for another agent in one sentence, keeping every name and code exactly.',
@@ -97,7 +97,7 @@ describe.runIf(e2e)('a Claude session handed over to Codex', () => {
             models.data[0]?.id ??
             '';
           const handed = yield* Stream.runCollect(
-            codex.create({
+            codex.run({
               thread: { cwd, approvalPolicy: 'never', sandbox: 'read-only' },
               turn: {
                 model,

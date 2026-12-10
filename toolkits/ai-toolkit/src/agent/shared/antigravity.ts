@@ -1,6 +1,7 @@
 import type {
   ContentBlock,
   McpServer as AcpMcpServer,
+  SessionConfigOption,
   SessionNotification,
 } from '@agentclientprotocol/sdk/unstable';
 import { Effect, Stream } from 'effect';
@@ -15,17 +16,20 @@ import type {
 } from '../../harness/antigravity/contract/index.ts';
 import { antigravity } from '../../projection/index.ts';
 import {
-  AgentError,
-  NotLive,
+  Failed,
+  NoSession,
+  Unsupported,
   type Capabilities,
   type Channel,
   type Effort,
   type McpServer,
   type Policy,
   type RunInput,
+  type Status,
 } from '../contract/index.ts';
 import { Step, type Adapter, type Piece } from './adapter.ts';
 import { requestOf } from './request.ts';
+import { effortsOf } from './status.ts';
 
 type AntigravityService = Antigravity['Service'];
 
@@ -82,7 +86,7 @@ const mcpOf = (name: string, server: McpServer): AcpMcpServer =>
         env: pairs(server.env),
       };
 
-const mcpServersOf = (input: RunInput): Array<AcpMcpServer> =>
+const mcpServersOf = (input: RunInput<'antigravity'>): Array<AcpMcpServer> =>
   Object.entries(input.setup?.mcp ?? {}).map(([name, server]) =>
     mcpOf(name, server),
   );
@@ -97,7 +101,7 @@ const policyOf = (policy: Policy | undefined): ReadonlyArray<ConfigValue> => {
   return [select('mode', policy.plan === true ? 'plan' : MODES[policy.level])];
 };
 
-const configOf = (input: RunInput): Array<ConfigValue> => {
+const configOf = (input: RunInput<'antigravity'>): Array<ConfigValue> => {
   const native = (input.native ?? {}) as AntigravityNative;
   return [
     ...(input.model?.id === undefined ? [] : [select('model', input.model.id)]),
@@ -109,7 +113,7 @@ const configOf = (input: RunInput): Array<ConfigValue> => {
   ];
 };
 
-const flagsOf = (input: RunInput): Flags | undefined => {
+const flagsOf = (input: RunInput<'antigravity'>): Flags | undefined => {
   const native = (input.native ?? {}) as AntigravityNative;
   const full = input.policy?.level === 'full' && input.policy.plan !== true;
   if (!full && native.flags === undefined) return undefined;
@@ -119,7 +123,7 @@ const flagsOf = (input: RunInput): Flags | undefined => {
   };
 };
 
-const promptOf = (input: RunInput): Array<ContentBlock> => [
+const promptOf = (input: RunInput<'antigravity'>): Array<ContentBlock> => [
   { type: 'text', text: input.prompt },
   ...(input.images ?? []).map((image): ContentBlock => ({
     type: 'image',
@@ -128,7 +132,7 @@ const promptOf = (input: RunInput): Array<ContentBlock> => [
   })),
 ];
 
-const runOf = (input: RunInput) => {
+const runOf = (input: RunInput<'antigravity'>) => {
   const flags = flagsOf(input);
   return {
     prompt: promptOf(input),
@@ -171,8 +175,8 @@ const translator = (run: number) => {
   return (out: Out): Step => {
     switch (out._tag) {
       case 'Started':
-        session = out.id;
-        return Step.Started({ session: out.id });
+        session = out.session;
+        return Step.Started({ session: out.session });
       case 'Queued':
         return Step.Queued({ position: out.position });
       case 'Record': {
@@ -211,14 +215,59 @@ const translator = (run: number) => {
 };
 
 const failed = (error: AntigravityError) =>
-  new AgentError({ message: error.message, cause: error });
+  new Failed({ message: error.message, cause: error });
 
 const notLive =
   (session: string) =>
-  (error: AntigravityNotLive | AntigravityError): NotLive | AgentError =>
-    error._tag === 'NotLive' ? new NotLive({ session }) : failed(error);
+  (error: AntigravityNotLive | AntigravityError): NoSession | Failed =>
+    error._tag === 'NotLive' ? new NoSession({ session }) : failed(error);
 
-export const antigravityAdapter = (service: AntigravityService): Adapter => {
+interface Choice {
+  readonly value: string;
+  readonly name: string;
+}
+
+const choicesOf = (
+  options: ReadonlyArray<SessionConfigOption>,
+  id: string,
+): ReadonlyArray<Choice> => {
+  const option = options.find((one) => one.id === id);
+  if (option?.type !== 'select') return [];
+  return option.options.flatMap((entry): ReadonlyArray<Choice> =>
+    'value' in entry ? [entry] : entry.options,
+  );
+};
+
+const valuesOf = (options: ReadonlyArray<SessionConfigOption>, id: string) =>
+  choicesOf(options, id).map((choice) => choice.value);
+
+const tierOf = (meta: unknown): string | undefined => {
+  if (typeof meta !== 'object' || meta === null) return undefined;
+  const antigravity = (meta as Record<string, unknown>)['antigravity'];
+  if (typeof antigravity !== 'object' || antigravity === null) return undefined;
+  const tier = (antigravity as Record<string, unknown>)['tier'];
+  if (typeof tier !== 'object' || tier === null) return undefined;
+  const name = (tier as Record<string, unknown>)['name'];
+  return typeof name === 'string' ? name : undefined;
+};
+
+const missing = (error: AntigravityError): boolean => {
+  const cause: unknown = error.cause;
+  if (typeof cause !== 'object' || cause === null) return false;
+  if (
+    'reason' in cause &&
+    typeof cause.reason === 'object' &&
+    cause.reason !== null &&
+    '_tag' in cause.reason &&
+    cause.reason._tag === 'NotFound'
+  )
+    return true;
+  return 'code' in cause && cause.code === 'ENOENT';
+};
+
+export const antigravityAdapter = (
+  service: AntigravityService,
+): Adapter<'antigravity'> => {
   let runs = 0;
 
   const steps = (outs: Stream.Stream<Out, AntigravityError>) =>
@@ -233,7 +282,7 @@ export const antigravityAdapter = (service: AntigravityService): Adapter => {
     capabilities,
     run: (input) =>
       steps(
-        service.create({
+        service.run({
           ...runOf(input),
           session: { cwd: input.cwd, mcpServers: mcpServersOf(input) },
           ...(input.setup?.instructions === undefined
@@ -253,8 +302,7 @@ export const antigravityAdapter = (service: AntigravityService): Adapter => {
           ...(input.mode === undefined ? {} : { mode: input.mode }),
         }),
       ),
-    fork: () =>
-      Stream.fail(new AgentError({ message: 'Antigravity cannot fork' })),
+    fork: () => Stream.fail(new Unsupported({ feature: 'fork' })),
     respond: (session, request, reply) =>
       Effect.suspend(() => {
         const native = request.native as AntigravityRequest;
@@ -271,6 +319,34 @@ export const antigravityAdapter = (service: AntigravityService): Adapter => {
     cancel: (session) =>
       service
         .cancel(session)
-        .pipe(Effect.mapError(() => new NotLive({ session }))),
+        .pipe(Effect.mapError(() => new NoSession({ session }))),
+    status: service.about().pipe(
+      Effect.map((about): Status => {
+        const version = about.initialize.agentInfo?.version;
+        const options = about.session?.configOptions ?? [];
+        const efforts = effortsOf(valuesOf(options, 'thought_level'));
+        const current = options.find((one) => one.id === 'model');
+        const tier = tierOf(about.session?._meta);
+        return {
+          installed: true,
+          ...(version === undefined ? {} : { version }),
+          signedIn: about.session !== undefined,
+          ...(tier === undefined ? {} : { plan: tier }),
+          models: choicesOf(options, 'model').map((choice) => ({
+            id: choice.value,
+            name: choice.name,
+            efforts,
+            default:
+              current?.type === 'select' &&
+              current.currentValue === choice.value,
+          })),
+        };
+      }),
+      Effect.catch((error) =>
+        missing(error)
+          ? Effect.succeed<Status>({ installed: false })
+          : Effect.fail(failed(error)),
+      ),
+    ),
   };
 };

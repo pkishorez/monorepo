@@ -20,9 +20,10 @@ import { type Run, stream } from './run.js';
 
 export interface RouterOptions {
   readonly linger?: Duration.Input | undefined;
+  readonly clean?: boolean | undefined;
 }
 
-export const makeOpenCode = (options: RouterOptions = {}) =>
+export const makeRouter = (options: RouterOptions = {}) =>
   Effect.gen(function* () {
     const driver = yield* Driver;
     const scope = yield* Effect.scope;
@@ -90,30 +91,30 @@ export const makeOpenCode = (options: RouterOptions = {}) =>
 
     const service: OpenCodeService = {
       ...driver.methods,
-      create: ({ session, prompt }) =>
+      harness: 'opencode',
+      clean: options.clean ?? false,
+      run: ({ options: session, prompt }) =>
         Stream.unwrap(
           driver
             .create(session ?? {})
             .pipe(Effect.flatMap((info) => submit(info.id, prompt))),
         ),
-      fork: ({ prompt, ...fork }) =>
+      fork: ({ session, prompt, ...fork }) =>
         Stream.unwrap(
           driver
-            .fork(fork)
+            .fork({ ...fork, sessionID: session })
             .pipe(Effect.flatMap((info) => submit(info.id, prompt))),
         ),
-      send: ({ sessionID, prompt, mode }) =>
+      send: ({ session, prompt, mode }) =>
         Stream.unwrap(
-          mode === 'steer'
-            ? steer(sessionID, prompt)
-            : submit(sessionID, prompt),
+          mode === 'steer' ? steer(session, prompt) : submit(session, prompt),
         ),
-      respond: (id, requestId, answer) =>
-        withLive(id, (i) => i.respond(requestId, answer)),
-      cancel: (id) => withLive(id, (i) => i.cancel),
-      watch: (id) =>
+      respond: (session, requestId, answer) =>
+        withLive(session, (i) => i.respond(requestId, answer)),
+      cancel: (session) => withLive(session, (i) => i.cancel),
+      watch: (session) =>
         Stream.unwrap(
-          existing(id).pipe(
+          existing(session).pipe(
             Effect.map((i) => i.changes),
             Effect.catchTag('NotLive', () => Effect.succeed(Stream.empty)),
           ),

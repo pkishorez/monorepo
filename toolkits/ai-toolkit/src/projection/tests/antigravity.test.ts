@@ -17,11 +17,11 @@ const run = (name: string, reply: Reply = null, steer?: string) =>
     const service = yield* Antigravity;
     let id = '';
     const outs = yield* service
-      .create({ session: { cwd: '/tmp', mcpServers: [] }, prompt: text(name) })
+      .run({ session: { cwd: '/tmp', mcpServers: [] }, prompt: text(name) })
       .pipe(
         Stream.tap((out) =>
           Effect.gen(function* () {
-            if (out._tag === 'Started') id = out.id;
+            if (out._tag === 'Started') id = out.session;
             if (out._tag !== 'Requested') return;
             if (steer !== undefined) {
               const joined = yield* Deferred.make<void>();

@@ -1,14 +1,22 @@
-export { Agent, AgentError, NotLive } from './contract/index.ts';
-export { BATCHING, layer } from './shared/index.ts';
+export {
+  Agent,
+  Failed,
+  NoRequest,
+  NoSession,
+  Unsupported,
+} from './contract/index.ts';
+export { BATCHING, makeAgent } from './shared/index.ts';
 
-export type { LayerOptions, OpenCodeOptions } from './shared/index.ts';
 export type {
+  AgentError,
   AgentService,
   Answer,
   AskInput,
   Batching,
   Capabilities,
   Channel,
+  Client,
+  Clients,
   Effort,
   Entry,
   Event,
@@ -20,6 +28,9 @@ export type {
   McpServer,
   Mode,
   Model,
+  ModelInfo,
+  Natives,
+  Outcome,
   Policy,
   Request,
   RunInput,

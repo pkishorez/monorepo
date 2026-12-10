@@ -256,6 +256,8 @@ export const layerFake = (options: FakeOptions = {}) =>
           config: answer('config'),
           mcp: answer('mcp'),
           usageLimits: answer('usageLimits'),
+          integrations: answer('integrations'),
+          info: answer('info'),
         },
         client: Effect.fail(
           new OpenCodeError({ message: 'The fake has no OpenCode client' }),
