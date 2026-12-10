@@ -111,7 +111,10 @@ it('gives shared links waiting at the Hub, then new ones, each once', async () =
 it('gives an App a fake phone and kept files in memory through Plugin.layer', async () => {
   const fake = fakePhone();
   const layer = Plugin.layer({
-    transport: Transports.fake({ computers: [] }),
+    transport: Transports.fake({
+      computers: [],
+      protocol: () => Layer.effectContext(Effect.die('no Computer')),
+    }),
     phone: fake.layer,
   });
   await Effect.runPromise(
