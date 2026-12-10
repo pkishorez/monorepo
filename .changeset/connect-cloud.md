@@ -42,3 +42,4 @@ Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heart
 - Each pull request gets its own Connect. Production deploys only while `CONNECT_PROD_DEPLOYS` is `on`, and only once the CLI it expects is on npm as latest.
 - An app's tab opens its page while its Computers are offline, so it shows what it kept on this device.
 - An app's page that kept a copy of its UI naming no Version, as one kept while its Computer had not said its Version yet, fetches the served one and reloads into it once, instead of running the old copy for good.
+- The Hub ships its icons, the Connect mark on a dark tile, so Android's Chrome offers to install it.
