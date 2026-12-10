@@ -122,6 +122,18 @@ export const fakeDriver = (
               abort = undefined;
               continue;
             }
+            if ('elicitation' in entry) {
+              const controller = new AbortController();
+              abort = controller;
+              yield* Effect.promise(async () =>
+                options.onElicitation?.(entry.elicitation.request, {
+                  requestId: entry.elicitation.requestId,
+                  signal: controller.signal,
+                }),
+              );
+              abort = undefined;
+              continue;
+            }
             const message = entry.message;
             if (message.type === 'result') {
               Queue.offerUnsafe(out, {

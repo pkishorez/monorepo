@@ -1,0 +1,565 @@
+[
+  {
+    "id": "evt_2600df44c0017JOMO0dJRzSo39",
+    "created": 1796907856972,
+    "type": "session.inbox.enqueued",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "inboxID": "msg_2600df44a001D6blavGCFzIH0q",
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "item": {
+        "type": "user",
+        "payload": {
+          "text": "CONFIRM"
+        },
+        "delivery": "steer"
+      }
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 1,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600df44f001vDCBvMym1JgB0f",
+    "created": 1796907856975,
+    "type": "session.execution.started",
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe"
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 2,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600df461001LjrlX5kun6kToW",
+    "created": 1796907856993,
+    "metadata": {
+      "instructions": {
+        "initial": true
+      }
+    },
+    "type": "session.instructions.updated",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "delta": {
+        "core/codemode": "97f551cc06b921fe18d23deb256a32c78dd6008f732a5a52ae2d88723d73b9d6",
+        "core/skill-guidance": "cfd5574bbca66887e0f473a096c6b613d79dcbbdd1ac720599755231da3b1802",
+        "core/date": "8e98094c573ca72de103580b6d8319c2bb9a415ddb04f32d55d6efd7553b8e56",
+        "core/environment": "2eaebe42d3fb5ea05c8e5f2b5c90860b050a7cae305d27c66c4d8b6b7b1d3dd6"
+      }
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 3,
+      "version": 2
+    }
+  },
+  {
+    "id": "evt_2600df4630013Kj1c06kNchHar",
+    "created": 1796907856995,
+    "type": "session.inbox.delivered",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "inboxID": "msg_2600df44a001D6blavGCFzIH0q"
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 4,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600df49e001ihSmkIvO26X6eu",
+    "created": 1796907857054,
+    "type": "session.usage.updated",
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "cost": 0,
+      "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2600df49f001gYL3J33RO3gssK",
+    "created": 1796907857055,
+    "type": "session.step.started",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "agent": "build",
+      "model": {
+        "id": "mock-1",
+        "providerID": "mock",
+        "variant": "default"
+      },
+      "assistantMessageID": "msg_2600df48a001HUoHXzuLLm6i5Z",
+      "started": 1796907857037
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 6,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600df4a1001p4z4Y5nVug24yi",
+    "created": 1796907857057,
+    "type": "session.step.first-token",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600df48a001HUoHXzuLLm6i5Z"
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 7,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600df4a2001AKVkFfVzNXAmPs",
+    "created": 1796907857058,
+    "type": "session.tool.input.started",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600df48a001HUoHXzuLLm6i5Z",
+      "id": "call_2",
+      "name": "execute"
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 8,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600df4a4001QoX5xNZa7TlBgU",
+    "created": 1796907857060,
+    "type": "session.tool.input.ended",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600df48a001HUoHXzuLLm6i5Z",
+      "id": "call_2",
+      "text": "{\"code\":\"return await tools.poc.poc_confirm({})\"}"
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 9,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600df4a5001nB3pN3Wv5t11f6",
+    "created": 1796907857061,
+    "type": "session.tool.called",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600df48a001HUoHXzuLLm6i5Z",
+      "id": "call_2",
+      "input": {
+        "code": "return await tools.poc.poc_confirm({})"
+      },
+      "executed": false
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 10,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600df4a6001sGaXJMCK0PsDFp",
+    "created": 1796907857062,
+    "type": "session.step.streamed",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600df48a001HUoHXzuLLm6i5Z"
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 11,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600df4c4001HAXDjvZllSc6c3",
+    "created": 1796907857092,
+    "type": "session.tool.progress",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600df48a001HUoHXzuLLm6i5Z",
+      "id": "call_2",
+      "metadata": {
+        "toolCalls": [
+          {
+            "tool": "poc.poc_confirm",
+            "status": "running"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "evt_2600df4cb002MY9hw2UFz13KBQ",
+    "created": 1796907857099,
+    "type": "form.created",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "form": {
+        "id": "frm_2600df4cb0016wxXwszOmgKKPC",
+        "sessionID": "global",
+        "title": "poc is requesting input",
+        "metadata": {
+          "kind": "mcp-elicitation",
+          "server": "poc",
+          "message": "Pick a colour"
+        },
+        "fields": [
+          {
+            "key": "colour",
+            "title": "colour",
+            "required": true,
+            "type": "string",
+            "options": [
+              {
+                "value": "red",
+                "label": "red"
+              },
+              {
+                "value": "blue",
+                "label": "blue"
+              }
+            ],
+            "custom": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "evt_2600e2f7a001iH4aJSRCsEk4Kc",
+    "created": 1796907872122,
+    "type": "form.replied",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "id": "frm_2600df4cb0016wxXwszOmgKKPC",
+      "sessionID": "global",
+      "answer": {
+        "colour": "blue"
+      }
+    }
+  },
+  {
+    "id": "evt_2600e2f84001wAzg7E0Yap3mw1",
+    "created": 1796907872132,
+    "type": "session.tool.progress",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600df48a001HUoHXzuLLm6i5Z",
+      "id": "call_2",
+      "metadata": {
+        "toolCalls": [
+          {
+            "tool": "poc.poc_confirm",
+            "status": "completed"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "evt_2600e2f85001a8p4vr0sBIC4Qc",
+    "created": 1796907872133,
+    "type": "session.tool.success",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600df48a001HUoHXzuLLm6i5Z",
+      "id": "call_2",
+      "content": [
+        {
+          "type": "text",
+          "text": "elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15033"
+        }
+      ],
+      "metadata": {
+        "toolCalls": [
+          {
+            "tool": "poc.poc_confirm",
+            "status": "completed"
+          }
+        ],
+        "truncated": false
+      },
+      "executed": false
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 12,
+      "version": 2
+    }
+  },
+  {
+    "id": "evt_2600e2f870015SJJpvdVcsRhh8",
+    "created": 1796907872135,
+    "type": "session.step.ended",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600df48a001HUoHXzuLLm6i5Z",
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "cost": 0
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 13,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600e2f88001YV7My2Bvh8mYP2",
+    "created": 1796907872136,
+    "type": "session.usage.updated",
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "cost": 0,
+      "tokens": {
+        "input": 20,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2600e2f9a001K27KrTS0hQT6Q5",
+    "created": 1796907872154,
+    "type": "session.step.started",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "agent": "build",
+      "model": {
+        "id": "mock-1",
+        "providerID": "mock",
+        "variant": "default"
+      },
+      "assistantMessageID": "msg_2600e2f90001g1cYo6RJEcrz2A",
+      "started": 1796907872148
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 14,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600e2f9b0019bNO6B5u9V2y1v",
+    "created": 1796907872155,
+    "type": "session.step.first-token",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600e2f90001g1cYo6RJEcrz2A"
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 15,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600e2f9c001p6Lmlvo6wtA6zE",
+    "created": 1796907872156,
+    "type": "session.text.started",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600e2f90001g1cYo6RJEcrz2A",
+      "ordinal": 0
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 16,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600e2fb9001cWd50jabAC8ugt",
+    "created": 1796907872185,
+    "type": "session.text.delta",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600e2f90001g1cYo6RJEcrz2A",
+      "ordinal": 0,
+      "delta": "TOOL RESULT: elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15033"
+    }
+  },
+  {
+    "id": "evt_2600e2fb90028xLB22R4JfzAWg",
+    "created": 1796907872185,
+    "type": "session.text.ended",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600e2f90001g1cYo6RJEcrz2A",
+      "ordinal": 0,
+      "text": "TOOL RESULT: elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15033"
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 17,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600e2fba001v6T7MDtBHa1FOm",
+    "created": 1796907872186,
+    "type": "session.step.streamed",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600e2f90001g1cYo6RJEcrz2A"
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 18,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600e2fbb001CzmLzhuZPF1XMO",
+    "created": 1796907872187,
+    "type": "session.step.ended",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "assistantMessageID": "msg_2600e2f90001g1cYo6RJEcrz2A",
+      "finish": "stop",
+      "rawFinish": "stop",
+      "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "cost": 0
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 19,
+      "version": 1
+    }
+  },
+  {
+    "id": "evt_2600e2fbc001CPmyeRSI33Trzi",
+    "created": 1796907872188,
+    "type": "session.usage.updated",
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "cost": 0,
+      "tokens": {
+        "input": 30,
+        "output": 15,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2600e2fbe001m7BwZl5upWCo3G",
+    "created": 1796907872190,
+    "type": "session.execution.succeeded",
+    "data": {
+      "sessionID": "ses_d9ff20bc5ffeTpinLTf494TVKe"
+    },
+    "durable": {
+      "aggregateID": "ses_d9ff20bc5ffeTpinLTf494TVKe",
+      "seq": 20,
+      "version": 1
+    }
+  }
+]

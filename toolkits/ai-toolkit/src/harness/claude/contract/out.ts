@@ -1,6 +1,9 @@
 import type {
   CanUseTool,
+  ElicitationRequest,
+  ElicitationResult,
   Options,
+  PermissionResult,
   PermissionMode,
   SDKMessage,
   SDKRateLimitInfo,
@@ -19,16 +22,26 @@ export type ClaudeOptions = Omit<
   | 'continue'
   | 'cwd'
   | 'forkSession'
+  | 'onElicitation'
   | 'resume'
   | 'resumeSessionAt'
   | 'sessionId'
 >;
 
-export interface ClaudeRequest {
+export interface ToolRequest {
   readonly toolName: string;
   readonly input: Record<string, unknown>;
   readonly options: Omit<Parameters<CanUseTool>[2], 'signal'>;
 }
+
+export interface ElicitationAsk {
+  readonly elicitation: ElicitationRequest;
+  readonly options: { readonly requestId: string };
+}
+
+export type ClaudeRequest = ToolRequest | ElicitationAsk;
+
+export type ClaudeAnswer = PermissionResult | ElicitationResult;
 
 export type Status = 'completed' | 'cancelled' | 'failed';
 

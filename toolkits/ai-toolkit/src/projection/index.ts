@@ -1,4 +1,10 @@
-export { antigravity, claude, codex } from './projectors/index.ts';
+export {
+  agent,
+  antigravity,
+  claude,
+  codex,
+  opencode,
+} from './projectors/index.ts';
 export { join, MessageSchema, ReplySchema } from './shared/index.ts';
 
 export type {

@@ -138,6 +138,7 @@ export const layerFake = (options: FakeOptions = {}) =>
               const answered = yield* Deferred.make<void>();
               fake.waiting.set(request, answered);
               yield* Deferred.await(answered);
+              yield* Effect.yieldNow;
             }
           }
           if (!replayed.some((one) => terminal.has(one.type))) {

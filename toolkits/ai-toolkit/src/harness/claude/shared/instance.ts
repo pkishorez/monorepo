@@ -1,8 +1,10 @@
 import type {
   CanUseTool,
+  ElicitationResult,
+  OnElicitation,
+  PermissionResult,
   Options,
   PermissionMode,
-  PermissionResult,
   SDKMessage,
   SDKRateLimitInfo,
   SDKResultMessage,
@@ -11,6 +13,7 @@ import type {
 import { Deferred, Duration, Effect, Exit, Scope, Stream } from 'effect';
 import {
   ClaudeError,
+  type ClaudeAnswer,
   type ClaudeRequest,
   type Live,
   type Mode,
@@ -38,7 +41,8 @@ interface Run {
 
 interface Asked {
   readonly request: ClaudeRequest;
-  readonly answer: (result: PermissionResult) => void;
+  readonly answer: (result: ClaudeAnswer) => void;
+  readonly drop: (message: string) => void;
 }
 
 interface Ending {
@@ -53,7 +57,7 @@ export interface Instance {
   ) => Stream.Stream<Out, ClaudeError>;
   readonly respond: (
     requestId: string,
-    answer: PermissionResult,
+    answer: ClaudeAnswer,
   ) => Effect.Effect<void, ClaudeError>;
   readonly cancel: Effect.Effect<void>;
   readonly watch: Stream.Stream<Live>;
@@ -140,30 +144,63 @@ export const makeInstance = (
     const changed = () => watchers.publish(live());
 
     const dropRequests = (message: string) => {
-      for (const asked of requests.values())
-        asked.answer({ behavior: 'deny', message });
+      for (const asked of requests.values()) asked.drop(message);
     };
 
-    const canUseTool: CanUseTool = (toolName, input, { signal, ...options }) =>
+    const ask = <A extends ClaudeAnswer>(
+      request: ClaudeRequest,
+      signal: AbortSignal,
+      pick: (answer: ClaudeAnswer) => A | undefined,
+      dropped: (message: string) => A,
+    ): Promise<A> =>
       new Promise((resolve) => {
-        const request: ClaudeRequest = { toolName, input, options };
-        const answer = (result: PermissionResult) => {
-          if (!requests.delete(options.requestId)) return;
+        const id = request.options.requestId;
+        const settle = (result: A) => {
+          if (!requests.delete(id)) return;
           changed();
           resolve(result);
         };
-        requests.set(options.requestId, { request, answer });
+        const drop = (message: string) => settle(dropped(message));
+        requests.set(id, {
+          request,
+          drop,
+          answer: (result) => {
+            const picked = pick(result);
+            if (picked !== undefined) settle(picked);
+          },
+        });
         signal.addEventListener(
           'abort',
-          () =>
-            answer({ behavior: 'deny', message: 'Claude Code stopped asking' }),
+          () => drop('Claude Code stopped asking'),
           { once: true },
         );
         current?.log.publish(Out.Requested({ request }));
         changed();
       });
 
-    const connection = yield* driver.open({ ...config.options, canUseTool });
+    const canUseTool: CanUseTool = (toolName, input, { signal, ...options }) =>
+      ask(
+        { toolName, input, options },
+        signal,
+        (answer): PermissionResult | undefined =>
+          'action' in answer ? undefined : answer,
+        (message): PermissionResult => ({ behavior: 'deny', message }),
+      );
+
+    const onElicitation: OnElicitation = (elicitation, { signal, requestId }) =>
+      ask(
+        { elicitation, options: { requestId } },
+        signal,
+        (answer): ElicitationResult | undefined =>
+          'action' in answer ? (answer as ElicitationResult) : undefined,
+        (): ElicitationResult => ({ action: 'cancel' }),
+      );
+
+    const connection = yield* driver.open({
+      ...config.options,
+      canUseTool,
+      onElicitation,
+    });
 
     const write = (uuid: Uuid, prompt: Prompt, steer: boolean) => {
       const message: SDKUserMessage = {
@@ -340,6 +377,13 @@ export const makeInstance = (
             return Effect.fail(
               new ClaudeError({
                 message: `No request ${requestId} is pending`,
+              }),
+            );
+          const fits = 'elicitation' in asked.request === 'action' in answer;
+          if (!fits)
+            return Effect.fail(
+              new ClaudeError({
+                message: `The answer does not fit request ${requestId}`,
               }),
             );
           asked.answer(answer);

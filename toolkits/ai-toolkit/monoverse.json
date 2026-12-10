@@ -15,6 +15,16 @@
       "from": "src/projection/projectors/",
       "to": "src/harness/*/contract/index.ts",
       "reason": "A projector reads the records of one harness, typed by that harness's contract."
+    },
+    {
+      "from": "src/agent/",
+      "to": "src/harness/*/contract/index.ts",
+      "reason": "The Agent drives each harness through its Service, typed by that harness's contract."
+    },
+    {
+      "from": "src/agent/",
+      "to": "src/projection/index.ts",
+      "reason": "The Agent asks each harness's projector how to show a request and how to turn a reply into the harness's answer."
     }
   ]
 }

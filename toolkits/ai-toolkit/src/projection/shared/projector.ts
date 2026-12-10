@@ -1,4 +1,4 @@
-import type { Message, Part, Reply } from './message.ts';
+import type { Message, Part, Question, Reply } from './message.ts';
 
 export const LIMIT = 4000;
 
@@ -61,9 +61,10 @@ export const join = (
 
 export const make = <R, Request, Answer>(
   one: (entry: Entry<R>, context: Required<Context>) => Projected | undefined,
-  rest: Omit<Projector<R, Request, Answer>, 'project'>,
+  rest: Omit<Projector<R, Request, Answer>, 'project' | 'one'>,
 ): Projector<R, Request, Answer> => ({
   ...rest,
+  one: (entry, context) => one(entry, { limit: LIMIT, ...context }),
   project: (entries, context) => {
     const full = { limit: LIMIT, ...context };
     return join(
@@ -97,6 +98,8 @@ export interface Projector<R, Request, Answer> {
     entries: ReadonlyArray<Entry<R>>,
     context: Context,
   ) => ReadonlyArray<Message>;
+  readonly one: (entry: Entry<R>, context: Context) => Projected | undefined;
+  readonly question: (request: Request) => Question | undefined;
   readonly answer: (request: Request, reply: Reply) => Answer | undefined;
   readonly requestId: (request: Request) => string;
   readonly isDelta: (record: R) => boolean;

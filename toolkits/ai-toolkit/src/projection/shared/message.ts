@@ -162,6 +162,7 @@ export const PartSchema = Schema.Union([
     channel: Schema.Literals(['text', 'reasoning']),
     text: Schema.String,
     stream: Schema.optionalKey(Schema.String),
+    offset: Schema.optionalKey(Schema.Finite),
   }),
   ToolSchema,
   ResultSchema,
@@ -188,6 +189,27 @@ export const PartSchema = Schema.Union([
   Schema.Struct({
     type: Schema.Literal('notice'),
     text: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal('answered'),
+    request: Schema.String,
+    reply: Schema.NullOr(
+      Schema.Record(
+        Schema.String,
+        Schema.Struct({
+          choices: Schema.Array(Schema.String),
+          text: Schema.optionalKey(Schema.String),
+        }),
+      ),
+    ),
+  }),
+  Schema.Struct({
+    type: Schema.Literal('expired'),
+    request: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal('unknown'),
+    data: Schema.Json,
   }),
   Schema.Struct({
     type: Schema.Literal('aside'),

@@ -8,9 +8,11 @@ import {
   type Scope,
   Stream,
 } from 'effect';
+import { FetchHttpClient } from 'effect/http';
 import {
   type Client,
   type Event,
+  type FormAnswer,
   type FormCreated,
   type HostOptions,
   OpenCodeError,
@@ -37,8 +39,33 @@ const lift =
   (...args: A) =>
     call(...args).pipe(Effect.mapError(toError));
 
-const events = (client: Client, id: SessionID) =>
+const GLOBAL = 'global';
+
+const globalFormOf = (event: Event): string | undefined => {
+  if (event.type === 'form.created')
+    return event.data.form.sessionID === GLOBAL
+      ? event.data.form.id
+      : undefined;
+  if (event.type === 'form.replied' || event.type === 'form.cancelled')
+    return event.data.sessionID === GLOBAL ? event.data.id : undefined;
+  return undefined;
+};
+
+const directoryOf = (event: Event): string | undefined =>
+  'location' in event ? event.location?.directory : undefined;
+
+const events = (client: Client, id: SessionID, globals: Map<string, string>) =>
   Effect.gen(function* () {
+    const info = yield* lift(client.session.get)({ sessionID: id });
+    const directory: string = info.location.directory;
+    const mine = (event: Event): boolean => {
+      if (sessionOf(event) === id) return true;
+      const form = globalFormOf(event);
+      if (form === undefined || directoryOf(event) !== directory) return false;
+      if (event.type === 'form.created') globals.set(form, directory);
+      else globals.delete(form);
+      return true;
+    };
     const queue = yield* Queue.unbounded<Event, OpenCodeError | Cause.Done>();
     const connected = yield* Deferred.make<void, OpenCodeError>();
     const subscription: Stream.Stream<Event, unknown> =
@@ -47,7 +74,7 @@ const events = (client: Client, id: SessionID) =>
       Stream.runForEach((event: Event) =>
         event.type === 'server.connected'
           ? Deferred.succeed(connected, undefined)
-          : sessionOf(event) === id
+          : mine(event)
             ? Queue.offer(queue, event)
             : Effect.void,
       ),
@@ -77,13 +104,41 @@ export const layerReal = (options: HostOptions) =>
       const host: Effect.Effect<Client, unknown, Scope.Scope> =
         Sdk.create(options);
       const client = yield* host.pipe(Effect.mapError(toError));
+      const globals = new Map<string, string>();
+      const replyForm = (
+        id: SessionID,
+        formID: string,
+        answer: FormAnswer,
+      ): Effect.Effect<void, OpenCodeError> =>
+        Effect.suspend(() => {
+          const directory = globals.get(formID);
+          const reply = lift(client.session.form.reply);
+          if (directory === undefined)
+            return reply({
+              ...answer,
+              sessionID: id,
+              formID: formID as FormCreated['data']['form']['id'],
+            });
+          return reply({
+            ...answer,
+            sessionID: GLOBAL,
+            formID: formID as FormCreated['data']['form']['id'],
+          }).pipe(
+            Effect.provideService(FetchHttpClient.RequestInit, {
+              headers: {
+                'x-opencode-directory': encodeURIComponent(directory),
+              },
+            }),
+            Effect.tap(() => Effect.sync(() => globals.delete(formID))),
+          );
+        });
       const prompt: (
         input: Parameters<Client['session']['prompt']>[0],
       ) => Effect.Effect<UserMessage, unknown> = client.session.prompt;
       return Driver.of({
         create: lift(client.session.create),
         fork: lift(client.session.fork),
-        events: (id) => events(client, id),
+        events: (id) => events(client, id, globals),
         prompt: (id, input, delivery) =>
           lift(prompt)({ ...input, sessionID: id, delivery }),
         interrupt: (id) =>
@@ -95,11 +150,7 @@ export const layerReal = (options: HostOptions) =>
                 sessionID: id,
                 requestID: requestId as PermissionAsked['data']['id'],
               })
-            : lift(client.session.form.reply)({
-                ...answer,
-                sessionID: id,
-                formID: requestId as FormCreated['data']['form']['id'],
-              }),
+            : replyForm(id, requestId, answer),
         methods: {
           sessions: lift(client.session.list),
           session: lift(client.session.get),

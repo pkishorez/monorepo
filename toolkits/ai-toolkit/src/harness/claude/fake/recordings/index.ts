@@ -1,5 +1,6 @@
 import type {
   CanUseTool,
+  ElicitationRequest,
   McpServerStatus,
   SDKControlGetContextUsageResponse,
   SDKControlGetUsageResponse,
@@ -9,6 +10,7 @@ import type {
 import answersJson from './answers.json' with { type: 'json' };
 import cancel from './cancel.json' with { type: 'json' };
 import create from './create.json' with { type: 'json' };
+import elicitation from './elicitation.json' with { type: 'json' };
 import fork from './fork.json' with { type: 'json' };
 import permission from './permission.json' with { type: 'json' };
 import question from './question.json' with { type: 'json' };
@@ -29,6 +31,7 @@ export const recordings: ReadonlyArray<Recording> = [
   question,
   cancel,
   structured,
+  elicitation,
 ].map(recordingOf);
 
 export const answers: Answers = answersOf(answersJson);
@@ -40,6 +43,12 @@ export type RecordingEntry =
         readonly toolName: string;
         readonly input: Record<string, unknown>;
         readonly options: Omit<Parameters<CanUseTool>[2], 'signal'>;
+      };
+    }
+  | {
+      readonly elicitation: {
+        readonly request: ElicitationRequest;
+        readonly requestId: string;
       };
     }
   | { readonly exit: string }

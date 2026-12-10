@@ -29,7 +29,7 @@ const text = (value: string): Array<ContentBlock> => [
   { type: 'text', text: value },
 ];
 
-const model = 'gemini-3.8-flash';
+const model = 'gemini-4-hydrogen';
 const cheap = [
   { configId: 'model', value: model },
   { configId: 'thought_level', value: 'low' },

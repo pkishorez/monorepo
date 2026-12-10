@@ -1,6 +1,7 @@
 import type { Event, Methods } from '../../contract/index.js';
 import cancel from './cancel.json' with { type: 'json' };
 import create from './create.json' with { type: 'json' };
+import elicitation from './elicitation.json' with { type: 'json' };
 import fork from './fork.json' with { type: 'json' };
 import recorded from './methods.json' with { type: 'json' };
 import permission from './permission.json' with { type: 'json' };
@@ -15,6 +16,7 @@ export const recordings: Readonly<Record<string, Recording>> = {
   fork: recording(fork),
   permission: recording(permission),
   cancel: recording(cancel),
+  elicitation: recording(elicitation),
 };
 
 export const methods: Readonly<Partial<Record<keyof Methods, unknown>>> =

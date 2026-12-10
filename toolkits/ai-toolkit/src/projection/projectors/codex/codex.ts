@@ -9,7 +9,7 @@ import {
   type Projector,
   type Reply,
 } from '../../shared/index.ts';
-import { project } from './project.ts';
+import { isToolApproval, project, questionOf } from './project.ts';
 
 const chosen = (reply: Reply): string | undefined =>
   reply?.['decision']?.choices[0];
@@ -72,6 +72,16 @@ const answer = (request: ServerRequest, reply: Reply): Answer | undefined => {
       const { params } = request;
       if (reply === null)
         return { action: 'decline', content: null, _meta: null };
+      if (isToolApproval(params)) {
+        const id = chosen(reply);
+        if (id !== 'accept' && id !== 'acceptForSession')
+          return { action: 'decline', content: null, _meta: null };
+        return {
+          action: 'accept',
+          content: {},
+          _meta: id === 'acceptForSession' ? { persist: 'session' } : null,
+        };
+      }
       if (params.mode !== 'form')
         return {
           action: chosen(reply) === 'accept' ? 'accept' : 'decline',
@@ -91,6 +101,7 @@ const answer = (request: ServerRequest, reply: Reply): Answer | undefined => {
 
 export const codex: Projector<Out, ServerRequest, Answer> = make(project, {
   answer,
+  question: questionOf,
   requestId: (request) => String(request.id),
   isDelta: (out) =>
     out._tag === 'Record' &&
