@@ -57,20 +57,26 @@ then shows Sign in with Google, the Accounts still signed in here as cards
 to continue as, or the Account: Computers, a tab per Plugin, and Settings.
 The DevTools button's World drives the Fakes. `cloud` connects and stops
 Computers, reports Statuses, holds an update, makes an MCP token, slows
-writes, and makes Cloud slow or unreachable; `pages` makes a Plugin door
-slow or missing and records where the Hub sent you back to, and its
-Plugin pages are placeholders; `tabs` sets the tab an Account last left
-open; `versions` puts out a newer build. `accounts` is auth-toolkit's
+writes, makes Cloud slow or unreachable, and changes an account elsewhere
+(**RemoveComputer**, **RemoveApp**, **TurnAppOff**); `pages` makes a Plugin
+door slow or missing and records where the Hub sent you back to, and its
+Plugin pages are placeholders; `doors` records the Plans the Hub sends each
+Plugin door, says an account opened a door before (**OpenedBefore**), and
+makes the doors stop answering (**SetDoors**); `versions` puts out a newer
+build. `accounts` is auth-toolkit's
 Sign-in fake (**SignInAs**, **Cancel**, **EndSignIn**) with Connect's own
 controls beside it: **SignInInAnotherTab**, **EndSignInOf**, **ShowTab**
 and **SetAuthWorker**, which makes the sign-in service slow or
 unreachable. `network`'s **SetOnline** takes the browser offline. Who is
-signed in here, and who signed in last, are kept in IndexedDB across
-reloads, under `connect-fake`, apart from the real Hub's `connect`. Every
-database the app keeps is listed once, on the `Databases` Service, and the
-Device deletes every account's databases once that account is no longer
-signed in here. `databases`' **LeaveData** leaves an account's data
-behind, as if it had signed in here before.
+signed in here, who signed in last, and each account's Listing (its
+Computers, its apps and the tab it last left open) are kept in IndexedDB
+across reloads, under `connect-fake`, apart from the real Hub's `connect`.
+Offline, the Hub shows the last Listing it kept. Every database the app
+keeps is listed once, on the `Databases` Service, and the Device deletes
+every account's Listing once that account is no longer signed in here,
+then tells each Plugin door that account opened to forget it. `databases`'
+**LeaveData** leaves an account's Listing behind, as if it had signed in
+here before.
 
 Every moment of the Device worth seeing is a Story, in
 `src/hub/actor-device/stories/index.ts`, from the ways Connect is opened.
@@ -83,11 +89,11 @@ world anew, so nothing a reload kept comes back.
 ```ts
 story('Opens Connect already signed in while the sign-in service is slow, with data Grace left here', {
   steps: [inAnotherTab(ada), leaveData(grace), authWorker('slow')],
-  expect: keeping([grace], signedIn(ada, [], { verified: false })),
+  expect: keeping([ada, grace], signedIn(ada, [], { verified: false })),
   next: [
     story('the sign-in service answers', {
       steps: [authWorker('answering')],
-      expect: keeping([], signedIn(ada)),
+      expect: keeping([ada], signedIn(ada)),
     }),
   ],
 }),
@@ -97,8 +103,9 @@ story('Opens Connect already signed in while the sign-in service is slow, with d
   check already sees them: here the Hub shows Ada's account, not yet
   verified, until the sign-in service answers.
 - `keeping` checks the world beside the Device: the accounts whose data is
-  still here, as the `databases` fake shows it. Grace's data stays while
-  nothing is confirmed, and goes once the sign-in service answers.
+  still here, as the `databases` fake shows it. Grace's Listing stays while
+  nothing is confirmed, and goes once the sign-in service answers; Ada's
+  stays, as she is still signed in.
 - The `accounts` fake starts auth-toolkit's client when the Hub first asks
   who is signed in, and only once the sign-in service answers.
 

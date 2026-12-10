@@ -72,3 +72,11 @@ its Replica `connect` change additively only, as the Heartbeat does.
   until a fresh Session answers.
 - A browser without IndexedDB keeps the kit's tree in memory, for as long
   as the page.
+- The Hub's own tree is `connect`: `device` (who is signed in here),
+  `doors` (each Known door and the Plans it is owed) and `replica` (one
+  Listing per account). The Device prunes the Listings of accounts no
+  longer signed in and owes their doors an Accounts Plan; each Account
+  owes its doors a Computers Plan from its fresh Listing. Offline, nothing
+  is deleted and no Plan is sent.
+- The Hub asks Cloud for a Listing as the account it belongs to, with
+  `expect-user`, so a Listing never holds another account's answer.

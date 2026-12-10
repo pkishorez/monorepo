@@ -1,9 +1,109 @@
-import { Schema } from 'effect';
+import { Effect, Schema, Stream } from 'effect';
+import { PluginStatus } from '@kestack/connect-protocol/heartbeat';
+import { EntityESchema } from '@kestack/std-toolkit/eschema';
+import { Replica, Store, wholeList } from '@kestack/std-toolkit/replica';
 import { Accounts } from '../../../services/accounts/contract/index.ts';
+import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { Databases } from '../../../services/databases/contract/index.ts';
+import { Doors } from '../../../services/doors/contract/index.ts';
 import { Page, Router } from '@kestack/kabuki/routing';
 import { Network } from '../../../services/network/contract/index.ts';
 import { Pages } from '../../../services/pages/contract/index.ts';
+
+export const Runner = Schema.Literals(['process', 'docker']);
+export type Runner = typeof Runner.Type;
+
+export const ComputerPlugin = Schema.Struct({
+  plugin: Schema.String,
+  title: Schema.NullOr(Schema.String),
+  on: Schema.Boolean,
+  runner: Runner,
+  running: Schema.Boolean,
+  status: Schema.NullOr(PluginStatus),
+  update: Schema.NullOr(Schema.String),
+});
+export type ComputerPlugin = typeof ComputerPlugin.Type;
+
+export const ComputerRow = EntityESchema.make('Computer', 'id', {
+  name: Schema.String,
+  reported: Schema.String,
+  kind: Schema.NullOr(Schema.Literals(['mac', 'linux', 'windows'])),
+  online: Schema.Boolean,
+  lastSeen: Schema.Finite,
+  outdated: Schema.Boolean,
+  plugins: Schema.Array(ComputerPlugin),
+  order: Schema.Finite,
+}).build();
+
+export const PluginRow = EntityESchema.make('Plugin', 'name', {
+  source: Schema.String,
+  order: Schema.Finite,
+}).build();
+
+export const TabRow = EntityESchema.make('Tab', 'id', {
+  tab: Schema.String,
+}).build();
+
+const listedFor = (account: string) =>
+  Stream.unwrap(
+    Effect.map(Cloud, (cloud) =>
+      cloud
+        .listing(account)
+        .pipe(
+          Stream.mapEffect((listing) =>
+            listing._tag === 'Listed'
+              ? Effect.succeed(listing)
+              : Effect.fail(listing.reason),
+          ),
+        ),
+    ),
+  );
+
+const signedInAs = (account: string) =>
+  Stream.unwrap(
+    Effect.gen(function* () {
+      const accounts = yield* Accounts;
+      const network = yield* Network;
+      return Stream.zipLatestAll(accounts.state, network.online).pipe(
+        Stream.map(
+          ([state, online]) =>
+            online && state._tag === 'SignedIn' && state.active.id === account,
+        ),
+      );
+    }),
+  );
+
+export const Listing = Replica.make('listing', {
+  key: Schema.String,
+  gate: ({ key }) => signedInAs(key),
+  collections: {
+    computers: {
+      schema: ComputerRow,
+      sync: wholeList({
+        schema: ComputerRow,
+        read: ({ key }) =>
+          listedFor(key).pipe(
+            Stream.map(({ computers }) =>
+              computers.map((computer, order) => ({ ...computer, order })),
+            ),
+          ),
+      }),
+    },
+    plugins: {
+      schema: PluginRow,
+      sync: wholeList({
+        schema: PluginRow,
+        read: ({ key }) =>
+          listedFor(key).pipe(
+            Stream.map(({ plugins }) =>
+              plugins.map((plugin, order) => ({ ...plugin, order })),
+            ),
+          ),
+      }),
+    },
+    tab: { schema: TabRow },
+  },
+});
 
 export const Who = Schema.Struct({
   id: Schema.String,
@@ -22,7 +122,7 @@ export type Failure = typeof Failure.Type;
 export const DeviceShape = Page.define({
   render: 'client',
   metadata: { title: 'Connect' },
-  requires: [Accounts, Network, Databases, Pages],
+  requires: [Accounts, Network, Databases, Pages, Cloud, Store, Doors],
   data: {
     online: { schema: Schema.Boolean, initial: true },
   },

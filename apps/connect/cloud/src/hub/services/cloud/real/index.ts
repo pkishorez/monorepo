@@ -1,4 +1,5 @@
-import { Effect, Layer, PubSub, Schedule, Stream } from 'effect';
+import { Effect, Layer, PubSub, RcMap, Schedule, Stream } from 'effect';
+import { RpcClient } from 'effect/rpc';
 import { isOnline, MCP_PATH } from '@kestack/connect-protocol/heartbeat';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
@@ -19,6 +20,44 @@ import {
 } from '../contract/index.ts';
 
 const LIST_EVERY = '5 seconds';
+
+const ACCOUNT = 'connect-account';
+
+const EXPECT_USER = 'expect-user';
+
+const pin = (
+  headers: ReadonlyArray<readonly [string, string]>,
+): Array<[string, string]> => {
+  const account = headers.find(([name]) => name === ACCOUNT)?.[1];
+  const kept = headers
+    .filter(
+      ([name]) =>
+        account === undefined || (name !== ACCOUNT && name !== EXPECT_USER),
+    )
+    .map(([name, value]): [string, string] => [name, value]);
+  return account === undefined ? kept : [...kept, [EXPECT_USER, account]];
+};
+
+const pinned = (protocol: Layer.Layer<RpcClient.Protocol>) =>
+  Layer.effect(
+    RpcClient.Protocol,
+    Effect.gen(function* () {
+      const inner = yield* RpcClient.Protocol;
+      return {
+        ...inner,
+        send: (clientId, request, transferables) =>
+          inner.send(
+            clientId,
+            request._tag === 'Request'
+              ? { ...request, headers: pin(request.headers) }
+              : request,
+            transferables,
+          ),
+      } satisfies RpcClient.Protocol['Service'];
+    }),
+  ).pipe(Layer.provide(protocol));
+
+const as = (account: string) => ({ headers: { [ACCOUNT]: account } });
 
 const origin = () => (typeof location === 'undefined' ? '' : location.origin);
 
@@ -89,71 +128,112 @@ export const cloudLayer = Layer.effect(
   Cloud,
   Effect.gen(function* () {
     const cloud = yield* versionedClient(HubApi);
-    const refreshed = yield* PubSub.unbounded<Listing>();
-    const listed: Effect.Effect<Listing> = Effect.all([
-      cloud.List(),
-      cloud.PluginList(),
-    ]).pipe(
-      Effect.map(([connections, plugins]) => ({
-        _tag: 'Listed' as const,
-        computers: connections.map((connection) =>
-          computerOf(connection, Date.now()),
+    const refreshed = yield* PubSub.unbounded<{
+      readonly account: string;
+      readonly listing: Listing;
+    }>();
+    const listedAs = (account: string): Effect.Effect<Listing> =>
+      Effect.all([
+        cloud.List(undefined, as(account)),
+        cloud.PluginList(undefined, as(account)),
+      ]).pipe(
+        Effect.map(([connections, plugins]) => ({
+          _tag: 'Listed' as const,
+          computers: connections.map((connection) =>
+            computerOf(connection, Date.now()),
+          ),
+          plugins: plugins.map(pluginOf),
+        })),
+        Effect.catch((error) =>
+          Effect.succeed({
+            _tag: 'Unreachable' as const,
+            reason: `Could not list your Computers: ${error.message}`,
+          }),
         ),
-        plugins: plugins.map(pluginOf),
-      })),
-      Effect.catch((error) =>
-        Effect.succeed({
-          _tag: 'Unreachable' as const,
-          reason: `Could not list your Computers: ${error.message}`,
-        }),
-      ),
-    );
-    const refresh = Effect.flatMap(listed, (listing) =>
-      PubSub.publish(refreshed, listing),
-    );
-    const sent = (change: Change): Effect.Effect<unknown, Problem> => {
+      );
+    const refresh = (account: string) =>
+      Effect.flatMap(listedAs(account), (listing) =>
+        PubSub.publish(refreshed, { account, listing }),
+      );
+    const listings = yield* RcMap.make({
+      lookup: (account: string) =>
+        Stream.merge(
+          Stream.fromEffectSchedule(
+            listedAs(account),
+            Schedule.spaced(LIST_EVERY),
+          ),
+          Stream.fromPubSub(refreshed).pipe(
+            Stream.filter((heard) => heard.account === account),
+            Stream.map(({ listing }) => listing),
+          ),
+        ).pipe(
+          Stream.changesWith(sameListing),
+          Stream.share({ capacity: 'unbounded', replay: 1 }),
+        ),
+    });
+    const sent = (
+      account: string,
+      change: Change,
+    ): Effect.Effect<unknown, Problem> => {
+      const pinnedTo = as(account);
       switch (change._tag) {
         case 'TurnOn':
-          return cloud.TurnOn({
-            id: change.computer,
-            plugin: change.plugin,
-            runner: change.runner,
-          });
+          return cloud.TurnOn(
+            {
+              id: change.computer,
+              plugin: change.plugin,
+              runner: change.runner,
+            },
+            pinnedTo,
+          );
         case 'TurnOff':
-          return cloud.TurnOff({ id: change.computer, plugin: change.plugin });
+          return cloud.TurnOff(
+            { id: change.computer, plugin: change.plugin },
+            pinnedTo,
+          );
         case 'Stop':
-          return cloud.Stop({ id: change.computer, plugin: change.plugin });
+          return cloud.Stop(
+            { id: change.computer, plugin: change.plugin },
+            pinnedTo,
+          );
         case 'Start':
-          return cloud.Start({ id: change.computer, plugin: change.plugin });
+          return cloud.Start(
+            { id: change.computer, plugin: change.plugin },
+            pinnedTo,
+          );
         case 'Rename':
-          return cloud.Rename({
-            id: change.computer,
-            displayName: change.displayName,
-          });
+          return cloud.Rename(
+            { id: change.computer, displayName: change.displayName },
+            pinnedTo,
+          );
         case 'RemoveComputer':
-          return cloud.Remove({ id: change.computer });
+          return cloud.Remove({ id: change.computer }, pinnedTo);
         case 'RemovePlugin':
-          return cloud.RemovePlugin({ name: change.plugin });
+          return cloud.RemovePlugin({ name: change.plugin }, pinnedTo);
       }
     };
     return Cloud.of({
-      listing: () =>
-        Stream.merge(
-          Stream.fromEffectSchedule(listed, Schedule.spaced(LIST_EVERY)),
-          Stream.fromPubSub(refreshed),
-        ).pipe(Stream.changesWith(sameListing)),
-      change: (_, change) =>
-        sent(change).pipe(refused(reasonOf), Effect.andThen(refresh)),
-      add: (_, source) =>
+      listing: (account) => Stream.unwrap(RcMap.get(listings, account)),
+      change: (account, change) =>
+        sent(account, change).pipe(
+          refused(reasonOf),
+          Effect.andThen(refresh(account)),
+        ),
+      add: (account, source) =>
         cloud
-          .AddPlugin({ source })
-          .pipe(refused(addReasonOf), Effect.andThen(refresh)),
-      tokens: () => cloud.TokenList().pipe(refused(reasonOf)),
-      createToken: (_, name) =>
-        cloud.CreateToken({ name }).pipe(refused(reasonOf)),
-      revokeToken: (_, id) =>
-        cloud.RevokeToken({ id }).pipe(refused(reasonOf), Effect.asVoid),
+          .AddPlugin({ source }, as(account))
+          .pipe(refused(addReasonOf), Effect.andThen(refresh(account))),
+      tokens: (account) =>
+        cloud.TokenList(undefined, as(account)).pipe(refused(reasonOf)),
+      createToken: (account, name) =>
+        cloud.CreateToken({ name }, as(account)).pipe(refused(reasonOf)),
+      revokeToken: (account, id) =>
+        cloud
+          .RevokeToken({ id }, as(account))
+          .pipe(refused(reasonOf), Effect.asVoid),
       mcp: Effect.sync(() => `${origin()}${MCP_PATH}`),
     });
   }),
-).pipe(Layer.provide(client(HubApi, { url: `${origin()}${HUB_PATH}` })));
+).pipe(
+  Layer.provide(pinned(client(HubApi, { url: `${origin()}${HUB_PATH}` }))),
+);

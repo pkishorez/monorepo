@@ -24,8 +24,10 @@ export { newToOld, oldToNew, wholeList } from './shared/strategy/index.js';
 export { ReplicaError, ReplicaFailure } from './shared/define/index.js';
 export { Store } from './shared/store/index.js';
 export type {
+  CollectionNeeds,
   Collections,
   KeySchema,
+  ReplicaId,
   ReplicaOf,
   Row,
   Strategy,

@@ -20,7 +20,8 @@ file is stricter, this file wins for the Hub.
 2. **Color means state, and nothing else.** No accent, no tinted cards, no
    colored icons. Status tokens go on dots, failures and the stale banner.
 3. **The last answer stays.** When Cloud stops answering, the Hub keeps
-   what it last heard under a `StaleBanner`, and keeps asking. An app on an
+   what it last heard under a `StaleBanner`, and keeps asking. Offline, it
+   shows the Listing it kept under "This browser is offline.". An app on an
    offline Computer shows "Last known: …" with a stale dot, never plain
    green.
 4. **A change shows itself until it lands.** "Stopping…", "Turning on…",
@@ -66,7 +67,8 @@ bottom `TabBar`, which scrolls sideways when the apps outgrow it; from
 48rem it is a rail at the side. An app's tab shows its glyph, with a red or
 grey dot when it failed or is only on an offline Computer. Each panel stays
 mounted once opened, so an app keeps its place. The Hub remembers each
-Account's last tab.
+Account's last tab in its Listing, so it outlives a reload and goes when
+the account signs out.
 
 ## 4. Screens
 

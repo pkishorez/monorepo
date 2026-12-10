@@ -1,7 +1,9 @@
 import { Effect, Schema } from 'effect';
-import { Accounts } from '../../services/accounts/contract/index.ts';
-import { Databases } from '../../services/databases/contract/index.ts';
 import { Command } from '@kestack/kabuki';
+import { Store } from '@kestack/std-toolkit/replica';
+import { Accounts } from '../../services/accounts/contract/index.ts';
+import { Doors } from '../../services/doors/contract/index.ts';
+import { Listing } from './shared/index.ts';
 
 const ended =
   (action: 'google' | 'switch') =>
@@ -68,13 +70,18 @@ export const signOutAll = Command.make('signOutAll', {
 export const pruneAccounts = Command.make('pruneAccounts', {
   args: Schema.Struct({ keep: Schema.Array(Schema.String) }),
   run: ({ keep }) =>
-    Effect.flatMap(Databases, (databases) => databases.account.keep(keep)).pipe(
-      Effect.asVoid,
-      Effect.catch((error) =>
-        Effect.logWarning(
-          'Could not delete the data of the accounts signed out here',
-          error,
-        ),
-      ),
-    ),
+    Effect.gen(function* () {
+      const store = yield* Store;
+      yield* store
+        .prune([[Listing, keep]])
+        .pipe(
+          Effect.catch((error) =>
+            Effect.logWarning(
+              'Could not delete the listings of the accounts signed out here',
+              error,
+            ),
+          ),
+        );
+      yield* Effect.flatMap(Doors, (doors) => doors.keepAccounts(keep));
+    }),
 });

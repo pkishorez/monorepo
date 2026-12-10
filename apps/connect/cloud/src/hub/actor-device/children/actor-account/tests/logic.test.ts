@@ -3,6 +3,10 @@ import {
   type Computer,
   type ComputerPlugin,
   currentTabOf,
+  doorPlansOf,
+  listingOf,
+  OFFLINE,
+  planOf,
   pluginTabsOf,
   shownOf,
   tabKeysOf,
@@ -55,11 +59,59 @@ const listed = (computers: ReadonlyArray<Computer>) => ({
   stale: null,
 });
 
+type Result = Readonly<Record<string, unknown>>;
+
+const success = (
+  value: ReadonlyArray<object>,
+  heard: { readonly stale?: boolean; readonly fetching?: boolean } = {},
+): Result => ({
+  _tag: 'Success',
+  value,
+  stale: heard.stale ?? false,
+  fetching: heard.fetching ?? false,
+  placeholder: false,
+  at: 0,
+});
+
+const failure = (value: ReadonlyArray<object>): Result => ({
+  _tag: 'Failure',
+  value,
+  error: { _tag: 'ReplicaFailure', message: 'Cloud is down.' },
+  fetching: true,
+  failures: 1,
+});
+
+const rows = (list: ReadonlyArray<object>) =>
+  list.map((each, order) => ({ ...each, order }));
+
 const account = (
   computers: ReadonlyArray<Computer>,
   tab: string | null = null,
   visited: ReadonlyArray<string> = [],
-) => ({ model: { id: 'ada', tab, visited }, state: listed(computers) });
+  given: {
+    readonly computers?: Result;
+    readonly plugins?: Result;
+    readonly remembered?: string;
+    readonly doors?: ReadonlyArray<string>;
+    readonly online?: boolean;
+  } = {},
+) =>
+  ({
+    model: { id: 'ada', tab, visited },
+    data: {
+      computers: { value: given.computers ?? success(rows(computers)) },
+      plugins: { value: given.plugins ?? success(rows(LIST)) },
+      tab: {
+        value: success(
+          given.remembered === undefined
+            ? []
+            : [{ id: 'tab', tab: given.remembered }],
+        ),
+      },
+      doors: { value: given.doors ?? [] },
+      online: { value: given.online ?? true },
+    },
+  }) as never;
 
 describe('shownOf', () => {
   it('reads a Ready app on an online Computer as ready', () => {
@@ -153,6 +205,16 @@ describe('tabs', () => {
     ).toEqual(['plugin:todos', 'plugin:diary']);
   });
 
+  it('opens on the tab this browser remembers until one is chosen', () => {
+    const remembered = { remembered: 'plugin:diary' };
+    expect(currentTabOf(account(computers, null, [], remembered))).toBe(
+      'plugin:diary',
+    );
+    expect(currentTabOf(account(computers, 'settings', [], remembered))).toBe(
+      'settings',
+    );
+  });
+
   it('hands a tab its title, standing and places', () => {
     expect(tabPropsOf(account(computers), 'plugin:todos')).toMatchObject({
       title: 'Todos',
@@ -178,5 +240,85 @@ describe('writes', () => {
     expect(failed).toEqual([{ id: 'mac/todos', change: stop, failed: 'No.' }]);
     expect(writesChosen(failed, stop)).toHaveLength(1);
     expect(writesDismissed(failed, 'mac/todos')).toEqual([]);
+  });
+});
+
+describe('listingOf', () => {
+  const computers = [computer('mac', [plugin('todos')])];
+
+  it('is loading while either list never synced here', () => {
+    expect(
+      listingOf(account(computers, null, [], { plugins: { _tag: 'Pending' } })),
+    ).toEqual({ _tag: 'Loading' });
+  });
+
+  it('is unreachable when Cloud fails and nothing is kept', () => {
+    expect(
+      listingOf(
+        account([], null, [], { computers: failure([]), plugins: failure([]) }),
+      ),
+    ).toEqual({ _tag: 'Unreachable', reason: 'Cloud is down.' });
+  });
+
+  it('keeps what it last heard when Cloud fails, every Computer offline', () => {
+    const listing = listingOf(
+      account(computers, null, [], { computers: failure(rows(computers)) }),
+    );
+    expect(listing).toMatchObject({ _tag: 'Listed', stale: 'Cloud is down.' });
+    expect(listing._tag === 'Listed' && listing.computers[0]?.online).toBe(
+      false,
+    );
+  });
+
+  it('shows what it kept while offline, said once', () => {
+    expect(
+      listingOf(
+        account(computers, null, [], {
+          computers: success(rows(computers), { stale: true }),
+          online: false,
+        }),
+      ),
+    ).toMatchObject({ _tag: 'Listed', stale: OFFLINE });
+  });
+
+  it('is quiet while a kept list is being fetched again', () => {
+    expect(
+      listingOf(
+        account(computers, null, [], {
+          computers: success(rows(computers), { stale: true, fetching: true }),
+        }),
+      ),
+    ).toMatchObject({ _tag: 'Listed', stale: null });
+  });
+});
+
+describe('doorPlansOf', () => {
+  const computers = [
+    computer('mac', [plugin('todos'), plugin('diary')]),
+    computer('mini', [plugin('todos', { on: false }), plugin('diary')]),
+  ];
+  const plans = (given: Parameters<typeof account>[3]) =>
+    doorPlansOf(account(computers, null, [], given)).map((key) => planOf(key));
+
+  it('keeps, on each door this account opened, the Computers it is on', () => {
+    expect(plans({ doors: ['diary', 'todos'] })).toEqual([
+      { plugin: 'diary', keep: ['mac', 'mini'] },
+      { plugin: 'todos', keep: ['mac'] },
+    ]);
+  });
+
+  it('keeps nothing on the door of an app no longer listed', () => {
+    expect(plans({ doors: ['bookmarks'] })).toEqual([
+      { plugin: 'bookmarks', keep: [] },
+    ]);
+  });
+
+  it('plans nothing from a list that is not fresh, or while offline', () => {
+    const doors = ['todos'];
+    expect(
+      plans({ doors, computers: success(rows(computers), { stale: true }) }),
+    ).toEqual([]);
+    expect(plans({ doors, computers: failure(rows(computers)) })).toEqual([]);
+    expect(plans({ doors, online: false })).toEqual([]);
   });
 });

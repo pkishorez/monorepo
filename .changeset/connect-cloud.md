@@ -23,11 +23,13 @@ Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heart
 **The Hub**
 
 - One Kabuki tree in `src/hub/`, on the Web Platform's `TabBar`, `Page`, `Header` and `IFrame`. It signs you in with Google, shows each Account still signed in on this browser, and says why a sign-in failed.
-- Tabs along the foot of a phone, a rail on a wider screen: Computers, one tab per app, and Settings. It remembers each Account's last tab.
+- Tabs along the foot of a phone, a rail on a wider screen: Computers, one tab per app, and Settings. It remembers each Account's last tab across reloads.
 - Computers lists each Computer, online or when last seen, and its kind; under it, each app with its Status, a held update and why, and Stop or Start. Rename or remove a Computer from its menu. With none yet, it shows the command that connects one; a Computer with no apps yet says to add one with `ke-connect add`.
 - Each app turned on somewhere has a tab: its page in a frame from its door, kept open while you switch tabs, or, when no Computer runs it, where it is and why. A dot shows a failed or offline app.
 - Settings: Apps, each on or off per Computer, add one by its GitHub address, remove one; MCP, the address to copy, make a token shown once with the `claude mcp add` line, revoke one; Account, switch or add Accounts, the theme, the build and whether a newer one waits, and sign out.
 - A change shows as pending until Cloud answers, and a refusal shows its reason, to retry or dismiss. When Cloud stops answering, the last answer stays under a banner.
+- The Hub keeps each account's Listing, its Computers, their apps and its last tab, in IndexedDB `connect:replica`, so a reload offline shows the last one under "This browser is offline.". It asks Cloud for it as that account only, with `expect-user`, and only while the account is verified and the browser online. Once an account is no longer signed in here, its Listing is deleted.
+- The Hub remembers which Plugin doors each account opened, in `connect:doors`, and tells them what to forget through their Tidy page: the Computers an account keeps a Plugin on, from a fresh Listing only, and the accounts still signed in, naming only those that opened that door. Offline, nothing is deleted and no Plan is sent; owed Plans go once a door answers.
 - A Plugin's page follows the Hub's theme, through the `kui-theme` cookie the zone shares, and on an iPhone Home Screen leaves no gap above the tab bar.
 
 **Patch**

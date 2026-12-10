@@ -3,12 +3,12 @@ import { stories } from './hub/actor-device/stories/index.ts';
 import { accounts } from './hub/services/accounts/fake/index.ts';
 import { cloud } from './hub/services/cloud/fake/index.ts';
 import { databases } from './hub/services/databases/fake/index.ts';
+import { doors } from './hub/services/doors/fake/index.ts';
 import { network } from './hub/services/network/fake/index.ts';
 import { pages } from './hub/services/pages/fake/index.ts';
-import { tabs } from './hub/services/tabs/fake/index.ts';
 import { versions } from './hub/services/versions/fake/index.ts';
 
 export const world = FakeWorld.make(
-  [databases, accounts, network, cloud, pages, tabs, versions],
+  [databases, accounts, network, cloud, pages, doors, versions],
   { stories },
 );

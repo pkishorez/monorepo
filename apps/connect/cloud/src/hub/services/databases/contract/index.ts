@@ -2,7 +2,7 @@ import { Context } from 'effect';
 import { IDB } from '@kestack/std-toolkit/db/idb';
 import type { IDBLevel } from '@kestack/std-toolkit/db/idb';
 
-const list = IDB.databases(['device'], { account: IDB.each(['saved']) });
+const list = IDB.databases(['device', 'doors', 'replica']);
 
 export class Databases extends Context.Service<
   Databases,

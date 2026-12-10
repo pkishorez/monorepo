@@ -11,8 +11,13 @@ import {
   unreachableStories as settingsUnreachable,
 } from '../children/actor-settings/stories/index.ts';
 import { Account } from '../index.ts';
+import { Schema } from 'effect';
+import type { World } from '@kestack/kabuki/fake/types';
 import {
   currentTabOf,
+  type Listed,
+  listingOf,
+  OFFLINE,
   pluginTabsOf,
   type Standing,
 } from '../logic/shared/index.ts';
@@ -20,9 +25,12 @@ import {
 const story = Story.for(Account);
 
 type Seen = Instance<typeof Account>;
-type Listed = Extract<Seen, { readonly _tag: 'Listed' }>;
+
+type Check = (account: Seen, listing: Listed) => boolean;
 
 const ADA = 'ada@kestack.test';
+
+const ADA_ID = 'local_YWRhQGtlc3RhY2sudGVzdA';
 
 const connect = (name: string, kind: 'mac' | 'linux' = 'mac') =>
   Story.control('cloud', 'ConnectComputer', { email: ADA, name, kind });
@@ -59,31 +67,74 @@ const report = (
 const tab = (id: string) => story.send({ _tag: 'TabChosen', tab: id });
 
 const listed =
-  (...checks: ReadonlyArray<(account: Listed) => boolean>) =>
-  (account: Seen) =>
-    account._tag === 'Listed' && checks.every((check) => check(account));
+  (...checks: ReadonlyArray<Check>) =>
+  (account: Seen) => {
+    const listing = listingOf(account);
+    return (
+      listing._tag === 'Listed' &&
+      checks.every((check) => check(account, listing))
+    );
+  };
 
 const tabs =
-  (...titles: ReadonlyArray<string>) =>
-  (account: Listed) =>
-    pluginTabsOf(account.state)
+  (...titles: ReadonlyArray<string>): Check =>
+  (_, listing) =>
+    pluginTabsOf(listing)
       .map(({ title }) => title)
       .join() === titles.join();
 
-const showing = (id: string) => (account: Listed) =>
-  currentTabOf(account) === id;
+const showing =
+  (id: string): Check =>
+  (account) =>
+    currentTabOf(account) === id;
 
-const standing = (id: string, expected: Standing) => (account: Listed) =>
-  pluginTabsOf(account.state).find((each) => each.id === id)?.standing ===
-  expected;
+const standing =
+  (id: string, expected: Standing): Check =>
+  (_, listing) =>
+    pluginTabsOf(listing).find((each) => each.id === id)?.standing === expected;
 
 const badge =
-  (id: string, expected: 'busy' | 'failed' | null) => (account: Listed) =>
-    pluginTabsOf(account.state).find((each) => each.id === id)?.badge ===
-    expected;
+  (id: string, expected: 'busy' | 'failed' | null): Check =>
+  (_, listing) =>
+    pluginTabsOf(listing).find((each) => each.id === id)?.badge === expected;
 
-const stale = (reason: string | null) => (account: Listed) =>
-  account.state.stale === reason;
+const stale =
+  (reason: string | null): Check =>
+  (_, listing) =>
+    listing.stale === reason;
+
+const computers =
+  (...names: ReadonlyArray<string>): Check =>
+  (_, listing) =>
+    listing.computers.map(({ name }) => name).join() === names.join();
+
+const Sent = Schema.Struct({
+  delivered: Schema.Array(
+    Schema.Struct({ plugin: Schema.String, plan: Schema.Unknown }),
+  ),
+  owed: Schema.Array(
+    Schema.Struct({ plugin: Schema.String, plan: Schema.Unknown }),
+  ),
+});
+
+const plansIn = (world: World, kind: 'delivered' | 'owed') =>
+  Schema.decodeUnknownSync(Sent)(world.doors)
+    [kind].map(({ plugin, plan }) => `${plugin} ${JSON.stringify(plan)}`)
+    .join('\n');
+
+const plan = (plugin: string, keep: ReadonlyArray<string>) =>
+  `${plugin} ${JSON.stringify({ _tag: 'Computers', account: ADA_ID, keep })}`;
+
+const sent =
+  (
+    check: (account: Seen) => boolean,
+    delivered: ReadonlyArray<string>,
+    owed: ReadonlyArray<string> = [],
+  ) =>
+  (account: Seen, world: World) =>
+    check(account) &&
+    plansIn(world, 'delivered') === delivered.join('\n') &&
+    plansIn(world, 'owed') === owed.join('\n');
 
 const UNREACHABLE =
   'Could not reach Cloud at https://connect.fake. Check your connection.';
@@ -164,7 +215,7 @@ export const stories = [
   }),
   story('Cloud goes down', {
     steps: [cloud('unreachable')],
-    expect: (account) => account._tag === 'Unreachable',
+    expect: (account) => listingOf(account)._tag === 'Unreachable',
     next: [
       story('Cloud comes back', {
         steps: [cloud('answering')],
@@ -208,3 +259,79 @@ export const checkingVersionStories = [
     next: [story.child('settings', settingsChecking)],
   }),
 ];
+
+const removeComputer = (name: string) =>
+  Story.control('cloud', 'RemoveComputer', { email: ADA, name });
+
+const removeApp = (app: string) =>
+  Story.control('cloud', 'RemoveApp', { email: ADA, app });
+
+const turnOff = (computer: string, app: string) =>
+  Story.control('cloud', 'TurnAppOff', { email: ADA, computer, app });
+
+const online = (value: boolean) =>
+  Story.control('network', 'SetOnline', { online: value });
+
+const doorsAnswer = (answering: 'answering' | 'unreachable') =>
+  Story.control('doors', 'SetDoors', { answering });
+
+const BOTH = ['ada-mac-mini', 'ada-macbook'];
+
+const OPENED = [plan('bookmarks', BOTH), plan('todos', BOTH)];
+
+export const doorStories = [
+  story('another browser removes Ada-Mac-mini', {
+    steps: [removeComputer('Ada-Mac-mini')],
+    expect: sent(listed(computers('Ada-MacBook')), [
+      ...OPENED,
+      plan('bookmarks', ['ada-macbook']),
+      plan('todos', ['ada-macbook']),
+    ]),
+  }),
+  story('changes its apps elsewhere', {
+    next: [
+      story('removes Bookmarks', {
+        steps: [removeApp('bookmarks')],
+        expect: sent(listed(tabs('Todos', 'Video')), [
+          ...OPENED,
+          plan('bookmarks', []),
+        ]),
+      }),
+      story('turns Todos off on Ada-Mac-mini', {
+        steps: [turnOff('Ada-Mac-mini', 'todos')],
+        expect: sent(listed(), [...OPENED, plan('todos', ['ada-macbook'])]),
+      }),
+      story('the app doors stop answering, and Bookmarks is removed', {
+        steps: [doorsAnswer('unreachable'), removeApp('bookmarks')],
+        expect: sent(listed(), OPENED, [plan('bookmarks', [])]),
+        next: [
+          story('the app doors answer again', {
+            steps: [doorsAnswer('answering')],
+            expect: sent(listed(), [...OPENED, plan('bookmarks', [])]),
+          }),
+        ],
+      }),
+    ],
+  }),
+  story('goes offline, and another browser removes Ada-Mac-mini', {
+    steps: [online(false), removeComputer('Ada-Mac-mini')],
+    expect: sent(
+      listed(stale(OFFLINE), computers('Ada-MacBook', 'Ada-Mac-mini')),
+      OPENED,
+    ),
+    next: [
+      story('comes back online', {
+        steps: [online(true)],
+        expect: sent(listed(stale(null), computers('Ada-MacBook')), [
+          ...OPENED,
+          plan('bookmarks', ['ada-macbook']),
+          plan('todos', ['ada-macbook']),
+        ]),
+      }),
+    ],
+  }),
+];
+
+export const accountIs =
+  (tag: 'Loading' | 'Listed' | 'Unreachable') => (account: Seen) =>
+    listingOf(account)._tag === tag;

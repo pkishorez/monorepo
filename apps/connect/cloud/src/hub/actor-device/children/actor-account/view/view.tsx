@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import type { AccountShape } from '../logic/shared/index.ts';
+import { type AccountShape, listingOf } from '../logic/shared/index.ts';
 import { Listed, type TabView } from './listed.tsx';
 import { Menus } from './menus.tsx';
 import { Screen } from './screen.tsx';
@@ -13,7 +13,8 @@ export function Body(
     readonly settings: ReactNode;
   },
 ) {
-  switch (self._tag) {
+  const listing = listingOf(self);
+  switch (listing._tag) {
     case 'Loading':
       return (
         <Screen logo="busy" end={<Menus self={self} />}>
@@ -32,8 +33,8 @@ export function Body(
           <div role="status" className="flex flex-col gap-2 text-center">
             <h1 className="text-screen text-balance">Cloud isn’t answering</h1>
             <p className="text-body text-pretty text-muted-foreground">
-              {self.state.reason} Connect keeps trying, and shows your Computers
-              as soon as it hears back.
+              {listing.reason} Connect keeps trying, and shows your Computers as
+              soon as it hears back.
             </p>
           </div>
         </Screen>
@@ -42,6 +43,7 @@ export function Body(
       return (
         <Listed
           self={self}
+          listing={listing}
           computers={self.computers}
           tabs={self.tabs}
           settings={self.settings}

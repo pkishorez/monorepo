@@ -1,22 +1,16 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginStatus } from '@kestack/connect-protocol/heartbeat';
+import { Replica } from '@kestack/std-toolkit/replica';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
-import { Tabs } from '../../../../../services/tabs/contract/index.ts';
+import { Doors } from '../../../../../services/doors/contract/index.ts';
+import { Network } from '../../../../../services/network/contract/index.ts';
+import {
+  ComputerPlugin,
+  Listing,
+  Runner,
+} from '../../../../logic/shared/index.ts';
 
-export const Runner = Schema.Literals(['process', 'docker']);
-export type Runner = typeof Runner.Type;
-
-export const ComputerPlugin = Schema.Struct({
-  plugin: Schema.String,
-  title: Schema.NullOr(Schema.String),
-  on: Schema.Boolean,
-  runner: Runner,
-  running: Schema.Boolean,
-  status: Schema.NullOr(PluginStatus),
-  update: Schema.NullOr(Schema.String),
-});
-export type ComputerPlugin = typeof ComputerPlugin.Type;
+export { ComputerPlugin, Runner };
 
 export const Computer = Schema.Struct({
   id: Schema.String,
@@ -88,14 +82,47 @@ export const People = {
   failed: Schema.NullOr(Schema.String),
 };
 
+const Of = Schema.Struct({ account: Schema.String });
+
+export const ListedComputers = Replica.read('Account.Computers', {
+  uses: [Listing],
+  args: Of,
+  query:
+    ({ account }) =>
+    (q) =>
+      q
+        .from({ computer: Listing.at(account).computers })
+        .orderBy(({ computer }) => computer.order),
+});
+
+export const ListedPlugins = Replica.read('Account.Plugins', {
+  uses: [Listing],
+  args: Of,
+  query:
+    ({ account }) =>
+    (q) =>
+      q
+        .from({ plugin: Listing.at(account).plugins })
+        .orderBy(({ plugin }) => plugin.order),
+});
+
+export const LastTab = Replica.read('Account.Tab', {
+  uses: [Listing],
+  args: Of,
+  query:
+    ({ account }) =>
+    (q) =>
+      q.from({ tab: Listing.at(account).tab }),
+});
+
 export const COMPUTERS_TAB = 'computers';
 
 export const SETTINGS_TAB = 'settings';
 
 export const AccountShape = Actor.define('Account', {
   description:
-    'Everything of one Account the Hub shows: its Computers, a tab per app on its list with the app’s own page, and Settings',
-  requires: [Cloud, Tabs],
+    'Everything of one Account the Hub shows: its Computers, a tab per app on its list with the app’s own page, and Settings, kept on this browser so they show offline',
+  requires: [Cloud, Listing, Doors, Network],
   input: Schema.Struct({ id: Schema.String }),
   props: People,
   model: Schema.Struct({
@@ -103,25 +130,17 @@ export const AccountShape = Actor.define('Account', {
     tab: Schema.NullOr(Schema.String),
     visited: Schema.Array(Schema.String),
   }),
-  state: {
-    Loading: {},
-    Unreachable: { reason: Schema.String },
-    Listed: {
-      computers: Schema.Array(Computer),
-      plugins: Schema.Array(Plugin),
-      stale: Schema.NullOr(Schema.String),
-    },
+  data: {
+    computers: ListedComputers.result,
+    plugins: ListedPlugins.result,
+    tab: LastTab.result,
+    doors: { schema: Schema.Array(Schema.String), initial: [] },
+    online: { schema: Schema.Boolean, initial: true },
   },
   message: {
-    ComputersListed: {
-      computers: Schema.Array(Computer),
-      plugins: Schema.Array(Plugin),
-    },
-    CloudUnreachable: { reason: Schema.String },
-    TabRemembered: { tab: Schema.NullOr(Schema.String) },
     TabChosen: Schema.Struct({ tab: Schema.String }).annotate({
       description:
-        'Show a tab: computers, settings, or an app by plugin:<name>; an app’s page stays loaded once shown',
+        'Show a tab: computers, settings, or an app by plugin:<name>; an app’s page stays loaded once shown, and this browser remembers the tab',
     }),
     AccountChosen: Schema.Struct({ id: Schema.String }).annotate({
       description:

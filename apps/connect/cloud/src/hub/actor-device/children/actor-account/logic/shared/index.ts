@@ -1,6 +1,13 @@
 export {
   attemptOf,
+  computersPropsOf,
   currentTabOf,
+  doorPlansOf,
+  isListed,
+  listingOf,
+  OFFLINE,
+  planOf,
+  settingsPropsOf,
   failureOf,
   pendingOf,
   PLUGIN_TAB,
@@ -19,6 +26,9 @@ export {
   AccountShape,
   Change,
   Computer,
+  LastTab,
+  ListedComputers,
+  ListedPlugins,
   ComputerPlugin,
   COMPUTERS_TAB,
   People,
@@ -28,4 +38,11 @@ export {
   SETTINGS_TAB,
   Write,
 } from './shape.ts';
-export type { Place, PluginTab, Shown, Standing } from './selectors.ts';
+export type {
+  Listed,
+  Listing,
+  Place,
+  PluginTab,
+  Shown,
+  Standing,
+} from './selectors.ts';

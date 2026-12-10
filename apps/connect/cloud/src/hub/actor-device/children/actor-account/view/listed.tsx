@@ -6,13 +6,14 @@ import {
   type AccountShape,
   COMPUTERS_TAB,
   currentTabOf,
+  type Listed as Listing,
   pluginTabsOf,
   SETTINGS_TAB,
 } from '../logic/shared/index.ts';
 import { Glyph } from './shared/index.ts';
 import { TabShell, TabShellPanel } from './tab-shell/index.ts';
 
-type Self = Extract<ViewPropsOf<typeof AccountShape>, { _tag: 'Listed' }>;
+type Self = ViewPropsOf<typeof AccountShape>;
 
 export interface TabView {
   readonly key: string;
@@ -21,11 +22,13 @@ export interface TabView {
 
 export function Listed({
   self,
+  listing,
   computers,
   tabs,
   settings,
 }: {
   readonly self: Self;
+  readonly listing: Listing;
   readonly computers: ReactNode;
   readonly tabs: ReadonlyArray<TabView>;
   readonly settings: ReactNode;
@@ -42,7 +45,7 @@ export function Listed({
           label: 'Computers',
           icon: <MonitorSmartphoneIcon aria-hidden />,
         },
-        ...pluginTabsOf(self.state).map((tab) => ({
+        ...pluginTabsOf(listing).map((tab) => ({
           id: tab.id,
           label: tab.title,
           icon: <Glyph plugin={tab.plugin} title={tab.title} />,

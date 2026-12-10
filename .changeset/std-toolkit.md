@@ -78,3 +78,4 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - `D1.table` sends its setup queries one at a time. A new local table now sets up under `alchemy dev` instead of failing with `SQLITE_BUSY`.
 - Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo. Nothing changes for code that does not ask for it.
 - READMEs link to the proofs their examples come from, instead of story files that no longer exist.
+- `/replica` exports the `CollectionNeeds` and `ReplicaId` types, so a package that exports a Replica can be built with declarations.

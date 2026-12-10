@@ -10,10 +10,12 @@ export {
   Store,
 } from './replica.js';
 export type {
+  CollectionNeeds,
   Collections,
   KeySchema,
   ReadResult,
   ReplicaMutation,
+  ReplicaId,
   ReplicaOf,
   ReplicaRead,
   Row,

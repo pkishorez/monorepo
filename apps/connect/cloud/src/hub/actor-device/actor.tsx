@@ -1,5 +1,6 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
+import { Replicas } from '@kestack/std-toolkit/replica';
 import { Account, AccountView } from './children/actor-account/index.ts';
 import {
   checkingWorkers,
@@ -11,7 +12,7 @@ import {
   updates,
   workers,
 } from './logic/index.ts';
-import { DeviceShape, peopleOf } from './logic/shared/index.ts';
+import { DeviceShape, Listing, peopleOf } from './logic/shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const Device = DeviceShape.build({
@@ -19,6 +20,7 @@ export const Device = DeviceShape.build({
   on: updates,
   workers,
   data,
+  provides: { capabilities: [Listing], layer: () => Replicas.layer([Listing]) },
   states: {
     Checking: { workers: checkingWorkers },
     SigningIn: { on: signingInUpdates },

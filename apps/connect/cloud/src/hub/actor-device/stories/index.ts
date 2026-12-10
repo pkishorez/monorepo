@@ -3,8 +3,10 @@ import { Story } from '@kestack/kabuki/fake';
 import type { World } from '@kestack/kabuki/fake/types';
 import type { Instance } from '@kestack/kabuki/types';
 import {
+  accountIs,
   stories as accountStories,
   checkingVersionStories,
+  doorStories,
   furnishedStories,
   slowDoorStories,
 } from '../children/actor-account/stories/index.ts';
@@ -85,16 +87,46 @@ const onAccount =
   (device: Seen) =>
     expect(device) &&
     device._tag === 'SignedIn' &&
-    device.children.account._tag === tag;
+    accountIs(tag)(device.children.account);
 
 const Stored = Schema.Struct({ stored: Schema.Array(Schema.String) });
 
+const LISTING = 'replica/listing·';
+
+const Delivered = Schema.Struct({
+  delivered: Schema.Array(
+    Schema.Struct({ plugin: Schema.String, plan: Schema.Unknown }),
+  ),
+});
+
+const AccountsPlan = Schema.Struct({ _tag: Schema.Literal('Accounts') });
+
+const delivered =
+  (
+    plans: ReadonlyArray<readonly [string, ReadonlyArray<Who>]>,
+    expect: (device: Seen, world: World) => boolean,
+  ) =>
+  (device: Seen, world: World) =>
+    expect(device, world) &&
+    Schema.decodeUnknownSync(Delivered)(world.doors)
+      .delivered.filter(({ plan }) => Schema.is(AccountsPlan)(plan))
+      .map(({ plugin, plan }) => `${plugin} ${JSON.stringify(plan)}`)
+      .join() ===
+      plans
+        .map(
+          ([plugin, keep]) =>
+            `${plugin} ${JSON.stringify({ _tag: 'Accounts', keep: keep.map(({ id }) => id).sort() })}`,
+        )
+        .join();
+
+const openedBefore = ({ email }: Who, app: string) =>
+  Story.control('doors', 'OpenedBefore', { email, app });
+
 const dataOf = (world: World) =>
   Schema.decodeUnknownSync(Stored)(world.databases)
-    .stored.flatMap((name) => {
-      const [group, id] = name.split(':');
-      return group === 'account' && id !== undefined ? [id] : [];
-    })
+    .stored.flatMap((name) =>
+      name.startsWith(LISTING) ? [name.slice(LISTING.length)] : [],
+    )
     .sort()
     .join();
 
@@ -447,24 +479,56 @@ export const stories = [
       next: [story.child('account', furnishedStories)],
     },
   ),
-  story('Opens Connect already signed in, last left on Todos', {
-    steps: [
-      Story.control('tabs', 'LeftOn', {
-        email: ada.email,
-        tab: 'plugin:todos',
-      }),
-      inAnotherTab(ada),
-      ...addApps(ada),
-      connectComputer(ada, 'Ada-MacBook'),
-    ],
-    expect: (device) =>
-      onAccount('Listed', signedIn(ada))(device) &&
-      device._tag === 'SignedIn' &&
-      device.children.account._tag === 'Listed' &&
-      device.children.account.children.tabs.some(
-        ({ key }) => key === 'plugin:todos',
-      ),
-  }),
+  story(
+    'Opens Connect already signed in, having opened Todos and Bookmarks before, with two Computers',
+    {
+      steps: [
+        inAnotherTab(ada),
+        ...addApps(ada),
+        connectComputer(ada, 'Ada-MacBook'),
+        connectComputer(ada, 'Ada-Mac-mini'),
+        openedBefore(ada, 'todos'),
+        openedBefore(ada, 'bookmarks'),
+      ],
+      expect: onAccount('Listed', signedIn(ada)),
+      next: [story.child('account', doorStories)],
+    },
+  ),
+  story(
+    'Opens Connect signed in as Ada and Grace, each having opened Todos before',
+    {
+      steps: [
+        inAnotherTab(grace),
+        inAnotherTab(ada),
+        leaveData(ada),
+        leaveData(grace),
+        openedBefore(ada, 'todos'),
+        openedBefore(grace, 'todos'),
+      ],
+      expect: keeping([ada, grace], signedIn(ada, [grace])),
+      next: [
+        story('signs Ada out', {
+          steps: [signOutChosen],
+          expect: delivered(
+            [['todos', [grace]]],
+            keeping([grace], signedIn(grace)),
+          ),
+          next: [
+            story('signs out of every account', {
+              steps: [story.send({ _tag: 'SignOutAllChosen' })],
+              expect: delivered(
+                [
+                  ['todos', [grace]],
+                  ['todos', []],
+                ],
+                keeping([], signingIn([])),
+              ),
+            }),
+          ],
+        }),
+      ],
+    },
+  ),
   story(
     'Opens Connect already signed in while Cloud is slow to say which build is live',
     {
@@ -569,11 +633,11 @@ export const stories = [
     'Opens Connect already signed in while the sign-in service is slow, with data Grace left here',
     {
       steps: [inAnotherTab(ada), leaveData(grace), authWorker('slow')],
-      expect: keeping([grace], signedIn(ada, [], { verified: false })),
+      expect: keeping([ada, grace], signedIn(ada, [], { verified: false })),
       next: [
         story('the sign-in service answers', {
           steps: [authWorker('answering')],
-          expect: keeping([], signedIn(ada)),
+          expect: keeping([ada], signedIn(ada)),
         }),
         story('the sign-in service answers that her sign-in has ended', {
           steps: [endSignIn, authWorker('answering')],

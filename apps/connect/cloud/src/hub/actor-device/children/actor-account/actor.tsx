@@ -5,14 +5,19 @@ import { PluginTab, PluginTabView } from './children/actor-plugin-tab/index.ts';
 import { Settings, SettingsView } from './children/actor-settings/index.ts';
 import {
   AccountShape,
+  computersPropsOf,
   COMPUTERS_TAB,
+  data,
   init,
-  listedUpdates,
+  isListed,
+  LastTab,
+  ListedComputers,
+  ListedPlugins,
+  settingsPropsOf,
   tabInputOf,
   tabKeysOf,
   tabPropsOf,
   updates,
-  waitingUpdates,
   workers,
 } from './logic/index.ts';
 import { Body } from './view/index.ts';
@@ -21,47 +26,37 @@ export const Account = AccountShape.build({
   init,
   on: updates,
   workers,
-  states: {
-    Loading: { on: waitingUpdates },
-    Unreachable: { on: waitingUpdates },
-    Listed: {
-      on: listedUpdates,
-      children: {
-        computers: Actor.child(Computers, {
-          input: ({ model }) => ({ account: model.id }),
-          props: ({ state, props }) => ({
-            computers: state.computers,
-            stale: state.stale,
-            email: props.active.email,
-          }),
-        }),
-        tabs: Actor.child(PluginTab, {
-          each: (self) => tabKeysOf(self),
-          input: (self, key) => tabInputOf(self, key),
-          props: (self, key) => tabPropsOf(self, key),
-          emits: {
-            ComputersChosen: () => ({
-              _tag: 'TabChosen',
-              tab: COMPUTERS_TAB,
-            }),
-          },
-        }),
-        settings: Actor.child(Settings, {
-          input: ({ model }) => ({ account: model.id }),
-          props: ({ state, props }) => ({
-            ...props,
-            computers: state.computers,
-            plugins: state.plugins,
-          }),
-          emits: {
-            AccountChosen: ({ id }) => ({ _tag: 'AccountChosen', id }),
-            GoogleChosen: () => ({ _tag: 'GoogleChosen' }),
-            SignOutChosen: () => ({ _tag: 'SignOutChosen' }),
-            SignOutAllChosen: () => ({ _tag: 'SignOutAllChosen' }),
-          },
-        }),
+  data: {
+    computers: ListedComputers.follow(({ model }) => ({ account: model.id })),
+    plugins: ListedPlugins.follow(({ model }) => ({ account: model.id })),
+    tab: LastTab.follow(({ model }) => ({ account: model.id })),
+    ...data,
+  },
+  children: {
+    computers: Actor.child(Computers, {
+      while: isListed,
+      input: ({ model }) => ({ account: model.id }),
+      props: computersPropsOf,
+    }),
+    tabs: Actor.child(PluginTab, {
+      each: tabKeysOf,
+      input: tabInputOf,
+      props: tabPropsOf,
+      emits: {
+        ComputersChosen: () => ({ _tag: 'TabChosen', tab: COMPUTERS_TAB }),
       },
-    },
+    }),
+    settings: Actor.child(Settings, {
+      while: isListed,
+      input: ({ model }) => ({ account: model.id }),
+      props: settingsPropsOf,
+      emits: {
+        AccountChosen: ({ id }) => ({ _tag: 'AccountChosen', id }),
+        GoogleChosen: () => ({ _tag: 'GoogleChosen' }),
+        SignOutChosen: () => ({ _tag: 'SignOutChosen' }),
+        SignOutAllChosen: () => ({ _tag: 'SignOutAllChosen' }),
+      },
+    }),
   },
 });
 
@@ -69,20 +64,16 @@ export const AccountView = View.make(Account, (self) => (
   <Body
     {...self}
     computers={
-      self._tag === 'Listed' ? (
+      self.children.computers ? (
         <ComputersView instance={self.children.computers} />
       ) : null
     }
-    tabs={
-      self._tag === 'Listed'
-        ? self.children.tabs.map((tab) => ({
-            key: tab.key,
-            view: <PluginTabView key={tab.address} instance={tab} />,
-          }))
-        : []
-    }
+    tabs={self.children.tabs.map((tab) => ({
+      key: tab.key,
+      view: <PluginTabView key={tab.address} instance={tab} />,
+    }))}
     settings={
-      self._tag === 'Listed' ? (
+      self.children.settings ? (
         <SettingsView instance={self.children.settings} />
       ) : null
     }

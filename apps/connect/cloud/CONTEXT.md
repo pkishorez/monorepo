@@ -71,3 +71,11 @@ _Avoid_: last active, updated at, online
 **Reachable**:
 A Computer with an address, Last Seen within the last 45 seconds by Cloud's clock: the same rule the Hub uses to show a Computer online, `isOnline` from `@kestack/connect-protocol/heartbeat`.
 _Avoid_: online, up, alive
+
+**Listing**:
+What the Hub keeps of one account in this browser, a Replica under `connect:replica`: its Computers, each with the apps on it, its Plugin list, and the tab it last left open. It is fetched only for the Active Account while it is verified and the browser is online; otherwise the Hub shows the last one kept, under the stale banner. The Device deletes an account's Listing once that account is no longer signed in here.
+_Avoid_: cache, snapshot
+
+**Known door**:
+A Plugin door an account opened from this Hub, kept in `connect:doors` with the Plans it is still owed. The Hub sends a door a Plan only from a fresh Listing, never offline, and names in it only the accounts that opened that door. A door told to keep no account is forgotten.
+_Avoid_: visited plugin, door list

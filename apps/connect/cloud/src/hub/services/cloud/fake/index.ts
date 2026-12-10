@@ -468,6 +468,50 @@ export const cloud = Fake.make({
       ({ email, name }, state) =>
         connected(state, { email, name, kind: 'mac' }, false),
     ),
+    RemoveComputer: Fake.control(
+      CloudFakeState,
+      Schema.Struct({ email: Schema.String, name: Schema.String }).annotate({
+        description:
+          'Another browser removes a Computer of the account at email from Connect: Cloud stops listing it.',
+      }),
+      ({ email, name }, state) =>
+        onAccount(state, email, (now, account) =>
+          changed(now, account, {
+            _tag: 'RemoveComputer',
+            computer: idOf(name),
+          }),
+        ),
+    ),
+    RemoveApp: Fake.control(
+      CloudFakeState,
+      Schema.Struct({ email: Schema.String, app: Schema.String }).annotate({
+        description:
+          'The account at email removes an app from its list elsewhere, as `ke-connect remove <app>` does: no Computer runs it any more.',
+      }),
+      ({ email, app }, state) =>
+        onAccount(state, email, (now, account) =>
+          changed(now, account, { _tag: 'RemovePlugin', plugin: app }),
+        ),
+    ),
+    TurnAppOff: Fake.control(
+      CloudFakeState,
+      Schema.Struct({
+        email: Schema.String,
+        computer: Schema.String,
+        app: Schema.String,
+      }).annotate({
+        description:
+          'Another browser turns an app off on one Computer of the account at email: it stays on the list.',
+      }),
+      ({ email, computer, app }, state) =>
+        onAccount(state, email, (now, account) =>
+          changed(now, account, {
+            _tag: 'TurnOff',
+            computer: idOf(computer),
+            plugin: app,
+          }),
+        ),
+    ),
     ReportStatus: Fake.control(
       CloudFakeState,
       StatusReport.annotate({

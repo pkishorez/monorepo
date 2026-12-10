@@ -1,3 +1,4 @@
+import { Schema } from 'effect';
 import { statusLine, statusTone } from '@kestack/connect-protocol/heartbeat';
 import type { StatusTone } from '@kestack/connect-protocol/heartbeat';
 import type { InstanceOf } from '@kestack/kabuki/types';
@@ -12,8 +13,142 @@ import {
   type Write,
 } from './shape.ts';
 
-type Listed = InstanceOf<typeof AccountShape, 'Listed'>['state'];
-type Account = Pick<InstanceOf<typeof AccountShape>, 'model' | 'state'>;
+type Seen = InstanceOf<typeof AccountShape>;
+
+interface Account {
+  readonly model: Seen['model'];
+  readonly data?: {
+    readonly [K in keyof Seen['data']]?: Pick<Seen['data'][K], 'value'>;
+  };
+}
+
+interface Placed extends Account {
+  readonly props: Seen['props'];
+}
+
+export interface Listed {
+  readonly _tag: 'Listed';
+  readonly computers: ReadonlyArray<Computer>;
+  readonly plugins: ReadonlyArray<Plugin>;
+  readonly stale: string | null;
+}
+
+export type Listing =
+  | { readonly _tag: 'Loading' }
+  | { readonly _tag: 'Unreachable'; readonly reason: string }
+  | Listed;
+
+export const OFFLINE = 'This browser is offline.';
+
+type Result<Row> =
+  | { readonly _tag: 'Pending' }
+  | {
+      readonly _tag: 'Success';
+      readonly value: ReadonlyArray<Row>;
+      readonly stale: boolean;
+      readonly fetching: boolean;
+    }
+  | {
+      readonly _tag: 'Failure';
+      readonly value: ReadonlyArray<Row> | null;
+      readonly error: { readonly message: string };
+    };
+
+const resultOf = <Row>(
+  entry: { readonly value: Result<Row> | null } | undefined,
+): Result<Row> => entry?.value ?? { _tag: 'Pending' };
+
+type Data = NonNullable<Account['data']>;
+
+const onlineOf = (data: Data) => data.online?.value ?? true;
+
+const rowsOf = <Row>(result: Result<Row>): ReadonlyArray<Row> =>
+  result._tag === 'Pending' ? [] : (result.value ?? []);
+
+const fresh = (result: Result<unknown>) =>
+  result._tag === 'Success' && !result.stale;
+
+export const listingOf = ({ data = {} }: Account): Listing => {
+  const computers = resultOf(data.computers);
+  const plugins = resultOf(data.plugins);
+  if (computers._tag === 'Pending' || plugins._tag === 'Pending')
+    return { _tag: 'Loading' };
+  const failure =
+    computers._tag === 'Failure'
+      ? computers
+      : plugins._tag === 'Failure'
+        ? plugins
+        : null;
+  const computerRows = rowsOf(computers);
+  const pluginRows = rowsOf(plugins);
+  if (failure !== null && computerRows.length + pluginRows.length === 0)
+    return { _tag: 'Unreachable', reason: failure.error.message };
+  const stale =
+    failure !== null ? failure.error.message : onlineOf(data) ? null : OFFLINE;
+  return {
+    _tag: 'Listed',
+    stale,
+    computers: computerRows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      reported: row.reported,
+      kind: row.kind,
+      online: stale === null && row.online,
+      lastSeen: row.lastSeen,
+      outdated: row.outdated,
+      plugins: row.plugins,
+    })),
+    plugins: pluginRows.map(({ name, source }) => ({ name, source })),
+  };
+};
+
+export const isListed = (account: Account) =>
+  listingOf(account)._tag === 'Listed';
+
+const listedOf = (account: Account): Listed => {
+  const listing = listingOf(account);
+  return listing._tag === 'Listed'
+    ? listing
+    : { _tag: 'Listed', computers: [], plugins: [], stale: null };
+};
+
+export const computersPropsOf = (account: Placed) => {
+  const { computers, stale } = listedOf(account);
+  return { computers, stale, email: account.props.active.email };
+};
+
+export const settingsPropsOf = (account: Placed) => {
+  const { computers, plugins } = listedOf(account);
+  return { ...account.props, computers, plugins };
+};
+
+const Plan = Schema.fromJsonString(
+  Schema.Struct({ plugin: Schema.String, keep: Schema.Array(Schema.String) }),
+);
+
+export const doorPlansOf = ({ data = {} }: Account): ReadonlyArray<string> => {
+  const computers = resultOf(data.computers);
+  const plugins = resultOf(data.plugins);
+  if (!onlineOf(data) || !fresh(computers) || !fresh(plugins)) return [];
+  const listed = rowsOf(plugins).map(({ name }) => name);
+  return (data.doors?.value ?? []).map((plugin) =>
+    Schema.encodeSync(Plan)({
+      plugin,
+      keep: listed.includes(plugin)
+        ? rowsOf(computers)
+            .filter((computer) =>
+              computer.plugins.some(
+                (each) => each.plugin === plugin && each.on,
+              ),
+            )
+            .map(({ id }) => id)
+            .sort()
+        : [],
+    }),
+  );
+};
+
+export const planOf = Schema.decodeSync(Plan);
 
 export interface Shown {
   readonly tone: StatusTone;
@@ -219,32 +354,39 @@ export const pluginTabsOf = ({
 const isFixedTab = (tab: string) =>
   tab === COMPUTERS_TAB || tab === SETTINGS_TAB;
 
-export const currentTabOf = ({ state, model }: Account): string => {
-  if (state._tag !== 'Listed') return COMPUTERS_TAB;
-  const chosen = model.tab;
+const rememberedOf = ({ data = {} }: Account): string | null =>
+  rowsOf(resultOf(data.tab))[0]?.tab ?? null;
+
+export const currentTabOf = (account: Account): string => {
+  const listing = listingOf(account);
+  if (listing._tag !== 'Listed') return COMPUTERS_TAB;
+  const chosen = account.model.tab ?? rememberedOf(account);
   if (chosen === null) return COMPUTERS_TAB;
   if (isFixedTab(chosen)) return chosen;
-  return pluginTabsOf(state).some(({ id }) => id === chosen)
+  return pluginTabsOf(listing).some(({ id }) => id === chosen)
     ? chosen
     : COMPUTERS_TAB;
 };
 
 export const tabKeysOf = (account: Account): ReadonlyArray<string> => {
-  const { state, model } = account;
-  if (state._tag !== 'Listed') return [];
+  const listing = listingOf(account);
+  if (listing._tag !== 'Listed') return [];
   const current = currentTabOf(account);
-  return pluginTabsOf(state)
+  return pluginTabsOf(listing)
     .map(({ id }) => id)
-    .filter((id) => id === current || model.visited.includes(id));
+    .filter((id) => id === current || account.model.visited.includes(id));
 };
 
-const tabOf = ({ state }: Account, key: string) =>
-  state._tag === 'Listed'
-    ? (pluginTabsOf(state).find(({ id }) => id === key) ?? null)
+const tabOf = (account: Account, key: string) => {
+  const listing = listingOf(account);
+  return listing._tag === 'Listed'
+    ? (pluginTabsOf(listing).find(({ id }) => id === key) ?? null)
     : null;
+};
 
-export const tabInputOf = (_: Account, key: string) => ({
+export const tabInputOf = ({ model }: Account, key: string) => ({
   plugin: key.slice(PLUGIN_TAB.length),
+  account: model.id,
 });
 
 export const tabPropsOf = (account: Account, key: string) => {

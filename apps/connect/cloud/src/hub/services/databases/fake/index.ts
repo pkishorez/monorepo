@@ -1,7 +1,17 @@
-import { Context, Effect, Layer, Schema, SubscriptionRef } from 'effect';
+import {
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Schedule,
+  Schema,
+  SubscriptionRef,
+} from 'effect';
 import { fakeSignIn } from '@kestack/auth-toolkit/fake';
 import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import { IDB } from '@kestack/std-toolkit/db/idb';
+import { Store } from '@kestack/std-toolkit/replica';
+import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 import { Databases } from '../contract/index.ts';
 
 const Stored = Schema.Struct({ stored: Schema.Array(Schema.String) });
@@ -10,6 +20,10 @@ type Stored = typeof Stored.Type;
 type Ref = SubscriptionRef.SubscriptionRef<Stored>;
 
 const opened = new WeakMap<Ref, (id: string) => Effect.Effect<void, string>>();
+
+const LISTING = 'listing·';
+
+const LOOK_EVERY = '200 millis';
 
 const namesUnder = (root: string) =>
   Effect.promise(() => indexedDB.databases()).pipe(
@@ -22,10 +36,17 @@ const namesUnder = (root: string) =>
     ),
   );
 
-const made = (database: { readonly open: () => Promise<IDBDatabase> }) =>
-  Effect.tryPromise({
-    try: () => database.open(),
-    catch: (cause) => `The database could not be made: ${String(cause)}`,
+const made = (name: string) =>
+  Effect.callback<void, string>((resume) => {
+    const request = indexedDB.open(name);
+    request.onsuccess = () => {
+      request.result.close();
+      resume(Effect.void);
+    };
+    request.onerror = () =>
+      resume(
+        Effect.fail(`The database could not be made: ${String(request.error)}`),
+      );
   });
 
 export const databases = Fake.make({
@@ -37,7 +58,7 @@ export const databases = Fake.make({
       Stored,
       Schema.Struct({ email: Schema.String }).annotate({
         description:
-          "An Account at kestack.test that was once signed in on this browser left its data here, its saved database, as the Account page keeps it; whether it is still signed in is the accounts fake's to say.",
+          "An Account at kestack.test that was once signed in on this browser left its data here, its kept listing, as the Account page keeps it; whether it is still signed in is the accounts fake's to say.",
       }),
       ({ email }, state) => {
         const leave = opened.get(state);
@@ -60,27 +81,45 @@ export const databases = Fake.make({
           yield* Layer.build(IDB.under(Databases, root, { fresh: playing })),
           Databases,
         );
+        const store = Context.get(
+          yield* Layer.build(IdbStore.make({ name: level.nameOf('replica') })),
+          Store,
+        );
         const seen = Effect.flatMap(namesUnder(root), (stored) =>
-          SubscriptionRef.set(state, { stored }),
+          SubscriptionRef.updateSome(state, (now) =>
+            now.stored.join() === stored.join()
+              ? Option.none()
+              : Option.some({ stored }),
+          ),
         );
         yield* seen;
+        yield* Effect.forkScoped(
+          Effect.repeat(seen, Schedule.spaced(LOOK_EVERY)),
+        );
         yield* Effect.acquireRelease(
           Effect.sync(() =>
             opened.set(state, (id) =>
-              made(level.account.at(id).database('saved')).pipe(
+              made(`${level.nameOf('replica')}/${LISTING}${id}`).pipe(
                 Effect.andThen(seen),
               ),
             ),
           ),
           () => Effect.sync(() => opened.delete(state)),
         );
-        return Layer.succeed(Databases, {
-          ...level,
-          account: {
-            ...level.account,
-            keep: (ids) => Effect.tap(level.account.keep(ids), () => seen),
-          },
-        });
+        const prune: typeof store.prune = (keep) =>
+          Effect.tap(store.prune(keep), () => seen);
+        return Layer.mergeAll(
+          Layer.succeed(Databases, level),
+          Layer.succeed(
+            Store,
+            Store.of({
+              ...store,
+              prune,
+              remove: (replica, ...key) =>
+                Effect.tap(store.remove(replica, ...key), () => seen),
+            }),
+          ),
+        );
       }),
     ),
 });
