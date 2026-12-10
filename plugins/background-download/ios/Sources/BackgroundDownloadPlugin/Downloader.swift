@@ -1,4 +1,6 @@
 import Foundation
+import UIKit
+import UserNotifications
 
 /// Why a call failed; `code` is the `reason` the JavaScript side sees.
 struct Failure: Error {
@@ -60,7 +62,8 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
 
     func get(_ id: String) -> Record? { store[id] }
 
-    func start(id: String, url: String, title: String, headers: [String: String]) -> Result<Record, Failure> {
+    func start(id: String, url: String, title: String, headers: [String: String],
+               whenDone: Record.Notice?) -> Result<Record, Failure> {
         if store[id] != nil {
             return .failure(Failure(code: "Exists", message: "A download with id \"\(id)\" already exists. Remove it first."))
         }
@@ -73,7 +76,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
         let record = Record(
             id: id, url: target.absoluteString, title: title, state: "running",
             received: 0, total: nil, error: nil, headers: headers, createdAt: Date(),
-            fileName: nil, resumes: 0)
+            fileName: nil, resumes: 0, whenDone: whenDone)
         store.put(record)
         let task = session.downloadTask(with: request)
         task.taskDescription = id
@@ -156,6 +159,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
         }
         store.put(record)
         tell(record)
+        if record.state == "done" { announce(record) }
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
@@ -194,6 +198,24 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
     }
 
     // MARK: Helpers
+
+    /// The system wakes the app for this even when it was closed. Shown only off
+    /// screen; not shown at all when the person never allowed notifications.
+    /// `cap_extra` is where `@capacitor/local-notifications` reads a tap's data.
+    private func announce(_ record: Record) {
+        guard let note = record.whenDone else { return }
+        DispatchQueue.main.async {
+            guard UIApplication.shared.applicationState != .active else { return }
+            let content = UNMutableNotificationContent()
+            content.title = note.title
+            content.body = note.body
+            content.sound = .default
+            if let data = note.data { content.userInfo = ["cap_extra": ["data": data]] }
+            let request = UNNotificationRequest(
+                identifier: String(Int.random(in: 1...Int(Int32.max))), content: content, trigger: nil)
+            UNUserNotificationCenter.current().add(request)
+        }
+    }
 
     private func tell(_ record: Record) { onChange?(record) }
 

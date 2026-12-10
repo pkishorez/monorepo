@@ -60,7 +60,6 @@ frame, which acknowledges it once kept.
   Computer Key, which the CLI rotates every hour: a long download goes on
   with the same link all day. Turning the app off on that Computer, or
   removing the Computer, still ends the link at once.
-- A download that finishes while Connect is closed is moved and announced
-  the next time Connect opens; the "Ready offline" notification comes only
-  while Connect runs in the background.
+- A download that finishes while Connect is closed is announced at once, by
+  the phone's own code, and moved into the app the next time Connect opens.
 - Old apps keep working: an app that never asks sees "no phone".

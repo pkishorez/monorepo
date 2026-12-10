@@ -52,8 +52,12 @@ public class BackgroundDownloadPlugin: CAPPlugin, CAPBridgedPlugin {
         for (name, value) in call.getObject("headers") ?? [:] {
             if let value = value as? String { headers[name] = value }
         }
+        var whenDone: Record.Notice?
+        if let note = call.getObject("whenDone"), let title = note["title"] as? String, let body = note["body"] as? String {
+            whenDone = Record.Notice(title: title, body: body, data: note["data"] as? String)
+        }
         downloader.run {
-            switch self.downloader.start(id: id, url: url, title: title, headers: headers) {
+            switch self.downloader.start(id: id, url: url, title: title, headers: headers, whenDone: whenDone) {
             case .success(let record): call.resolve(record.json)
             case .failure(let failure): call.reject(failure.message, failure.code)
             }

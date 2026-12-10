@@ -17,6 +17,15 @@ struct Record: Codable {
     /// How many times the download was resumed after the system stopped it.
     var resumes: Int
 
+    /// What to say when it finishes with the app off screen.
+    var whenDone: Notice?
+
+    struct Notice: Codable {
+        let title: String
+        let body: String
+        let data: String?
+    }
+
     var isFinished: Bool { state == "done" || state == "failed" || state == "cancelled" }
 
     /// The `Download` the JavaScript side sees.

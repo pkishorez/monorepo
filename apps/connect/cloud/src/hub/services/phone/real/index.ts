@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Ref, Stream, SubscriptionRef } from 'effect';
+import { Effect, Layer, Option, Stream, SubscriptionRef } from 'effect';
 import {
   FILE_LINK_PREFIX,
   noPhone,
@@ -20,8 +20,6 @@ import { platform } from '@kestack/web-platform/plugins';
 import { type AppAt, Phone } from '../contract/index.ts';
 
 const prefixOf = ({ plugin, account }: AppAt) => `${plugin}/${account}/`;
-
-const pluginOf = (id: string) => id.slice(0, id.indexOf('/'));
 
 const own = (at: AppAt, download: Download): PhoneDownload | null =>
   download.id.startsWith(prefixOf(at))
@@ -90,7 +88,6 @@ const phoneLayer = Layer.effect(
       ReadonlyArray<{ readonly link: SharedLink; readonly at: AppAt }>
     >([]);
     const waiting = yield* SubscriptionRef.make<ReadonlyArray<SharedLink>>([]);
-    const titles = yield* Ref.make<ReadonlyMap<string, string>>(new Map());
 
     const feel = (touch: Touch): Effect.Effect<void> => {
       if (!offers.feel || feelSupport._tag !== 'Feedback') return Effect.void;
@@ -137,27 +134,6 @@ const phoneLayer = Layer.effect(
       );
     }
 
-    if (offers.download)
-      yield* Effect.forkScoped(
-        Stream.runForEach(downloads.changes, (download) =>
-          download.state !== 'done'
-            ? Effect.void
-            : Effect.flatMap(Ref.get(titles), (known) => {
-                const title = known.get(download.id);
-                return title === undefined
-                  ? Effect.void
-                  : Effect.andThen(
-                      Ref.update(titles, (now) => {
-                        const next = new Map(now);
-                        next.delete(download.id);
-                        return next;
-                      }),
-                      notify('Ready offline', title, pluginOf(download.id)),
-                    );
-              }),
-        ),
-      );
-
     const listed = (at: AppAt) =>
       Effect.map(downloads.list, (all) =>
         all.flatMap((download) => {
@@ -185,15 +161,21 @@ const phoneLayer = Layer.effect(
             return Effect.succeed(refused('Only a link from this app’s door'));
           return Effect.gen(function* () {
             yield* Effect.forkDetach(askToNotify);
-            yield* Ref.update(titles, (now) =>
-              new Map(now).set(id(ask.id), ask.title),
-            );
             const known = yield* downloads.get(id(ask.id));
             if (Option.isSome(known) && known.value.state !== 'failed')
               return done;
             if (Option.isSome(known)) yield* downloads.remove(id(ask.id));
             return yield* downloads
-              .start({ id: id(ask.id), url: ask.url, title: ask.title })
+              .start({
+                id: id(ask.id),
+                url: ask.url,
+                title: ask.title,
+                whenDone: {
+                  title: 'Ready offline',
+                  body: ask.title,
+                  data: at.plugin,
+                },
+              })
               .pipe(
                 Effect.as(done),
                 Effect.catch((error) => Effect.succeed(refused(error.message))),

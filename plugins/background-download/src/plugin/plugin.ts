@@ -36,6 +36,17 @@ export interface StartRequest {
   readonly url: string;
   readonly title: string;
   readonly headers?: Record<string, string>;
+  /**
+   * What iOS says when it finishes while the app is not on screen, even
+   * with the app closed, if the person allowed notifications. `data` comes
+   * back through `@kestack/plugin-notifications`' `tapped`. Android's own
+   * download notification says it there; other platforms ignore it.
+   */
+  readonly whenDone?: {
+    readonly title: string;
+    readonly body: string;
+    readonly data?: string;
+  };
 }
 
 export interface Source {
