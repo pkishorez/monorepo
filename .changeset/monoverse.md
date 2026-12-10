@@ -21,6 +21,7 @@ A new package, released for the first time. It holds the rules this monorepo's c
 - `rules.imports.trees` names such folders in a package's own rules.
 - The `kabuki` preset's doors include `server/db`, a server's one table and its entities.
 - They also include `mcp/*/contract`, an MCP Toolkit's tools, for that server only.
+- `doors` names source files, relative to the package, that every file below their folder may import, on top of the preset, such as a Connect Plugin's `src/plugin.ts`.
 - `exceptions` let through an import the imports rule refuses.
 - `restrictions` refuse more imports, by path or by package name. `"react"` covers `react/jsx-runtime`. No exception lifts a restriction.
 - Each of these is reported once, on the `monoverse.json`: an exception that lets nothing through, a restriction that covers no checked file, and a broken `monoverse.json`.

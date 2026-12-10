@@ -2,65 +2,35 @@
 '@kestack/connect-cloud': patch
 ---
 
-Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer sends its Heartbeat, every Plugin's door, and the Hub, Connect's web UI. The Hub shows your Computers, a tab per app, and Settings for apps and MCP.
+Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heartbeat every Computer sends, every Plugin's door and the MCPs, and it is the only one that knows how to reach a Computer.
 
 **Breaking**
 
-- One Worker serves the Hub on `connect.<zone>` and every Plugin's door on `<plugin>-plugin.<zone>`, branching on the host. The page server, `pages/`, its proxy and its DNS record are gone; the wildcard door record is in the main stack. PR and demo stages get one route per Official Plugin.
-- Only the Worker knows each Computer's Tunnel. A Plugin door serves its shell and service worker, its `ui.mjs`, `ui.css` and assets forwarded from the online Computer with the newest Version, `GET /computers`, and `/c/<computer>/<rest>`, which checks the caller is you, signed in, from the Plugin's own origin, and that the Computer is yours and the Plugin on there, then signs the forward with the Computer Key and streams it to `/plugins/<plugin>/<rest>` on its Tunnel. No cookie reaches the Computer, and none comes back. Errors are 401, 403, 404, 502 or 503 with a JSON `_tag`.
-- A signed-out visit to a Plugin door goes to the Hub to sign in.
-- MCP reaches every Plugin through the Worker, with a token. `<plugin>-plugin.<zone>/mcp` is that Plugin's MCP over every Computer it is on; `connect.<zone>/mcp` is one MCP over every Plugin, each tool named `<plugin>__<tool>`; `GET connect.<zone>/mcps` lists each Plugin's MCP URL. Every tool takes a `computer`, the id of one of your Computers, required when the Plugin is on more than one, and a `computers` tool lists them. A call goes to that Computer, signed, as one sessionless POST (MCP `2026-07-28`), and an unknown or offline Computer is a tool error. `/mcps` titles each Plugin as its newest Computer reported it. MCP takes `Authorization: Bearer` with an MCP token, or a Plugin's Credential, which reaches only its own Plugin's MCP, unless it is the official `bot` whose Computer reports `reach: 'all'`, which reaches every Plugin's MCP. It refuses a web page's Origin.
-- The Hub's calls `TokenList`, `CreateToken` and `RevokeToken` make, list and revoke MCP tokens. A token is shown once; D1 keeps only its SHA-256, in a new `McpToken` entity of `connections`.
-- Each User has a Plugin list in D1, one row per name: its Source, whether it is official, and the Computers it is off on. Official Plugins are always on the list, on by default, and their names are reserved. The Hub's calls are `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop` and `Start`; their contract moved to `@kestack/connect-protocol/hub`.
-- The Heartbeat's report is v8: the Computer's kind, and for each Plugin its Status, Version, title, `reach` and the newer Version it did not take and why. Cloud keeps it with the Tunnel URL (`connections` v10). The Hub's `List` gives each Computer's kind and each Plugin's reported title and update (`Connection` v9), and a Plugin door's `/computers` gives each Computer's kind. Its answer is v6: the Plugins the Computer runs, each with its Source, whether it is on and runs, its Runner and a Credential.
-- Cloud keeps no Plugin files. The Upload API, the R2 bucket, the Collection, Reach and the page runtime are removed. The `ownPlugins` table stays, unused.
-- `./app` is removed; `./server` is `src/worker`.
-- The Hub is rebuilt as one tree in `src/hub/`. It signs you in, then shows three kinds of tabs along the foot of a phone, a rail on a wider screen: Computers, one tab per app, and Settings. There is no Collection, no Yours, no owner tag and no Instances.
-- The Device checks who is signed in on this browser and signs in with Google. It shows each Account still signed in here as a card, and says why a sign-in failed.
-- Opened from an app's door with `?back=<url>`, the Hub goes back there once you are signed in, only when the address is a door of this zone and stage. Any other address is ignored.
-- Computers lists each Computer: online, or offline and when it was last seen, and whether it is a Mac, Linux or Windows. Under it, each app it runs with its Status, a held update and why, and Stop or Start. An offline Computer's apps show their last known Status. Rename or remove a Computer from its menu. With no Computer yet, it shows the command that connects one.
-- Each app turned on somewhere has a tab: its page in a frame from `<app>-plugin.<zone>`, for this stage, kept open while you switch tabs. While its door is being found it says so; when no Computer runs it, the tab lists where it is and why, with a button to Computers. A dot on the tab shows a failed or offline app.
-- Settings has three parts. Apps: each official app on or off per Computer; add an app by its GitHub address, checked as you type, refused with a clear reason when the name is taken or reserved; remove an added app after you confirm. MCP: the one address, `connect.<zone>/mcp`, to copy; make a token, shown once with a copy button and the `claude mcp add` line to paste; the tokens with when each was made; revoke one after you confirm. Account: switch or add Accounts, the theme, the build this page runs and whether a newer one is waiting, and sign out of one or all.
-- A change shows as pending at once, and the list is read again as soon as Cloud answers. If Cloud refuses it, the reason shows beside it, to retry or put away.
-- The Hub remembers each Account's last tab on this browser.
-- On an iPhone Home Screen app, an app's page leaves no gap above the tab bar: the page's shell marks it `data-framed`, and its `--safe-*` variables are 0 there.
-- The tab bar and pages are web-platform's `TabBar`, `Page`, `Header` and `IFrame`.
-- You will be asked for your Account once more after this release. The Account last signed in now lives in IndexedDB `connect:device`.
-- Every database the Hub keeps is listed in one place. An Account's databases are deleted once it is no longer signed in on this browser.
-- The old `connect` database is deleted the first time the Hub opens.
-- The Cloud API now answers under `/rpc`: the Heartbeat at `/rpc/heartbeat` and the Hub's calls at `/rpc/app`. This puts the Hub on the Worker's own origin.
-- Update the CLI. An older one calls the old `/heartbeat` and reaches nothing.
-- The Heartbeat is now v6. It carries one Status per Plugin; an older one's Statuses keep only each Plugin's `default`. Its Local Plugins are dropped.
-- Cloud no longer imports the CLI (`@kestack/connect`). The Heartbeat's contract, the page hosts and keys, and the shape of `plugin.json` come from `@kestack/connect-protocol`.
-- The Minimum CLI is 0.0.7, the first CLI that reads Versions this way. It is read from `minCli` in the connect package's `package.json`, and the Worker's env is `MIN_CLI`.
+- One Worker serves the Hub on `connect.<zone>` and every Plugin's door on `<plugin>-plugin.<zone>`, branching on the host; the wildcard DNS record is in the main stack, and PR and demo stages get one route per Official Plugin. Cloud keeps no Plugin files.
+- The Cloud API answers under `/rpc`: the Heartbeat at `/rpc/heartbeat` and the Hub's calls at `/rpc/app`, which refuses a Plugin door's origin with 403, so a Plugin UI cannot act as you through your cookie. Update the CLI: Cloud answers only CLI 0.0.7 or newer, read from `minCli` in the CLI's `package.json` into the Worker's `MIN_CLI`.
+- `./app` is removed; `./server` is `src/worker`, exporting `serveOver`, `serve` and `cloudTable`, stored as `connections`. `./client` exports `CloudClient`. Cloud no longer imports the CLI: what they share is in `@kestack/connect-protocol`.
+- You will be asked for your Account once more. The Account last signed in lives in IndexedDB `connect:device`, and the old `connect` database is deleted.
 
-**Minor**
+**The Worker**
 
-- Cloud keeps, per Computer, the Plugins it runs, each with its Runner and whether it runs, and the Plugins its User turned off. A Computer stored before keeps only each Plugin's `default` Instance, and the defaults its User deleted are turned off (`connections` v8).
-- These calls refuse an unknown Plugin with `PluginNotFound`, and a Plugin that is off with `PluginOff`. Turning on a Plugin already on changes its Runner.
-- The Heartbeat's answer lists every Computer of the User with its Plugins. For each Plugin it gives what it is about, whether it has an MCP, and its Status. The CLI builds the Directory from this.
-- `./server` exports `serveOver`, `serve` and its table `cloudTable`, stored as `connections`.
-- `./client` exports `CloudClient`.
-- `/rpc/version` returns the commit the Worker runs and `deployedAt`, when it was deployed.
-- The Hub's own build carries the deployed commit, from `CONNECT_COMMIT`, so it matches `/rpc/version`.
-- In fake mode, the `cloud` fake starts with three Computers, one offline, apps in different states, a held update and a token, when a Story asks for it. Its controls connect and stop Computers, report Statuses, hold an update, make a token, and make Cloud slow or unreachable. `pages` makes app doors slow or missing and records where the Hub sent you back to.
-- In fake mode, a `versions` fake holds the build the page runs and the one Cloud serves. Its controls put out a newer build, finish downloading it, finish a reload, and make the version check slow or unreachable.
-- The same Worker serves the Hub, a Kabuki Start app on the Web Platform.
-- `pnpm dev` runs the Hub in fake mode.
-- `pnpm dev:real` runs the Worker under `alchemy dev`.
-- In fake mode, every moment of the Device is a Story. They start from a first visit, the sign-in service slow, offline, already signed in with three Computers, Cloud or app doors slow, and opened from an app's door.
-- The last three start with data another Account left behind. They check that this data is kept until the signed-in Accounts are confirmed, then deleted.
-- DevTools plays a Story with a click, an agent with `kabuki_play`, and `pnpm test` plays them all.
-- The `accounts` fake has new controls: another tab signs in, a sign-in ends, the tab is shown again, and the sign-in service is slow or unreachable.
-- The `accounts` fake remembers nothing while a Story plays.
-- A new `databases` fake shows the databases kept. Its LeaveData control leaves an Account's data behind.
-- Each pull request gets its own Connect.
-- Production Connect deploys only while the repository variable `CONNECT_PROD_DEPLOYS` is `on`, and only once the CLI it expects is on npm as latest, and installs and runs.
+- The Heartbeat (report v8, answer v6) carries the Computer's kind, its Tunnel URL and Computer Key, and each Plugin's Status, Version, title, `reach` and any update not taken, kept with the Computer (`connections` v10). Its answer is the Plugins the Computer runs, each with its Source, whether it is on and runs, its Runner and a Credential signed with the Computer Key for ten minutes.
+- Each User has a Plugin list, one D1 row per name: its Source, whether it is official, and the Computers it is off on. Official Plugins, `github.com/pkishorez/monorepo#<plugin>`, are always on it, on by default, and their names are reserved. The Hub's calls are `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop` and `Start`, refusing an unknown Plugin with `PluginNotFound` and one that is off with `PluginOff`.
+- A Plugin door serves its shell and service worker, its `ui.mjs`, `ui.css` and assets from the online Computer with the newest Version, `GET /computers`, and `/c/<computer>/<rest>`: only for you, signed in, from the Plugin's own origin, to a Computer of yours the Plugin is on. It signs the forward with the Computer Key and streams it to `/plugins/<plugin>/<rest>` on its Tunnel; no cookie goes either way. Errors are 401, 403, 404, 502 or 503 with a JSON `_tag`. Signed out, it sends you to the Hub, which brings you back only to a door of its own zone and stage.
+- MCP goes through the Worker with a token. `<plugin>-plugin.<zone>/mcp` is that Plugin's MCP over every Computer it is on; `connect.<zone>/mcp` is one MCP over every Plugin, each tool named `<plugin>__<tool>`; `GET connect.<zone>/mcps` lists each Plugin's MCP. Every tool takes a `computer`, required when the Plugin is on more than one, and a `computers` tool lists them. A call goes to that Computer as one sessionless POST (MCP `2026-07-28`). MCP takes `Authorization: Bearer` with an MCP token, or a Plugin's Credential, which reaches only its own Plugin's MCP unless it is the official `bot` reporting `reach: 'all'`. It refuses a web page's Origin.
+- The Hub's `TokenList`, `CreateToken` and `RevokeToken` make, list and revoke MCP tokens. A token is shown once; D1 keeps only its SHA-256.
+- `/rpc/version` returns the commit the Worker runs and when it was deployed.
+
+**The Hub**
+
+- One Kabuki tree in `src/hub/`, on the Web Platform's `TabBar`, `Page`, `Header` and `IFrame`. It signs you in with Google, shows each Account still signed in on this browser, and says why a sign-in failed.
+- Tabs along the foot of a phone, a rail on a wider screen: Computers, one tab per app, and Settings. It remembers each Account's last tab.
+- Computers lists each Computer, online or when last seen, and its kind; under it, each app with its Status, a held update and why, and Stop or Start. Rename or remove a Computer from its menu. With none yet, it shows the command that connects one.
+- Each app turned on somewhere has a tab: its page in a frame from its door, kept open while you switch tabs, or, when no Computer runs it, where it is and why. A dot shows a failed or offline app.
+- Settings: Apps, each on or off per Computer, add one by its GitHub address, remove an added one; MCP, the address to copy, make a token shown once with the `claude mcp add` line, revoke one; Account, switch or add Accounts, the theme, the build and whether a newer one waits, and sign out.
+- A change shows as pending until Cloud answers, and a refusal shows its reason, to retry or dismiss. When Cloud stops answering, the last answer stays under a banner.
+- A Plugin's page follows the Hub's theme, through the `kui-theme` cookie the zone shares, and on an iPhone Home Screen leaves no gap above the tab bar.
 
 **Patch**
 
-- A Plugin's page follows the theme the Hub shows: its shell runs the same theme script as the Hub, reading the `kui-theme` cookie the whole zone shares and the theme a framing Hub sends, dark by default. Before, it only followed the device's light or dark setting, which the Plugin's styles did not read.
-- A Plugin door forwards `/c/<computer>/rpc/` as `/rpc`, so the kit's own RPC client, which adds a trailing slash, reaches its Computer.
-- Signing in, leaving for Google and coming back with Back now works again.
-- You can pick an Account while Google is opening.
-- Each attempt to add an Account is tied to that Account.
+- `pnpm dev` runs the Hub on fakes, every moment of it a Story that DevTools, an agent with `kabuki_play` and `pnpm test` can play; `pnpm dev:real` runs the Worker under `alchemy dev`.
+- Each pull request gets its own Connect. Production deploys only while `CONNECT_PROD_DEPLOYS` is `on`, and only once the CLI it expects is on npm as latest.
