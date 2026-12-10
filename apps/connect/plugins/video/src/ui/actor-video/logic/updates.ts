@@ -10,12 +10,17 @@ import {
   remove,
   retry,
   save,
+  trim,
+  untrim,
 } from './commands.ts';
 import {
   addingOf,
   canSaveOf,
+  copyOf,
   pickedOf,
+  playingOf,
   rowOf,
+  trimmedKeyOf,
   type VideoShape,
 } from './shared/index.ts';
 
@@ -28,6 +33,11 @@ export const init: InitOf<typeof VideoShape> = () => ({
     addClosed: false,
     playing: null,
     src: null,
+    version: 'trimmed',
+    choice: 'normal',
+    watching: false,
+    pane: 'transcript',
+    stamp: '',
   },
 });
 
@@ -79,10 +89,94 @@ export const updates: UpdatesOf<typeof VideoShape> = {
     const picked = pickedOf(data);
     const row = rowOf(data, id);
     if (picked === null || row === null || !row.playable) return {};
-    const opened = { model: { playing: id, src: null, problem: null } };
-    return row.copy?.state === 'kept'
-      ? { ...opened, command: open({ computer: picked.key, key: row.key }) }
+    const version =
+      row.trimmed && (picked.reachable || row.trimmedCopy?.state === 'kept')
+        ? 'trimmed'
+        : 'original';
+    const copy = copyOf(row, version);
+    const opened = {
+      model: { playing: id, src: null, problem: null, version },
+    };
+    return copy?.state === 'kept'
+      ? { ...opened, command: open({ computer: picked.key, key: copy.key }) }
       : opened;
+  },
+  VersionPicked: ({ version }, data) => {
+    const picked = pickedOf(data);
+    const row = playingOf(data);
+    if (picked === null || row === null || data.model.version === version)
+      return {};
+    if (version === 'trimmed' && !row.trimmed) return {};
+    const copy = copyOf(row, version);
+    const closed =
+      data.model.src === null ? [] : [close({ src: data.model.src })];
+    return {
+      model: { version, src: null },
+      command:
+        copy?.state === 'kept'
+          ? [...closed, open({ computer: picked.key, key: copy.key })]
+          : closed,
+    };
+  },
+  WatchOpened: (_, data) =>
+    playingOf(data) === null ? {} : { model: { watching: true } },
+  WatchClosed: () => ({ model: { watching: false } }),
+  PanePicked: ({ pane }) => ({ model: { pane } }),
+  ChoicePicked: ({ choice }) => ({ model: { choice } }),
+  Refreshed: ({ stamp }) => ({ model: { stamp } }),
+  TrimAsked: ({ id, choice }, data) => {
+    const found = writableRow(data, id);
+    if (found === null || found.row.trimming) return {};
+    return {
+      model: { problem: null, choice },
+      command: trim({ place: found.place, id, choice }),
+    };
+  },
+  TrimCancelled: ({ id }, data) => {
+    const found = writableRow(data, id);
+    return found === null || !found.row.trimming
+      ? {}
+      : {
+          model: { problem: null },
+          command: untrim({ place: found.place, id }),
+        };
+  },
+  KeepTrimmedAsked: ({ id }, data) => {
+    const found = writableRow(data, id);
+    if (
+      found === null ||
+      !found.row.trimmed ||
+      found.row.trimmedUrl === null ||
+      found.row.trimmedUrl === undefined ||
+      found.row.trimmedCopy !== null
+    )
+      return {};
+    return {
+      model: { problem: null },
+      command: keep({
+        computer: found.place,
+        key: trimmedKeyOf(found.place, id),
+        title: `${found.row.title ?? found.row.url} (trimmed)`,
+        url: found.row.trimmedUrl,
+      }),
+    };
+  },
+  TrimmedCopyRemoved: ({ id }, data) => {
+    const picked = pickedOf(data);
+    const row = rowOf(data, id);
+    if (picked === null || row === null || row.trimmedCopy === null) return {};
+    const playingHere =
+      data.model.playing === id &&
+      data.model.version === 'trimmed' &&
+      data.model.src !== null;
+    return {
+      model: playingHere ? { playing: null, src: null } : {},
+      command: forget({
+        computer: picked.key,
+        key: row.trimmedCopy.key,
+        src: playingHere ? data.model.src : null,
+      }),
+    };
   },
   Opened: ({ src, failed }, data) => {
     if (data.model.playing === null)
@@ -102,7 +196,7 @@ export const updates: UpdatesOf<typeof VideoShape> = {
         };
   },
   PlayerClosed: (_, data) => ({
-    model: { playing: null, src: null },
+    model: { playing: null, src: null, watching: false },
     ...closing(data),
   }),
   KeepAsked: ({ id }, data) => {
@@ -128,7 +222,10 @@ export const updates: UpdatesOf<typeof VideoShape> = {
     const picked = pickedOf(data);
     const row = rowOf(data, id);
     if (picked === null || row === null || row.copy === null) return {};
-    const playingHere = data.model.playing === id && data.model.src !== null;
+    const playingHere =
+      data.model.playing === id &&
+      data.model.version === 'original' &&
+      data.model.src !== null;
     return {
       model: playingHere ? { playing: null, src: null } : {},
       command: forget({
@@ -154,7 +251,9 @@ export const updates: UpdatesOf<typeof VideoShape> = {
       : {
           model: {
             problem: null,
-            ...(data.model.playing === id ? { playing: null, src: null } : {}),
+            ...(data.model.playing === id
+              ? { playing: null, src: null, watching: false }
+              : {}),
           },
           command: remove({ place: found.place, id, key: found.row.key }),
         };

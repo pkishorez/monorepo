@@ -20,14 +20,18 @@ import {
   pickedOf,
   playingOf,
   srcOf,
+  summaryOf,
   switchesOf,
+  transcriptOf,
+  versionOf,
+  watchingOf,
   type VideoShape,
   whyNotSaveOf,
 } from '../logic/shared/index.ts';
 import { Adder } from './adder.tsx';
 import { Card } from './card.tsx';
-import { Player } from './player.tsx';
 import { Saver } from './saver.tsx';
+import { Watching } from './watching.tsx';
 
 type BodyProps = ViewPropsOf<typeof VideoShape>;
 
@@ -94,6 +98,12 @@ function Content({ self }: { readonly self: BodyProps }) {
                 onPlay={() => send({ _tag: 'Played', id: video.id })}
                 onKeep={() => send({ _tag: 'KeepAsked', id: video.id })}
                 onForget={() => send({ _tag: 'CopyRemoved', id: video.id })}
+                onKeepTrimmed={() =>
+                  send({ _tag: 'KeepTrimmedAsked', id: video.id })
+                }
+                onForgetTrimmed={() =>
+                  send({ _tag: 'TrimmedCopyRemoved', id: video.id })
+                }
                 onRetry={() => send({ _tag: 'RetryAsked', id: video.id })}
                 onRemove={() => send({ _tag: 'Removed', id: video.id })}
               />
@@ -130,6 +140,7 @@ export function Body(self: BodyProps) {
   const picked = pickedOf(self);
   const switches = switchesOf(self);
   const playing = playingOf(self);
+  const version = versionOf(self);
   const count = heardOf(self) && !isPending(self) ? countOf(self) : null;
   const page = (
     <PageShell
@@ -158,15 +169,41 @@ export function Body(self: BodyProps) {
         <Problem self={self} picked={picked} />
       </div>
       <Content key={picked?.key ?? ''} self={self} />
-      <Player
+      <Watching
         video={playing}
         src={srcOf(self)}
+        version={version}
+        choice={model.choice}
+        watching={watchingOf(self)}
+        pane={model.pane}
+        transcript={transcriptOf(self)}
+        summary={summaryOf(self)}
         onClose={() => send({ _tag: 'PlayerClosed' })}
+        onVersion={(next) => send({ _tag: 'VersionPicked', version: next })}
+        onWatch={() => send({ _tag: 'WatchOpened' })}
+        onUnwatch={() => send({ _tag: 'WatchClosed' })}
+        onPane={(pane) => send({ _tag: 'PanePicked', pane })}
+        onChoice={(choice) => send({ _tag: 'ChoicePicked', choice })}
+        onTrim={() =>
+          playing !== null &&
+          send({ _tag: 'TrimAsked', id: playing.id, choice: model.choice })
+        }
+        onCancel={() =>
+          playing !== null && send({ _tag: 'TrimCancelled', id: playing.id })
+        }
         onKeep={() =>
-          playing !== null && send({ _tag: 'KeepAsked', id: playing.id })
+          playing !== null &&
+          send({
+            _tag: version === 'trimmed' ? 'KeepTrimmedAsked' : 'KeepAsked',
+            id: playing.id,
+          })
         }
         onForget={() =>
-          playing !== null && send({ _tag: 'CopyRemoved', id: playing.id })
+          playing !== null &&
+          send({
+            _tag: version === 'trimmed' ? 'TrimmedCopyRemoved' : 'CopyRemoved',
+            id: playing.id,
+          })
         }
       />
       <Adder

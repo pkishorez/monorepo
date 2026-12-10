@@ -1,11 +1,18 @@
-import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import {
+  Deferred,
+  Effect,
+  Layer,
+  Schema,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
 import { Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
 import { Fake } from '@kestack/kabuki/fake';
 import { VideoPlugin } from '../../../plugin.ts';
 import { videoServer } from '../../../server/index.ts';
 import { videosTable } from '../../../tables.ts';
-import { fakeTools, tools } from '../../../tests/fakes.ts';
+import { fakeTools, type Tools, tools } from '../../../tests/fakes.ts';
 import { Address } from '../../services/address/contract/index.ts';
 import { fakeAddress } from '../../services/address/fake/index.ts';
 import { Offline } from '../../services/offline/contract/index.ts';
@@ -13,9 +20,17 @@ import { fakeOffline } from '../../services/offline/fake/index.ts';
 import { VideoReplica } from '../index.ts';
 import { Copy } from '../logic/shared/shape.ts';
 
+const Trimming = Schema.Struct({
+  claudeAway: Schema.Boolean,
+  held: Schema.Boolean,
+  cutFails: Schema.NullOr(Schema.String),
+  speechFails: Schema.NullOr(Schema.String),
+});
+
 const World = Schema.Struct({
   computers: Schema.Array(Computer),
   silent: Schema.Array(Schema.String),
+  trimming: Trimming,
 });
 
 type World = typeof World.Type;
@@ -64,15 +79,34 @@ const SEEDS = [
   },
 ];
 
-export const serverOn = (computer: string) =>
+const ABROAD = [
+  {
+    ...stored,
+    id: 'abroad',
+    url: 'https://vimeo.com/44',
+    title: 'Ein Vortrag',
+    state: 'ready' as const,
+    progress: 1,
+    file: 'videos/abroad/video.mp4',
+    language: 'de',
+    savedAt: 0,
+    readyAt: 1,
+  },
+];
+
+export const serverOn = (
+  computer: string,
+  knobs: Tools = tools(),
+  seeds: ReadonlyArray<(typeof SEEDS)[number]> = SEEDS,
+) =>
   ServerPlugin.test(
     VideoPlugin,
     videoServer(
       Layer.merge(
-        fakeTools(tools()),
+        fakeTools(knobs),
         computer === 'ada'
           ? Layer.effectDiscard(
-              Effect.forEach(SEEDS, (seed) =>
+              Effect.forEach(seeds, (seed) =>
                 Effect.orDie(videosTable.videos.insert(seed)),
               ),
             )
@@ -93,6 +127,32 @@ const edited =
 
 const Named = Schema.Struct({ computer: Schema.String });
 
+const Nothing = Schema.Struct({});
+
+const trimmed =
+  (state: SubscriptionRef.SubscriptionRef<World>) =>
+  (change: Partial<World['trimming']>) =>
+    SubscriptionRef.update(state, (now) => ({
+      ...now,
+      trimming: { ...now.trimming, ...change },
+    }));
+
+const following = (knobs: Tools, now: World['trimming']) =>
+  Effect.gen(function* () {
+    knobs.claude = now.claudeAway
+      ? 'Claude Code is not signed in on this Computer.'
+      : null;
+    knobs.cutFails = now.cutFails;
+    knobs.speech = now.speechFails;
+    if (now.speechFails !== null) knobs.modelReady = false;
+    if (now.held && knobs.cutting === null)
+      knobs.cutting = yield* Deferred.make<void>();
+    if (!now.held && knobs.cutting !== null) {
+      yield* Deferred.succeed(knobs.cutting, undefined);
+      knobs.cutting = null;
+    }
+  });
+
 const silenced = (
   state: SubscriptionRef.SubscriptionRef<World>,
   computer: string,
@@ -109,7 +169,16 @@ const silenced = (
 export const computers = Fake.make({
   name: 'computers',
   state: World,
-  initial: { computers: COMPUTERS, silent: [] },
+  initial: {
+    computers: COMPUTERS,
+    silent: [],
+    trimming: {
+      claudeAway: false,
+      held: false,
+      cutFails: null,
+      speechFails: null,
+    },
+  },
   controls: {
     PluginTurnedOff: Fake.control(World, Named, ({ computer }, state) =>
       edited(
@@ -119,6 +188,23 @@ export const computers = Fake.make({
         ...now,
         computers: now.computers.filter(({ id }) => id !== computer),
       })),
+    ),
+    ClaudeGoesAway: Fake.control(World, Nothing, (_, state) =>
+      trimmed(state)({ claudeAway: true }),
+    ),
+    TrimHolds: Fake.control(World, Nothing, (_, state) =>
+      trimmed(state)({ held: true }),
+    ),
+    TrimGoesOn: Fake.control(World, Nothing, (_, state) =>
+      trimmed(state)({ held: false }),
+    ),
+    CuttingFails: Fake.control(
+      World,
+      Schema.Struct({ why: Schema.String }),
+      ({ why }, state) => trimmed(state)({ cutFails: why }),
+    ),
+    SpeechModelUnreachable: Fake.control(World, Nothing, (_, state) =>
+      trimmed(state)({ speechFails: 'Could not reach huggingface.co' }),
     ),
     ComputerGoesAway: Fake.control(World, Named, ({ computer }, state) =>
       edited(
@@ -142,10 +228,23 @@ export const computers = Fake.make({
     Layer.unwrap(
       Effect.gen(function* () {
         const protocols = new Map<string, Layer.Layer<never>>();
+        const knobs = tools();
+        yield* Effect.forkScoped(
+          Stream.runForEach(
+            Stream.changesWith(
+              Stream.map(SubscriptionRef.changes(state), (now) => now.trimming),
+              (a, b) => JSON.stringify(a) === JSON.stringify(b),
+            ),
+            (now) => following(knobs, now),
+          ),
+        );
         for (const { id } of COMPUTERS)
           protocols.set(
             id,
-            (yield* serverOn(id)).protocol as Layer.Layer<never>,
+            (yield* serverOn(id, id === 'ada' ? knobs : tools(), [
+              ...SEEDS,
+              ...ABROAD,
+            ])).protocol as Layer.Layer<never>,
           );
         return Plugin.layer({
           replicas: [VideoReplica],

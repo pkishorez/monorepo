@@ -2,7 +2,14 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { Plugin, Transport } from '@kestack/connect-plugin/ui';
-import { LINK_MAX, watch } from '../../../../actions.ts';
+import {
+  LINK_MAX,
+  Summary,
+  Transcript,
+  TrimChoice,
+  Version,
+  watch,
+} from '../../../../actions.ts';
 import { VideoPlugin } from '../../../../plugin.ts';
 import { Address } from '../../../services/address/contract/index.ts';
 import { Offline } from '../../../services/offline/contract/index.ts';
@@ -32,6 +39,13 @@ export const Copy = Schema.Struct({
 
 export const keyOf = (computer: string, id: string) => `${computer}:${id}`;
 
+export const trimmedKeyOf = (computer: string, id: string) =>
+  `${keyOf(computer, id)}:trimmed`;
+
+export const Pane = Schema.Literals(['transcript', 'summary']);
+
+export type Pane = typeof Pane.Type;
+
 const asked = <F extends Schema.Struct.Fields>(
   fields: F,
   description: string,
@@ -41,7 +55,7 @@ const Link = Schema.String.check(Schema.isMaxLength(LINK_MAX));
 
 export const VideoShape = Actor.define('Video', {
   description:
-    'Every Computer that runs Video in a sidebar, and the videos saved on the one picked, newest first, each downloading there one at a time: play a ready one from its Computer, or keep it on this device to play while away. A link the page is opened with, ?add=<link>, is offered to save.',
+    'Every Computer that runs Video in a sidebar, and the videos saved on the one picked, newest first, each downloading there one at a time: play a ready one from its Computer, or keep it on this device to play while away. A video can be trimmed on its Computer into a shorter copy, and watched full screen with its transcript, summary and chapters. A link the page is opened with, ?add=<link>, is offered to save.',
   requires: [VideoReplica, Plugin.Connect, Transport, Offline, Address],
   model: {
     draft: Schema.String,
@@ -51,6 +65,11 @@ export const VideoShape = Actor.define('Video', {
     addClosed: Schema.Boolean,
     playing: Schema.NullOr(Schema.String),
     src: Schema.NullOr(Schema.String),
+    version: Version,
+    choice: TrimChoice,
+    watching: Schema.Boolean,
+    pane: Pane,
+    stamp: Schema.String,
   },
   data: {
     computers: Plugin.Computers.result,
@@ -58,6 +77,8 @@ export const VideoShape = Actor.define('Video', {
     videos: VideosOn.result,
     asked: { schema: Schema.NullOr(Schema.String), initial: null },
     copies: { schema: Schema.Array(Copy), initial: [] },
+    transcript: { schema: Schema.NullOr(Transcript), initial: null },
+    summary: { schema: Schema.NullOr(Summary), initial: null },
   },
   message: {
     Drafted: asked({ url: Link }, 'Type or paste the video link to save next'),
@@ -102,6 +123,40 @@ export const VideoShape = Actor.define('Video', {
       { id: Schema.String },
       'Remove one video, by its id, from its Computer for good, with its file and the copy kept on this device; refused while that Computer is away',
     ),
+    TrimAsked: asked(
+      { id: Schema.String, choice: TrimChoice },
+      'Trim one video, by its id, on its Computer into a shorter copy, keeping the original; one still downloading is trimmed once it is downloaded, and trimming again replaces the trimmed copy; refused while its Computer is away',
+    ),
+    TrimCancelled: asked(
+      { id: Schema.String },
+      'Stop trimming one video, by its id; a trimmed copy made before stays',
+    ),
+    ChoicePicked: asked(
+      { choice: TrimChoice },
+      'Pick how much the next trim takes out',
+    ),
+    VersionPicked: asked(
+      { version: Version },
+      'Play the original or the trimmed video of the one playing',
+    ),
+    WatchOpened: asked(
+      {},
+      'Open the video playing full screen, with its transcript, summary and chapters',
+    ),
+    WatchClosed: asked({}, 'Leave full screen, back to the player'),
+    PanePicked: asked(
+      { pane: Pane },
+      'Show the transcript or the summary and chapters beside the video',
+    ),
+    KeepTrimmedAsked: asked(
+      { id: Schema.String },
+      'Keep the trimmed copy of one video, by its id, on this device, so it plays while its Computer is away',
+    ),
+    TrimmedCopyRemoved: asked(
+      { id: Schema.String },
+      'Remove the trimmed copy of one video, by its id, kept on this device',
+    ),
+    Refreshed: { stamp: Schema.String },
     Settled: { place: Schema.String },
     Opened: {
       src: Schema.NullOr(Schema.String),

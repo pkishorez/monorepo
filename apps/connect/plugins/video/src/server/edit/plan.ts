@@ -76,6 +76,8 @@ const HIDDEN_LONGEST = 1.2;
 
 const HIDDEN_MARGIN = 0.08;
 
+const HIDDEN_ISLAND = 0.06;
+
 const NUDGE = 0.04;
 
 const SMALLEST_PIECE = 0.2;
@@ -157,22 +159,46 @@ const spansOf = (
   return spans;
 };
 
+const quietRun = (levels: Levels, range: Range, below: number) => {
+  let run = 0;
+  let longest = 0;
+  const last = frameOf(levels, range.end);
+  for (let frame = frameOf(levels, range.start); frame < last; frame++) {
+    run = levels.db[frame]! < below ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+  return longest * levels.step;
+};
+
+const islandIn = (levels: Levels, bg: Background, gap: Range, run: Range) =>
+  quietRun(levels, { start: gap.start, end: run.start }, bg.quiet) >=
+    HIDDEN_ISLAND &&
+  quietRun(levels, { start: run.end, end: gap.end }, bg.quiet) >= HIDDEN_ISLAND;
+
 const hiddenOf = (input: PlanInput, bg: Background): Array<Removal> => {
   if (bg.busy) return [];
   const found: Array<Removal> = [];
   for (let i = 0; i + 1 < input.words.length; i++) {
     const gap = {
-      start: input.words[i]!.end + HIDDEN_MARGIN,
-      end: input.words[i + 1]!.start - HIDDEN_MARGIN,
+      start: input.words[i]!.end,
+      end: input.words[i + 1]!.start,
     };
-    if (gap.end - gap.start < HIDDEN_SHORTEST) continue;
+    const inner = {
+      start: gap.start + HIDDEN_MARGIN,
+      end: gap.end - HIDDEN_MARGIN,
+    };
+    if (inner.end - inner.start < HIDDEN_SHORTEST) continue;
     for (const run of loudOf(
       input.levels,
-      gap,
+      inner,
       bg.speech - BREATH_BELOW_SPEECH,
     )) {
       const length = run.end - run.start;
-      if (length >= HIDDEN_SHORTEST && length <= HIDDEN_LONGEST)
+      if (
+        length >= HIDDEN_SHORTEST &&
+        length <= HIDDEN_LONGEST &&
+        islandIn(input.levels, bg, gap, run)
+      )
         found.push({
           start: run.start,
           end: run.end,
@@ -235,8 +261,20 @@ const quietWindow = (input: PlanInput, bounds: Range, length: number) => {
   return { start, end: start + length };
 };
 
+const quietEdges = (levels: Levels, range: Range, quiet: number) => {
+  let first = frameOf(levels, range.start);
+  let last = frameOf(levels, range.end) - 1;
+  while (first < last && levels.db[first]! > quiet) first++;
+  while (last > first && levels.db[last]! > quiet) last--;
+  return {
+    start: levels.start + first * levels.step,
+    end: levels.start + (last + 1) * levels.step,
+  };
+};
+
 const cutIn = (
   input: PlanInput,
+  bg: Background,
   region: Range,
   must: Range | null,
   pauseOf: number,
@@ -247,10 +285,12 @@ const cutIn = (
     const length = Math.min(region.end - region.start, pauseOf - pause.keep);
     if (length <= 0) return null;
     const window = quietWindow(input, region, length);
-    return {
+    const placed = {
       start: quietNear(input, window.start, region),
       end: quietNear(input, window.end, region),
     };
+    const quiet = quietEdges(input.levels, placed, bg.quiet);
+    return quiet.end - quiet.start < 2 * input.levels.step ? null : quiet;
   }
   const left = Math.max(0, must.start - region.start);
   const right = Math.max(0, region.end - must.end);
@@ -384,7 +424,7 @@ export const plan = (input: PlanInput): Plan => {
             };
       const pauseOf =
         input.words[b.words[0]!]!.start - input.words[a.words.at(-1)!]!.end;
-      const cut = cutIn(input, region, must, pauseOf);
+      const cut = cutIn(input, bg, region, must, pauseOf);
       if (cut !== null && cut.end > cut.start) raw.push(cut);
     }
     if (edges !== null && end - lastSpan!.end > edges)
@@ -451,6 +491,7 @@ export const joinsOf = (
   words: ReadonlyArray<Word>,
 ): Array<Join> => {
   const joins: Array<Join> = [];
+  const { quiet } = made.background;
   let at = 0;
   const middles = words.map((word) => (word.start + word.end) / 2);
   const inKept = (time: number) =>
@@ -465,12 +506,12 @@ export const joinsOf = (
     const gap =
       (before === undefined ? 0 : Math.max(0, a.end - before.end)) +
       (after === undefined ? 0 : Math.max(0, after.start - b.start));
+    const left = levelAt(levels, a.end - 0.03);
+    const right = levelAt(levels, b.start + 0.03);
     joins.push({
       at,
       gap,
-      jump: Math.abs(
-        levelAt(levels, a.end - 0.03) - levelAt(levels, b.start + 0.03),
-      ),
+      jump: Math.max(left, right) > quiet ? Math.abs(left - right) : 0,
     });
   }
   return joins;

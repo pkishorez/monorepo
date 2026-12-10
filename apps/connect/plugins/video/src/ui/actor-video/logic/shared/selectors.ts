@@ -2,7 +2,7 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import { Plugin } from '@kestack/connect-plugin/ui';
 import type { Video } from '../../../../actions.ts';
 import type { Copy } from '../../../services/offline/contract/index.ts';
-import { keyOf, type VideoShape } from './shape.ts';
+import { keyOf, trimmedKeyOf, type VideoShape } from './shape.ts';
 
 type Data = InstanceOf<typeof VideoShape>;
 
@@ -20,7 +20,11 @@ export interface Shown extends Video {
   readonly key: string;
   readonly writable: boolean;
   readonly copy: Copy | null;
+  readonly trimmedCopy: Copy | null;
   readonly playable: boolean;
+  readonly trimmed: boolean;
+  readonly trimming: boolean;
+  readonly saved: number | null;
 }
 
 export interface Adding {
@@ -110,17 +114,34 @@ export const allOf = (data: Data): ReadonlyArray<Shown> => {
         size: row.size,
         savedAt: row.savedAt,
         readyAt: row.readyAt,
+        edit: row.edit ?? null,
+        trimmedUrl: row.trimmedUrl ?? null,
+        language: row.language ?? null,
       };
       const key = keyOf(picked.key, video.id);
       const copy = copies.find((each) => each.key === key) ?? null;
+      const trimmedKey = trimmedKeyOf(picked.key, video.id);
+      const trimmedCopy =
+        copies.find((each) => each.key === trimmedKey) ?? null;
+      const edit = video.edit ?? null;
+      const trimmed = edit?.state === 'ready';
       return {
         ...video,
         key,
         writable: picked.reachable && _meta !== undefined,
         copy,
+        trimmedCopy,
         playable:
           video.state === 'ready' &&
-          (picked.reachable || copy?.state === 'kept'),
+          (picked.reachable ||
+            copy?.state === 'kept' ||
+            trimmedCopy?.state === 'kept'),
+        trimmed,
+        trimming: edit?.state === 'queued' || edit?.state === 'working',
+        saved:
+          trimmed && edit.length !== null && video.duration !== null
+            ? Math.max(0, video.duration - edit.length)
+            : null,
       };
     });
 };
@@ -172,11 +193,45 @@ export const addingOf = (data: Data): Adding | null => {
 export const playingOf = (data: Data) =>
   data.model.playing === null ? null : rowOf(data, data.model.playing);
 
+export const versionOf = (data: Data): 'original' | 'trimmed' => {
+  const playing = playingOf(data);
+  return data.model.version === 'trimmed' && playing?.trimmed === true
+    ? 'trimmed'
+    : 'original';
+};
+
+export const copyOf = (video: Shown, version: 'original' | 'trimmed') =>
+  version === 'trimmed' ? video.trimmedCopy : video.copy;
+
 export const srcOf = (data: Data): string | null => {
   const playing = playingOf(data);
   if (playing === null) return null;
   if (data.model.src !== null) return data.model.src;
-  return playing.copy?.state === 'kept' || !playing.writable
-    ? null
-    : playing.fileUrl;
+  const version = versionOf(data);
+  if (copyOf(playing, version)?.state === 'kept' || !playing.writable)
+    return null;
+  return version === 'trimmed' ? (playing.trimmedUrl ?? null) : playing.fileUrl;
+};
+
+export const watchingOf = (data: Data) =>
+  data.model.watching && playingOf(data) !== null;
+
+export const stampOf = (video: Shown | null) =>
+  video === null
+    ? ''
+    : `${video.id}:${video.edit?.state ?? 'none'}:${video.edit?.askedAt ?? 0}`;
+
+export const refreshingOf = (data: Data): ReadonlyArray<string> => {
+  const stamp = stampOf(playingOf(data));
+  return stamp === data.model.stamp ? [] : [stamp];
+};
+
+export const transcriptOf = (data: Data) => {
+  const entry = data.data.transcript;
+  return entry.status === 'ready' ? entry.value : null;
+};
+
+export const summaryOf = (data: Data) => {
+  const entry = data.data.summary;
+  return entry.status === 'ready' ? entry.value : null;
 };

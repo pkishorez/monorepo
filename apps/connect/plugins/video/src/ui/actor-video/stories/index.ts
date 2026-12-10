@@ -39,6 +39,44 @@ const kept = (key: string) => (seen: Seen) =>
     (copy) => copy.key === key && copy.state === 'kept',
   );
 
+const editOf = (id: string) => (seen: Seen) =>
+  savedOn('ada', seen).find((video) => video.id === id)?.edit ?? null;
+
+const trimmedReady = (seen: Seen) => editOf('talk')(seen)?.state === 'ready';
+
+const trimFailed = (why: string) => (seen: Seen) => {
+  const edit = editOf('talk')(seen);
+  return edit?.state === 'failed' && (edit.error ?? '').includes(why);
+};
+
+const transcribed = (seen: Seen) => {
+  const transcript = seen.data?.transcript?.value;
+  return (
+    seen.model.watching &&
+    transcript !== null &&
+    transcript !== undefined &&
+    transcript.ready &&
+    transcript.lines.length > 0
+  );
+};
+
+const summed = (seen: Seen) => {
+  const summary = seen.data?.summary?.value;
+  return (
+    seen.model.pane === 'summary' &&
+    summary !== null &&
+    summary !== undefined &&
+    summary.ready &&
+    summary.chapters.length > 0
+  );
+};
+
+const trimmingTalk = story.send({
+  _tag: 'TrimAsked',
+  id: 'talk',
+  choice: 'normal',
+});
+
 const TALK = 'https://vimeo.com/76979871';
 
 const SHARED = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
@@ -60,6 +98,114 @@ export const stories = [
             steps: [story.send({ _tag: 'Played', id: 'talk' })],
             expect: (seen) =>
               seen.model.playing === 'talk' && seen.model.src === null,
+            next: [
+              story('trims the talk', {
+                steps: [trimmingTalk],
+                expect: trimmedReady,
+                next: [
+                  story('switches to the trimmed talk', {
+                    steps: [
+                      story.send({ _tag: 'VersionPicked', version: 'trimmed' }),
+                    ],
+                    expect: (seen) => seen.model.version === 'trimmed',
+                    next: [
+                      story('watches it full screen, with its transcript', {
+                        steps: [story.send({ _tag: 'WatchOpened' })],
+                        expect: transcribed,
+                        next: [
+                          story('reads its summary and chapters', {
+                            steps: [
+                              story.send({
+                                _tag: 'PanePicked',
+                                pane: 'summary',
+                              }),
+                            ],
+                            expect: summed,
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+                  story('keeps the trimmed talk on this device', {
+                    steps: [
+                      story.send({ _tag: 'KeepTrimmedAsked', id: 'talk' }),
+                    ],
+                    expect: kept('ada:talk:trimmed'),
+                  }),
+                ],
+              }),
+              story('trims the talk, and the cutting takes a while', {
+                steps: [
+                  Story.control('computers', 'TrimHolds', {}),
+                  trimmingTalk,
+                ],
+                expect: (seen) => {
+                  const edit = editOf('talk')(seen);
+                  return edit?.state === 'working' && edit.step === 'cutting';
+                },
+                next: [
+                  story('cancels the trim', {
+                    steps: [story.send({ _tag: 'TrimCancelled', id: 'talk' })],
+                    expect: (seen) => editOf('talk')(seen) === null,
+                  }),
+                  story('the trim finishes', {
+                    steps: [Story.control('computers', 'TrimGoesOn', {})],
+                    expect: trimmedReady,
+                  }),
+                  story('the cutting fails', {
+                    steps: [
+                      Story.control('computers', 'CuttingFails', {
+                        why: 'ffmpeg could not cut the picture',
+                      }),
+                      Story.control('computers', 'TrimGoesOn', {}),
+                    ],
+                    expect: trimFailed('ffmpeg could not cut the picture'),
+                  }),
+                ],
+              }),
+              story('Claude goes away', {
+                steps: [Story.control('computers', 'ClaudeGoesAway', {})],
+                expect: () => true,
+                next: [
+                  story('trims the talk without Claude', {
+                    steps: [trimmingTalk],
+                    expect: (seen) =>
+                      trimmedReady(seen) &&
+                      (editOf('talk')(seen)?.missing ?? '').includes(
+                        'not signed in',
+                      ),
+                    next: [
+                      story(
+                        'watches it full screen, and sees why there is no summary',
+                        {
+                          steps: [
+                            story.send({ _tag: 'WatchOpened' }),
+                            story.send({ _tag: 'PanePicked', pane: 'summary' }),
+                          ],
+                          expect: (seen) =>
+                            seen.data?.summary?.value?.ready === false &&
+                            seen.data.summary.value.why !== null,
+                        },
+                      ),
+                    ],
+                  }),
+                  story(
+                    'the speech model can’t be fetched, and the trim fails',
+                    {
+                      steps: [
+                        Story.control(
+                          'computers',
+                          'SpeechModelUnreachable',
+                          {},
+                        ),
+                        trimmingTalk,
+                      ],
+                      expect: trimFailed('Could not reach huggingface.co'),
+                    },
+                  ),
+                ],
+              }),
+            ],
           }),
           story('keeps the talk on this device', {
             steps: [story.send({ _tag: 'KeepAsked', id: 'talk' })],
@@ -122,6 +268,15 @@ export const stories = [
             ],
           }),
         ],
+      }),
+      story('trims a talk in German', {
+        steps: [
+          story.send({ _tag: 'TrimAsked', id: 'abroad', choice: 'normal' }),
+        ],
+        expect: (seen) =>
+          (editOf('abroad')(seen)?.error ?? '').startsWith(
+            'This video is in German',
+          ),
       }),
       story('picks Basement NAS, which is away', {
         steps: [story.send({ _tag: 'Picked', place: 'nas' })],

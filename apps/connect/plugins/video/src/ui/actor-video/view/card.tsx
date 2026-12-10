@@ -5,6 +5,7 @@ import {
   HardDriveDownloadIcon,
   PlayIcon,
   RotateCcwIcon,
+  ScissorsIcon,
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
@@ -19,7 +20,14 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import type { Shown } from '../logic/shared/index.ts';
-import { durationOf, percentOf, sizeOf } from './format.ts';
+import {
+  durationOf,
+  percentOf,
+  savedOf,
+  sizeOf,
+  trimDoneOf,
+  trimLineOf,
+} from './format.ts';
 
 const EASE_OUT = [0.32, 0.72, 0, 1] as const;
 
@@ -30,7 +38,17 @@ const lineOf = (video: Shown) => {
   if (video.state === 'failed') return video.error ?? 'Couldn’t download';
   if (video.copy?.state === 'keeping')
     return `Keeping on this device ${percentOf(video.copy.progress)}`;
-  return [video.channel, sizeOf(video.size)]
+  if (video.trimmedCopy?.state === 'keeping')
+    return `Keeping the trimmed video ${percentOf(video.trimmedCopy.progress)}`;
+  const edit = video.edit ?? null;
+  if (edit !== null && video.trimming) return trimLineOf(edit);
+  if (edit?.state === 'failed') return `Couldn’t trim: ${edit.error ?? ''}`;
+  return [
+    video.channel,
+    video.saved === null
+      ? sizeOf(video.size)
+      : `Trimmed, ${savedOf(video.saved)} shorter`,
+  ]
     .filter((part) => part !== null)
     .join(' · ');
 };
@@ -71,14 +89,40 @@ function Picture({ video }: { readonly video: Shown }) {
         </span>
       )}
       {duration !== null && (
-        <span className="absolute right-2 bottom-2 rounded-md bg-black/70 px-1.5 py-0.5 text-caption text-white tabular-nums">
-          {duration}
+        <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 text-caption text-white tabular-nums">
+          {video.trimmed &&
+          video.edit?.length !== null &&
+          video.edit?.length !== undefined ? (
+            <>
+              <ScissorsIcon aria-label="Trimmed to" className="size-3" />
+              {durationOf(video.edit.length)}
+            </>
+          ) : (
+            duration
+          )}
         </span>
       )}
       {video.copy?.state === 'kept' && (
         <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 text-caption text-white">
           <HardDriveDownloadIcon aria-hidden className="size-3.5" />
           On this device
+        </span>
+      )}
+      {video.trimming && !busy && (
+        <span
+          role="progressbar"
+          aria-label="Trim"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(trimDoneOf(video.edit!) * 100)}
+          className="absolute inset-x-0 bottom-0 h-1 bg-black/25"
+        >
+          <span
+            className="block h-full bg-primary transition-[width] duration-300 ease-out"
+            style={{
+              width: `${Math.max(trimDoneOf(video.edit!), 0.02) * 100}%`,
+            }}
+          />
         </span>
       )}
       {busy && (
@@ -104,12 +148,16 @@ function Actions({
   video,
   onKeep,
   onForget,
+  onKeepTrimmed,
+  onForgetTrimmed,
   onRetry,
   onRemove,
 }: {
   readonly video: Shown;
   readonly onKeep: () => void;
   readonly onForget: () => void;
+  readonly onKeepTrimmed: () => void;
+  readonly onForgetTrimmed: () => void;
   readonly onRetry: () => void;
   readonly onRemove: () => void;
 }) {
@@ -128,6 +176,18 @@ function Actions({
         <EllipsisIcon aria-hidden />
       </MenuTrigger>
       <MenuContent>
+        {video.trimmed &&
+          (video.trimmedCopy === null ? (
+            <MenuItem disabled={!video.writable} onClick={onKeepTrimmed}>
+              <HardDriveDownloadIcon aria-hidden />
+              Keep trimmed on this device
+            </MenuItem>
+          ) : (
+            <MenuItem onClick={onForgetTrimmed}>
+              <XIcon aria-hidden />
+              Remove trimmed from this device
+            </MenuItem>
+          ))}
         {video.copy === null ? (
           <MenuItem
             disabled={!video.writable || video.state !== 'ready'}
@@ -163,6 +223,8 @@ export function Card({
   onPlay,
   onKeep,
   onForget,
+  onKeepTrimmed,
+  onForgetTrimmed,
   onRetry,
   onRemove,
 }: {
@@ -170,6 +232,8 @@ export function Card({
   readonly onPlay: () => void;
   readonly onKeep: () => void;
   readonly onForget: () => void;
+  readonly onKeepTrimmed: () => void;
+  readonly onForgetTrimmed: () => void;
   readonly onRetry: () => void;
   readonly onRemove: () => void;
 }) {
@@ -207,6 +271,8 @@ export function Card({
           video={video}
           onKeep={onKeep}
           onForget={onForget}
+          onKeepTrimmed={onKeepTrimmed}
+          onForgetTrimmed={onForgetTrimmed}
           onRetry={onRetry}
           onRemove={onRemove}
         />

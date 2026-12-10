@@ -1,4 +1,4 @@
-import { rename, rm } from 'node:fs/promises';
+import { mkdir, rename, rm } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { Effect } from 'effect';
@@ -69,6 +69,10 @@ export const installModel = (
   progress: (done: number) => Effect.Effect<void>,
 ) =>
   Effect.gen(function* () {
+    yield* Effect.tryPromise({
+      try: () => mkdir(modelIn(folder), { recursive: true }),
+      catch: () => failed(`Could not make ${modelIn(folder)}.`),
+    });
     let before = 0;
     for (const part of MODEL) {
       const whole = join(modelIn(folder), part.name);

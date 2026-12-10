@@ -1,8 +1,16 @@
-export { keyOf, VideoReplica, VideosOn, VideoShape } from './shape.ts';
+export {
+  keyOf,
+  Pane,
+  trimmedKeyOf,
+  VideoReplica,
+  VideosOn,
+  VideoShape,
+} from './shape.ts';
 export {
   addingOf,
   allOf,
   canSaveOf,
+  copyOf,
   countOf,
   heardOf,
   isPending,
@@ -10,10 +18,16 @@ export {
   pickedOf,
   placesOf,
   playingOf,
+  refreshingOf,
   rowOf,
   settlingOf,
   srcOf,
+  stampOf,
+  summaryOf,
   switchesOf,
+  transcriptOf,
+  versionOf,
+  watchingOf,
   whyNotSaveOf,
 } from './selectors.ts';
 export type { Adding, Listed, Place, Shown } from './selectors.ts';

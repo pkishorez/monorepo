@@ -1,7 +1,13 @@
 import { Cause, Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Plugin } from '@kestack/connect-plugin/ui';
-import { removeVideo, retryVideo, saveVideo } from '../../../actions.ts';
+import {
+  cancelTrim,
+  removeVideo,
+  retryVideo,
+  saveVideo,
+  trimVideo,
+} from '../../../actions.ts';
 import { Address } from '../../services/address/contract/index.ts';
 import { Offline } from '../../services/offline/contract/index.ts';
 import { VideoReplica } from './shared/index.ts';
@@ -47,6 +53,33 @@ const RemoveVideo = Plugin.mutation(VideoReplica, removeVideo, {
     if (videos.has(input.id)) videos.delete(input.id);
   },
   answer: ({ input }) => ({ removed: [input.id] }),
+});
+
+const TrimVideo = Plugin.mutation(VideoReplica, trimVideo, {
+  into: 'videos',
+  optimistic: ({ computer, input }) => {
+    const videos = VideoReplica.at(computer).videos;
+    if (videos.has(input.id))
+      videos.update(input.id, (video) => {
+        video.edit = {
+          choice: input.choice,
+          state: 'queued',
+          step: video.state === 'ready' ? 'listening' : 'waiting',
+          progress: 0,
+          error: null,
+          missing: null,
+          file: null,
+          size: null,
+          length: null,
+          cuts: null,
+          askedAt: Date.now(),
+        };
+      });
+  },
+});
+
+const CancelTrim = Plugin.mutation(VideoReplica, cancelTrim, {
+  into: 'videos',
 });
 
 const WHY: Readonly<Record<string, string>> = {
@@ -129,6 +162,28 @@ export const remove = Command.make('remove', {
         );
       return ended(exit);
     }),
+});
+
+export const trim = Command.make('trim', {
+  args: Schema.Struct({
+    place: Schema.String,
+    id: Schema.String,
+    choice: Schema.Literals(['fillers', 'light', 'normal', 'heavy']),
+  }),
+  run: ({ place, id, choice }) =>
+    Effect.map(
+      Effect.exit(TrimVideo({ computer: place, input: { id, choice } })),
+      ended,
+    ),
+});
+
+export const untrim = Command.make('untrim', {
+  args: Schema.Struct({ place: Schema.String, id: Schema.String }),
+  run: ({ place, id }) =>
+    Effect.map(
+      Effect.exit(CancelTrim({ computer: place, input: { id } })),
+      ended,
+    ),
 });
 
 export const keep = Command.make('keep', {
