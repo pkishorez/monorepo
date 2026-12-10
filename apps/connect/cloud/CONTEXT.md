@@ -1,8 +1,16 @@
 # Cloud
 
-One Worker, `src/worker/`: the You line (`api/`, the Hub's calls), the Heartbeat (`api/`), every Plugin door (`door/`), and their data in D1 (`db/`). Only it knows each Computer's Tunnel. MCP lives in `door/mcp/`, a child of the door, because it is the door's way to Computers too: the door hands it the forward, and the Worker routes both a Plugin door's `/mcp` and `connect.<zone>/mcp` and `/mcps` to it. The Hub's words are in [../CONTEXT.md](../CONTEXT.md).
+One Worker, `src/worker/`: the You line (`api/`, the Hub's calls), the Heartbeat (`api/`), every Plugin door (`door/`), and their data in D1 (`db/`). Only it knows each Computer's Tunnel. MCP lives in `door/mcp/`, a child of the door, because it is the door's way to Computers too: the door hands it the forward, and the Worker routes both a Plugin door's `/mcp` and `connect.<zone>/mcp` and `/mcps` to it. The Hub, `src/hub/`, is Cloud's screens: Computers, a tab per Plugin and Settings, laid out in [DESIGN.md](DESIGN.md). Its other words are in [../CONTEXT.md](../CONTEXT.md).
 
 ## Language
+
+**App**:
+What the Hub's screens call a Plugin, for the User. Code, the CLI and these docs say Plugin.
+_Avoid_: Plugin (on screen), extension
+
+**Back**:
+The `?back=<url>` a signed-out Plugin door sends the User to the Hub with. Once signed in, the Hub goes there only when it is a Plugin door of the Hub's own zone and stage, same scheme and port, with no user or password; anything else is ignored, never followed.
+_Avoid_: redirect, return URL, next
 
 **Computer**:
 One running CLI, signed in as one User; two on one machine are two Computers. Its id belongs to the first User who reports it; another User reporting the same id is refused `ConnectionTaken`.

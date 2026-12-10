@@ -1,0 +1,134 @@
+import { Story } from '@kestack/kabuki/fake';
+import type { Instance } from '@kestack/kabuki/types';
+import { Computers } from '../index.ts';
+import { computerRowsOf } from '../logic/shared/index.ts';
+
+const story = Story.for(Computers);
+
+type Seen = Instance<typeof Computers>;
+
+const MACBOOK = 'ada-macbook';
+
+const rowsOf = ({ model, props }: Seen) =>
+  props === undefined ? [] : computerRowsOf({ model, props });
+
+const UNREACHABLE =
+  'Could not reach Cloud at https://connect.fake. Check your connection.';
+
+const cloud = (state: 'answering' | 'unreachable') =>
+  Story.control('cloud', 'SetCloud', { cloud: state });
+
+const run = (tag: 'Stop' | 'Start', plugin: string) =>
+  story.send({
+    _tag: 'ChangeChosen',
+    change: { _tag: tag, computer: MACBOOK, plugin },
+  });
+
+const row = (computers: Seen, plugin: string) =>
+  rowsOf(computers)
+    .find(({ id }) => id === MACBOOK)
+    ?.plugins.find((each) => each.plugin === plugin);
+
+const line = (plugin: string, expected: string) => (computers: Seen) =>
+  row(computers, plugin)?.line === expected;
+
+const failed = (reason: string) => (computers: Seen) =>
+  row(computers, 'todos')?.failure?.reason === reason;
+
+const names =
+  (...expected: ReadonlyArray<string>) =>
+  (computers: Seen) =>
+    rowsOf(computers)
+      .map(({ name, online }) => `${name} ${online ? 'online' : 'offline'}`)
+      .join() === expected.join();
+
+export const stories = [
+  story('runs its apps differently', {
+    next: [
+      story('stops Todos', {
+        steps: [run('Stop', 'todos')],
+        expect: line('todos', 'Stopped'),
+        next: [
+          story('starts it again', {
+            steps: [run('Start', 'todos')],
+            expect: line('todos', 'Ready'),
+          }),
+        ],
+      }),
+      story('stops Todos while Cloud is down', {
+        steps: [cloud('unreachable'), run('Stop', 'todos')],
+        expect: failed(UNREACHABLE),
+        next: [
+          story('puts the failure away', {
+            steps: [
+              story.send({
+                _tag: 'FailureDismissed',
+                id: `${MACBOOK}/todos`,
+              }),
+            ],
+            expect: (computers) =>
+              row(computers, 'todos')?.failure === null &&
+              computers.model.writes.length === 0,
+          }),
+        ],
+      }),
+    ],
+  }),
+  story('changes the Computer itself', {
+    next: [
+      story('renames it Studio', {
+        steps: [
+          story.send({
+            _tag: 'ChangeChosen',
+            change: {
+              _tag: 'Rename',
+              computer: MACBOOK,
+              displayName: 'Studio',
+            },
+          }),
+        ],
+        expect: (computers) =>
+          rowsOf(computers).some(({ name }) => name === 'Studio'),
+        next: [
+          story('gives it back its own name', {
+            steps: [
+              story.send({
+                _tag: 'ChangeChosen',
+                change: {
+                  _tag: 'Rename',
+                  computer: MACBOOK,
+                  displayName: null,
+                },
+              }),
+            ],
+            expect: (computers) =>
+              rowsOf(computers).some(({ name }) => name === 'Ada-MacBook'),
+          }),
+        ],
+      }),
+      story('removes it', {
+        steps: [
+          story.send({
+            _tag: 'ChangeChosen',
+            change: { _tag: 'RemoveComputer', computer: MACBOOK },
+          }),
+        ],
+        expect: (computers) =>
+          !rowsOf(computers).some(({ id }) => id === MACBOOK),
+      }),
+    ],
+  }),
+];
+
+export const emptyStories = [
+  story('connects a Computer', {
+    steps: [
+      Story.control('cloud', 'ConnectComputer', {
+        email: 'ada@kestack.test',
+        name: 'Ada-MacBook',
+        kind: 'mac',
+      }),
+    ],
+    expect: names('Ada-MacBook online'),
+  }),
+];

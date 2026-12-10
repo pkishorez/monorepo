@@ -11,8 +11,9 @@ Cloud is the part of Connect that lives in the cloud: one Worker,
 Tunnel URL, Key, its kind, and each Plugin's Status, Version, title and
 reach, and is answered with
 the Plugins it runs, each with its Source and a Credential. The Hub, a
-Kabuki Start app on the Web Platform, lists a User's Computers and their
-Plugin list, and turns Plugins on and off on each.
+Kabuki Start app on the Web Platform in `src/hub/`, shows a User's
+Computers, a tab per Plugin with its page in a frame, and Settings for
+the Plugin list and MCP tokens.
 
 Every Plugin has a door, `[<stage>-]<plugin>-plugin.<zone>`, served by the
 same Worker. It serves the Plugin's shell, its UI from the online Computer
@@ -30,10 +31,9 @@ Words are in [CONTEXT.md](CONTEXT.md), the Hub's design in
 [docs/plugin-frame.md](docs/plugin-frame.md), decisions in
 [../docs/adr/](../docs/adr/).
 
-The Hub keeps what it shows in a std-toolkit Replica per Account in
-IndexedDB, paints that first and refreshes it from Cloud. Its service
-worker keeps the shell and build assets and never an answer from `/rpc`,
-`/auth`, `/c/` or `/computers`.
+The Hub reads its listing from Cloud every few seconds and again after
+each change it makes. Its service worker keeps the shell and build assets
+and never an answer from `/rpc`, `/auth`, `/c/` or `/computers`.
 
 The package has two subpaths: `./server` is `serveOver` and `serve` for a
 host, and `./client` is `CloudClient`, the Hub's calls as the Hub makes
@@ -46,26 +46,28 @@ them.
 `pnpm dev` is fake mode: the Hub in one browser tab over its Fakes,
 nothing else running. The Device checks who is signed in on this browser,
 then shows Sign in with Google, the Accounts still signed in here as cards
-to continue as, or the Account: a tab per Plugin in use with its page in a
-frame, and a Computers tab to turn Plugins on and off, stop and start
-them, pick their Runner, and rename or remove a Computer. The DevTools button's World
-drives the Fakes. `computers` connects and stops Computers, reports
-Statuses, and makes Cloud slow or unreachable;
-`pages` makes a Plugin UI's address slow or missing, and its Plugin UIs
-are placeholders; `tabs` sets the tab an Account last left open. `accounts` is auth-toolkit's
+to continue as, or the Account: Computers, a tab per Plugin, and Settings.
+The DevTools button's World drives the Fakes. `cloud` connects and stops
+Computers, reports Statuses, holds an update, makes an MCP token, slows
+writes, and makes Cloud slow or unreachable; `pages` makes a Plugin door
+slow or missing and records where the Hub sent you back to, and its
+Plugin pages are placeholders; `tabs` sets the tab an Account last left
+open; `versions` puts out a newer build. `accounts` is auth-toolkit's
 Sign-in fake (**SignInAs**, **Cancel**, **EndSignIn**) with Connect's own
 controls beside it: **SignInInAnotherTab**, **EndSignInOf**, **ShowTab**
-and **SetAuthWorker**, which makes the sign-in service slow or unreachable.
-`network`'s **SetOnline** takes the browser offline. Who is signed in here,
-and who signed in last, are kept in IndexedDB across reloads, under
-`connect-fake`, apart from the real Hub's `connect`. Every database the app
-keeps is listed once, on the `Databases` Service, and the Device deletes
-every account's databases once that account is no longer signed in here.
-`databases`' **LeaveData** leaves an account's data behind, as if it had
-signed in here before.
+and **SetAuthWorker**, which makes the sign-in service slow or
+unreachable. `network`'s **SetOnline** takes the browser offline. Who is
+signed in here, and who signed in last, are kept in IndexedDB across
+reloads, under `connect-fake`, apart from the real Hub's `connect`. Every
+database the app keeps is listed once, on the `Databases` Service, and the
+Device deletes every account's databases once that account is no longer
+signed in here. `databases`' **LeaveData** leaves an account's data
+behind, as if it had signed in here before.
 
 Every moment of the Device worth seeing is a Story, in
-`src/actor-device/stories/index.ts`, from the ways Connect is opened.
+`src/hub/actor-device/stories/index.ts`, from the ways Connect is opened.
+The richest is "Opens Connect already signed in, with three Computers,
+one of them offline".
 DevTools' Stories panel plays one with a click, an agent plays one with
 `kabuki_play`, and `pnpm test` plays them all. Each play builds the fake
 world anew, so nothing a reload kept comes back.

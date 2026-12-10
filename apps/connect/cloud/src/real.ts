@@ -1,17 +1,17 @@
 import { Layer } from 'effect';
-import { accountsLayer } from './services/accounts/real/index.ts';
-import { computersLayer } from './services/computers/real/index.ts';
-import { databasesLayer } from './services/databases/real/index.ts';
-import { networkLayer } from './services/network/real/index.ts';
-import { pagesLayer } from './services/pages/real/index.ts';
-import { tabsLayer } from './services/tabs/real/index.ts';
-import { versionsLayer } from './services/versions/real/index.ts';
+import { accountsLayer } from './hub/services/accounts/real/index.ts';
+import { cloudLayer } from './hub/services/cloud/real/index.ts';
+import { databasesLayer } from './hub/services/databases/real/index.ts';
+import { networkLayer } from './hub/services/network/real/index.ts';
+import { pagesLayer } from './hub/services/pages/real/index.ts';
+import { tabsLayer } from './hub/services/tabs/real/index.ts';
+import { versionsLayer } from './hub/services/versions/real/index.ts';
 
-export { PwaReport } from './services/versions/real/index.ts';
+export { PwaReport } from './hub/services/versions/real/index.ts';
 
 export const layer = Layer.mergeAll(
   networkLayer,
-  computersLayer,
+  cloudLayer,
   pagesLayer,
   tabsLayer,
   versionsLayer,
