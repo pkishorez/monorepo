@@ -139,7 +139,7 @@
       "src/snapshot"
     ],
     "src/db/idb/database": ["src/db/idb/upgrade"],
-    "src/db/idb/databases": ["src/db/idb/database"],
+    "src/db/idb/databases": ["src/db/idb/database", "src/db/tree"],
     "src/db/idb/table": ["src/db/idb/database", "src/db/idb/item-schema"],
     "src/db/memory": [
       "src/db/std-table/contract",
@@ -154,7 +154,7 @@
       "src/snapshot"
     ],
     "src/db/sqlite/database": ["src/db/sqlite/item-schema"],
-    "src/db/sqlite/drivers": ["src/db/sqlite/database"],
+    "src/db/sqlite/drivers": ["src/db/sqlite/database", "src/db/tree"],
     "src/db/sqlite/setup": [
       "src/db/sqlite/database",
       "src/db/sqlite/statement",
@@ -235,8 +235,8 @@
     ],
     "src/replica/store/idb": [
       "src/db/idb",
-      "src/core",
-      "src/replica/shared/store"
+      "src/replica/shared/store",
+      "src/replica/store/shared"
     ],
     "src/replica/store/memory": [
       "src/db",
@@ -254,7 +254,13 @@
       "src/core",
       "src/eschema",
       "src/replica/shared/define"
-    ]
+    ],
+    "src/replica/store/sqlite": [
+      "src/db/sqlite",
+      "src/replica/shared/store",
+      "src/replica/store/shared"
+    ],
+    "src/replica/store/shared": ["src/core", "src/replica/shared/store"]
   },
   "exceptions": [
     {

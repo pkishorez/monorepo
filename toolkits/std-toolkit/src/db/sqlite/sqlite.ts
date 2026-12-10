@@ -24,6 +24,13 @@ export interface SQLiteConfig {
   readonly tableName?: string;
   /** Required: whether this physical table's data must survive every schema change. */
   readonly mode: TableMode;
+  /**
+   * When the table is set up: `separately` (the default) by running
+   * `setup` before the table is used; `onFirstUse` by the layer itself,
+   * before its first read or write, as an IndexedDB store is prepared the
+   * first time it opens. A failed setup is tried again by the next use.
+   */
+  readonly setup?: 'separately' | 'onFirstUse';
 }
 
 type TableSource<Name extends string> = Pick<
@@ -38,7 +45,10 @@ type TopologySource = Pick<
 
 export interface SQLiteBinding<Name extends string> {
   readonly tableName: string;
-  /** Reads and writes the table. Providing it never reads or changes the schema. */
+  /**
+   * Reads and writes the table. Providing it never reads or changes the
+   * schema, and set up `onFirstUse` its first use sets the table up.
+   */
   readonly layer: ReturnType<typeof contractLayer<Name>>;
   /**
    * Prepares the physical table under the snapshot it keeps in its own
@@ -69,25 +79,54 @@ export const sqliteLayer = <Name extends string>(
     makeTableContract(database, table, tableName),
   );
 
+const setUpFirst = (
+  database: SQLiteDriver,
+  setup: Effect.Effect<void, unknown>,
+): SQLiteDriver => {
+  let ready: Promise<void> | undefined;
+  const prepared = Effect.promise(
+    () =>
+      (ready ??= Effect.runPromise(setup).catch((cause: unknown) => {
+        ready = undefined;
+        throw cause;
+      })),
+  );
+  return {
+    run: (sql, parameters) =>
+      Effect.andThen(prepared, database.run(sql, parameters)),
+    all: (sql, parameters) =>
+      Effect.andThen(prepared, database.all(sql, parameters)),
+    transaction: (statements) =>
+      Effect.andThen(prepared, database.transaction(statements)),
+  };
+};
+
 /** Binds a StdTable to one table in a SQLite database. Nothing connects until it is used. */
 const bind = <Name extends string>(
   table: TableSource<Name> & SnapshotSource,
   config: SQLiteConfig,
 ): SQLiteBinding<Name> => {
   const tableName = config.tableName ?? table.logicalName;
+  const setup = Effect.suspend(() => {
+    assertEntitiesComplete(table);
+    return setUpSQLiteTable(
+      config.database,
+      table,
+      tableName,
+      captureTable(table),
+      config.mode,
+    );
+  });
   return {
     tableName,
-    layer: sqliteLayer(table, config.database, tableName),
-    setup: Effect.suspend(() => {
-      assertEntitiesComplete(table);
-      return setUpSQLiteTable(
-        config.database,
-        table,
-        tableName,
-        captureTable(table),
-        config.mode,
-      );
-    }),
+    layer: sqliteLayer(
+      table,
+      config.setup === 'onFirstUse'
+        ? setUpFirst(config.database, setup)
+        : config.database,
+      tableName,
+    ),
+    setup,
   };
 };
 

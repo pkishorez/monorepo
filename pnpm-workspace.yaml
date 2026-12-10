@@ -129,6 +129,7 @@ catalog:
   '@shikijs/langs': 4.5.0
   '@shikijs/rehype': 4.5.0
   '@shikijs/themes': 4.5.0
+  '@sqlite.org/sqlite-wasm': 3.54.1-build1
   '@standard-schema/spec': 1.1.0
   '@tailwindcss/typography': 0.5.20
   '@tailwindcss/vite': 4.3.3

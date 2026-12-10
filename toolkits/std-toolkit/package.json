@@ -78,6 +78,21 @@
       "types": "./dist/db/sqlite/drivers/node/index.d.ts",
       "default": "./dist/db/sqlite/drivers/node/index.js"
     },
+    "./db/sqlite/opfs": {
+      "@kestack/source": "./src/db/sqlite/drivers/opfs/index.ts",
+      "types": "./dist/db/sqlite/drivers/opfs/index.d.ts",
+      "default": "./dist/db/sqlite/drivers/opfs/index.js"
+    },
+    "./db/sqlite/opfs/testing": {
+      "@kestack/source": "./src/db/sqlite/drivers/opfs/testing.ts",
+      "types": "./dist/db/sqlite/drivers/opfs/testing.d.ts",
+      "default": "./dist/db/sqlite/drivers/opfs/testing.js"
+    },
+    "./db/sqlite/opfs/worker": {
+      "@kestack/source": "./src/db/sqlite/drivers/opfs/worker.ts",
+      "types": "./dist/db/sqlite/drivers/opfs/worker.d.ts",
+      "default": "./dist/db/sqlite/drivers/opfs/worker.js"
+    },
     "./core": {
       "@kestack/source": "./src/core/index.ts",
       "types": "./dist/core/index.d.ts",
@@ -138,6 +153,11 @@
       "types": "./dist/replica/store/memory/index.d.ts",
       "default": "./dist/replica/store/memory/index.js"
     },
+    "./replica/sqlite": {
+      "@kestack/source": "./src/replica/store/sqlite/index.ts",
+      "types": "./dist/replica/store/sqlite/index.d.ts",
+      "default": "./dist/replica/store/sqlite/index.js"
+    },
     "./alchemy": {
       "@kestack/source": "./src/alchemy/index.ts",
       "types": "./dist/alchemy/index.d.ts",
@@ -173,6 +193,7 @@
     "@cloudflare/workers-types": "catalog:",
     "@effect/vitest": "catalog:",
     "@kestack/kabuki": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "catalog:",
     "@tanstack/db": "catalog:",
     "@tanstack/react-db": "catalog:",
     "@tsconfig/node22": "catalog:",
@@ -198,6 +219,7 @@
     "@alchemy.run/aws": "2.0.0-beta.87",
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@kestack/kabuki": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "@tanstack/db": "^1.0.0-rc.1.6",
     "@tanstack/react-db": "^1.0.0-rc.1.6",
     "alchemy": "2.0.0-beta.87",
@@ -228,6 +250,9 @@
       "optional": true
     },
     "@tanstack/db": {
+      "optional": true
+    },
+    "@sqlite.org/sqlite-wasm": {
       "optional": true
     }
   },

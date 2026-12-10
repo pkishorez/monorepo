@@ -1,0 +1,142 @@
+import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
+import { opfsPool, type PoolGlobals } from './pool.js';
+import { serve, type Connection, type Engine } from './serve.js';
+import type { FromWorker, ToWorker, Wire } from './protocol.js';
+
+/*
+ * Pages of one origin sharing an OPFS pool, for tests in Node: SQLite's
+ * own wasm build on in-memory files that outlive any one worker, as OPFS
+ * files outlive the page that wrote them; Web Locks and a BroadcastChannel
+ * that deliver as a browser's do; and a way to close a page.
+ */
+
+const sqlite3 = await sqlite3InitModule();
+
+const engineOf = (): Engine => {
+  const files = new Map<string, Connection>();
+  return {
+    open: (file) => {
+      let connection = files.get(file);
+      if (connection === undefined) {
+        connection = new sqlite3.oo1.DB(':memory:') as unknown as Connection;
+        files.set(file, connection);
+      }
+      return { ...bound(connection), close: () => {} };
+    },
+    names: () => [...files.keys()],
+    remove: (file) => {
+      files.get(file)?.close();
+      files.delete(file);
+    },
+  };
+};
+
+const bound = (connection: Connection): Connection => ({
+  exec: (options) => connection.exec(options),
+  changes: () => connection.changes(),
+  selectValue: (sql) => connection.selectValue(sql),
+  close: () => connection.close(),
+});
+
+interface Page {
+  readonly id: string;
+  closed: boolean;
+}
+
+const later = (run: () => void) => setTimeout(run, 0);
+
+/** One origin's pages: `testOrigin().open()` is a page with its pool, `close` closes it. */
+export const testOrigin = () => {
+  const engine = engineOf();
+  const listeners = new Map<
+    string,
+    Set<{ page: Page; heard: (wire: Wire) => void }>
+  >();
+  const queue: Array<{ page: Page; start: () => void }> = [];
+  let holder: Page | null = null;
+  let pages = 0;
+
+  const next = () => {
+    while (holder === null && queue.length > 0) {
+      const waiting = queue.shift()!;
+      if (waiting.page.closed) continue;
+      holder = waiting.page;
+      waiting.start();
+    }
+  };
+
+  const globalsOf = (page: Page): PoolGlobals => ({
+    page: () => page.id,
+    locks: {
+      request: (_name, callback) => {
+        queue.push({ page, start: () => void callback() });
+        later(next);
+        return new Promise(() => {});
+      },
+    },
+    channel: (name) => {
+      const channel: {
+        postMessage(message: Wire): void;
+        onmessage: ((event: { readonly data: Wire }) => void) | null;
+      } = {
+        onmessage: null,
+        postMessage: (message) => {
+          if (page.closed) return;
+          for (const other of listeners.get(name) ?? [])
+            if (other.page !== page && !other.page.closed)
+              later(() => other.heard(message));
+        },
+      };
+      const all = listeners.get(name) ?? new Set();
+      all.add({ page, heard: (wire) => channel.onmessage?.({ data: wire }) });
+      listeners.set(name, all);
+      return channel;
+    },
+  });
+
+  const workerOf = (page: Page) => {
+    const answer = serve(engine);
+    let heard: (event: { readonly data: FromWorker }) => void = () => {};
+    const worker = {
+      addEventListener: (
+        type: 'message' | 'error',
+        listener: (event: { readonly data: FromWorker }) => void,
+      ) => {
+        if (type === 'message') heard = listener;
+      },
+      postMessage: ({ n, op }: ToWorker) =>
+        later(() => {
+          if (page.closed) return;
+          const reply = answer(op);
+          later(() => {
+            if (!page.closed) heard({ data: { _tag: 'Answer', n, reply } });
+          });
+        }),
+    };
+    later(() => heard({ data: { _tag: 'Ready' } }));
+    return worker;
+  };
+
+  /** A page that opens the pool. */
+  const open = (name = 'test') => {
+    const page: Page = { id: `page-${++pages}`, closed: false };
+    const pool = opfsPool({
+      name,
+      worker: () => workerOf(page),
+      globals: globalsOf(page),
+    });
+    return {
+      pool,
+      close: () => {
+        page.closed = true;
+        if (holder === page) {
+          holder = null;
+          later(next);
+        }
+      },
+      leads: () => holder === page,
+    };
+  };
+
+  return { open };
+};

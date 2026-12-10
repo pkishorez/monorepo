@@ -1,6 +1,6 @@
 import { Effect, Fiber } from 'effect';
 import { expect, it } from 'vitest';
-import { webLocks, type BrowserLockManager } from '../store/idb/web-locks.js';
+import { webLocks, type BrowserLockManager } from '../store/shared/index.js';
 
 /*
  * A scope's Web Lock: a tab that finds another holding it is told so, and

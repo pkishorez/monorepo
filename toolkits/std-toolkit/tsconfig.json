@@ -42,6 +42,15 @@
       ],
       "@kestack/std-toolkit/db/sqlite/node": [
         "./src/db/sqlite/drivers/node/index.ts"
+      ],
+      "@kestack/std-toolkit/db/sqlite/opfs": [
+        "./src/db/sqlite/drivers/opfs/index.ts"
+      ],
+      "@kestack/std-toolkit/replica/sqlite": [
+        "./src/replica/store/sqlite/index.ts"
+      ],
+      "@kestack/std-toolkit/db/sqlite/opfs/testing": [
+        "./src/db/sqlite/drivers/opfs/testing.ts"
       ]
     },
     "rootDir": "."

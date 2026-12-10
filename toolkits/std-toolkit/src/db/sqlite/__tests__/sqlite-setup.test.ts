@@ -7,6 +7,30 @@ import { makeNodeSQLite } from '../drivers/node/index.js';
 import { SQLite } from '../index.js';
 
 describe('SQLite setup', () => {
+  it('sets a table up on its first use when bound onFirstUse, once', async () => {
+    const database = makeNodeSQLite({ path: ':memory:' });
+    const people = StdTable.make(
+      StdTable.define('people').primary('pk', 'sk').build(),
+      {},
+    );
+    const { layer } = SQLite.bind(people, {
+      mode: 'persistent',
+      database,
+      setup: 'onFirstUse',
+    });
+    const scanned = Effect.gen(function* () {
+      const { contract } = yield* StdTableService('people');
+      return yield* contract.getItem({ pk: 'p', sk: 's' });
+    }).pipe(Effect.provide(layer));
+    await Effect.runPromise(Effect.all([scanned, scanned]));
+    const tables = await Effect.runPromise(
+      database.all(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'people'",
+      ),
+    );
+    expect(tables).toEqual([{ name: 'people' }]);
+  });
+
   it('shares one database runtime and creates separate physical tables', async () => {
     const database = makeNodeSQLite({ path: ':memory:' });
     const people = StdTable.make(
