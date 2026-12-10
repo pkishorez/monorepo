@@ -15,7 +15,7 @@ import {
   PluginPackageJson,
   type PluginUses,
   SERVER_FILE,
-} from '@kestack/connect-plugin';
+} from '@kestack/connect-protocol/package';
 import type { Locks } from '../../locks/contract/index.js';
 import type { Versions } from '../../versions/contract/index.js';
 import {

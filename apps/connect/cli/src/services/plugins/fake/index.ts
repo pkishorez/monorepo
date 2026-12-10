@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { Runner } from '../../../server/rpc/heartbeat/contract/index.js';
+import { Runner } from '@kestack/connect-protocol/heartbeat';
 import {
   type HostAnswers,
   Plugins,

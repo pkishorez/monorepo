@@ -1,5 +1,5 @@
 import { Context, Data, type Effect, type Scope, type Stream } from 'effect';
-import type { Statuses } from '@kestack/connect-plugin';
+import type { Statuses } from '@kestack/connect-protocol/heartbeat';
 import type {
   NoSuchPlugin,
   OfPlugin,

@@ -1,5 +1,5 @@
 import { Context, Data, type Effect, type Scope } from 'effect';
-import type { PluginUses } from '@kestack/connect-plugin';
+import type { PluginUses } from '@kestack/connect-protocol/package';
 
 export class PortFailed extends Data.TaggedError('PortFailed')<{
   readonly message: string;

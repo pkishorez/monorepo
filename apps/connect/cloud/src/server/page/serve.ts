@@ -1,12 +1,11 @@
 import { Effect, Option, Schema } from 'effect';
-import { ICON_FILE } from '@kestack/connect-plugin';
+import { ICON_FILE } from '@kestack/connect-protocol/package';
 import {
   connectHost,
-  PAGE_HEADER,
-  PAGE_PREFIX,
   type PageAt,
   pageOfHost,
-} from '@kestack/connect-plugin/page';
+} from '@kestack/connect-protocol/forward';
+import { PAGE_HEADER, PAGE_PREFIX } from '@kestack/connect-plugin/page';
 import { cloudPackages, fromR2, type R2Like } from '../db/index.js';
 import type { PageBuild } from './build.ts';
 import { WORKER_PATH, workerScript } from './offline.ts';

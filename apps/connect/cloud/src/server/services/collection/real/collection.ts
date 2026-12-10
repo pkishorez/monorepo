@@ -1,13 +1,19 @@
 import { Clock, Effect, Layer, Schema } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
 import type { Entity } from '@kestack/std-toolkit/core';
-import { PACKAGE_FILE, PluginPackageJson } from '@kestack/connect-plugin';
+import {
+  PACKAGE_FILE,
+  PluginPackageJson,
+  type OwnPlugin,
+  UPLOAD_LIMIT,
+  UploadRefused,
+} from '@kestack/connect-protocol/package';
 import {
   isPagePluginName,
   ofPluginId,
   ownerTag,
   pluginId,
-} from '@kestack/connect-plugin/page';
+} from '@kestack/connect-protocol/forward';
 import { latestOf, type VersionLog } from '@kestack/connect-plugin/version-log';
 import {
   type Bucket,
@@ -18,11 +24,6 @@ import {
   type OwnPluginRecord,
   type OwnVersionValue,
 } from '../../../db/index.js';
-import {
-  type OwnPlugin,
-  UPLOAD_LIMIT,
-  UploadRefused,
-} from '@kestack/connect/upload';
 import { PluginNotFound } from '../../../rpc/app/contract/index.js';
 import {
   Collection,

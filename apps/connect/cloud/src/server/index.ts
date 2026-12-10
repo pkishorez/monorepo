@@ -15,10 +15,14 @@ import {
   outdatedLine,
   UPGRADE_REQUIRED,
   VERSION_HEADER,
-} from '@kestack/connect/heartbeat';
-import { UPLOAD_LIMIT, UPLOAD_PATH, UploadApi } from '@kestack/connect/upload';
+} from '@kestack/connect-protocol/heartbeat';
+import {
+  UPLOAD_LIMIT,
+  UPLOAD_PATH,
+  UploadApi,
+} from '@kestack/connect-protocol/package';
 import { allowsOrigin } from '@kestack/connect-plugin/link';
-import { pageOfHost } from '@kestack/connect-plugin/page';
+import { pageOfHost } from '@kestack/connect-protocol/forward';
 import {
   fileOfPath,
   fileResponse,

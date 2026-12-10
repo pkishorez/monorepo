@@ -6,8 +6,8 @@ import type {
   ConnectionTaken,
   Report,
   Runner,
-} from '@kestack/connect/heartbeat';
-import type { Statuses } from '@kestack/connect-plugin';
+  Statuses,
+} from '@kestack/connect-protocol/heartbeat';
 import type { ConnectionNotFound } from '../../../rpc/app/contract/index.js';
 
 export class Connections extends Context.Service<

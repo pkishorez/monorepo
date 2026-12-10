@@ -1,0 +1,18 @@
+import { Schema } from 'effect';
+
+export const PluginName = Schema.String.check(
+  Schema.isPattern(/^[a-z0-9][a-z0-9-]{0,62}$/),
+);
+
+export const PluginHash = Schema.String.check(
+  Schema.isPattern(/^[a-f0-9]{64}$/),
+);
+
+export const PluginUses = Schema.Union([
+  Schema.Literal('*'),
+  Schema.Array(PluginName),
+]);
+export type PluginUses = typeof PluginUses.Type;
+
+export const Reach = Schema.Literal('all');
+export type Reach = typeof Reach.Type;

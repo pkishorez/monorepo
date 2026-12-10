@@ -2,16 +2,14 @@ import { join } from 'node:path';
 import { Schema } from 'effect';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
-  directoryFrom,
   type Plugin,
-} from '../../../../../server/rpc/heartbeat/contract/index.js';
-import {
-  PluginName,
   type PluginStatus,
   type Statuses,
-} from '@kestack/connect-plugin';
+} from '@kestack/connect-protocol/heartbeat';
+import { PluginName } from '@kestack/connect-protocol/package';
 import { type Directory } from '@kestack/connect-plugin/host';
 import { assetsPath } from '@kestack/connect-plugin/link';
+import { directoryFrom } from './directory.js';
 import type { PluginsShape } from './shape.js';
 
 type Data = InstanceOf<typeof PluginsShape>;

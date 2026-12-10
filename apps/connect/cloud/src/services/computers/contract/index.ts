@@ -1,6 +1,6 @@
 import { Context, Schema } from 'effect';
 import type { Effect, Stream } from 'effect';
-import type { PluginStatus } from '@kestack/connect-plugin';
+import type { PluginStatus } from '@kestack/connect-protocol/heartbeat';
 
 export class Computers extends Context.Service<
   Computers,

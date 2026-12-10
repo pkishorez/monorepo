@@ -1,6 +1,6 @@
-import { statusLine, statusTone } from '@kestack/connect-plugin';
-import type { StatusTone } from '@kestack/connect-plugin';
-import { ofPluginId } from '@kestack/connect-plugin/page';
+import { statusLine, statusTone } from '@kestack/connect-protocol/heartbeat';
+import type { StatusTone } from '@kestack/connect-protocol/heartbeat';
+import { ofPluginId } from '@kestack/connect-protocol/forward';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountShape,

@@ -9,12 +9,12 @@ import {
 } from 'effect';
 import { vi } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
-import type { PluginUses } from '@kestack/connect-plugin';
+import type { PluginUses } from '@kestack/connect-protocol/package';
 import type {
   Plugin,
   Report,
   Runner,
-} from '../../../server/rpc/heartbeat/contract/index.js';
+} from '@kestack/connect-protocol/heartbeat';
 import {
   Cloud,
   type ReportAnswer,

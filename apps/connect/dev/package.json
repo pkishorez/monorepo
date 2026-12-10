@@ -21,6 +21,7 @@
     "@kestack/connect": "workspace:*",
     "@kestack/connect-cloud": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
+    "@kestack/connect-protocol": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",

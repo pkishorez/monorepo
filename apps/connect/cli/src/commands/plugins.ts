@@ -1,8 +1,11 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Console, Effect, Schema } from 'effect';
-import { PACKAGE_FILE, PluginPackageJson } from '@kestack/connect-plugin';
-import { UPLOAD_LIMIT } from '../server/rpc/upload/contract/index.js';
+import {
+  PACKAGE_FILE,
+  PluginPackageJson,
+  UPLOAD_LIMIT,
+} from '@kestack/connect-protocol/package';
 import { Cloud } from '../services/cloud/contract/index.js';
 import { SignIn } from '../services/sign-in/contract/index.js';
 import { readConnection } from '../services/store/real/index.js';

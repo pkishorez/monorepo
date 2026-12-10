@@ -1,12 +1,11 @@
 export {
   Detail,
-  Statuses,
-  PluginHash,
-  PluginName,
   PluginStatus,
   StatusKind,
   statusLine,
   statusOf,
   statusTone,
-} from './names.js';
-export type { StatusTone } from './names.js';
+  Statuses,
+} from '@kestack/connect-protocol/heartbeat';
+export { PluginHash, PluginName } from '@kestack/connect-protocol/package';
+export type { StatusTone } from '@kestack/connect-protocol/heartbeat';

@@ -1,15 +1,15 @@
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { Duration, Effect, Layer, Schema } from 'effect';
-import { PACKAGE_FILE, PluginHash } from '@kestack/connect-plugin';
 import {
-  fetchBytes,
-  fileUrl,
+  PACKAGE_FILE,
+  PluginHash,
   type LoadedPackage,
   loadPackage,
   type PackageFileName,
-} from '@kestack/connect-plugin/packages';
-import type { Version } from '../../../server/rpc/heartbeat/contract/index.js';
+} from '@kestack/connect-protocol/package';
+import { fetchBytes, fileUrl } from '@kestack/connect-plugin/packages';
+import type { Version } from '@kestack/connect-protocol/heartbeat';
 
 type Fetchable = Omit<Version, 'fresh'>;
 import { Versions, VersionUnavailable } from '../contract/index.js';

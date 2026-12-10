@@ -3,8 +3,10 @@ import { Actor } from '@kestack/kabuki';
 import {
   ListedComputer,
   Plugin,
-} from '../../../../../server/rpc/heartbeat/contract/index.js';
-import { PluginStatus, PluginUses, Statuses } from '@kestack/connect-plugin';
+  PluginStatus,
+  Statuses,
+} from '@kestack/connect-protocol/heartbeat';
+import { PluginUses } from '@kestack/connect-protocol/package';
 import { HostStatus } from '@kestack/connect-plugin/host';
 import { Computer } from '../../../../../services/computer/contract/index.js';
 import { Plugins } from '../../../../../services/plugins/contract/index.js';

@@ -1,13 +1,14 @@
 import { Context } from 'effect';
 import type { Effect, Result } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
-import type { Runner } from '@kestack/connect/heartbeat';
-import type { PackageFiles, PluginUses } from '@kestack/connect-plugin';
+import type { Runner } from '@kestack/connect-protocol/heartbeat';
 import type {
+  PackageFiles,
+  PluginUses,
   OwnPlugin,
   Uploaded,
   UploadRefused,
-} from '@kestack/connect/upload';
+} from '@kestack/connect-protocol/package';
 import type {
   CollectionPlugin,
   PluginNotFound,

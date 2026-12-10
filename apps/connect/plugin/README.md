@@ -21,7 +21,7 @@ folder into a Version.
 [`@kestack/connect`](../cli/README.md) (the CLI) and
 [`@kestack/connect-cloud`](../cloud/README.md) import the same contracts
 from here, so a Plugin and the programs that run it agree on one copy.
-Dependencies only point down: nothing here imports the CLI. The words
+Dependencies only point down: nothing here imports the CLI. What the CLI and Cloud share, the Heartbeat, the page hosts and keys, and the shape of `plugin.json`, lives in [`@kestack/connect-protocol`](../protocol/README.md); this kit re-exports the names and Status a Plugin needs from it. The words
 are in [../CONTEXT.md](../CONTEXT.md); why a Plugin is shaped this way is in
 [../docs/adr/](../docs/adr/), above all 0020 (a server on the address it is
 given), 0024 (the Version Log, then called the Release Log), 0033 (a Plugin ships as one build), 0037 (a Plugin runs once on a Computer) and
@@ -143,53 +143,34 @@ pnpm add -D @kestack/connect-plugin effect react
 | `VersionLogJson`           | `VersionLog` read from and written to JSON text.                                               |
 | `versionLogFromReleaseLog` | Reads an old `releases.json` as a `VersionLog`, its `minConnect` as `minCli`, every hash kept. |
 | `LoggedVersion`            | The Schema of one Version in the log.                                                          |
-| `SemVer`                   | The Schema of a version such as `0.12.0`.                                                      |
 | `latestOf`                 | The latest Version of a log.                                                                   |
 | `minCliFor`                | The Minimum CLI of a new Version, or why it is refused.                                        |
-| `belowMinimum`             | Whether a version is older than a minimum.                                                     |
 
 ### `@kestack/connect-plugin/packages`
 
-| Export            | What it does                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| `PACKAGES_PATH`   | `/registry/packages`, where Cloud serves each Version's files.                                   |
-| `filePath`        | A Version file's path, `/registry/packages/<hash>/<file>`.                                       |
-| `fileUrl`         | That path under a base URL.                                                                      |
-| `fileOfPath`      | Reads a path back into its hash and file, or `null`.                                             |
-| `PackageFileName` | The Schema of the files a Version may be asked for: `plugin.json` and the files it names.        |
-| `contentTypeOf`   | The content type a file is served with.                                                          |
-| `fileResponse`    | A file as a `Response`, cached for good, or 404.                                                 |
-| `loadPackage`     | Reads a Version file by file, checking each against `plugin.json` and `plugin.json` by its hash. |
-| `verify`          | Checks bytes against a sha256.                                                                   |
-| `fetchBytes`      | Fetches a file, failing with `FetchFailed`.                                                      |
+| Export          | What it does                                                   |
+| --------------- | -------------------------------------------------------------- |
+| `PACKAGES_PATH` | `/registry/packages`, where Cloud serves each Version's files. |
+| `filePath`      | A Version file's path, `/registry/packages/<hash>/<file>`.     |
+| `fileUrl`       | That path under a base URL.                                    |
+| `fileOfPath`    | Reads a path back into its hash and file, or `null`.           |
+| `contentTypeOf` | The content type a file is served with.                        |
+| `fileResponse`  | A file as a `Response`, cached for good, or 404.               |
+| `fetchBytes`    | Fetches a file, failing with `FetchFailed`.                    |
 
 ### `@kestack/connect-plugin/page`
 
-| Export             | What it does                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------- |
-| `pageOfHost`       | Reads a Plugin UI's host, `[<stage>-]<plugin>-plugin.<zone>`, or `null`.                          |
-| `pageHost`         | Writes a page's host back.                                                                        |
-| `connectHost`      | The host of the Connect a page belongs to, `[<stage>-]connect.<zone>`.                            |
-| `placeOfConnect`   | Reads a Connect host into its stage and zone.                                                     |
-| `pageOrigin`       | The origin of a Plugin's page, from its Connect's origin.                                         |
-| `samePlace`        | Whether a page and a Connect are of the same stage and zone.                                      |
-| `isPagePluginName` | Whether a name can be a page host's Plugin.                                                       |
-| `pluginId`         | A Plugin's key on a Computer: its name, or `<name>--<owner tag>` for one of the User's own.       |
-| `pageId`           | The Plugin id of a page read by `pageOfHost`.                                                     |
-| `ofPluginId`       | Reads a Plugin id back into its name and owner tag, or `null`.                                    |
-| `isPluginId`       | Whether a Plugin id is one: what a Plugin key's caller must be.                                   |
-| `pluginKey`        | Signs a plugin key: which page may reach which Computer, until when.                              |
-| `callerOfKey`      | The Plugin a key was signed for.                                                                  |
-| `mayReach`         | Whether a caller may reach a Plugin, given what it uses.                                          |
-| `ReachApi`         | The Cloud API call a Plugin UI makes, signed in: `Reach`.                                         |
-| `Reached`          | Its answer: the Plugin, its title, where its code is, and each Computer with its key and Plugins. |
-| `ReachedComputer`  | One Computer in that answer.                                                                      |
-| `ReachedPlugin`    | One Plugin in that answer.                                                                        |
-| `PageCode`         | Where a page's `ui.mjs` and `ui.css` are, and whether they need the key.                          |
-| `NotAPage`         | The error for a call from no page's origin.                                                       |
-| `REACH_PATH`       | `/rpc/reach`.                                                                                     |
-| `PAGE_PREFIX`      | `/plugin-page`, where a page's own files are asked of its Connect.                                |
-| `PAGE_HEADER`      | `ke-connect-page`, the page host those files are for.                                             |
+| Export            | What it does                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| `ReachApi`        | The Cloud API call a Plugin UI makes, signed in: `Reach`.                                         |
+| `Reached`         | Its answer: the Plugin, its title, where its code is, and each Computer with its key and Plugins. |
+| `ReachedComputer` | One Computer in that answer.                                                                      |
+| `ReachedPlugin`   | One Plugin in that answer.                                                                        |
+| `PageCode`        | Where a page's `ui.mjs` and `ui.css` are, and whether they need the key.                          |
+| `NotAPage`        | The error for a call from no page's origin.                                                       |
+| `REACH_PATH`      | `/rpc/reach`.                                                                                     |
+| `PAGE_PREFIX`     | `/plugin-page`, where a page's own files are asked of its Connect.                                |
+| `PAGE_HEADER`     | `ke-connect-page`, the page host those files are for.                                             |
 
 ### `@kestack/connect-plugin/node`
 
@@ -446,4 +427,4 @@ pnpm -F @kestack/connect-plugin test
 - `src/kit/tests/node.test.ts` runs a sample Plugin Server as the CLI would, against a Host API played by the test.
 - `src/kit/tests/runtime.test.ts` checks the page runtime: Reach asked again on a closed link, link URLs and keys, code checked by sha256, shared modules lent.
 - `src/kit/tests/page.test.tsx` draws a page over a page source: every Computer, Reach's changes, the Plugin's API on one Computer, each phase, and a reload on a new Version.
-- The contracts' tests check the Tunnel paths, the Version Log, `plugin.json` and the token check; `src/packages/tests/` checks Version paths and loading.
+- The contracts' tests check the Tunnel paths, the Version Log and the token check; `src/packages/tests/` checks Version paths. `plugin.json`, loading a Version and the page hosts are tested in [`@kestack/connect-protocol`](../protocol/README.md).

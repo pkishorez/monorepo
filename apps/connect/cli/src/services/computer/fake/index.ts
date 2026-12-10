@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { Statuses, statusOf } from '@kestack/connect-plugin';
+import { Statuses, statusOf } from '@kestack/connect-protocol/heartbeat';
 import { Computer } from '../contract/index.js';
 
 export const ComputerState = Schema.Struct({

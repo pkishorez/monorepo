@@ -1,10 +1,10 @@
 import { Schema } from 'effect';
-import { PluginHash, PluginName } from '../shared/index.js';
-import { belowMinimum } from './versions.js';
-
-export const SemVer = Schema.String.check(
-  Schema.isPattern(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/),
-);
+import {
+  belowMinimum,
+  PluginHash,
+  PluginName,
+  SemVer,
+} from '@kestack/connect-protocol/package';
 
 const Line = Schema.Trim.check(Schema.isMinLength(1));
 

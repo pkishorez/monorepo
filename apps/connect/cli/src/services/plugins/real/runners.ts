@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname } from 'node:path';
 import { Duration, Effect } from 'effect';
-import type { Runner } from '../../../server/rpc/heartbeat/contract/index.js';
+import type { Runner } from '@kestack/connect-protocol/heartbeat';
 import {
   type PluginRunner,
   type Running,

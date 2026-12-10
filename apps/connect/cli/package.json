@@ -18,16 +18,6 @@
       "@kestack/source": "./src/server/rpc/computer/contract/index.ts",
       "types": "./dist/server/rpc/computer/contract/index.d.ts",
       "default": "./dist/server/rpc/computer/contract/index.js"
-    },
-    "./heartbeat": {
-      "@kestack/source": "./src/server/rpc/heartbeat/contract/index.ts",
-      "types": "./dist/server/rpc/heartbeat/contract/index.d.ts",
-      "default": "./dist/server/rpc/heartbeat/contract/index.js"
-    },
-    "./upload": {
-      "@kestack/source": "./src/server/rpc/upload/contract/index.ts",
-      "types": "./dist/server/rpc/upload/contract/index.d.ts",
-      "default": "./dist/server/rpc/upload/contract/index.js"
     }
   },
   "scripts": {
@@ -43,6 +33,7 @@
     "@effect/platform-node": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect-plugin": "workspace:*",
+    "@kestack/connect-protocol": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",

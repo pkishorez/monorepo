@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
-import { belowMinimum } from '@kestack/connect-plugin/version-log';
-import { statusOf } from '@kestack/connect-plugin';
+import { belowMinimum } from '@kestack/connect-protocol/package';
+import { statusOf } from '@kestack/connect-protocol/heartbeat';
 import { AppApi, type ComputerPlugin } from '../contract/index.js';
 import {
   Collection,

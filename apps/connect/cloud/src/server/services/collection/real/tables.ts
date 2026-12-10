@@ -1,10 +1,9 @@
 import { Effect } from 'effect';
-import { TABLES_FILE } from '@kestack/connect-plugin';
+import { TABLES_FILE, UploadRefused } from '@kestack/connect-protocol/package';
 import {
   type SnapshotChange,
   TableSnapshot,
 } from '@kestack/std-toolkit/snapshot';
-import { UploadRefused } from '@kestack/connect/upload';
 
 export interface UploadedTables {
   readonly text: string | null;

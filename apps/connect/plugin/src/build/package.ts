@@ -20,11 +20,8 @@ import {
   SERVER_FILE,
   TABLES_FILE,
 } from '../contract/index.js';
-import {
-  latestOf,
-  SemVer,
-  VersionLogJson,
-} from '../contract/version-log/index.js';
+import { latestOf, VersionLogJson } from '../contract/version-log/index.js';
+import { SemVer } from '@kestack/connect-protocol/package';
 import { buildServer, SERVER_ENTRY } from './server.js';
 import { buildUi, hasUi } from './ui.js';
 

@@ -88,8 +88,9 @@ anything unsigned.
 _Avoid_: Computer API, Link, direct call
 
 **Computer Key**:
-The secret that proves a Computer to Cloud on every Heartbeat. Only the CLI
-and Cloud hold it.
+The secret one Computer and Cloud share: the CLI makes it, sends it in every
+Heartbeat, and rotates it; Cloud signs each Forward to that Computer with it.
+Only the CLI and Cloud hold it (ADR 0041).
 _Avoid_: Key (alone), Plugin key, token
 
 **Tunnel**:

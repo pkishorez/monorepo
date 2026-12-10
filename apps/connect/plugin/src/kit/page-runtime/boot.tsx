@@ -1,7 +1,7 @@
 import { Effect, Scope } from 'effect';
 import { createRoot } from 'react-dom/client';
 import type { AnyPluginServer } from '../../contract/index.js';
-import { connectHost, pageOfHost } from '../../contract/page/index.js';
+import { connectHost, pageOfHost } from '@kestack/connect-protocol/forward';
 import type { PluginPage } from '../page.js';
 import { type Frame, PageApp } from './app.js';
 import { connectSource } from './connect.js';

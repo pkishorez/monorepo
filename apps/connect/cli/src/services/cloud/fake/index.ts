@@ -6,12 +6,9 @@ import {
   type Plugin,
   type Report,
   Runner,
-} from '../../../server/rpc/heartbeat/contract/index.js';
-import {
-  NotYours,
-  UploadRefused,
-} from '../../../server/rpc/upload/contract/index.js';
-import { statusOf } from '@kestack/connect-plugin';
+  statusOf,
+} from '@kestack/connect-protocol/heartbeat';
+import { NotYours, UploadRefused } from '@kestack/connect-protocol/package';
 import { Cloud, type ReportAnswer } from '../contract/index.js';
 
 const Catalogued = Schema.Struct({

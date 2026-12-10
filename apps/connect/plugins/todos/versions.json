@@ -183,6 +183,13 @@
       "minCli": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "b8bfb475d8da7d8109e3bfb37199b24e95de1ce46acb13397eb88f3f7a58be2f",
+      "line": "Built against the protocol package; nothing a User sees changes",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

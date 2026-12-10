@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Effect, Exit, Layer, Scope } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TOKEN_HEADER } from '@kestack/connect-plugin/host';
-import type { Runner } from '../../../server/rpc/heartbeat/contract/index.js';
+import type { Runner } from '@kestack/connect-protocol/heartbeat';
 import { cleanUp, folder } from '../../../tests/fixtures/versions.js';
 import { layer as locksLayer } from '../../locks/real/index.js';
 import { layer as versionsLayer } from '../../versions/real/index.js';

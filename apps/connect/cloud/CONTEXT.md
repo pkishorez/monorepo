@@ -58,5 +58,5 @@ When a Computer last sent a Heartbeat, by Cloud's clock.
 _Avoid_: last active, updated at, online
 
 **Reachable**:
-A Computer with an address, Last Seen within the last 45 seconds by Cloud's clock: the same rule the Hub uses to show a Computer online, `isOnline` and `ONLINE_WITHIN` from `@kestack/connect/heartbeat`.
+A Computer with an address, Last Seen within the last 45 seconds by Cloud's clock: the same rule the Hub uses to show a Computer online, `isOnline` and `ONLINE_WITHIN` from `@kestack/connect-protocol/heartbeat`.
 _Avoid_: online, up, alive

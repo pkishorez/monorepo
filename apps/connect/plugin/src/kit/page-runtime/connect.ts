@@ -2,12 +2,8 @@ import { Effect, Layer, Schema, type Scope } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { IdbStore } from '@kestack/std-toolkit/replica/idb';
-import {
-  type PageAt,
-  pageId,
-  REACH_PATH,
-  ReachApi,
-} from '../../contract/page/index.js';
+import { type PageAt, pageId } from '@kestack/connect-protocol/forward';
+import { REACH_PATH, ReachApi } from '../../contract/page/index.js';
 import { browserCodeCache, loadCode } from './code.js';
 import { linkOver } from './link.js';
 import { type ReachRefused, reachLoop, storageMemory } from './reach.js';

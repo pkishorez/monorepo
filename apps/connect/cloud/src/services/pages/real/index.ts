@@ -1,5 +1,5 @@
 import { Effect, Layer } from 'effect';
-import { pageOrigin } from '@kestack/connect-plugin/page';
+import { pageOrigin } from '@kestack/connect-protocol/forward';
 import { Pages } from '../contract/index.ts';
 
 export const pagesLayer = Layer.succeed(

@@ -3,13 +3,13 @@ import type {
   ListedComputer,
   Plugin,
   Report,
-} from '../../../server/rpc/heartbeat/contract/index.js';
+} from '@kestack/connect-protocol/heartbeat';
 import type {
   NotYours,
   OwnPlugin,
   Uploaded,
   UploadRefused,
-} from '../../../server/rpc/upload/contract/index.js';
+} from '@kestack/connect-protocol/package';
 
 export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
   readonly message: string;

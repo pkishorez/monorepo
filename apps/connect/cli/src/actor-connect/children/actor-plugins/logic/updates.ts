@@ -1,5 +1,5 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import type { Plugin } from '../../../../server/rpc/heartbeat/contract/index.js';
+import type { Plugin } from '@kestack/connect-protocol/heartbeat';
 import {
   listedOf,
   pluginKeys,

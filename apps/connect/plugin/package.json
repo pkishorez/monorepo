@@ -88,6 +88,7 @@
   "dependencies": {
     "@effect/platform-node": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/connect-protocol": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",

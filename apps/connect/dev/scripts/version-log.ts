@@ -14,7 +14,7 @@ import {
   PACKAGE_FILE,
   type PluginPackage,
   PluginPackageJson,
-} from '@kestack/connect-plugin';
+} from '@kestack/connect-protocol/package';
 import {
   VersionLog,
   VersionLogJson,

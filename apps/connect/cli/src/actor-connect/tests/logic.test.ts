@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type ListedComputer,
   sameComputers,
-} from '../../server/rpc/heartbeat/contract/index.js';
+} from '@kestack/connect-protocol/heartbeat';
 import {
   directoryOf,
   homeOf,

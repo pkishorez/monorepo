@@ -35,9 +35,10 @@ frame in [docs/plugin-frame.md](docs/plugin-frame.md). The words are in
 
 It keeps every Computer in one std-toolkit table on D1, checks each caller
 with auth-toolkit, and serves every Official Plugin's Versions from R2,
-each file checked by its sha256 with `@kestack/connect-plugin/packages`.
-The Heartbeat's contract is the CLI's (`@kestack/connect/heartbeat`), since
-it is the protocol a Computer speaks; Cloud implements it.
+each file checked by its sha256 with `@kestack/connect-protocol/package`.
+The Heartbeat's contract lives in
+[`@kestack/connect-protocol`](../protocol/README.md), which the CLI shares;
+Cloud implements it and never imports the CLI.
 
 The package has three subpaths: `./app` is the contract of the Hub's calls
 on the Cloud API, `./server` is `serveOver` and `serve` for a host, and

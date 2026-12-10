@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginUses } from '@kestack/connect-plugin';
+import { PluginUses } from '@kestack/connect-protocol/package';
 import { Cloudflared } from '../../../../../services/cloudflared/contract/index.js';
 import { Server } from '../../../../../services/server/contract/index.js';
 

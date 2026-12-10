@@ -1,5 +1,5 @@
 import { Effect, Layer, Schedule, Stream } from 'effect';
-import { isOnline } from '@kestack/connect/heartbeat';
+import { isOnline } from '@kestack/connect-protocol/heartbeat';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import {

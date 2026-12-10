@@ -53,3 +53,17 @@ page, and a Tunnel URL in the Browser was a door Cloud could not close.
   not to anyone with the URL.
 - A new line, or a new caller on a line, needs an ADR and the User's OK.
 - Every call pays one hop through the Worker.
+
+## The Computer Key
+
+Cloud signs each forward with a secret it shares with that one Computer,
+and the CLI checks it (`signForward` and `verifyForward` in
+`protocol/forward`). Two secrets were already shared. The Heartbeat's
+Sign-in token is the User's, not the Computer's, and Cloud never holds it:
+it asks the Auth Worker who the token names. The Tunnel's Key is the
+Computer's own: the CLI makes 32 random bytes, sends them in every Report
+over the signed-in Heartbeat, Cloud keeps the latest one in that Computer's
+row, and the CLI rotates it on a timer while still accepting the one before
+it for two minutes. So the Computer Key is the Tunnel's Key, renamed. Cloud
+signs with the Key it last heard, and the CLI accepts a forward signed with
+its current Key or, during the grace, the one before it.

@@ -2,13 +2,16 @@ import { Schema, Struct } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Authz, type Guarded } from '@kestack/auth-toolkit';
 import { ESchema } from '@kestack/std-toolkit/eschema';
-import { Address, Runner } from '@kestack/connect/heartbeat';
+import {
+  Address,
+  Runner,
+  PluginStatus,
+} from '@kestack/connect-protocol/heartbeat';
 import {
   PluginHash,
   PluginName,
-  PluginStatus,
   PluginUses,
-} from '@kestack/connect-plugin';
+} from '@kestack/connect-protocol/package';
 
 export const APP_PATH = '/rpc/app';
 

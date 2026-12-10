@@ -5,7 +5,7 @@ import {
   ConnectionRemoved,
   ConnectionTaken,
   type Report,
-} from '@kestack/connect/heartbeat';
+} from '@kestack/connect-protocol/heartbeat';
 import { ConnectionNotFound } from '../../../rpc/app/contract/index.js';
 import {
   Connections,

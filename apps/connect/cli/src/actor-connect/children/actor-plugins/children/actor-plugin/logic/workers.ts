@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Effect, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
-import { belowMinimum } from '@kestack/connect-plugin/version-log';
+import { belowMinimum } from '@kestack/connect-protocol/package';
 import {
   Plugins,
   type Running,

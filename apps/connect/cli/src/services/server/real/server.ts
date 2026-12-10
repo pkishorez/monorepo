@@ -22,7 +22,7 @@ import {
 } from '@kestack/connect-plugin/link';
 import type { AssetsAt, PluginHttpAt } from '@kestack/connect-plugin/link';
 import { TOKEN_HEADER } from '@kestack/connect-plugin/host';
-import { mayReach } from '@kestack/connect-plugin/page';
+import { mayReach } from '@kestack/connect-protocol/forward';
 import {
   corsOf,
   type Door,

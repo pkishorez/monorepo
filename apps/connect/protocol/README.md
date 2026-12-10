@@ -1,0 +1,203 @@
+# @kestack/connect-protocol
+
+What Connect's CLI and Cloud say to each other: the Heartbeat, the signed forward and who may call it, and the shape of a built Plugin and where it is published
+
+## Big picture
+
+Connect is three boxes joined by three lines
+([ADR 0041](../docs/adr/0041-three-boxes-three-lines-always-through-the-worker.md)).
+The CLI ([`@kestack/connect`](../cli/README.md)) and Cloud
+([`@kestack/connect-cloud`](../cloud/README.md)) never import each other.
+Everything both sides of a line must agree on lives here, so each line has
+one copy: the Heartbeat a Computer sends Cloud, the forward Cloud sends a
+Computer, and the built Plugin both of them read.
+
+It has three doors. `./heartbeat` is the Heartbeat's RPC contract, its
+frozen schema versions and each Plugin's Status. `./forward` is the Plugin
+door's hosts, the signature on every forward, and `mayCall`, the one
+function that decides who may call a Plugin
+([ADR 0043](../docs/adr/0043-access-you-a-plugin-bot.md)). `./package` is
+`plugin.json`, `tables.json`, reading a built Plugin, and a Plugin's source:
+a GitHub address or a local folder
+([ADR 0044](../docs/adr/0044-plugins-are-published-as-github-releases.md)).
+
+It imports nothing else of Connect; the kit
+([`@kestack/connect-plugin`](../plugin/README.md)) builds on it and
+re-exports what a Plugin needs. Everything here is additive only: an older
+CLI must still understand it ([AGENTS.md](../AGENTS.md)). The words are in
+[../CONTEXT.md](../CONTEXT.md).
+
+## Install
+
+```sh
+pnpm add @kestack/connect-protocol effect
+```
+
+- `effect`: every contract is an Effect Schema or RPC group.
+
+## Exports
+
+### `@kestack/connect-protocol/heartbeat`
+
+| Export              | What it does                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| `HeartbeatApi`      | The Heartbeat's RPC group, signed in: `Report` and `Remove`.                          |
+| `Report`            | The ESchema of what a Computer reports: its name, version, Tunnel URL, key, Statuses. |
+| `Answer`            | The ESchema of Cloud's answer: the Plugins to run and every Computer of the User.     |
+| `AuthInfo`          | The ESchema of where the CLI signs in.                                                |
+| `Address`           | The Schema of a Tunnel URL.                                                           |
+| `Runner`            | The Schema of how a Plugin runs: process or docker.                                   |
+| `Plugin`            | The Schema of one Plugin the Answer says to run.                                      |
+| `Version`           | The Schema of the Version that Plugin runs.                                           |
+| `ListedComputer`    | The Schema of one Computer in the Answer.                                             |
+| `ListedPlugin`      | The Schema of one Plugin on that Computer.                                            |
+| `ConnectionRemoved` | The error for a Computer that was removed.                                            |
+| `ConnectionTaken`   | The error for a Computer name another machine holds.                                  |
+| `AUTH_PATH`         | `/auth`.                                                                              |
+| `HEARTBEAT_PATH`    | `/rpc/heartbeat`.                                                                     |
+| `VERSION_HEADER`    | `ke-connect-version`, the CLI's version on every call.                                |
+| `UPGRADE_REQUIRED`  | `426`, the status for a CLI older than the Minimum CLI.                               |
+| `outdatedLine`      | The line that tells a User their CLI is too old, or `null`.                           |
+| `ONLINE_WITHIN`     | 45 seconds: a Computer heard from within it is online.                                |
+| `isOnline`          | Whether a Computer is online at a time.                                               |
+| `sameComputers`     | Whether two lists of Computers differ in more than Last Seen.                         |
+| `PluginStatus`      | Where one Plugin is: Preparing, Starting, Ready, Failed or Stopped, with its line.    |
+| `Statuses`          | Every Plugin's Status, by Plugin.                                                     |
+| `StatusKind`        | The kind of a Status's line: success, warning or danger.                              |
+| `Detail`            | The Schema of a Status's line, at most 2000 characters.                               |
+| `statusOf`          | Reads one Plugin's Status, or `null`.                                                 |
+| `statusLine`        | The words one Status is said in.                                                      |
+| `statusTone`        | The dot one Status is drawn with: ready, busy, failed or idle.                        |
+
+### `@kestack/connect-protocol/forward`
+
+| Export             | What it does                                                                     |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `Caller`           | The Schema of who calls: You, `Plugin` with its name, or the Bot.                |
+| `Door`             | The Schema of the door a call comes through: `ui`, `rpc`, `files` or `mcp`.      |
+| `mayCall`          | Whether a Caller may call a Plugin through a door: the one access check.         |
+| `pluginCaller`     | The Caller a Plugin is: the Bot only for the official `bot` with `reach: 'all'`. |
+| `BOT`              | `bot`, the official Plugin that may become the Bot.                              |
+| `signForward`      | Signs a forward with the Computer Key: method, Plugin, Computer, path and time.  |
+| `verifyForward`    | Checks a forward's signature and that it is no older than its max age.           |
+| `FORWARD_HEADER`   | `ke-connect-forward`, the header a signed forward carries.                       |
+| `FORWARD_MAX_AGE`  | 60 seconds, how old a signed forward may be.                                     |
+| `pageOfHost`       | Reads a Plugin door's host, `[<stage>-]<plugin>-plugin.<zone>`, or `null`.       |
+| `pageHost`         | Writes that host back.                                                           |
+| `connectHost`      | The host of the Connect a Plugin door belongs to, `[<stage>-]connect.<zone>`.    |
+| `placeOfConnect`   | Reads a Connect host into its stage and zone.                                    |
+| `pageOrigin`       | The origin of a Plugin's door, from its Connect's origin.                        |
+| `samePlace`        | Whether a Plugin door and a Connect are of the same stage and zone.              |
+| `isPagePluginName` | Whether a name can be a Plugin door's Plugin.                                    |
+| `pluginId`         | A Plugin's key on a Computer: its name, or `<name>--<owner tag>`.                |
+| `pageId`           | The Plugin id of a host read by `pageOfHost`.                                    |
+| `ofPluginId`       | Reads a Plugin id back into its name and owner tag, or `null`.                   |
+| `isPluginId`       | Whether a Plugin id is one.                                                      |
+| `ownerTag`         | Ten hex characters of a User's id.                                               |
+| `pluginKey`        | Signs a plugin key from a Computer Key.                                          |
+| `callerOfKey`      | The Plugin a plugin key was signed for.                                          |
+| `mayReach`         | Whether a caller may reach a Plugin, given what it uses.                         |
+
+### `@kestack/connect-protocol/package`
+
+| Export              | What it does                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `PluginPackage`     | The Schema of `plugin.json`: name, title, about, MCP, `minCli`, `reach`, each file's sha256.          |
+| `PluginPackageJson` | `PluginPackage` read from and written to JSON text.                                                   |
+| `Reach`             | The Schema of `reach`: only `all`, which `mayCall` grants to the official `bot` alone.                |
+| `PluginName`        | A Plugin's name, a lowercase folder name of up to 63 characters.                                      |
+| `PluginHash`        | A sha256 in hex.                                                                                      |
+| `PluginUses`        | The Schema of the Plugins a page may reach: a list of names, or `*`.                                  |
+| `SemVer`            | The Schema of a version such as `0.12.0`.                                                             |
+| `belowMinimum`      | Whether a version is older than a minimum.                                                            |
+| `packageHash`       | The sha256 in hex of a `plugin.json`'s bytes.                                                         |
+| `PackageFile`       | The Schema of the file names a built Plugin may ship.                                                 |
+| `PackageFileName`   | The Schema of the files a built Plugin may be asked for: `plugin.json` and the files it names.        |
+| `PackageFiles`      | The Schema of `plugin.json`'s `files`.                                                                |
+| `PACKAGE_FILE`      | `plugin.json`.                                                                                        |
+| `SERVER_FILE`       | `server.mjs`.                                                                                         |
+| `UI_FILE`           | `ui.mjs`.                                                                                             |
+| `UI_CSS_FILE`       | `ui.css`.                                                                                             |
+| `ICON_FILE`         | `icon.svg`.                                                                                           |
+| `TABLES_FILE`       | `tables.json`.                                                                                        |
+| `SHARED_MODULES`    | The modules Cloud lends a Plugin UI today.                                                            |
+| `SharedModule`      | The Schema of one of them.                                                                            |
+| `SHARED_SCHEME`     | `connect-shared:`.                                                                                    |
+| `sharedSpecifier`   | The specifier `ui.mjs` imports one shared module by.                                                  |
+| `sharedIn`          | Every shared module a `ui.mjs` imports.                                                               |
+| `linkShared`        | Points each shared import of a `ui.mjs` at a URL.                                                     |
+| `readPackage`       | Reads `plugin.json`'s bytes, failing with `PackageInvalid`.                                           |
+| `loadPackage`       | Reads a built Plugin file by file, checking each against `plugin.json` and `plugin.json` by its hash. |
+| `filesOf`           | The files a `plugin.json` names, with their sha256.                                                   |
+| `verify`            | Checks bytes against a sha256.                                                                        |
+| `sha256`            | The sha256 in hex of some bytes.                                                                      |
+| `PackageInvalid`    | The error for a built Plugin that does not check out.                                                 |
+| `readTables`        | Reads `tables.json` into std-toolkit table snapshots, failing with `TablesUnreadable`.                |
+| `TablesUnreadable`  | The error for a `tables.json` that is not a list of table snapshots.                                  |
+| `PluginSource`      | The Schema of where a Plugin comes from: `GitHub` with owner, repo and Plugin, or a local `Folder`.   |
+| `parseSource`       | Reads `github.com/<owner>/<repo>#<plugin>` or a folder path, failing with `SourceInvalid`.            |
+| `sourceText`        | Writes a source back as text.                                                                         |
+| `SourceInvalid`     | The error for text that is neither.                                                                   |
+| `UploadApi`         | The Upload's RPC group, going away: `Upload`, `Yours` and `Delete`.                                   |
+| `UPLOAD_PATH`       | `/rpc/upload`.                                                                                        |
+| `UPLOAD_LIMIT`      | 10 MB, the most an Upload may carry.                                                                  |
+| `Uploaded`          | The Schema of what an Upload answers.                                                                 |
+| `OwnPlugin`         | The Schema of one of the User's own Plugins.                                                          |
+| `UploadRefused`     | The error for an Upload Cloud refuses.                                                                |
+| `NotYours`          | The error for deleting a Plugin that is not the User's.                                               |
+
+## Usage
+
+### Sign a forward and check it on the Computer
+
+Cloud signs every call it forwards to a Computer with that Computer's Key,
+and the CLI refuses any call whose signature does not check out.
+
+```ts
+import { signForward, verifyForward } from '@kestack/connect-protocol/forward';
+
+const forward = {
+  method: 'POST',
+  plugin: 'todos',
+  computer: 'c1',
+  path: '/plugins/todos/rpc',
+};
+
+const header = await signForward(computerKey, forward, Date.now());
+
+const ok = await verifyForward(computerKey, forward, header, Date.now());
+```
+
+- The signature is HMAC-SHA256 over the method, Plugin, Computer, path and
+  the time, sent as `<time>.<signature>` in `ke-connect-forward`.
+- A signature older or further ahead than `FORWARD_MAX_AGE` is refused.
+
+### Decide who may call a Plugin
+
+```ts
+import { mayCall, pluginCaller } from '@kestack/connect-protocol/forward';
+
+mayCall({ _tag: 'You' }, { plugin: 'todos', door: 'rpc' });
+mayCall({ _tag: 'Plugin', name: 'todos' }, { plugin: 'notes', door: 'rpc' });
+
+const caller = pluginCaller({ name: 'bot', reach: 'all', official: true });
+mayCall(caller, { plugin: 'todos', door: 'mcp' });
+```
+
+- You may call every Plugin; a Plugin only itself; the Bot every Plugin's
+  MCP and nothing else.
+- `pluginCaller` makes the Bot only of the official `bot` with
+  `reach: 'all'`; any other Plugin stays a Plugin.
+
+### Read where a Plugin comes from
+
+```ts
+import { Effect } from 'effect';
+import { parseSource } from '@kestack/connect-protocol/package';
+
+const github = Effect.runSync(parseSource('github.com/ada/plugins#notes'));
+const folder = Effect.runSync(parseSource('./plugins/todos'));
+```
+
+- A GitHub address names the newest Release tagged `<plugin>@<version>`.
+- A folder is built by the CLI, for development and end-to-end tests.

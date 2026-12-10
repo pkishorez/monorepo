@@ -6,9 +6,5 @@
     "emitDeclarationOnly": true
   },
   "include": [],
-  "files": [
-    "src/server/rpc/computer/contract/index.ts",
-    "src/server/rpc/heartbeat/contract/index.ts",
-    "src/server/rpc/upload/contract/index.ts"
-  ]
+  "files": ["src/server/rpc/computer/contract/index.ts"]
 }

@@ -12,7 +12,7 @@ import {
   callerOfKey,
   isPluginId,
   pluginKey,
-} from '@kestack/connect-plugin/page';
+} from '@kestack/connect-protocol/forward';
 
 export interface Refusal {
   readonly status: number;

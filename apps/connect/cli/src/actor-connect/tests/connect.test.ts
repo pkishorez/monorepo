@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type ListedComputer,
   ONLINE_WITHIN,
-} from '../../server/rpc/heartbeat/contract/index.js';
+} from '@kestack/connect-protocol/heartbeat';
 import type { Directory } from '@kestack/connect-plugin/host';
 import { SignInFailed } from '../../services/sign-in/contract/index.js';
 import { directoryOf } from '../children/actor-plugins/logic/shared/index.js';

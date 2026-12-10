@@ -19,7 +19,7 @@ export {
   TABLES_FILE,
   UI_CSS_FILE,
   UI_FILE,
-} from './package.js';
+} from '@kestack/connect-protocol/package';
 export { ConnectServerHost, Plugin, PluginCannotRun } from './plugin.js';
 export {
   Statuses,

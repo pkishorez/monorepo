@@ -215,7 +215,7 @@ The Effect RPC the CLI serves every Plugin Server over HTTP on one port, at `CON
 _Avoid_: Connect API, Computer API (that is the Hub's), control socket
 
 **Directory**:
-Every Computer of the User from the last answer, with its URL, Key and whether it is reachable, and each one's Plugins with their Status and the URLs of their API and MCP. This Computer is first, marked as itself, with its own live Address and Statuses rather than Cloud's copy. A name no Plugin can have is left out. When Cloud has not answered for 45 seconds, the online window, every other Computer is not reachable, since its Key may have rotated. A change of Last Seen alone sends no new Directory. Fake mode builds it with the same `directoryFrom` from `@kestack/connect/heartbeat`.
+Every Computer of the User from the last answer, with its URL, Key and whether it is reachable, and each one's Plugins with their Status and the URLs of their API and MCP. This Computer is first, marked as itself, with its own live Address and Statuses rather than Cloud's copy. A name no Plugin can have is left out. When Cloud has not answered for 45 seconds, the online window, every other Computer is not reachable, since its Key may have rotated. A change of Last Seen alone sends no new Directory. Fake mode builds it with the same `directoryFrom`.
 _Avoid_: catalog
 
 **Version**:

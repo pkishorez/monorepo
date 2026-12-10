@@ -1,4 +1,3 @@
-import { Effect, Exit } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   contentTypeOf,
@@ -7,15 +6,9 @@ import {
   fileResponse,
   fileUrl,
   IMMUTABLE,
-  loadPackage,
-  verify,
 } from '../packages.js';
-import { buildPackage, sha256 } from './fixtures/package.js';
 
 const HASH = 'b'.repeat(64);
-
-const readFrom = (files: Record<string, Uint8Array>) => (file: string) =>
-  Effect.succeed(Object.hasOwn(files, file) ? files[file]! : null);
 
 describe('Package paths', () => {
   it('names a file of a Package by its hash, and reads it back', () => {
@@ -60,50 +53,5 @@ describe('Package paths', () => {
     expect(icon.headers.get('x-content-type-options')).toBe('nosniff');
     expect(await icon.text()).toBe('<svg/>');
     expect(fileResponse(null).status).toBe(404);
-  });
-});
-
-describe('loading a Package', () => {
-  it('checks every file against its plugin.json, and plugin.json against its hash', async () => {
-    const built = buildPackage('notes', { ui: true });
-    const loaded = await Effect.runPromise(
-      loadPackage(readFrom(built.files), built.hash),
-    );
-    expect(loaded.hash).toBe(built.hash);
-    expect([...loaded.files.keys()].sort()).toEqual(
-      ['plugin.json', 'server.mjs', 'ui.css', 'ui.mjs'].sort(),
-    );
-  });
-
-  it('refuses a changed file, a missing one, or another Package', async () => {
-    const built = buildPackage('notes', { ui: true });
-    const why = async (
-      files: Record<string, Uint8Array>,
-      expected?: string,
-    ) => {
-      const exit = await Effect.runPromiseExit(
-        loadPackage(readFrom(files), expected),
-      );
-      return Exit.isFailure(exit) ? JSON.stringify(exit.cause) : 'loaded';
-    };
-    expect(
-      await why({ ...built.files, 'ui.mjs': new Uint8Array([1]) }),
-    ).toMatch(/ui\.mjs has sha256/);
-    const { 'ui.css': _css, ...missing } = built.files;
-    expect(await why(missing)).toMatch(/lists ui\.css/);
-    expect(await why(built.files, HASH)).toMatch(/not b{64}/);
-    expect(await why({ 'plugin.json': new Uint8Array([1]) })).toMatch(
-      /not a Package/,
-    );
-  });
-
-  it('verifies any bytes against a sha256', async () => {
-    const bytes = new TextEncoder().encode('hello');
-    await expect(Effect.runPromise(verify(bytes, sha256(bytes)))).resolves.toBe(
-      bytes,
-    );
-    await expect(Effect.runPromise(verify(bytes, HASH))).rejects.toThrow(
-      /sha256/,
-    );
   });
 });

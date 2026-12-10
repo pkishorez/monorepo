@@ -1,21 +1,22 @@
 import { Clock, Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
-import { isOnline } from '@kestack/connect/heartbeat';
-import { statusOf } from '@kestack/connect-plugin';
+import { isOnline, statusOf } from '@kestack/connect-protocol/heartbeat';
 import { PACKAGES_PATH } from '@kestack/connect-plugin/packages';
 import {
   mayReach,
   type PageAt,
-  type PageCode,
   pageId,
   pageOfHost,
   placeOfConnect,
   pluginKey,
+  samePlace,
+  type Uses,
+} from '@kestack/connect-protocol/forward';
+import {
+  type PageCode,
   type Reached,
   type ReachedComputer,
   type ReachedPlugin,
-  samePlace,
-  type Uses,
 } from '@kestack/connect-plugin/page';
 import { NotAPage, ReachApi } from '../contract/index.js';
 import {

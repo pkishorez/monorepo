@@ -1,6 +1,10 @@
 import { Schema } from 'effect';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
-import { PackageFiles, PluginHash, PluginUses } from '@kestack/connect-plugin';
+import {
+  PackageFiles,
+  PluginHash,
+  PluginUses,
+} from '@kestack/connect-protocol/package';
 
 const PackageFilesV1 = Schema.Struct({
   'server.mjs': Schema.optionalKey(PluginHash),

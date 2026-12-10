@@ -1,12 +1,15 @@
 import { Effect, Schema } from 'effect';
-import { PACKAGE_FILE, PluginHash } from '@kestack/connect-plugin';
 import {
-  contentTypeOf,
-  IMMUTABLE,
+  PACKAGE_FILE,
+  PluginHash,
   loadPackage,
   type PackageFileName,
   PackageFileName as FileName,
   type PackageInvalid,
+} from '@kestack/connect-protocol/package';
+import {
+  contentTypeOf,
+  IMMUTABLE,
   type ServedFile,
 } from '@kestack/connect-plugin/packages';
 import type { Bucket, BucketFailed, BucketPage } from './bucket.js';

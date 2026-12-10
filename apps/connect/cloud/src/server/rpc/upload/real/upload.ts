@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
-import { NotYours, UploadApi } from '@kestack/connect/upload';
+import { NotYours, UploadApi } from '@kestack/connect-protocol/package';
 import { Collection } from '../../../services/collection/contract/index.js';
 
 export const uploadHandlers = UploadApi.toLayer({

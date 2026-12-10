@@ -1,10 +1,12 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginStatus, PluginUses, StatusKind } from '@kestack/connect-plugin';
 import {
+  PluginStatus,
+  StatusKind,
   Runner,
   Version,
-} from '../../../../../../../server/rpc/heartbeat/contract/index.js';
+} from '@kestack/connect-protocol/heartbeat';
+import { PluginUses } from '@kestack/connect-protocol/package';
 import { HostStatus } from '@kestack/connect-plugin/host';
 import { Plugins } from '../../../../../../../services/plugins/contract/index.js';
 

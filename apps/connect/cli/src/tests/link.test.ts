@@ -23,7 +23,7 @@ import {
   pluginHttpPath,
   pluginPath,
 } from '@kestack/connect-plugin/link';
-import { pluginKey } from '@kestack/connect-plugin/page';
+import { pluginKey } from '@kestack/connect-protocol/forward';
 import {
   type Directory,
   HOST_PATH,
@@ -33,7 +33,7 @@ import {
   UnknownToken,
 } from '@kestack/connect-plugin/host';
 import { ComputerApi } from '../server/rpc/computer/contract/index.js';
-import type { Runner } from '../server/rpc/heartbeat/contract/index.js';
+import type { Runner } from '@kestack/connect-protocol/heartbeat';
 import { Computer } from '../services/computer/contract/index.js';
 import { layer as computerLayer } from '../services/computer/real/index.js';
 import { layer as locksLayer } from '../services/locks/real/index.js';

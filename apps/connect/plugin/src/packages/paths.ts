@@ -1,24 +1,9 @@
 import { Schema } from 'effect';
-import {
-  ICON_FILE,
-  PACKAGE_FILE,
-  SERVER_FILE,
-  UI_CSS_FILE,
-  UI_FILE,
-} from '../contract/index.js';
+import { PackageFileName } from '@kestack/connect-protocol/package';
 
 export const PACKAGES_PATH = '/registry/packages';
 
 export const IMMUTABLE = 'public, max-age=31536000, immutable';
-
-export const PackageFileName = Schema.Literals([
-  PACKAGE_FILE,
-  SERVER_FILE,
-  UI_FILE,
-  UI_CSS_FILE,
-  ICON_FILE,
-]);
-export type PackageFileName = typeof PackageFileName.Type;
 
 const isFileName = Schema.is(PackageFileName);
 

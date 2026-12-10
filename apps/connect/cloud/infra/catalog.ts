@@ -7,12 +7,12 @@ import type { RuntimeContext } from 'alchemy/RuntimeContext';
 import { R2 } from '@alchemy.run/cloudflare';
 import * as Output from 'alchemy/Output';
 import { Effect, Schema, Stream } from 'effect';
-import { PACKAGE_FILE, PluginPackage } from '@kestack/connect-plugin';
 import {
+  PACKAGE_FILE,
+  PluginPackage,
   belowMinimum,
-  latestOf,
-  VersionLog,
-} from '@kestack/connect-plugin/version-log';
+} from '@kestack/connect-protocol/package';
+import { latestOf, VersionLog } from '@kestack/connect-plugin/version-log';
 import {
   type Bucket,
   BucketFailed,

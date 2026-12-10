@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { PluginStatus } from '@kestack/connect-plugin';
+import { PluginStatus } from '@kestack/connect-protocol/heartbeat';
 import { Computers } from '../../../../../services/computers/contract/index.ts';
 import { Tabs } from '../../../../../services/tabs/contract/index.ts';
 

@@ -30,6 +30,7 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 - The Heartbeat's answer is now v4. It lists the Plugins the Computer runs, each with its Runner, whether it runs, and its Version with the Minimum CLI it needs.
 - A Version is served by Cloud as `plugin.json` and the files it names, not single files under `/releases/`.
 - Cloud serves `/registry/packages/<hash>/<file>` from the R2 bucket `connect-packages-<stage>` (`PLUGIN_PACKAGES`), which keeps its name.
+- Cloud no longer imports the CLI (`@kestack/connect`). The Heartbeat's contract, the page hosts and keys, and the shape of `plugin.json` come from `@kestack/connect-protocol`.
 - The Minimum CLI is 0.0.7, the first CLI that reads Versions this way. It is read from `minCli` in the connect package's `package.json`, and the Worker's env is `MIN_CLI`.
 
 **Minor**
@@ -38,7 +39,7 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 - Every Plugin of the Collection that is on by default is on every Computer, unless its User turned it off there.
 - The Hub's calls turn a Plugin on, with a Runner, and off, stop and start it, and list a Computer's Plugins: `TurnOn`, `TurnOff`, `Stop`, `Start` and `Plugins`. They also list the `Collection`.
 - Each User has a Collection: the Official Plugins, and Yours, the ones they Uploaded. Yours are private, kept per User in the new `ownPlugins` table with their latest and previous Version, and their files in the same bucket under `own/<owner tag>/`.
-- The Upload API at `/rpc/upload`, which only the CLI calls, with no Origin and its version header, holds `Upload`, `Yours` and `Delete`. Its contract is the CLI's `@kestack/connect/upload`.
+- The Upload API at `/rpc/upload`, which only the CLI calls, with no Origin and its version header, holds `Upload`, `Yours` and `Delete`. Its contract is in `@kestack/connect-protocol/package`.
 - `Upload` takes a built Plugin's files and `force`, and keeps it as the newest Version of one of Yours: `{ name, id, hash, owner, fresh }`. It is refused `UploadRefused` with why when the files are not a Plugin or weigh more than 10 MB, the name can't name a Plugin UI or is longer than 51 characters, it is an Official Plugin's, or its `tables.json` breaks a table an earlier Version stored, naming the table, entity and change.
 - Cloud diffs each table against every snapshot any Version of that Plugin stored, kept even after it is deleted, with std-toolkit's snapshot diff. A forced Upload that breaks is kept `fresh`, its snapshots starting the list afresh, and the Heartbeat says so in its Version. A Version with no `tables.json` has no tables to check.
 - `Yours` lists them, each with its id, title, about, hash, owner tag, whether it is fresh and when it was Uploaded. `Delete` deletes one by name or id: it stops on every Computer and its files go, but its data stays on each Computer. The Hub deletes one with the `./app` `Delete`, refused `PluginNotFound` when it isn't Yours.

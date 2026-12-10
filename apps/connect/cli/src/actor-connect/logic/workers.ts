@@ -1,6 +1,6 @@
 import { Duration, Effect, Equal, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
-import { ONLINE_WITHIN } from '../../server/rpc/heartbeat/contract/index.js';
+import { ONLINE_WITHIN } from '@kestack/connect-protocol/heartbeat';
 import { Cloud } from '../../services/cloud/contract/index.js';
 import { Control } from '../../services/control/contract/index.js';
 import { SignIn, SignInFailed } from '../../services/sign-in/contract/index.js';

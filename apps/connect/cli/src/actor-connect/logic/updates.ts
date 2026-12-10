@@ -1,6 +1,6 @@
 import { Equal } from 'effect';
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { sameComputers } from '../../server/rpc/heartbeat/contract/index.js';
+import { sameComputers } from '@kestack/connect-protocol/heartbeat';
 import { type ConnectShape, refusalsAfterSignOut } from './shared/index.js';
 
 export const init: InitOf<typeof ConnectShape> = (input) => ({

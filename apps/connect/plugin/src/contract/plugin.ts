@@ -6,7 +6,7 @@ import { Stopped } from '@kestack/kabuki';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import type { IDBTableSource } from '@kestack/std-toolkit/db/idb';
 import type { Directory } from './host/index.js';
-import type { PluginUses } from './package.js';
+import type { PluginUses } from '@kestack/connect-protocol/package';
 import { CALLER_HEADER } from './link/index.js';
 import type { StatusKind } from './shared/index.js';
 

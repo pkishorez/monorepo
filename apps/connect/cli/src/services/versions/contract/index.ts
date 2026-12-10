@@ -1,5 +1,5 @@
 import { Context, Data, type Effect } from 'effect';
-import type { Version } from '../../../server/rpc/heartbeat/contract/index.js';
+import type { Version } from '@kestack/connect-protocol/heartbeat';
 
 export class VersionUnavailable extends Data.TaggedError('VersionUnavailable')<{
   readonly why: string;
