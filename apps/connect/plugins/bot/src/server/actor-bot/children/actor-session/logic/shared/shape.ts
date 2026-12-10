@@ -7,12 +7,13 @@ import {
   SessionStored,
 } from '../../../../../../tables.ts';
 import { Harness } from '../../../../../services/harness/contract/index.ts';
+import { Ids } from '../../../../../services/ids/contract/index.ts';
 import { Upstream } from '../../../../../services/upstream/contract/index.ts';
 
 export const SessionShape = Actor.define('Session', {
   description:
     'One running session of a bot: it settles what the person answered, runs one turn of Claude on it through the gate, stores every entry as it comes, and stops when the turn ends or waits for the person.',
-  requires: [StdTableService(botTable.logicalName), Harness, Upstream],
+  requires: [StdTableService(botTable.logicalName), Harness, Upstream, Ids],
   input: { session: Schema.String },
   model: { session: Schema.String },
   message: {

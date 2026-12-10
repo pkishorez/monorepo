@@ -10,7 +10,16 @@ import type {
 import type { AppPick, Schedule } from '../../../../tables.ts';
 import type { BotsShape, Draft, Seen } from './shape.ts';
 
-type Data = InstanceOf<typeof BotsShape>;
+type Full = InstanceOf<typeof BotsShape>;
+
+type Data = {
+  readonly model: Full['model'];
+  readonly data?: {
+    readonly [K in keyof Full['data']]?: {
+      readonly value: Full['data'][K]['value'];
+    };
+  };
+};
 
 export interface Where {
   readonly computer: string;
@@ -50,8 +59,15 @@ const RECENT_MAX = 6;
 
 const WAITING_TOO = 'waiting';
 
-export const placesOf = (data: Data): ReadonlyArray<Place> =>
-  Plugin.computersOf(data.data.computers.value).map(({ id, name, online }) => ({
+const computersOf = (data: Data) => data.data?.computers?.value ?? null;
+
+export const placesOf = (data: Data): ReadonlyArray<Place> => {
+  const computers = computersOf(data);
+  return computers === null ? [] : placesIn(computers);
+};
+
+const placesIn = (computers: NonNullable<ReturnType<typeof computersOf>>) =>
+  Plugin.computersOf(computers).map(({ id, name, online }) => ({
     id,
     name,
     online,
@@ -75,7 +91,8 @@ const seenAll = (data: Data): ReadonlyArray<Seen> => {
 };
 
 export const heardOf = (data: Data) =>
-  data.data.computers.value._tag !== 'Pending' &&
+  computersOf(data) !== null &&
+  computersOf(data)?._tag !== 'Pending' &&
   computerKeysOf(data).every((key) =>
     data.model.seen.some((seen) => seen.computer === key && seen.heard),
   );
@@ -254,8 +271,7 @@ export interface AppChoice {
 }
 
 export const appChoicesOf = (data: Data): ReadonlyArray<AppChoice> | null => {
-  const catalogue =
-    data.data.catalogue.status === 'ready' ? data.data.catalogue.value : null;
+  const catalogue = data.data?.catalogue?.value ?? null;
   if (catalogue === null) return null;
   const titles = new Map<string, string>();
   for (const computer of catalogue.computers)
@@ -275,9 +291,7 @@ export const appChoicesOf = (data: Data): ReadonlyArray<AppChoice> | null => {
 };
 
 export const catalogueProblemOf = (data: Data) =>
-  data.data.catalogue.status === 'ready'
-    ? (data.data.catalogue.value?.problem ?? null)
-    : null;
+  data.data?.catalogue?.value?.problem ?? null;
 
 export const canSaveOf = (data: Data) => {
   const draft = data.model.draft;
@@ -292,10 +306,9 @@ export const canSaveOf = (data: Data) => {
 export const busyOf = (data: Data, key: string) =>
   data.model.busy.includes(key);
 
-export const messagesOf = (data: Data) =>
-  data.data.messages.status === 'ready' ? data.data.messages.value : null;
+export const messagesOf = (data: Data) => data.data?.messages?.value ?? null;
 
-type Held = Pick<Data, 'model'>;
+type Held = Pick<Full, 'model'>;
 
 export const catalogueArgsOf = ({ model }: Held) => ({
   computer: model.page._tag === 'Editor' ? (model.draft.computer ?? '') : '',

@@ -32,6 +32,12 @@
   kit's, which is how tests restart over the same table);
   `server/index.ts` is the real default.
 
+- Ids service (real UUIDs, fake counted `bot-1`, `session-1`, …) so Stories
+  can name rows.
+- UI Stories play over `tests/world.ts`: a Fake `connect` with two Computers,
+  each a real Bot server over fake harness/upstream; Controls
+  ComputerGoesAway, ClaudeSignsOut, ClaudeSlowsDown, CloudGoesAway.
+
 ## Done
 
 - Package scaffold; tables, actions, plugin; services (upstream, harness,
@@ -41,10 +47,15 @@
   schedule once); `gate.test.ts` (over the real door: unticked app, unticked
   Computer, unapproved call refused; approved call once; secret, Origin).
 
+- Harness test: argv gives no shell/file tools, only the `apps` MCP server;
+  `claude` found with a thin PATH.
+- UI tree (Inbox, Bots, bot, session, editor) with a Rows child per Computer.
+- UI Stories (19) play in `ui/actor-bots/tests/stories.test.ts`. Server test
+  for stopping a session that waits for approval. 33 tests, lint clean.
+
 ## Next
 
-- Harness tools proof test (argv / system init); Stories for every State and
-  failure + stories test; kabuki review.
-- UI: Inbox, bot, session, new bot; fake-mode dev page; screenshots.
+- Server Stories for the root Bot States (Opening/Open/Failed); kabuki review.
+- Fake-mode dev page; browser run phone + laptop; screenshots; emil passes.
 - README, changeset, lint/test/ke-connect check, bundling + claude discovery,
   one real Claude run.

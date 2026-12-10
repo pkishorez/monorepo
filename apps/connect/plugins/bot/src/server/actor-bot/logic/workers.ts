@@ -1,5 +1,6 @@
 import { Cause, Clock, Effect } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
+import { Ids } from '../../services/ids/contract/index.ts';
 import type { SessionStored } from '../../../tables.ts';
 import {
   botOf,
@@ -54,7 +55,7 @@ const fire = (
 ) =>
   Effect.gen(function* () {
     const session: SessionStored = {
-      id: crypto.randomUUID(),
+      id: yield* (yield* Ids).next('session'),
       bot: bot.id,
       title: 'Scheduled run',
       state: 'running',

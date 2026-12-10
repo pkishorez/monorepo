@@ -27,6 +27,7 @@ import {
   Web,
 } from '../../../../tables.ts';
 import { Harness } from '../../../services/harness/contract/index.ts';
+import { Ids } from '../../../services/ids/contract/index.ts';
 import { Upstream } from '../../../services/upstream/contract/index.ts';
 
 const Rows = {
@@ -39,7 +40,7 @@ const Rows = {
 export const BotShape = Actor.define('Bot', {
   description:
     'The Bot Plugin server: keeps every bot, session, entry and approval in its table, starts each bot on its schedule, runs each running session as a Child, and answers the UI.',
-  requires: [StdTableService(botTable.logicalName), Harness, Upstream],
+  requires: [StdTableService(botTable.logicalName), Harness, Upstream, Ids],
   state: { Opening: {}, Open: {}, Failed: { why: Schema.String } },
   model: Rows,
   message: {

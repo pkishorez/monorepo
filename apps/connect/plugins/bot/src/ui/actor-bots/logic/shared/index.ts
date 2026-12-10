@@ -1,6 +1,7 @@
 export { BotReplica, BotsShape, Draft, Page, Seen } from './shape.ts';
 export {
   appChoicesOf,
+  approvalsOf,
   approvalsOfSession,
   botOfSession,
   botShownOf,
@@ -23,10 +24,12 @@ export {
   problemsOf,
   scheduleText,
   sessionShownOf,
+  sessionsOf,
   sessionsOfBot,
   severalOf,
   statusOn,
   transcriptOf,
+  waitingOf,
 } from './selectors.ts';
 
 export type {

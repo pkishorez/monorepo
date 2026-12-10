@@ -21,6 +21,7 @@ import {
   fakeUpstream,
 } from '../server/services/upstream/fake/index.ts';
 import { botTable } from '../tables.ts';
+import { layer as ids } from '../server/services/ids/real/index.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(
@@ -51,7 +52,7 @@ const plugin = ({ cloud, table }: World) =>
     const tested = yield* Plugin.test(
       BotPlugin,
       botServer(
-        Layer.mergeAll(fakeHarness(), fakeUpstream(cloud), table.layer),
+        Layer.mergeAll(fakeHarness(), fakeUpstream(cloud), table.layer, ids),
       ),
     );
     const bots: Array<ReadonlyArray<BotRow>> = [[]];
@@ -177,6 +178,31 @@ describe('the Bot Plugin server', () => {
         expect(yield* callsOf(both.cloud, 'video__remove_video')).toHaveLength(
           1,
         );
+      }),
+    ));
+
+  it('stops a session that waits for approval and keeps it stopped', () =>
+    run(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(at(14, '10:00'));
+        const both = yield* world;
+        const live = yield* plugin(both);
+        const saved = yield* live.client.save_bot(bot('Look after my videos.'));
+        const started = yield* live.client.run_bot({
+          bot: saved.id,
+          message: REMOVE_CATS,
+        });
+        yield* passUntil(() => live.sessions()[0]?.state === 'waiting');
+        const stopped = yield* live.client.stop_session({
+          session: started.id,
+        });
+        expect(stopped.state).toBe('stopped');
+        yield* passUntil(() => live.sessions()[0]?.state === 'stopped');
+        yield* TestClock.adjust('1 minute');
+        yield* tick;
+        expect(live.sessions()[0]?.state).toBe('stopped');
+        expect(live.approvals()[0]).toMatchObject({ state: 'told' });
+        expect(yield* callsOf(both.cloud, 'video__remove_video')).toEqual([]);
       }),
     ));
 

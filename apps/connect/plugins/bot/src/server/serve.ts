@@ -11,6 +11,7 @@ import { BotPlugin } from '../plugin.ts';
 import type { botTable } from '../tables.ts';
 import { Bot } from './actor-bot/index.ts';
 import type { Harness } from './services/harness/contract/index.ts';
+import type { Ids } from './services/ids/contract/index.ts';
 import type { Upstream } from './services/upstream/contract/index.ts';
 
 class Tree extends Context.Service<Tree, LiveInstance<typeof Bot>>()(
@@ -21,7 +22,7 @@ const opened = Layer.effect(
   Tree,
   Effect.gen(function* () {
     const context = yield* Effect.context<
-      StdTableService<typeof botTable.logicalName> | Harness | Upstream
+      StdTableService<typeof botTable.logicalName> | Harness | Upstream | Ids
     >();
     const running = yield* Runtime.scoped(Bot, {
       layer: Layer.succeedContext(context),
@@ -55,7 +56,7 @@ const flowing = <A, E, R>(
   ) as Stream.Stream<A, Exclude<E, Stopped>, R | Tree>;
 
 export const botServer = <R extends KitServices<typeof BotPlugin>>(
-  services: Layer.Layer<Harness | Upstream, never, R>,
+  services: Layer.Layer<Harness | Upstream | Ids, never, R>,
 ) =>
   Plugin.server(BotPlugin, {
     layer: opened.pipe(Layer.provideMerge(services)),

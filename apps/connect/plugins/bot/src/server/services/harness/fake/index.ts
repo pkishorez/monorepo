@@ -195,6 +195,7 @@ export const fakeHarness = (
     Effect.sync(() => {
       const waiting = new Map<string, Waiting>();
       const stopped = new Set<string>();
+      const stops = new Map<string, Deferred.Deferred<void>>();
       const play = (
         turn: Turn,
         session: string,
@@ -211,6 +212,8 @@ export const fakeHarness = (
               event,
             });
           stopped.delete(session);
+          const stop = yield* Deferred.make<void>();
+          stops.set(session, stop);
           yield* emit({ _tag: 'Started', session });
           yield* emit({ _tag: 'Prompted', prompt: turn.prompt, images: [] });
           const tools = yield* turn.gate.tools;
@@ -304,7 +307,11 @@ export const fakeHarness = (
             });
           }
           if (!stopped.has(session))
-            yield* Stream.runHead(Stream.filter(held, (now) => !now));
+            yield* Effect.raceFirst(
+              Stream.runHead(Stream.filter(held, (now) => !now)),
+              Deferred.await(stop),
+            );
+          stops.delete(session);
           const cancelled = stopped.has(session);
           const reply = cancelled ? '' : done(calls);
           if (reply !== '')
@@ -355,6 +362,8 @@ export const fakeHarness = (
         cancel: (native) =>
           Effect.sync(() => {
             stopped.add(native);
+            const stop = stops.get(native);
+            if (stop !== undefined) Deferred.doneUnsafe(stop, Effect.void);
             for (const [, each] of waiting)
               Deferred.doneUnsafe(
                 each.answer,

@@ -17,6 +17,7 @@ import type {
   SessionStored,
 } from '../../../tables.ts';
 import { Harness } from '../../services/harness/contract/index.ts';
+import { Ids } from '../../services/ids/contract/index.ts';
 import { Upstream } from '../../services/upstream/contract/index.ts';
 import {
   approvalOf,
@@ -114,10 +115,11 @@ export const operations = {
         web: input.web,
         schedule: input.schedule,
       };
+      const ids = yield* Ids;
       const bot: BotStored =
         found === null
           ? {
-              id: crypto.randomUUID(),
+              id: yield* ids.next('bot'),
               harness: 'claude',
               ...fields,
               ranFor: now,
@@ -155,7 +157,7 @@ export const operations = {
       if (bot === null) return yield* new BotNotFound({ id });
       const now = yield* Clock.currentTimeMillis;
       const session: SessionStored = {
-        id: crypto.randomUUID(),
+        id: yield* (yield* Ids).next('session'),
         bot: id,
         title: message === null ? 'Run now' : titleOf(message),
         state: 'running',

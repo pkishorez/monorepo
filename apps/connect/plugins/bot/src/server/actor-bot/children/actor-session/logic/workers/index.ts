@@ -10,6 +10,7 @@ import {
   HarnessFailed,
   type Request,
 } from '../../../../../services/harness/contract/index.ts';
+import { Ids } from '../../../../../services/ids/contract/index.ts';
 import {
   approvalsOf,
   askedOf,
@@ -161,7 +162,7 @@ export const turn = (id: string, tell: Tell) =>
           const where = yield* places;
           const plugin = pluginOf(name);
           const approval: ApprovalStored = {
-            id: crypto.randomUUID(),
+            id: yield* (yield* Ids).next('approval'),
             session: id,
             bot: bot.id,
             tool: name,
