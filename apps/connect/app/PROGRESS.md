@@ -23,8 +23,13 @@ Working file for the Phone stream. Deleted at the very end.
 
 ## Done
 
-(nothing yet)
+- 1 protocol `forward/phone.ts`, `forward/link.ts` (360e1013e)
+- 2 cloud door: `POST /connect/link`, `GET|HEAD /connect/file/<token>`, tests in `worker/tests/link.test.ts` (17ef0f04c)
+- 3 `takesLinks` through define → plugin.json → Report → Cloud v11 → Hub Connection v10 (11c20e299)
+- 4 kit: `Files.at(c).keep/kept/get/drop` (`store/tree/kept/`), `Phone` (`ui/phone/`), fakes in `Plugin.layer` (ba6dad8c7)
 
 ## Next
 
-Step 1.
+- 6a `plugins/share-target` (web: Unavailable; iOS: App Group read; Android: intent)
+- 5 Hub `services/phone` (real/fake), worker in actor-plugin-tab answering the line, haptics, notifications, "Open in…" sheet
+- kit shell components: haptics (switcher, about) via `phoneOver(lineHere())`
