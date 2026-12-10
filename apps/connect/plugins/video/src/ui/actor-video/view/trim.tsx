@@ -5,7 +5,7 @@ import {
   SegmentedControlItem,
 } from '@kestack/web-platform/ui/components/segmented-control';
 import type { Shown } from '../logic/shared/index.ts';
-import { CHOICES, savedOf, trimDoneOf, trimLineOf } from './format.ts';
+import { CHOICES, trimDoneOf, trimLineOf } from './format.ts';
 
 type Choice = (typeof CHOICES)[number]['value'];
 
@@ -73,7 +73,6 @@ function Outcome({ video }: { readonly video: Shown }) {
     <div className="flex flex-col gap-1">
       <p className="text-caption text-muted-foreground tabular-nums">
         Trimmed at {label}
-        {video.saved === null ? '' : ` · ${savedOf(video.saved)} shorter`}
         {edit.cuts === null ? '' : ` · ${edit.cuts} cuts`}
       </p>
       {edit.missing !== null && (

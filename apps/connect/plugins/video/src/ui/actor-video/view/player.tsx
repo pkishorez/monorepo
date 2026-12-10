@@ -179,7 +179,7 @@ export function Player({
       }}
     >
       <DrawerContent>
-        <div className="relative -mx-1">
+        <div className="relative -mx-1 shrink-0">
           {screen}
           <Button
             variant="ghost"
@@ -191,7 +191,7 @@ export function Player({
             <Maximize2Icon aria-hidden />
           </Button>
         </div>
-        <DrawerTitle className="line-clamp-2">
+        <DrawerTitle className="line-clamp-2 shrink-0">
           {video?.title ?? video?.url ?? ''}
         </DrawerTitle>
         {about !== '' && <DrawerDescription>{about}</DrawerDescription>}

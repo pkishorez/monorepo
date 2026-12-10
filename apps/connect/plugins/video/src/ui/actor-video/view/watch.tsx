@@ -254,7 +254,10 @@ export function Watch({
                   </SegmentedControlItem>
                 </SegmentedControl>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 lg:px-0">
+              <div
+                key={pane}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 lg:px-0"
+              >
                 {video === null ? null : pane === 'transcript' ? (
                   <Lines transcript={transcript} time={time} onSeek={onSeek} />
                 ) : (
