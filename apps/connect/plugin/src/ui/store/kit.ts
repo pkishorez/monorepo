@@ -1,0 +1,57 @@
+import { Effect, Layer } from 'effect';
+import type { Context } from 'effect';
+import { Replicas, type ReplicaOf } from '@kestack/std-toolkit/replica';
+import type { Transport } from '../transport.js';
+import { Account, Connect } from './replica/connect.js';
+import { Files } from './tree/files.js';
+import { selfPrune } from './tree/tidy.js';
+import { type Device, memoryDevice } from './tree/tree.js';
+
+export type AnyReplica = ReplicaOf<string, any, any, any>;
+
+export type IdsOf<Rs extends ReadonlyArray<AnyReplica>> =
+  Rs[number] extends infer X
+    ? X extends Context.Key<infer I, any>
+      ? I
+      : never
+    : never;
+
+export type KitGives<Rs extends ReadonlyArray<AnyReplica>> =
+  | Account
+  | Files
+  | IdsOf<readonly [typeof Connect]>
+  | IdsOf<Rs>;
+
+export const kitLayer = <const Rs extends ReadonlyArray<AnyReplica>>(options: {
+  readonly account: string;
+  readonly replicas: Rs;
+  readonly device: Device;
+}): Layer.Layer<KitGives<Rs>, never, Transport> => {
+  const { account, replicas, device } = options;
+  const store = device.store(account);
+  const replicasLayer = Replicas.layer(
+    [Connect, ...replicas] as ReadonlyArray<AnyReplica>,
+    store,
+  ) as unknown as Layer.Layer<KitGives<Rs>, never, Transport | Account>;
+  const pruning = Layer.effectDiscard(
+    Effect.forkScoped(selfPrune(device, replicas)),
+  ).pipe(Layer.provide(store));
+  return Layer.mergeAll(
+    replicasLayer,
+    pruning,
+    Layer.succeed(Files, device.files(account)),
+  ).pipe(Layer.provideMerge(Layer.succeed(Account, account)));
+};
+
+export const layer = <
+  const Rs extends ReadonlyArray<AnyReplica> = readonly [],
+>(options: {
+  readonly transport: Layer.Layer<Transport>;
+  readonly replicas?: Rs;
+  readonly account?: string;
+}): Layer.Layer<KitGives<Rs> | Transport> =>
+  kitLayer({
+    account: options.account ?? 'test',
+    replicas: options.replicas ?? ([] as unknown as Rs),
+    device: memoryDevice(),
+  }).pipe(Layer.provideMerge(options.transport));

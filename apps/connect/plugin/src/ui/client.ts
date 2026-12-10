@@ -126,7 +126,8 @@ const everywhereOf =
       );
     return Stream.unwrap(
       Effect.map(Transport, (transport) =>
-        transport.computers.pipe(
+        transport.session.pipe(
+          Stream.map(({ computers }) => computers),
           Stream.switchMap((list) =>
             Stream.unwrap(
               Effect.map(keptOf(transport, list), (start) =>
@@ -170,4 +171,8 @@ export const computers: Stream.Stream<
   ReadonlyArray<Computer>,
   never,
   Transport
-> = Stream.unwrap(Effect.map(Transport, (transport) => transport.computers));
+> = Stream.unwrap(
+  Effect.map(Transport, (transport) =>
+    transport.session.pipe(Stream.map((session) => session.computers)),
+  ),
+);

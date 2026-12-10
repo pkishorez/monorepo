@@ -29,11 +29,13 @@ as one build). The CLI builds and checks a Plugin: `ke-connect build` and
 ## Install
 
 ```sh
-pnpm add -D @kestack/connect-plugin effect react
+pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/db
 ```
 
 - `effect`: actions are Effect Schemas, and handlers are Effects and Streams.
 - `react`: a Plugin's UI is a Kabuki tree drawn with React.
+- `@kestack/std-toolkit` and `@tanstack/db`: a UI reads the Replicas it
+  keeps on the device with `Replica.read`, a TanStack DB query.
 
 `./ui`'s layout pieces draw with `@kestack/web-platform`, `@kestack/use-gesture` and `lucide-react`, which the kit brings.
 
@@ -67,20 +69,32 @@ pnpm add -D @kestack/connect-plugin effect react
 
 ### `./ui`
 
-| Export                | What it does                                                                                                                      |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `Plugin.ui`           | Makes the Plugin's UI from its root Kabuki View, mounted over the real or a given Transport, with a `layer` for its own services. |
-| `Plugin.client`       | Calls the Plugin on one Computer with `.on(computer)`, or follows a stream on all with `.everywhere`.                             |
-| `Plugin.computers`    | The Computers that run the Plugin, each with its name and whether it is online.                                                   |
-| `Plugin.appUrl`       | The address of another Plugin's page beside this one, on the same stage, with the given query.                                    |
-| `Transport`           | The Service the UI reaches its Computers through.                                                                                 |
-| `Transports.real`     | Calls `/c/<computer>/rpc` on the page's own origin with its cookie, and keeps values in IndexedDB.                                |
-| `Transports.fake`     | Runs over the protocols and Computers a test or Story gives.                                                                      |
-| `Transports.inMemory` | Keeps the values `.everywhere` remembers in memory.                                                                               |
-| `Computer`            | The Schema of one Computer.                                                                                                       |
-| `PageShell`           | The layout every Plugin's page shares: a header, a 16px gutter, and a dock at the foot.                                           |
-| `ComputerSwitcher`    | With two Computers or more, puts the page beside a list of them, each with its status and a count, to pick one.                   |
-| `ComputerTitle`       | The page title that opens that list on a phone: the picked Computer's name.                                                       |
+| Export                | What it does                                                                                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Plugin.ui`           | Makes the Plugin's UI from its root Kabuki View and its Replicas, mounted once per account on that account's Store, with a `tidy` the Tidy page runs. |
+| `Plugin.replica`      | Declares the Plugin's Replica from its whole-list streams: one Instance per Computer, its rows' ESchema derived from each stream's output.            |
+| `Plugin.mutation`     | Turns one action into an optimistic write on one Computer's Instance: its answer kept as rows put or removed, rolled back if it fails.                |
+| `Plugin.Connect`      | The kit's own Replica, `connect`: the Computers the last fresh Session listed, and the Computer last picked.                                          |
+| `Plugin.Computers`    | The Read of the Computers that run the Plugin, kept on this device, in the order Connect lists them.                                                  |
+| `Plugin.computersOf`  | The Computers a `Computers` result shows, each online only while that result is fresh.                                                                |
+| `Plugin.Picked`       | The Read of the Computer last picked, for this account on this device.                                                                                |
+| `Plugin.pickedOf`     | The Computer a `Picked` result shows, or `null`.                                                                                                      |
+| `Plugin.pick`         | Remembers the Computer picked, for this account on this device.                                                                                       |
+| `Plugin.layer`        | The Layer `Plugin.ui` gives an App, in memory, over a given Transport: for tests and Stories.                                                         |
+| `Plugin.client`       | Calls the Plugin on one Computer with `.on(computer)`; `.everywhere` is kept until the Plugins read Replicas.                                         |
+| `Plugin.computers`    | The Computers of each fresh Session, as a stream; kept until the Plugins read `Plugin.Computers`.                                                     |
+| `Plugin.appUrl`       | The address of another Plugin's page beside this one, on the same stage, with the given query.                                                        |
+| `Transport`           | The Service the UI reaches Connect through: each fresh Session, and the RPC protocol to one Computer.                                                 |
+| `Transports.real`     | Asks `/connect/computers` every 15 seconds on the page's own origin, and calls `/c/<computer>/rpc` there, with its cookie.                            |
+| `Transports.fake`     | Runs over the protocols a test or Story gives, and its Computers for one account, or the Sessions it gives.                                           |
+| `Transports.inMemory` | Keeps the values `.everywhere` remembers in memory.                                                                                                   |
+| `Account`             | The Service holding the account the App is mounted for.                                                                                               |
+| `Files`               | The Service where the App keeps a Computer's Files on this device: its private folder and its `files` database.                                       |
+| `Computer`            | The Schema of one Computer.                                                                                                                           |
+| `Session`             | The Schema of one answer of `/connect/computers`: the Active Account and its Computers.                                                               |
+| `PageShell`           | The layout every Plugin's page shares: a header, a 16px gutter, and a dock at the foot.                                                               |
+| `ComputerSwitcher`    | With two Computers or more, puts the page beside a list of them, each with its status and a count, to pick one.                                       |
+| `ComputerTitle`       | The page title that opens that list on a phone: the picked Computer's name.                                                                           |
 
 ## Usage
 
@@ -132,7 +146,7 @@ export default Plugin.server(TodosPlugin, {
 - A handler may use the kit's services, every declared table, and what its
   `layer` gives; anything else is a type error.
 
-### Test it
+### Test it, build it and check it
 
 ```ts
 const tested = Plugin.test(TodosPlugin, server);
@@ -157,8 +171,6 @@ it('adds, marks and removes a to-do', () =>
 - `protocol` serves the same server to `Transports.fake`, so a UI's Stories
   run on the real server.
 
-### Build and check it
-
 ```sh
 ke-connect build
 ke-connect check
@@ -177,3 +189,59 @@ ke-connect check
 - `check` also type-checks the Plugin, runs its tests, and checks the new
   `tables.json` against the last build, or the newest Release its
   `package.json` `repository` names.
+
+### Keep a Computer's rows on this device
+
+A Plugin's UI reads its rows from a Replica, so a page opened offline shows
+what this device last saw, and writes through Mutations, so a change shows
+at once. Lifted from [the tests](src/tests/replica.test.ts).
+
+```ts
+const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
+
+const BooksOn = Replica.read('BooksOn', {
+  uses: [Books],
+  args: Schema.Struct({ computer: Schema.String }),
+  query:
+    ({ computer }) =>
+    (q) =>
+      q.from({ book: Books.at(computer).books }),
+});
+
+const AddBook = Plugin.mutation(Books, addBook, {
+  into: 'books',
+  optimistic: ({ computer, input, pending }) =>
+    Books.at(computer).books.insert({
+      id: pending,
+      title: input.title,
+      read: false,
+    }),
+});
+
+const RemoveBook = Plugin.mutation(Books, removeBook, {
+  into: 'books',
+  optimistic: ({ computer, input }) =>
+    Books.at(computer).books.delete(input.id),
+  answer: ({ input }) => ({ removed: [input.id] }),
+});
+
+export default Plugin.ui(BooksPlugin, BooksView, { replicas: [Books] });
+```
+
+- A Collection follows a stream with no input whose every answer is the
+  whole list of rows with an `id`. Its Instance is `books·<computer>`, in
+  the Store `connect-plugin:account:<account>:replica`, and it fetches only
+  while that Computer is online in a fresh Session.
+- An Actor requires `[Books, Plugin.Connect]` and reads `BooksOn`,
+  `Plugin.Computers` and `Plugin.Picked` through its `data`;
+  `Plugin.computersOf` marks every Computer offline until the page has a
+  fresh Session. `yield* AddBook({ computer, input })` runs from a Command.
+- `answer` may be left out only when the action's output is a row. Writes
+  need the Computer online; nothing is queued while it is away.
+- Each fresh Session prunes the Instances and Files of Computers it no
+  longer lists. A new account remounts the App on its own Store.
+- Tests give an App `Plugin.layer({ transport: Transports.fake(…), replicas:
+  [Books] })`: the same kit in memory.
+- `tidy(plan)` keeps what a Plan says (`Accounts { keep }`, `Computers {
+  account, keep }`) on the whole origin. Importing the bundle does nothing,
+  so the Tidy page imports it only to run `tidy`.

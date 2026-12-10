@@ -1,17 +1,51 @@
 import { appUrl } from './app-url.js';
 import { client, computers } from './client.js';
 import { ui } from './mount.js';
+import { layer } from './store/kit.js';
+import {
+  Computers,
+  computersOf,
+  Connect,
+  pick,
+  Picked,
+  pickedOf,
+} from './store/replica/connect.js';
+import { mutation } from './store/replica/mutation.js';
+import { replica } from './store/replica/replica.js';
 
-export const Plugin = { ui, client, computers, appUrl } as const;
+export const Plugin = {
+  ui,
+  client,
+  replica,
+  mutation,
+  Connect,
+  Computers,
+  computersOf,
+  Picked,
+  pickedOf,
+  pick,
+  layer,
+  appUrl,
+  computers,
+} as const;
 
 export { ComputerSwitcher, ComputerTitle } from './shell/computer-switcher.js';
 export { PageShell } from './shell/page-shell.js';
-export { Computer, Transport, Transports } from './transport.js';
+export { Computer, Session, Transport, Transports } from './transport.js';
+export { Account } from './store/replica/connect.js';
+export { Files } from './store/tree/files.js';
 export type { Client, Everywhere } from './client.js';
 export type { PluginUi } from './mount.js';
+export type {
+  Answered,
+  MutationOptions,
+  PluginMutation,
+} from './store/replica/mutation.js';
+export type { Listed, PluginReplica } from './store/replica/replica.js';
+export type { FilesAt, FilesService } from './store/tree/files.js';
 export type {
   ComputerSwitcherProps,
   SwitcherComputer,
 } from './shell/computer-switcher.js';
 export type { PageShellProps } from './shell/page-shell.js';
-export type { Kept, TransportService } from './transport.js';
+export type { FakeOptions, Kept, TransportService } from './transport.js';

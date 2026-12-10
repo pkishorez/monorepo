@@ -10,18 +10,17 @@ import {
 } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
+import {
+  DoorComputer,
+  DoorSession,
+  SESSION_PATH,
+} from '@kestack/connect-protocol/forward';
 
-const ComputerKind = Schema.Literals(['mac', 'linux', 'windows']);
-
-export const Computer = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  online: Schema.Boolean,
-  kind: Schema.optionalKey(Schema.NullOr(ComputerKind)),
-});
+export const Computer = DoorComputer;
 export type Computer = typeof Computer.Type;
 
-const Computers = Schema.Array(Computer);
+export const Session = DoorSession;
+export type Session = typeof Session.Type;
 
 export interface Kept {
   readonly read: (key: string) => Effect.Effect<string | null>;
@@ -29,7 +28,7 @@ export interface Kept {
 }
 
 export interface TransportService {
-  readonly computers: Stream.Stream<ReadonlyArray<Computer>>;
+  readonly session: Stream.Stream<Session>;
   readonly protocol: (computer: string) => Layer.Layer<RpcClient.Protocol>;
   readonly kept: Kept;
 }
@@ -54,50 +53,14 @@ const sameOrigin = (path: string) =>
     ]),
   );
 
-const decodeComputers = Schema.decodeUnknownEffect(Computers);
-
-const askComputers = Effect.tryPromise(() =>
-  fetch(here(COMPUTERS_PATH), { credentials: 'include' }).then((answer) =>
+const askSession = Effect.tryPromise(() =>
+  fetch(here(SESSION_PATH), {
+    credentials: 'include',
+    cache: 'no-store',
+  }).then((answer) =>
     answer.ok ? answer.json() : Promise.reject(new Error(`${answer.status}`)),
   ),
-).pipe(Effect.flatMap(decodeComputers));
-
-const STORE = 'kept';
-
-const database = () =>
-  new Promise<IDBDatabase>((resolve, reject) => {
-    const opening = indexedDB.open('connect-plugin', 1);
-    opening.onupgradeneeded = () => opening.result.createObjectStore(STORE);
-    opening.onsuccess = () => resolve(opening.result);
-    opening.onerror = () => reject(opening.error);
-  });
-
-const asked = <A>(
-  mode: IDBTransactionMode,
-  ask: (store: IDBObjectStore) => IDBRequest<A>,
-) =>
-  Effect.promise(() =>
-    database()
-      .then(
-        (db) =>
-          new Promise<A | null>((resolve) => {
-            const request = ask(db.transaction(STORE, mode).objectStore(STORE));
-            request.onsuccess = () => resolve(request.result ?? null);
-            request.onerror = () => resolve(null);
-          }),
-      )
-      .catch(() => null),
-  );
-
-const inIndexedDb: Kept = {
-  read: (key) =>
-    Effect.map(
-      asked('readonly', (store) => store.get(key) as IDBRequest<string>),
-      (found) => (typeof found === 'string' ? found : null),
-    ),
-  write: (key, text) =>
-    Effect.asVoid(asked('readwrite', (store) => store.put(text, key))),
-};
+).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Session)));
 
 export const inMemory = (): Kept => {
   const kept = new Map<string, string>();
@@ -107,42 +70,76 @@ export const inMemory = (): Kept => {
   };
 };
 
-const real: Layer.Layer<Transport> = Layer.succeed(Transport, {
-  computers: Stream.fromEffectSchedule(
-    Effect.option(askComputers),
-    Schedule.spaced(ASK_AGAIN),
-  ).pipe(
-    Stream.flatMap((found) =>
-      Option.isSome(found) ? Stream.make(found.value) : Stream.empty,
-    ),
-    Stream.changesWith(sameList),
-  ),
-  protocol: (computer) => sameOrigin(`/c/${encodeURIComponent(computer)}/rpc`),
-  kept: inIndexedDb,
-});
+const sameSession = (a: Session, b: Session) =>
+  JSON.stringify(a) === JSON.stringify(b);
 
-function sameList(a: ReadonlyArray<Computer>, b: ReadonlyArray<Computer>) {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
+const freshFrom = (
+  ref: SubscriptionRef.SubscriptionRef<Option.Option<Session>>,
+) =>
+  SubscriptionRef.changes(ref).pipe(
+    Stream.filter(Option.isSome),
+    Stream.map((found) => found.value),
+    Stream.changesWith(sameSession),
+  );
 
-const fake = (options: {
-  readonly computers:
-    | ReadonlyArray<Computer>
-    | SubscriptionRef.SubscriptionRef<ReadonlyArray<Computer>>;
+const real: Layer.Layer<Transport> = Layer.effect(
+  Transport,
+  Effect.gen(function* () {
+    const last = yield* SubscriptionRef.make(Option.none<Session>());
+    yield* Effect.forkScoped(
+      Effect.repeat(
+        Effect.flatMap(Effect.option(askSession), (found) =>
+          Option.isSome(found) ? SubscriptionRef.set(last, found) : Effect.void,
+        ),
+        Schedule.spaced(ASK_AGAIN),
+      ),
+    );
+    return {
+      session: freshFrom(last),
+      protocol: (computer) =>
+        sameOrigin(`/c/${encodeURIComponent(computer)}/rpc`),
+      kept: inMemory(),
+    };
+  }),
+);
+
+type Given<A> =
+  | ReadonlyArray<A>
+  | SubscriptionRef.SubscriptionRef<ReadonlyArray<A>>;
+
+export type FakeOptions = {
   readonly protocol: (computer: string) => Layer.Layer<RpcClient.Protocol>;
   readonly kept?: Kept;
-}): Layer.Layer<Transport> =>
+} & (
+  | {
+      readonly account?: string;
+      readonly computers: Given<Computer>;
+    }
+  | {
+      readonly session: Stream.Stream<Session>;
+    }
+);
+
+const sessionOf = (options: FakeOptions): Stream.Stream<Session> => {
+  if ('session' in options) return options.session;
+  const account = options.account ?? 'test';
+  const computers = options.computers;
+  return SubscriptionRef.isSubscriptionRef(computers)
+    ? SubscriptionRef.changes(
+        computers as SubscriptionRef.SubscriptionRef<ReadonlyArray<Computer>>,
+      ).pipe(Stream.map((list) => ({ account, computers: list })))
+    : Stream.concat(
+        Stream.make({
+          account,
+          computers: computers as ReadonlyArray<Computer>,
+        }),
+        Stream.never,
+      );
+};
+
+const fake = (options: FakeOptions): Layer.Layer<Transport> =>
   Layer.succeed(Transport, {
-    computers: SubscriptionRef.isSubscriptionRef(options.computers)
-      ? SubscriptionRef.changes(
-          options.computers as SubscriptionRef.SubscriptionRef<
-            ReadonlyArray<Computer>
-          >,
-        )
-      : Stream.concat(
-          Stream.make(options.computers as ReadonlyArray<Computer>),
-          Stream.never,
-        ),
+    session: sessionOf(options),
     protocol: options.protocol,
     kept: options.kept ?? inMemory(),
   });

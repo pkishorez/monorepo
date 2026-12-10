@@ -67,3 +67,8 @@ its Replica `connect` change additively only, as the Heartbeat does.
   so the kit's `Plugin.ui` does nothing at import time.
 - A bundle with no `tidy` answers `Tidied`: it kept nothing in the tree.
 - A third-party Plugin may shadow `tidy`; that harms only its own origin.
+- The kit keeps the Computers in its Replica `connect` from fresh Sessions
+  only, so a page opened offline lists the last ones, each shown offline
+  until a fresh Session answers.
+- A browser without IndexedDB keeps the kit's tree in memory, for as long
+  as the page.

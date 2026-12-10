@@ -273,12 +273,24 @@ server, { layer? })` runs it in memory and returns the typed client.
 _Avoid_: ConnectServerHost, Host API (for a Plugin's author)
 
 **UI door**:
-`@kestack/connect-plugin/ui`. `Plugin.ui(def, App)` mounts the screen.
-`Plugin.client(def).on(computer).<action>(…)` calls one Computer at
-`/c/<computer>/rpc` on the same origin. `.everywhere.<stream>()` merges a
-stream from every Computer and keeps each away Computer's last copy,
-read-only. `Plugin.computers` streams the Computers that run this Plugin.
+`@kestack/connect-plugin/ui`. `Plugin.ui(def, App, { replicas, layer? })`
+mounts the screen once per account, on that account's own Store, and
+gives the Tidy page `tidy(plan)`. `Plugin.replica(def, { rows: { from:
+watch } })` keeps each Computer's rows on the device, one Instance per
+Computer; `Plugin.mutation(replica, action, { into, optimistic, answer? })`
+writes through one action, optimistically. `Plugin.Computers` and
+`Plugin.Picked` read what the kit keeps; `Plugin.pick` remembers a
+Computer. `Plugin.client(def).on(computer).<action>(…)` calls one
+Computer at `/c/<computer>/rpc` on the same origin. `Plugin.layer` gives
+an App the same kit in memory, for tests and Stories.
 _Avoid_: page runtime, boot, Directory (in a Plugin UI), tab, version-log
+
+**Session**:
+What a Plugin door's `/connect/computers` answers: the Active Account and
+the Computers it runs the Plugin on. The kit keeps the account of the last
+fresh one, so a page opened offline opens on it, and its Computers, in the
+kit's Replica `connect`. Only a fresh Session prunes anything.
+_Avoid_: whoami, directory, computers list (as the kit's)
 
 **Fake**:
 A Layer a Plugin brings for one thing outside it, such as `yt-dlp` or the
