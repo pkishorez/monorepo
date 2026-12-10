@@ -35,16 +35,20 @@ Working file for the Video stream. Deleted at the end.
 
 ## Done
 
-- Read the plan, rules, ADRs, kit, existing plugin and the old pipeline.
 - Kit `Files.onDisk` (own commit).
-- Cut planning with tests on quiet, noisy and music audio.
+- Cut planning with tests on quiet, noisy and music audio, hidden-filler
+  islands, quiet edges, and even joins around fading sounds.
 - Tables v2, actions, editor queue, real ffmpeg/speech/Claude layers,
-  fakes, trim tests (each choice, cancel, restart, missing Claude, not
-  English, no speech, failures). Lint, tests and `ke-connect check` pass.
+  fakes, trim tests.
+- UI: drawer trim controls, full screen with transcript, summary and
+  chapters, version switch; Stories for every new State and failure.
+- Fake-mode screenshots at phone and laptop widths.
+- Real runs on three YouTube videos; fixes from them (island rule, quiet
+  edges, even joins).
+- README and changeset.
 
 ## Next
 
-1. UI: drawer trim controls, full screen (player, transcript, summary,
-   chapters, switch, time saved), Stories.
-2. Real runs on 2–3 YouTube talks; report.
-3. Lint, tests, `ke-connect check`, README; screenshots.
+1. Finish the third real run; before/after audio sample.
+2. Lint, tests, `ke-connect check`.
+3. Delete this file.
