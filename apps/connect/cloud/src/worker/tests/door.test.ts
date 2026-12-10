@@ -161,12 +161,14 @@ describe("a Plugin's door", () => {
 
   it("lists the User's Computers the Plugin is on, as the kit reads them", async () => {
     const ada = signIn('ada');
-    await as(ada, (m) => m.Report(reportOf('e1', { name: 'Desk' })));
+    await as(ada, (m) =>
+      m.Report(reportOf('e1', { name: 'Desk', kind: 'linux' })),
+    );
     await as(ada, (m) => m.Report(reportOf('e2')));
     await as(ada, (m) => m.TurnOff({ id: 'e2', plugin: 'todos' }));
     const listed = await (await ask(ada, '/computers')).json();
     expect(Schema.decodeUnknownSync(Schema.Array(Computer))(listed)).toEqual([
-      { id: 'e1', name: 'Desk', online: true },
+      { id: 'e1', name: 'Desk', online: true, kind: 'linux' },
     ]);
   });
 

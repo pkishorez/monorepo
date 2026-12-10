@@ -6,6 +6,7 @@ import {
   PluginSource,
   PluginStatus,
   PluginUses,
+  Reach,
   Runner,
   Statuses,
 } from '../shared/index.js';
@@ -79,6 +80,18 @@ export const PluginRun = Schema.Struct({
   credential: Schema.String,
 });
 export type PluginRun = typeof PluginRun.Type;
+
+export const ComputerKind = Schema.Literals(['mac', 'linux', 'windows']);
+export type ComputerKind = typeof ComputerKind.Type;
+
+export const ReportedPlugin = Schema.Struct({
+  version: Schema.String.check(Schema.isMaxLength(128)),
+  title: Schema.String.check(Schema.isMaxLength(200)),
+  reach: Schema.optionalKey(Reach),
+  status: PluginStatus,
+  update: Schema.NullOr(Detail),
+});
+export type ReportedPlugin = typeof ReportedPlugin.Type;
 
 const RunningVersions = Schema.Record(
   Schema.String,
@@ -291,6 +304,30 @@ export const Report = ESchema.make('Report', {
     ...v6,
     versions: {},
   }))
+  .evolve(
+    'v8',
+    {
+      statuses: null,
+      versions: null,
+      kind: Schema.NullOr(ComputerKind),
+      plugins: Schema.Record(Schema.String, ReportedPlugin),
+    },
+    ({ statuses, versions, ...v7 }) => ({
+      ...v7,
+      kind: null,
+      plugins: Object.fromEntries(
+        Object.entries(statuses).map(([plugin, status]) => [
+          plugin,
+          {
+            version: Object.hasOwn(versions, plugin) ? versions[plugin]! : '',
+            title: plugin,
+            status,
+            update: null,
+          },
+        ]),
+      ),
+    }),
+  )
   .build();
 export type Report = typeof Report.Type;
 

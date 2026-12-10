@@ -6,8 +6,6 @@ import {
 
 export const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'] as const;
 
-export const FIRST_VERSION = '2025-03-26';
-
 const Json = Schema.Record(Schema.String, Schema.Unknown);
 type Json = typeof Json.Type;
 
@@ -44,7 +42,7 @@ const CallParams = open({
 });
 export type CallParams = typeof CallParams.Type;
 
-const Initialized = open({ capabilities: Json });
+const Discovered = open({ instructions: Schema.optionalKey(Schema.String) });
 
 const Requested = Schema.Struct({ protocolVersion: Schema.String });
 
@@ -57,7 +55,7 @@ export const messageOf = decoded(Schema.fromJsonString(Message));
 export const replyOf = decoded(Schema.fromJsonString(Reply));
 export const toolsOf = decoded(ToolList);
 export const callOf = decoded(CallParams);
-const initializedOf = decoded(Initialized);
+export const discoveredOf = decoded(Discovered);
 const requestedOf = decoded(Requested);
 
 export interface Spot {
@@ -81,9 +79,6 @@ export const failure = (
 export const toolFailure = (id: Id | undefined, why: string): Reply =>
   answer(id, { content: [{ type: 'text', text: why }], isError: true });
 
-export const versionOf = (header: string | null): string =>
-  VERSIONS.find((version) => version === header) ?? FIRST_VERSION;
-
 export const ownInitialize = (
   message: Message,
   server: { readonly name: string; readonly instructions: string },
@@ -96,16 +91,6 @@ export const ownInitialize = (
     serverInfo: { name: server.name, version: '1' },
     instructions: server.instructions,
   });
-};
-
-export const keptInitialize = (reply: Reply): Reply => {
-  const result = initializedOf(reply.result);
-  return result === null
-    ? reply
-    : {
-        ...reply,
-        result: { ...result, capabilities: { tools: { listChanged: false } } },
-      };
 };
 
 const spotsLine = (spots: ReadonlyArray<Spot>) =>

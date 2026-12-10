@@ -1,8 +1,10 @@
 import type { Effect } from 'effect';
 import type {
+  ComputerKind,
   ConnectionRemoved,
   ConnectionTaken,
   Report,
+  ReportedPlugin,
   Runner,
   Statuses,
 } from '@kestack/connect-protocol/heartbeat';
@@ -29,6 +31,8 @@ export interface Computer {
   readonly version: string;
   readonly key: string;
   readonly lastSeen: number;
+  readonly kind: ComputerKind | null;
+  readonly reported: Readonly<Record<string, ReportedPlugin>>;
   readonly statuses: Statuses;
   readonly versions: Readonly<Record<string, string>>;
   readonly runs: ReadonlyArray<Run>;

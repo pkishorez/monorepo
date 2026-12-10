@@ -1,0 +1,423 @@
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { Effect } from 'effect';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { PluginSource } from '@kestack/connect-protocol/package';
+import { cleanUp, folder } from '../../../tests/fixtures/versions.js';
+import { Releases, ReleaseUnavailable } from '../contract/index.js';
+import { layer, type ReleasesOptions } from '../real/index.js';
+
+afterEach(cleanUp);
+
+const sha256 = (text: string) =>
+  createHash('sha256').update(text).digest('hex');
+
+const TABLES = '[]';
+
+const filesOf = (plugin: string, version: string, title = 'Notes') => {
+  const server = `console.log(${JSON.stringify(`${plugin} ${version}`)});\n`;
+  const ui = 'export const ui = 1;\n';
+  const manifest = JSON.stringify({
+    name: plugin,
+    title,
+    about: `Keeps ${plugin}`,
+    reach: 'all',
+    mcp: false,
+    minCli: '0.0.1',
+    files: {
+      'server.mjs': sha256(server),
+      'ui.mjs': sha256(ui),
+      'tables.json': sha256(TABLES),
+    },
+  });
+  return {
+    'plugin.json': manifest,
+    'server.mjs': server,
+    'ui.mjs': ui,
+    'tables.json': TABLES,
+  } as Record<string, string>;
+};
+
+const octal = (value: number, length: number) =>
+  `${value.toString(8).padStart(length - 1, '0')}\0`;
+
+const tarOf = (files: Readonly<Record<string, string>>, top = 'package') => {
+  const blocks: Array<Uint8Array> = [];
+  for (const [name, text] of Object.entries(files)) {
+    const body = new TextEncoder().encode(text);
+    const header = new Uint8Array(512);
+    const put = (at: number, value: string) =>
+      header.set(new TextEncoder().encode(value), at);
+    put(0, `${top}/${name}`);
+    put(100, octal(0o644, 8));
+    put(108, octal(0, 8));
+    put(116, octal(0, 8));
+    put(124, octal(body.length, 12));
+    put(136, octal(0, 12));
+    put(148, '        ');
+    put(156, '0');
+    put(257, 'ustar\0');
+    put(263, '00');
+    const sum = header.reduce((total, byte) => total + byte, 0);
+    put(148, `${sum.toString(8).padStart(6, '0')}\0 `);
+    blocks.push(header);
+    const padded = new Uint8Array(Math.ceil(body.length / 512) * 512);
+    padded.set(body);
+    blocks.push(padded);
+  }
+  blocks.push(new Uint8Array(1024));
+  const tar = new Uint8Array(
+    blocks.reduce((size, each) => size + each.length, 0),
+  );
+  let at = 0;
+  for (const block of blocks) {
+    tar.set(block, at);
+    at += block.length;
+  }
+  return gzipSync(tar);
+};
+
+interface GitHubRelease {
+  readonly tag_name: string;
+  readonly draft?: boolean;
+  readonly prerelease?: boolean;
+  readonly assets: ReadonlyArray<string>;
+}
+
+const DOWNLOADS = 'https://downloads.test';
+
+const gitHubWorld = () => {
+  const asked: Array<{ readonly url: string; readonly etag: string | null }> =
+    [];
+  const assets = new Map<string, Uint8Array<ArrayBuffer>>();
+  const state = {
+    releases: [] as Array<GitHubRelease>,
+    etag: '"one"',
+    limited: false,
+    down: false,
+  };
+  const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    const headers = new Headers(init?.headers);
+    asked.push({ url, etag: headers.get('if-none-match') });
+    if (state.down) throw new Error('no network');
+    if (url.startsWith(DOWNLOADS)) {
+      const bytes = assets.get(url);
+      return bytes === undefined
+        ? new Response('missing', { status: 404 })
+        : new Response(bytes, { status: 200 });
+    }
+    if (state.limited)
+      return new Response('limited', {
+        status: 403,
+        headers: {
+          'x-ratelimit-remaining': '0',
+          'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 600),
+        },
+      });
+    if (headers.get('if-none-match') === state.etag)
+      return new Response(null, { status: 304 });
+    return Response.json(
+      state.releases.map((release) => ({
+        tag_name: release.tag_name,
+        draft: release.draft ?? false,
+        prerelease: release.prerelease ?? false,
+        assets: release.assets.map((name) => ({
+          name,
+          browser_download_url: `${DOWNLOADS}/${release.tag_name}/${name}`,
+        })),
+      })),
+      { headers: { etag: state.etag } },
+    );
+  }) as typeof globalThis.fetch;
+  const publish = (
+    plugin: string,
+    version: string,
+    more: Partial<Omit<GitHubRelease, 'tag_name' | 'assets'>> & {
+      readonly files?: Readonly<Record<string, string>>;
+      readonly asset?: string;
+    } = {},
+  ) => {
+    const tag = `${plugin}@${version}`;
+    const name = more.asset ?? `${plugin}-${version}.tgz`;
+    assets.set(
+      `${DOWNLOADS}/${tag}/${name}`,
+      new Uint8Array(tarOf(more.files ?? filesOf(plugin, version))),
+    );
+    state.releases.push({
+      tag_name: tag,
+      assets: [name],
+      ...(more.draft === undefined ? {} : { draft: more.draft }),
+      ...(more.prerelease === undefined ? {} : { prerelease: more.prerelease }),
+    });
+  };
+  const listed = () =>
+    asked.filter(({ url }) => url.startsWith('https://api.github.com'));
+  return { fetch, state, asked, listed, publish };
+};
+
+const SOURCE: PluginSource = {
+  _tag: 'GitHub',
+  owner: 'kestack',
+  repo: 'plugins',
+  plugin: 'notes',
+};
+
+const releasesWith = (options: Omit<ReleasesOptions, 'packages'>) => {
+  const packages = folder();
+  const run = <A, E>(effect: Effect.Effect<A, E, Releases>) =>
+    Effect.runPromise(
+      effect.pipe(Effect.provide(layer({ packages, ...options }))),
+    );
+  return { packages, run };
+};
+
+const clock = () => {
+  let at = 1_000_000;
+  return { now: () => at, pass: (ms: number) => void (at += ms) };
+};
+
+describe('a Plugin released on GitHub', () => {
+  it('takes the newest Release tagged for the Plugin, with its asset, and keeps it by version', async () => {
+    const github = gitHubWorld();
+    github.publish('notes', '0.0.9');
+    github.publish('notes', '0.0.10');
+    github.publish('todos', '9.0.0');
+    github.publish('notes', '1.0.0', { draft: true });
+    github.publish('notes', '0.2.0', { prerelease: true });
+    github.publish('notes', '0.1.0', { asset: 'notes.tgz' });
+    const { packages, run } = releasesWith({ fetch: github.fetch });
+    const release = await run(
+      Effect.flatMap(Releases, (releases) => releases.newest('notes', SOURCE)),
+    );
+    expect(release).toEqual({
+      version: '0.0.10',
+      folder: join(packages, 'notes', '0.0.10'),
+      title: 'Notes',
+      reach: 'all',
+      minCli: '0.0.1',
+      tables: TABLES,
+    });
+    expect(readdirSync(join(packages, 'notes'))).toEqual(['0.0.10']);
+    expect(
+      readFileSync(join(packages, 'notes', '0.0.10', 'server.mjs'), 'utf8'),
+    ).toContain('notes 0.0.10');
+  });
+
+  it('downloads a version once, and asks GitHub again only after checkEvery, with its ETag', async () => {
+    const github = gitHubWorld();
+    github.publish('notes', '0.0.1');
+    const time = clock();
+    const { run } = releasesWith({
+      fetch: github.fetch,
+      checkEvery: '10 minutes',
+      now: time.now,
+    });
+    await run(
+      Effect.gen(function* () {
+        const releases = yield* Releases;
+        yield* releases.newest('notes', SOURCE);
+        yield* releases.newest('notes', SOURCE);
+        expect(github.listed()).toHaveLength(1);
+        time.pass(10 * 60_000);
+        yield* releases.newest('notes', SOURCE);
+        expect(github.listed().map(({ etag }) => etag)).toEqual([
+          null,
+          '"one"',
+        ]);
+        github.publish('notes', '0.0.2');
+        github.state.etag = '"two"';
+        time.pass(10 * 60_000);
+        const newer = yield* releases.newest('notes', SOURCE);
+        expect(newer.version).toBe('0.0.2');
+      }),
+    );
+    expect(
+      github.asked
+        .filter(({ url }) => url.startsWith(DOWNLOADS))
+        .map(({ url }) => url),
+    ).toEqual([
+      `${DOWNLOADS}/notes@0.0.1/notes-0.0.1.tgz`,
+      `${DOWNLOADS}/notes@0.0.2/notes-0.0.2.tgz`,
+    ]);
+  });
+
+  it('waits out GitHub’s rate limit, keeping what it listed before', async () => {
+    const github = gitHubWorld();
+    github.publish('notes', '0.0.1');
+    const time = clock();
+    const { run } = releasesWith({
+      fetch: github.fetch,
+      checkEvery: '1 minute',
+      now: time.now,
+    });
+    await run(
+      Effect.gen(function* () {
+        const releases = yield* Releases;
+        yield* releases.newest('notes', SOURCE);
+        github.state.limited = true;
+        time.pass(60_000);
+        expect((yield* releases.newest('notes', SOURCE)).version).toBe('0.0.1');
+        const asked = github.listed().length;
+        time.pass(60_000);
+        yield* releases.newest('notes', SOURCE);
+        expect(github.listed()).toHaveLength(asked);
+      }),
+    );
+  });
+
+  it('says why when it is rate limited before it listed anything', async () => {
+    const github = gitHubWorld();
+    github.state.limited = true;
+    const { run } = releasesWith({ fetch: github.fetch });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', SOURCE),
+        ),
+      ),
+    );
+    expect(failed).toBeInstanceOf(ReleaseUnavailable);
+    expect(failed.why).toContain('rate limit');
+  });
+
+  it('says why when no Release is tagged for the Plugin', async () => {
+    const github = gitHubWorld();
+    github.publish('todos', '0.0.1');
+    const { run } = releasesWith({ fetch: github.fetch });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', SOURCE),
+        ),
+      ),
+    );
+    expect(failed.why).toContain('notes@<version>');
+  });
+
+  it('refuses a package whose files do not match its plugin.json, and keeps nothing', async () => {
+    const github = gitHubWorld();
+    github.publish('notes', '0.0.1', {
+      files: { ...filesOf('notes', '0.0.1'), 'server.mjs': 'tampered' },
+    });
+    const { packages, run } = releasesWith({ fetch: github.fetch });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', SOURCE),
+        ),
+      ),
+    );
+    expect(failed.why).toContain('server.mjs');
+    expect(existsSync(join(packages, 'notes', '0.0.1'))).toBe(false);
+  });
+
+  it('refuses a package that names another Plugin', async () => {
+    const github = gitHubWorld();
+    github.publish('notes', '0.0.1', { files: filesOf('todos', '0.0.1') });
+    const { run } = releasesWith({ fetch: github.fetch });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', SOURCE),
+        ),
+      ),
+    );
+    expect(failed.why).toContain('names todos');
+  });
+
+  it('gives back a Release it kept, and null for one it never kept', async () => {
+    const github = gitHubWorld();
+    github.publish('notes', '0.0.1');
+    const { packages, run } = releasesWith({ fetch: github.fetch });
+    await run(
+      Effect.gen(function* () {
+        const releases = yield* Releases;
+        yield* releases.newest('notes', SOURCE);
+        expect(yield* releases.kept('notes', '0.0.1')).toMatchObject({
+          version: '0.0.1',
+          folder: join(packages, 'notes', '0.0.1'),
+        });
+        expect(yield* releases.kept('notes', '0.0.2')).toBeNull();
+      }),
+    );
+  });
+});
+
+describe('a Plugin built from a local folder', () => {
+  const sourceFolder = () => {
+    const at = folder();
+    writeFileSync(join(at, 'index.ts'), 'export {};\n');
+    mkdirSync(join(at, 'node_modules', 'x'), { recursive: true });
+    writeFileSync(join(at, 'node_modules', 'x', 'a.js'), '1');
+    return at;
+  };
+
+  const building = () => {
+    const built: Array<string> = [];
+    const build = (root: string) =>
+      Effect.sync(() => {
+        built.push(root);
+        const out = join(root, 'dist', 'package');
+        mkdirSync(out, { recursive: true });
+        for (const [name, text] of Object.entries(
+          filesOf('notes', `build ${built.length}`),
+        ))
+          writeFileSync(join(out, name), text);
+        return out;
+      });
+    return { built, build };
+  };
+
+  it('builds it once per content, as local-<hash>', async () => {
+    const root = sourceFolder();
+    const { built, build } = building();
+    const { packages, run } = releasesWith({ build });
+    const source: PluginSource = { _tag: 'Folder', path: root };
+    await run(
+      Effect.gen(function* () {
+        const releases = yield* Releases;
+        const first = yield* releases.newest('notes', source);
+        expect(first.version).toMatch(/^local-[0-9a-f]{12}$/);
+        expect(first.folder).toBe(join(packages, 'notes', first.version));
+        expect(yield* releases.newest('notes', source)).toEqual(first);
+        writeFileSync(join(root, 'node_modules', 'x', 'a.js'), '2');
+        expect((yield* releases.newest('notes', source)).version).toBe(
+          first.version,
+        );
+        expect(built).toHaveLength(1);
+        writeFileSync(join(root, 'index.ts'), 'export const x = 1;\n');
+        const second = yield* releases.newest('notes', source);
+        expect(second.version).not.toBe(first.version);
+        expect(
+          readFileSync(join(second.folder, 'server.mjs'), 'utf8'),
+        ).toContain('build 2');
+        expect(built).toEqual([root, root]);
+      }),
+    );
+  });
+
+  it('says why when the build fails', async () => {
+    const root = sourceFolder();
+    const { run } = releasesWith({
+      build: () =>
+        Effect.fail(new ReleaseUnavailable({ why: 'the build broke' })),
+    });
+    const failed = await run(
+      Effect.flip(
+        Effect.flatMap(Releases, (releases) =>
+          releases.newest('notes', { _tag: 'Folder', path: root }),
+        ),
+      ),
+    );
+    expect(failed.why).toBe('the build broke');
+  });
+});

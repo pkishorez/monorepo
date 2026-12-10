@@ -1,6 +1,6 @@
 import { Config, Effect, Layer } from 'effect';
 import { NodeRuntime } from '@effect/platform-node';
-import { Connect } from './actor-connect/index.js';
+import { Cli } from './actor-cli/index.js';
 import { attach, headless } from './devtools/index.js';
 import { devInput, makeWorld } from './fakes.js';
 
@@ -12,7 +12,7 @@ const dev = Effect.gen(function* () {
   );
   const world = makeWorld();
   const context = yield* Layer.build(world.layer);
-  const app = yield* headless(Connect, {
+  const app = yield* headless(Cli, {
     name: 'ke-connect',
     input: devInput(),
     layer: Layer.succeedContext(context),

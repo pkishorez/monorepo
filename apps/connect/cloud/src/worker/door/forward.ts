@@ -1,6 +1,8 @@
 import { Effect } from 'effect';
 import {
+  type ComputerKind,
   isOnline,
+  type ReportedPlugin,
   type Statuses,
   statusOf,
 } from '@kestack/connect-protocol/heartbeat';
@@ -19,6 +21,8 @@ export interface DoorComputer {
   readonly url: string | null;
   readonly key: string;
   readonly lastSeen: number;
+  readonly kind: ComputerKind | null;
+  readonly reported: Readonly<Record<string, ReportedPlugin>>;
   readonly statuses: Statuses;
   readonly versions: Readonly<Record<string, string>>;
 }
@@ -62,6 +66,27 @@ export const newestOf = (
     const [older, newer] = [versionOf(a, plugin), versionOf(b, plugin)];
     return belowMinimum(older, newer) ? 1 : belowMinimum(newer, older) ? -1 : 0;
   })[0] ?? null;
+
+const reportedOf = (computer: DoorComputer, plugin: string) =>
+  Object.hasOwn(computer.reported, plugin)
+    ? computer.reported[plugin]!
+    : undefined;
+
+const isTitled = (computer: DoorComputer, plugin: string) => {
+  const title = reportedOf(computer, plugin)?.title ?? '';
+  return title !== '' && title !== plugin;
+};
+
+export const reportedTitle = (
+  computers: ReadonlyArray<DoorComputer>,
+  plugin: string,
+): string | null => {
+  const newest = newestOf(
+    computers.filter((computer) => isTitled(computer, plugin)),
+    plugin,
+  );
+  return newest === null ? null : reportedOf(newest, plugin)!.title;
+};
 
 export interface Sent {
   readonly method: string;

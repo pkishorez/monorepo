@@ -59,5 +59,7 @@ export const verifyForward = async (
 
 export const UI_PATH = '/ui';
 
+export const HEALTH = '/health';
+
 export const forwardPath = (plugin: string, rest: string) =>
   `/plugins/${plugin}${rest.startsWith('/') ? rest : `/${rest}`}`;

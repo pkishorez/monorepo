@@ -77,6 +77,30 @@ const LocalPlugin = Schema.Struct({
   files: OldPackageFiles,
 });
 
+const Reported = Schema.Struct({
+  version: Schema.String,
+  title: Schema.String,
+  reach: Schema.optionalKey(Schema.Literal('all')),
+  status: PluginStatus,
+  update: Schema.NullOr(Schema.String),
+});
+
+const reportedOf = (
+  statuses: Statuses,
+  versions: Readonly<Record<string, string>>,
+) =>
+  Object.fromEntries(
+    Object.entries(statuses).map(([plugin, status]) => [
+      plugin,
+      {
+        version: Object.hasOwn(versions, plugin) ? versions[plugin]! : '',
+        title: plugin,
+        status,
+        update: null,
+      },
+    ]),
+  );
+
 const defaultStatuses = (statuses: InstanceStatuses): Statuses =>
   Object.fromEntries(
     Object.entries(statuses).flatMap(([plugin, named]) =>
@@ -164,6 +188,20 @@ export const ConnectionRecord = EntityESchema.make('Connection', 'id', {
     'v9',
     { versions: Schema.Record(Schema.String, Schema.String) },
     (v8) => ({ ...v8, versions: {} }),
+  )
+  .evolve(
+    'v10',
+    {
+      statuses: null,
+      versions: null,
+      kind: Schema.NullOr(Schema.Literals(['mac', 'linux', 'windows'])),
+      reported: Schema.Record(Schema.String, Reported),
+    },
+    ({ statuses, versions, ...v9 }) => ({
+      ...v9,
+      kind: null,
+      reported: reportedOf(statuses, versions),
+    }),
   )
   .build();
 

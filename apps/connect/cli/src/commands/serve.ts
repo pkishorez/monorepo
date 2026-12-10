@@ -8,8 +8,8 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { Console, Effect, Layer, Logger, Option, Stream } from 'effect';
-import { DEFAULT_ORIGINS } from '@kestack/connect-protocol/forward';
-import { Connect, type Input, type Why } from '../actor-connect/index.js';
+import type { ComputerKind } from '@kestack/connect-protocol/heartbeat';
+import { Cli, type Input, type Why } from '../actor-cli/index.js';
 import { attach, headless } from '../devtools/index.js';
 import { computerName, createFolders, hostName } from '../folders/index.js';
 import { CLOUDFLARED_FILE } from '../services/cloudflared/real/index.js';
@@ -26,7 +26,21 @@ const UNUSED = '30 days';
 const ROTATE_KEY_EVERY = 60 * 60 * 1000;
 const REACH_EVERY = 60 * 1000;
 const FIRST_RETRY_AFTER = 1000;
+const RELEASES_EVERY = 15 * 1000;
 const LEFT_BEFORE_PACKAGES = /^(releases|cloudflared-.+)$/;
+const OLD_PACKAGE = /^[0-9a-f]{64}$/;
+
+const kindOf = (platform: NodeJS.Platform): ComputerKind =>
+  platform === 'darwin' ? 'mac' : platform === 'win32' ? 'windows' : 'linux';
+
+const oldPackagesOf = (cache: string) => {
+  const packages = join(cache, 'packages');
+  return existsSync(packages)
+    ? readdirSync(packages)
+        .filter((entry) => OLD_PACKAGE.test(entry))
+        .map((entry) => join('packages', entry))
+    : [];
+};
 
 const logsTo = (file: string) =>
   Logger.layer(
@@ -45,7 +59,12 @@ const logsTo = (file: string) =>
 const forgetOldCache = (cache: string) =>
   Effect.sync(() =>
     existsSync(cache)
-      ? readdirSync(cache).filter((entry) => LEFT_BEFORE_PACKAGES.test(entry))
+      ? [
+          ...readdirSync(cache).filter((entry) =>
+            LEFT_BEFORE_PACKAGES.test(entry),
+          ),
+          ...oldPackagesOf(cache),
+        ]
       : [],
   ).pipe(
     Effect.flatMap((old) =>
@@ -142,7 +161,7 @@ export const serve = (wiring: Wiring) => (flags: ServeFlags) =>
       );
       yield* forgetOldCache(own.cache);
       yield* prune.pipe(Effect.provideContext(context));
-      const app = yield* headless(Connect, {
+      const app = yield* headless(Cli, {
         name: 'ke-connect',
         input: {
           connection: {
@@ -150,13 +169,14 @@ export const serve = (wiring: Wiring) => (flags: ServeFlags) =>
             computerName: computerName(flags.name),
             cloud: flags.cloud,
             version: wiring.version,
+            kind: kindOf(process.platform),
           },
           settings: {
             heartbeatEvery: flags.heartbeat * 1000,
             firstRetryAfter: FIRST_RETRY_AFTER,
+            releasesEvery: RELEASES_EVERY,
             tunnel: {
               port: flags.port,
-              origins: [...DEFAULT_ORIGINS, ...flags.origins],
               reachEvery: REACH_EVERY,
               rotateKeyEvery: ROTATE_KEY_EVERY,
             },

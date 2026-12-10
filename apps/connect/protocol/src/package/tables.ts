@@ -1,5 +1,8 @@
 import { Effect, Schema } from 'effect';
-import { TableSnapshot } from '@kestack/std-toolkit/snapshot';
+import {
+  type SnapshotChange,
+  TableSnapshot,
+} from '@kestack/std-toolkit/snapshot';
 import { TABLES_FILE } from './manifest.js';
 
 export class TablesUnreadable extends Schema.TaggedError<TablesUnreadable>()(
@@ -30,4 +33,42 @@ export const readTables = (
           }),
       ),
     );
+  });
+
+const isBreaking = (change: SnapshotChange) =>
+  change.impact === 'breaking' || change.impact === 'unverifiable';
+
+const editsOf = (change: SnapshotChange) =>
+  change.edits.length === 0
+    ? ''
+    : ` (${change.edits.map(({ path }) => path.join('.')).join(', ')})`;
+
+const breaksAgainst = (
+  earlier: ReadonlyArray<TableSnapshot>,
+  current: ReadonlyArray<TableSnapshot>,
+) =>
+  earlier.flatMap((before) => {
+    const after = current.find(
+      (each) => each.logicalName === before.logicalName,
+    );
+    if (after === undefined)
+      return [`table ${before.logicalName} is no longer declared`];
+    return TableSnapshot.diff(before, after)
+      .filter(isBreaking)
+      .map(
+        (change) =>
+          `table ${before.logicalName}: ${TableSnapshot.changeLabel(change)}${editsOf(change)}`,
+      );
+  });
+
+export const tableBreaks = (
+  earlier: ReadonlyArray<string>,
+  current: string | null,
+): Effect.Effect<ReadonlyArray<string>, TablesUnreadable> =>
+  Effect.gen(function* () {
+    const now = current === null ? [] : yield* readTables(current);
+    const seen = yield* Effect.forEach(earlier, (text) =>
+      Effect.orElseSucceed(readTables(text), () => []),
+    );
+    return [...new Set(seen.flatMap((tables) => breaksAgainst(tables, now)))];
   });

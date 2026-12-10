@@ -43,7 +43,9 @@ pnpm add @kestack/connect-protocol effect
 | Export              | What it does                                                                                    |
 | ------------------- | ----------------------------------------------------------------------------------------------- |
 | `HeartbeatApi`      | The Heartbeat's RPC group, signed in: `Report` and `Remove`.                                    |
-| `Report`            | The ESchema of what a Computer reports: name, version, Tunnel URL, key, Statuses, Versions.     |
+| `Report`            | The ESchema of what a Computer reports: v8 adds its kind and each Plugin's `ReportedPlugin`.    |
+| `ReportedPlugin`    | The Schema of one Plugin reported: its Release, title, reach, Status and why a newer one waits. |
+| `ComputerKind`      | The Schema of what a Computer is: mac, linux or windows.                                        |
 | `Answer`            | The ESchema of Cloud's answer: v6 is the Plugins this Computer runs, each a `PluginRun`.        |
 | `PluginRun`         | The Schema of one Plugin to run: its Source, whether it is on and runs, its Runner, Credential. |
 | `AuthInfo`          | The ESchema of where the CLI signs in.                                                          |
@@ -70,6 +72,16 @@ pnpm add @kestack/connect-protocol effect
 | `statusOf`          | Reads one Plugin's Status, or `null`.                                                           |
 | `statusLine`        | The words one Status is said in.                                                                |
 | `statusTone`        | The dot one Status is drawn with: ready, busy, failed or idle.                                  |
+| `HostApi`           | The Host API's RPC group a Plugin server calls: `SetStatus` and `Credential`.                   |
+| `HOST_PATH`         | Where the Host API answers.                                                                     |
+| `HostStatus`        | The Schema of what a Plugin server says of itself: a line, starting, ready or failed.           |
+| `UnknownToken`      | The error for a token no running Plugin holds.                                                  |
+| `PluginEnv`         | The variables a Plugin server is given, `PLUGIN_COMPUTER` and `CONNECT_CREDENTIAL` among them.  |
+| `TOKEN_HEADER`      | `connect-token`, the header every call to a Plugin server carries.                              |
+| `RPC_PATH`          | Where a Plugin server serves its RPC.                                                           |
+| `MCP_PATH`          | Where a Plugin server serves its MCP.                                                           |
+| `DESCRIBE_FLAG`     | The flag that makes a Plugin server describe itself and exit.                                   |
+| `sameSecret`        | Compares two secrets in constant time.                                                          |
 
 ### `@kestack/connect-protocol/forward`
 
@@ -86,6 +98,7 @@ pnpm add @kestack/connect-protocol effect
 | `FORWARD_MAX_AGE`    | 60 seconds, how old a signed forward may be.                                     |
 | `forwardPath`        | The path a forward reaches on a Tunnel: `/plugins/<plugin><rest>`.               |
 | `UI_PATH`            | `/ui`, where a Plugin door serves its UI's files.                                |
+| `HEALTH`             | `/health`, the one path on a Computer's tunnel that needs no signature.          |
 | `signCredential`     | Signs a Credential, the User, Computer, Plugin and time, with the Computer Key.  |
 | `verifyCredential`   | Checks a Credential's signature and age, giving it back or `null`.               |
 | `readCredential`     | Reads a Credential's fields without checking it.                                 |
@@ -98,9 +111,8 @@ pnpm add @kestack/connect-protocol effect
 | `placeOfConnect`     | Reads a Connect host into its stage and zone.                                    |
 | `pageOrigin`         | The origin of a Plugin's door, from its Connect's origin.                        |
 | `samePlace`          | Whether a Plugin door and a Connect are of the same stage and zone.              |
-| `pluginKey`          | Signs a plugin key from a Computer Key.                                          |
-| `callerOfKey`        | The Plugin a plugin key was signed for.                                          |
-| `mayReach`           | Whether a caller may reach a Plugin, given what it uses.                         |
+| `allowsOrigin`       | Makes a check of a browser origin against a list of patterns such as `*.x:*`.    |
+| `DEFAULT_ORIGINS`    | The browser origins Cloud takes calls from by default: local and kishore.app.    |
 
 ### `@kestack/connect-protocol/package`
 
@@ -138,6 +150,12 @@ pnpm add @kestack/connect-protocol effect
 | `PackageInvalid`    | The error for a built Plugin that does not check out.                                                 |
 | `readTables`        | Reads `tables.json` into std-toolkit table snapshots, failing with `TablesUnreadable`.                |
 | `TablesUnreadable`  | The error for a `tables.json` that is not a list of table snapshots.                                  |
+| `tableBreaks`       | How a Release's `tables.json` would break the tables kept from earlier Releases, one line each.       |
+| `releaseTag`        | The GitHub release tag of a Plugin's version: `<plugin>@<version>`.                                   |
+| `releaseAsset`      | The asset that release carries: `<plugin>-<version>.tgz`.                                             |
+| `versionOfTag`      | The semver a tag gives for a Plugin, or `null` when it is another Plugin's or no semver.              |
+| `localVersion`      | The version of a local folder's build: `local-` and the first 12 digits of its content hash.          |
+| `LOCAL_PREFIX`      | `local-`.                                                                                             |
 | `PluginSource`      | The Schema of where a Plugin comes from: `GitHub` with owner, repo and Plugin, or a local `Folder`.   |
 | `nameOfSource`      | The Plugin name a Source gives: the GitHub Plugin, or the folder's name, or `null`.                   |
 | `parseSource`       | Reads `github.com/<owner>/<repo>#<plugin>` or a folder path, failing with `SourceInvalid`.            |

@@ -24,10 +24,6 @@ import {
 import { RpcClient, RpcSerialization, RpcServer } from 'effect/rpc';
 import { NodeHttpServer } from '@effect/platform-node';
 import {
-  ASSETS_DOOR,
-  computerOfAssets,
-} from '@kestack/connect-protocol/forward';
-import {
   DESCRIBE_FLAG,
   HOST_PATH,
   HostApi,
@@ -61,7 +57,7 @@ const whyOf = (error: unknown): string =>
 export interface PluginPlace {
   readonly listen: string;
   readonly data: string;
-  readonly assets: string;
+  readonly computer: string;
   readonly connectUrl: string;
   readonly token: string;
 }
@@ -80,8 +76,6 @@ const TELL_TRIES = 10;
 
 const AGAIN_AFTER = '200 millis';
 
-const ASSETS_FOLDER = 'assets';
-
 const fromEnv = (variable: string) => {
   const value = process.env[variable];
   if (!value) throw new NotStartedByConnect(variable);
@@ -91,7 +85,7 @@ const fromEnv = (variable: string) => {
 const placeFromEnv = (): PluginPlace => ({
   listen: fromEnv(PluginEnv.listen),
   data: fromEnv(PluginEnv.data),
-  assets: fromEnv(PluginEnv.assets),
+  computer: fromEnv(PluginEnv.computer),
   connectUrl: fromEnv(PluginEnv.connectUrl),
   token: fromEnv(PluginEnv.connectToken),
 });
@@ -186,7 +180,6 @@ const serving = (
     const scope = yield* Effect.scope;
     const { host, port } = addressOf(place.listen);
     const files = folderIn(place.data, FILES_FOLDER);
-    const assets = folderIn(place.data, ASSETS_FOLDER);
     const database = yield* Effect.cached(
       Effect.map(openDatabase(place.data), (opened) =>
         makeNodeSQLite({ database: opened }),
@@ -211,7 +204,7 @@ const serving = (
             return yield* Layer.buildWithScope(bound.layer, scope);
           }),
       },
-      files: diskFiles(files, computerOfAssets(place.assets) ?? 'this'),
+      files: diskFiles(files, place.computer),
       status: {
         line: (text, kind = 'success') => say({ _tag: 'Line', text, kind }),
       },
@@ -222,7 +215,6 @@ const serving = (
         ? Layer.empty
         : mcpRoutes(plugin, toolHandlers(plugin, context)),
       HttpStaticServer.layer({ root: files, prefix: FILES_DOOR }),
-      HttpStaticServer.layer({ root: assets, prefix: ASSETS_DOOR }),
       onlyWithToken(place.token),
     );
     yield* Layer.build(

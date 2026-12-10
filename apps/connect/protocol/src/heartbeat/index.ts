@@ -11,6 +11,7 @@ export {
   Address,
   Answer,
   AuthInfo,
+  ComputerKind,
   ConnectionRemoved,
   ConnectionTaken,
   ListedComputer,
@@ -18,6 +19,7 @@ export {
   Plugin,
   PluginRun,
   Report,
+  ReportedPlugin,
   Version,
 } from './report.js';
 export {
@@ -32,21 +34,12 @@ export {
 } from '../shared/index.js';
 export {
   DESCRIBE_FLAG,
-  HTTP_PATH,
   MCP_PATH,
   PluginEnv,
   RPC_PATH,
   sameSecret,
   TOKEN_HEADER,
 } from './env.js';
-export {
-  Directory,
-  DirectoryComputer,
-  DirectoryPlugin,
-  HOST_PATH,
-  HostApi,
-  HostStatus,
-  UnknownToken,
-} from './host.js';
+export { HOST_PATH, HostApi, HostStatus, UnknownToken } from './host.js';
 export { outdatedLine } from './versions.js';
 export type { StatusTone } from '../shared/index.js';

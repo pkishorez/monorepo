@@ -17,7 +17,7 @@ export class Computer extends Context.Service<
       answers: ComputerAnswers,
     ) => Effect.Effect<void, ComputerApiFailed, Scope.Scope>;
   }
->()('Connect/service/Computer') {}
+>()('Cli/service/Computer') {}
 
 export interface ComputerAnswers {
   readonly reportNow: Effect.Effect<void>;

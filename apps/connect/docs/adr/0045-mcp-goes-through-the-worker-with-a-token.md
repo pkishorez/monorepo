@@ -55,3 +55,15 @@ from the newest online Computer, or by the Worker when none is.
 - Cloud cannot yet tell the Bot: the Heartbeat does not carry a Plugin's
   `reach`, so every Credential is `Plugin(p)` until it does.
 - A Plugin tool with its own `computer` input loses it to the Worker's.
+
+## Update
+
+The kit's MCP is now sessionless: it also speaks MCP `2026-07-28`, where
+each POST carries its own metadata, so a call needs no `initialize` and no
+session first. A forwarded call is now one round trip through the Tunnel,
+with no `DELETE` after it, and the Worker answers `initialize` itself from
+the Computer's `server/discover`.
+
+Cloud now knows a Plugin's `reach`: the Heartbeat (Report v8) carries it
+for each Plugin, so a Credential of the official `bot` whose Computer
+reports `reach: 'all'` is the Bot.

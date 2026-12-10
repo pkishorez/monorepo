@@ -1,9 +1,10 @@
 export const PluginEnv = {
   listen: 'PLUGIN_LISTEN',
   data: 'PLUGIN_DATA',
-  assets: 'PLUGIN_ASSETS',
+  computer: 'PLUGIN_COMPUTER',
   connectUrl: 'CONNECT_URL',
   connectToken: 'CONNECT_TOKEN',
+  credential: 'CONNECT_CREDENTIAL',
 } as const;
 
 export const TOKEN_HEADER = 'connect-token';
@@ -22,7 +23,5 @@ export const sameSecret = (given: string, held: string): boolean => {
 export const RPC_PATH = '/rpc';
 
 export const MCP_PATH = '/mcp';
-
-export const HTTP_PATH = '/http';
 
 export const DESCRIBE_FLAG = '--describe';

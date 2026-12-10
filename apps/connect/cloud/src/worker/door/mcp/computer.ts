@@ -1,5 +1,10 @@
 import { Effect, Schema } from 'effect';
-import { MCP_PATH, type Statuses } from '@kestack/connect-protocol/heartbeat';
+import {
+  type ComputerKind,
+  MCP_PATH,
+  type ReportedPlugin,
+  type Statuses,
+} from '@kestack/connect-protocol/heartbeat';
 import { type Message, type Reply, replyOf } from './tools.js';
 
 export class Unanswered extends Schema.TaggedError<Unanswered>()('Unanswered', {
@@ -13,6 +18,8 @@ export interface McpComputer {
   readonly url: string | null;
   readonly key: string;
   readonly lastSeen: number;
+  readonly kind: ComputerKind | null;
+  readonly reported: Readonly<Record<string, ReportedPlugin>>;
   readonly statuses: Statuses;
   readonly versions: Readonly<Record<string, string>>;
 }
@@ -35,36 +42,71 @@ export interface Forwarding {
     plugin: string,
   ) => McpComputer | null;
   readonly online: (computer: McpComputer) => boolean;
-  readonly title: (plugin: string) => string;
+  readonly title: (
+    computers: ReadonlyArray<McpComputer>,
+    plugin: string,
+  ) => string;
 }
 
 export interface Talk {
   readonly forwarding: Forwarding;
   readonly computer: McpComputer;
   readonly plugin: string;
-  readonly version: string;
 }
 
-const SESSION = 'mcp-session-id';
-const VERSION = 'mcp-protocol-version';
+const SESSIONLESS = '2026-07-28';
 
-const OPENING = 'connect-cloud';
+const ASKER = { name: 'connect-cloud', version: '1' };
 
-const post = (talk: Talk, message: Message, session: string | null) => {
+const metaOf = (message: Message) => {
+  const meta = message.params?.['_meta'];
+  return typeof meta === 'object' && meta !== null ? meta : {};
+};
+
+const selfContained = (message: Message): Message => ({
+  ...message,
+  params: {
+    ...message.params,
+    _meta: {
+      ...metaOf(message),
+      'io.modelcontextprotocol/protocolVersion': SESSIONLESS,
+      'io.modelcontextprotocol/clientCapabilities': {},
+      'io.modelcontextprotocol/clientInfo': ASKER,
+    },
+  },
+});
+
+const SENTINEL = ['=?base64?', '?='] as const;
+
+const headerValue = (value: string) =>
+  /^[\x20-\x7e]*$/.test(value) &&
+  value.trim() === value &&
+  !(value.startsWith(SENTINEL[0]) && value.endsWith(SENTINEL[1]))
+    ? value
+    : `${SENTINEL[0]}${btoa(String.fromCharCode(...new TextEncoder().encode(value)))}${SENTINEL[1]}`;
+
+const routed = (message: Message) => {
   const headers = new Headers({
     'content-type': 'application/json',
     accept: 'application/json, text/event-stream',
+    'mcp-protocol-version': SESSIONLESS,
+    'mcp-method': message.method,
   });
-  if (session !== null) {
-    headers.set(SESSION, session);
-    headers.set(VERSION, talk.version);
-  }
-  return talk.forwarding
+  const name = message.params?.['name'];
+  if (message.method === 'tools/call' && typeof name === 'string')
+    headers.set('mcp-name', headerValue(name));
+  return headers;
+};
+
+const nameOf = (talk: Talk) => talk.computer.displayName ?? talk.computer.name;
+
+const post = (talk: Talk, message: Message) =>
+  talk.forwarding
     .send(talk.computer, talk.plugin, {
       method: 'POST',
       rest: MCP_PATH,
-      headers,
-      body: JSON.stringify(message),
+      headers: routed(message),
+      body: JSON.stringify(selfContained(message)),
     })
     .pipe(
       Effect.mapError(
@@ -86,26 +128,6 @@ const post = (talk: Talk, message: Message, session: string | null) => {
             ),
       ),
     );
-};
-
-const nameOf = (talk: Talk) => talk.computer.displayName ?? talk.computer.name;
-
-const close = (talk: Talk, session: string | null) =>
-  session === null
-    ? Effect.void
-    : talk.forwarding
-        .send(talk.computer, talk.plugin, {
-          method: 'DELETE',
-          rest: MCP_PATH,
-          headers: new Headers({ [SESSION]: session, [VERSION]: talk.version }),
-          body: null,
-        })
-        .pipe(
-          Effect.flatMap((response) =>
-            Effect.promise(() => response.body?.cancel() ?? Promise.resolve()),
-          ),
-          Effect.ignore,
-        );
 
 const framesOf = (text: string, type: string | null) =>
   type?.includes('text/event-stream')
@@ -141,80 +163,13 @@ const replyTo = (message: Message, talk: Talk) => (response: Response) =>
     },
   );
 
-const opened = (talk: Talk) =>
-  Effect.flatMap(
-    post(
-      talk,
-      {
-        jsonrpc: '2.0',
-        id: OPENING,
-        method: 'initialize',
-        params: {
-          protocolVersion: talk.version,
-          capabilities: {},
-          clientInfo: { name: OPENING, version: '1' },
-        },
-      },
-      null,
-    ),
-    (response) => {
-      const session = response.headers.get(SESSION);
-      return Effect.flatMap(
-        Effect.promise(() => response.body?.cancel() ?? Promise.resolve()),
-        () =>
-          session === null
-            ? Effect.fail(
-                new Unanswered({
-                  why: `${nameOf(talk)} started no MCP session for ${talk.plugin}.`,
-                }),
-              )
-            : Effect.succeed(session),
-      );
-    },
-  );
-
 export const askFor = (
   talk: Talk,
   message: Message,
 ): Effect.Effect<Reply, Unanswered> =>
-  message.method === 'initialize'
-    ? Effect.flatMap(post(talk, message, null), (response) =>
-        Effect.ensuring(
-          replyTo(message, talk)(response),
-          close(talk, response.headers.get(SESSION)),
-        ),
-      )
-    : Effect.acquireUseRelease(
-        opened(talk),
-        (session) =>
-          Effect.flatMap(post(talk, message, session), replyTo(message, talk)),
-        (session) => close(talk, session),
-      );
-
-const closing = (response: Response, done: () => Promise<void>) => {
-  const headers = new Headers(response.headers);
-  headers.delete(SESSION);
-  const body =
-    response.body === null
-      ? null
-      : response.body.pipeThrough(new TransformStream({ flush: done }));
-  if (body === null) void done();
-  return new Response(body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
-};
+  Effect.flatMap(post(talk, message), replyTo(message, talk));
 
 export const passFor = (
   talk: Talk,
   message: Message,
-): Effect.Effect<Response, Unanswered> =>
-  Effect.flatMap(opened(talk), (session) =>
-    post(talk, message, session).pipe(
-      Effect.tapError(() => close(talk, session)),
-      Effect.map((response) =>
-        closing(response, () => Effect.runPromise(close(talk, session))),
-      ),
-    ),
-  );
+): Effect.Effect<Response, Unanswered> => post(talk, message);

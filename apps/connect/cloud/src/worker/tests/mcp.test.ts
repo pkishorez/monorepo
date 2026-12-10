@@ -9,6 +9,7 @@ import { fakeComputer, type Heard } from './computer.js';
 import {
   answering,
   as,
+  OFFICIAL,
   cloudAs,
   driver,
   now,
@@ -34,19 +35,35 @@ afterEach(async () => {
 const TODOS = 'https://todos-plugin.kishore.test/mcp';
 const NOTES = 'https://notes-plugin.kishore.test/mcp';
 const ALL = 'https://connect.kishore.test/mcp';
+const BOT_MCP = 'https://bot-plugin.kishore.test/mcp';
 const MCPS = 'https://connect.kishore.test/mcps';
 const NOTES_SOURCE = 'github.com/ada/plugins#notes';
+const BOT_SOURCE = {
+  _tag: 'GitHub',
+  owner: 'pkishorez',
+  repo: 'monorepo',
+  plugin: BOT,
+} as const;
 
 const computer = async (
   user: User,
   id: string,
   plugins: ReadonlyArray<'todos' | 'notes'>,
   name = id,
+  reported: Omit<NonNullable<Parameters<typeof reportOf>[1]>, 'name'> = {},
 ) => {
   const fake = await fakeComputer(id, plugins, heard, () => now);
   answering.set(`${id}.tunnel.test`, fake.answer);
   closing.push(fake.close);
-  return as(user, (m) => m.Report(reportOf(id, { name, ready: plugins })));
+  return as(user, (m) =>
+    m.Report(
+      reportOf(id, {
+        ...reported,
+        name,
+        ready: [...plugins, ...(reported.ready ?? [])],
+      }),
+    ),
+  );
 };
 
 const tokenOf = async (user: User) =>
@@ -221,12 +238,12 @@ describe('MCP tokens', () => {
     );
     expect(hub.status).toBe(200);
     expect(hub.headers.get('access-control-allow-origin')).toBeNull();
-    expect(heard.filter(({ method }) => method === 'POST')).toHaveLength(2);
+    expect(heard.map(({ method }) => method)).toEqual(['POST']);
   });
 });
 
 describe("a Plugin's MCP", () => {
-  it('answers initialize from a Computer, with tools only and no session of its own', async () => {
+  it('answers initialize with what its Computer says of itself, in one sessionless POST, and keeps no session of its own', async () => {
     const ada = signIn('ada');
     await computer(ada, 'i1', ['todos']);
     const token = await tokenOf(ada);
@@ -247,7 +264,9 @@ describe("a Plugin's MCP", () => {
         instructions: 'todos kept on each Computer.',
       },
     });
-    expect(heard.map(({ method }) => method)).toEqual(['POST', 'DELETE']);
+    expect(heard).toMatchObject([
+      { method: 'POST', body: { method: 'server/discover' } },
+    ]);
     expect(
       (
         await rpc(TODOS, token, {
@@ -321,7 +340,7 @@ describe("a Plugin's MCP", () => {
       body: { params: { name: 'add_todo', arguments: { text: 'milk' } } },
     });
     expect(heard.every(({ computer: at }) => at === 'c2')).toBe(true);
-    expect(heard.at(-1)!.method).toBe('DELETE');
+    expect(heard).toHaveLength(1);
     expect(
       (await call(TODOS, token, 'list_todos', { computer: 'c1' })).result
         .structuredContent,
@@ -364,7 +383,7 @@ describe("a Plugin's MCP", () => {
     expect(offline.result.content[0]!.text).toBe('laptop is offline.');
   });
 
-  it('reads a tools/list sent as server-sent events, and passes a streamed call through, closing its session when it ends', async () => {
+  it('reads a tools/list sent as server-sent events, and passes a streamed call through, each in one self-contained POST', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.Report(reportOf('s1', { ready: ['todos'] })));
     const token = await tokenOf(ada);
@@ -372,17 +391,22 @@ describe("a Plugin's MCP", () => {
     const sse = (text: string) =>
       new Response(text, { headers: { 'content-type': 'text/event-stream' } });
     answering.set('s1.tunnel.test', async (request) => {
-      if (request.method === 'DELETE') {
-        seen.push(`DELETE ${request.headers.get('mcp-session-id')}`);
-        return new Response(null, { status: 204 });
-      }
-      const body = (await request.json()) as { id: number; method: string };
-      seen.push(body.method);
-      if (body.method === 'initialize')
-        return Response.json(
-          { jsonrpc: '2.0', id: body.id, result: {} },
-          { headers: { 'mcp-session-id': 'computer-session' } },
-        );
+      const body = (await request.json()) as {
+        id: number;
+        method: string;
+        params: { _meta: Record<string, unknown> };
+      };
+      seen.push(
+        [
+          request.method,
+          body.method,
+          request.headers.get('mcp-protocol-version'),
+          request.headers.get('mcp-method'),
+          request.headers.get('mcp-name'),
+          request.headers.get('mcp-session-id'),
+          body.params._meta['io.modelcontextprotocol/protocolVersion'],
+        ].join(' '),
+      );
       if (body.method === 'tools/list')
         return sse(
           `data: {"jsonrpc":"2.0","method":"notifications/message","params":{}}\n\ndata: {"jsonrpc":"2.0","id":${body.id},"result":{"tools":[{"name":"ask","inputSchema":{"type":"object"}}]}}\n\n`,
@@ -402,12 +426,8 @@ describe("a Plugin's MCP", () => {
     expect(streamed.headers.get('mcp-session-id')).toBeNull();
     expect(await streamed.text()).toContain('notifications/progress');
     expect(seen).toEqual([
-      'initialize',
-      'tools/list',
-      'DELETE computer-session',
-      'initialize',
-      'tools/call',
-      'DELETE computer-session',
+      'POST tools/list 2026-07-28 tools/list   2026-07-28',
+      'POST tools/call 2026-07-28 tools/call ask  2026-07-28',
     ]);
   });
 
@@ -505,6 +525,27 @@ describe('the one MCP for every Plugin', () => {
     });
   });
 
+  it('titles each Plugin on /mcps as its newest Computer reported it, and by its name only when none did', async () => {
+    const ada = signIn('ada');
+    await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
+    await computer(ada, 't1', ['todos'], 't1', {
+      versions: { todos: '1.0.0' },
+      titles: { todos: 'Old to-dos' },
+    });
+    await computer(ada, 't2', ['todos'], 't2', {
+      versions: { todos: '1.1.0' },
+      titles: { todos: 'To-dos' },
+    });
+    const token = await tokenOf(ada);
+    const listed = await cloudAs(null)(
+      new Request(MCPS, { headers: { authorization: `Bearer ${token}` } }),
+    );
+    expect(await listed.json()).toEqual([
+      { plugin: 'todos', title: 'To-dos', mcp: TODOS },
+      { plugin: 'notes', title: 'Notes', mcp: NOTES },
+    ]);
+  });
+
   it('lists the MCP of each Plugin on /mcps', async () => {
     const ada = signIn('ada');
     await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
@@ -570,6 +611,50 @@ describe('a Plugin calling MCP with its Credential', () => {
     setNow(Date.now() + 11 * 60_000);
     expect((await rpc(TODOS, fresh, { method: 'tools/list' })).status).toBe(
       401,
+    );
+  });
+
+  it('calls every Plugin’s MCP as the official bot reporting reach all, and only as that', async () => {
+    OFFICIAL.set(BOT, BOT_SOURCE);
+    try {
+      const ada = signIn('ada');
+      await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
+      const botOf = async (id: string, reach: ReadonlyArray<string>) =>
+        (
+          await computer(ada, id, ['todos', 'notes'], id, {
+            ready: [BOT],
+            reach,
+          })
+        ).plugins.find(({ plugin }) => plugin === BOT)!.credential;
+      const bot = await botOf('b1', [BOT]);
+      expect((await toolsAt(NOTES, bot)).map(({ name }) => name)).toEqual([
+        'add_note',
+        'list_notes',
+        'computers',
+      ]);
+      expect(
+        (await call(NOTES, bot, 'add_note', { text: 'hi', computer: 'b1' }))
+          .result.structuredContent,
+      ).toEqual({ text: 'hi', at: 'b1' });
+      const unreaching = await botOf('b2', []);
+      expect(
+        (await rpc(NOTES, unreaching, { method: 'tools/list' })).status,
+      ).toBe(403);
+    } finally {
+      OFFICIAL.delete(BOT);
+    }
+    const bob = signIn('bob');
+    await as(bob, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
+    await as(bob, (m) => m.AddPlugin({ source: 'github.com/bob/plugins#bot' }));
+    const own = (
+      await computer(bob, 'b3', ['todos', 'notes'], 'b3', {
+        ready: [BOT],
+        reach: [BOT],
+      })
+    ).plugins.find(({ plugin }) => plugin === BOT)!.credential;
+    expect((await rpc(NOTES, own, { method: 'tools/list' })).status).toBe(403);
+    expect((await rpc(BOT_MCP, own, { method: 'tools/list' })).status).toBe(
+      200,
     );
   });
 

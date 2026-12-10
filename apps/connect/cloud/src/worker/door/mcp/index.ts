@@ -31,8 +31,8 @@ import {
   callOf,
   computersAnswer,
   computersTool,
+  discoveredOf,
   failure,
-  keptInitialize,
   listedTools,
   type Message,
   messageOf,
@@ -42,7 +42,6 @@ import {
   type Spot,
   toolFailure,
   toolsOf,
-  versionOf,
   withoutComputer,
 } from './tools.js';
 
@@ -116,11 +115,7 @@ export const mcpOver = (options: McpOptions) => {
       });
     });
 
-  const talkTo = (
-    plugged: Plugged,
-    id: string,
-    version: string,
-  ): Talk | null => {
+  const talkTo = (plugged: Plugged, id: string): Talk | null => {
     const computer = plugged.computers.find((each) => each.id === id);
     return computer === undefined ||
       computer.url === null ||
@@ -130,25 +125,23 @@ export const mcpOver = (options: McpOptions) => {
           forwarding,
           computer,
           plugin: plugged.entry.name,
-          version,
         };
   };
 
-  const newestTalk = (plugged: Plugged, version: string) => {
+  const newestTalk = (plugged: Plugged) => {
     const newest = forwarding.newest(
       plugged.computers.filter((computer) => reachable(computer)),
       plugged.entry.name,
     );
-    return newest === null ? null : talkTo(plugged, newest.id, version);
+    return newest === null ? null : talkTo(plugged, newest.id);
   };
 
   const toolsFrom = (
     plugged: Plugged,
     message: Message,
-    version: string,
     name: (tool: string) => string,
   ) => {
-    const talk = newestTalk(plugged, version);
+    const talk = newestTalk(plugged);
     return talk === null
       ? Effect.succeed(null)
       : Effect.map(askFor(talk, message), (reply) => {
@@ -166,7 +159,6 @@ export const mcpOver = (options: McpOptions) => {
     plugged: Plugged,
     message: Message,
     tool: string,
-    version: string,
   ): Effect.Effect<Response> => {
     const params = callOf(message.params);
     if (params === null)
@@ -179,7 +171,7 @@ export const mcpOver = (options: McpOptions) => {
     const picked = pick(given, plugged.entry.name, plugged.spots);
     if (picked._tag === 'Refused')
       return Effect.succeed(replied(toolFailure(message.id, picked.why)));
-    const talk = talkTo(plugged, picked.id, version);
+    const talk = talkTo(plugged, picked.id);
     if (talk === null) {
       const spot = plugged.spots.find(({ id }) => id === picked.id);
       return Effect.succeed(
@@ -198,12 +190,7 @@ export const mcpOver = (options: McpOptions) => {
   const computerList = (plugged: Plugged) =>
     plugged.spots.map(({ id, name, online }) => ({ id, name, online }));
 
-  const forPlugin = (
-    request: Request,
-    signed: Signed,
-    page: PageAt,
-    message: Message,
-  ) =>
+  const forPlugin = (signed: Signed, page: PageAt, message: Message) =>
     Effect.gen(function* () {
       const plugged = (yield* pluggedFor(signed)).find(
         ({ entry }) => entry.name === page.plugin,
@@ -214,17 +201,30 @@ export const mcpOver = (options: McpOptions) => {
           'PluginNotFound',
           `${page.plugin} is not on your Plugin list.`,
         );
-      const version = versionOf(request.headers.get('mcp-protocol-version'));
       const own = {
         name: page.plugin,
-        instructions: `${titled(page.plugin)} on your Computers.`,
+        instructions: `${titled(plugged.computers, page.plugin)} on your Computers.`,
       };
       switch (message.method) {
         case 'initialize': {
-          const talk = newestTalk(plugged, version);
+          const talk = newestTalk(plugged);
           if (talk === null) return replied(ownInitialize(message, own));
-          return yield* askFor(talk, message).pipe(
-            Effect.map((reply) => replied(keptInitialize(reply))),
+          const discover: Message = {
+            jsonrpc: '2.0',
+            id: 'discover',
+            method: 'server/discover',
+          };
+          return yield* askFor(talk, discover).pipe(
+            Effect.map((reply) =>
+              replied(
+                ownInitialize(message, {
+                  ...own,
+                  instructions:
+                    discoveredOf(reply.result)?.instructions ??
+                    own.instructions,
+                }),
+              ),
+            ),
             Effect.catch(() =>
               Effect.succeed(replied(ownInitialize(message, own))),
             ),
@@ -234,12 +234,7 @@ export const mcpOver = (options: McpOptions) => {
           const builtIn = computersTool(
             `Lists your Computers that run ${page.plugin}: each one's id, name and whether it is online.`,
           );
-          return yield* toolsFrom(
-            plugged,
-            message,
-            version,
-            (tool) => tool,
-          ).pipe(
+          return yield* toolsFrom(plugged, message, (tool) => tool).pipe(
             Effect.map((listed) =>
               replied(
                 answer(message.id, {
@@ -259,7 +254,7 @@ export const mcpOver = (options: McpOptions) => {
           const name = callOf(message.params)?.name;
           if (name === COMPUTERS_TOOL)
             return replied(computersAnswer(message.id, computerList(plugged)));
-          return yield* called(plugged, message, name ?? '', version);
+          return yield* called(plugged, message, name ?? '');
         }
       }
       return replied(
@@ -271,10 +266,9 @@ export const mcpOver = (options: McpOptions) => {
       );
     });
 
-  const forAll = (request: Request, signed: Signed, message: Message) =>
+  const forAll = (signed: Signed, message: Message) =>
     Effect.gen(function* () {
       const plugged = yield* pluggedFor(signed);
-      const version = versionOf(request.headers.get('mcp-protocol-version'));
       switch (message.method) {
         case 'initialize':
           return replied(
@@ -292,7 +286,7 @@ export const mcpOver = (options: McpOptions) => {
           const lists = yield* Effect.forEach(
             plugged.filter(({ spots }) => spots.some(({ online }) => online)),
             (each) =>
-              toolsFrom(each, listing, version, (tool) =>
+              toolsFrom(each, listing, (tool) =>
                 toolOf(each.entry.name, tool),
               ).pipe(
                 Effect.timeoutOption(LIST_WITHIN),
@@ -341,7 +335,7 @@ export const mcpOver = (options: McpOptions) => {
             return replied(
               failure(message.id, INVALID_PARAMS, `There is no tool ${name}.`),
             );
-          return yield* called(found, message, split.tool, version);
+          return yield* called(found, message, split.tool);
         }
       }
       return replied(
@@ -356,7 +350,6 @@ export const mcpOver = (options: McpOptions) => {
   const served =
     <P extends Place>(
       answerWith: (
-        request: Request,
         signed: Signed,
         message: Message,
         place: P,
@@ -395,12 +388,12 @@ export const mcpOver = (options: McpOptions) => {
         if (message.id === undefined)
           return new Response(null, { status: 202 });
         if (message.method === 'ping') return replied(answer(message.id, {}));
-        return yield* answerWith(request, signed, message, place);
+        return yield* answerWith(signed, message, place);
       });
 
-  const plugin = served((request, signed, message, page: PageAt) =>
+  const plugin = served((signed, message, page: PageAt) =>
     mayCall(signed.caller, { plugin: page.plugin, door: 'mcp' })
-      ? forPlugin(request, signed, page, message)
+      ? forPlugin(signed, page, message)
       : Effect.succeed(
           problem(403, 'NotAllowed', `You may not call ${page.plugin}'s MCP.`),
         ),
@@ -426,11 +419,13 @@ export const mcpOver = (options: McpOptions) => {
           status: 405,
           headers: { allow: 'GET' },
         });
-      const listed = (yield* pluggedFor(signed)).map(({ entry }): McpLink => ({
-        plugin: entry.name,
-        title: titled(entry.name),
-        mcp: `https://${pageHost({ ...place, plugin: entry.name })}${MCP_PATH}`,
-      }));
+      const listed = (yield* pluggedFor(signed)).map(
+        ({ entry, computers }): McpLink => ({
+          plugin: entry.name,
+          title: titled(computers, entry.name),
+          mcp: `https://${pageHost({ ...place, plugin: entry.name })}${MCP_PATH}`,
+        }),
+      );
       return Response.json(listed, { headers: NO_STORE });
     });
 

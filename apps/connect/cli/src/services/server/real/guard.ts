@@ -1,169 +1,95 @@
-import type { IncomingHttpHeaders } from 'node:http';
 import {
-  allowsOrigin,
-  assetsOfPath,
-  HEALTH,
-  KEY_HEADER,
-  KEY_PREFIX,
-  pluginHttpOfPath,
-  callerOfKey,
-  isPluginName,
-  pluginKey,
+  FORWARD_HEADER,
+  verifyForward,
 } from '@kestack/connect-protocol/forward';
-import { sameSecret } from '@kestack/connect-protocol/heartbeat';
 
 export interface Refusal {
   readonly status: number;
   readonly text: string;
 }
 
-export const EXPIRED: Refusal = {
+export const UNSIGNED: Refusal = {
   status: 401,
-  text: 'That key has expired; ask Cloud for this Connection’s key',
+  text: 'This Computer takes only calls Cloud signed',
 };
 
-export const NEEDS_KEY: Refusal = {
-  status: 401,
-  text: 'This Connection needs its key',
+export const NOT_FOUND: Refusal = { status: 404, text: 'Not found' };
+
+export const STARTING: Refusal = {
+  status: 503,
+  text: 'This Plugin is starting; try again shortly',
 };
 
-export const NOT_ALLOWED: Refusal = {
-  status: 403,
-  text: 'This origin is not allowed',
+export type Door = 'ui' | 'rpc' | 'mcp' | 'files';
+
+export interface Asked {
+  readonly plugin: string;
+  readonly door: Door;
+  readonly rest: string;
+  readonly query: string;
+}
+
+const PLUGIN = /^\/plugins\/([a-z0-9][a-z0-9-]{0,62})(\/[^?#]*)(\?[^#]*)?$/;
+
+const doorOf = (rest: string): Door | null => {
+  if (rest.startsWith('/ui/')) return 'ui';
+  if (rest.startsWith('/files/')) return 'files';
+  if (rest === '/rpc') return 'rpc';
+  if (rest === '/mcp') return 'mcp';
+  return null;
 };
 
-export const NOT_REACHED: Refusal = {
-  status: 403,
-  text: 'That key cannot reach this',
+const climbs = (rest: string) =>
+  rest
+    .split('/')
+    .some((part) => /^(\.|%2e){1,2}$/i.test(part) || /%2f|%5c|\\/i.test(part));
+
+export const askedOf = (url: string): Asked | null => {
+  const found = PLUGIN.exec(url);
+  if (found === null) return null;
+  const rest = found[2]!;
+  const door = doorOf(rest);
+  return door === null || climbs(rest)
+    ? null
+    : { plugin: found[1]!, door, rest, query: found[3] ?? '' };
 };
 
-export const MASTER = 'connect';
-
-export type Door = 'asset' | 'http' | 'health' | 'keyed';
-
-const offered = (header: string | ReadonlyArray<string> | undefined) =>
-  (Array.isArray(header) ? header.join(',') : ((header as string) ?? ''))
-    .split(',')
-    .map((each) => each.trim())
-    .filter((each) => each !== '');
-
-export const pathOf = (url: string | undefined) => (url ?? '').split('?')[0];
-
-export const doorOf = (url: string | undefined): Door => {
-  const path = pathOf(url) ?? '';
-  if (assetsOfPath(path) !== null) return 'asset';
-  if (pluginHttpOfPath(path) !== null) return 'http';
-  return path === HEALTH ? 'health' : 'keyed';
-};
-
-export const keysGiven = (headers: IncomingHttpHeaders) => [
-  ...offered(headers['sec-websocket-protocol'])
-    .filter((each) => each.startsWith(KEY_PREFIX))
-    .map((each) => each.slice(KEY_PREFIX.length)),
-  ...offered(headers[KEY_HEADER]),
-];
-
-const MOST_CALLERS = 256;
-
-export const keyCheck = (keys: () => ReadonlyArray<string>) => {
-  const made = new Map<string, Map<string, Promise<string>>>();
-  const expected = (key: string, caller: string) => {
-    const byCaller = made.get(key) ?? new Map<string, Promise<string>>();
-    if (byCaller.size >= MOST_CALLERS) byCaller.clear();
-    made.set(key, byCaller);
-    const known = byCaller.get(caller);
-    if (known !== undefined) return known;
-    const fresh = pluginKey(key, caller);
-    byCaller.set(caller, fresh);
-    return fresh;
-  };
-  return async (given: ReadonlyArray<string>): Promise<string | null> => {
-    const held = keys();
-    for (const key of made.keys()) if (!held.includes(key)) made.delete(key);
-    if (given.some((each) => held.some((key) => sameSecret(each, key))))
-      return MASTER;
-    for (const each of given) {
-      const caller = callerOfKey(each);
-      if (caller === null || caller === MASTER || !isPluginName(caller))
-        continue;
-      for (const key of held)
-        if (sameSecret(each, await expected(key, caller))) return caller;
-    }
+export const decodedOf = (part: string): string | null => {
+  try {
+    return decodeURIComponent(part);
+  } catch {
     return null;
-  };
+  }
 };
 
-const ANY_ORIGIN = { 'access-control-allow-origin': '*' };
-
-const KEYED_HEADERS = [
-  'content-type',
-  'accept',
-  'mcp-session-id',
-  'mcp-protocol-version',
-  'last-event-id',
-  'traceparent',
-  'tracestate',
-  'b3',
-  KEY_HEADER,
-].join(', ');
-
-const ANY_METHOD = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
-
-export const corsOf = (origins: ReadonlyArray<string>) => {
-  const allowed = allowsOrigin(origins);
-  return (door: Door, headers: IncomingHttpHeaders): Record<string, string> => {
-    const origin = headers.origin;
-    if (door === 'asset') return ANY_ORIGIN;
-    if (origin === undefined) return { vary: 'Origin' };
-    if (door === 'http')
-      return {
-        'access-control-allow-origin': origin,
-        'access-control-allow-methods': ANY_METHOD,
-        'access-control-allow-headers':
-          offered(headers['access-control-request-headers']).join(', ') ||
-          KEYED_HEADERS,
-        'access-control-max-age': '600',
-        vary: 'Origin',
-      };
-    return !allowed(origin)
-      ? { vary: 'Origin' }
-      : {
-          'access-control-allow-origin': origin,
-          'access-control-allow-methods': 'GET, POST, DELETE',
-          'access-control-allow-headers': KEYED_HEADERS,
-          'access-control-expose-headers': 'mcp-session-id',
-          'access-control-max-age': '600',
-          vary: 'Origin',
-        };
-  };
+export const isSigned = async (options: {
+  readonly keys: ReadonlyArray<string>;
+  readonly computer: string;
+  readonly method: string;
+  readonly url: string;
+  readonly plugin: string;
+  readonly header: string | ReadonlyArray<string> | undefined;
+  readonly now: number;
+}) => {
+  const { header } = options;
+  if (typeof header !== 'string') return false;
+  for (const key of options.keys)
+    if (
+      key !== '' &&
+      (await verifyForward(
+        key,
+        {
+          method: options.method,
+          plugin: options.plugin,
+          computer: options.computer,
+          path: options.url,
+        },
+        header,
+        options.now,
+      ))
+    )
+      return true;
+  return false;
 };
 
-export const isPreflight = (
-  door: Door,
-  method: string | undefined,
-  headers: IncomingHttpHeaders,
-) =>
-  method === 'OPTIONS' &&
-  (door !== 'http' ||
-    (headers.origin !== undefined &&
-      headers['access-control-request-method'] !== undefined));
-
-export const originRefusal = (
-  origins: ReadonlyArray<string>,
-): ((door: Door, origin: string | undefined) => Refusal | null) => {
-  const allowed = allowsOrigin(origins);
-  return (door, origin) =>
-    door !== 'asset' &&
-    door !== 'http' &&
-    origin !== undefined &&
-    !allowed(origin)
-      ? NOT_ALLOWED
-      : null;
-};
-
-export const withoutKey = (
-  header: string | ReadonlyArray<string> | undefined,
-) => {
-  const left = offered(header).filter((each) => !each.startsWith(KEY_PREFIX));
-  return left.length === 0 ? undefined : left.join(', ');
-};
+export const SIGNATURE_HEADER = FORWARD_HEADER;

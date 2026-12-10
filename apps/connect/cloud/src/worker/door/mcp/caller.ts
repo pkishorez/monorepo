@@ -54,12 +54,14 @@ export const credentialSource =
       const entry = (yield* options.plugins(credential.user)).find(
         ({ name }) => name === credential.plugin,
       );
-      return entry === undefined
-        ? null
-        : {
-            user: credential.user,
-            caller: credentialCaller(entry, undefined),
-          };
+      if (entry === undefined) return null;
+      const reach = Object.hasOwn(computer.reported, entry.name)
+        ? computer.reported[entry.name]!.reach
+        : undefined;
+      return {
+        user: credential.user,
+        caller: credentialCaller(entry, reach),
+      };
     });
 
 const BEARER = /^Bearer\s+(\S+)\s*$/i;

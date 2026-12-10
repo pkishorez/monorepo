@@ -16,13 +16,13 @@
     },
     {
       "from": "src/commands/serve.ts",
-      "to": "src/actor-connect/index.ts",
-      "reason": "serve runs Connect."
+      "to": "src/actor-cli/index.ts",
+      "reason": "serve runs the Cli."
     },
     {
       "from": "src/commands/serve.ts",
       "to": "src/devtools/index.ts",
-      "reason": "serve runs Connect headless and shows it in DevTools."
+      "reason": "serve runs the Cli headless and shows it in DevTools."
     }
   ]
 }

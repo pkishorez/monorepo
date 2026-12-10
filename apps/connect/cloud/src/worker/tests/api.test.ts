@@ -60,9 +60,41 @@ describe('the Heartbeat', () => {
         running: true,
         on: true,
         version: '1.2.0',
-        status: null,
+        status: { _tag: 'Starting', line: null },
+        title: null,
+        update: null,
       },
     ]);
+    expect(listed!.kind).toBeNull();
+  });
+
+  it('shows the Hub what each Computer reported: its kind, and each Plugin’s title and the update it did not take', async () => {
+    const ada = signIn('ada');
+    await as(ada, (m) =>
+      m.Report({
+        ...reportOf('m3', { kind: 'mac', ready: ['todos'] }),
+        plugins: {
+          todos: {
+            version: '0.0.3',
+            title: 'To-dos',
+            status: { _tag: 'Ready' },
+            update: '0.0.4 not taken: it would break a table',
+          },
+        },
+      }),
+    );
+    const [listed] = await as(ada, (m) => m.List());
+    expect(listed).toMatchObject({
+      kind: 'mac',
+      plugins: [
+        {
+          plugin: 'todos',
+          version: '0.0.3',
+          title: 'To-dos',
+          update: '0.0.4 not taken: it would break a table',
+        },
+      ],
+    });
   });
 
   it("refuses another User's Computer id, and a removed one", async () => {

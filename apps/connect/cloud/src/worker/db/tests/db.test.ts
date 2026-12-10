@@ -55,11 +55,55 @@ it('keeps only each default Instance when a v7 Connection is read', () => {
     deletedDefaults: ['bot'],
   });
   expect(read).toMatchObject({
-    statuses: { todos: { _tag: 'Ready' } },
+    reported: {
+      todos: {
+        version: '',
+        title: 'todos',
+        status: { _tag: 'Ready' },
+        update: null,
+      },
+    },
     plugins: [{ plugin: 'todos', runner: 'docker', running: false }],
     turnedOff: ['bot'],
-    versions: {},
+    kind: null,
   });
   expect(read).not.toHaveProperty('instances');
   expect(read).not.toHaveProperty('deletedDefaults');
+});
+
+it('keeps what a v9 Connection reported of each Plugin, its title as its name, when it is read', () => {
+  const read = Schema.decodeUnknownSync(ConnectionRecord.schema)({
+    _v: 'v9',
+    id: 'c1',
+    name: 'Ada',
+    version: '0.0.9',
+    url: null,
+    key: 'k',
+    userId: 'u1',
+    lastSeen: 1,
+    signInId: null,
+    removedAt: null,
+    displayName: null,
+    statuses: { todos: { _tag: 'Ready' }, notes: { _tag: 'Preparing' } },
+    versions: { todos: '1.2.0' },
+    plugins: [],
+    turnedOff: [],
+  });
+  expect(read.kind).toBeNull();
+  expect(read.reported).toEqual({
+    todos: {
+      version: '1.2.0',
+      title: 'todos',
+      status: { _tag: 'Ready' },
+      update: null,
+    },
+    notes: {
+      version: '',
+      title: 'notes',
+      status: { _tag: 'Preparing' },
+      update: null,
+    },
+  });
+  expect(read).not.toHaveProperty('statuses');
+  expect(read).not.toHaveProperty('versions');
 });

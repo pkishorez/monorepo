@@ -14,6 +14,7 @@ import {
   isOn,
   newestOf,
   reachable,
+  reportedTitle,
   send,
 } from './forward.js';
 import { type McpStore, mcpOver as mcpWith } from './mcp/index.js';
@@ -94,6 +95,7 @@ export const doorOver = (options: DoorOptions) => {
           id: computer.id,
           name: computer.displayName ?? computer.name,
           online: reachable(computer, now),
+          kind: computer.kind,
         })),
         { headers: NO_STORE },
       );
@@ -250,7 +252,8 @@ export const mcpOver = (options: {
             }),
       newest: newestOf,
       online: (computer) => reachable(computer, options.now()),
-      title: titled,
+      title: (computers, plugin) =>
+        reportedTitle(computers, plugin) ?? titled(plugin),
     },
   });
 

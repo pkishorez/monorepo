@@ -29,13 +29,6 @@ const cloud = Flag.String('cloud').pipe(
   Flag.withDefault(DEFAULT_CLOUD),
 );
 
-const origin = Flag.String('origin').pipe(
-  Flag.withDescription(
-    'Another origin a browser page may call from, such as https://*.example.ts.net:*; repeatable',
-  ),
-  Flag.atLeast(0),
-);
-
 const heartbeat = Flag.Int('heartbeat').pipe(
   Flag.withDescription(
     `Seconds between Heartbeats; ${DEFAULT_HEARTBEAT} unless given`,
@@ -81,9 +74,8 @@ const root = (commands: Commands) =>
     Command.withSubcommands([
       Command.make(
         'serve',
-        { name, port, cloud, origin, heartbeat, devtools },
-        ({ origin: origins, ...flags }) =>
-          commands.serve({ ...flags, origins }).pipe(Effect.catch(exitWith)),
+        { name, port, cloud, heartbeat, devtools },
+        (flags) => commands.serve(flags).pipe(Effect.catch(exitWith)),
       ).pipe(
         Command.withDescription(
           'Run a Connection: signed in, reachable through its tunnel, reporting its Heartbeat and running its Plugins',
@@ -123,7 +115,6 @@ export interface ServeFlags {
   readonly name: string;
   readonly port: number;
   readonly cloud: string;
-  readonly origins: ReadonlyArray<string>;
   readonly heartbeat: number;
   readonly devtools: Option.Option<string>;
 }

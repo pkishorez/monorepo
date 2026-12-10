@@ -129,4 +129,61 @@ describe('Plugin.test', () => {
         });
       }),
     ));
+
+  it('answers each MCP POST on its own, with no initialize and no session first, as the Worker forwards a call', () =>
+    live(
+      Effect.gen(function* () {
+        const { mcp } = yield* tested;
+        const post = (
+          body: { readonly method: string } & Record<string, unknown>,
+          name?: string,
+        ) =>
+          Effect.promise(() =>
+            mcp(
+              new Request('http://plugin/mcp', {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/json',
+                  accept: 'application/json, text/event-stream',
+                  'mcp-protocol-version': '2026-07-28',
+                  'mcp-method': body.method,
+                  ...(name === undefined ? {} : { 'mcp-name': name }),
+                },
+                body: JSON.stringify({ jsonrpc: '2.0', ...body }),
+              }),
+            ),
+          );
+        const meta = {
+          'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+          'io.modelcontextprotocol/clientCapabilities': {},
+        };
+        const called = yield* post(
+          {
+            id: 1,
+            method: 'tools/call',
+            params: { name: 'forget_all', arguments: {}, _meta: meta },
+          },
+          'forget_all',
+        );
+        expect(called.status).toBe(200);
+        expect(called.headers.get('mcp-session-id')).toBeNull();
+        expect(yield* Effect.promise(() => called.json())).toMatchObject({
+          id: 1,
+          result: { structuredContent: { forgotten: 0 }, isError: false },
+        });
+        const listed = yield* post({
+          id: 2,
+          method: 'tools/list',
+          params: { _meta: meta },
+        });
+        const { result } = (yield* Effect.promise(() => listed.json())) as {
+          result: { tools: ReadonlyArray<{ name: string }> };
+        };
+        expect(result.tools.map(({ name }) => name)).toEqual([
+          'add_note',
+          'get_note',
+          'forget_all',
+        ]);
+      }),
+    ));
 });

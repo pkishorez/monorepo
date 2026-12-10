@@ -11,10 +11,13 @@ import {
 import { FetchHttpClient } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 
+const ComputerKind = Schema.Literals(['mac', 'linux', 'windows']);
+
 export const Computer = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   online: Schema.Boolean,
+  kind: Schema.optionalKey(Schema.NullOr(ComputerKind)),
 });
 export type Computer = typeof Computer.Type;
 

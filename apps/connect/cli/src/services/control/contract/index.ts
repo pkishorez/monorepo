@@ -8,7 +8,7 @@ export class Control extends Context.Service<
       answers: Answers,
     ) => Effect.Effect<void, never, Scope.Scope>;
   }
->()('Connect/service/Control') {}
+>()('Cli/service/Control') {}
 
 export interface Answers {
   readonly status: Effect.Effect<RunningConnection>;

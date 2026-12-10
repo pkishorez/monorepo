@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  callerOfKey,
   connectHost,
   isPluginName,
-  mayReach,
   pageHost,
   pageOfHost,
   pageOrigin,
-  pluginKey,
 } from '../index.js';
 
 describe('page hosts', () => {
@@ -56,22 +53,5 @@ describe('page hosts', () => {
     expect(pageOrigin('https://connect.kishore.app', 'notes')).toBe(
       'https://notes-plugin.kishore.app',
     );
-  });
-});
-
-describe('plugin keys', () => {
-  it('names its caller and differs per Plugin and Computer Key', async () => {
-    const todos = await pluginKey('secret', 'todos');
-    expect(callerOfKey(todos)).toBe('todos');
-    expect(todos).toBe(await pluginKey('secret', 'todos'));
-    expect(todos).not.toBe(await pluginKey('secret', 'board'));
-    expect(todos).not.toBe(await pluginKey('other', 'todos'));
-  });
-
-  it('lets a Plugin reach itself and what it uses', () => {
-    expect(mayReach('todos', [], 'todos')).toBe(true);
-    expect(mayReach('todos', [], 'board')).toBe(false);
-    expect(mayReach('board', ['todos'], 'todos')).toBe(true);
-    expect(mayReach('bot', '*', 'anything')).toBe(true);
   });
 });

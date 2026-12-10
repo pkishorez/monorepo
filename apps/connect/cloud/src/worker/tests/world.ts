@@ -163,15 +163,35 @@ export const reportOf = (
     readonly name?: string;
     readonly versions?: Record<string, string>;
     readonly ready?: ReadonlyArray<string>;
+    readonly titles?: Record<string, string>;
+    readonly reach?: ReadonlyArray<string>;
+    readonly kind?: Report['kind'];
   } = {},
-): Report => ({
-  id,
-  name: options.name ?? 'laptop',
-  key: `key-${id}`,
-  version: MIN_CLI,
-  statuses: Object.fromEntries(
-    (options.ready ?? []).map((plugin) => [plugin, { _tag: 'Ready' }]),
-  ),
-  versions: options.versions ?? {},
-  url: `https://${id}.tunnel.test`,
-});
+): Report => {
+  const { versions = {}, ready = [], titles = {}, reach = [] } = options;
+  const named = [
+    ...new Set([...ready, ...Object.keys(versions), ...Object.keys(titles)]),
+  ];
+  return {
+    id,
+    name: options.name ?? 'laptop',
+    key: `key-${id}`,
+    version: MIN_CLI,
+    kind: options.kind ?? null,
+    plugins: Object.fromEntries(
+      named.map((plugin) => [
+        plugin,
+        {
+          version: versions[plugin] ?? '',
+          title: titles[plugin] ?? plugin,
+          ...(reach.includes(plugin) ? { reach: 'all' as const } : {}),
+          status: ready.includes(plugin)
+            ? { _tag: 'Ready' as const }
+            : { _tag: 'Starting' as const, line: null },
+          update: null,
+        },
+      ]),
+    ),
+    url: `https://${id}.tunnel.test`,
+  };
+};

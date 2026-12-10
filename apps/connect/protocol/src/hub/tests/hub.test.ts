@@ -67,6 +67,43 @@ describe("the Hub's calls", () => {
         on: true,
         version: null,
         status: null,
+        title: null,
+        update: null,
+      },
+    ]);
+  });
+
+  it('reads a v8 Computer as of no known kind, each Plugin with no reported title or update', () => {
+    const read = Schema.decodeUnknownSync(Connection.schema)({
+      _v: 'v8',
+      id: 'c1',
+      name: 'Ada',
+      displayName: null,
+      version: '0.0.9',
+      lastSeen: 1,
+      outdated: false,
+      plugins: [
+        {
+          plugin: 'todos',
+          runner: 'process',
+          running: true,
+          on: true,
+          version: '1.0.0',
+          status: { _tag: 'Ready' },
+        },
+      ],
+    });
+    expect(read.kind).toBeNull();
+    expect(read.plugins).toEqual([
+      {
+        plugin: 'todos',
+        runner: 'process',
+        running: true,
+        on: true,
+        version: '1.0.0',
+        status: { _tag: 'Ready' },
+        title: null,
+        update: null,
       },
     ]);
   });

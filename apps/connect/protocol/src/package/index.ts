@@ -39,7 +39,14 @@ export {
   sha256,
   verify,
 } from './read.js';
-export { readTables, TablesUnreadable } from './tables.js';
+export { readTables, tableBreaks, TablesUnreadable } from './tables.js';
+export {
+  LOCAL_PREFIX,
+  localVersion,
+  releaseAsset,
+  releaseTag,
+  versionOfTag,
+} from './release.js';
 export { FetchFailed, fetchBytes } from './fetch.js';
 export {
   contentTypeOf,

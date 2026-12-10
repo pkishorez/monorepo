@@ -1,9 +1,11 @@
 import { Clock, Effect } from 'effect';
 import type { Entity } from '@kestack/std-toolkit/core';
 import {
+  type ComputerKind,
   ConnectionRemoved,
   ConnectionTaken,
   type Report,
+  type ReportedPlugin,
   type Runner,
   type Statuses,
 } from '@kestack/connect-protocol/heartbeat';
@@ -29,10 +31,24 @@ export interface Computer {
   readonly url: string | null;
   readonly key: string;
   readonly lastSeen: number;
+  readonly kind: ComputerKind | null;
+  readonly reported: Readonly<Record<string, ReportedPlugin>>;
   readonly statuses: Statuses;
   readonly versions: Readonly<Record<string, string>>;
   readonly runs: ReadonlyArray<Run>;
 }
+
+const statusesOf = (reported: ConnectionRecord['reported']): Statuses =>
+  Object.fromEntries(
+    Object.entries(reported).map(([plugin, { status }]) => [plugin, status]),
+  );
+
+const versionsOf = (reported: ConnectionRecord['reported']) =>
+  Object.fromEntries(
+    Object.entries(reported).flatMap(([plugin, { version }]) =>
+      version === '' ? [] : [[plugin, version]],
+    ),
+  );
 
 const computerOf = (record: ConnectionRecord): Computer => ({
   id: record.id,
@@ -42,8 +58,10 @@ const computerOf = (record: ConnectionRecord): Computer => ({
   url: record.url,
   key: record.key,
   lastSeen: record.lastSeen,
-  statuses: record.statuses,
-  versions: record.versions,
+  kind: record.kind,
+  reported: record.reported,
+  statuses: statusesOf(record.reported),
+  versions: versionsOf(record.reported),
   runs: record.plugins,
 });
 
@@ -95,8 +113,8 @@ export const report = ({ userId, signInId }: Signer, input: Report) =>
       url: input.url,
       key: input.key,
       lastSeen,
-      statuses: input.statuses,
-      versions: input.versions,
+      kind: input.kind,
+      reported: input.plugins,
     };
     const written =
       existing === null

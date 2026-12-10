@@ -13,29 +13,29 @@
 - The package now releases on its own, not with the toolkits.
 - All of a Computer's files are in one folder, `~/.local/share/kestack/connect/<computer>/`.
 - A Plugin runs at most once on a Computer. Its data is in `plugins/<plugin>/data/` and its log in `plugins/<plugin>/plugin.log`.
-- Every Version a Plugin runs is cached once in `~/.cache/kestack/connect/packages/<hash>/`. It is removed after a day unused.
+- Every Release a Plugin runs is kept once in `~/.cache/kestack/connect/packages/<plugin>/<version>/`.
 - Nothing carries over from v1's `connections/` folders.
-- The Heartbeat goes to Cloud at `/rpc/heartbeat`. It is v6 and carries one Status per Plugin. Its answer is v5 and lists the Plugins this Computer runs by Plugin id, each Version saying whether it is `fresh`.
+- The Heartbeat goes to Cloud at `/rpc/heartbeat`. Its Report is v8: the Computer's kind (`mac`, `linux` or `windows`) and, for each Plugin, its Release, title, reach, Status and the line saying why a newer Release is not taken. Its answer is v6 and lists the Plugins this Computer runs, each with its source, whether it is on and running, its Runner and its Credential.
 - The only door is `./computer`. The Heartbeat's contract is in `@kestack/connect-protocol`, which Cloud shares, so Cloud no longer imports the CLI.
-- A Plugin of the User's own runs under its Plugin id, `<name>--<owner tag>`: its data folder, its Asset Refs, its calls at `/plugins/<id>/<sha256>/…`, its Plugin key, Status and place in the Directory all use it, so it never shares data with an Official Plugin of the same name.
-- Build a Plugin on `@kestack/connect-plugin`. The CLI fetches and checks its Version with `@kestack/connect-plugin/packages`.
+- Build a Plugin on `@kestack/connect-plugin`. The CLI takes each Plugin's newest Release from its GitHub repo: the release tagged `<plugin>@<semver>` with the asset `<plugin>-<version>.tgz`. It checks every file before it keeps it. A local folder is built with the kit and runs as `local-<content hash>`, built again when its files change.
 - Cloud's Minimum CLI is 0.0.7. An older CLI fetched single files that no longer exist.
 - The `minConnect` key in `package.json` is now `minCli`.
-- The tunnel serves the Computer API at `/rpc`.
-- It serves each Plugin at `/plugins/<plugin>/<sha256>/rpc` and `/mcp`, in place of v1's `/<plugin>/<sha256>/rpc`.
+- The tunnel answers only calls the Worker signed in `ke-connect-forward` with the Computer Key, the current one or the one before it, for 60 seconds. Any other call gets 401; only `/health` needs no signature.
+- It serves each Plugin at `/plugins/<plugin>/ui/*` from its Release, and passes `/plugins/<plugin>/rpc`, `/mcp` and `/files/*` to its process, streamed both ways with byte ranges. The `/plugins/<plugin>/<sha256>/…` paths, plugin keys, the open `/http` door and Assets at `/plugin-assets/…` are gone.
+- The `--origin` flag of `serve` is removed: no browser page calls a Computer any more.
 - The Computer API's `Log` and `Restart` take `{ plugin }`, and `Statuses` gives one Status per Plugin.
 - A Plugin's Docker container is now named `ke-connect_<computer>_<plugin>`.
 - A Version's `plugin.json` names its Minimum CLI as `minCli`.
 
 **Minor**
 
-- Before a Computer first runs a fresh Version, it sets the Plugin's `plugin.db` and its `-wal`, `-shm` and `-journal` aside as `plugin.<previous hash>.db`, logging it. Its Assets stay and nothing is deleted.
+- Each Release's `tables.json` is kept beside the Plugin's data folder, in `plugins/<plugin>/tables/<version>.json`. A newer Release whose tables cannot read what is stored is not taken: the Plugin keeps its Release, and the Hub shows why, such as `0.0.4 not taken: it can't read the data todos keeps here (…); run ke-connect update todos --force to take it and set that data aside`.
+- A forced update sets the Plugin's `plugin.db` and its `-wal`, `-shm` and `-journal` aside as `plugin.<previous version>.db`, never onto a name already taken, and starts afresh, logging it. Nothing is deleted.
 
-- A Version is `plugin.json` plus the files it names by sha256. It is named by its hash and the URL of the Cloud that serves it.
-- The CLI fetches an Official Plugin's Version from Cloud, checks every file, and runs its `server.mjs`.
+- A Release is `plugin.json` plus the files it names by sha256: `server.mjs`, `ui.mjs`, `ui.css`, `icon.svg`, `tables.json` and its assets. The CLI runs its `server.mjs`.
 - The CLI runs each Plugin that Cloud lists through its Runner, as a process or in Docker.
 - Each Plugin runs as a Plugin Server on `127.0.0.1`, on a port the CLI picks.
-- A Plugin Server is given `PLUGIN_LISTEN`, `PLUGIN_DATA`, `PLUGIN_ASSETS`, `CONNECT_URL`, and a new `CONNECT_TOKEN` on every start.
+- A Plugin Server is given `PLUGIN_LISTEN`, `PLUGIN_DATA`, `PLUGIN_COMPUTER`, `CONNECT_URL`, the Credential Cloud signed for it in `CONNECT_CREDENTIAL`, and a new `CONNECT_TOKEN` on every start. It asks the Host API's `Credential` for the newest one, which follows each answer.
 - The Docker Runner runs `node:24-alpine` as the User, with every capability dropped, no new privileges and a read-only root.
 - In Docker, only `/tmp` and the Plugin's data folder at `/data` can be written.
 - When Docker is not running, the Plugin is Failed with "Docker is not available".
@@ -48,24 +48,16 @@
 - A Failed Plugin waits for Restart. It is not started again on its own.
 - When a Plugin turns Ready, a success line set while starting is cleared. A warning or danger line stays.
 - The Computer API on the tunnel has `ReportNow`, `Statuses`, `Log` and `Restart`.
-- Every Plugin serves the `assets` folder in its data folder at `/plugin-assets/<computer id>/<plugin>/<file>`.
-- These Assets need no Key, work from any origin, and support byte ranges, so a video can seek.
-- The Host API, `SetStatus` and `Directory`, is answered once for every Plugin, by its token.
-- The Directory streams every Computer of the User with its tunnel URL and Key, and its Plugins with their Status and the URLs of their API and MCP.
-- A Version whose Minimum CLI is newer than this CLI is not run.
+- The Host API, `SetStatus` and `Credential`, is answered once for every Plugin, by its token.
+- A Release whose Minimum CLI is newer than this CLI is not run.
 - The CLI exits with code 75 when Cloud finds it older than its Minimum CLI.
 - The commands are `serve [name]`, `list`, the new `stop`, and `remove <name>`.
 - `remove <name>` keeps the Plugins' data in `plugins/` unless you pass `--delete-data`.
-- A Plugin UI calls Plugins with a plugin key, `<plugin>.<mac>`, made from the Computer's Key, never with the Key itself. The current Key's and the previous one's are taken.
-- A plugin key opens `/plugins/<plugin>/<sha256>/rpc` and `/mcp`, over HTTP or a WebSocket, of its own Plugin and of each Plugin its `plugin.json` `uses`. It never opens the Computer API.
-- Every call the tunnel passes to a Plugin names its caller in `ke-connect-caller`: the Plugin of a plugin key, or `connect` for the Key. A `ke-connect-caller` the caller sent is dropped.
-- `/plugins/<plugin>/<sha256>/http/*` reaches that Plugin's `/http/*` with no Key, from any origin, with any method, streamed both ways and over a WebSocket. The Plugin decides who it answers.
-- The tunnel's CORS answers let a Plugin UI send `traceparent`, `tracestate` and `b3` beside its key.
 - Before it runs any Plugin, the CLI moves Plugin data from the earlier one-folder-per-Instance layout once: each entry of `plugins/<plugin>/default/` moves up into `plugins/<plugin>/`, unless something of that name is already there. `default/` goes once it is empty. Nothing is deleted. Any other old folder is left alone, with a warning in the log.
 
 **Patch**
 
-- The `upload`, `yours` and `delete` commands are removed with Cloud's Upload API. Until the CLI reads the Heartbeat's v6 answer, it runs no Plugins.
+- The `upload`, `yours` and `delete` commands are removed with Cloud's Upload API.
 - When cloudflared cannot open the tunnel, the log now gives its reason, not only its exit code.
 - A rate limit (429) from Cloudflare's quick tunnels is now explained in plain words. It is retried every two minutes instead of every five seconds.
 - The CLI checks a Plugin's `CONNECT_TOKEN`, and a Plugin Server checks the token on each call, in constant time. The time no longer depends on how much of the token matches.
@@ -75,4 +67,4 @@
 - In the monorepo, `pnpm dev:pr` from `apps/connect/dev` connects this machine to a pull request's own Connect.
 - At start, `serve` deletes what older versions kept in the cache. A file still in use no longer stops `serve`: it is left, with a warning, for a later start.
 - The log and messages say CLI, Cloud and Hub, the words Connect now uses.
-- The CLI takes the Host API, the Tunnel's paths and the registry's from `@kestack/connect-protocol`, and runs a Plugin from its source through `@kestack/connect-plugin/server`.
+- The CLI takes the Heartbeat, the Host API, the forward signature and the package checks from `@kestack/connect-protocol`.

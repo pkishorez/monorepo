@@ -13,6 +13,9 @@ import {
 import { runOf } from './runs.js';
 import type { ApiStore, Computer } from './store.js';
 
+const titleOf = (plugin: string, { title }: { readonly title: string }) =>
+  title === '' || title === plugin ? null : title;
+
 const userId = Effect.map(Authz.User, (principal) => principal.user.id);
 
 const connectionOf =
@@ -24,8 +27,12 @@ const connectionOf =
     version: computer.version,
     lastSeen: computer.lastSeen,
     outdated: belowMinimum(computer.version, minCli),
+    kind: computer.kind,
     plugins: list.map((entry) => {
       const { runner, running } = runOf(computer, entry.name);
+      const reported = Object.hasOwn(computer.reported, entry.name)
+        ? computer.reported[entry.name]!
+        : null;
       return {
         plugin: entry.name,
         runner,
@@ -33,6 +40,8 @@ const connectionOf =
         on: !entry.off.includes(computer.id),
         version: computer.versions[entry.name] ?? null,
         status: statusOf(computer.statuses, entry.name),
+        title: reported === null ? null : titleOf(entry.name, reported),
+        update: reported?.update ?? null,
       };
     }),
   });

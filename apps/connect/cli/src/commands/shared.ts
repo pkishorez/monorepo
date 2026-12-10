@@ -1,13 +1,13 @@
 import { Data, Effect, type Layer, Option, Schedule } from 'effect';
 import { type ComputerFolders, computerFolders } from '../folders/index.js';
 import { reach } from '../services/control/real/index.js';
-import type { Cloud } from '../services/cloud/contract/index.js';
 import type { Cloudflared } from '../services/cloudflared/contract/index.js';
 import type { Computer } from '../services/computer/contract/index.js';
 import type { Downloads } from '../services/downloads/contract/index.js';
+import type { Heartbeat } from '../services/heartbeat/contract/index.js';
 import type { Locks } from '../services/locks/contract/index.js';
-import type { Plugins } from '../services/plugins/contract/index.js';
-import type { Versions } from '../services/versions/contract/index.js';
+import type { Releases } from '../services/releases/contract/index.js';
+import type { Runner } from '../services/runner/contract/index.js';
 import type { Server } from '../services/server/contract/index.js';
 import type { SignIn } from '../services/sign-in/contract/index.js';
 import type { Store } from '../services/store/contract/index.js';
@@ -19,12 +19,12 @@ export interface Wiring {
   readonly account: (
     own: ComputerFolders,
     cloud: string,
-  ) => Layer.Layer<Store | SignIn | Cloud, unknown>;
+  ) => Layer.Layer<Store | SignIn | Heartbeat, unknown>;
   readonly running: (
     own: ComputerFolders,
     cloud: string,
   ) => Layer.Layer<
-    Server | Cloudflared | Plugins | Computer | Versions | Downloads | Locks,
+    Server | Cloudflared | Runner | Computer | Releases | Downloads | Locks,
     unknown
   >;
 }

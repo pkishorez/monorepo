@@ -13,7 +13,7 @@ export class SignIn extends Context.Service<
     readonly signOut: Effect.Effect<void>;
     readonly signing: Layer.Layer<unknown>;
   }
->()('Connect/service/SignIn') {}
+>()('Cli/service/SignIn') {}
 
 export interface User {
   readonly id: string;

@@ -30,4 +30,14 @@ const authWorker = table
   .singleEntity(AuthWorkerSchema)
   .default({ authWorker: null });
 
-export const keConnectTable = StdTable.make(table, { connection, authWorker });
+const ForcedSchema = ESchema.make('Forced', {
+  plugins: Schema.Array(Schema.String),
+}).build();
+
+const forced = table.singleEntity(ForcedSchema).default({ plugins: [] });
+
+export const keConnectTable = StdTable.make(table, {
+  connection,
+  authWorker,
+  forced,
+});

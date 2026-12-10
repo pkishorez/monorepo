@@ -13,7 +13,7 @@ export class Cloudflared extends Context.Service<
     ) => Effect.Effect<OpenTunnel, TunnelFailed, Scope.Scope>;
     readonly reachable: (url: string) => Effect.Effect<boolean>;
   }
->()('Connect/service/Cloudflared') {}
+>()('Cli/service/Cloudflared') {}
 
 export interface OpenTunnel {
   readonly url: string;

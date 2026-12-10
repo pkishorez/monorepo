@@ -13,15 +13,43 @@ export const StoreState = Schema.Struct({
     }),
   ),
   claims: Schema.Finite,
+  forced: Schema.Array(Schema.String),
 });
+
+const OF_PLUGIN = Schema.Struct({ plugin: Schema.String });
+
+const withForced =
+  (
+    change: (
+      plugins: ReadonlyArray<string>,
+      plugin: string,
+    ) => ReadonlyArray<string>,
+  ) =>
+  (plugin: string, state: SubscriptionRef.SubscriptionRef<StoreState>) =>
+    SubscriptionRef.update(state, (now) => ({
+      ...now,
+      forced: [...change(now.forced, plugin)],
+    }));
+
+const forcing = withForced((plugins, plugin) => [
+  ...plugins.filter((each) => each !== plugin),
+  plugin,
+]);
+
+const unforcing = withForced((plugins, plugin) =>
+  plugins.filter((each) => each !== plugin),
+);
 
 export const store = Fake.make({
   name: 'store',
   state: StoreState,
-  initial: { connection: null, claims: 0 },
+  initial: { connection: null, claims: 0, forced: [] },
   controls: {
     Forget: Fake.control(StoreState, Schema.Struct({}), (_, state) =>
       SubscriptionRef.update(state, (now) => ({ ...now, connection: null })),
+    ),
+    ForceUpdate: Fake.control(StoreState, OF_PLUGIN, ({ plugin }, state) =>
+      forcing(plugin, state),
     ),
   },
   layer: (state) =>
@@ -49,6 +77,7 @@ export const store = Fake.make({
               startedAt,
             };
             yield* SubscriptionRef.set(state, {
+              ...now,
               connection,
               claims: now.claims + 1,
             });
@@ -60,6 +89,9 @@ export const store = Fake.make({
         })),
         authWorker: () => Effect.succeed(null),
         keepAuthWorker: () => Effect.void,
+        forced: Effect.map(SubscriptionRef.get(state), ({ forced }) => forced),
+        force: (plugin) => forcing(plugin, state),
+        unforce: (plugin) => unforcing(plugin, state),
         signInTable: Layer.empty as never,
       }),
     ),

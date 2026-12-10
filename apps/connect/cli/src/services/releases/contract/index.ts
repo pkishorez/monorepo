@@ -1,0 +1,29 @@
+import { Context, Data, type Effect } from 'effect';
+import type { PluginSource, Reach } from '@kestack/connect-protocol/package';
+
+export class ReleaseUnavailable extends Data.TaggedError('ReleaseUnavailable')<{
+  readonly why: string;
+}> {}
+
+export class Releases extends Context.Service<
+  Releases,
+  {
+    readonly newest: (
+      plugin: string,
+      source: PluginSource,
+    ) => Effect.Effect<Release, ReleaseUnavailable>;
+    readonly kept: (
+      plugin: string,
+      version: string,
+    ) => Effect.Effect<Release | null>;
+  }
+>()('Cli/service/Releases') {}
+
+export interface Release {
+  readonly version: string;
+  readonly folder: string;
+  readonly title: string;
+  readonly reach: Reach | null;
+  readonly minCli: string;
+  readonly tables: string | null;
+}

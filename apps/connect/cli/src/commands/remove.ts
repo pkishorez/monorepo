@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { Console, Effect, Option } from 'effect';
 import type { ComputerFolders } from '../folders/index.js';
-import { Cloud } from '../services/cloud/contract/index.js';
+import { Heartbeat } from '../services/heartbeat/contract/index.js';
 import { SignIn } from '../services/sign-in/contract/index.js';
 import { Store } from '../services/store/contract/index.js';
 import { readConnection } from '../services/store/real/index.js';
@@ -16,7 +16,7 @@ const forgetEverywhere = (
     const store = yield* Store;
     const kept = yield* store.connection;
     if (kept !== null)
-      yield* Effect.flatMap(Cloud, (each) => each.remove(kept.id)).pipe(
+      yield* Effect.flatMap(Heartbeat, (each) => each.remove(kept.id)).pipe(
         Effect.catch((error) =>
           Effect.logWarning(
             `Could not tell ${cloud} to remove ${own.name}; remove it from the app`,

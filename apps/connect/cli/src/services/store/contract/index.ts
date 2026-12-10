@@ -41,9 +41,12 @@ export class Store extends Context.Service<
     readonly keepAuthWorker: (
       worker: AuthWorker,
     ) => Effect.Effect<void, StoreFailed>;
+    readonly forced: Effect.Effect<ReadonlyArray<string>, StoreFailed>;
+    readonly force: (plugin: string) => Effect.Effect<void, StoreFailed>;
+    readonly unforce: (plugin: string) => Effect.Effect<void, StoreFailed>;
     readonly signInTable: SignInTable;
   }
->()('Connect/service/Store') {}
+>()('Cli/service/Store') {}
 
 export interface Owner {
   readonly id: string;

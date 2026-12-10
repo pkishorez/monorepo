@@ -8,7 +8,8 @@ Cloud is the part of Connect that lives in the cloud: one Worker,
 `src/worker/`, the only box that knows each Computer's Tunnel
 ([ADR 0041](../docs/adr/0041-three-boxes-three-lines-always-through-the-worker.md)). The CLI
 ([`@kestack/connect`](../cli/README.md)) sends it a Heartbeat with its
-Tunnel URL, Key, and each Plugin's Status and Version, and is answered with
+Tunnel URL, Key, its kind, and each Plugin's Status, Version, title and
+reach, and is answered with
 the Plugins it runs, each with its Source and a Credential. The Hub, a
 Kabuki Start app on the Web Platform, lists a User's Computers and their
 Plugin list, and turns Plugins on and off on each.

@@ -47,13 +47,22 @@ const HashedPlugin = Schema.Struct({
   status: Schema.NullOr(PluginStatus),
 });
 
-export const ComputerPlugin = Schema.Struct({
+const PluginOnV8 = Schema.Struct({
   plugin: Schema.String,
   runner: Runner,
   running: Schema.Boolean,
   on: Schema.Boolean,
   version: Schema.NullOr(Schema.String),
   status: Schema.NullOr(PluginStatus),
+});
+
+export const ComputerKind = Schema.Literals(['mac', 'linux', 'windows']);
+export type ComputerKind = typeof ComputerKind.Type;
+
+export const ComputerPlugin = Schema.Struct({
+  ...PluginOnV8.fields,
+  title: Schema.NullOr(Schema.String),
+  update: Schema.NullOr(Schema.String),
 });
 export type ComputerPlugin = typeof ComputerPlugin.Type;
 
@@ -127,7 +136,7 @@ export const Connection = ESchema.make('Connection', {
   )
   .evolve(
     'v8',
-    { url: null, key: null, plugins: Schema.Array(ComputerPlugin) },
+    { url: null, key: null, plugins: Schema.Array(PluginOnV8) },
     (v7) => ({
       ...Struct.omit(v7, ['url', 'key']),
       plugins: v7.plugins.map(({ plugin, runner, running, status }) => ({
@@ -137,6 +146,22 @@ export const Connection = ESchema.make('Connection', {
         on: true,
         version: null,
         status,
+      })),
+    }),
+  )
+  .evolve(
+    'v9',
+    {
+      kind: Schema.NullOr(ComputerKind),
+      plugins: Schema.Array(ComputerPlugin),
+    },
+    (v8) => ({
+      ...v8,
+      kind: null,
+      plugins: v8.plugins.map((plugin) => ({
+        ...plugin,
+        title: null,
+        update: null,
       })),
     }),
   )

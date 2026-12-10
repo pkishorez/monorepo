@@ -24,9 +24,19 @@ describe('the Heartbeat', () => {
         bot: { state: 'Failed', detail: 'exited with 1' },
       },
     });
-    expect(report.statuses).toEqual({
-      todos: { _tag: 'Starting', line: 'opening database' },
-      bot: { _tag: 'Failed', why: 'exited with 1' },
+    expect(report.plugins).toEqual({
+      todos: {
+        version: '',
+        title: 'todos',
+        status: { _tag: 'Starting', line: 'opening database' },
+        update: null,
+      },
+      bot: {
+        version: '',
+        title: 'bot',
+        status: { _tag: 'Failed', why: 'exited with 1' },
+        update: null,
+      },
     });
   });
 
@@ -56,8 +66,8 @@ describe('the Heartbeat', () => {
       version: '0.0.7',
       url: null,
       key: 'k',
-      statuses: {},
-      versions: {},
+      kind: null,
+      plugins: {},
     });
   });
 
@@ -115,7 +125,58 @@ describe('the Heartbeat', () => {
         notes: { work: { _tag: 'Preparing' } },
       },
     });
-    expect(report.statuses).toEqual({ todos: { _tag: 'Ready' } });
-    expect(report.versions).toEqual({});
+    expect(report.plugins).toEqual({
+      todos: {
+        version: '',
+        title: 'todos',
+        status: { _tag: 'Ready' },
+        update: null,
+      },
+    });
+  });
+
+  it('reads a v7 Report: each Plugin keeps its Status and Version, titled by its name, on a Computer of no known kind', () => {
+    const report = Schema.decodeUnknownSync(Report.schema)({
+      _v: 'v7',
+      id: 'c1',
+      name: 'Ada',
+      version: '0.0.7',
+      url: null,
+      key: 'k',
+      statuses: { todos: { _tag: 'Ready' } },
+      versions: { todos: '0.0.3' },
+    });
+    expect(report.kind).toBeNull();
+    expect(report.plugins).toEqual({
+      todos: {
+        version: '0.0.3',
+        title: 'todos',
+        status: { _tag: 'Ready' },
+        update: null,
+      },
+    });
+  });
+
+  it('reads a v8 Report: each Plugin with its Version, title, reach, Status and a held-back update', () => {
+    const v8 = {
+      id: 'c1',
+      name: 'Ada',
+      version: '0.0.7',
+      url: null,
+      key: 'k',
+      kind: 'mac',
+      plugins: {
+        bot: {
+          version: '0.1.0',
+          title: 'Bot',
+          reach: 'all',
+          status: { _tag: 'Ready' },
+          update: '0.2.0 not taken: it cannot read your stored data',
+        },
+      },
+    };
+    expect(
+      Schema.decodeUnknownSync(Report.schema)({ _v: 'v8', ...v8 }),
+    ).toEqual(v8);
   });
 });

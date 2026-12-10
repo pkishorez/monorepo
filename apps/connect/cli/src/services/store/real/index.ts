@@ -89,6 +89,23 @@ export const layer = (
             Effect.asVoid,
             Effect.mapError(failed('The Connection cannot be kept')),
           );
+      const forced = keConnectTable.forced.get().pipe(
+        Effect.map(({ value }) => value.plugins),
+        Effect.provide(table),
+        Effect.mapError(failed('The forced updates cannot be read')),
+      );
+      const keepForced = (
+        change: (plugins: ReadonlyArray<string>) => ReadonlyArray<string>,
+      ) =>
+        Effect.flatMap(forced, (plugins) =>
+          keConnectTable.forced
+            .put({ plugins: [...change(plugins)] })
+            .pipe(
+              Effect.provide(table),
+              Effect.asVoid,
+              Effect.mapError(failed('The forced updates cannot be kept')),
+            ),
+        );
       return Store.of({
         connection: kept,
         claim: ({ owner, cloud, name, startedAt }) =>
@@ -142,6 +159,14 @@ export const layer = (
               Effect.asVoid,
               Effect.mapError(failed('The Auth Worker cannot be kept')),
             ),
+        forced,
+        force: (plugin) =>
+          keepForced((plugins) => [
+            ...plugins.filter((each) => each !== plugin),
+            plugin,
+          ]),
+        unforce: (plugin) =>
+          keepForced((plugins) => plugins.filter((each) => each !== plugin)),
         signInTable,
       });
     }),

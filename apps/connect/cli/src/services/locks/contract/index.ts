@@ -16,4 +16,4 @@ export class Locks extends Context.Service<
       timeout: Duration.Input,
     ) => Effect.Effect<void, LockTimeout | Error, Scope.Scope>;
   }
->()('Connect/service/Locks') {}
+>()('Cli/service/Locks') {}
