@@ -73,6 +73,13 @@ const force = Flag.Boolean('force').pipe(
   Flag.withDefault(false),
 );
 
+const tgz = Flag.Boolean('tgz').pipe(
+  Flag.withDescription(
+    "Also pack the Package into dist/<plugin>-<version>.tgz, the asset of its Release, versioned by the folder's package.json",
+  ),
+  Flag.withDefault(false),
+);
+
 const plugin = Argument.String('plugin').pipe(
   Argument.withDescription('The Plugin, by its name, such as todos'),
 );
@@ -166,8 +173,8 @@ const pluginCommands = (wiring: Wiring) => [
 ];
 
 const developCommands = (wiring: Wiring) => [
-  Command.make('build', { folder }, (given) =>
-    build(wiring)(given.folder).pipe(Effect.catch(exitWith)),
+  Command.make('build', { folder, tgz }, ({ folder: built, ...flags }) =>
+    build(wiring)(built, flags).pipe(Effect.catch(exitWith)),
   ).pipe(
     Command.withDescription(
       "Build a Plugin's folder into its Package, in dist/package/",

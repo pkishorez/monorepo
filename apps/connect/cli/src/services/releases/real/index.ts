@@ -18,7 +18,7 @@ import {
 import { attempt, keepOnce, readIfThere } from './disk.js';
 import { folderOf, hashOf, cliBuild } from './folder.js';
 import { gitHub } from './github.js';
-import { unpack } from './tar.js';
+import { pack, unpack } from './tar.js';
 
 const CHECK_EVERY = Duration.minutes(10);
 
@@ -39,6 +39,11 @@ const readAll = (folder: string) =>
             ] as const;
           }),
       ),
+  );
+
+export const packFolder = (folder: string) =>
+  Effect.flatMap(readAll(folder), (files) =>
+    attempt(folder, () => pack(files)),
   );
 
 const decodePackage = Schema.decodeUnknownEffect(PluginPackageJson);

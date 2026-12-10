@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "description": "The video Plugin: video links saved on each Computer, downloaded there with yt-dlp, played from it anywhere, and kept offline on a device",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/plugins/video"
+  },
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -45,7 +45,7 @@ node apps/connect/cli/bin/ke-connect.mjs plugins
 | `ke-connect remove <plugin>`         | Removes a Plugin from your list; every Computer stops it and keeps its data. `--delete-data` then deletes this Computer's `plugins/<plugin>/`, after asking.    |
 | `ke-connect plugins`                 | Shows your Plugin list, and for each how it runs on this Computer: its Status, its Version, a held update and a forced one.                                     |
 | `ke-connect update <plugin> --force` | Takes the newest Release even though its tables cannot read the data kept here: says what is set aside, asks, then the Computer renames the database beside it. |
-| `ke-connect build [folder]`          | Builds a Plugin's folder into its Package in `dist/package/`.                                                                                                   |
+| `ke-connect build [folder] [--tgz]`  | Builds a Plugin's folder into its Package in `dist/package/`; with `--tgz`, also packs it as `dist/<plugin>-<version>.tgz`, the asset of its Release.           |
 | `ke-connect check [folder]`          | Checks a Plugin before a Release: its types, its tests, a build, and its tables against the last build, or else the newest Release its `repository` names.      |
 
 - Every command that talks to Cloud reuses the Computer's saved Sign-in, `--name` picking it, or signs in with a device code. `--yes` skips each question.

@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "description": "The bookmarks Plugin: links saved on each Computer, with their titles fetched, tags, read or unread, and videos sent on to Video",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/plugins/bookmarks"
+  },
   "license": "MIT",
   "type": "module",
   "scripts": {
