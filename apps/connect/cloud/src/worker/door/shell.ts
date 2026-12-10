@@ -27,6 +27,8 @@ const CACHE = 'connect-plugin-ui';
 
 const CONNECT_PREFIX = '/connect/';
 
+const ASSETS_PREFIX = '/ui/assets/';
+
 const escaped = (text: string) =>
   text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
@@ -98,7 +100,13 @@ const check = watchVersion({
       fetch('/ui/ui.mjs', { cache: 'no-cache' }),
       fetch('/ui/ui.css', { cache: 'no-cache' }).catch(() => null),
     ]);
-    return bundle.ok && bundle.headers.get('${UI_VERSION_HEADER}') === version;
+    const fetched = bundle.ok && bundle.headers.get('${UI_VERSION_HEADER}') === version;
+    if (fetched) {
+      const cache = await caches.open('${CACHE}');
+      for (const kept of await cache.keys())
+        if (new URL(kept.url).pathname.startsWith('${ASSETS_PREFIX}')) await cache.delete(kept);
+    }
+    return fetched;
   },
   store: (() => {
     try {
@@ -217,6 +225,7 @@ export const manifestOf = (title: string) => ({
 
 export const workerScript = `const CACHE = '${CACHE}';
 const KEPT = ['/', '/ui/ui.mjs', '/ui/ui.css'];
+const ASSETS = '${ASSETS_PREFIX}';
 const isShell = (response) =>
   (response.headers.get('content-type') ?? '').startsWith('text/html');
 const warm = async () => {
@@ -259,6 +268,14 @@ const fresh = async (request, key, navigate, keep) => {
   }
   return response;
 };
+const ASKED_FRESH = ['no-cache', 'reload', 'no-store'];
+const keptFirst = async (request, key) => {
+  if (!ASKED_FRESH.includes(request.cache)) {
+    const kept = await (await caches.open(CACHE)).match(key);
+    if (kept) return kept;
+  }
+  return fresh(request, key, false, () => true);
+};
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -270,7 +287,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fresh(request, '/', true, (response) => root && isShell(response)));
     return;
   }
-  if (KEPT.includes(url.pathname) || url.pathname.startsWith('/ui/assets/'))
-    event.respondWith(fresh(request, url.pathname, false, () => true));
+  if (KEPT.includes(url.pathname) || url.pathname.startsWith(ASSETS))
+    event.respondWith(keptFirst(request, url.pathname));
 });
 `;

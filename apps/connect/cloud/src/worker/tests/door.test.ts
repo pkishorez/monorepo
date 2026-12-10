@@ -441,10 +441,10 @@ const serviceWorker = async (answers: Map<string, Response | Error>) => {
       });
       await done;
     },
-    get: async (path: string, mode = 'cors') => {
+    get: async (path: string, mode = 'cors', cache = 'default') => {
       let answered: Promise<Response> | null = null;
       handlers.get('fetch')!({
-        request: { method: 'GET', url: `${PAGE}${path}`, mode },
+        request: { method: 'GET', url: `${PAGE}${path}`, mode, cache },
         respondWith: (response: Promise<Response>) => {
           answered = response;
         },
@@ -494,7 +494,25 @@ describe("the Plugin door's service worker", () => {
     answers.set('/ui/ui.css', new Response('css'));
     await sw.get('/ui/ui.css');
     answers.set('/ui/ui.css', problemOf(404, 'NotFound'));
-    expect((await sw.get('/ui/ui.css'))!.status).toBe(404);
+    expect((await sw.get('/ui/ui.css', 'cors', 'no-cache'))!.status).toBe(404);
+  });
+
+  it('opens from the kept UI without waiting for the Computer, and fetches it again only when asked fresh', async () => {
+    const answers = new Map<string, Response | Error>([
+      ['/ui/ui.mjs', new Response('bundle v1')],
+      ['/ui/assets/icon.svg', new Response('icon v1')],
+    ]);
+    const sw = await serviceWorker(answers);
+    await sw.get('/ui/ui.mjs');
+    await sw.get('/ui/assets/icon.svg');
+    answers.set('/ui/ui.mjs', new Response('bundle v2'));
+    answers.set('/ui/assets/icon.svg', new Response('icon v2'));
+    expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v1');
+    expect(await (await sw.get('/ui/assets/icon.svg'))!.text()).toBe('icon v1');
+    expect(await (await sw.get('/ui/ui.mjs', 'cors', 'no-cache'))!.text()).toBe(
+      'bundle v2',
+    );
+    expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v2');
   });
 
   it("serves the kept bundle on 401, so a Tidy page still tidies once every account signed out, but never the page's sign-in", async () => {
