@@ -17,7 +17,7 @@ const LINGER = Duration.minutes(1);
 const BATCH = { words: 40, every: '2 seconds' } as const;
 
 const placesFor = (env: NodeJS.ProcessEnv) => {
-  const home = homedir();
+  const home = env['HOME'] ?? homedir();
   return [
     ...(env['PATH'] ?? '').split(delimiter),
     join(home, '.local', 'bin'),
@@ -159,15 +159,17 @@ export const harnessOver = (
     cancel: (native) => Effect.ignore(agent.cancel(native)),
   });
 
-export const layer = Layer.effect(
-  Harness,
-  Effect.gen(function* () {
-    const door = yield* Door;
-    const executable = claudeIn(process.env);
-    const claude = yield* makeClaude({
-      linger: LINGER,
-      ...(executable === undefined ? {} : { executable }),
-    });
-    return harnessOver(yield* makeAgent(claude), door);
-  }),
-);
+export const claudeAt = (executable: string | undefined) =>
+  Layer.effect(
+    Harness,
+    Effect.gen(function* () {
+      const door = yield* Door;
+      const claude = yield* makeClaude({
+        linger: LINGER,
+        ...(executable === undefined ? {} : { executable }),
+      });
+      return harnessOver(yield* makeAgent(claude), door);
+    }),
+  );
+
+export const layer = claudeAt(claudeIn(process.env));
