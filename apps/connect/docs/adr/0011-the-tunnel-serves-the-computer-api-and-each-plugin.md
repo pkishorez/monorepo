@@ -1,5 +1,7 @@
 # The tunnel serves the Computer API at `/rpc` and each Plugin under `/plugins/`
 
+> **Status:** replaced by [ADR 0041](./0041-three-boxes-three-lines-always-through-the-worker.md).
+
 A Computer's tunnel has two kinds of path, both behind the Key. `/rpc` is
 the Computer API, served by `ke-connect` itself, for the App to talk to the
 Computer rather than one of its Plugins. `/plugins/<name>/<sha256>/rpc` and

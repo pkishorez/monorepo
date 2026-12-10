@@ -1,243 +1,314 @@
 # Connect
 
-Connect lets one person reach their own Computers from any of their
-Devices, and use the Plugins those Computers run. It has two parts: the CLI
-on each Computer, and Cloud, which serves the Hub and the Cloud API.
+Connect lets one person use their own Computers from anywhere, and the
+Plugins those Computers run. Everything goes through one Cloudflare Worker.
 
-These are the words Connect uses from ADR 0036 on; an old word is listed
+These are the words Connect uses from ADR 0041 on; an old word is listed
 under _Avoid_. The CLI's own words are in [cli/CONTEXT.md](cli/CONTEXT.md) and Cloud's in
-[cloud/CONTEXT.md](cloud/CONTEXT.md); decisions are in [docs/adr/](docs/adr/).
+[cloud/CONTEXT.md](cloud/CONTEXT.md); both still describe the code before
+the rebuild. Decisions are in [docs/adr/](docs/adr/).
 
 ## Language
 
-### The parts
+### What the User sees
+
+The User sees three words: **Computers**, **Apps** and **Bot**. Inside
+Connect, in code and docs, an App is a **Plugin**.
 
 **User**:
-The one person a Computer belongs to: only they, signed in, reach it.
+The one person a Computer belongs to. Only they, signed in, reach it.
 _Avoid_: owner, member, customer
 
 **Computer**:
-A machine the User has set up the CLI on, so it can be reached from
-anywhere, listed by its name, such as Ada-MacBook. A second CLI on the same
-machine, as a developer runs one, is another Computer.
+A machine the User has set up the CLI on, listed by its name, such as
+Ada-MacBook. A second CLI on the same machine is another Computer.
 _Avoid_: Connection, host, server, machine, device
 
-**CLI**:
-The program that makes a machine a Computer, run as `ke-connect`: it signs
-in, opens the Tunnel, sends the Heartbeat and runs the Computer's Plugins.
-Toward its Plugins it is only a broker: it passes each call to the right one
-and knows nothing of their data.
-_Avoid_: ke-connect (in prose), Connect CLI (inside Connect), runtime, daemon, agent
+**Plugin**:
+One piece of work a Computer runs, such as todos: its tables, its actions
+and its UI. It runs at most once on each Computer. The Hub and the User call
+it an App.
+_Avoid_: App (in code and docs), Instance, module, extension, Shell Plugin (that is the monorepo's)
+
+**Bot**:
+The official `bot` Plugin: the one Plugin that may call every other
+Plugin's MCP.
+_Avoid_: agent (for the Plugin), assistant
+
+### Three boxes
+
+**Browser**:
+Where the User works: the Hub and each Plugin UI. An MCP client, such as
+Claude, sits in this box too.
+_Avoid_: Device, client, frontend
 
 **Cloud**:
-Everything at `connect.kishore.app`: the Hub and the Cloud API, shipped as
-one. It knows the User's Computers, how to reach each, their Collection and
-which Plugins each Computer runs.
-_Avoid_: Connect Cloud (inside Connect), backend, control plane, server
+One Cloudflare Worker and its D1 database. It knows the User's Computers,
+their Plugin list, and how to reach each Computer. Every call between the
+other two boxes passes through it.
+_Avoid_: Connect Cloud (inside Connect), backend, control plane, second Worker, pages Worker
+
+**Computer box**:
+A Computer: the CLI and the Plugin processes it runs.
+_Avoid_: runtime, daemon
+
+**CLI**:
+The program that makes a machine a Computer, run as `ke-connect`. It signs
+in, opens the Tunnel, sends the Heartbeat, and runs the Plugins Cloud lists.
+It knows nothing of a Plugin's data.
+_Avoid_: ke-connect (in prose), runtime, daemon, agent
 
 **Hub**:
-What the User opens on any Device to use their Plugins: signing in, picking
-an Account, a tab for each Plugin with its Plugin UI inside, and Computers,
-where they set up their Computers, see how each Plugin is on each, and turn
-it on or off. Part of Cloud, never a Plugin: it works before the User has
-any Computer.
-_Avoid_: App, Connect App, client, portal, dashboard, frontend
+Cloud's own screens at `connect.<zone>`: Computers, a tab per Plugin with
+its Plugin UI inside, and Settings. It works before the User has any
+Computer.
+_Avoid_: App, Connect App, portal, dashboard
 
-**Device**:
-Where the Hub is open: a browser, or a Shell on a phone or a desktop. It
-holds everything else, and keeps what is set for it alone, such as its
-theme. A Computer is a Device too when the Hub is open on it.
-_Avoid_: client, browser (in prose), session
+### Three lines
 
-**Account**:
-Who is signed in to the Hub on a Device, out of the accounts signed in
-there, and everything of theirs the Hub knows. Switching to another account
-starts all of it again.
-_Avoid_: user (in this sense), profile, workspace
+Nothing talks except along these three lines. The Browser never learns a
+Tunnel URL or a key.
 
-### Talking
+**You line**:
+The Browser to Cloud. The Hub and Plugin UIs send the sign-in cookie, set
+for the whole `<zone>` so every Plugin subdomain sends it. An MCP client
+sends an MCP token instead.
+_Avoid_: Cloud API (as a separate thing), Reach API
 
 **Heartbeat**:
-What the CLI sends Cloud every 15 seconds, and at once when something
-changes: where its Computer can be reached and the Status of each of its
-Plugins. Cloud's answer says which Plugins the Computer runs, at which
-Version, and where every other Computer of the User is.
+The Computer to Cloud, every 15 seconds and at once when something changes,
+proved by the Computer Key. It reports the Tunnel URL and each Plugin's
+Status. The answer says which Plugins to run, from which Source and at which
+Version, and carries each Plugin's Credential.
 _Avoid_: Report, check-in, ping, poll
 
-**Cloud API**:
-Everything Cloud answers under `/rpc`: the Heartbeat, which only the CLI
-calls; the Hub's calls; and a Plugin UI's one call, asking where its Plugin
-runs and with which Plugin key. A Plugin UI may never make the Hub's calls.
-_Avoid_: Reach API, App API (as separate words), backend
+**Forward**:
+Cloud to a Computer, through the Tunnel, signed by Cloud. The CLI refuses
+anything unsigned.
+_Avoid_: Computer API, Link, direct call
 
-**Computer API**:
-What the CLI serves on its Tunnel, behind the Key: to the Hub, about the
-Computer itself (each Plugin's Status and log, restarting one, the
-Computer's name), and every call to one of its Plugins.
-_Avoid_: control socket (that is local only), Connect API, tunnel API, Link
-
-**Host API**:
-What the CLI serves its Plugin Servers on the Computer, knowing each by its
-token: setting its Status, and the Directory. The only way a Plugin learns
-anything outside itself.
-_Avoid_: Connect API, Computer API (that is the Hub's)
-
-**Directory**:
-Every Computer of the User, whether it can be reached now and how, and the
-Plugins each runs, with their Status. A Plugin Server reads it from the Host
-API and a Plugin UI from the Cloud API, to work across Computers.
-_Avoid_: context, catalog, world
+**Computer Key**:
+The secret that proves a Computer to Cloud on every Heartbeat. Only the CLI
+and Cloud hold it.
+_Avoid_: Key (alone), Plugin key, token
 
 **Tunnel**:
-The Cloudflare tunnel to a Computer's local port, through which everything
-else reaches it.
-_Avoid_: proxy, gateway
-
-**Address**:
-A Computer's Tunnel URL and its current Key: how it is reached.
-_Avoid_: endpoint, location
-
-**Key**:
-The secret every call to a Computer carries, new on every start and every
-hour. Only the Hub holds it.
-_Avoid_: token, password
-
-**Plugin key**:
-What a Plugin UI calls its Plugin with in place of the Key, made by Cloud
-from the Key: it opens only its own Plugin and the Plugins it uses.
-_Avoid_: page key, sub-key, token
-
-**Reachable**:
-A Computer Cloud has heard from in the last 45 seconds, with an Address.
-_Avoid_: online, up, alive, health
+The Cloudflare tunnel to the CLI's local port. Only Cloud calls it.
+_Avoid_: proxy, gateway, Address
 
 **Minimum CLI**:
-The oldest CLI Cloud answers; an older one is told to update and stops.
+The oldest CLI Cloud answers, and the oldest CLI a Plugin's Version needs
+(`minCli`). An older CLI is told to update.
 _Avoid_: Minimum Connect, required version
 
-### Plugins
+### One Worker, two routes
 
-**Plugin**:
-One piece of functionality, made of a Plugin Server and, optionally, a
-Plugin UI, that runs at most once on each Computer. One that works across
-several Computers, or keeps several separate sets of its data, does so
-itself: Connect knows no copies of a Plugin and never moves data between
-Computers.
-_Avoid_: App, Instance, Local Plugin, module, extension, Shell Plugin (that is the monorepo's)
+`connect.<zone>/*` serves the Hub, the Hub's API, the Heartbeat, `/mcp` (one
+MCP over every Plugin) and `/mcps`.
 
-**Collection**:
-Every Plugin one User has, kept by Cloud and seen only by them: the
-Official Plugins and the ones they Uploaded. Their Computers run Plugins
-from it, and every Plugin UI loads from it. Each Plugin in it is on or off
-by default, and the User turns it on or off for each Computer.
-_Avoid_: Library, registry, catalog, store, marketplace
+`<plugin>-plugin.<zone>/*` is the **Plugin door**:
 
-**Official Plugin**:
-A Plugin Connect itself puts in every User's Collection. It updates on
-every Computer as soon as a new Version is out.
-_Avoid_: built-in plugin, core plugin, catalog plugin
+| Path              | What it does                                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/`               | The Plugin UI's files, fetched from a Computer that runs the Plugin. Needs the cookie.                                              |
+| `/c/<computer>/…` | Forwarded to `/plugins/<plugin>/…` on that Computer: actions and files. Needs the cookie, and the Origin must be this Plugin's own. |
+| `/mcp`            | The Plugin's MCP over every Computer. Each tool takes a `computer`, and a `computers` tool lists them. Needs an MCP token.          |
 
-**Upload**:
-Putting a Plugin the User built into their own Collection, as its newest
-Version, which then reaches their Computers as an Official Plugin's does.
-Cloud refuses a Version whose tables cannot read what any earlier Version
-stored, unless the User forces it; a forced Version starts its tables
-afresh, and each Computer sets the old database aside, never deleting it.
-On a Computer one of Yours is known by `<name>--<owner tag>`, so it never
-shares data with an Official Plugin that takes its name.
-The User lists what they Uploaded and deletes any of it, from the CLI or the
-Hub. Deleting stops it everywhere and keeps its data on each Computer.
-_Avoid_: publish (kept for the Marketplace), release, add, install
+**Plugin door**:
+A Plugin's own subdomain on the one Worker: its UI, its forward, its MCP.
+_Avoid_: page subdomain, pages Worker, Plugin key, page shell lending
 
-**Version**:
-One build of a Plugin, its Plugin Server and Plugin UI, named by its hash
-and checked by it wherever it is read. A Plugin only moves forward: there is
-no going back to an older Version.
-_Avoid_: Release, Package, bundle, build, artifact
+### A Plugin's three parts
 
-**Version Log**:
-An Official Plugin's list of its Versions, kept in git, the newest last, each
-with what changed and the Minimum CLI it needs. CI refuses a build that is
-not its newest.
-_Avoid_: Release Log, changelog, manifest
+**Tables**:
+The std-toolkit tables a Plugin keeps on each Computer, declared in
+`Plugin.define`. A shipped schema version is frozen and has a snapshot.
+_Avoid_: storage, store, Collection
 
-**Third-party Plugin**:
-A Plugin someone other than the User and Connect made. None can be had yet.
-One only ever runs in Docker, and moves to a new Version only when the User
-accepts it.
-_Avoid_: custom plugin, external plugin, community plugin
-
-**Marketplace**:
-Where Users will share Plugins with one another: not designed yet, and
-apart from the Collection.
-_Avoid_: store, registry, catalog
-
-### Inside a Plugin
-
-**Plugin Contract**:
-What a Plugin is, running nothing, so its Plugin UI, its Plugin Server and
-other Plugins may all import it: its name and what it is about, its Plugin
-API, and its Plugin MCP's tools.
-_Avoid_: Plugin Definition, manifest, spec
-
-**Plugin Server**:
-A Plugin's running side on a Computer: a server on the address the CLI
-gives it, serving its Plugin API, its Plugin MCP and its Assets, and keeping
-its data in the folder it is given. It never knows whether it runs as a
-process or in Docker.
-_Avoid_: engine, backend, daemon, Plugin (alone, for the process)
+**Action**:
+One thing a Plugin does, declared once and shared by its UI and server.
+An action goes to RPC, to MCP or to both. A stream action is RPC only.
+_Avoid_: Plugin API and Plugin MCP (as two separate things), endpoint, tool (alone)
 
 **Plugin UI**:
-A Plugin's own screens, as many as it likes, on its own subdomain, with its
-own storage. The Hub shows it in the Plugin's tab, and it also opens alone.
-It reads the Directory and reaches its Plugin Server on any Computer, and
-decides itself how to show more than one.
-_Avoid_: page, frontend, micro-frontend
+A Plugin's screen, on its Plugin door, shown in the Hub's tab for it and
+able to open alone. It bundles its own React.
+_Avoid_: page, frontend, micro-frontend, shared modules, page shell lending
 
-**Plugin API**:
-The Effect RPC a Plugin Server serves, declared in its Plugin Contract, for
-its Plugin UI and for other Plugins.
-_Avoid_: backend, endpoint
+**Plugin folder**:
+`plugins/<name>/` holds seven parts, plus `migrations/` when needed:
 
-**Plugin MCP**:
-The MCP a Plugin Server serves for agents on the User's Computers.
-_Avoid_: tools server, agent API
+```
+plugin.ts      Plugin.define
+actions.ts     the action signatures, shared by UI and server
+tables.ts      std-toolkit tables, frozen versions and snapshots
+server.ts      Plugin.server(def, { layer, handlers })
+ui/            the screen, a Kabuki tree, Plugin.ui
+assets/        files shipped with the Plugin, icon.svg among them
+tests/
+migrations/    dated folders, only when needed
+```
+
+They may sit under `src/`; the parts stay the same.
+_Avoid_: contract, four doors, server/ and ui/ Kabuki trees as the whole Plugin
 
 **Plugin data**:
-A Plugin's own folder on a Computer, kept across every Version and after the
-Plugin is turned off or deleted. It is the Plugin's alone: the CLI never
-reads or changes it, but for moving each Plugin's old `default` folder up
-into the Plugin's own folder once, and how the Plugin keeps it safe is the
-Plugin's job.
+A Plugin's own folder on a Computer: its database and its Files. It outlives
+every Version. The CLI never reads or changes it.
 _Avoid_: storage, cache, Instance data
 
+**Files**:
+What a Plugin keeps in the `files/` folder of its Plugin data, through
+`Plugin.files`, such as downloaded videos. Reached at `/c/<computer>/files/…`
+behind the cookie.
+_Avoid_: Assets (that is what the Plugin ships), uploads, media
+
 **Assets**:
-The files a Plugin keeps in the `assets` folder of its Plugin data, served
-to anyone with the URL, so nothing sensitive goes there.
-_Avoid_: Plugin Assets, static files, uploads, media
-
-**Asset Ref**:
-The path that names one Asset for good, without the Tunnel in it, so saved
-data keeps it as it is; the Tunnel URL goes in front only to show it.
-_Avoid_: asset URL, asset path, link
-
-**Runner**:
-How the CLI starts a Plugin Server: Process, `node` on the Computer, or
-Docker. A Third-party Plugin runs only in Docker.
-_Avoid_: driver, executor, sandbox
+The files a Plugin ships in its package, such as `icon.svg`.
+_Avoid_: Files (that is what it keeps)
 
 **Status**:
 Where a Plugin is on one Computer: Starting, Ready, Failed with why, or
-Stopped by the User, as the CLI sees it, with a line and a colour the
-Plugin sets itself, such as "Downloading 40%". Failed stays until the User
-restarts it or a new Version arrives.
-_Avoid_: Plugin Status, Status Line, health, Running, Crashed
+Stopped by the User, with a line the Plugin sets itself through
+`Plugin.status`, such as "Downloading 40%".
+_Avoid_: health, Running, Crashed
+
+### Three callers
+
+**Caller**:
+Who a call comes from: You, a Plugin, or Bot. Every call carries one.
+_Avoid_: Reach, principal, role
+
+**You**:
+The User, through the Hub, a Plugin UI with the cookie, or an MCP client
+with a token. You may call every Plugin on every Computer you own.
+
+**Plugin caller**:
+One Plugin calling itself: its UI on another Computer, with the cookie and
+its own Origin, or its server, with its Credential. It may call only that
+Plugin, on any of the User's Computers.
+_Avoid_: uses, links, mayReach, Plugin-to-Plugin API
+
+**Bot caller**:
+The official `bot` Plugin, through MCP only. It may call every Plugin's MCP.
+Cloud grants it only when `plugin.json` says `reach: 'all'` and the Plugin
+is the official `bot`; any other Plugin that says `reach: 'all'` is refused.
+_Avoid_: Reach (as a Cloud API), trusted Plugin
+
+**mayCall**:
+The one function that decides whether a Caller may call a Plugin, in
+`protocol/forward`, tested for every row. No Plugin calls another Plugin.
+_Avoid_: mayReach, Trust
+
+**Credential**:
+What the CLI hands a Plugin server so it may call its own Plugin on the
+User's other Computers. Cloud signs it in the Heartbeat answer, naming the
+User, the Computer and the Plugin.
+_Avoid_: Plugin key, token, CONNECT_TOKEN (that is the local one)
+
+### The kit
+
+`@kestack/connect-plugin` has three doors.
+
+**Define door**:
+`@kestack/connect-plugin`. `Action.make(name, { about?, input?, output,
+error?, for?, changes? })` declares an action; `for` is `'rpc'`, `'mcp'` or
+`'both'` (the default); `about` is required when it goes to MCP; `changes:
+true` marks one that changes something. `Action.stream(name, { input?,
+output, error? })` declares a stream, RPC only. `Plugin.define({ name,
+title, about, minCli, tables, actions, reach? })` declares the Plugin. The
+types derive an Effect `RpcGroup` and an `effect/ai` Toolkit from it.
+_Avoid_: Plugin Contract, Plugin.answer
+
+**Server door**:
+`@kestack/connect-plugin/server`. `Plugin.server(def, { layer?, handlers })`
+takes one handler per action; a missing or mistyped one is a type error.
+The `layer` is built once at start and closed at stop. Handlers may use the
+kit services: `Plugin.table(t)` (declared tables only), `Plugin.files`,
+`Plugin.status(line)` and `Plugin.caller` (per call). `Plugin.test(def,
+server, { layer? })` runs it in memory and returns the typed client.
+_Avoid_: ConnectServerHost, Host API (for a Plugin's author)
+
+**UI door**:
+`@kestack/connect-plugin/ui`. `Plugin.ui(def, App)` mounts the screen.
+`Plugin.client(def).on(computer).<action>(…)` calls one Computer at
+`/c/<computer>/rpc` on the same origin. `.everywhere.<stream>()` merges a
+stream from every Computer and keeps each away Computer's last copy,
+read-only. `Plugin.computers` streams the Computers that run this Plugin.
+_Avoid_: page runtime, boot, Directory (in a Plugin UI), tab, version-log
 
 **Fake**:
-What a Plugin brings for one thing outside it, such as a disk or a program,
-so its real Plugin Server runs in a browser tab for development and tests.
-_Avoid_: Plugin Fake, mock, stub
+A Layer a Plugin brings for one thing outside it, such as `yt-dlp` or the
+network, so tests run with no real outside world.
+_Avoid_: mock, stub
 
-**Developing a Plugin**:
-Building and trying a Plugin before Uploading it: not designed yet.
-_Avoid_: Local Plugin, dev folder
+### Sources, publishing and updates
+
+**Source**:
+Where a Computer gets a Plugin: a GitHub address,
+`github.com/<owner>/<repo>#<plugin>`, or a local folder the CLI builds, for
+development and end-to-end tests.
+_Avoid_: registry, Collection, Upload
+
+**Release**:
+One published Version of a Plugin: a GitHub Release tagged
+`<plugin>@<version>` with a `<plugin>-<version>.tgz` asset. The CLI takes the
+newest.
+_Avoid_: Upload, Version Log (as Cloud's), versions.json (in Cloud)
+
+**Version**:
+One build of a Plugin, named by the version in its Release tag. A Plugin
+only moves forward.
+_Avoid_: hash (as its name), bundle, artifact
+
+**Package**:
+What a Release holds: `plugin.json` (name, title, about, minCli, reach, a
+summary of the MCP tools), `server.mjs`, `ui.mjs` and `ui.css`,
+`tables.json`, and `assets/`. A Computer needs no `node_modules` to run it.
+_Avoid_: bundle, artifact
+
+**Plugin list**:
+One list per User, kept by Cloud: the Official Plugins, on by default, and
+the Sources the User added. The User edits it from the CLI or the Hub, and
+turns each Plugin on or off per Computer. Every Computer follows it through
+the Heartbeat answer.
+_Avoid_: Collection, Yours, owner tag, Library, catalog
+
+**Official Plugin**:
+A Plugin Connect puts on every User's Plugin list.
+_Avoid_: built-in plugin, core plugin
+
+**Update**:
+The CLI moving a Plugin to a newer Release. It first checks the new
+`tables.json` against the ones of every Version it ran on that Computer,
+kept beside the Plugin data. If the new tables would
+break stored data, the old Version keeps running and the CLI reports why.
+_Avoid_: Upload, deploy
+
+**Forced update**:
+`ke-connect update <plugin> --force`: takes a Release that would break
+stored data. The CLI sets the old database aside, renamed and never
+deleted, and the new Version starts its tables afresh.
+_Avoid_: reset, wipe, upload --force
+
+**Setting aside**:
+Renaming a Plugin's database files beside themselves before a forced
+update. Assets and Files stay, and nothing is deleted.
+_Avoid_: backup, wipe
+
+### Retired words
+
+These name things the rebuild removes. Use the word on the right.
+
+| Retired                             | Now                                            |
+| ----------------------------------- | ---------------------------------------------- |
+| Collection                          | Plugin list                                    |
+| Upload, `ke-connect upload`         | Release, Source                                |
+| Yours, owner tag                    | a Source the User added                        |
+| Reach, `/rpc/reach`                 | Caller and mayCall                             |
+| Instance                            | Plugin (once per Computer)                     |
+| Version Log as Cloud's              | Release                                        |
+| Page shell lending, shared modules  | the Plugin UI bundles its own React            |
+| `uses`, links, Plugin-to-Plugin API | none: a Plugin calls only itself; Bot uses MCP |
+| Key, Plugin key, Address, Directory | Forward, Computer Key, Credential              |
+| Computer API                        | Forward                                        |

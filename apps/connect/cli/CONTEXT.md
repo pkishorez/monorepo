@@ -1,5 +1,7 @@
 # CLI
 
+> This file describes the CLI as it is before the rebuild (ADRs 0041 to 0044). Where it differs, [../CONTEXT.md](../CONTEXT.md) wins.
+
 How a Computer is connected so its User can reach it from anywhere: the CLI, run as `ke-connect`, signs in, opens a Tunnel, sends its Heartbeat to Cloud, and runs the Plugins Cloud lists for it. Cloud's own words are in [../cloud/CONTEXT.md](../cloud/CONTEXT.md).
 
 ## The story
@@ -152,7 +154,7 @@ Plugin
 
 ## Your own Plugins
 
-`ke-connect upload <folder> [--force]` reads a Plugin built by `connect-plugin build`, its `dist/package` or that folder itself: `plugin.json` and every file it lists, at most 10 MB. `ke-connect yours` lists what the User Uploaded, and `ke-connect delete <plugin> [--yes]` deletes one, after asking. Each signs in as the Computer `--name` does, `main` unless given, through its saved Sign-in, or with a device code if it has none, and calls Cloud's Upload API at `/rpc/upload`, whose contract the CLI owns at `@kestack/connect/upload`. A refused Upload prints why, and that `--force` starts its tables afresh on every Computer.
+Uploads are gone: a Plugin comes from a Source on the Plugin list. See [../CONTEXT.md](../CONTEXT.md).
 
 ## Language
 
@@ -225,8 +227,7 @@ A Plugin's own folder, `plugins/<plugin>/data/` in the Computer's folder, beside
 _Avoid_: storage, cache, Instance data
 
 **Plugin id**:
-What a Plugin is known by on a Computer: an Official Plugin's name, and `<name>--<owner tag>` for one of Yours, the same as its Plugin UI's subdomain. It names the Plugin's folder, its Asset Refs, its calls at `/plugins/<id>/<sha256>/...`, its Plugin key, its Status and its place in the Directory, so one of Yours never shares a folder with an Official Plugin of the same name.
-_Avoid_: plugin name (for one of Yours), slug
+A Plugin's name; there are no owner tags. See [../CONTEXT.md](../CONTEXT.md).
 
 **Setting aside**:
 What the CLI does before it first runs a fresh Version, one its User forced past Cloud's table check: it renames `plugin.db` and its `-wal`, `-shm` and `-journal` in the Plugin's data folder to `plugin.<the previous Version's hash, 12 digits>.db` beside them, or `plugin.earlier.db` when it never knew the previous one, never onto a name that is taken, and logs it. Its Assets stay, and nothing is deleted. The Plugin's folder keeps the hash it last ran in `version`, so a restart of that Version sets nothing aside.

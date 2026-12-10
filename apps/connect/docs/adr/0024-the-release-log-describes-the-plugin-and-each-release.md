@@ -1,5 +1,7 @@
 # The Release Log describes the Plugin and each of its Releases
 
+> **Status:** partly replaced by [ADR 0044](./0044-plugins-are-published-as-github-releases.md). A Version is named by its Release tag, `<plugin>@<version>`, and Cloud keeps no copy of the Version Log.
+
 > **Status:** partly replaced by [ADR 0033](./0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md). A Release's `hash` is
 > the sha256 of its Package's `plugin.json`, which names every other file
 > by its own sha256, not of one `.mjs`. The rest of the Release Log stands.

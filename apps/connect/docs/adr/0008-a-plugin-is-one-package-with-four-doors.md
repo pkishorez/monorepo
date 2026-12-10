@@ -1,5 +1,7 @@
 # A Plugin is one package with four doors
 
+> **Status:** replaced by [ADR 0042](./0042-a-plugin-is-tables-actions-and-a-ui.md).
+
 Each Plugin is one workspace package, `apps/connect/plugins/<name>/`, with
 four doors: `contract`, `server`, `ui` and `fake`. The Plugin Contract runs
 nothing. It holds the Plugin's name, what it is about, its Plugin API and

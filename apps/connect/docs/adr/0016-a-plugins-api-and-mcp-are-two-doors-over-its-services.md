@@ -1,5 +1,7 @@
 # A Plugin's API and MCP are two thin doors over its services
 
+> **Status:** replaced by [ADR 0042](./0042-a-plugin-is-tables-actions-and-a-ui.md).
+
 A Plugin's logic lives once, in its server's services, such as `todos`'s
 `Todos`. Its Plugin API handlers, for its Plugin UI, and its Plugin MCP
 tools, for agents, each translate to those services in a line or two. The

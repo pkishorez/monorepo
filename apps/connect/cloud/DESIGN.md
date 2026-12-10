@@ -1,16 +1,16 @@
 # The Hub: design
 
+> The Hub is being rebuilt (ADRs 0041 to 0044): bottom tabs are Computers, one per Plugin, and Settings (Plugins, MCP, Account). Words and model are [../CONTEXT.md](../CONTEXT.md)'s; the look below stands.
+
 The Hub on a phone first, then a desk. It is a quiet utility: graphite
 neutrals, flat inset lists, and one rule that gives it its look: **the only
 color on screen is state**. Green is running, amber is getting there, red
 is failed, a hollow ring is stopped or unknown. Everything else is ink on
 paper.
 
-Words are [../CONTEXT.md](../CONTEXT.md)'s: Hub, Cloud, Computer, Plugin,
-Collection, Official, Yours, Runner, Status, Plugin UI. The decisions behind
-the model are ADRs
-[0036](../docs/adr/0036-connect-speaks-in-fewer-words.md) to
-[0039](../docs/adr/0039-a-plugin-ui-is-on-its-own-subdomain.md). The
+Words are [../CONTEXT.md](../CONTEXT.md)'s. The decisions behind the model
+are ADRs [0041](../docs/adr/0041-three-boxes-three-lines-always-through-the-worker.md)
+to [0044](../docs/adr/0044-plugins-are-published-as-github-releases.md). The
 web-platform rules in `platforms/web-platform/src/ui/composition.md` apply
 everywhere; where this file is stricter, this file wins for the Hub.
 
@@ -28,7 +28,7 @@ everywhere; where this file is stricter, this file wins for the Hub.
    asking.
 4. **A change shows itself until it lands.** A Plugin being turned on,
    stopped, started or turned off reads "Turning on…", "Stopping…" and so on
-   in its row; a Computer being removed or one of Yours being deleted dims.
+   in its row; a Computer being removed dims.
    A change that fails says why in its row, with Retry and Dismiss. Nothing
    is queued, nothing is silently dropped.
 5. **Thumb first, then the pointer.** 44px targets, 16px input text,
@@ -98,7 +98,7 @@ Inter for words, JetBrains Mono for code, both from
 `@kestack/web-platform/ui/fonts.css`, with web-platform's roles:
 `text-caption` (status lines, hints), `text-label` (buttons), `text-body`
 (prose, inputs), `text-lede` (the sign-in line), `text-bar` (Computer
-names, section headers like Yours), `text-screen` (one large title on a
+names, section headers), `text-screen` (one large title on a
 full-screen message) and `text-title` (the first-Computer screen only).
 `tabular-nums` on every time, count and hash. A caption joins at most three
 facts with `·`.
@@ -195,27 +195,18 @@ the stale banner. Then a section per Computer:
   **Stop** or **Start**, **Change Runner…** (Process: "Runs straight on the
   Computer." or Docker: "Runs in a container, kept apart."), and **Turn
   off…** (a dialog: it stops there, and what it keeps there stays).
-- **Official** and **Yours**: the Plugins of the Collection not on this
-  Computer, glyph muted, title and what it is about, and a `secondary`
-  "Turn on", which turns it on under Process.
+- The Plugins on the Plugin list not on this Computer: see
+  [../CONTEXT.md](../CONTEXT.md).
 
 A failed change shows under its row, or under the Computer's header, with
 why, Retry and Dismiss.
-
-Last, **Yours** for the whole Account: "Plugins you uploaded. Only you see
-them.", a row per Plugin with a `⋯` **Delete…**: "Cloud forgets it and it
-stops on every Computer. Its data stays on each Computer, so uploading it
-again picks up where it left off."
 
 ### Settings → Hub
 
 The Hub's own build: the Version running here, the one live on Cloud, and
 whether an update is waiting ("Up to date", "Update available" with a
 Reload button, "Downloading the update…", "Couldn’t check for updates");
-each time can be pressed to show the exact moment. Then **Plugins**: each
-Plugin in use with its title, the line its Version Log gives it, its hash
-and the Minimum CLI it needs, and a note that a Plugin UI loads its latest
-Version each time it opens.
+each time can be pressed to show the exact moment.
 
 ## 6. Copy
 

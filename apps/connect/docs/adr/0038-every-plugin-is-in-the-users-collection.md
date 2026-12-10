@@ -1,5 +1,7 @@
 # Every Plugin is in the User's Collection, kept by Cloud
 
+> **Status:** replaced by [ADR 0044](./0044-plugins-are-published-as-github-releases.md).
+
 > Replaces [ADR 0033](./0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md)
 > in part: the two registries, the Registry API, Local Plugins and Trust.
 

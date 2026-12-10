@@ -1,5 +1,7 @@
 # A Plugin UI lives on its own subdomain, and the Hub frames it
 
+> **Status:** partly replaced by [ADR 0041](./0041-three-boxes-three-lines-always-through-the-worker.md). Each Plugin UI keeps its own subdomain and the Hub's iframe, but its files come from a Computer through the one Worker, and there is no Plugin key and no owner tag in its host.
+
 > Replaces the component mode, iframe mode and Sandbox of
 > [ADR 0033](./0033-a-plugin-ships-as-a-package-from-one-of-two-registries.md)
 > and [ADR 0032](./0032-a-custom-plugin-runs-in-a-sandbox.md).

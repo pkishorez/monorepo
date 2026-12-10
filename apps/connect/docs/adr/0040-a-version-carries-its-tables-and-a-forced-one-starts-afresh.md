@@ -1,5 +1,7 @@
 # A Version carries its tables, and a forced one starts them afresh
 
+> **Status:** partly replaced by [ADR 0042](./0042-a-plugin-is-tables-actions-and-a-ui.md) and [ADR 0044](./0044-plugins-are-published-as-github-releases.md). Tables are declared in `Plugin.define`; the CLI, not Cloud, checks them before it switches; `ke-connect update --force` replaces `upload --force`. Setting aside stands.
+
 A Plugin Server names every Std Table it opens in `Plugin.server`'s
 `tables`. `connect-plugin build` asks the built server `--describe` for
 their std-toolkit snapshots and writes them to `tables.json`, listed in

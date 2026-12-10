@@ -1,5 +1,7 @@
 # A Plugin tells one story, as two Kabuki trees over the services it needs
 
+> **Status:** partly replaced by [ADR 0042](./0042-a-plugin-is-tables-actions-and-a-ui.md). A Plugin is tables, actions and a UI; a big Plugin keeps its Kabuki tree inside its server's layer.
+
 [ADR 0034](./0034-a-plugin-is-a-contract-a-kabuki-server-and-a-kabuki-tree.md)
 gave every Plugin one shape, but its server was still a flat list of
 services that called one another, and a reader learned what the Plugin does
