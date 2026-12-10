@@ -31,6 +31,20 @@ export const UiUpdate = Schema.Literals([
 ]);
 export type UiUpdate = typeof UiUpdate.Type;
 
+export const FrameInsets = Schema.Struct({
+  _tag: Schema.Literal('FrameInsets'),
+  top: Schema.Finite,
+  right: Schema.Finite,
+  bottom: Schema.Finite,
+  left: Schema.Finite,
+});
+export type FrameInsets = typeof FrameInsets.Type;
+
+export const FrameInsetsAsked = Schema.Struct({
+  _tag: Schema.Literal('FrameInsetsAsked'),
+});
+export type FrameInsetsAsked = typeof FrameInsetsAsked.Type;
+
 export const DoorSession = Schema.Struct({
   account: Schema.String,
   computers: Schema.Array(DoorComputer),

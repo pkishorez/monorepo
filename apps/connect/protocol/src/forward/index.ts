@@ -29,6 +29,8 @@ export {
   ABOUT_QUERY,
   DoorComputer,
   DoorSession,
+  FrameInsets,
+  FrameInsetsAsked,
   SESSION_PATH,
   Tidy,
   TIDY_PATH,

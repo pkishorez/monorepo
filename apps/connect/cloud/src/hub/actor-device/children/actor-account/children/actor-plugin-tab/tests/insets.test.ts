@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { insetsOf } from '../view/insets.ts';
+
+const PHONE = { top: 62, right: 0, bottom: 34, left: 0 };
+
+describe('the room an app frame keeps clear of the screen’s edges', () => {
+  it('is none at the bottom of a frame that ends above the tab bar, nor at a top the Hub already cleared', () => {
+    expect(
+      insetsOf(
+        PHONE,
+        { top: 62, right: 393, bottom: 740, left: 0 },
+        { width: 393, height: 852 },
+      ),
+    ).toEqual({ _tag: 'FrameInsets', top: 0, right: 0, bottom: 0, left: 0 });
+  });
+
+  it('is the home indicator’s room for a frame that reaches the foot of the screen', () => {
+    expect(
+      insetsOf(
+        { top: 0, right: 59, bottom: 21, left: 59 },
+        { top: 0, right: 852, bottom: 393, left: 88 },
+        { width: 852, height: 393 },
+      ),
+    ).toEqual({ _tag: 'FrameInsets', top: 0, right: 59, bottom: 21, left: 0 });
+  });
+});

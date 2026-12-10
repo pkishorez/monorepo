@@ -8,11 +8,13 @@ import {
 import { IFrame } from '@kestack/web-platform/ui/components/iframe';
 import { type PluginTabShape, closedOf, urlOf } from '../logic/shared/index.ts';
 import { Closed } from './closed.tsx';
+import { useFrameInsets } from './insets.ts';
 
 export function Body(self: ViewPropsOf<typeof PluginTabShape>) {
   const { title } = self.props;
   const closed = closedOf(self);
   const url = urlOf(self);
+  const frame = useFrameInsets(url);
   if (closed !== null)
     return (
       <Closed
@@ -40,6 +42,7 @@ export function Body(self: ViewPropsOf<typeof PluginTabShape>) {
       ) : (
         <IFrame
           key={url}
+          ref={frame}
           src={url}
           title={title}
           allow="clipboard-read; clipboard-write; fullscreen"

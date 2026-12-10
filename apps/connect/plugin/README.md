@@ -46,6 +46,14 @@ every launch and keeps OPFS
 ([ADR 0050](../docs/adr/0050-apps-keep-their-data-on-this-device-in-sqlite-on-opfs.md)).
 SQLite and its worker are inlined into each Plugin's `ui.mjs`.
 
+`PageShell` keeps clear of the notch and the home indicator with
+`--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`, each
+falling back to `env(safe-area-inset-*)`. In the Hub's frame, iOS gives a
+page the screen's home-indicator room though the Hub's tab bar already
+keeps clear of it, so the page asks the Hub (`FrameInsetsAsked`) and sets
+them from the room the Hub measures at each edge of the frame
+(`FrameInsets`).
+
 ## Install
 
 ```sh

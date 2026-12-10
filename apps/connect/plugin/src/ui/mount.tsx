@@ -8,6 +8,7 @@ import type { AnyActor, Needs } from '@kestack/kabuki/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { AnyDefinition } from '../shared/index.js';
+import { followFrameInsets } from './frame-insets.js';
 import { aboutAsked, forgetAboutAsked } from './shell/about/browser.js';
 import { HereContext } from './shell/about/here.js';
 import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
@@ -263,6 +264,7 @@ export const ui = <
     definition,
     App,
     mount: (element, given = {}) => {
+      const unfollow = followFrameInsets();
       const root = createRoot(element);
       root.render(
         <Accounts
@@ -275,7 +277,10 @@ export const ui = <
           reload={given.reload ?? reloadHere}
         />,
       );
-      return () => root.unmount();
+      return () => {
+        unfollow();
+        root.unmount();
+      };
     },
     tidy: (plan) => tidyWith(deviceHere(), replicas)(plan),
   };
