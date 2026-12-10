@@ -2,7 +2,12 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import { Plugin } from '@kestack/connect-plugin/ui';
 import type { Video } from '../../../../actions.ts';
 import type { Copy } from '../../../services/offline/contract/index.ts';
-import { keyOf, trimmedKeyOf, type VideoShape } from './shape.ts';
+import {
+  keyOf,
+  trimmedKeyOf,
+  trimmedKeysOf,
+  type VideoShape,
+} from './shape.ts';
 
 type Data = InstanceOf<typeof VideoShape>;
 
@@ -120,10 +125,11 @@ export const allOf = (data: Data): ReadonlyArray<Shown> => {
       };
       const key = keyOf(picked.key, video.id);
       const copy = copies.find((each) => each.key === key) ?? null;
-      const trimmedKey = trimmedKeyOf(picked.key, video.id);
+      const edit = video.edit ?? null;
+      const trimmedKey =
+        edit === null ? null : trimmedKeyOf(picked.key, video.id, edit.askedAt);
       const trimmedCopy =
         copies.find((each) => each.key === trimmedKey) ?? null;
-      const edit = video.edit ?? null;
       const trimmed = edit?.state === 'ready';
       return {
         ...video,
@@ -234,4 +240,39 @@ export const transcriptOf = (data: Data) => {
 export const summaryOf = (data: Data) => {
   const entry = data.data.summary;
   return entry.status === 'ready' ? entry.value : null;
+};
+
+export const sharedReadyOf = (data: Data): ReadonlyArray<string> => {
+  const picked = pickedOf(data);
+  return heardOf(data) && picked !== null && picked.reachable
+    ? data.model.shared.map(({ id }) => id)
+    : [];
+};
+
+export const trimmedCopiesOf = (
+  data: Data,
+  id: string,
+): ReadonlyArray<string> => {
+  const picked = pickedOf(data);
+  const copies = data.data.copies;
+  return picked === null || copies.status !== 'ready'
+    ? []
+    : copies.value
+        .map(({ key }) => key)
+        .filter((key) => key.startsWith(trimmedKeysOf(picked.key, id)));
+};
+
+export const outdatedOf = (data: Data): ReadonlyArray<string> => {
+  const picked = pickedOf(data);
+  if (picked === null) return [];
+  return allOf(data).flatMap((video) =>
+    video.trimmed &&
+    video.edit &&
+    !(data.model.playing === video.id && data.model.src !== null)
+      ? trimmedCopiesOf(data, video.id).filter(
+          (key) =>
+            key !== trimmedKeyOf(picked.key, video.id, video.edit!.askedAt),
+        )
+      : [],
+  );
 };

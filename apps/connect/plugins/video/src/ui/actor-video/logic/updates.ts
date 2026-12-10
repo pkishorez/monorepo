@@ -10,6 +10,7 @@ import {
   remove,
   retry,
   save,
+  saveShared,
   trim,
   untrim,
 } from './commands.ts';
@@ -20,6 +21,7 @@ import {
   pickedOf,
   playingOf,
   rowOf,
+  trimmedCopiesOf,
   trimmedKeyOf,
   type VideoShape,
 } from './shared/index.ts';
@@ -38,6 +40,7 @@ export const init: InitOf<typeof VideoShape> = () => ({
     watching: false,
     pane: 'transcript',
     stamp: '',
+    shared: [],
   },
 });
 
@@ -66,6 +69,29 @@ export const updates: UpdatesOf<typeof VideoShape> = {
         };
   },
   Settled: ({ place }) => ({ model: { picked: place } }),
+  LinkShared: ({ id, url }, { model }) =>
+    model.shared.some((each) => each.id === id)
+      ? {}
+      : { model: { shared: [...model.shared, { id, url }] } },
+  SharedPicked: ({ id }, data) => {
+    const link = data.model.shared.find((each) => each.id === id);
+    const target = pickedOf(data);
+    return link === undefined || target === null
+      ? {}
+      : {
+          model: {
+            shared: data.model.shared.filter((each) => each.id !== id),
+            problem: null,
+          },
+          command: saveShared({ place: target.key, url: link.url, link: id }),
+        };
+  },
+  CopyOutdated: ({ key }, data) => {
+    const picked = pickedOf(data);
+    return picked === null
+      ? {}
+      : { command: forget({ computer: picked.key, key, src: null }) };
+  },
   Picked: ({ place }) => ({
     model: { picked: place, problem: null },
     command: remember({ place }),
@@ -148,6 +174,7 @@ export const updates: UpdatesOf<typeof VideoShape> = {
       !found.row.trimmed ||
       found.row.trimmedUrl === null ||
       found.row.trimmedUrl === undefined ||
+      !found.row.edit ||
       found.row.trimmedCopy !== null
     )
       return {};
@@ -155,7 +182,7 @@ export const updates: UpdatesOf<typeof VideoShape> = {
       model: { problem: null },
       command: keep({
         computer: found.place,
-        key: trimmedKeyOf(found.place, id),
+        key: trimmedKeyOf(found.place, id, found.row.edit.askedAt),
         title: `${found.row.title ?? found.row.url} (trimmed)`,
         url: found.row.trimmedUrl,
       }),
@@ -255,7 +282,11 @@ export const updates: UpdatesOf<typeof VideoShape> = {
               ? { playing: null, src: null, watching: false }
               : {}),
           },
-          command: remove({ place: found.place, id, key: found.row.key }),
+          command: remove({
+            place: found.place,
+            id,
+            keys: [found.row.key, ...trimmedCopiesOf(data, id)],
+          }),
         };
   },
   Ended: ({ failed }) =>

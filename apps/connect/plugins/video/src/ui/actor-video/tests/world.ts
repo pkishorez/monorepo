@@ -7,7 +7,12 @@ import {
   SubscriptionRef,
 } from 'effect';
 import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
-import { Computer, Plugin, Transports } from '@kestack/connect-plugin/ui';
+import {
+  Computer,
+  Phone,
+  Plugin,
+  Transports,
+} from '@kestack/connect-plugin/ui';
 import { Fake } from '@kestack/kabuki/fake';
 import { VideoPlugin } from '../../../plugin.ts';
 import { videoServer } from '../../../server/index.ts';
@@ -27,7 +32,15 @@ const Trimming = Schema.Struct({
   speechFails: Schema.NullOr(Schema.String),
 });
 
+const Shared = Schema.Struct({
+  id: Schema.String,
+  url: Schema.String,
+  at: Schema.Finite,
+});
+
 const World = Schema.Struct({
+  shared: Schema.Array(Shared),
+  taken: Schema.Array(Schema.String),
   computers: Schema.Array(Computer),
   silent: Schema.Array(Schema.String),
   trimming: Trimming,
@@ -166,12 +179,39 @@ const silenced = (
     ),
   );
 
+const phoneOf = (state: SubscriptionRef.SubscriptionRef<World>) =>
+  Layer.succeed(Phone, {
+    offers: Effect.succeed({
+      feel: true,
+      notify: true,
+      download: false,
+      links: true,
+    }),
+    feel: () => Effect.void,
+    notify: () => Effect.void,
+    links: SubscriptionRef.changes(state).pipe(
+      Stream.flatMap((now) =>
+        Stream.fromIterable(
+          now.shared.filter(({ id }) => !now.taken.includes(id)),
+        ),
+      ),
+      Stream.changesWith((a, b) => a.id === b.id),
+    ),
+    took: (id) =>
+      SubscriptionRef.update(state, (now) => ({
+        ...now,
+        taken: [...now.taken, id],
+      })),
+  });
+
 export const computers = Fake.make({
   name: 'computers',
   state: World,
   initial: {
     computers: COMPUTERS,
     silent: [],
+    shared: [],
+    taken: [],
     trimming: {
       claudeAway: false,
       held: false,
@@ -180,6 +220,21 @@ export const computers = Fake.make({
     },
   },
   controls: {
+    LinkShared: Fake.control(
+      World,
+      Schema.Struct({ url: Schema.String }).annotate({
+        description:
+          'Another app on the phone shares a link, and the Hub gives it to Video',
+      }),
+      ({ url }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          shared: [
+            ...now.shared,
+            { id: `link-${now.shared.length + 1}`, url, at: 0 },
+          ],
+        })),
+    ),
     PluginTurnedOff: Fake.control(World, Named, ({ computer }, state) =>
       edited(
         state,
@@ -248,6 +303,7 @@ export const computers = Fake.make({
           );
         return Plugin.layer({
           replicas: [VideoReplica],
+          phone: phoneOf(state),
           transport: Transports.fake({
             session: SubscriptionRef.changes(state).pipe(
               Stream.map((now) => ({

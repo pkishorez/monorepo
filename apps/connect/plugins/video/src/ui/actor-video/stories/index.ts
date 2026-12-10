@@ -42,6 +42,20 @@ const kept = (key: string) => (seen: Seen) =>
 const editOf = (id: string) => (seen: Seen) =>
   savedOn('ada', seen).find((video) => video.id === id)?.edit ?? null;
 
+const trimmedCopiesOf = (seen: Seen) =>
+  (seen.data?.copies?.value ?? []).filter(({ key }) =>
+    key.startsWith('ada:talk:trimmed'),
+  );
+
+const keepsThisTrim = (seen: Seen) => {
+  const copies = trimmedCopiesOf(seen);
+  return (
+    copies.length === 1 &&
+    copies[0]!.state === 'kept' &&
+    copies[0]!.key === `ada:talk:trimmed:${editOf('talk')(seen)?.askedAt}`
+  );
+};
+
 const trimmedReady = (seen: Seen) => editOf('talk')(seen)?.state === 'ready';
 
 const trimFailed = (why: string) => (seen: Seen) => {
@@ -89,6 +103,11 @@ export const stories = [
     expect: (seen) =>
       computerCountOf(seen) === 3 && seen.model.picked === 'ada',
     next: [
+      story('gets a video link shared from another app on the phone', {
+        steps: [Story.control('computers', 'LinkShared', { url: SHARED })],
+        expect: (seen) =>
+          seen.model.shared.length === 0 && has('ada', SHARED, 'ready')(seen),
+      }),
       story('picks Ada-MacBook', {
         steps: [story.send({ _tag: 'Picked', place: 'ada' })],
         expect: (seen) =>
@@ -130,7 +149,28 @@ export const stories = [
                     steps: [
                       story.send({ _tag: 'KeepTrimmedAsked', id: 'talk' }),
                     ],
-                    expect: kept('ada:talk:trimmed'),
+                    expect: keepsThisTrim,
+                    next: [
+                      story('trims it again, and the old copy goes', {
+                        steps: [
+                          story.send({
+                            _tag: 'TrimAsked',
+                            id: 'talk',
+                            choice: 'heavy',
+                          }),
+                        ],
+                        expect: (seen) =>
+                          trimmedReady(seen) &&
+                          editOf('talk')(seen)?.choice === 'heavy' &&
+                          trimmedCopiesOf(seen).length === 0,
+                      }),
+                      story('removes the talk, with its copies', {
+                        steps: [story.send({ _tag: 'Removed', id: 'talk' })],
+                        expect: (seen) =>
+                          editOf('talk')(seen) === null &&
+                          (seen.data?.copies?.value ?? []).length === 0,
+                      }),
+                    ],
                   }),
                 ],
               }),

@@ -36,7 +36,10 @@ kept video plays from the device, also when offline, until "Remove offline
 copy". The copies go with the account or the Computer when the kit tidies
 them, and the old `video-offline` database and `videos/` folder are
 deleted at start. A page opened with `?add=<link>`, as bookmarks' "Save to
-Video" does, asks to save that link, then drops it from the address.
+Video" does, asks to save that link, then drops it from the address. A
+link shared from another app on the phone is saved at once to the Computer
+picked, and Connect is told only once it is. A trimmed copy kept on the
+device goes when its video is trimmed again or removed.
 `VideoReplica` keeps each Computer's list on this device, so a reload
 offline still shows it, read-only, and saving, retrying and removing are
 `Plugin.mutation`s that show at once and go back with why if refused.

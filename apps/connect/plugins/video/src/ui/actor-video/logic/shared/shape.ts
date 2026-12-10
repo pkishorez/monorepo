@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
-import { Plugin, Transport } from '@kestack/connect-plugin/ui';
+import { Phone, Plugin, Transport } from '@kestack/connect-plugin/ui';
 import {
   LINK_MAX,
   Summary,
@@ -39,8 +39,11 @@ export const Copy = Schema.Struct({
 
 export const keyOf = (computer: string, id: string) => `${computer}:${id}`;
 
-export const trimmedKeyOf = (computer: string, id: string) =>
+export const trimmedKeysOf = (computer: string, id: string) =>
   `${keyOf(computer, id)}:trimmed`;
+
+export const trimmedKeyOf = (computer: string, id: string, askedAt: number) =>
+  `${trimmedKeysOf(computer, id)}:${askedAt}`;
 
 export const Pane = Schema.Literals(['transcript', 'summary']);
 
@@ -55,8 +58,8 @@ const Link = Schema.String.check(Schema.isMaxLength(LINK_MAX));
 
 export const VideoShape = Actor.define('Video', {
   description:
-    'Every Computer that runs Video in a sidebar, and the videos saved on the one picked, newest first, each downloading there one at a time: play a ready one from its Computer, or keep it on this device to play while away. A video can be trimmed on its Computer into a shorter copy, and watched full screen with its transcript, summary and chapters. A link the page is opened with, ?add=<link>, is offered to save.',
-  requires: [VideoReplica, Plugin.Connect, Transport, Offline, Address],
+    'Every Computer that runs Video in a sidebar, and the videos saved on the one picked, newest first, each downloading there one at a time: play a ready one from its Computer, or keep it on this device to play while away. A video can be trimmed on its Computer into a shorter copy, and watched full screen with its transcript, summary and chapters. A link the page is opened with, ?add=<link>, is offered to save; one shared from another app on the phone is saved to the Computer shown.',
+  requires: [VideoReplica, Plugin.Connect, Transport, Offline, Address, Phone],
   model: {
     draft: Schema.String,
     picked: Schema.NullOr(Schema.String),
@@ -70,6 +73,9 @@ export const VideoShape = Actor.define('Video', {
     watching: Schema.Boolean,
     pane: Pane,
     stamp: Schema.String,
+    shared: Schema.Array(
+      Schema.Struct({ id: Schema.String, url: Schema.String }),
+    ),
   },
   data: {
     computers: Plugin.Computers.result,
@@ -158,6 +164,9 @@ export const VideoShape = Actor.define('Video', {
     ),
     Refreshed: { stamp: Schema.String },
     Settled: { place: Schema.String },
+    LinkShared: { id: Schema.String, url: Schema.String },
+    SharedPicked: { id: Schema.String },
+    CopyOutdated: { key: Schema.String },
     Opened: {
       src: Schema.NullOr(Schema.String),
       failed: Schema.NullOr(Schema.String),

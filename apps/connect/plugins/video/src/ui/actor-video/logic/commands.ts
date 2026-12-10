@@ -1,6 +1,6 @@
 import { Cause, Effect, Exit, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
-import { Plugin } from '@kestack/connect-plugin/ui';
+import { Phone, Plugin } from '@kestack/connect-plugin/ui';
 import {
   cancelTrim,
   removeVideo,
@@ -88,6 +88,9 @@ const WHY: Readonly<Record<string, string>> = {
   VideoNotFound: 'That video is already gone.',
 };
 
+const LATER =
+  'Couldn’t save the link you shared. Connect keeps it and asks again next time it opens.';
+
 const failedOf = (exit: Exit.Exit<unknown, unknown>) => {
   if (Exit.isSuccess(exit)) return null;
   const error = Cause.squash(exit.cause);
@@ -131,6 +134,25 @@ export const add = Command.make('add', {
     }),
 });
 
+export const saveShared = Command.make('saveShared', {
+  args: Schema.Struct({
+    place: Schema.String,
+    url: Schema.String,
+    link: Schema.String,
+  }),
+  run: ({ place, url, link }) =>
+    Effect.gen(function* () {
+      const phone = yield* Phone;
+      const failed = failedOf(
+        yield* Effect.exit(SaveVideo({ computer: place, input: { url } })),
+      );
+      const settled = failed === null || failed === WHY['NotALink'];
+      if (settled) yield* phone.took(link);
+      yield* phone.feel(failed === null ? 'success' : 'failure');
+      return { _tag: 'Ended' as const, failed: settled ? failed : LATER };
+    }),
+});
+
 export const dismiss = Command.make('dismiss', {
   args: Schema.Struct({}),
   run: () => dropAsked,
@@ -149,16 +171,18 @@ export const remove = Command.make('remove', {
   args: Schema.Struct({
     place: Schema.String,
     id: Schema.String,
-    key: Schema.String,
+    keys: Schema.Array(Schema.String),
   }),
-  run: ({ place, id, key }) =>
+  run: ({ place, id, keys }) =>
     Effect.gen(function* () {
       const exit = yield* Effect.exit(
         RemoveVideo({ computer: place, input: { id } }),
       );
       if (Exit.isSuccess(exit))
         yield* Effect.flatMap(Offline, (offline) =>
-          offline.remove({ computer: place, key }),
+          Effect.forEach(keys, (key) =>
+            offline.remove({ computer: place, key }),
+          ),
         );
       return ended(exit);
     }),
@@ -171,10 +195,14 @@ export const trim = Command.make('trim', {
     choice: Schema.Literals(['fillers', 'light', 'normal', 'heavy']),
   }),
   run: ({ place, id, choice }) =>
-    Effect.map(
-      Effect.exit(TrimVideo({ computer: place, input: { id, choice } })),
-      ended,
-    ),
+    Effect.gen(function* () {
+      const exit = yield* Effect.exit(
+        TrimVideo({ computer: place, input: { id, choice } }),
+      );
+      const phone = yield* Phone;
+      yield* phone.feel(Exit.isSuccess(exit) ? 'tap' : 'failure');
+      return ended(exit);
+    }),
 });
 
 export const untrim = Command.make('untrim', {
@@ -194,10 +222,15 @@ export const keep = Command.make('keep', {
     url: Schema.String,
   }),
   run: (copy) =>
-    Effect.map(
-      Effect.exit(Effect.flatMap(Offline, (offline) => offline.keep(copy))),
-      ended,
-    ),
+    Effect.gen(function* () {
+      const phone = yield* Phone;
+      yield* phone.feel('tap');
+      return ended(
+        yield* Effect.exit(
+          Effect.flatMap(Offline, (offline) => offline.keep(copy)),
+        ),
+      );
+    }),
 });
 
 export const forget = Command.make('forget', {

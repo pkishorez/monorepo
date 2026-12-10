@@ -10,3 +10,4 @@ Video trims a saved video on its Computer into a shorter copy, and shows its tra
 - Without Claude, pauses and fillers are still trimmed, and the trim says what is missing.
 - New actions, for the UI and agents alike: `trim_video`, `cancel_trim`, `video_transcript` and `video_summary`; `save_video` takes an optional `trim`. Long work answers at once and `video_info` says how far it is.
 - The player has the trim choices, progress in plain steps with Cancel, and a full-screen view with the video beside a transcript that follows playback and jumps on a tap, and the summary with key points and chapters. A trim cut short by a restart carries on.
+- A video link shared from another app on the phone to Video is saved to the Computer you last picked. A trimmed copy can be kept on the phone too, and it goes once the video is trimmed again or removed.
