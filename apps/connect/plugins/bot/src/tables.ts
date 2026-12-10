@@ -26,7 +26,7 @@ export type Schedule = typeof Schedule.Type;
 const botFields = {
   name: Schema.String,
   instructions: Schema.String,
-  harness: Schema.Literal('claude'),
+  harness: Schema.String,
   model: Schema.String,
   apps: Schema.Array(AppPick),
   web: Web,
@@ -57,6 +57,7 @@ const sessionFields = {
   title: Schema.String,
   state: SessionState,
   startedBy: StartedBy,
+  turn: Schema.Finite,
   native: Schema.NullOr(Schema.String),
   next: Schema.NullOr(Schema.String),
   error: Schema.NullOr(Schema.String),
@@ -113,6 +114,7 @@ const approvalFields = {
   computer: Schema.NullOr(Schema.String),
   computerName: Schema.NullOr(Schema.String),
   input: Schema.String,
+  about: Schema.NullOr(Schema.String),
   state: ApprovalState,
   result: Schema.NullOr(Schema.String),
   failed: Schema.Boolean,
@@ -147,7 +149,10 @@ const entries = table
   .primary({ pk: ['session'] })
   .build();
 
-const approvals = table.entity(ApprovalRecord).primary().build();
+const approvals = table
+  .entity(ApprovalRecord)
+  .primary({ pk: ['session'] })
+  .build();
 
 const settings = table.entity(SettingsRecord).primary().build();
 

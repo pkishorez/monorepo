@@ -15,14 +15,14 @@
       "schema": "Approval",
       "idField": "id",
       "primary": {
-        "pk": [],
+        "pk": ["session"],
         "sk": ["id"]
       },
       "accessPatterns": [
         {
           "name": "primary",
           "kind": "primary",
-          "pk": [],
+          "pk": ["session"],
           "sk": ["id"]
         }
       ]
@@ -158,6 +158,20 @@
           "shape": {
             "type": "struct",
             "fields": [
+              {
+                "name": "about",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
               {
                 "name": "answeredAt",
                 "type": {
@@ -369,8 +383,7 @@
               {
                 "name": "harness",
                 "type": {
-                  "type": "literal",
-                  "value": "claude"
+                  "type": "string"
                 }
               },
               {
@@ -685,6 +698,17 @@
                 "name": "title",
                 "type": {
                   "type": "string"
+                }
+              },
+              {
+                "name": "turn",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
                 }
               },
               {

@@ -1,8 +1,10 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
 import {
   type BotShape,
+  resumed,
   withApproval,
   withBot,
+  withRan,
   withSession,
 } from './shared/index.ts';
 
@@ -25,11 +27,25 @@ export const updates: UpdatesOf<typeof BotShape> = {
       approvals: model.approvals.filter((approval) => approval.bot !== id),
     },
   }),
+  BotRan: ({ id, ranFor }, { model }) => ({
+    model: { bots: withRan(model, id, ranFor) },
+  }),
   SessionSaved: ({ session }, { model }) => ({
-    model: { sessions: withSession(model, session) },
+    model: {
+      sessions: resumed(
+        { ...model, sessions: withSession(model, session) },
+        session.id,
+      ),
+    },
   }),
-  ApprovalSaved: ({ approval }, { model }) => ({
-    model: { approvals: withApproval(model, approval) },
-  }),
+  ApprovalSaved: ({ approval }, { model }) => {
+    const approvals = withApproval(model, approval);
+    return {
+      model: {
+        approvals,
+        sessions: resumed({ ...model, approvals }, approval.session),
+      },
+    };
+  },
   FavouritesSaved: ({ favourites }) => ({ model: { favourites } }),
 };

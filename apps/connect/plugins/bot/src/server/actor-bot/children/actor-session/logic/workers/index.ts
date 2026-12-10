@@ -12,9 +12,11 @@ import {
 } from '../../../../../services/harness/contract/index.ts';
 import { Ids } from '../../../../../services/ids/contract/index.ts';
 import {
+  actionOf,
   approvalsOf,
   askedOf,
   botNow,
+  entriesAfter,
   putApproval,
   putEntry,
   putSession,
@@ -22,6 +24,7 @@ import {
   sessionNow,
 } from '../../../../logic/shared/index.ts';
 import type { SessionShape } from '../shared/index.ts';
+import { aboutOf } from './about.ts';
 import { canonical, makeGate, pluginOf } from './gate.ts';
 import { noteFor, promptFor, systemFor } from './prompt.ts';
 
@@ -66,12 +69,18 @@ const whyOf = (cause: Cause.Cause<unknown>) => {
   return error instanceof Error ? error.message : String(error);
 };
 
-export const turn = (id: string, tell: Tell) =>
+export const turn = (id: string, number: number, tell: Tell) =>
   Effect.gen(function* () {
     const harness = yield* Harness;
     const first = yield* sessionNow(id);
-    if (first === null || first.state !== 'running') return;
-    let session: SessionStored = first;
+    if (first === null) return;
+    const ahead = yield* entriesAfter(id, first.entries - 1);
+    let session: SessionStored = {
+      ...first,
+      turn: number,
+      state: 'running',
+      entries: first.entries + ahead.length,
+    };
     const save = (edit: Partial<SessionStored>) =>
       Effect.gen(function* () {
         session = {
@@ -97,18 +106,15 @@ export const turn = (id: string, tell: Tell) =>
     const bot = yield* botNow(session.bot);
     if (bot === null)
       return yield* save({ state: 'stopped', error: 'Its bot was removed.' });
-    const { gate, check, places } = yield* makeGate({
-      bot,
-      session: id,
+    yield* save({ last: 'Working…' });
+    const { gate, check, places, settle } = yield* makeGate({
+      bot: bot.id,
       asked: tell.asked,
     });
-    for (const approved of (yield* approvalsOf(id)).filter(
-      (row) => row.state === 'approved',
-    ))
-      yield* gate.call(
-        approved.tool,
-        JSON.parse(approved.input) as Record<string, unknown>,
-      );
+    for (const approved of (yield* approvalsOf(id))
+      .filter((row) => row.state === 'approved')
+      .sort((a, b) => a.askedAt - b.askedAt))
+      yield* settle(approved);
     const answered = (yield* approvalsOf(id))
       .filter((row) => row.state === 'called' || row.state === 'declined')
       .sort((a, b) => a.askedAt - b.askedAt);
@@ -143,9 +149,10 @@ export const turn = (id: string, tell: Tell) =>
             'Only the apps this bot may use are allowed.',
           );
         if (!asked.name.startsWith(Harness.PREFIX)) {
+          const allowed = (yield* botNow(bot.id))?.web;
           const web =
-            (asked.name === Harness.WEB_SEARCH && bot.web.search) ||
-            (asked.name === Harness.WEB_FETCH && bot.web.fetch);
+            (asked.name === Harness.WEB_SEARCH && allowed?.search === true) ||
+            (asked.name === Harness.WEB_FETCH && allowed?.fetch === true);
           return yield* harness.respond(
             native,
             request,
@@ -164,7 +171,9 @@ export const turn = (id: string, tell: Tell) =>
         const input = canonical(checked.args);
         const already = (yield* approvalsOf(id)).some(
           (row) =>
-            row.state === 'waiting' && row.tool === name && row.input === input,
+            (row.state === 'waiting' || row.state === 'approved') &&
+            row.tool === name &&
+            row.input === input,
         );
         if (!already) {
           const where = yield* places;
@@ -185,6 +194,7 @@ export const turn = (id: string, tell: Tell) =>
                 : (where.find((place) => place.id === checked.computer)?.name ??
                   checked.computer),
             input,
+            about: aboutOf(checked.args, yield* entriesAfter(id, -1)),
             state: 'waiting',
             result: null,
             failed: false,
@@ -226,16 +236,18 @@ export const turn = (id: string, tell: Tell) =>
         Effect.exit,
       );
     const now2 = yield* sessionNow(id);
-    if (now2 !== null && now2.state !== 'running') return;
+    if (now2 === null || now2.state !== 'running') return;
     const waiting = (yield* approvalsOf(id)).filter(
       (row) => row.state === 'waiting',
     );
     const end = ended as Extract<Entry['event'], { _tag: 'Ended' }> | null;
+    if (end?.status === 'cancelled')
+      return yield* save({ state: 'stopped', error: null, last: lineOf(said) });
     if (waiting.length > 0) {
       const first = waiting[0]!;
       return yield* save({
         state: 'waiting',
-        last: `Needs you: ${(first.tool.split('__')[1] ?? first.tool).replaceAll('_', ' ')} in ${first.app}`,
+        last: `${actionOf(first.tool)}${first.about === null ? '' : ` “${first.about}”`} in ${first.app}?`,
       });
     }
     if (Exit.isFailure(exit))
@@ -251,7 +263,7 @@ export const turn = (id: string, tell: Tell) =>
         last: lineOf(said),
       });
     return yield* save({
-      state: end.status === 'cancelled' ? 'stopped' : 'done',
+      state: 'done',
       error: null,
       last: lineOf(end.text ?? said) || lineOf(said),
     });
@@ -262,9 +274,9 @@ export const workers: WorkersOf<typeof SessionShape> = {
     run: (self) =>
       Effect.gen(function* () {
         const { model } = yield* self.get;
-        yield* turn(model.session, {
+        yield* turn(model.session, model.turn, {
           saved: (session) => self.send({ _tag: 'Wrote', session }),
-          asked: (approval) => self.send({ _tag: 'Asked', approval }),
+          asked: (approval) => self.send({ _tag: 'ApprovalWrote', approval }),
         });
       }),
   },

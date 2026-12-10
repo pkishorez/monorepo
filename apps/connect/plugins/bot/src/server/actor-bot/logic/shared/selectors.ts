@@ -55,6 +55,7 @@ export const approvalRowOf = (approval: ApprovalStored): ApprovalRow => ({
   computer: approval.computer,
   computerName: approval.computerName,
   input: approval.input,
+  about: approval.about,
   state: approval.state,
   result: approval.result,
   failed: approval.failed,
@@ -71,16 +72,31 @@ export const botRowsOf = (rows: Rows, now: number) =>
     .sort((a, b) => a.createdAt - b.createdAt)
     .map((bot) => botRowOf(bot, now));
 
+const SHOWN_MAX = 200;
+
 export const sessionRowsOf = (rows: Rows) =>
-  newestFirst(rows.sessions).map(sessionRowOf);
+  newestFirst(rows.sessions)
+    .filter(
+      ({ state }, at) =>
+        at < SHOWN_MAX || state === 'running' || state === 'waiting',
+    )
+    .map(sessionRowOf);
 
 export const approvalRowsOf = (rows: Rows) =>
-  [...rows.approvals].sort((a, b) => b.askedAt - a.askedAt).map(approvalRowOf);
+  [...rows.approvals]
+    .sort((a, b) => b.askedAt - a.askedAt)
+    .filter(({ state }, at) => at < SHOWN_MAX || state === 'waiting')
+    .map(approvalRowOf);
 
 export const runningOf = (data: Data) =>
   data.model.sessions
     .filter((session) => session.state === 'running')
-    .map((session) => session.id);
+    .map(({ id, turn }) => JSON.stringify([id, turn]));
+
+export const turnOf = (key: string) => {
+  const [session, turn] = JSON.parse(key) as [string, number];
+  return { session, turn };
+};
 
 export const timersOf = (data: Data) =>
   data.model.bots.flatMap((bot) =>
@@ -108,6 +124,13 @@ export const waitingOf = (rows: Rows, session: string) =>
     (approval) => approval.session === session && approval.state === 'waiting',
   );
 
+export const openOf = (rows: Rows, session: string) =>
+  rows.approvals.filter(
+    (approval) =>
+      approval.session === session &&
+      (approval.state === 'waiting' || approval.state === 'approved'),
+  );
+
 export const entriesOf = (rows: Rows, session: string) =>
   sessionOf(rows, session)?.entries ?? null;
 
@@ -123,6 +146,30 @@ export const withBot = (rows: Rows, bot: BotStored) => put(rows.bots, bot);
 
 export const withSession = (rows: Rows, session: SessionStored) =>
   put(rows.sessions, session);
+
+export const withRan = (rows: Rows, id: string, ranFor: number) =>
+  rows.bots.map((bot) => (bot.id === id ? { ...bot, ranFor } : bot));
+
+const RESUMES: ReadonlyArray<SessionStored['state']> = [
+  'waiting',
+  'done',
+  'failed',
+];
+
+export const resumed = (rows: Rows, id: string): Rows['sessions'] =>
+  rows.sessions.map((session) => {
+    if (session.id !== id || !RESUMES.includes(session.state)) return session;
+    const asked = rows.approvals.filter((row) => row.session === id);
+    return asked.some(({ state }) => state === 'waiting') ||
+      !asked.some(({ state }) => state === 'approved' || state === 'declined')
+      ? session
+      : {
+          ...session,
+          state: 'running',
+          turn: session.turn + 1,
+          last: 'Carrying on…',
+        };
+  });
 
 export const withApproval = (rows: Rows, approval: ApprovalStored) =>
   put(rows.approvals, approval);

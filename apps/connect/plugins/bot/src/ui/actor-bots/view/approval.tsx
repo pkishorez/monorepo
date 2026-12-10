@@ -5,13 +5,13 @@ import { ago } from './bits.tsx';
 
 export function ApprovalCard({
   approval,
-  busy,
+  answering,
   showBot,
   onAnswer,
   onOpen,
 }: {
   readonly approval: ShownApproval;
-  readonly busy: boolean;
+  readonly answering: 'approve' | 'decline' | null;
   readonly showBot: boolean;
   readonly onAnswer: (approve: boolean) => void;
   readonly onOpen?: () => void;
@@ -23,7 +23,7 @@ export function ApprovalCard({
   const offline = !approval.online;
   return (
     <article
-      aria-label={`${approval.botName} asks to ${approval.action.toLowerCase()}`}
+      aria-label={`${approval.botName} asks to ${approval.action.toLowerCase()}${approval.about === null ? '' : ` ${approval.about}`}`}
       className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground"
     >
       <header className="flex flex-col gap-0.5">
@@ -43,7 +43,10 @@ export function ApprovalCard({
             · {ago(approval.askedAt)}
           </p>
         )}
-        <h3 className="text-lede font-medium text-pretty">{approval.action}</h3>
+        <h3 className="text-lede font-medium text-pretty">
+          {approval.action}
+          {approval.about !== null && <> “{approval.about}”</>}
+        </h3>
         <p className="text-body text-muted-foreground">{where}</p>
       </header>
       {approval.inputs.length > 0 && (
@@ -64,13 +67,21 @@ export function ApprovalCard({
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="secondary"
-            disabled={busy}
+            disabled={answering !== null}
             onClick={() => onAnswer(false)}
           >
-            Decline
+            {answering === 'decline' ? (
+              <Spinner aria-label="Declining" />
+            ) : (
+              'Decline'
+            )}
           </Button>
-          <Button disabled={busy} onClick={() => onAnswer(true)}>
-            {busy ? <Spinner aria-label="Answering" /> : 'Approve'}
+          <Button disabled={answering !== null} onClick={() => onAnswer(true)}>
+            {answering === 'approve' ? (
+              <Spinner aria-label="Approving" />
+            ) : (
+              'Approve'
+            )}
           </Button>
         </div>
       )}

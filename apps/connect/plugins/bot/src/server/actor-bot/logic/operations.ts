@@ -20,6 +20,8 @@ import { Harness } from '../../services/harness/contract/index.ts';
 import { Ids } from '../../services/ids/contract/index.ts';
 import { Upstream } from '../../services/upstream/contract/index.ts';
 import {
+  addBot,
+  approvalNow,
   approvalOf,
   approvalRowOf,
   approvalRowsOf,
@@ -27,10 +29,11 @@ import {
   botRowOf,
   botRowsOf,
   type BotShape,
+  editBot,
   entriesAfter,
   entriesOf,
+  openOf,
   putApproval,
-  putBot,
   putFavourites,
   putSession,
   removeAll,
@@ -92,7 +95,7 @@ const messageOf = (entry: EntryStored): Message | undefined => {
   return parts.length === 0 ? undefined : { ...message, parts };
 };
 
-const declined = (
+const settled = (
   approval: ApprovalStored,
   now: number,
   state: ApprovalStored['state'],
@@ -118,22 +121,22 @@ export const operations = {
         web: input.web,
         schedule: input.schedule,
       };
-      const ids = yield* Ids;
       const bot: BotStored =
         found === null
           ? {
-              id: yield* ids.next('bot'),
+              id: yield* (yield* Ids).next('bot'),
               harness: 'claude',
               ...fields,
               ranFor: now,
               createdAt: now,
             }
-          : {
-              ...found,
-              ...fields,
-              ranFor: same(found.schedule, input.schedule) ? found.ranFor : now,
-            };
-      yield* putBot(bot);
+          : yield* editBot(
+              found.id,
+              same(found.schedule, input.schedule)
+                ? fields
+                : { ...fields, ranFor: now },
+            );
+      if (found === null) yield* addBot(bot);
       yield* self.send({ _tag: 'BotSaved', bot });
       return botRowOf(bot, now);
     }),
@@ -149,8 +152,8 @@ export const operations = {
           session.native !== null
         )
           yield* harness.cancel(session.native);
-      yield* removeAll(id);
       yield* self.send({ _tag: 'BotRemoved', id });
+      yield* removeAll(id);
       return { removed: id };
     }),
   runBot: (self, { bot: id, message }) =>
@@ -165,6 +168,7 @@ export const operations = {
         title: message === null ? 'Run now' : titleOf(message),
         state: 'running',
         startedBy: message === null ? 'run' : 'message',
+        turn: 1,
         native: null,
         next: message ?? RUN_NOW,
         error: null,
@@ -186,21 +190,23 @@ export const operations = {
       if (botOf(model, found.bot) === null)
         return yield* new BotNotFound({ id: found.bot });
       const now = yield* Clock.currentTimeMillis;
-      for (const approval of waitingOf(model, id)) {
-        const answered = declined(approval, now, 'declined');
-        yield* putApproval(answered);
-        yield* self.send({ _tag: 'ApprovalSaved', approval: answered });
-      }
+      const answers = waitingOf(model, id).map((approval) =>
+        settled(approval, now, 'declined'),
+      );
       const session: SessionStored = {
         ...found,
         state: 'running',
+        turn: found.turn + 1,
         next: text,
         error: null,
         last: 'Starting…',
         updatedAt: now,
       };
       yield* putSession(session);
+      for (const approval of answers) yield* putApproval(approval);
       yield* self.send({ _tag: 'SessionSaved', session });
+      for (const approval of answers)
+        yield* self.send({ _tag: 'ApprovalSaved', approval });
       return sessionRowOf(session);
     }),
   stopSession: (self, { session: id }) =>
@@ -210,7 +216,7 @@ export const operations = {
       if (found === null) return yield* new SessionNotFound({ id });
       if (found.state === 'running' && found.native !== null) {
         yield* (yield* Harness).cancel(found.native);
-        const settled = yield* Effect.option(
+        yield* Effect.option(
           Effect.timeout(
             self.until(
               ({ model: now }) => sessionOf(now, id)?.state !== 'running',
@@ -218,28 +224,26 @@ export const operations = {
             STOP_WITHIN,
           ),
         );
-        const after =
-          settled._tag === 'Some' ? sessionOf(settled.value.model, id) : null;
-        if (after !== null && after.state !== 'running')
-          return sessionRowOf(after);
       }
+      const { model: after } = yield* self.get;
       const now = yield* Clock.currentTimeMillis;
-      for (const approval of waitingOf(model, id)) {
-        const answered = declined(approval, now, 'told');
-        yield* putApproval(answered);
-        yield* self.send({ _tag: 'ApprovalSaved', approval: answered });
-      }
+      const current = sessionOf(after, id) ?? found;
       const session: SessionStored = {
-        ...found,
+        ...current,
         state:
-          found.state === 'running' || found.state === 'waiting'
+          current.state === 'running' || current.state === 'waiting'
             ? 'stopped'
-            : found.state,
+            : current.state,
         next: null,
         updatedAt: now,
       };
-      yield* putSession(session);
       yield* self.send({ _tag: 'SessionSaved', session });
+      yield* putSession(session);
+      for (const approval of openOf(after, id)) {
+        const closed = settled(approval, now, 'told');
+        yield* putApproval(closed);
+        yield* self.send({ _tag: 'ApprovalSaved', approval: closed });
+      }
       return sessionRowOf(session);
     }),
   answer: (self, { approval: id, approve }) =>
@@ -247,28 +251,14 @@ export const operations = {
       const { model } = yield* self.get;
       const found = approvalOf(model, id);
       if (found === null) return yield* new ApprovalNotFound({ id });
-      if (found.state !== 'waiting') return yield* new AlreadyAnswered({ id });
+      const stored = yield* approvalNow(found.session, id);
+      if (stored?.state !== 'waiting')
+        return yield* new AlreadyAnswered({ id });
       const now = yield* Clock.currentTimeMillis;
-      const answered = declined(found, now, approve ? 'approved' : 'declined');
-      yield* putApproval(answered);
-      yield* self.send({ _tag: 'ApprovalSaved', approval: answered });
-      const after = yield* self.get;
-      const session = sessionOf(after.model, found.session);
-      if (
-        session !== null &&
-        session.state === 'waiting' &&
-        waitingOf(after.model, session.id).length === 0
-      ) {
-        const resumed: SessionStored = {
-          ...session,
-          state: 'running',
-          last: 'Carrying on…',
-          updatedAt: now,
-        };
-        yield* putSession(resumed);
-        yield* self.send({ _tag: 'SessionSaved', session: resumed });
-      }
-      return approvalRowOf(answered);
+      const approval = settled(stored, now, approve ? 'approved' : 'declined');
+      yield* putApproval(approval);
+      yield* self.send({ _tag: 'ApprovalSaved', approval });
+      return approvalRowOf(approval);
     }),
   setFavourites: (self, { models }) =>
     Effect.gen(function* () {

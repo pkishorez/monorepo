@@ -1,6 +1,6 @@
 import { InboxIcon } from 'lucide-react';
 import { List, ListSection } from '@kestack/web-platform/ui/blocks/list';
-import { busyOf, inboxOf, severalOf } from '../logic/shared/index.ts';
+import { answeringOf, inboxOf, severalOf } from '../logic/shared/index.ts';
 import { ApprovalCard } from './approval.tsx';
 import { SessionItem } from './bits.tsx';
 import type { BodyProps } from './props.ts';
@@ -36,7 +36,7 @@ export function Inbox({ self }: { readonly self: BodyProps }) {
               <li key={`${approval.computer}:${approval.id}`}>
                 <ApprovalCard
                   approval={approval}
-                  busy={busyOf(self, approval.id)}
+                  answering={answeringOf(self, approval.id)}
                   showBot
                   onOpen={() =>
                     send({

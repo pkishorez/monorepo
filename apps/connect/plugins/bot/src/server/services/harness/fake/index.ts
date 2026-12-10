@@ -49,12 +49,14 @@ const parsed = (json: string) => {
   }
 };
 
-const SAYS = 'Then the person says:\n';
+const SAYS = /Then the person says:\n<person>\n([\s\S]*)\n<\/person>/;
 
 const askedIn = (prompt: string) => {
-  if (!prompt.startsWith('The person ')) return prompt;
-  const at = prompt.indexOf(SAYS);
-  return at === -1 ? '' : prompt.slice(at + SAYS.length);
+  if (!prompt.includes('\nThe person ')) return prompt;
+  return (SAYS.exec(prompt)?.[1] ?? '')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&');
 };
 
 export const planOf = (
@@ -159,14 +161,18 @@ const argsFor = (
 const textOf = (called: Called) =>
   called.content.map((part) => part.text ?? '').join('\n');
 
+const sayOf = (name: string) => {
+  const words = (name.split('__')[1] ?? name).replaceAll('_', ' ');
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+};
+
 const done = (
   calls: ReadonlyArray<{ readonly name: string; readonly ok: boolean }>,
 ) => {
   if (calls.length === 0)
     return 'All done. I had nothing to call for this one.';
   const lines = calls.map(
-    ({ name, ok }) =>
-      `- ${name.replace('__', ': ').replaceAll('_', ' ')}${ok ? '' : ' (not done)'}`,
+    ({ name, ok }) => `- ${sayOf(name)}${ok ? '' : ' (not done)'}`,
   );
   return `All done. Here is what I did:\n${lines.join('\n')}`;
 };

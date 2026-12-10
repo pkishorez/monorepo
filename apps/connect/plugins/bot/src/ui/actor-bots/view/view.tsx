@@ -17,7 +17,7 @@ import {
   sessionShownOf,
 } from '../logic/shared/index.ts';
 import { Ask } from './ask.tsx';
-import { BackTitle, Notice, stateOf } from './bits.tsx';
+import { BackTitle, Notice, stateOf, UnderTitle } from './bits.tsx';
 import { Bot } from './bot.tsx';
 import { Bots } from './bots.tsx';
 import { Editor } from './editor.tsx';
@@ -143,7 +143,7 @@ function BotPage({ self }: { readonly self: BodyProps }) {
           {bot.name}
         </BackTitle>
       }
-      subtitle={bot.computerName}
+      subtitle={<UnderTitle>{bot.computerName}</UnderTitle>}
       dock={
         <Ask
           self={self}
@@ -174,7 +174,11 @@ function SessionPage({ self }: { readonly self: BodyProps }) {
           {session.title}
         </BackTitle>
       }
-      subtitle={`${session.botName} · ${stateOf(session).text}`}
+      subtitle={
+        <UnderTitle>
+          {session.botName} · {stateOf(session).text}
+        </UnderTitle>
+      }
       dock={
         <Ask
           self={self}

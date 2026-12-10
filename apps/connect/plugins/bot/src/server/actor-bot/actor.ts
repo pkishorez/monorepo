@@ -8,6 +8,7 @@ import {
   openWorkers,
   operations,
   runningOf,
+  turnOf,
   updates,
 } from './logic/index.ts';
 
@@ -22,7 +23,7 @@ export const Bot = BotShape.build({
       children: {
         sessions: Actor.child(Session, {
           each: runningOf,
-          input: (_, session) => ({ session }),
+          input: (_, key) => turnOf(key),
           emits: {
             Saved: ({ session }) => ({ _tag: 'SessionSaved', session }),
             Asked: ({ approval }) => ({ _tag: 'ApprovalSaved', approval }),

@@ -11,7 +11,7 @@ import {
 } from '../../../actions.ts';
 import { BotPlugin } from '../../../plugin.ts';
 import { AppPick, Schedule, Web } from '../../../tables.ts';
-import { BotReplica } from './shared/index.ts';
+import { answerKey, BotReplica } from './shared/index.ts';
 
 const SaveBot = Plugin.mutation(BotReplica, saveBot, { into: 'bots' });
 
@@ -157,7 +157,7 @@ export const answer = Command.make('answer', {
   run: ({ computer, approval, approve }) =>
     Effect.map(
       Effect.exit(Answer({ computer, input: { approval, approve } })),
-      ended(approval),
+      ended(answerKey(approval, approve)),
     ),
 });
 

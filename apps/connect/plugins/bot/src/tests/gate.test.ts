@@ -5,7 +5,12 @@ import {
   canonical,
   makeGate,
 } from '../server/actor-bot/children/actor-session/logic/workers/gate.ts';
-import { putApproval } from '../server/actor-bot/logic/shared/index.ts';
+import {
+  addBot,
+  approvalNow,
+  editBot,
+  putApproval,
+} from '../server/actor-bot/logic/shared/index.ts';
 import { Door } from '../server/services/door/contract/index.ts';
 import { layer as door } from '../server/services/door/real/index.ts';
 import {
@@ -29,6 +34,23 @@ const BOT: BotStored = {
   createdAt: 0,
 };
 
+const APPROVED: ApprovalStored = {
+  id: 'a1',
+  session: 's1',
+  bot: 'b1',
+  tool: 'video__remove_video',
+  app: 'Video',
+  computer: 'mini',
+  computerName: 'Mac mini',
+  input: canonical({ id: 'v-cats', computer: 'mini' }),
+  about: null,
+  state: 'approved',
+  result: null,
+  failed: false,
+  askedAt: 0,
+  answeredAt: 1,
+};
+
 const opened = Effect.gen(function* () {
   const cloud = yield* SubscriptionRef.make<typeof Cloud.Type>(CLOUD);
   const services = Layer.mergeAll(
@@ -37,9 +59,9 @@ const opened = Effect.gen(function* () {
     door,
   );
   const context = yield* Layer.build(services);
-  const { gate } = yield* makeGate({
-    bot: BOT,
-    session: 's1',
+  yield* addBot(BOT).pipe(Effect.provideContext(context));
+  const { gate, settle } = yield* makeGate({
+    bot: BOT.id,
     asked: () => Effect.void,
   }).pipe(Effect.provideContext(context));
   const { url, headers } = yield* Door.pipe(
@@ -66,9 +88,15 @@ const opened = Effect.gen(function* () {
             }>,
         ),
     ).pipe(Effect.map(({ result }) => result));
-  const save = (approval: ApprovalStored) =>
-    putApproval(approval).pipe(Effect.provideContext(context));
-  return { cloud, url, headers, post, call, save };
+  const approve = (approval: ApprovalStored) =>
+    Effect.gen(function* () {
+      yield* putApproval(approval);
+      yield* settle(approval);
+      return yield* approvalNow(approval.session, approval.id);
+    }).pipe(Effect.provideContext(context));
+  const edit = (change: Partial<BotStored>) =>
+    editBot(BOT.id, change).pipe(Effect.provideContext(context));
+  return { cloud, url, headers, post, call, approve, edit };
 });
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
@@ -135,36 +163,37 @@ describe('the local door and its gate', () => {
       }),
     ));
 
-  it('refuses a call that needs approval without one, and lets an approved call through once', () =>
+  it('never makes a call that needs approval from Claude’s side, only the approved one, once', () =>
     run(
       Effect.gen(function* () {
-        const { call, cloud, save } = yield* opened;
+        const { call, cloud, approve } = yield* opened;
         const refused = yield* call('video__remove_video', { id: 'v-cats' });
         expect(refused.isError).toBe(true);
         expect(refused.content[0]!.text).toContain(
           'needs the person’s approval',
         );
         expect(yield* removed(cloud)).toEqual([]);
-        yield* save({
-          id: 'a1',
-          session: 's1',
-          bot: 'b1',
-          tool: 'video__remove_video',
-          app: 'Video',
-          computer: 'mini',
-          computerName: 'Mac mini',
-          input: canonical({ id: 'v-cats', computer: 'mini' }),
-          state: 'approved',
-          result: null,
+        expect(yield* approve(APPROVED)).toMatchObject({
+          state: 'called',
           failed: false,
-          askedAt: 0,
-          answeredAt: 1,
         });
-        const first = yield* call('video__remove_video', { id: 'v-cats' });
-        expect(first.isError).not.toBe(true);
-        const second = yield* call('video__remove_video', { id: 'v-cats' });
-        expect(second.isError).toBe(true);
+        const again = yield* call('video__remove_video', { id: 'v-cats' });
+        expect(again.isError).toBe(true);
         expect(yield* removed(cloud)).toHaveLength(1);
+      }),
+    ));
+
+  it('follows a bot edited since the turn began: an app no longer ticked is refused, even once approved', () =>
+    run(
+      Effect.gen(function* () {
+        const { call, cloud, approve, edit } = yield* opened;
+        yield* edit({ apps: [] });
+        const listed = yield* call('video__list_videos', {});
+        expect(listed.isError).toBe(true);
+        const settled = yield* approve(APPROVED);
+        expect(settled).toMatchObject({ state: 'called', failed: true });
+        expect(settled?.result).toContain('did not tick it');
+        expect(yield* removed(cloud)).toEqual([]);
       }),
     ));
 

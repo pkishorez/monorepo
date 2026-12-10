@@ -8,25 +8,30 @@ export {
   botRowOf,
   botRowsOf,
   entriesOf,
+  openOf,
+  resumed,
   runningOf,
   sessionOf,
   sessionRowOf,
   sessionRowsOf,
   timerOf,
   timersOf,
+  turnOf,
   waitingOf,
   withApproval,
   withBot,
+  withRan,
   withSession,
 } from './selectors.ts';
 export { dueSlot, EVERY_DAY, nextSlot } from './schedule.ts';
 export {
+  addBot,
   approvalNow,
   approvalsOf,
   botNow,
+  editBot,
   entriesAfter,
   putApproval,
-  putBot,
   putEntry,
   putFavourites,
   putSession,
@@ -34,5 +39,6 @@ export {
   removeAll,
   seqOf,
   sessionNow,
+  startScheduled,
 } from './table.ts';
 export { askedOf, RUN_NOW, scheduledRun } from './asks.ts';

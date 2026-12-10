@@ -7,10 +7,11 @@ import {
   type BotShape,
   dueSlot,
   nextSlot,
-  putBot,
   putSession,
   readAll,
+  resumed,
   scheduledRun,
+  startScheduled,
   timerOf,
 } from './shared/index.ts';
 
@@ -25,13 +26,29 @@ const pending = (
       ['approved', 'called', 'declined'].includes(approval.state),
   );
 
+const asking = (rows: Effect.Success<typeof readAll>, session: SessionStored) =>
+  rows.approvals.some(
+    ({ session: of, state }) => of === session.id && state === 'waiting',
+  );
+
 const recovered = Effect.gen(function* () {
   const rows = yield* readAll;
   const now = yield* Clock.currentTimeMillis;
   const sessions: Array<SessionStored> = [];
   for (const session of rows.sessions) {
-    if (session.state !== 'running' || pending(rows, session)) {
+    if (session.state !== 'running') {
+      const [now] = resumed({ ...rows, sessions: [session] }, session.id);
+      sessions.push(now ?? session);
+      continue;
+    }
+    if (pending(rows, session)) {
       sessions.push(session);
+      continue;
+    }
+    if (asking(rows, session)) {
+      const waits: SessionStored = { ...session, state: 'waiting' };
+      yield* putSession(waits);
+      sessions.push(waits);
       continue;
     }
     const stopped: SessionStored = {
@@ -60,6 +77,7 @@ const fire = (
       title: 'Scheduled run',
       state: 'running',
       startedBy: 'schedule',
+      turn: 1,
       native: null,
       next: scheduledRun(slot),
       error: null,
@@ -68,10 +86,8 @@ const fire = (
       createdAt: now,
       updatedAt: now,
     };
-    yield* putSession(session);
-    const ran = { ...bot, ranFor: slot };
-    yield* putBot(ran);
-    return { session, ran };
+    yield* startScheduled(session, bot.id, slot);
+    return session;
   });
 
 export const openingWorkers: WorkersOf<typeof BotShape, 'Opening'> = {
@@ -106,9 +122,13 @@ export const openWorkers: WorkersOf<typeof BotShape, 'Open'> = {
           const now = yield* Clock.currentTimeMillis;
           const due = dueSlot(bot.schedule, bot.ranFor, now);
           if (due !== null) {
-            const { session, ran } = yield* fire(bot, due, now);
+            const session = yield* fire(bot, due, now);
             yield* self.send({ _tag: 'SessionSaved', session });
-            return yield* self.send({ _tag: 'BotSaved', bot: ran });
+            return yield* self.send({
+              _tag: 'BotRan',
+              id: bot.id,
+              ranFor: due,
+            });
           }
           const next = nextSlot(bot.schedule, Math.max(now, bot.ranFor));
           yield* Effect.sleep(

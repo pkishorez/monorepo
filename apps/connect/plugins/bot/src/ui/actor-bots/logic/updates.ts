@@ -9,6 +9,8 @@ import {
   stop,
 } from './commands.ts';
 import {
+  answerKey,
+  answeringOf,
   botShownOf,
   type BotsShape,
   canSaveOf,
@@ -212,10 +214,13 @@ export const updates: UpdatesOf<typeof BotsShape> = {
         };
   },
   Answered: ({ computer, approval, approve }, data) =>
-    data.model.busy.includes(approval)
+    answeringOf(data, approval) !== null
       ? {}
       : {
-          model: { busy: busy(data, approval), problem: null },
+          model: {
+            busy: busy(data, answerKey(approval, approve)),
+            problem: null,
+          },
           command: answer({ computer, approval, approve }),
         },
   FavouriteToggled: ({ computer, model }, data) => {

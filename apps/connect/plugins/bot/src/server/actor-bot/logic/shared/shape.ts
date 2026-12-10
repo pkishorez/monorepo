@@ -47,6 +47,7 @@ export const BotShape = Actor.define('Bot', {
     Opened: Rows,
     OpenFailed: { why: Schema.String },
     BotSaved: { bot: BotStored },
+    BotRan: { id: Schema.String, ranFor: Schema.Finite },
     BotRemoved: { id: Schema.String },
     SessionSaved: { session: SessionStored },
     ApprovalSaved: { approval: ApprovalStored },

@@ -120,6 +120,10 @@ export function BackTitle({
   );
 }
 
+export function UnderTitle({ children }: { readonly children: ReactNode }) {
+  return <span className="ps-9 pointer-fine:ps-7">{children}</span>;
+}
+
 export function Notice({
   tone = 'quiet',
   children,

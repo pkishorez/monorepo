@@ -134,12 +134,17 @@ const labelOf = (key: string) => {
   return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(' ');
 };
 
-const inputsOf = (input: string): ReadonlyArray<readonly [string, string]> => {
+const inputsOf = (
+  input: string,
+  named: boolean,
+): ReadonlyArray<readonly [string, string]> => {
   try {
     const parsed: unknown = JSON.parse(input);
     if (typeof parsed !== 'object' || parsed === null) return [];
     return Object.entries(parsed)
-      .filter(([key]) => key !== 'computer')
+      .filter(
+        ([key]) => key !== 'computer' && !(named && /(^i|I|_i)d$/.test(key)),
+      )
       .map(([key, value]) => [
         labelOf(key),
         typeof value === 'string' ? value : JSON.stringify(value),
@@ -162,7 +167,7 @@ export const approvalsOf = (data: Data): ReadonlyArray<ShownApproval> =>
           sessionTitle:
             seen.sessions.find(({ id }) => id === approval.session)?.title ??
             '',
-          inputs: inputsOf(approval.input),
+          inputs: inputsOf(approval.input, approval.about !== null),
         }),
       ),
     )
@@ -316,6 +321,19 @@ export const canSaveOf = (data: Data) => {
     !data.model.busy.includes('save')
   );
 };
+
+export const answerKey = (approval: string, approve: boolean) =>
+  `${approval}:${approve ? 'approve' : 'decline'}`;
+
+export const answeringOf = (
+  data: Data,
+  approval: string,
+): 'approve' | 'decline' | null =>
+  data.model.busy.includes(answerKey(approval, true))
+    ? 'approve'
+    : data.model.busy.includes(answerKey(approval, false))
+      ? 'decline'
+      : null;
 
 export const busyOf = (data: Data, key: string) =>
   data.model.busy.includes(key);

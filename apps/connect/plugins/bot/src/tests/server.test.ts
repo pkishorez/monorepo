@@ -21,7 +21,13 @@ import {
   cloudStore,
   fakeUpstream,
 } from '../server/services/upstream/fake/index.ts';
-import { botTable } from '../tables.ts';
+import { botTable, type SessionStored } from '../tables.ts';
+import {
+  entriesAfter,
+  putEntry,
+  putSession,
+  sessionNow,
+} from '../server/actor-bot/logic/shared/index.ts';
 import { layer as ids } from '../server/services/ids/real/index.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
@@ -43,18 +49,19 @@ const passUntil = (done: () => boolean, step: Duration.Input = '10 millis') =>
 const world = Effect.gen(function* () {
   const cloud = yield* SubscriptionRef.make<typeof Cloud.Type>(CLOUD);
   const table = Memory.bind(botTable);
-  return { cloud, table };
+  const held = yield* SubscriptionRef.make(false);
+  return { cloud, table, held };
 });
 
 type World = Effect.Success<typeof world>;
 
-const plugin = ({ cloud, table }: World) =>
+const plugin = ({ cloud, table, held }: World) =>
   Effect.gen(function* () {
     const tested = yield* Plugin.test(
       BotPlugin,
       botServer(
         Layer.mergeAll(
-          fakeHarness(),
+          fakeHarness(undefined, SubscriptionRef.changes(held)),
           fakeUpstream(cloudStore(cloud)),
           table.layer,
           ids,
@@ -163,7 +170,7 @@ describe('the Bot Plugin server', () => {
         expect(
           videos.map((video: { readonly id: string }) => video.id),
         ).not.toContain('v-cats');
-        expect(again.approvals()[0]).toMatchObject({ state: 'told' });
+        yield* passUntil(() => again.approvals()[0]?.state === 'told');
         const messages = yield* Stream.runHead(
           again.client.messages({ session: again.sessions()[0]!.id }),
         );
@@ -263,6 +270,159 @@ describe('the Bot Plugin server', () => {
         expect(live.sessions()).toHaveLength(1);
         expect(live.sessions()[0]).toMatchObject({ startedBy: 'schedule' });
         expect(live.bots()[0]?.nextRun).toBe(at(17, '09:00'));
+      }),
+    ));
+
+  it('carries on once the turn ends when the person approved while it still ran', () =>
+    run(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(at(14, '10:00'));
+        const both = yield* world;
+        const live = yield* plugin(both);
+        const saved = yield* live.client.save_bot(bot('Look after my videos.'));
+        yield* SubscriptionRef.set(both.held, true);
+        yield* live.client.run_bot({ bot: saved.id, message: REMOVE_CATS });
+        yield* passUntil(() => live.approvals().length === 1);
+        expect(live.sessions()[0]?.state).toBe('running');
+        yield* live.client.answer({
+          approval: live.approvals()[0]!.id,
+          approve: true,
+        });
+        yield* tick;
+        expect(yield* callsOf(both.cloud, 'video__remove_video')).toEqual([]);
+        yield* SubscriptionRef.set(both.held, false);
+        yield* passUntil(() => live.approvals()[0]?.state === 'told');
+        yield* passUntil(() => live.sessions()[0]?.state === 'done');
+        expect(yield* callsOf(both.cloud, 'video__remove_video')).toHaveLength(
+          1,
+        );
+      }),
+    ));
+
+  it('asks again for the same call in a later turn, and never repeats the approved one', () =>
+    run(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(at(14, '10:00'));
+        const both = yield* world;
+        const live = yield* plugin(both);
+        const saved = yield* live.client.save_bot(bot('Look after my videos.'));
+        const { id: session } = yield* live.client.run_bot({
+          bot: saved.id,
+          message: REMOVE_CATS,
+        });
+        yield* passUntil(() => live.sessions()[0]?.state === 'waiting');
+        yield* live.client.answer({
+          approval: live.approvals()[0]!.id,
+          approve: true,
+        });
+        yield* passUntil(() => live.sessions()[0]?.state === 'done');
+        yield* live.client.send_message({ session, text: 'Thanks.' });
+        yield* passUntil(() => live.sessions()[0]?.state === 'running');
+        yield* passUntil(() => live.sessions()[0]?.state === 'done');
+        yield* live.client.send_message({ session, text: REMOVE_CATS });
+        yield* passUntil(() => live.sessions()[0]?.state === 'waiting');
+        expect(yield* callsOf(both.cloud, 'video__remove_video')).toHaveLength(
+          1,
+        );
+        expect(live.approvals()).toHaveLength(2);
+      }),
+    ));
+
+  it('stops while it runs, though a call waits for approval, and drops that call', () =>
+    run(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(at(14, '10:00'));
+        const both = yield* world;
+        const live = yield* plugin(both);
+        const saved = yield* live.client.save_bot(bot('Look after my videos.'));
+        yield* SubscriptionRef.set(both.held, true);
+        const { id: session } = yield* live.client.run_bot({
+          bot: saved.id,
+          message: REMOVE_CATS,
+        });
+        yield* passUntil(() => live.approvals().length === 1);
+        const stopped = yield* live.client.stop_session({ session });
+        expect(stopped.state).toBe('stopped');
+        yield* passUntil(() => live.approvals()[0]?.state === 'told');
+        yield* TestClock.adjust('1 minute');
+        yield* tick;
+        expect(live.sessions()[0]?.state).toBe('stopped');
+        expect(yield* callsOf(both.cloud, 'video__remove_video')).toEqual([]);
+      }),
+    ));
+
+  it('goes on after a stop that kept an entry but not its count, and takes another message', () =>
+    run(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(at(14, '10:00'));
+        const both = yield* world;
+        const session: SessionStored = {
+          id: 's-cut',
+          bot: 'b-cut',
+          title: 'Cut off',
+          state: 'running',
+          startedBy: 'message',
+          turn: 1,
+          native: null,
+          next: null,
+          error: null,
+          last: 'Working…',
+          entries: 1,
+          createdAt: 1,
+          updatedAt: 1,
+        };
+        const entry = (id: string) => ({
+          id,
+          session: session.id,
+          kind: 'bot' as const,
+          at: 1,
+          data: JSON.stringify({ type: 'note', text: id }),
+        });
+        yield* Effect.gen(function* () {
+          yield* botTable.bots.insert({
+            ...bot('Say hello.'),
+            id: session.bot,
+            harness: 'claude',
+            ranFor: 0,
+            createdAt: 0,
+          });
+          yield* putSession(session);
+          yield* putEntry(entry('000000000'));
+          yield* putEntry(entry('000000001'));
+        }).pipe(Effect.provide(both.table.layer));
+        const live = yield* plugin(both);
+        yield* passUntil(() => live.sessions()[0]?.state === 'stopped');
+        yield* live.client.send_message({
+          session: session.id,
+          text: 'Carry on.',
+        });
+        yield* passUntil(() => live.sessions()[0]?.state === 'done');
+        const { stored, count } = yield* Effect.gen(function* () {
+          const rows = yield* entriesAfter(session.id, -1);
+          const now = yield* sessionNow(session.id);
+          return { stored: rows, count: now?.entries };
+        }).pipe(Effect.provide(both.table.layer));
+        expect(stored.length).toBe(count);
+        expect(new Set(stored.map(({ id }) => id)).size).toBe(count);
+      }),
+    ));
+
+  it('says what it wants to change by its name, not its id', () =>
+    run(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(at(14, '10:00'));
+        const both = yield* world;
+        const live = yield* plugin(both);
+        const saved = yield* live.client.save_bot(bot('Look after my videos.'));
+        yield* live.client.run_bot({
+          bot: saved.id,
+          message: `video__list_videos({}) ${REMOVE_CATS}`,
+        });
+        yield* passUntil(() => live.sessions()[0]?.state === 'waiting');
+        expect(live.approvals()[0]).toMatchObject({ about: 'Cats being cats' });
+        expect(live.sessions()[0]?.last).toBe(
+          'Remove video “Cats being cats” in Video?',
+        );
       }),
     ));
 });

@@ -1,4 +1,4 @@
-import { Effect, Semaphore } from 'effect';
+import { Effect } from 'effect';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import type {
   AppPick,
@@ -13,7 +13,7 @@ import {
   type Tool,
   Upstream,
 } from '../../../../../services/upstream/contract/index.ts';
-import { approvalsOf, putApproval } from '../../../../logic/shared/index.ts';
+import { botNow, putApproval } from '../../../../logic/shared/index.ts';
 
 const COMPUTER = Upstream.COMPUTER;
 
@@ -179,8 +179,7 @@ export const checkWith = (
 };
 
 export interface GateParts {
-  readonly bot: BotStored;
-  readonly session: string;
+  readonly bot: string;
   readonly asked: (approval: ApprovalStored) => Effect.Effect<void>;
 }
 
@@ -189,12 +188,14 @@ const textOf = (called: Called) =>
 
 const RESULT_MAX = 4000;
 
+const GONE = 'Its bot was removed.';
+
 export const makeGate = (parts: GateParts) =>
   Effect.gen(function* () {
     const upstream = yield* Upstream;
     const table =
       yield* Effect.context<StdTableService<typeof botTable.logicalName>>();
-    const lock = yield* Semaphore.make(1);
+    const bot = botNow(parts.bot);
     const tools = Effect.orElseSucceed(
       upstream.tools,
       () => [] as ReadonlyArray<Tool>,
@@ -204,36 +205,46 @@ export const makeGate = (parts: GateParts) =>
       () => [] as ReadonlyArray<Place>,
     );
     const check = (name: string, args: Args) =>
-      Effect.map(Effect.all([tools, places]), ([listed, where]) =>
-        checkWith(parts.bot, listed, where, name, args),
-      );
-    const consumed = (name: string, args: Args) =>
-      lock.withPermit(
-        Effect.gen(function* () {
-          const input = canonical(args);
-          const found = (yield* approvalsOf(parts.session)).find(
-            (row) =>
-              row.state === 'approved' &&
-              row.tool === name &&
-              row.input === input,
-          );
-          if (found === undefined) return null;
-          const called: ApprovalStored = { ...found, state: 'called' };
-          yield* putApproval(called);
-          yield* parts.asked(called);
-          return called;
-        }),
+      Effect.map(
+        Effect.all([bot, tools, places]),
+        ([now, listed, where]): Checked =>
+          now === null
+            ? { _tag: 'Refused', why: GONE }
+            : checkWith(now, listed, where, name, args),
       );
     const forwarded = (name: string, args: Args) =>
       upstream
         .call(name, args)
         .pipe(Effect.catch(({ why }) => Effect.succeed(refused(why))));
+    const wrote = (approval: ApprovalStored) =>
+      Effect.andThen(putApproval(approval), parts.asked(approval));
+    const settle = (approval: ApprovalStored) =>
+      Effect.gen(function* () {
+        const called: ApprovalStored = { ...approval, state: 'called' };
+        yield* wrote(called);
+        const checked = yield* check(
+          approval.tool,
+          JSON.parse(approval.input) as Args,
+        );
+        const answer =
+          checked._tag === 'Refused'
+            ? refused(checked.why)
+            : yield* forwarded(approval.tool, checked.args);
+        const settled: ApprovalStored = {
+          ...called,
+          result: textOf(answer).slice(0, RESULT_MAX),
+          failed: answer.isError === true,
+        };
+        yield* wrote(settled);
+      });
     const gate: Gate = {
       tools: Effect.gen(function* () {
+        const now = yield* bot;
+        if (now === null) return [computersTool];
         const listed = yield* tools;
         const where = yield* places;
         const shown = listed.flatMap((tool) => {
-          const pick = pickOf(parts.bot, pluginOf(tool.name));
+          const pick = pickOf(now, pluginOf(tool.name));
           if (pick === null) return [];
           const allowed = allowedOn(pick, tool);
           return allowed !== null && allowed.length === 0
@@ -241,14 +252,15 @@ export const makeGate = (parts: GateParts) =>
             : [narrowed(tool, allowed, where)];
         });
         return [...shown, computersTool];
-      }),
+      }).pipe(Effect.provideContext(table)),
       call: (name, given) =>
         Effect.gen(function* () {
           if (name === COMPUTERS) {
+            const now = yield* bot;
             const where = yield* places;
             const computers = where.flatMap((place) => {
               const apps = place.apps.filter((app) => {
-                const pick = pickOf(parts.bot, app.name);
+                const pick = now === null ? null : pickOf(now, app.name);
                 return (
                   pick !== null &&
                   (pick.computers === null || pick.computers.includes(place.id))
@@ -263,22 +275,12 @@ export const makeGate = (parts: GateParts) =>
           }
           const checked = yield* check(name, given);
           if (checked._tag === 'Refused') return refused(checked.why);
-          if (!checked.ask) return yield* forwarded(name, checked.args);
-          const approval = yield* consumed(name, checked.args);
-          if (approval === null)
-            return refused(
-              'This needs the person’s approval first. It is waiting in their Inbox; do not try it again.',
-            );
-          const called = yield* forwarded(name, checked.args);
-          const done: ApprovalStored = {
-            ...approval,
-            result: textOf(called).slice(0, RESULT_MAX),
-            failed: called.isError === true,
-          };
-          yield* putApproval(done);
-          yield* parts.asked(done);
-          return called;
+          return checked.ask
+            ? refused(
+                'This needs the person’s approval first. It is waiting in their Inbox; do not try it again.',
+              )
+            : yield* forwarded(name, checked.args);
         }).pipe(Effect.provideContext(table)),
     };
-    return { gate, check, places };
+    return { gate, check, places, settle };
   });

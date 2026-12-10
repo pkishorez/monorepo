@@ -12,7 +12,7 @@ import {
   type Turn,
 } from '../contract/index.ts';
 
-const LINGER = Duration.minutes(1);
+const LINGER = Duration.zero;
 
 const BATCH = { words: 40, every: '2 seconds' } as const;
 

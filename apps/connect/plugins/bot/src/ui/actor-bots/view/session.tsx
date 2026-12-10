@@ -9,7 +9,7 @@ import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import {
   approvalsOfSession,
-  busyOf,
+  answeringOf,
   type Line,
   type ShownSession,
   transcriptOf,
@@ -117,7 +117,7 @@ export function Session({
         <ApprovalCard
           key={approval.id}
           approval={approval}
-          busy={busyOf(self, approval.id)}
+          answering={answeringOf(self, approval.id)}
           showBot={false}
           onAnswer={(approve) =>
             send({

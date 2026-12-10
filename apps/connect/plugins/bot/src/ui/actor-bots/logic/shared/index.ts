@@ -6,6 +6,8 @@ export {
   botOfSession,
   botShownOf,
   botsOf,
+  answeringOf,
+  answerKey,
   busyOf,
   canSaveOf,
   catalogueArgsOf,
