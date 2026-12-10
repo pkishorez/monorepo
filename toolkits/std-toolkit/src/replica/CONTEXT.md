@@ -56,6 +56,13 @@ How one Scope reads the Backend for one Key, resuming from its saved
 cursor. It yields Entities in encoded form and never touches the Store.
 _Avoid_: Source, Feed, Reader.
 
+**Whole List**:
+A Strategy for a Backend that answers with every row each time and keeps no
+cursor of its own. It remembers each row it last kept, writes only the rows
+new or different since, and writes a row gone from the list as deleted. An
+equal list writes nothing.
+_Avoid_: Snapshot, Full Sync, Diff.
+
 **Gate**:
 Whether an Instance may fetch now, decided per Key. While it is closed the
 Instance stays readable and no Strategy runs.

@@ -1,2 +1,6 @@
-export { newToOld, oldToNew } from './strategy.js';
-export type { ForwardOptions, NewToOldOptions } from './strategy.js';
+export { newToOld, oldToNew, wholeList } from './strategy.js';
+export type {
+  ForwardOptions,
+  NewToOldOptions,
+  WholeListOptions,
+} from './strategy.js';

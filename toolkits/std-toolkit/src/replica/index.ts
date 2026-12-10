@@ -1,6 +1,7 @@
 export {
   newToOld,
   oldToNew,
+  wholeList,
   OnOutdated,
   Replica,
   ReplicaError,

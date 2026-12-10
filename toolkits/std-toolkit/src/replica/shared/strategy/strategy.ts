@@ -1,5 +1,6 @@
 import { Effect, Queue, Schema, Stream, SynchronizedRef } from 'effect';
-import { EntityMetaSchema } from '../../../core/index.js';
+import { EntityMetaSchema, nextUlid } from '../../../core/index.js';
+import type { AnyEntityESchema } from '../../../eschema/index.js';
 import type { Pulled, Strategy } from '../define/index.js';
 import { cover, type Slice } from './coverage.js';
 import {
@@ -208,5 +209,78 @@ const newToOld = <K, R = never>(
     ),
 });
 
-export { oldToNew, newToOld };
+type WholeListState = { readonly seen: Readonly<Record<string, string>> };
+
+export type WholeListOptions<K, S extends AnyEntityESchema, R> = {
+  /** The Collection's ESchema: it encodes each row and names its id. */
+  readonly schema: S;
+  /** Every answer is the whole list, as the Collection's rows. */
+  readonly read: (input: {
+    readonly key: K;
+  }) => Stream.Stream<ReadonlyArray<S['Type']>, unknown, R>;
+};
+
+/**
+ * For a Backend that answers with the whole list each time and no cursor,
+ * such as a list of Computers or a stream of a Computer's rows. Each answer
+ * yields only what changed since the last: rows new or different, and rows
+ * gone from the list, as deleted. It stamps each with a new `_u`. Its state
+ * is each row's encoded value by id, so an equal list writes nothing, a
+ * reload compares against what was last kept, and a deleted row carries the
+ * value it last had.
+ */
+const wholeList = <K, S extends AnyEntityESchema, R = never>(
+  options: WholeListOptions<K, S, R>,
+): Strategy<K, WholeListState, R> => {
+  const { schema } = options;
+  const encode = Schema.encodeEffect(schema.entity as Schema.Codec<any, Wire>);
+  const wire = (value: unknown, _v: string, _d: boolean) =>
+    Effect.flatMap(nextUlid, (_u) =>
+      encode({ value, meta: { _e: schema.name, _v, _u, _d } }),
+    );
+  // A row is the same when its version and encoded value are.
+  const signatureOf = (entity: Wire) =>
+    JSON.stringify({ _v: entity.meta._v, value: entity.value });
+  const deleted = (signature: string) =>
+    Effect.map(nextUlid, (_u): Wire => {
+      const { _v, value } = JSON.parse(signature) as {
+        readonly _v: string;
+        readonly value: unknown;
+      };
+      return { value, meta: { _e: schema.name, _v, _u, _d: true } };
+    });
+  return {
+    name: 'whole-list',
+    state: Schema.Struct({
+      seen: Schema.Record(Schema.String, Schema.String),
+    }),
+    initial: { seen: {} },
+    run: ({ key, state }) => {
+      let seen = state.seen;
+      return options.read({ key }).pipe(
+        Stream.mapEffect((rows) =>
+          Effect.gen(function* () {
+            const next: Record<string, string> = {};
+            const entities: Wire[] = [];
+            for (const row of rows) {
+              const entity = yield* wire(row, schema.latestVersion, false);
+              const id = String(
+                (row as Record<string, unknown>)[schema.idField],
+              );
+              const signature = signatureOf(entity);
+              next[id] = signature;
+              if (seen[id] !== signature) entities.push(entity);
+            }
+            for (const [id, signature] of Object.entries(seen))
+              if (!(id in next)) entities.push(yield* deleted(signature));
+            seen = next;
+            return { entities, state: { seen } };
+          }),
+        ),
+      );
+    },
+  };
+};
+
+export { oldToNew, newToOld, wholeList };
 export type { ForwardOptions, Wire };

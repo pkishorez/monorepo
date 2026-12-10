@@ -8,7 +8,7 @@ import { mutation, read } from './engine/index.js';
  * 1. Shared  what every part speaks, running nothing: `define` says what a
  *            Replica is (its Key, Gate and Collections; the Replica it
  *            gives is a Capability), `strategy` how a scope reads the
- *            Backend (`oldToNew`, `newToOld`), `store` what a Store offers.
+ *            Backend (`oldToNew`, `newToOld`, `wholeList`), `store` what a Store offers.
  * 2. Engine  `Replicas.layer` binds Replicas to a Store and runs them:
  *            `Replica.read` is a TanStack DB live query an Actor's `data`
  *            reads, `Replica.mutation` an optimistic action.
@@ -20,7 +20,7 @@ import { mutation, read } from './engine/index.js';
 export const Replica = { make: Define.make, read, mutation };
 
 export { OnOutdated, Replicas } from './engine/index.js';
-export { newToOld, oldToNew } from './shared/strategy/index.js';
+export { newToOld, oldToNew, wholeList } from './shared/strategy/index.js';
 export { ReplicaError, ReplicaFailure } from './shared/define/index.js';
 export { Store } from './shared/store/index.js';
 export type {

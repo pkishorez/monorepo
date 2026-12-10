@@ -21,7 +21,7 @@ The real IndexedDB object store selected by `IDB.bind(...)` for one StdTable. On
 _Avoid_: logical name, alias, collection.
 
 **IDB databases**:
-Every IndexedDB database an app keeps, listed in one place, one level at a time: a level's own databases, and its groups, each with one copy per id. Names are built from the list (`app:device`, `app:account:<id>:saved`), a level hands the one below it only its own copy, and a group keeps only the ids it is told to, deleting every other id and every name the list no longer has.
+Every IndexedDB database an app keeps, listed in one place, one level at a time: a level's own databases, and its groups, each with one copy per id. Names are built from the list (`app:device`, `app:account:<id>:saved`), a level hands the one below it only its own copy, and a group keeps only the ids it is told to, deleting every other id and every name the list no longer has. A listed name owns the databases named under it with `/`, as a Replica Store's (`app:account:<id>:replica/todos·c1`): they are kept and deleted with it.
 _Avoid_: namespace, database path, prefix, `IDB.prune` (retired term).
 
 **Sparse index**:

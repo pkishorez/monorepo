@@ -250,7 +250,11 @@
     "src/replica/engine/shared/instance/sync": ["src/core", "src/eschema"],
     "src/replica/engine/shared/instance": ["src/core", "src/db", "src/eschema"],
     "src/replica/engine/read": ["src/replica/engine/shared/instance"],
-    "src/replica/shared/strategy": ["src/core", "src/replica/shared/define"]
+    "src/replica/shared/strategy": [
+      "src/core",
+      "src/eschema",
+      "src/replica/shared/define"
+    ]
   },
   "exceptions": [
     {

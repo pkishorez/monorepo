@@ -53,16 +53,18 @@ The Replica is rebuilt on TanStack DB 1.0 RC live queries, read through Kabuki. 
 - `IDB.under(Databases, root, { indexedDB?, fresh? })` is that Service's Layer. It covers every name under `root`, and empties the root first when `fresh` is set.
 - `IDB.under(…, { tidy: true })` deletes, while the Layer is built, the database named `root` and every database under it that the list does not name.
 - `IDB.each(names, groups)` is a group with one copy per id:
-  - `at(id)` gives a copy. Its `database(name)` opens only what the list names.
+  - `at(id)` gives a copy. Its `database(name)` opens only what the list names, and its `nameOf(name)` gives that database's full name.
   - `keep(ids)` deletes every other id, with everything under it, and every name the list no longer has.
 - A Capability typed `IDBLevel<typeof Databases.list.groups.account>` hands a lower level only its own copy.
-- A name, group or id that is empty or contains `:` throws.
+- A listed name owns every database named under it with `/`. A Replica Store placed at a level with `IdbStore.make({ name: level.nameOf('replica') })` is kept with its id and deleted with it, by `keep` and by `tidy`.
+- A name, group or id that is empty or contains `:` or `/` throws. A group cannot be named `database` or `nameOf`.
 - A delete that another tab holds open fails at once instead of waiting.
 - `Replica.read` is a named live query. An Actor reads it through its `data` as a `QueryResult`.
 - `Replica.mutation` is an optimistic action run as an Effect. It keeps the Backend's answer with `put`.
 - Replica Windows load from IndexedDB on demand.
 - Every tab hears writes through the StdTable's Broadcaster.
 - One Web Lock per scope decides which tab fetches.
+- `wholeList({ schema, read })`, from `/replica`, is a Strategy for a Backend that answers with the whole list each time. It writes the rows that changed, writes rows gone from the list as deleted, and writes nothing for an equal list.
 - A keyed entity's `put` and `putOp` store an Entity from another system as it is, keeping its `_u` and `_d`. The newer `_u` wins and an older one is skipped. A version newer than the code knows fails with `NewerVersion`.
 - `StdTableService` is exported from `/db` as a value. `StdTableService(table.logicalName)` is a StdTable's Context key: what its operations need and what its `bind` gives. An Actor or Layer can require one table by its name.
 - `storedTableSnapshot(table)` and every table's read-only `storedSnapshot`, from `/db`, give the snapshot and mode a table keeps, or `null` before any setup.

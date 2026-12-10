@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
-import { Effect } from 'effect';
+import { Context, Effect } from 'effect';
 import { expect, it } from 'vitest';
+import { IDB, type IDBLevel } from '../../db/idb/index.js';
 import { IdbStore } from '../store/idb/index.js';
 import {
   entry,
@@ -68,5 +69,51 @@ it('loads a Window from IndexedDB on demand after a reload, and resumes its curs
       const read = backend.reads.find((each) => each.wallet === 'w1');
       expect(read?.after).toBe('0000000002');
       expect(last.meta._u).toBe('0000000003');
+    }),
+  ));
+
+const list = IDB.databases([], { account: IDB.each(['replica']) });
+class Databases extends Context.Service<Databases, IDBLevel<typeof list>>()(
+  'Test/replica/Databases',
+) {
+  static readonly list = list;
+}
+
+it('a Store placed at a level of IDB.databases is kept with its id, and goes with it', () =>
+  run(
+    Effect.gen(function* () {
+      const root = `level-${crypto.randomUUID()}`;
+      const databases = yield* Effect.provide(
+        Effect.service(Databases),
+        IDB.under(Databases, root),
+      );
+      const name = databases.account.at('a').nameOf('replica');
+      const backend = makeBackend();
+      backend.put(Entry, entry('e1', 'w1', 1));
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const page = yield* start(makeTab(backend), IdbStore.make({ name }));
+          yield* eventually(() =>
+            expect(idsOf(page.entries())).toEqual(['e1']),
+          );
+        }),
+      );
+      const left = Effect.map(
+        Effect.promise(() => indexedDB.databases()),
+        (all) =>
+          all.flatMap(({ name }) => (name?.startsWith(root) ? [name] : [])),
+      );
+      expect(yield* left).toEqual([`${root}:account:a:replica/pocket·a`]);
+
+      yield* databases.account.keep(['a']);
+      expect(yield* left).toEqual([`${root}:account:a:replica/pocket·a`]);
+      yield* Effect.provide(
+        Effect.service(Databases),
+        IDB.under(Databases, root, { tidy: true }),
+      );
+      expect(yield* left).toEqual([`${root}:account:a:replica/pocket·a`]);
+
+      yield* databases.account.keep([]);
+      expect(yield* left).toEqual([]);
     }),
   ));

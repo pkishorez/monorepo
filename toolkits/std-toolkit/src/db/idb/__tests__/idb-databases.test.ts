@@ -81,12 +81,25 @@ describe('IDB.databases', () => {
     expect(() => databases.database('saved')).toThrow();
     expect(() => databases.account.at('a:b')).toThrow();
     expect(() => databases.account.at('')).toThrow();
+    expect(() => databases.account.at('a/b')).toThrow();
+  });
+
+  it('names a database of a level in full, for code that names its own under it', async () => {
+    const { databases } = await browserWith([]);
+    expect(databases.nameOf('device')).toBe('connect:device');
+    expect(databases.account.at('a').computer.at('c1').nameOf('status')).toBe(
+      'connect:account:a:computer:c1:status',
+    );
+    // @ts-expect-error not in the list
+    expect(() => databases.nameOf('saved')).toThrow();
   });
 
   it('refuses a list with a name that is empty, holds the separator, or is "database"', () => {
     expect(() => IDB.databases(['a:b'])).toThrow();
     expect(() => IDB.databases([''])).toThrow();
+    expect(() => IDB.databases(['a/b'])).toThrow();
     expect(() => IDB.each([], { database: IDB.each([]) })).toThrow();
+    expect(() => IDB.each([], { nameOf: IDB.each([]) })).toThrow();
     expect(() => IDB.under(Databases, 'con:nect')).toThrow();
     expect(() =>
       IDB.each([], JSON.parse('{"__proto__": {"_tag": "IDBEach"}}')),
@@ -176,6 +189,36 @@ describe('IDB.databases', () => {
       'connect:account:b:saved',
       'connect:device',
       'other:account:b:saved',
+    ]);
+  });
+
+  it('a listed name owns the databases named under it with "/", as a Replica Store\'s', async () => {
+    const { left, databases } = await browserWith([
+      'connect:account:a:saved',
+      'connect:account:a:saved/todos·c:1',
+      'connect:account:a:cache/todos·c:1',
+      'connect:account:b:saved/todos·c:1',
+    ]);
+    await Effect.runPromise(databases.account.keep(['a']));
+    expect(await left()).toEqual([
+      'connect:account:a:saved',
+      'connect:account:a:saved/todos·c:1',
+    ]);
+    await Effect.runPromise(databases.account.keep([]));
+    expect(await left()).toEqual([]);
+  });
+
+  it("tidy leaves a listed name's family, and deletes one the list does not name", async () => {
+    const { indexedDB, left } = await browserWith([
+      'connect:device/x·k:1',
+      'connect:old/x·k:1',
+      'connect:account:a:saved/x·k:1',
+      'connect:account:a:old/x·k:1',
+    ]);
+    await opened({ indexedDB, tidy: true });
+    expect(await left()).toEqual([
+      'connect:account:a:saved/x·k:1',
+      'connect:device/x·k:1',
     ]);
   });
 

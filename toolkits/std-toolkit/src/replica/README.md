@@ -28,6 +28,7 @@ See the [top README](../../README.md). This subpath needs the optional peers `@k
 | `Replicas.layer`   | Binds a group of Replicas to a Store, given or taken from the app's Layer, as a Layer that needs what their Gates and Strategies need.                      |
 | `oldToNew`         | A Strategy that reads from the oldest change forward, by pulling, by subscription, or both, with an optional Settle Window.                                 |
 | `newToOld`         | A Strategy that reads the newest page first on every open, fills in older pages, and keeps the top fresh.                                                   |
+| `wholeList`        | A Strategy for a Backend that answers with the whole list each time: it writes the rows that changed, and the rows gone from the list as deleted.           |
 | `Store`            | The Capability where Instances are kept: `list` them, `remove` one, closing it in every tab first, or `prune` all but those it keeps.                       |
 | `ReplicaError`     | What a Replica's Effects fail with: a Store that failed, a Replica not bound, a Mutation whose changes or answer could not be kept.                         |
 | `ReplicaFailure`   | The Schema of a Read's `Failure` error: a Strategy it waits on is failing, the Store could not read, or an Instance it read closed, and why.                |
@@ -144,5 +145,5 @@ const program = Effect.gen(function* () {
 
 - A Replica bound again while its last binding lives, as a remount builds the app before the last one is gone, uses the newest; the one before it comes back once the newest goes. Groups of Replicas may use different Stores.
 - `remove` and `prune` close an Instance a Read still reads: the Read shows a `Failure` with no rows, and the next one of those args, as after signing in again, reads anew.
-- `IdbStore.make` names each database `<name>/<replica>·<key>`; `list`, `remove` and `prune` read and delete only those under its name.
+- `IdbStore.make` names each database `<name>/<replica>·<key>`; `list`, `remove` and `prune` read and delete only those under its name. Placed at a level of `IDB.databases`, as `IdbStore.make({ name: account.nameOf('replica') })`, its databases are that name's family: `keep` keeps them with the level's id and deletes them with it.
 - A tab that comes back into view reads its open scopes from the Store again, in case it missed a broadcast. A row that left a scope, moved to a Window not open here or gone from the Store, leaves the Collection; a deleted one never comes back older.

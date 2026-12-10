@@ -10,9 +10,15 @@ import { makeIDBDatabase, type IDBConnection } from '../database/index.js';
  * told to, and deletes everything else under it: every other id, and every
  * name the list no longer has. The root's own names the list drops go when
  * its Layer is built with `tidy`.
+ *
+ * A listed name owns its family: itself and every database named under it
+ * with `/`, as a Replica Store placed at a level names its own
+ * (`connect:account:a:replica/todos·c1`). What follows the `/` is the
+ * owner's to name, `:` included, so it is never read as a level.
  */
 
 const SEPARATOR = ':';
+const FAMILY = '/';
 
 export interface IDBEach<
   Names extends string = string,
@@ -33,6 +39,12 @@ type LevelOf<E> =
 /** One copy of a group: its databases by name, and the groups below it. */
 type Level<Names extends string, Groups extends IDBGroups> = {
   readonly database: (name: Names) => IDBConnection;
+  /**
+   * The full name of one of its databases, for code that names its own
+   * databases under it, as `IdbStore.make({ name: level.nameOf('replica') })`
+   * does: they are that name's family, so `keep` and `tidy` leave them be.
+   */
+  readonly nameOf: (name: Names) => string;
 } & { readonly [Kind in keyof Groups]: IDBGroup<Groups[Kind]> };
 
 /** A group of a level: one copy per id. */
@@ -70,18 +82,20 @@ export interface IDBUnderOptions {
 export type IDBLevel<E extends IDBEach> = LevelOf<E>;
 
 const part = (value: string, what: string) => {
-  if (value === '' || value.includes(SEPARATOR))
+  if (value === '' || value.includes(SEPARATOR) || value.includes(FAMILY))
     throw new Error(
-      `An IndexedDB ${what} must not be empty or hold "${SEPARATOR}": "${value}"`,
+      `An IndexedDB ${what} must not be empty or hold "${SEPARATOR}" or "${FAMILY}": "${value}"`,
     );
   return value;
 };
+
+const RESERVED = ['database', 'nameOf', '__proto__'];
 
 const checked = <E extends IDBEach>(each: E): E => {
   for (const name of each.names) part(name, 'database name');
   for (const kind of Object.keys(each.groups)) {
     part(kind, 'group');
-    if (kind === 'database' || kind === '__proto__')
+    if (RESERVED.includes(kind))
       throw new Error(`An IndexedDB group cannot be named "${kind}"`);
   }
   return each;
@@ -137,6 +151,12 @@ const deleteWhere = (
     return names;
   });
 
+/** The levels of a name below a prefix: its family's owner, split on `:`. */
+const levelsOf = (name: string): string[] => {
+  const family = name.indexOf(FAMILY);
+  return (family === -1 ? name : name.slice(0, family)).split(SEPARATOR);
+};
+
 const listed = (each: IDBEach, rest: ReadonlyArray<string>): boolean => {
   const [first = '', , ...below] = rest;
   if (rest.length === 1) return each.names.includes(first);
@@ -158,7 +178,7 @@ const groupOf = (
     const under = `${prefix}${SEPARATOR}`;
     return deleteWhere(options, (name) => {
       if (!name.startsWith(under)) return false;
-      const [id = '', ...rest] = name.slice(under.length).split(SEPARATOR);
+      const [id = '', ...rest] = levelsOf(name.slice(under.length));
       return !kept.has(id) || !listed(each, rest);
     });
   },
@@ -169,15 +189,18 @@ const levelOf = (
   each: IDBEach,
   options: IDBUnderOptions,
 ): Level<string, IDBGroups> => {
+  const nameOf = (name: string) => {
+    if (!each.names.includes(name))
+      throw new Error(`IndexedDB database "${name}" is not in the list`);
+    return `${prefix}${SEPARATOR}${name}`;
+  };
   const level: Record<string, unknown> = {
-    database: (name: string) => {
-      if (!each.names.includes(name))
-        throw new Error(`IndexedDB database "${name}" is not in the list`);
-      return makeIDBDatabase({
-        databaseName: `${prefix}${SEPARATOR}${name}`,
+    database: (name: string) =>
+      makeIDBDatabase({
+        databaseName: nameOf(name),
         ...(options.indexedDB && { indexedDB: options.indexedDB }),
-      });
-    },
+      }),
+    nameOf,
   };
   for (const [kind, group] of Object.entries(each.groups))
     level[kind] = groupOf(`${prefix}${SEPARATOR}${kind}`, group, options);
@@ -237,7 +260,7 @@ export const under = <
         (name) =>
           name === root ||
           (name.startsWith(under) &&
-            !listed(service.list, name.slice(under.length).split(SEPARATOR))),
+            !listed(service.list, levelsOf(name.slice(under.length)))),
       ).pipe(Effect.ignore, Effect.as(level)),
     );
   return Layer.succeed(key, level);
