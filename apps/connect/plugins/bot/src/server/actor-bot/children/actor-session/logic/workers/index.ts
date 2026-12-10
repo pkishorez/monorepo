@@ -47,8 +47,16 @@ const toolOf = (request: Request) => {
   };
 };
 
+const MARKER = /^\s*(?:[-*+>]|\d+[.)]|#{1,6})\s+/;
+
+const plain = (line: string) =>
+  line
+    .replace(MARKER, '')
+    .replaceAll(/[*_`]+/g, '')
+    .trim();
+
 const lineOf = (text: string) => {
-  const line = text.trim().split('\n').filter(Boolean).at(-1) ?? '';
+  const line = plain(text.trim().split('\n').filter(Boolean).at(-1) ?? '');
   return line.length > LAST_MAX ? `${line.slice(0, LAST_MAX - 1)}…` : line;
 };
 

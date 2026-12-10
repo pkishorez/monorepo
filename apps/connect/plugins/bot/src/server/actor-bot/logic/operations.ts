@@ -83,10 +83,13 @@ const messageOf = (entry: EntryStored): Message | undefined => {
           parts: [{ type: 'notice', text }],
         };
   }
-  return agent.project({
+  const message = agent.project({
     id,
     entry: data as Parameters<typeof agent.project>[0]['entry'],
   });
+  if (message === undefined) return undefined;
+  const parts = message.parts.filter((part) => part.type !== 'prompt');
+  return parts.length === 0 ? undefined : { ...message, parts };
 };
 
 const declined = (

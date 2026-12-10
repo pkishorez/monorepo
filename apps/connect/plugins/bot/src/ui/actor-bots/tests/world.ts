@@ -122,6 +122,33 @@ const serverOn = (
     { computer },
   ).pipe(Effect.orDie);
 
+export const INITIAL: World = {
+  computers: COMPUTERS,
+  claude: { mini: 'ready', air: 'ready' },
+  held: false,
+  cloud: CLOUD,
+};
+
+export const fakeTransport = (state: SubscriptionRef.SubscriptionRef<World>) =>
+  Effect.gen(function* () {
+    const cloud = cloudOf(state);
+    const protocols = new Map<string, Layer.Layer<never>>();
+    for (const { id } of COMPUTERS) {
+      const server = yield* serverOn(state, cloud, id);
+      if (id === 'mini') yield* Effect.orDie(seeded(server.client));
+      protocols.set(id, server.protocol as Layer.Layer<never>);
+    }
+    return Transports.fake({
+      session: SubscriptionRef.changes(state).pipe(
+        Stream.map((now) => ({ account: 'test', computers: now.computers })),
+        Stream.changesWith((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+      ),
+      protocol: (computer) =>
+        (protocols.get(computer) ??
+          Layer.effectContext(Effect.die(computer))) as never,
+    });
+  });
+
 const Named = Schema.Struct({ computer: Schema.String });
 
 const set = (
@@ -132,12 +159,7 @@ const set = (
 export const connect = Fake.make({
   name: 'connect',
   state: World,
-  initial: {
-    computers: COMPUTERS,
-    claude: { mini: 'ready', air: 'ready' },
-    held: false,
-    cloud: CLOUD,
-  },
+  initial: INITIAL,
   controls: {
     ComputerGoesAway: Fake.control(
       World,
@@ -185,31 +207,8 @@ export const connect = Fake.make({
   },
   layer: (state) =>
     Layer.unwrap(
-      Effect.gen(function* () {
-        const cloud = cloudOf(state);
-        const protocols = new Map<string, Layer.Layer<never>>();
-        for (const { id } of COMPUTERS) {
-          const server = yield* serverOn(state, cloud, id);
-          if (id === 'mini') yield* Effect.orDie(seeded(server.client));
-          protocols.set(id, server.protocol as Layer.Layer<never>);
-        }
-        return Plugin.layer({
-          replicas: [BotReplica],
-          transport: Transports.fake({
-            session: SubscriptionRef.changes(state).pipe(
-              Stream.map((now) => ({
-                account: 'test',
-                computers: now.computers,
-              })),
-              Stream.changesWith(
-                (a, b) => JSON.stringify(a) === JSON.stringify(b),
-              ),
-            ),
-            protocol: (computer) =>
-              (protocols.get(computer) ??
-                Layer.effectContext(Effect.die(computer))) as never,
-          }),
-        });
-      }),
+      Effect.map(fakeTransport(state), (transport) =>
+        Plugin.layer({ replicas: [BotReplica], transport }),
+      ),
     ),
 });

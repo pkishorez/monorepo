@@ -37,7 +37,7 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
 const DEFAULT_TIME = '09:00';
 
 const CHIP =
-  'inline-flex h-9 items-center rounded-full border border-border px-3.5 text-body transition-colors duration-150 ease-out aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:h-11';
+  'inline-flex h-8 items-center rounded-full border border-border px-3 text-caption transition-colors duration-150 ease-out aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:h-10';
 
 function App({
   self,
@@ -117,7 +117,7 @@ function App({
           )}
           <label className="flex items-start justify-between gap-4">
             <span className="flex flex-col gap-0.5">
-              <span className="text-body">Ask me first</span>
+              <span className="text-control">Ask me first</span>
               <span
                 className={`text-caption text-pretty ${app.pick.ask ? 'text-muted-foreground' : 'text-(--failed-foreground,var(--destructive))'}`}
               >
@@ -144,7 +144,7 @@ function Apps({ self }: { readonly self: BodyProps }) {
   const problem = catalogueProblemOf(self);
   return (
     <FieldSet>
-      <FieldLegend>Apps it may use</FieldLegend>
+      <FieldLegend className="text-label">Apps it may use</FieldLegend>
       {choices === null ? (
         <div aria-busy className="flex flex-col gap-3 py-2">
           <Skeleton className="h-5 w-1/2 rounded-full" />
@@ -194,7 +194,7 @@ function Schedule({ self }: { readonly self: BodyProps }) {
           })
         }
       >
-        <SegmentedControlItem value="off">Only when asked</SegmentedControlItem>
+        <SegmentedControlItem value="off">When asked</SegmentedControlItem>
         <SegmentedControlItem value="daily">Every day</SegmentedControlItem>
         <SegmentedControlItem value="weekdays">Weekdays</SegmentedControlItem>
       </SegmentedControl>
@@ -236,7 +236,7 @@ function Models({
     self.model.draft.model === '' ? models[0]!.id : self.model.draft.model;
   return (
     <FieldSet>
-      <FieldLegend>Model</FieldLegend>
+      <FieldLegend className="text-label">Model</FieldLegend>
       <FieldDescription>
         Starred models come first; the first is the one new bots start with.
       </FieldDescription>
@@ -285,7 +285,7 @@ function Web({ self }: { readonly self: BodyProps }) {
   const web = self.model.draft.web;
   return (
     <FieldSet>
-      <FieldLegend>The web</FieldLegend>
+      <FieldLegend className="text-label">The web</FieldLegend>
       <label className="flex min-h-11 items-center justify-between gap-4 text-body">
         Search the web
         <Switch

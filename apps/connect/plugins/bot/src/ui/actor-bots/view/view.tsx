@@ -147,7 +147,7 @@ function BotPage({ self }: { readonly self: BodyProps }) {
       dock={
         <Ask
           self={self}
-          placeholder={`Ask ${bot.name} to do something`}
+          placeholder={`Ask ${bot.name}…`}
           reason={bot.online ? undefined : `${bot.computerName} is away.`}
         />
       }

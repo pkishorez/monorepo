@@ -58,9 +58,13 @@
   slow or signed out, Cloud away. Fake Cloud reads the world state directly
   (`storeOf`), so a control is seen at once. 41 tests.
 
+- Browser run in fake mode (throwaway `.dev-page/`, untracked; delete at
+  end) at 390 and 1280 wide. Fixed: prompt shown twice, tool label, preview
+  line markdown, ID label, chips, placeholder. Screenshots in
+  /private/tmp/claude-501/bot-shots/.
+
 ## Next
 
-- kabuki review.
-- Fake-mode dev page; browser run phone + laptop; screenshots; emil passes.
+- kabuki review; emil passes.
 - README, changeset, lint/test/ke-connect check, bundling + claude discovery,
   one real Claude run.

@@ -120,6 +120,20 @@ export const sessionsOf = (data: Data): ReadonlyArray<ShownSession> =>
     )
     .sort((a, b) => b.updatedAt - a.updatedAt);
 
+const SHOUTED = new Set(['id', 'url', 'uri']);
+
+const labelOf = (key: string) => {
+  const words = key
+    .replaceAll(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replaceAll(/[_-]+/g, ' ')
+    .toLowerCase()
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => (SHOUTED.has(word) ? word.toUpperCase() : word));
+  const [first = '', ...rest] = words;
+  return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(' ');
+};
+
 const inputsOf = (input: string): ReadonlyArray<readonly [string, string]> => {
   try {
     const parsed: unknown = JSON.parse(input);
@@ -127,7 +141,7 @@ const inputsOf = (input: string): ReadonlyArray<readonly [string, string]> => {
     return Object.entries(parsed)
       .filter(([key]) => key !== 'computer')
       .map(([key, value]) => [
-        key.replaceAll('_', ' '),
+        labelOf(key),
         typeof value === 'string' ? value : JSON.stringify(value),
       ]);
   } catch {
@@ -358,6 +372,8 @@ export type Line =
   | { readonly kind: 'note'; readonly id: string; readonly text: string }
   | { readonly kind: 'failed'; readonly id: string; readonly text: string };
 
+const APPS = 'mcp__apps__';
+
 const WAITING_PREFIX = 'Waiting for the person';
 
 const sentence = (words: string) => {
@@ -373,12 +389,10 @@ type ToolPart = Extract<MessagePart, { readonly type: 'tool' }>;
 
 const toolLine = (part: ToolPart) => {
   if (part.kind === 'mcp') {
-    const [app, action] = part.tool.includes('__')
-      ? part.tool.split('__')
-      : [part.server, part.tool];
+    const [app, action] = part.name.replace(APPS, '').split('__');
     return {
-      label: sentence(action ?? part.tool),
-      detail: app === undefined ? null : sentence(app),
+      label: sentence(action ?? app ?? part.name),
+      detail: action === undefined || app === undefined ? null : sentence(app),
     };
   }
   if (part.kind === 'web')
@@ -416,7 +430,7 @@ export const transcriptOf = (data: Data): ReadonlyArray<Line> | null => {
           streaming.at = lines.length;
           lines.push({ kind: 'reply', id, text: part.text });
         }
-      } else if (part.type === 'tool' && part.name !== 'mcp__apps__computers') {
+      } else if (part.type === 'tool' && part.name !== `${APPS}computers`) {
         tools.set(part.id, lines.length);
         lines.push({
           kind: 'tool',

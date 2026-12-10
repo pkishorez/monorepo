@@ -184,6 +184,11 @@ export const STATUS: HarnessStatus = {
   ],
 };
 
+const WAITING = 'Waiting for the person';
+
+const waitingFor = (name: string) =>
+  `I asked you first before I ${name.split('__')[1]?.replaceAll('_', ' ') ?? name}. I'll carry on once you answer.`;
+
 const NOT_READY = 'Claude Code isn’t ready on this Computer.';
 
 export const fakeHarness = (
@@ -228,6 +233,7 @@ export const fakeHarness = (
           const calls: Array<{ readonly name: string; readonly ok: boolean }> =
             [];
           let last: unknown = null;
+          let pausedAt: string | null = null;
           for (const step of plan) {
             if (stopped.has(session)) break;
             const args = argsFor(step, turn.prompt, last);
@@ -286,6 +292,9 @@ export const fakeHarness = (
             if (called.isError !== true)
               last = called.structuredContent ?? textOf(called);
             calls.push({ name: step.tool.name, ok: called.isError !== true });
+            if (!given.allow && given.message.startsWith(WAITING)) {
+              pausedAt = step.tool.name;
+            }
             yield* emit({
               _tag: 'Record',
               record: {
@@ -305,6 +314,7 @@ export const fakeHarness = (
                 },
               },
             });
+            if (pausedAt !== null) break;
           }
           if (!stopped.has(session))
             yield* Effect.raceFirst(
@@ -313,7 +323,11 @@ export const fakeHarness = (
             );
           stops.delete(session);
           const cancelled = stopped.has(session);
-          const reply = cancelled ? '' : done(calls);
+          const reply = cancelled
+            ? ''
+            : pausedAt !== null
+              ? waitingFor(pausedAt)
+              : done(calls);
           if (reply !== '')
             yield* emit({
               _tag: 'Text',

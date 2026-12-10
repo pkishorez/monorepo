@@ -50,7 +50,7 @@ export function ApprovalCard({
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 rounded-xl bg-muted px-3.5 py-3 text-body">
           {approval.inputs.map(([key, value]) => (
             <div key={key} className="contents">
-              <dt className="text-muted-foreground capitalize">{key}</dt>
+              <dt className="text-muted-foreground">{key}</dt>
               <dd className="min-w-0 font-medium wrap-anywhere">{value}</dd>
             </div>
           ))}

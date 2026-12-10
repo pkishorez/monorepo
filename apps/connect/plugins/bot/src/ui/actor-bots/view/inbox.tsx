@@ -19,7 +19,7 @@ export function Inbox({ self }: { readonly self: BodyProps }) {
         />
         <p className="text-lede font-medium text-balance">Nothing needs you</p>
         <p className="max-w-72 text-body text-pretty text-muted-foreground">
-          When a bot wants to do something risky, it asks here first.
+          When a bot wants to change something, it asks you here first.
         </p>
       </div>
     );
