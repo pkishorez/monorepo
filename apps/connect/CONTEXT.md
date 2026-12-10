@@ -3,10 +3,9 @@
 Connect lets one person use their own Computers from anywhere, and the
 Plugins those Computers run. Everything goes through one Cloudflare Worker.
 
-These are the words Connect uses from ADR 0041 on; an old word is listed
-under _Avoid_. The CLI's own words are in [cli/CONTEXT.md](cli/CONTEXT.md) and Cloud's in
-[cloud/CONTEXT.md](cloud/CONTEXT.md); both still describe the code before
-the rebuild. Decisions are in [docs/adr/](docs/adr/).
+These are the words Connect uses; an old word is listed under _Avoid_.
+The CLI's own words are in [cli/CONTEXT.md](cli/CONTEXT.md) and Cloud's in
+[cloud/CONTEXT.md](cloud/CONTEXT.md). Decisions are in [docs/adr/](docs/adr/).
 
 ## Language
 

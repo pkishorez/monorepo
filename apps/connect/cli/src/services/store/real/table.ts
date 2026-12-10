@@ -12,7 +12,7 @@ const KeptConnection = Schema.Struct({
   startedAt: Schema.Finite,
 });
 
-const ConnectionSchema = ESchema.make('Connection', {
+export const ConnectionSchema = ESchema.make('Connection', {
   connection: Schema.NullOr(KeptConnection),
 }).build();
 
@@ -20,7 +20,7 @@ const connection = table
   .singleEntity(ConnectionSchema)
   .default({ connection: null });
 
-const AuthWorkerSchema = ESchema.make('AuthWorker', {
+export const AuthWorkerSchema = ESchema.make('AuthWorker', {
   authWorker: Schema.NullOr(
     Schema.Struct({ cloud: Schema.String, url: Schema.String }),
   ),
@@ -30,7 +30,7 @@ const authWorker = table
   .singleEntity(AuthWorkerSchema)
   .default({ authWorker: null });
 
-const ForcedSchema = ESchema.make('Forced', {
+export const ForcedSchema = ESchema.make('Forced', {
   plugins: Schema.Array(Schema.String),
 }).build();
 

@@ -10,7 +10,7 @@ export interface Place {
 }
 
 export interface Listed extends Place {
-  readonly open: number;
+  readonly count: number;
 }
 
 export interface Shown {
@@ -71,7 +71,7 @@ export const doneOf = (data: Data) => shownOf(data).filter((todo) => todo.done);
 export const listedOf = (data: Data): ReadonlyArray<Listed> =>
   placesOf(data).map((place) => ({
     ...place,
-    open: (todosAt(data, place.key) ?? []).filter((todo) => !todo.done).length,
+    count: (todosAt(data, place.key) ?? []).filter((todo) => !todo.done).length,
   }));
 
 export const whyNotAddOf = (data: Data): string | null => {

@@ -11,7 +11,7 @@ export interface Place {
 }
 
 export interface Listed extends Place {
-  readonly unread: number;
+  readonly count: number;
 }
 
 export interface Shown extends Bookmark {
@@ -104,7 +104,7 @@ export const unreadOf = (data: Data) =>
 export const listedOf = (data: Data): ReadonlyArray<Listed> =>
   placesOf(data).map((place) => ({
     ...place,
-    unread: (bookmarksAt(data, place.key) ?? []).filter(
+    count: (bookmarksAt(data, place.key) ?? []).filter(
       (bookmark) => !bookmark.read,
     ).length,
   }));

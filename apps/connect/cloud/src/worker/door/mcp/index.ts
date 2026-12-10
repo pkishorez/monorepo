@@ -401,7 +401,7 @@ export const mcpOver = (options: McpOptions) => {
 
   const all = served(forAll);
 
-  const links = (request: Request, place: Place) =>
+  const mcps = (request: Request, place: Place) =>
     Effect.gen(function* () {
       if (!notFromAPage(request, place))
         return problem(
@@ -434,8 +434,8 @@ export const mcpOver = (options: McpOptions) => {
       Effect.runPromise(plugin(request, page)),
     all: (request: Request, place: Place) =>
       Effect.runPromise(all(request, place)),
-    links: (request: Request, place: Place) =>
-      Effect.runPromise(links(request, place)),
+    mcps: (request: Request, place: Place) =>
+      Effect.runPromise(mcps(request, place)),
   };
 };
 

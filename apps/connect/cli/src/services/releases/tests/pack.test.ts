@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Effect } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadPackage } from '@kestack/connect-protocol/package';
-import { cleanUp, folder } from '../../../tests/fixtures/versions.js';
+import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import { Releases } from '../contract/index.js';
 import { layer, packFolder } from '../real/index.js';
 import { pack, TarInvalid, unpack } from '../real/tar.js';

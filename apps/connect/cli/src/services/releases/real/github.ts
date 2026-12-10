@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect';
 import {
   belowMinimum,
   releaseAsset,
+  releaseTag,
   versionOfTag,
 } from '@kestack/connect-protocol/package';
 import { ReleaseUnavailable } from '../contract/index.js';
@@ -168,7 +169,7 @@ export const gitHub = (options: GitHubOptions) => {
         return picked === null
           ? Effect.fail(
               unavailable(
-                `github.com/${owner}/${repo} has no Release tagged ${plugin}@<version> with ${releaseAsset(plugin, '<version>')}`,
+                `github.com/${owner}/${repo} has no Release tagged ${releaseTag(plugin, '<version>')} with ${releaseAsset(plugin, '<version>')}`,
               ),
             )
           : Effect.succeed(picked);

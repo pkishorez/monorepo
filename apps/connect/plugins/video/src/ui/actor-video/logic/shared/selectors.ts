@@ -12,7 +12,7 @@ export interface Place {
 }
 
 export interface Listed extends Place {
-  readonly busy: number;
+  readonly count: number;
 }
 
 export interface Shown extends Video {
@@ -101,7 +101,7 @@ export const countOf = (data: Data): string | null => {
 export const listedOf = (data: Data): ReadonlyArray<Listed> =>
   placesOf(data).map((place) => ({
     ...place,
-    busy: (videosAt(data, place.key) ?? []).filter(busy).length,
+    count: (videosAt(data, place.key) ?? []).filter(busy).length,
   }));
 
 export const whyNotSaveOf = (data: Data): string | null => {

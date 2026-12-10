@@ -35,6 +35,8 @@ pnpm add -D @kestack/connect-plugin effect react
 - `effect`: actions are Effect Schemas, and handlers are Effects and Streams.
 - `react`: a Plugin's UI is a Kabuki tree drawn with React.
 
+`./ui`'s layout pieces draw with `@kestack/web-platform`, `@kestack/use-gesture` and `lucide-react`, which the kit brings.
+
 ## Exports
 
 ### `.`
@@ -77,6 +79,8 @@ pnpm add -D @kestack/connect-plugin effect react
 | `Transports.inMemory` | Keeps the values `.everywhere` remembers in memory.                                                                               |
 | `Computer`            | The Schema of one Computer.                                                                                                       |
 | `PageShell`           | The layout every Plugin's page shares: a header, a 16px gutter, and a dock at the foot.                                           |
+| `ComputerSwitcher`    | With two Computers or more, puts the page beside a list of them, each with its status and a count, to pick one.                   |
+| `ComputerTitle`       | The page title that opens that list on a phone: the picked Computer's name.                                                       |
 
 ## Usage
 

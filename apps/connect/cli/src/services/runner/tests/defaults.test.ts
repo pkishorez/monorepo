@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Effect } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanUp, folder } from '../../../tests/fixtures/versions.js';
+import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import { moveDefaults } from '../real/defaults.js';
 
 afterEach(cleanUp);

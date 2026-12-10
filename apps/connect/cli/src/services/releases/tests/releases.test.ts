@@ -11,7 +11,7 @@ import { gzipSync } from 'node:zlib';
 import { Effect } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PluginSource } from '@kestack/connect-protocol/package';
-import { cleanUp, folder } from '../../../tests/fixtures/versions.js';
+import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import { Releases, ReleaseUnavailable } from '../contract/index.js';
 import { layer, type ReleasesOptions } from '../real/index.js';
 

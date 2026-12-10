@@ -1,13 +1,3 @@
-export const DEFAULT_ORIGINS: ReadonlyArray<string> = [
-  'http://localhost:*',
-  'http://127.0.0.1:*',
-  'http://[::1]:*',
-  'https://localhost:*',
-  'https://*.localhost:*',
-  'https://*.kishore.app',
-  'https://*.kishore.computer',
-];
-
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const toRegExp = (pattern: string) => {

@@ -24,7 +24,7 @@ export {
   UI_PATH,
   verifyForward,
 } from './sign.js';
-export { allowsOrigin, DEFAULT_ORIGINS } from './origins.js';
+export { allowsOrigin } from './origins.js';
 export type { CallingPlugin, Target } from './caller.js';
 export type { PageAt } from './host.js';
 export type { Forward } from './sign.js';

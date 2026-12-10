@@ -64,7 +64,6 @@ pnpm add @kestack/connect-protocol effect
 | `outdatedLine`      | The line that tells a User their CLI is too old, or `null`.                                     |
 | `ONLINE_WITHIN`     | 45 seconds: a Computer heard from within it is online.                                          |
 | `isOnline`          | Whether a Computer is online at a time.                                                         |
-| `sameComputers`     | Whether two lists of Computers differ in more than Last Seen.                                   |
 | `PluginStatus`      | Where one Plugin is: Preparing, Starting, Ready, Failed or Stopped, with its line.              |
 | `Statuses`          | Every Plugin's Status, by Plugin.                                                               |
 | `StatusKind`        | The kind of a Status's line: success, warning or danger.                                        |
@@ -112,7 +111,6 @@ pnpm add @kestack/connect-protocol effect
 | `pageOrigin`         | The origin of a Plugin's door, from its Connect's origin.                        |
 | `samePlace`          | Whether a Plugin door and a Connect are of the same stage and zone.              |
 | `allowsOrigin`       | Makes a check of a browser origin against a list of patterns such as `*.x:*`.    |
-| `DEFAULT_ORIGINS`    | The browser origins Cloud takes calls from by default: local and kishore.app.    |
 
 ### `@kestack/connect-protocol/package`
 

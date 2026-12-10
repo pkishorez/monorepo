@@ -11,7 +11,7 @@ import { StdTable } from '@kestack/std-toolkit/db';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { TableSnapshot } from '@kestack/std-toolkit/snapshot';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanUp, folder } from '../../../tests/fixtures/versions.js';
+import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import type { PluginHome } from '../contract/index.js';
 import { begin, check } from '../real/fresh.js';
 

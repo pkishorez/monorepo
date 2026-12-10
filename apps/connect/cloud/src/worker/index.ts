@@ -68,7 +68,7 @@ export const serveOver = (options: ServeOptions) => {
     const place = placeOfConnect(url.hostname);
     if (place !== null && place.stage === options.stage) {
       if (pathname === MCP_PATH) return mcp.all(request, place);
-      if (pathname === MCPS_PATH) return mcp.links(request, place);
+      if (pathname === MCPS_PATH) return mcp.mcps(request, place);
     }
     return Promise.resolve(api(request) ?? hub(request));
   };

@@ -1,9 +1,11 @@
 import { CheckIcon, CircleDashedIcon } from 'lucide-react';
 import { LayoutGroup, MotionConfig } from 'motion/react';
-import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { PageShell } from '@kestack/connect-plugin/ui';
-import { Sidebar, SidebarPanel } from '@kestack/web-platform/ui/blocks/sidebar';
+import {
+  ComputerSwitcher,
+  ComputerTitle,
+  PageShell,
+} from '@kestack/connect-plugin/ui';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import {
@@ -21,8 +23,6 @@ import {
 } from '../logic/shared/index.ts';
 import { Composer } from './composer.tsx';
 import { Done } from './done.tsx';
-import { Computers } from './computers.tsx';
-import { Title } from './title.tsx';
 import { Todos } from './todos.tsx';
 
 type BodyProps = ViewPropsOf<typeof TodosShape>;
@@ -147,7 +147,13 @@ export function Body(self: BodyProps) {
     );
   const page = (
     <PageShell
-      title={switches && picked !== null ? <Title picked={picked} /> : 'Todos'}
+      title={
+        switches && picked !== null ? (
+          <ComputerTitle computer={picked.computer} />
+        ) : (
+          'Todos'
+        )
+      }
       subtitle={subtitleOf(self)}
       dock={
         <Composer
@@ -165,24 +171,15 @@ export function Body(self: BodyProps) {
       <Content key={picked?.key ?? ''} self={self} picked={picked} />
     </PageShell>
   );
-  if (!switches) return <GestureProvider>{page}</GestureProvider>;
   return (
-    <GestureProvider>
-      <GestureZone className="flex h-full min-h-0">
-        <Sidebar>
-          <SidebarPanel
-            aria-label="Computers"
-            className="md:w-64 md:shrink-0 md:border-r md:border-border"
-          >
-            <Computers
-              places={listedOf(self)}
-              picked={picked?.key ?? null}
-              onPick={(place) => send({ _tag: 'Picked', place })}
-            />
-          </SidebarPanel>
-          <div className="min-w-0 flex-1">{page}</div>
-        </Sidebar>
-      </GestureZone>
-    </GestureProvider>
+    <ComputerSwitcher
+      title="Todos"
+      counted="open"
+      computers={listedOf(self)}
+      picked={picked?.key ?? null}
+      onPick={(place) => send({ _tag: 'Picked', place })}
+    >
+      {page}
+    </ComputerSwitcher>
   );
 }

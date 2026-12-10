@@ -1,9 +1,11 @@
 import { BookmarkIcon, SearchXIcon } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, MotionConfig } from 'motion/react';
-import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { PageShell } from '@kestack/connect-plugin/ui';
-import { Sidebar, SidebarPanel } from '@kestack/web-platform/ui/blocks/sidebar';
+import {
+  ComputerSwitcher,
+  ComputerTitle,
+  PageShell,
+} from '@kestack/connect-plugin/ui';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import {
@@ -23,12 +25,10 @@ import {
   unreadOf,
   whyNotSaveOf,
 } from '../logic/shared/index.ts';
-import { Computers } from './computers.tsx';
 import { Finder } from './finder.tsx';
 import { Row } from './row.tsx';
 import { Saver } from './saver.tsx';
 import { Tags } from './tags.tsx';
-import { Title } from './title.tsx';
 
 type BodyProps = ViewPropsOf<typeof BookmarksShape>;
 
@@ -164,7 +164,11 @@ export function Body(self: BodyProps) {
   const page = (
     <PageShell
       title={
-        switches && picked !== null ? <Title picked={picked} /> : 'Bookmarks'
+        switches && picked !== null ? (
+          <ComputerTitle computer={picked.computer} />
+        ) : (
+          'Bookmarks'
+        )
       }
       subtitle={subtitleOf(self)}
     >
@@ -201,24 +205,15 @@ export function Body(self: BodyProps) {
       />
     </PageShell>
   );
-  if (!switches) return <GestureProvider>{page}</GestureProvider>;
   return (
-    <GestureProvider>
-      <GestureZone className="flex h-full min-h-0">
-        <Sidebar>
-          <SidebarPanel
-            aria-label="Computers"
-            className="md:w-64 md:shrink-0 md:border-r md:border-border"
-          >
-            <Computers
-              places={listedOf(self)}
-              picked={picked?.key ?? null}
-              onPick={(place) => send({ _tag: 'Picked', place })}
-            />
-          </SidebarPanel>
-          <div className="min-w-0 flex-1">{page}</div>
-        </Sidebar>
-      </GestureZone>
-    </GestureProvider>
+    <ComputerSwitcher
+      title="Bookmarks"
+      counted="unread"
+      computers={listedOf(self)}
+      picked={picked?.key ?? null}
+      onPick={(place) => send({ _tag: 'Picked', place })}
+    >
+      {page}
+    </ComputerSwitcher>
   );
 }
