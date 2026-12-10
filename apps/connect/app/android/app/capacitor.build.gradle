@@ -9,7 +9,11 @@ android {
 
 dependencies {
     implementation project(':capacitor-app')
+    implementation project(':capacitor-haptics')
+    implementation project(':capacitor-local-notifications')
     implementation project(':kestack-plugin-auth-session')
+    implementation project(':kestack-plugin-background-download')
+    implementation project(':kestack-plugin-share-target')
 
 }
 

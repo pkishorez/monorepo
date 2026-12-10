@@ -18,7 +18,13 @@
   "dependencies": {
     "@capacitor/app": "catalog:",
     "@capacitor/core": "catalog:",
+    "@capacitor/haptics": "catalog:",
+    "@capacitor/local-notifications": "catalog:",
     "@kestack/plugin-auth-session": "workspace:*",
+    "@kestack/plugin-background-download": "workspace:*",
+    "@kestack/plugin-haptics": "workspace:*",
+    "@kestack/plugin-notifications": "workspace:*",
+    "@kestack/plugin-share-target": "workspace:*",
     "@kestack/web-platform": "workspace:*"
   },
   "devDependencies": {

@@ -6,5 +6,17 @@ project(':capacitor-android').projectDir = new File('../../../../node_modules/.p
 include ':capacitor-app'
 project(':capacitor-app').projectDir = new File('../../../../node_modules/.pnpm/@capacitor+app@9.0.2_@capacitor+core@9.1.0/node_modules/@capacitor/app/android')
 
+include ':capacitor-haptics'
+project(':capacitor-haptics').projectDir = new File('../../../../node_modules/.pnpm/@capacitor+haptics@9.0.0_@capacitor+core@9.1.0/node_modules/@capacitor/haptics/android')
+
+include ':capacitor-local-notifications'
+project(':capacitor-local-notifications').projectDir = new File('../../../../node_modules/.pnpm/@capacitor+local-notifications@9.0.0_@capacitor+core@9.1.0/node_modules/@capacitor/local-notifications/android')
+
 include ':kestack-plugin-auth-session'
 project(':kestack-plugin-auth-session').projectDir = new File('../node_modules/@kestack/plugin-auth-session/android')
+
+include ':kestack-plugin-background-download'
+project(':kestack-plugin-background-download').projectDir = new File('../node_modules/@kestack/plugin-background-download/android')
+
+include ':kestack-plugin-share-target'
+project(':kestack-plugin-share-target').projectDir = new File('../node_modules/@kestack/plugin-share-target/android')

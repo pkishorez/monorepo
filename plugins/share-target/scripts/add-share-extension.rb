@@ -41,6 +41,10 @@ entitlements(app_dir.join('App.entitlements'), group_id) unless File.exist?(app_
 entitlements(app_dir.join("#{name}.entitlements"), group_id)
 
 app_settings = app.build_configurations.first.build_settings
+app_plist = app_dir.join('Info.plist')
+shown_name = app_settings['INFOPLIST_KEY_CFBundleDisplayName'] ||
+             (File.exist?(app_plist) && File.read(app_plist)[%r{<key>CFBundleDisplayName</key>\s*<string>([^<$]+)</string>}, 1]) ||
+             name
 app.build_configurations.each do |config|
   config.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'App/App.entitlements'
   config.build_settings['SHARE_TARGET_APP_GROUP'] = group_id
@@ -53,7 +57,7 @@ extension.build_configurations.each do |config|
     'PRODUCT_BUNDLE_IDENTIFIER' => "#{app_settings['PRODUCT_BUNDLE_IDENTIFIER']}.#{name}",
     'INFOPLIST_FILE' => "#{from_project}/Extension/Info.plist",
     'GENERATE_INFOPLIST_FILE' => 'YES',
-    'INFOPLIST_KEY_CFBundleDisplayName' => app_settings['INFOPLIST_KEY_CFBundleDisplayName'] || name,
+    'INFOPLIST_KEY_CFBundleDisplayName' => shown_name,
     'CODE_SIGN_ENTITLEMENTS' => "App/#{name}.entitlements",
     'SHARE_TARGET_APP_GROUP' => group_id,
     'SHARE_TARGET_SCHEME' => scheme,

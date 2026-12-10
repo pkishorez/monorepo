@@ -486,9 +486,27 @@ importers:
       '@capacitor/core':
         specifier: 'catalog:'
         version: 9.1.0
+      '@capacitor/haptics':
+        specifier: 'catalog:'
+        version: 9.0.0(@capacitor/core@9.1.0)
+      '@capacitor/local-notifications':
+        specifier: 'catalog:'
+        version: 9.0.0(@capacitor/core@9.1.0)
       '@kestack/plugin-auth-session':
         specifier: workspace:*
         version: link:../../../plugins/auth-session
+      '@kestack/plugin-background-download':
+        specifier: workspace:*
+        version: link:../../../plugins/background-download
+      '@kestack/plugin-haptics':
+        specifier: workspace:*
+        version: link:../../../plugins/haptics
+      '@kestack/plugin-notifications':
+        specifier: workspace:*
+        version: link:../../../plugins/notifications
+      '@kestack/plugin-share-target':
+        specifier: workspace:*
+        version: link:../../../plugins/share-target
       '@kestack/web-platform':
         specifier: workspace:*
         version: link:../../../platforms/web-platform

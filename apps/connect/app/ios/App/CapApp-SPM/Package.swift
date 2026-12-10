@@ -13,7 +13,11 @@ let package = Package(
     dependencies: [
         .package(name: "capacitor-ios", path: "../../../node_modules/@capacitor/ios"),
         .package(name: "CapacitorApp", path: "../../../../../../node_modules/.pnpm/@capacitor+app@9.0.2_@capacitor+core@9.1.0/node_modules/@capacitor/app"),
-        .package(name: "KestackPluginAuthSession", path: "../../../node_modules/@kestack/plugin-auth-session")
+        .package(name: "CapacitorHaptics", path: "../../../../../../node_modules/.pnpm/@capacitor+haptics@9.0.0_@capacitor+core@9.1.0/node_modules/@capacitor/haptics"),
+        .package(name: "CapacitorLocalNotifications", path: "../../../../../../node_modules/.pnpm/@capacitor+local-notifications@9.0.0_@capacitor+core@9.1.0/node_modules/@capacitor/local-notifications"),
+        .package(name: "KestackPluginAuthSession", path: "../../../node_modules/@kestack/plugin-auth-session"),
+        .package(name: "KestackPluginBackgroundDownload", path: "../../../node_modules/@kestack/plugin-background-download"),
+        .package(name: "KestackPluginShareTarget", path: "../../../node_modules/@kestack/plugin-share-target")
     ],
     targets: [
         .target(
@@ -21,7 +25,11 @@ let package = Package(
             dependencies: [
                 .product(name: "Capacitor", package: "capacitor-ios"),
                 .product(name: "CapacitorApp", package: "CapacitorApp"),
-                .product(name: "KestackPluginAuthSession", package: "KestackPluginAuthSession")
+                .product(name: "CapacitorHaptics", package: "CapacitorHaptics"),
+                .product(name: "CapacitorLocalNotifications", package: "CapacitorLocalNotifications"),
+                .product(name: "KestackPluginAuthSession", package: "KestackPluginAuthSession"),
+                .product(name: "KestackPluginBackgroundDownload", package: "KestackPluginBackgroundDownload"),
+                .product(name: "KestackPluginShareTarget", package: "KestackPluginShareTarget")
             ]
         )
     ]
