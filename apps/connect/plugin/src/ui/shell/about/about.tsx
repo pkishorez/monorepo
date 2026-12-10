@@ -22,6 +22,7 @@ import {
   DialogTrigger,
 } from '@kestack/web-platform/ui/components/dialog';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { feelHere } from '../../phone/line.js';
 import type { Usage } from '../../store/tree/usage.js';
 import {
   estimateHere,
@@ -429,7 +430,14 @@ export function About() {
   const here = useContext(HereContext);
   if (here === null) return null;
   return (
-    <Dialog phone="drawer" open={here.open} onOpenChange={here.onOpenChange}>
+    <Dialog
+      phone="drawer"
+      open={here.open}
+      onOpenChange={(open: boolean) => {
+        if (open) feelHere('snap');
+        here.onOpenChange(open);
+      }}
+    >
       <DialogTrigger
         render={
           <Button

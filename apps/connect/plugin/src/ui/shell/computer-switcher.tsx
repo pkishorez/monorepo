@@ -10,6 +10,7 @@ import {
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { feelHere } from '../phone/line.js';
 
 const ROW =
   'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-control outline-none touch-manipulation select-none [-webkit-tap-highlight-color:transparent] transition-colors duration-150 ease-out active:bg-foreground/5 pointer-coarse:active:delay-75 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-foreground/[0.07] hover:bg-foreground/5 pointer-fine:min-h-10';
@@ -116,7 +117,10 @@ function Panel({
               place={place}
               counted={counted}
               current={place.key === picked}
-              onPick={() => onPick(place.key)}
+              onPick={() => {
+                feelHere('tick');
+                onPick(place.key);
+              }}
             />
           ))}
         </ul>
@@ -134,7 +138,11 @@ export function ComputerSwitcher({
   return (
     <GestureProvider>
       <GestureZone className="flex h-full min-h-0">
-        <Sidebar>
+        <Sidebar
+          onOpenChange={(open: boolean) => {
+            if (open) feelHere('snap');
+          }}
+        >
           <Panel {...panel} />
           <div className="min-w-0 flex-1">{children}</div>
         </Sidebar>

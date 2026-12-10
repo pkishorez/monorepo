@@ -10,6 +10,7 @@ import {
   type PhoneNews,
   type PhoneOffers,
   PhoneTold,
+  type Touch,
   pageOfHost,
 } from '@kestack/connect-protocol/forward';
 
@@ -93,4 +94,12 @@ export const lineHere = (): Line | null => {
     return (line = null);
   const origin = hubOrigin();
   return (line = origin === null ? null : lineTo(window.parent, origin));
+};
+
+export const feelHere = (touch: Touch): void => {
+  const here = lineHere();
+  if (here === null) return;
+  void here.offers().then((offers) => {
+    if (offers.feel) void here.ask({ _tag: 'Feel', touch });
+  });
 };

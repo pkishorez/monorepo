@@ -46,7 +46,7 @@ const disk = () => {
     },
     removeEntry: async (name: string) => void files.delete(name),
     keys: async function* () {
-      yield* [...files.keys()];
+      yield* Array.from(files.keys());
     },
   } as unknown as FileSystemDirectoryHandle;
   return { files, writer, folder };
