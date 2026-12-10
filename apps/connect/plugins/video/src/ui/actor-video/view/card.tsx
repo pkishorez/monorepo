@@ -102,7 +102,8 @@ function Picture({ video }: { readonly video: Shown }) {
           )}
         </span>
       )}
-      {video.copy?.state === 'kept' && (
+      {(video.copy?.state === 'kept' ||
+        video.trimmedCopy?.state === 'kept') && (
         <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 text-caption text-white">
           <HardDriveDownloadIcon aria-hidden className="size-3.5" />
           On this device

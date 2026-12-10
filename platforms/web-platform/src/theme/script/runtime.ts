@@ -31,6 +31,10 @@ import type { Theme } from '../../ui/foundations/tokens/index.ts';
  * again only when a large opaque fixed layer appears. So there a switch
  * covers the page in the new background for an instant and fades that
  * away, which Safari reads. Not in a frame, which owns no status bar.
+ *
+ * In a phone app the clock and battery sit over the page, so each paint
+ * tells Capacitor's own `SystemBars` whether they go on dark or light.
+ * Left alone, they follow the phone's theme and can vanish into the page.
  */
 
 /** The names the runtime and the React side agree on. */
@@ -66,6 +70,15 @@ export interface RuntimeConfig {
 interface ThemeMessage {
   readonly type?: unknown;
   readonly theme?: unknown;
+}
+
+interface NativeApp {
+  readonly isNativePlatform?: () => boolean;
+  readonly nativePromise?: (
+    plugin: string,
+    method: string,
+    options: { readonly style: 'DARK' | 'LIGHT' },
+  ) => Promise<unknown>;
 }
 
 export function runtime(config: RuntimeConfig): void {
@@ -160,6 +173,16 @@ export function runtime(config: RuntimeConfig): void {
       link.href = link.getAttribute(names.icon)!.replace('{theme}', theme);
   };
 
+  const matchBars = (scheme: 'light' | 'dark'): void => {
+    const app = (window as { readonly Capacitor?: NativeApp }).Capacitor;
+    if (framed || app?.isNativePlatform?.() !== true) return;
+    void app
+      .nativePromise?.('SystemBars', 'setStyle', {
+        style: scheme === 'dark' ? 'DARK' : 'LIGHT',
+      })
+      .catch(() => undefined);
+  };
+
   const paint = (theme: Theme, switched: boolean): void => {
     const [scheme, background] = themes[theme]!;
     const thaw = switched ? freezeTransitions() : undefined;
@@ -178,6 +201,7 @@ export function runtime(config: RuntimeConfig): void {
     }
     for (const meta of metas) meta.content = background;
     pointIcons(theme);
+    matchBars(scheme);
     if (switched && !framed && document.body !== null && onIOSSafari())
       fadeIn(background);
     thaw?.();

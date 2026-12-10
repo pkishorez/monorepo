@@ -82,6 +82,22 @@ describe('before the first paint', () => {
     expect(shown()).toBe('paper');
   });
 
+  it('in a phone app, keeps the clock and battery readable on the theme', () => {
+    const nativePromise = vi.fn(async () => undefined);
+    Object.assign(window, {
+      Capacitor: { isNativePlatform: () => true, nativePromise },
+    });
+    run(window, themeScript({ defaultTheme: 'dark' }));
+    expect(nativePromise).toHaveBeenLastCalledWith('SystemBars', 'setStyle', {
+      style: 'DARK',
+    });
+    switchTo('paper');
+    expect(nativePromise).toHaveBeenLastCalledWith('SystemBars', 'setStyle', {
+      style: 'LIGHT',
+    });
+    Reflect.deleteProperty(window, 'Capacitor');
+  });
+
   it('never breaks the page, whatever it finds', () => {
     document.cookie = 'kui-theme=sepia; Path=/';
     expect(() =>
