@@ -99,6 +99,26 @@ describe('bridge', () => {
     ).toMatchObject({ reason: 'Failed', message: 'native said no' });
   });
 
+  it('reads a piece of a finished download as bytes, so a page copies it without holding it all', async () => {
+    const file = new Uint8Array(10).map((_, at) => at);
+    const service = bridge({
+      ...fakePlugin().plugin,
+      read: async ({ offset, length }) => {
+        const end = Math.min(offset + length, file.length);
+        return {
+          data: toBase64(file.subarray(offset, end)),
+          eof: end >= file.length,
+        };
+      },
+    });
+    const first = await Effect.runPromise(service.read('a', 0, 6));
+    expect([...first.bytes]).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(first.eof).toBe(false);
+    const last = await Effect.runPromise(service.read('a', 6, 6));
+    expect([...last.bytes]).toEqual([6, 7, 8, 9]);
+    expect(last.eof).toBe(true);
+  });
+
   it('reads the file into a blob URL when the plugin has no URL the page can load', async () => {
     const file = new Uint8Array(CHUNK * 2 + 3).map((_, at) => at % 251);
     const reads: Array<{ offset: number; length: number }> = [];

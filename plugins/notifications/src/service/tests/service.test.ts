@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type {
   LocalNotification,
@@ -9,7 +9,12 @@ import { supportOf } from '../service.ts';
 const fake = (state: string) => {
   let answer = state;
   const scheduled: LocalNotification[] = [];
+  let tap: ((data: string) => void) | null = null;
   const plugin: LocalNotificationsPlugin = {
+    addListener: async (_, listener) => {
+      tap = (data) => listener({ notification: { extra: { data } } });
+      return { remove: async () => void (tap = null) };
+    },
     checkPermissions: async () => ({ display: answer }) as never,
     requestPermissions: async () => {
       answer = 'granted';
@@ -33,7 +38,7 @@ const fake = (state: string) => {
       }
     },
   };
-  return { plugin, scheduled };
+  return { plugin, scheduled, tap: (data: string) => tap?.(data) };
 };
 
 const phone = {
@@ -61,6 +66,22 @@ describe('Notifications support', () => {
     ]);
     await Effect.runPromise(ready.cancel(id));
     expect(await Effect.runPromise(ready.pending)).toEqual([]);
+  });
+
+  it('gives back the data of a notification the person taps', async () => {
+    const { plugin, scheduled, tap } = fake('granted');
+    const ready = await Effect.runPromise(supportOf(plugin, phone));
+    if (ready._tag !== 'Ready') throw new Error(ready._tag);
+    await Effect.runPromise(
+      ready.show({ title: 'Kept', body: 'Talk', data: 'video' }),
+    );
+    expect(scheduled[0]?.extra).toEqual({ data: 'video' });
+    const tapped = Effect.runPromise(
+      ready.tapped.pipe(Stream.take(1), Stream.runCollect),
+    );
+    await new Promise((done) => setTimeout(done, 0));
+    tap('video');
+    expect([...(await tapped)]).toEqual(['video']);
   });
 
   it('only shows from a page, in a browser or the desktop app', async () => {

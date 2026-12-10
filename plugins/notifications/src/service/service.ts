@@ -5,7 +5,7 @@ import {
   unavailable,
   type Platform,
 } from '@kestack/web-platform/plugins';
-import { Context, Effect, Layer } from 'effect';
+import { Context, Effect, Layer, Queue, Stream } from 'effect';
 import {
   PLUGIN_NAME,
   type LocalNotificationsPlugin,
@@ -30,10 +30,19 @@ const toPending = ({
 
 const showWith =
   (plugin: LocalNotificationsPlugin) =>
-  ({ title, body }: Note) =>
+  ({ title, body, data }: Note) =>
     Effect.tryPromise({
       try: () =>
-        plugin.schedule({ notifications: [{ id: freshId(), title, body }] }),
+        plugin.schedule({
+          notifications: [
+            {
+              id: freshId(),
+              title,
+              body,
+              ...(data === undefined ? {} : { extra: { data } }),
+            },
+          ],
+        }),
       catch: toNotificationError,
     }).pipe(Effect.asVoid);
 
@@ -88,6 +97,20 @@ export const supportOf = (
             Effect.tryPromise(() =>
               plugin.cancel({ notifications: [{ id }] }),
             ).pipe(Effect.ignore),
+          tapped: Stream.callback<string>((queue) =>
+            Effect.acquireRelease(
+              Effect.promise(() =>
+                plugin.addListener(
+                  'localNotificationActionPerformed',
+                  ({ notification }) => {
+                    const data = notification.extra?.data;
+                    if (data !== undefined) Queue.offerUnsafe(queue, data);
+                  },
+                ),
+              ),
+              (handle) => Effect.promise(() => handle.remove()),
+            ),
+          ),
         }
       : {
           _tag: 'ShowOnly',

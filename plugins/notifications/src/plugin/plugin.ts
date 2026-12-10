@@ -22,6 +22,8 @@ export interface LocalNotification {
   readonly id: number;
   readonly title: string;
   readonly body: string;
+  /** What the app gets back when the person taps it. */
+  readonly extra?: { readonly data?: string };
   /** When to show it; at once when absent. */
   readonly schedule?: { readonly at: Date; readonly allowWhileIdle?: boolean };
 }
@@ -42,6 +44,13 @@ export interface LocalNotificationsPlugin {
   }): Promise<{ notifications: { id: number }[] }>;
   getPending(): Promise<{ notifications: PendingNotification[] }>;
   cancel(options: { notifications: { id: number }[] }): Promise<void>;
+  /** A tap on a notification, kept by the native code until the page listens, so a tap that opened the app is not lost. */
+  addListener(
+    eventName: 'localNotificationActionPerformed',
+    listener: (action: {
+      readonly notification: { readonly extra?: { readonly data?: string } };
+    }) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
 }
 
 /** The Capacitor plugin name: `@capacitor/local-notifications`'s, so its native code answers. */

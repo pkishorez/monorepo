@@ -113,6 +113,19 @@ export const bridge = (
         ),
       ),
 
+    /** Up to `length` bytes of a `done` download's file from `offset`; `eof` when none follow. */
+    read: (
+      id: string,
+      offset: number,
+      length: number,
+    ): Effect.Effect<
+      { readonly bytes: Uint8Array<ArrayBuffer>; readonly eof: boolean },
+      DownloadError
+    > =>
+      attempt(() => plugin.read({ id, offset, length })).pipe(
+        Effect.map(({ data, eof }) => ({ bytes: fromBase64(data), eof })),
+      ),
+
     /** One plugin listener per run of the stream, removed when the stream ends. */
     changes: Stream.callback<Download>((queue) =>
       Effect.acquireRelease(

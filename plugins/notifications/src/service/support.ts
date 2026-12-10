@@ -1,4 +1,4 @@
-import { Schema, type Effect } from 'effect';
+import { Schema, type Effect, type Stream } from 'effect';
 import type { Unavailable } from '@kestack/web-platform/plugins';
 import type { NotificationError } from './error.ts';
 
@@ -6,6 +6,8 @@ import type { NotificationError } from './error.ts';
 export interface Note {
   readonly title: string;
   readonly body: string;
+  /** Given back by `tapped` when the person taps the notification. */
+  readonly data?: string;
 }
 
 /** A notification waiting for its time: plain data, so a page can keep it in its Model. */
@@ -29,6 +31,8 @@ export interface Ready {
   ) => Effect.Effect<number, NotificationError>;
   readonly pending: Effect.Effect<ReadonlyArray<Pending>>;
   readonly cancel: (id: number) => Effect.Effect<void>;
+  /** The `data` of each notification the person taps, including the one that opened the app. */
+  readonly tapped: Stream.Stream<string>;
 }
 
 /** A notification now, from the page: a browser or the desktop app. Nothing for later. */

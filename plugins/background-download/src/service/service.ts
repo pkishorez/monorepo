@@ -48,6 +48,19 @@ export class BackgroundDownload extends Context.Service<
      * a `blob:` URL, revoked by the next `src` or `remove` of that id.
      */
     readonly src: (id: string) => Effect.Effect<string, DownloadError>;
+    /**
+     * Up to `length` bytes of a `done` download's file from `offset`, so a
+     * page can copy a large file somewhere of its own in pieces, never
+     * holding it all. `eof` says no bytes follow.
+     */
+    readonly read: (
+      id: string,
+      offset: number,
+      length: number,
+    ) => Effect.Effect<
+      { readonly bytes: Uint8Array<ArrayBuffer>; readonly eof: boolean },
+      DownloadError
+    >;
     /** Every state and progress change, from any source. */
     readonly changes: Stream.Stream<Download>;
   }
