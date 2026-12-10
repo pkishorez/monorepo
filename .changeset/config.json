@@ -16,7 +16,8 @@
       "@kestack/rpc-toolkit",
       "@kestack/std-toolkit",
       "@kestack/web-platform"
-    ]
+    ],
+    ["@kestack/connect", "@kestack/connect-plugin"]
   ],
   "linked": [],
   "access": "public",

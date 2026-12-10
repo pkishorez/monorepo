@@ -10,9 +10,9 @@ It has five modules, each depending only on the ones before it:
 
 - `ui`: the new UI, foundations first, then components, then blocks; see [src/ui/README.md](./src/ui/README.md).
 - `theme`: the theme a page shows, kept in one cookie for the whole site and followed by every page and frame on it. `theme` is `createTheme` for a React app; `theme/script` is the script alone, for any page.
-- `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures, keys, sounds), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
+- `ui-deprecated`: the UI apps draw with until they move to `ui`: `ui-deprecated/theme`, `ui-deprecated/input` (device, gestures, sounds), `ui-deprecated/components/*` and the viewers built from them, `ui-deprecated/viewers/*`.
 - `pwa`: the app installable, opening without the network and updated in place. `pwa/vite` builds the worker and manifest, `pwa/worker` runs in the worker, and `pwa` is the page's side: `PwaHead`, `Pwa`, the Update and Install Prompts and the Extras. `pwa/fake` is the New build fake, for fake mode.
-- `recipes/*`: whole features built from `ui-deprecated`: the Account Switcher, the Vim status line, Local sign-in, Kabuki's Devtools, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
+- `recipes/*`: whole features built from `ui-deprecated`: the Account Switcher, Local sign-in, Kabuki's Devtools, swipe rows, an image viewer, and the touch layers that keep a Drawer and its field above the on-screen keyboard.
 - `app`: putting it together: `app/vite` is the one Vite plugin an app lists, `app/document` the Document it passes to `Start.app`, and `app/alchemy` how it is deployed on its Stages.
 
 An app's screen is composed from the blocks rather than given by one: a Sidebar, a Header, a Page and a Tab Bar, put where the app wants them. [examples/shells](./examples/shells) has whole layouts built that way, each a Cosmos fixture (`pnpm dev`) that says when to use it and how to adapt it: sidebar and header, tabs on a phone and a rail on a desktop, header only, and a sidebar with tabs. They are not exported; copy one and change it.
@@ -31,7 +31,6 @@ An app's stylesheet imports `@kestack/web-platform/ui-deprecated/theme/global.cs
 - `@kestack/auth-toolkit`: `./recipes/account-switcher` follows its `Accounts`, by the sign-in service's cookie, or over its Sign-in fake.
 - `react`, `react-dom`: every component, Recipe and the Document render with React 19.
 - `@kestack/use-gesture`: the touch gestures `./ui-deprecated/input` passes through, and that swipe rows, the image viewer, the touch layers and the Sidebar, Tab Bar, Gallery and Thumb Picker blocks are built on.
-- `@kestack/use-keys` (optional): the Binding and Shortcut types `./ui-deprecated/input` shows, and the `createKeys` keyboard `./recipes/keyboard` shows. `./ui-deprecated/theme/global.css` draws every `keys.Surface` from its data attributes, so a `keys.Provider` needs no `appearance` (also alone as `./ui-deprecated/theme/keys.css`).
 - `effect` (optional): the PWA subpaths and the diff and source viewers are built on it.
 - `vite` (optional): needed by `./pwa/vite` and `./app/vite`.
 - `@tailwindcss/vite`, `@vitejs/plugin-react` (optional): the Tailwind and React plugins `./app/vite` adds.
@@ -233,8 +232,6 @@ How a person drives the app: the device, touch gestures, keys and sounds. The ge
 | `useSwipe`         | The Swipe Recognizer: fingers moving one way, Tracking with motion values, then a Commit or a Cancel.                                        |
 | `useSidebar`       | A sidebar that follows a Swipe open from anywhere or an edge, and back, then settles open or closed.                                         |
 | `usePullToRefresh` | Pull to refresh: a Swipe down at a list's top, followed with resistance, refreshing past a distance.                                         |
-| `BindingKeys`      | A Binding's keys step by step, such as `⌘` `K`, shown only where there is a keyboard unless `always`.                                        |
-| `recorded`         | Turns one recorded key press into a Shortcut, with Cmd on a Mac and Ctrl elsewhere as `mod`.                                                 |
 
 ### `@kestack/web-platform/theme`
 
@@ -461,14 +458,6 @@ The Account Switcher of a Kabuki app: a Child of the root page, its View in the 
 | `AccountSwitcherRail` | At the foot of a rail or sidebar: the Account menu's avatar, its menu opening beside it, or the remembered avatar while checking. Nothing signed out.                                                                   |
 | `AccountSwitcherList` | The Account menu as a list for a sheet, such as a Drawer, from the same Instance: the Active Account, the others to switch to, adding one and signing out. Nothing unless signed in.                                    |
 | `CurrentAccount`      | The Capability the root page Provides with `CurrentAccount.layer`, naming `CurrentAccount.capabilities` beside it: who is signed in and the switch on screen as a stream, and Requests to sign in, switch and sign out. |
-
-### `@kestack/web-platform/recipes/keyboard`
-
-| Export          | What it does                                                                                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `KeysStatusBar` | The Vim window's status line for an app's `keys`: the Mode, the path of Surfaces the user can be in, the Sequence under way, help, and a button to turn Vim Mode off.       |
-| `KeysHelp`      | A help sheet of every Action that works where the user is, drawn while its Isolated Surface is Active; Escape closes it, and `finalFocus={false}` leaves focus to use-keys. |
-| `SurfaceScrim`  | A scrim behind an Isolated Surface the app draws itself.                                                                                                                    |
 
 ### `@kestack/web-platform/recipes/local-sign-in`
 
