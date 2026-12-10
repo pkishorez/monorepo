@@ -121,11 +121,7 @@ export function useSidebar(options: SidebarOptions): Sidebar {
     moving.current = undefined;
     target.current = next;
     animation.current?.stop();
-    // Reduced motion, and use-keys' Vim Mode (`data-vim` on <html>), jump.
-    if (
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-      document.documentElement.hasAttribute('data-vim')
-    ) {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       position.jump(at(next ? width : 0));
       return;
     }

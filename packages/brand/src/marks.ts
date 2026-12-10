@@ -35,11 +35,6 @@ export const MARKS = {
     picture: 'a touch, rippling',
     body: `<circle cx="10" cy="10" r="2" ${solid}/><circle cx="10" cy="10" r="4.6" ${line} opacity=".7"/><circle cx="10" cy="10" r="7" ${line} opacity=".45"/>`,
   },
-  'use-keys': {
-    name: 'use-keys',
-    picture: 'a key cap',
-    body: `<rect x="4.5" y="4.5" width="11" height="11" rx="2.4" ${line}/><rect x="7.3" y="11" width="5.4" height="1.6" rx=".6" ${solid}/>`,
-  },
   'use-effect-ts': {
     name: 'use-effect-ts',
     picture: 'a hook',

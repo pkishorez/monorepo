@@ -20,11 +20,11 @@ packages are at [docs.kishore.app](https://docs.kishore.app).
 ## kestack packages
 
 These packages are published under the `@kestack` npm scope (plus `laymos`
-and `use-effect-ts`). They release in two version groups, so keep each group
-on one version: the stack (ai-toolkit, auth-toolkit, connect, rpc-toolkit,
-std-toolkit and web-platform) and DevTools (devtools, effect-tracer and
-laymos). kabuki, use-gesture, use-keys and `use-effect-ts` depend on nothing
-here and version on their own. See [ADR 0009](./docs/adr/0009-two-version-groups-the-stack-and-devtools.md).
+and `use-effect-ts`). They release in three version groups, so keep each group
+on one version: the stack (ai-toolkit, auth-toolkit, rpc-toolkit, std-toolkit
+and web-platform), DevTools (devtools, effect-tracer and laymos) and Connect
+(connect and connect-plugin). kabuki, use-gesture and `use-effect-ts` depend
+on nothing here and version on their own. See [ADR 0009](./docs/adr/0009-two-version-groups-the-stack-and-devtools.md).
 
 ### Toolkits
 
@@ -37,7 +37,6 @@ here and version on their own. See [ADR 0009](./docs/adr/0009-two-version-groups
 | [`toolkits/rpc-toolkit`](./toolkits/rpc-toolkit)     | [`@kestack/rpc-toolkit`](https://www.npmjs.com/package/@kestack/rpc-toolkit)   | Effect RPC and HttpApi with Middleware, three Transports with a fixed protocol, and Cloudflare deploys.                                                                                                                                                                                   |
 | [`toolkits/auth-toolkit`](./toolkits/auth-toolkit)   | [`@kestack/auth-toolkit`](https://www.npmjs.com/package/@kestack/auth-toolkit) | Shared authentication worker, sessions, and authorization integrations.                                                                                                                                                                                                                   |
 | [`packages/use-gesture`](./packages/use-gesture)     | [`@kestack/use-gesture`](https://www.npmjs.com/package/@kestack/use-gesture)   | Touch gestures for React on the web: every finger of a touch in nested Gesture Zones, as Motion values, and the Swipe, Sidebar and Pull to Refresh built on them.                                                                                                                         |
-| [`packages/use-keys`](./packages/use-keys)           | [`@kestack/use-keys`](https://www.npmjs.com/package/@kestack/use-keys)         | Keyboard shortcuts for React: every key the page hears, and the Shortcuts and Sequences built on it.                                                                                                                                                                                      |
 
 ### Developer tools
 

@@ -1,7 +1,7 @@
 {
   "name": "@kestack/mobile-shell",
   "version": "0.0.0",
-  "private": false,
+  "private": true,
   "description": "The iOS and Android shells of a kestack app: Capacitor's config, the shell's own offline page and its build number, made from the app's one shell.config.ts.",
   "keywords": [
     "capacitor",
