@@ -34,6 +34,7 @@ export interface FilesService {
     folder?: string,
   ) => Effect.Effect<ReadonlyArray<string>, FileFailed>;
   readonly url: (path: string) => string;
+  readonly onDisk?: (path: string) => Effect.Effect<string, FileFailed>;
 }
 
 export class Files extends Context.Service<Files, FilesService>()(

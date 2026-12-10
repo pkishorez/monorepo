@@ -34,6 +34,12 @@ it('writes, lists, reads and removes Files on disk, and refuses a path out of fi
       yield* files.remove('two.txt');
       expect(yield* files.list()).toEqual(['a/one.txt']);
       expect(files.url('a/one.txt')).toBe('/c/mac/files/a/one.txt');
+      expect(yield* files.onDisk!('a/one.txt')).toBe(
+        join(folder, 'a', 'one.txt'),
+      );
+      expect((yield* Effect.flip(files.onDisk!('../x')))._tag).toBe(
+        'FileFailed',
+      );
       const out = yield* Effect.flip(files.write('../x', new Uint8Array()));
       expect(out._tag).toBe('FileFailed');
     }),

@@ -94,5 +94,6 @@ export const diskFiles = (folder: string, computer: string): FilesService => {
         catch: failedAt(inside),
       }),
     url: (path) => filesUrl(computer, path),
+    onDisk: at,
   };
 };

@@ -84,7 +84,7 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 | `Plugin.server`   | Pairs a definition with one typed handler per action, and an optional Layer the handlers use.                               |
 | `Plugin.test`     | Runs a Plugin server in memory and gives its client, its tools, its MCP as a web handler, and the lines and Files it wrote. |
 | `Plugin.table`    | Opens one of the Plugin's declared tables, and refuses any other.                                                           |
-| `Plugin.files`    | The Plugin's Files in its data folder: write, read, list, remove, and the url of each.                                      |
+| `Plugin.files`    | The Plugin's Files in its data folder: write, read, list, remove, the url of each, and, on a Computer, its path on disk.    |
 | `Plugin.status`   | Sets the line of the Plugin's Status.                                                                                       |
 | `Plugin.apps`     | Gives the address of the one MCP over every Plugin, with a fresh Credential; only Bot sees other Plugins there.             |
 | `Plugin.caller`   | Says who called the action being answered.                                                                                  |
