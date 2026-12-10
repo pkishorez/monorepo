@@ -466,4 +466,22 @@ describe('Antigravity on the fake agy', () => {
       expect(about.session).toBeUndefined();
     }).pipe(Effect.scoped),
   );
+
+  it.live('usage tells the quota left in each group', () =>
+    Effect.gen(function* () {
+      const service = yield* Antigravity;
+      const quota = yield* service.usage;
+      const bucket = quota.groups[0]?.buckets?.[0];
+      expect(bucket?.window).toBe('weekly');
+      expect(bucket?.remaining_fraction).toBeGreaterThan(0);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.live('usage fails when signed out', () =>
+    Effect.gen(function* () {
+      const service = yield* makeAntigravity({ signedIn: false });
+      const error = yield* Effect.flip(service.usage);
+      expect(error.message).toContain('sign in');
+    }).pipe(Effect.scoped),
+  );
 });

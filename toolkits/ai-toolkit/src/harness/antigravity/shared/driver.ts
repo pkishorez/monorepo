@@ -10,6 +10,7 @@ import {
   AntigravityError,
   type Flags,
   type PromptInput,
+  type Quota,
   type Result,
 } from '../contract/index.ts';
 
@@ -24,6 +25,7 @@ export class Driver extends Context.Service<
     readonly print: (
       input: PromptInput,
     ) => Effect.Effect<Result, AntigravityError>;
+    readonly usage: Effect.Effect<Quota, AntigravityError>;
   }
 >()('@kestack/ai-toolkit/Antigravity/Driver') {}
 

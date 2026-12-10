@@ -245,6 +245,7 @@ export const make = (
           Effect.flatMap((instance) => instance.setConfigOption(request)),
         ),
       prompt: driver.print,
+      usage: driver.usage,
       connection: (session) =>
         found(session).pipe(Effect.map((instance) => instance.agent)),
     };

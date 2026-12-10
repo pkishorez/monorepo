@@ -20,6 +20,26 @@ export interface Result {
   readonly denied_actions?: ReadonlyArray<unknown>;
 }
 
+export interface QuotaBucket {
+  readonly id: string;
+  readonly name?: string;
+  readonly description?: string;
+  readonly window?: string;
+  readonly remaining_fraction?: number;
+  readonly reset_time?: string;
+}
+
+export interface QuotaGroup {
+  readonly name?: string;
+  readonly description?: string;
+  readonly buckets?: ReadonlyArray<QuotaBucket>;
+}
+
+export interface Quota {
+  readonly description?: string;
+  readonly groups: ReadonlyArray<QuotaGroup>;
+}
+
 export interface PromptInput {
   readonly cwd: string;
   readonly prompt: string;

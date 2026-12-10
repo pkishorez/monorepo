@@ -165,6 +165,10 @@ export const layer = (options: Options) =>
           }),
           (connection) => Effect.sync(() => connection.close()),
         ),
+      usage:
+        options.signedIn === false
+          ? Effect.fail(new AntigravityError({ message: 'Please sign in' }))
+          : Effect.succeed(options.agent.usage),
       print: (input) =>
         Effect.succeed({
           ...options.agent.print,

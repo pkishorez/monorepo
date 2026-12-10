@@ -9,7 +9,7 @@
     },
     {
       "update": {
-        "title": "Replying With Single Word",
+        "title": "Greeting Request Or Test",
         "sessionUpdate": "session_info_update"
       }
     },
@@ -19,12 +19,13 @@
           "text": "hi",
           "type": "text"
         },
+        "messageId": "step-1",
         "sessionUpdate": "agent_message_chunk"
       }
     },
     {
       "update": {
-        "used": 16480,
+        "used": 16398,
         "size": 1048576,
         "sessionUpdate": "usage_update"
       }
@@ -33,12 +34,12 @@
   "response": {
     "stopReason": "end_turn",
     "usage": {
-      "inputTokens": 16462,
-      "outputTokens": 18,
+      "inputTokens": 16396,
+      "outputTokens": 2,
       "cachedReadTokens": 0,
       "cachedWriteTokens": 0,
-      "thoughtTokens": 16,
-      "totalTokens": 16480
+      "thoughtTokens": 0,
+      "totalTokens": 16398
     }
   }
 }

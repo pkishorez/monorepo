@@ -8,7 +8,7 @@ import type {
   RequestPermissionRequest,
   SessionUpdate,
 } from '@agentclientprotocol/sdk/unstable';
-import type { Result } from '../../contract/index.ts';
+import type { Quota, Result } from '../../contract/index.ts';
 import agentJson from './agent.json' with { type: 'json' };
 import cancel from './cancel.json' with { type: 'json' };
 import create from './create.json' with { type: 'json' };
@@ -48,4 +48,5 @@ export interface Agent {
   readonly commands: Array<AvailableCommand>;
   readonly sessions: ListSessionsResponse;
   readonly print: Result;
+  readonly usage: Quota;
 }

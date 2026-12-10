@@ -14,4 +14,11 @@ export type {
   RunOptions,
   SendInput,
 } from './antigravity.ts';
-export type { PromptInput, Result, Usage } from './print.ts';
+export type {
+  PromptInput,
+  Quota,
+  QuotaBucket,
+  QuotaGroup,
+  Result,
+  Usage,
+} from './print.ts';
