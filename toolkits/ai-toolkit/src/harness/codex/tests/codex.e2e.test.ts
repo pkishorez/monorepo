@@ -57,7 +57,7 @@ const record = (outs: ReadonlyArray<Out>): Recording => {
     return [];
   });
   return {
-    thread: started?._tag === 'Started' ? started.id : '',
+    thread: started?._tag === 'Started' ? started.session : '',
     turn: ended?._tag === 'Ended' ? (ended.at ?? '') : '',
     messages,
   };
@@ -107,6 +107,9 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
         const codex = yield* Codex;
         const models = yield* codex.models({});
         answers['model/list'] = models;
+        const about = yield* codex.about(cwd);
+        expect(about.userAgent).toMatch(/^[^/]+\/\d+\.\d+\.\d+/);
+        answers['initialize'] = about;
         const cheap =
           models.data.find((each) =>
             /affordable|fast|mini/i.test(each.description),
@@ -129,7 +132,7 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
       Effect.gen(function* () {
         const codex = yield* Codex;
         const created = yield* Stream.runCollect(
-          codex.create({
+          codex.run({
             thread,
             turn: turn('Reply with the single word: one'),
           }),
@@ -140,15 +143,15 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
         expect(end.status).toBe('completed');
         expect(end.result?.toLowerCase()).toContain('one');
         first = {
-          id: created[0]?._tag === 'Started' ? created[0].id : '',
+          id: created[0]?._tag === 'Started' ? created[0].session : '',
           at: end.at ?? '',
         };
 
         const live = yield* codex.live;
-        expect(live.map((each) => each.id)).toContain(first.id);
+        expect(live.map((each) => each.session)).toContain(first.id);
         const sent = yield* Stream.runCollect(
           codex.send({
-            id: first.id,
+            session: first.id,
             turn: turn('Reply with the single word: two'),
           }),
         );
@@ -158,7 +161,7 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
         expect(yield* codex.live).toEqual([]);
         const resumed = yield* Stream.runCollect(
           codex.send({
-            id: first.id,
+            session: first.id,
             thread,
             turn: turn('Reply with the single word: three'),
           }),
@@ -167,14 +170,14 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
 
         const forked = yield* Stream.runCollect(
           codex.fork({
-            id: first.id,
+            session: first.id,
             thread: { ...thread, lastTurnId: first.at },
             turn: turn(
               'Which single word did you reply with last? Reply with it only.',
             ),
           }),
         );
-        const forkedId = forked[0]?._tag === 'Started' ? forked[0].id : '';
+        const forkedId = forked[0]?._tag === 'Started' ? forked[0].session : '';
         expect(forkedId).not.toBe(first.id);
         expect(ended(forked).result?.toLowerCase()).toContain('one');
       }).pipe(Effect.provide(layer)),
@@ -189,7 +192,7 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
         const outs: Array<Out> = [];
         let joined: Fiber.Fiber<ReadonlyArray<Out>, CodexError> | undefined;
         yield* codex
-          .create({
+          .run({
             thread,
             turn: turn(
               'Run `sleep 5 && echo slept` in the shell, then reply with its output.',
@@ -205,10 +208,11 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
                   out.record.method !== 'turn/started'
                 )
                   return;
-                const id = outs[0]?._tag === 'Started' ? outs[0].id : '';
+                const session =
+                  outs[0]?._tag === 'Started' ? outs[0].session : '';
                 joined = yield* Stream.runCollect(
                   codex.send({
-                    id,
+                    session,
                     turn: turn('Also end your reply with the word STEERED.'),
                     mode: 'steer',
                   }),
@@ -233,7 +237,7 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
         const codex = yield* Codex;
         const outs: Array<Out> = [];
         yield* codex
-          .create({
+          .run({
             thread: { cwd, approvalPolicy: 'untrusted', sandbox: 'read-only' },
             turn: turn('Run `touch made.txt` in the shell, then reply done.'),
           })
@@ -242,10 +246,10 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
               Effect.gen(function* () {
                 outs.push(out);
                 if (out._tag !== 'Requested') return;
-                const id = outs[0]?._tag === 'Started' ? outs[0].id : '';
+                const id = outs[0]?._tag === 'Started' ? outs[0].session : '';
                 const live = yield* codex.live;
                 expect(
-                  live.find((each) => each.id === id)?.requests,
+                  live.find((each) => each.session === id)?.requests,
                 ).toContainEqual(out.request);
                 const decision =
                   out.request.method === 'execCommandApproval' ||
@@ -271,7 +275,7 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
         const outs: Array<Out> = [];
         let cancelled = false;
         yield* codex
-          .create({
+          .run({
             thread,
             turn: turn('Run `sleep 30` in the shell, then reply done.'),
           })
@@ -288,7 +292,9 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
                 if (out.record.params.item.type !== 'commandExecution') return;
                 cancelled = true;
                 yield* Effect.forkDetach(
-                  codex.cancel(outs[0]?._tag === 'Started' ? outs[0].id : ''),
+                  codex.cancel(
+                    outs[0]?._tag === 'Started' ? outs[0].session : '',
+                  ),
                 );
               }),
             ),
@@ -305,7 +311,7 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
       Effect.gen(function* () {
         const codex = yield* Codex;
         const outs = yield* Stream.runCollect(
-          codex.create({
+          codex.run({
             thread,
             turn: turn('Give the answer ok.', {
               outputSchema: {
@@ -368,7 +374,7 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
 
         yield* Stream.runDrain(
           codex.send({
-            id: first.id,
+            session: first.id,
             thread,
             turn: turn('Reply with the single word: four'),
           }),

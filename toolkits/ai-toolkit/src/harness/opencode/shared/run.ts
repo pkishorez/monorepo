@@ -17,7 +17,7 @@ export const make = (id: SessionID, prompt: Prompt) =>
     });
     const done = yield* Deferred.make<void>();
     const run: Run = { id, prompt, elements, done };
-    yield* emit(run, Out.Started({ id }));
+    yield* emit(run, Out.Started({ session: id }));
     return run;
   });
 

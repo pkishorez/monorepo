@@ -29,22 +29,24 @@ const run = (name: string, reply: Reply = null, steer?: string) =>
   Effect.gen(function* () {
     const service = yield* Codex;
     let id = '';
-    const outs = yield* service.create({ turn: turn(name) }).pipe(
+    const outs = yield* service.run({ turn: turn(name) }).pipe(
       Stream.tap((out) =>
         Effect.gen(function* () {
-          if (out._tag === 'Started') id = out.id;
+          if (out._tag === 'Started') id = out.session;
           if (out._tag !== 'Requested') return;
           if (steer !== undefined) {
             const took = yield* Deferred.make<void>();
-            yield* service.send({ id, turn: turn(steer), mode: 'steer' }).pipe(
-              Stream.tap((one) =>
-                one._tag === 'Steered'
-                  ? Deferred.succeed(took, undefined)
-                  : Effect.void,
-              ),
-              Stream.runDrain,
-              Effect.forkDetach,
-            );
+            yield* service
+              .send({ session: id, turn: turn(steer), mode: 'steer' })
+              .pipe(
+                Stream.tap((one) =>
+                  one._tag === 'Steered'
+                    ? Deferred.succeed(took, undefined)
+                    : Effect.void,
+                ),
+                Stream.runDrain,
+                Effect.forkDetach,
+              );
             yield* Deferred.await(took);
           }
           const answer = codex.answer(out.request, reply);
@@ -134,9 +136,9 @@ describe('the Codex projector', () => {
     Effect.gen(function* () {
       const service = yield* Codex;
       let id = '';
-      const outs = yield* service.create({ turn: turn('cancel') }).pipe(
+      const outs = yield* service.run({ turn: turn('cancel') }).pipe(
         Stream.tap((out) => {
-          if (out._tag === 'Started') id = out.id;
+          if (out._tag === 'Started') id = out.session;
           return out._tag === 'Record' &&
             out.record.method === 'item/started' &&
             out.record.params.item.type === 'commandExecution'

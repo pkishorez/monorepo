@@ -1,14 +1,30 @@
-import { type Duration, Layer } from 'effect';
-import { type HostOptions, OpenCode } from '../contract/index.js';
-import { makeOpenCode } from '../shared/index.js';
+import { type Duration, Effect, Layer, type Scope } from 'effect';
+import {
+  type Defaults,
+  type HostOptions,
+  OpenCode,
+  type OpenCodeService,
+} from '../contract/index.js';
+import { makeRouter } from '../shared/index.js';
 import { layerReal } from './driver.js';
 
-export const layer = (options: LayerOptions = {}) =>
-  Layer.effect(OpenCode, makeOpenCode({ linger: options.linger })).pipe(
-    Layer.provide(layerReal(options.host ?? {})),
-  );
+export const makeOpenCode = (
+  options: Options = {},
+): Effect.Effect<OpenCodeService, never, Scope.Scope> =>
+  Effect.gen(function* () {
+    const driver = yield* Layer.build(layerReal(options));
+    return yield* makeRouter({
+      linger: options.linger,
+      clean: options.defaults === 'none',
+    }).pipe(Effect.provide(driver));
+  });
 
-export interface LayerOptions {
+export const layer = (options: Options = {}) =>
+  Layer.effect(OpenCode, makeOpenCode(options));
+
+export interface Options {
   readonly linger?: Duration.Input;
   readonly host?: HostOptions;
+  readonly home?: string;
+  readonly defaults?: Defaults;
 }

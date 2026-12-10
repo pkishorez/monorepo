@@ -3,10 +3,12 @@ import {
   type Cause,
   Deferred,
   Effect,
+  Exit,
   Layer,
   Queue,
-  type Scope,
+  Scope,
   Stream,
+  SynchronizedRef,
 } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import {
@@ -14,13 +16,13 @@ import {
   type Event,
   type FormAnswer,
   type FormCreated,
-  type HostOptions,
   OpenCodeError,
   type PermissionAsked,
   type SessionID,
   type UserMessage,
 } from '../contract/index.js';
 import { Driver, sessionOf } from '../shared/index.js';
+import { type HostInput, hostOptions } from './host.js';
 
 const messageOf = (cause: unknown): string =>
   cause instanceof Error && cause.message !== ''
@@ -31,13 +33,6 @@ const messageOf = (cause: unknown): string =>
 
 export const toError = (cause: unknown) =>
   new OpenCodeError({ message: messageOf(cause), cause });
-
-const lift =
-  <A extends ReadonlyArray<unknown>, R>(
-    call: (...args: A) => Effect.Effect<R, unknown, never>,
-  ) =>
-  (...args: A) =>
-    call(...args).pipe(Effect.mapError(toError));
 
 const GLOBAL = 'global';
 
@@ -56,7 +51,9 @@ const directoryOf = (event: Event): string | undefined =>
 
 const events = (client: Client, id: SessionID, globals: Map<string, string>) =>
   Effect.gen(function* () {
-    const info = yield* lift(client.session.get)({ sessionID: id });
+    const info = yield* client.session
+      .get({ sessionID: id })
+      .pipe(Effect.mapError(toError));
     const directory: string = info.location.directory;
     const mine = (event: Event): boolean => {
       if (sessionOf(event) === id) return true;
@@ -97,13 +94,41 @@ const events = (client: Client, id: SessionID, globals: Map<string, string>) =>
     return Stream.fromQueue(queue);
   });
 
-export const layerReal = (options: HostOptions) =>
+export const layerReal = (options: HostInput) =>
   Layer.effect(
     Driver,
     Effect.gen(function* () {
-      const host: Effect.Effect<Client, unknown, Scope.Scope> =
-        Sdk.create(options);
-      const client = yield* host.pipe(Effect.mapError(toError));
+      const scope = yield* Effect.scope;
+      const started = yield* SynchronizedRef.make<Client | undefined>(
+        undefined,
+      );
+      const start = Effect.gen(function* () {
+        const hold = yield* Scope.fork(scope);
+        const host: Effect.Effect<Client, unknown, Scope.Scope> = hostOptions(
+          options,
+        ).pipe(Effect.flatMap((made) => Sdk.create(made)));
+        return yield* host.pipe(
+          Effect.catchDefect((defect) => Effect.fail(defect)),
+          Effect.mapError(toError),
+          Scope.provide(hold),
+          Effect.onError(() => Scope.close(hold, Exit.void)),
+        );
+      });
+      const client = SynchronizedRef.modifyEffect(started, (current) =>
+        current === undefined
+          ? start.pipe(Effect.map((made) => [made, made] as const))
+          : Effect.succeed([current, current] as const),
+      );
+      const via =
+        <A extends ReadonlyArray<unknown>, R>(
+          pick: (client: Client) => (...args: A) => Effect.Effect<R, unknown>,
+        ) =>
+        (...args: A) =>
+          client.pipe(
+            Effect.flatMap((made) =>
+              pick(made)(...args).pipe(Effect.mapError(toError)),
+            ),
+          );
       const globals = new Map<string, string>();
       const replyForm = (
         id: SessionID,
@@ -112,7 +137,7 @@ export const layerReal = (options: HostOptions) =>
       ): Effect.Effect<void, OpenCodeError> =>
         Effect.suspend(() => {
           const directory = globals.get(formID);
-          const reply = lift(client.session.form.reply);
+          const reply = via((made) => made.session.form.reply);
           if (directory === undefined)
             return reply({
               ...answer,
@@ -132,53 +157,62 @@ export const layerReal = (options: HostOptions) =>
             Effect.tap(() => Effect.sync(() => globals.delete(formID))),
           );
         });
-      const prompt: (
-        input: Parameters<Client['session']['prompt']>[0],
-      ) => Effect.Effect<UserMessage, unknown> = client.session.prompt;
+      const prompt = via(
+        (
+          made,
+        ): ((
+          input: Parameters<Client['session']['prompt']>[0],
+        ) => Effect.Effect<UserMessage, unknown>) => made.session.prompt,
+      );
       return Driver.of({
-        create: lift(client.session.create),
-        fork: lift(client.session.fork),
-        events: (id) => events(client, id, globals),
+        create: via((made) => made.session.create),
+        fork: via((made) => made.session.fork),
+        events: (id) =>
+          client.pipe(Effect.flatMap((made) => events(made, id, globals))),
         prompt: (id, input, delivery) =>
-          lift(prompt)({ ...input, sessionID: id, delivery }),
+          prompt({ ...input, sessionID: id, delivery }),
         interrupt: (id) =>
-          lift(client.session.interrupt)({ sessionID: id }).pipe(Effect.asVoid),
+          via((made) => made.session.interrupt)({ sessionID: id }).pipe(
+            Effect.asVoid,
+          ),
         reply: (id, requestId, answer) =>
           'decision' in answer
-            ? lift(client.permission.reply)({
+            ? via((made) => made.permission.reply)({
                 ...answer,
                 sessionID: id,
                 requestID: requestId as PermissionAsked['data']['id'],
               })
             : replyForm(id, requestId, answer),
         methods: {
-          sessions: lift(client.session.list),
-          session: lift(client.session.get),
-          messages: lift(client.message.list),
-          message: lift(client.session.message.get),
-          context: lift(client.session.context),
-          diff: lift(client.session.diff),
-          compact: lift(client.session.compact),
-          revert: lift(client.session.revert.stage),
-          unrevert: lift(client.session.revert.clear),
-          commitRevert: lift(client.session.revert.commit),
-          update: lift(client.session.update),
-          remove: lift(client.session.remove),
-          switchModel: lift(client.session.switchModel),
-          switchAgent: lift(client.session.switchAgent),
-          permissions: lift(client.permission.list),
-          forms: lift(client.session.form.list),
-          providers: lift(client.provider.list),
-          models: lift(client.model.list),
-          defaultModel: lift(client.model.default),
-          agents: lift(client.agent.list),
-          commands: lift(client.command.list),
-          skills: lift(client.skill.list),
-          config: lift(client.config.get),
-          mcp: lift(client.mcp.list),
-          usageLimits: lift(client.usage.limits),
+          sessions: via((made) => made.session.list),
+          session: via((made) => made.session.get),
+          messages: via((made) => made.message.list),
+          message: via((made) => made.session.message.get),
+          context: via((made) => made.session.context),
+          diff: via((made) => made.session.diff),
+          compact: via((made) => made.session.compact),
+          revert: via((made) => made.session.revert.stage),
+          unrevert: via((made) => made.session.revert.clear),
+          commitRevert: via((made) => made.session.revert.commit),
+          update: via((made) => made.session.update),
+          remove: via((made) => made.session.remove),
+          switchModel: via((made) => made.session.switchModel),
+          switchAgent: via((made) => made.session.switchAgent),
+          permissions: via((made) => made.permission.list),
+          forms: via((made) => made.session.form.list),
+          providers: via((made) => made.provider.list),
+          models: via((made) => made.model.list),
+          defaultModel: via((made) => made.model.default),
+          agents: via((made) => made.agent.list),
+          commands: via((made) => made.command.list),
+          skills: via((made) => made.skill.list),
+          config: via((made) => made.config.get),
+          mcp: via((made) => made.mcp.list),
+          usageLimits: via((made) => made.usage.limits),
+          integrations: via((made) => made.integration.list),
+          info: via((made) => made.server.info),
         },
-        client: Effect.succeed(client),
+        client,
       });
     }),
   );

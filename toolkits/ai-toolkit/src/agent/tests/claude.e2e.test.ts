@@ -3,10 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, layer } from '@effect/vitest';
 import { Effect, Layer, Stream } from 'effect';
-import { layer as claudeReal } from '../../harness/claude/real/index.js';
+import { makeClaude } from '../../harness/claude/real/index.js';
 import { agent as projector } from '../../projection/index.ts';
-import { Agent, type Entry, type RunInput } from '../index.ts';
-import { layer as agentLayer } from '../shared/index.ts';
+import { Agent, makeAgent, type Entry, type RunInput } from '../index.ts';
 
 const e2e = process.env['AI_TOOLKIT_E2E'] === '1';
 const TIMEOUT = 180_000;
@@ -15,8 +14,7 @@ const cwd = e2e
   ? realpathSync(mkdtempSync(join(tmpdir(), 'ai-toolkit-agent-')))
   : '';
 
-const clean: Omit<RunInput, 'prompt'> = {
-  harness: 'claude',
+const clean: Omit<RunInput<'claude'>, 'prompt'> = {
   cwd,
   model: { id: 'haiku' },
   policy: { level: 'ask' },
@@ -35,9 +33,13 @@ const tags = (entries: ReadonlyArray<Entry>) =>
 describe.runIf(e2e)('the Agent against the real claude', () => {
   afterAll(() => rmSync(cwd, { recursive: true, force: true }));
 
-  layer(agentLayer().pipe(Layer.provide(claudeReal({ linger: '5 seconds' }))), {
-    timeout: TIMEOUT,
-  })((it) => {
+  layer(
+    Layer.effect(
+      Agent,
+      Effect.flatMap(makeClaude({ linger: '5 seconds' }), makeAgent),
+    ),
+    { timeout: TIMEOUT },
+  )((it) => {
     it.effect(
       'with a clean setup it sees only the given skill and MCP server',
       () =>

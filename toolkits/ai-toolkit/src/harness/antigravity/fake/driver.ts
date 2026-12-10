@@ -6,6 +6,7 @@ import {
   methods,
   type PromptRequest,
   type PromptResponse,
+  RequestError,
   type StopReason,
 } from '@agentclientprotocol/sdk/unstable';
 import { Duration, Effect, Layer } from 'effect';
@@ -18,6 +19,7 @@ export interface Options {
   readonly recordings: Readonly<Record<string, Recording>>;
   readonly pick?: (prompt: ReadonlyArray<ContentBlock>) => string;
   readonly pace?: Duration.Input;
+  readonly signedIn?: boolean;
 }
 
 const sleep = (millis: number) =>
@@ -119,6 +121,7 @@ const makeAgent = (options: Options, exit: () => void) => {
   return agent({ name: 'fake agy' })
     .onRequest(methods.agent.initialize, () => options.agent.initialize)
     .onRequest(methods.agent.session.new, ({ client }) => {
+      if (options.signedIn === false) throw RequestError.authRequired();
       const sessionId = crypto.randomUUID();
       return { sessionId, ...opened(sessionId, client) };
     })

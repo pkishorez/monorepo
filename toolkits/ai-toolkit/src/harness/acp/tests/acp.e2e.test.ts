@@ -34,7 +34,7 @@ const options: Options = {
 };
 
 const config: ReadonlyArray<ConfigValue> = [
-  { configId: 'model', value: 'gemini-3.8-flash' },
+  { configId: 'model', value: 'gemini-4-hydrogen' },
   { configId: 'thought_level', value: 'low' },
 ];
 
@@ -130,7 +130,7 @@ describe.skipIf(!e2e)('Acp e2e', () => {
                   );
 
         const created = yield* service
-          .create({
+          .run({
             session: { cwd, mcpServers: [] },
             prompt: text('Reply with the single word OK.'),
             config,
@@ -138,9 +138,9 @@ describe.skipIf(!e2e)('Acp e2e', () => {
           .pipe(Stream.runCollect);
         const first = created[0];
         if (first?._tag !== 'Started') throw new Error('No Started first');
-        const id = first.id;
+        const id = first.session;
         expect(ended(created).status).toBe('completed');
-        live = (yield* service.live).find((entry) => entry.id === id);
+        live = (yield* service.live).find((entry) => entry.session === id);
         expect(live?.status).toBe('ready');
         save('reply', created);
 

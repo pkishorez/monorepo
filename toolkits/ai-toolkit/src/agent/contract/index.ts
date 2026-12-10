@@ -1,13 +1,16 @@
 export { Agent } from './agent.ts';
-export { AgentError, NotLive } from './errors.ts';
+export { Failed, NoRequest, NoSession, Unsupported } from './errors.ts';
 
 export type { AgentService } from './agent.ts';
+export type { AgentError } from './errors.ts';
 export type {
   Answer,
   AskInput,
   Batching,
   Capabilities,
   Channel,
+  Client,
+  Clients,
   Effort,
   Entry,
   Event,
@@ -19,6 +22,9 @@ export type {
   McpServer,
   Mode,
   Model,
+  ModelInfo,
+  Natives,
+  Outcome,
   Policy,
   Request,
   RunInput,

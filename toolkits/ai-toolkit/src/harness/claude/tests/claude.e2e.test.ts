@@ -10,13 +10,14 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, layer } from '@effect/vitest';
-import { Effect, Fiber, Stream } from 'effect';
+import { Effect, Fiber, Layer, Stream } from 'effect';
 import type { SDKControlGetUsageResponse } from '@anthropic-ai/claude-agent-sdk';
 import { Claude, type ClaudeOptions, type Live } from '../contract/index.js';
 import type { Answers, Recording, RecordingEntry } from '../fake/index.js';
-import { realDriver } from '../real/driver.js';
-import { layer as claudeRealLayer } from '../real/index.js';
-import { Out } from '../shared/index.js';
+import { NodeServices } from '@effect/platform-node';
+import { layer as driverLayer } from '../real/driver.js';
+import { layer as claudeRealLayer, makeClaude } from '../real/index.js';
+import { ClaudeDriver, Out } from '../shared/index.js';
 
 const e2e = process.env['AI_TOOLKIT_E2E'] === '1';
 const RECORDINGS = join(import.meta.dirname, '..', 'fake', 'recordings');
@@ -66,8 +67,8 @@ const save = (name: string, outs: ReadonlyArray<Out>) => {
 const startedId = (outs: ReadonlyArray<Out>): string => {
   const first = outs[0];
   if (first?._tag !== 'Started') throw new Error('No Started first');
-  ids.push(first.id);
-  return first.id;
+  ids.push(first.session);
+  return first.session;
 };
 
 const ended = (outs: ReadonlyArray<Out>) => {
@@ -114,7 +115,8 @@ const typedLimits = (usage: Usage): Usage['rate_limits'] =>
 
 const rawAnswers = Effect.scoped(
   Effect.gen(function* () {
-    const connection = yield* realDriver.open({
+    const driver = yield* ClaudeDriver;
+    const connection = yield* driver.open({
       ...options,
       cwd,
       persistSession: false,
@@ -128,6 +130,10 @@ const rawAnswers = Effect.scoped(
     const usage = yield* Effect.promise(() => connection.control.usage());
     return { started, usage };
   }),
+).pipe(
+  Effect.provide(
+    driverLayer(undefined).pipe(Layer.provide(NodeServices.layer)),
+  ),
 );
 
 describe.runIf(e2e)('Claude against the real claude', () => {
@@ -145,7 +151,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
         Effect.gen(function* () {
           const claude = yield* Claude;
           const outs = yield* collect(
-            claude.create({
+            claude.run({
               cwd,
               prompt: 'Reply with only the word: apple',
               options,
@@ -172,16 +178,16 @@ describe.runIf(e2e)('Claude against the real claude', () => {
         Effect.gen(function* () {
           const claude = yield* Claude;
           const before = yield* claude.live;
-          expect(before.map((one: Live) => one.id)).toContain(fruit.id);
+          expect(before.map((one: Live) => one.session)).toContain(fruit.id);
           const outs = yield* collect(
             claude.send({
-              id: fruit.id,
+              session: fruit.id,
               cwd,
               prompt: 'Reply with only the word: pear',
               options,
             }),
           );
-          expect(outs[0]).toEqual(Out.Started({ id: fruit.id }));
+          expect(outs[0]).toEqual(Out.Started({ session: fruit.id }));
           expect(ended(outs).status).toBe('completed');
           expect(resultText(outs).toLowerCase()).toContain('pear');
           save('send', outs);
@@ -202,7 +208,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
           yield* claude.applyFlagSettings(fruit.id, {});
           const live = yield* claude.live;
           expect(
-            live.find((one) => one.id === fruit.id)?.rateLimit,
+            live.find((one) => one.session === fruit.id)?.rateLimit,
           ).toBeDefined();
           const listed = yield* claude.listSessions({ dir: cwd });
           expect(listed.map((one) => one.sessionId)).toContain(fruit.id);
@@ -284,7 +290,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
           const claude = yield* Claude;
           const outs = yield* collect(
             claude.fork({
-              id: fruit.id,
+              session: fruit.id,
               at: fruit.at,
               cwd,
               prompt:
@@ -316,7 +322,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
           let steering: Fiber.Fiber<Array<Out>, unknown> | undefined;
           const outs = yield* collect(
             claude
-              .create({
+              .run({
                 cwd,
                 prompt:
                   'Use the Bash tool to run exactly `sleep 3; echo one`. Then reply with only the output.',
@@ -324,12 +330,12 @@ describe.runIf(e2e)('Claude against the real claude', () => {
               })
               .pipe(
                 Stream.tap((out) => {
-                  if (out._tag === 'Started') id = out.id;
+                  if (out._tag === 'Started') id = out.session;
                   if (steering !== undefined || !usesTool(out))
                     return Effect.void;
                   return collect(
                     claude.send({
-                      id,
+                      session: id,
                       cwd,
                       prompt: 'Also end your reply with the word BANANA.',
                       mode: 'steer',
@@ -365,7 +371,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
 
           const idle = yield* collect(
             claude.send({
-              id,
+              session: id,
               cwd,
               prompt: 'Reply with only the word KIWI.',
               mode: 'steer',
@@ -387,7 +393,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
           let id = '';
           const outs = yield* collect(
             claude
-              .create({
+              .run({
                 cwd,
                 prompt:
                   'Use the Write tool to create the file note.txt containing: hi. Then reply with only: done',
@@ -395,7 +401,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
               })
               .pipe(
                 Stream.tap((out) => {
-                  if (out._tag === 'Started') id = out.id;
+                  if (out._tag === 'Started') id = out.session;
                   if (out._tag !== 'Requested' || !('toolName' in out.request))
                     return Effect.void;
                   return claude.respond(id, out.request.options.requestId, {
@@ -429,7 +435,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
           let id = '';
           const outs = yield* collect(
             claude
-              .create({
+              .run({
                 cwd,
                 prompt:
                   'Use the AskUserQuestion tool once to ask me to pick red or blue. Then reply with only my pick.',
@@ -437,7 +443,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
               })
               .pipe(
                 Stream.tap((out) => {
-                  if (out._tag === 'Started') id = out.id;
+                  if (out._tag === 'Started') id = out.session;
                   if (out._tag !== 'Requested' || !('toolName' in out.request))
                     return Effect.void;
                   const questions = out.request.input['questions'];
@@ -486,14 +492,14 @@ describe.runIf(e2e)('Claude against the real claude', () => {
           let cancelled = false;
           const outs = yield* collect(
             claude
-              .create({
+              .run({
                 cwd,
                 prompt: 'Use the Bash tool to run exactly `sleep 30`.',
                 options: bypass,
               })
               .pipe(
                 Stream.tap((out) => {
-                  if (out._tag === 'Started') id = out.id;
+                  if (out._tag === 'Started') id = out.session;
                   if (cancelled || !usesTool(out)) return Effect.void;
                   cancelled = true;
                   return claude.cancel(id);
@@ -503,7 +509,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
           ids.push(id);
           expect(ended(outs).status).toBe('cancelled');
           const live = yield* claude.live;
-          expect(live.find((one) => one.id === id)?.status).toBe('ready');
+          expect(live.find((one) => one.session === id)?.status).toBe('ready');
           save('cancel', outs);
         }),
       TIMEOUT,
@@ -515,7 +521,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
         Effect.gen(function* () {
           const claude = yield* Claude;
           const outs = yield* collect(
-            claude.create({
+            claude.run({
               cwd,
               prompt: 'What is 2 + 3?',
               options: {
@@ -548,7 +554,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
         Effect.gen(function* () {
           const claude = yield* Claude;
           const outs = yield* collect(
-            claude.create({
+            claude.run({
               cwd,
               prompt:
                 'Call the Bash tool once with command `echo bg` and run_in_background set to true. Then reply with only the tool result, verbatim.',
@@ -571,17 +577,34 @@ describe.runIf(e2e)('Claude against the real claude', () => {
           expect(yield* claude.live).toEqual([]);
           const outs = yield* collect(
             claude.send({
-              id: fruit.id,
+              session: fruit.id,
               cwd,
               prompt:
                 'Which words have you replied with so far? Reply with only those words.',
               options,
             }),
           );
-          expect(outs[0]).toEqual(Out.Started({ id: fruit.id }));
+          expect(outs[0]).toEqual(Out.Started({ session: fruit.id }));
           expect(ended(outs).status).toBe('completed');
           expect(resultText(outs).toLowerCase()).toContain('pear');
         }).pipe(Effect.provide(claudeRealLayer())),
+      TIMEOUT,
+    );
+
+    it.effect(
+      'home is a separate Claude Code folder: signed out, no sessions',
+      () =>
+        Effect.gen(function* () {
+          const home = mkdtempSync(join(tmpdir(), 'ai-toolkit-claude-home-'));
+          const claude = yield* makeClaude({ home });
+          const about = yield* claude.about();
+          expect(about.account.email).toBeNull();
+          expect(about.account.plan).toBeNull();
+          expect(about.version).not.toBeNull();
+          expect((yield* claude.limits()).available).toBe(false);
+          expect(yield* claude.listSessions()).toEqual([]);
+          rmSync(home, { recursive: true, force: true });
+        }).pipe(Effect.scoped),
       TIMEOUT,
     );
 

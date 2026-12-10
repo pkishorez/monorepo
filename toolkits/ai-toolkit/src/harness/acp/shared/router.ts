@@ -16,9 +16,9 @@ import { AcpError, NotLive } from '../contract/index.ts';
 import type {
   AcpAgent,
   Answer,
-  CreateInput,
   ForkInput,
   Live,
+  RunInput,
   SendInput,
 } from '../contract/index.ts';
 import { AcpDriver } from './driver.ts';
@@ -92,8 +92,8 @@ export const make = (
 
     const onGone = (instance: Instance) =>
       Effect.sync(() => {
-        if (slots.get(instance.id)?.ready === instance) {
-          slots.delete(instance.id);
+        if (slots.get(instance.session)?.ready === instance) {
+          slots.delete(instance.session);
         }
       });
 
@@ -106,7 +106,7 @@ export const make = (
       Effect.gen(function* () {
         const started = yield* Deferred.make<Instance, AcpError>();
         yield* Deferred.succeed(started, instance);
-        slots.set(instance.id, { started, ready: instance });
+        slots.set(instance.session, { started, ready: instance });
         return instance;
       });
 
@@ -132,15 +132,17 @@ export const make = (
         );
       });
 
-    const find = (id: SessionId) =>
+    const find = (session: SessionId) =>
       Effect.suspend(() => {
-        const ready = slots.get(id)?.ready;
-        return ready ? Effect.succeed(ready) : Effect.fail(new NotLive({ id }));
+        const ready = slots.get(session)?.ready;
+        return ready
+          ? Effect.succeed(ready)
+          : Effect.fail(new NotLive({ id: session }));
       });
 
     const runOn = (
       instance: Effect.Effect<Instance, AcpError>,
-      input: CreateInput | ForkInput | SendInput,
+      input: RunInput | ForkInput | SendInput,
     ) =>
       Stream.unwrap(
         Effect.gen(function* () {
@@ -150,7 +152,7 @@ export const make = (
         }),
       );
 
-    const create = (input: CreateInput) =>
+    const run = (input: RunInput) =>
       runOn(
         start(input.session.cwd, (agent) =>
           call(() => agent.request(methods.agent.session.new, input.session)),
@@ -168,18 +170,22 @@ export const make = (
 
     const send = (input: SendInput) => runOn(obtain(input.session), input);
 
-    const respond = (id: SessionId, requestId: JsonRpcId, answer: Answer) =>
-      find(id).pipe(
+    const respond = (
+      session: SessionId,
+      requestId: JsonRpcId,
+      answer: Answer,
+    ) =>
+      find(session).pipe(
         Effect.flatMap((instance) => instance.respond(requestId, answer)),
       );
 
-    const cancel = (id: SessionId) =>
-      find(id).pipe(Effect.flatMap((instance) => instance.cancel));
+    const cancel = (session: SessionId) =>
+      find(session).pipe(Effect.flatMap((instance) => instance.cancel));
 
-    const watch = (id: SessionId): Stream.Stream<Live> =>
+    const watch = (session: SessionId): Stream.Stream<Live> =>
       Stream.unwrap(
         Effect.gen(function* () {
-          const slot = slots.get(id);
+          const slot = slots.get(session);
           if (!slot) return Stream.empty;
           const instance = yield* Deferred.await(slot.started).pipe(
             Effect.option,
@@ -193,11 +199,11 @@ export const make = (
       );
 
     const live = Effect.suspend(() =>
-      Effect.forEach([...slots.entries()], ([id, slot]) =>
+      Effect.forEach([...slots.entries()], ([session, slot]) =>
         slot.ready
           ? SubscriptionRef.get(slot.ready.live)
           : Effect.succeed<Live>({
-              id,
+              session,
               status: 'starting',
               queue: 0,
               requests: [],
@@ -234,8 +240,8 @@ export const make = (
         Effect.flatMap((instance) => instance.setConfigOption(request)),
       );
 
-    const connection = (id: SessionId) =>
-      find(id).pipe(Effect.map((instance) => instance.agent));
+    const connection = (session: SessionId) =>
+      find(session).pipe(Effect.map((instance) => instance.agent));
 
     yield* Effect.addFinalizer(() =>
       Effect.forEach(
@@ -246,7 +252,7 @@ export const make = (
     );
 
     return {
-      create,
+      run,
       fork: forkSession,
       send,
       respond,

@@ -89,7 +89,7 @@ export const make = (
     const lock = yield* Semaphore.make(1);
 
     const toLive = (s: State): Live => ({
-      id,
+      session: id,
       status: s.current === undefined ? 'ready' : 'running',
       queue: s.queue.length,
       requests: s.requests,

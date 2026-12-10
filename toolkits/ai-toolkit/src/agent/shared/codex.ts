@@ -16,16 +16,18 @@ import {
 } from '../../harness/codex/contract/index.ts';
 import { codex } from '../../projection/index.ts';
 import {
-  AgentError,
-  NotLive,
+  Failed,
+  NoSession,
   type Capabilities,
   type McpServer,
   type Policy,
   type RunInput,
   type Setup,
+  type Status,
 } from '../contract/index.ts';
 import { Step, type Adapter, type Piece } from './adapter.ts';
 import { requestOf } from './request.ts';
+import { effortsOf } from './status.ts';
 
 type CodexService = Codex['Service'];
 
@@ -120,7 +122,7 @@ const mcpOf = (server: McpServer): Config[string] =>
       };
 
 const failed = (error: CodexError) =>
-  new AgentError({ message: error.message, cause: error });
+  new Failed({ message: error.message, cause: error });
 
 const cleanOf = (service: CodexService, cwd: string) =>
   Effect.gen(function* () {
@@ -146,7 +148,7 @@ const cleanOf = (service: CodexService, cwd: string) =>
     return config;
   });
 
-const configOf = (service: CodexService, input: RunInput) =>
+const configOf = (service: CodexService, input: RunInput<'codex'>) =>
   Effect.gen(function* () {
     const setup: Setup = input.setup ?? {};
     const clean =
@@ -162,7 +164,7 @@ const configOf = (service: CodexService, input: RunInput) =>
     } satisfies Config;
   });
 
-const modelOf = (service: CodexService, input: RunInput) =>
+const modelOf = (service: CodexService, input: RunInput<'codex'>) =>
   input.model?.id === undefined
     ? Effect.map(
         service.config({ cwd: input.cwd }),
@@ -170,7 +172,7 @@ const modelOf = (service: CodexService, input: RunInput) =>
       )
     : Effect.succeed(input.model.id);
 
-const planOf = (service: CodexService, input: RunInput) =>
+const planOf = (service: CodexService, input: RunInput<'codex'>) =>
   input.policy?.plan === true
     ? Effect.map(modelOf(service, input), (model) => ({
         collaborationMode: {
@@ -184,7 +186,7 @@ const planOf = (service: CodexService, input: RunInput) =>
       }))
     : Effect.succeed({});
 
-const inputOf = (input: RunInput): Array<UserInput> => [
+const inputOf = (input: RunInput<'codex'>): Array<UserInput> => [
   { type: 'text', text: input.prompt, text_elements: [] },
   ...(input.images ?? []).map((image): UserInput => ({
     type: 'image',
@@ -192,10 +194,10 @@ const inputOf = (input: RunInput): Array<UserInput> => [
   })),
 ];
 
-const rulesOf = (input: RunInput) =>
+const rulesOf = (input: RunInput<'codex'>) =>
   input.policy === undefined ? undefined : RULES[input.policy.level];
 
-const prepare = (service: CodexService, input: RunInput) =>
+const prepare = (service: CodexService, input: RunInput<'codex'>) =>
   Effect.gen(function* () {
     const native = (input.native ?? {}) as Native;
     const config = yield* configOf(service, input);
@@ -364,8 +366,8 @@ const translator = () => {
   return (out: Out): Step => {
     switch (out._tag) {
       case 'Started':
-        session = out.id;
-        return Step.Started({ session: out.id });
+        session = out.session;
+        return Step.Started({ session: out.session });
       case 'Queued':
         return Step.Queued({ position: out.position });
       case 'Record':
@@ -394,7 +396,7 @@ const steps = (outs: Stream.Stream<Out, CodexError>) =>
 
 const prepared = (
   service: CodexService,
-  input: RunInput,
+  input: RunInput<'codex'>,
   start: (ready: Prepared) => Stream.Stream<Out, CodexError>,
 ) =>
   Stream.unwrap(
@@ -403,20 +405,56 @@ const prepared = (
 
 const notLive =
   (session: string) =>
-  (error: CodexNotLive | CodexError): NotLive | AgentError =>
-    error._tag === 'NotLive' ? new NotLive({ session }) : failed(error);
+  (error: CodexNotLive | CodexError): NoSession | Failed =>
+    error._tag === 'NotLive' ? new NoSession({ session }) : failed(error);
 
-export const codexAdapter = (service: CodexService): Adapter => ({
+const statusOf = (service: CodexService): Effect.Effect<Status, Failed> =>
+  service.about().pipe(
+    Effect.matchEffect({
+      onFailure: () => Effect.succeed<Status>({ installed: false }),
+      onSuccess: (about) =>
+        Effect.all([service.account(), service.models()]).pipe(
+          Effect.mapError(failed),
+          Effect.map(([account, models]): Status => {
+            const signed = account.account;
+            const version = about.userAgent.split(' ')[0]?.split('/')[1];
+            return {
+              installed: true,
+              ...(version === undefined ? {} : { version }),
+              signedIn: signed !== null,
+              ...(signed?.type === 'chatgpt' && signed.email !== null
+                ? { account: signed.email }
+                : {}),
+              ...(signed?.type === 'chatgpt' ? { plan: signed.planType } : {}),
+              models: models.data
+                .filter((model) => !model.hidden)
+                .map((model) => ({
+                  id: model.model,
+                  name: model.displayName,
+                  efforts: effortsOf(
+                    model.supportedReasoningEfforts.map(
+                      (effort) => effort.reasoningEffort,
+                    ),
+                  ),
+                  default: model.isDefault,
+                })),
+            };
+          }),
+        ),
+    }),
+  );
+
+export const codexAdapter = (service: CodexService): Adapter<'codex'> => ({
   harness: 'codex',
   capabilities,
   run: (input) =>
     prepared(service, input, ({ thread, roots, turn }) =>
-      service.create({ thread: { ...thread, ...roots }, turn }),
+      service.run({ thread: { ...thread, ...roots }, turn }),
     ),
   send: (input) =>
     prepared(service, input, ({ thread, turn }) =>
       service.send({
-        id: input.session,
+        session: input.session,
         thread,
         turn,
         ...(input.mode === undefined ? {} : { mode: input.mode }),
@@ -425,7 +463,7 @@ export const codexAdapter = (service: CodexService): Adapter => ({
   fork: (input) =>
     prepared(service, input, ({ thread, turn }) =>
       service.fork({
-        id: input.session,
+        session: input.session,
         thread: {
           ...thread,
           ...(input.at === undefined ? {} : { lastTurnId: input.at }),
@@ -439,7 +477,7 @@ export const codexAdapter = (service: CodexService): Adapter => ({
       const answer = codex.answer(native, reply);
       if (answer === undefined)
         return Effect.fail(
-          new AgentError({
+          new Failed({
             message: `Codex cannot be answered on ${native.method}`,
           }),
         );
@@ -450,5 +488,6 @@ export const codexAdapter = (service: CodexService): Adapter => ({
   cancel: (session) =>
     service
       .cancel(session)
-      .pipe(Effect.mapError(() => new NotLive({ session }))),
+      .pipe(Effect.mapError(() => new NoSession({ session }))),
+  status: statusOf(service),
 });

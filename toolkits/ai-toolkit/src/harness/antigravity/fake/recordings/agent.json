@@ -192,7 +192,16 @@
         "name": "Mode",
         "category": "mode"
       }
-    ]
+    ],
+    "_meta": {
+      "antigravity": {
+        "tier": {
+          "name": "Antigravity Starter Quota",
+          "id": "free-tier",
+          "upgradeUri": "https://antigravity.google/docs/workspace"
+        }
+      }
+    }
   },
   "commands": [
     {

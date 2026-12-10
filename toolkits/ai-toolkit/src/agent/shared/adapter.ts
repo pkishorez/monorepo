@@ -4,9 +4,11 @@ import type {
   Capabilities,
   Channel,
   Event as ContractEvent,
+  Failed,
   ForkInput,
   Harness,
-  NotLive,
+  NoSession,
+  Outcome,
   Request,
   RunInput,
   SendInput,
@@ -33,7 +35,7 @@ export type Step = Data.TaggedEnum<{
   Requested: { readonly request: Request };
   Steered: { readonly message: unknown };
   Ended: {
-    readonly status: Status;
+    readonly status: Outcome;
     readonly at?: string;
     readonly error?: string;
     readonly native: unknown;
@@ -46,16 +48,17 @@ export type Event = ContractEvent;
 
 export const Event = Data.taggedEnum<Event>();
 
-export interface Adapter {
-  readonly harness: Harness;
+export interface Adapter<H extends Harness = Harness> {
+  readonly harness: H;
   readonly capabilities: Capabilities;
-  readonly run: (input: RunInput) => Stream.Stream<Step, AgentError>;
-  readonly send: (input: SendInput) => Stream.Stream<Step, AgentError>;
-  readonly fork: (input: ForkInput) => Stream.Stream<Step, AgentError>;
+  readonly run: (input: RunInput<H>) => Stream.Stream<Step, AgentError>;
+  readonly send: (input: SendInput<H>) => Stream.Stream<Step, AgentError>;
+  readonly fork: (input: ForkInput<H>) => Stream.Stream<Step, AgentError>;
   readonly respond: (
     session: string,
     request: Request,
     reply: Reply,
-  ) => Effect.Effect<void, NotLive | AgentError>;
-  readonly cancel: (session: string) => Effect.Effect<void, NotLive>;
+  ) => Effect.Effect<void, AgentError>;
+  readonly cancel: (session: string) => Effect.Effect<void, NoSession>;
+  readonly status: Effect.Effect<Status, Failed>;
 }

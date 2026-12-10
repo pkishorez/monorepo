@@ -18,18 +18,16 @@ import type {
 } from '../../harness/opencode/contract/index.ts';
 import { opencode } from '../../projection/index.ts';
 import {
-  AgentError,
-  NotLive,
+  Failed,
+  NoSession,
   type Capabilities,
   type Policy,
   type RunInput,
+  type Status,
 } from '../contract/index.ts';
 import { Step, type Adapter, type Piece } from './adapter.ts';
 import { requestOf } from './request.ts';
-
-export interface OpenCodeOptions {
-  readonly clean?: boolean;
-}
+import { effortsOf } from './status.ts';
 
 interface Rule {
   readonly action: string;
@@ -77,15 +75,15 @@ const capabilitiesOf = (clean: boolean): Capabilities => ({
   clean: { settings: clean, skills: true, mcp: clean },
 });
 
-const refuse = (message: string) => new AgentError({ message });
+const refuse = (message: string) => new Failed({ message });
 
 const failed = (error: OpenCodeError) =>
-  new AgentError({ message: error.message, cause: error });
+  new Failed({ message: error.message, cause: error });
 
 const notLive =
   (session: string) =>
-  (error: OpenCodeNotLive | OpenCodeError): NotLive | AgentError =>
-    error._tag === 'NotLive' ? new NotLive({ session }) : failed(error);
+  (error: OpenCodeNotLive | OpenCodeError): NoSession | Failed =>
+    error._tag === 'NotLive' ? new NoSession({ session }) : failed(error);
 
 const skillNames = (root: string): ReadonlyArray<string> => {
   try {
@@ -120,7 +118,7 @@ const loaded = (
   key: string,
   wanted: ReadonlyArray<string>,
   tries = LOADING,
-): Effect.Effect<ReadonlyArray<string>, AgentError> =>
+): Effect.Effect<ReadonlyArray<string>, Failed> =>
   list.pipe(
     Effect.mapError(failed),
     Effect.flatMap((listed) => {
@@ -142,7 +140,9 @@ interface ModelRef {
   };
 }
 
-const modelOf = (input: RunInput): Effect.Effect<ModelRef, AgentError> => {
+const modelOf = (
+  input: RunInput<'opencode'>,
+): Effect.Effect<ModelRef, Failed> => {
   const model = input.model;
   if (model?.id === undefined)
     return model?.effort === undefined
@@ -165,14 +165,14 @@ const modelOf = (input: RunInput): Effect.Effect<ModelRef, AgentError> => {
 const prepare = (
   service: OpenCodeService,
   clean: boolean,
-  input: RunInput,
-): Effect.Effect<Prepared, AgentError> =>
+  input: RunInput<'opencode'>,
+): Effect.Effect<Prepared, Failed> =>
   Effect.gen(function* () {
     const setup = input.setup ?? {};
     const none = setup.defaults === 'none';
     if (none && !clean)
       return yield* refuse(
-        "OpenCode leaves out the user's settings and MCP servers only for its whole host: build OpenCodeReal.layer({ host }) clean and give the adapter { clean: true }",
+        "OpenCode leaves out the user's settings and MCP servers only for its whole host: make it with makeOpenCode({ defaults: 'none' })",
       );
     const location = { directory: input.cwd };
     const skills = (setup.skills ?? []).flatMap(skillNames);
@@ -217,7 +217,7 @@ const prepare = (
     };
   });
 
-const promptOf = (input: RunInput): Prompt =>
+const promptOf = (input: RunInput<'opencode'>): Prompt =>
   input.images === undefined || input.images.length === 0
     ? { text: input.prompt }
     : {
@@ -270,7 +270,7 @@ const wholeOf = (record: OpenCodeEvent): ReadonlyArray<Piece> => {
 const stepOf = (out: Out): Step => {
   switch (out._tag) {
     case 'Started':
-      return Step.Started({ session: out.id });
+      return Step.Started({ session: out.session });
     case 'Queued':
       return Step.Queued({ position: out.position });
     case 'Record': {
@@ -315,7 +315,7 @@ const withInstructions = (
   service: OpenCodeService,
   session: SessionID,
   instructions: string | undefined,
-): Effect.Effect<void, AgentError> =>
+): Effect.Effect<void, Failed> =>
   instructions === undefined
     ? Effect.void
     : service.client.pipe(
@@ -327,9 +327,9 @@ const withInstructions = (
           }),
         ),
         Effect.mapError((cause) =>
-          cause instanceof AgentError
+          cause instanceof Failed
             ? cause
-            : new AgentError({
+            : new Failed({
                 message: `OpenCode did not take the instructions: ${String(cause)}`,
                 cause,
               }),
@@ -340,10 +340,10 @@ const created = (
   service: OpenCodeService,
   prepared: Prepared,
   prompt: Prompt,
-): Stream.Stream<Out, OpenCodeError | AgentError> => {
+): Stream.Stream<Out, OpenCodeError | Failed> => {
   const instructions = prepared.instructions;
   if (instructions === undefined)
-    return service.create({ session: prepared.session, prompt });
+    return service.run({ options: prepared.session, prompt });
   return Stream.unwrap(
     Effect.gen(function* () {
       const client = yield* service.client;
@@ -351,11 +351,11 @@ const created = (
         .create(prepared.session)
         .pipe(
           Effect.mapError(
-            (cause) => new AgentError({ message: String(cause), cause }),
+            (cause) => new Failed({ message: String(cause), cause }),
           ),
         );
       yield* withInstructions(service, info.id, instructions);
-      return service.send({ sessionID: info.id, prompt });
+      return service.send({ session: info.id, prompt });
     }),
   );
 };
@@ -388,7 +388,7 @@ const cancelForm = (
   service: OpenCodeService,
   session: SessionID,
   form: Extract<OpenCodeRequest, { readonly type: 'form.created' }>,
-): Effect.Effect<void, AgentError> =>
+): Effect.Effect<void, Failed> =>
   Effect.gen(function* () {
     const client = yield* service.client.pipe(Effect.mapError(failed));
     const global = form.data.form.sessionID === GLOBAL;
@@ -408,17 +408,50 @@ const cancelForm = (
           )
         : cancel
     ).pipe(
-      Effect.mapError(
-        (cause) => new AgentError({ message: String(cause), cause }),
-      ),
+      Effect.mapError((cause) => new Failed({ message: String(cause), cause })),
     );
   });
 
+const statusOf = (service: OpenCodeService): Effect.Effect<Status, Failed> =>
+  Effect.gen(function* () {
+    const location = { directory: process.cwd() };
+    const info = yield* service.info();
+    const integrations = yield* service.integrations({ location });
+    const models = yield* service.models({ location });
+    const chosen = yield* service.defaultModel({ location });
+    const connected = integrations.data.flatMap((integration) =>
+      integration.connections
+        .filter((connection) => connection.status === undefined)
+        .map((connection) =>
+          connection.type === 'credential' ? connection.label : connection.name,
+        ),
+    );
+    const account = connected[0];
+    return {
+      installed: true,
+      version: info.version,
+      signedIn: connected.length > 0,
+      ...(account === undefined ? {} : { account }),
+      models: models.data
+        .filter((model) => model.enabled)
+        .map((model) => {
+          const id = `${model.providerID}/${model.id}`;
+          return {
+            id,
+            name: model.name,
+            efforts: effortsOf(model.variants.map((variant) => variant.id)),
+            default:
+              chosen.data !== undefined &&
+              `${chosen.data.providerID}/${chosen.data.id}` === id,
+          };
+        }),
+    } satisfies Status;
+  }).pipe(Effect.mapError(failed));
+
 export const opencodeAdapter = (
   service: OpenCodeService,
-  options: OpenCodeOptions = {},
-): Adapter => {
-  const clean = options.clean === true;
+): Adapter<'opencode'> => {
+  const clean = service.clean;
   return {
     harness: 'opencode',
     capabilities: capabilitiesOf(clean),
@@ -428,7 +461,7 @@ export const opencodeAdapter = (
           created(service, prepared, promptOf(input)).pipe(
             Stream.map(stepOf),
             Stream.mapError((error) =>
-              error._tag === 'AgentError' ? error : failed(error),
+              error._tag === 'Failed' ? error : failed(error),
             ),
           ),
         ),
@@ -436,7 +469,7 @@ export const opencodeAdapter = (
     send: (input) =>
       steps(
         service.send({
-          sessionID: input.session as SessionID,
+          session: input.session as SessionID,
           prompt: promptOf(input),
           ...(input.mode === undefined ? {} : { mode: input.mode }),
         }),
@@ -444,7 +477,7 @@ export const opencodeAdapter = (
     fork: (input) =>
       steps(
         service.fork({
-          sessionID: input.session as SessionID,
+          session: input.session as SessionID,
           ...(input.at === undefined
             ? {}
             : { before: input.at as NonNullable<ForkOptions['before']> }),
@@ -474,6 +507,7 @@ export const opencodeAdapter = (
     cancel: (session) =>
       service
         .cancel(session as SessionID)
-        .pipe(Effect.mapError(() => new NotLive({ session }))),
+        .pipe(Effect.mapError(() => new NoSession({ session }))),
+    status: statusOf(service),
   };
 };

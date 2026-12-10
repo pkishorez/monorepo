@@ -1,12 +1,12 @@
 {
-  "thread": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-  "turn": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+  "thread": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+  "turn": "01a2606a-a465-7520-8a51-aec1e949c638",
   "messages": [
     {
       "method": "thread/started",
       "params": {
         "thread": {
-          "id": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+          "id": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
           "environments": [
             {
               "environmentId": "local",
@@ -15,7 +15,7 @@
             }
           ],
           "extra": null,
-          "sessionId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+          "sessionId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
           "forkedFromId": null,
           "parentThreadId": null,
           "preview": "",
@@ -27,13 +27,13 @@
           "modelProvider": "openai",
           "model": "gpt-6-astra",
           "reasoningEffort": "xhigh",
-          "createdAt": 1795681637,
-          "updatedAt": 1795681637,
-          "recencyAt": 1795681637,
+          "createdAt": 1796913931,
+          "updatedAt": 1796913931,
+          "recencyAt": 1796913931,
           "status": {
             "type": "idle"
           },
-          "path": "/home/user/.codex/sessions/2026/11/26/rollout-2026-11-26T13-57-17-01a216f7-55e8-7f33-b37d-6e279dd5d84a.jsonl",
+          "path": "/home/user/.codex/sessions/2026/12/10/rollout-2026-12-10T20-15-31-01a2606a-a43b-7cc1-a014-e0e0e4f69ce4.jsonl",
           "cwd": "/tmp/codex-e2e",
           "cliVersion": "0.164.0",
           "originator": "ai-toolkit",
@@ -48,45 +48,45 @@
           "turns": []
         }
       },
-      "emittedAtMs": 1795681637901
+      "emittedAtMs": 1796913931361
     },
     {
       "method": "mcpServer/startupStatus/updated",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "name": "executor",
-        "status": "starting",
-        "error": null,
-        "failureReason": null
-      },
-      "emittedAtMs": 1795681637901
-    },
-    {
-      "method": "mcpServer/startupStatus/updated",
-      "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "name": "codex_apps",
-        "status": "starting",
-        "error": null,
-        "failureReason": null
-      },
-      "emittedAtMs": 1795681637901
-    },
-    {
-      "method": "mcpServer/startupStatus/updated",
-      "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
         "name": "node_repl",
         "status": "starting",
         "error": null,
         "failureReason": null
       },
-      "emittedAtMs": 1795681637901
+      "emittedAtMs": 1796913931361
+    },
+    {
+      "method": "mcpServer/startupStatus/updated",
+      "params": {
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "name": "codex_apps",
+        "status": "starting",
+        "error": null,
+        "failureReason": null
+      },
+      "emittedAtMs": 1796913931361
+    },
+    {
+      "method": "mcpServer/startupStatus/updated",
+      "params": {
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "name": "executor",
+        "status": "starting",
+        "error": null,
+        "failureReason": null
+      },
+      "emittedAtMs": 1796913931361
     },
     {
       "method": "thread/settings/updated",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
         "threadSettings": {
           "disabledPluginIds": [],
           "cwd": "/tmp/codex-e2e",
@@ -114,69 +114,58 @@
           "personality": null
         }
       },
-      "emittedAtMs": 1795681637913
-    },
-    {
-      "method": "mcpServer/startupStatus/updated",
-      "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "name": "executor",
-        "status": "ready",
-        "error": null,
-        "failureReason": null
-      },
-      "emittedAtMs": 1795681637957
+      "emittedAtMs": 1796913931367
     },
     {
       "method": "thread/status/changed",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
         "status": {
           "type": "active",
           "activeFlags": []
         }
       },
-      "emittedAtMs": 1795681638074
+      "emittedAtMs": 1796913931525
     },
     {
       "method": "turn/started",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
         "turn": {
-          "id": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
-          "rootTurnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+          "id": "01a2606a-a465-7520-8a51-aec1e949c638",
+          "rootTurnId": "01a2606a-a465-7520-8a51-aec1e949c638",
           "items": [],
           "itemsView": "notLoaded",
           "status": "inProgress",
           "error": null,
-          "startedAt": 1795681637,
+          "startedAt": 1796913931,
           "completedAt": null,
           "durationMs": null
         }
       },
-      "emittedAtMs": 1795681638074
+      "emittedAtMs": 1796913931525
     },
     {
       "method": "mcpServer/startupStatus/updated",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
         "name": "node_repl",
         "status": "ready",
         "error": null,
         "failureReason": null
       },
-      "emittedAtMs": 1795681638081
+      "emittedAtMs": 1796913931563
     },
     {
       "method": "mcpServer/startupStatus/updated",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "name": "codex_apps",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "name": "executor",
         "status": "ready",
         "error": null,
         "failureReason": null
       },
-      "emittedAtMs": 1795681639257
+      "emittedAtMs": 1796913931599
     },
     {
       "method": "account/updated",
@@ -184,13 +173,24 @@
         "authMode": "chatgpt",
         "planType": "plus"
       },
-      "emittedAtMs": 1795681639359
+      "emittedAtMs": 1796913932767
+    },
+    {
+      "method": "mcpServer/startupStatus/updated",
+      "params": {
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "name": "codex_apps",
+        "status": "ready",
+        "error": null,
+        "failureReason": null
+      },
+      "emittedAtMs": 1796913932819
     },
     {
       "method": "hook/started",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
         "run": {
           "id": "session-start:2:/home/user/.codex/hooks.json",
           "eventName": "sessionStart",
@@ -202,19 +202,19 @@
           "displayOrder": 2,
           "status": "running",
           "statusMessage": null,
-          "startedAt": 1795681641,
+          "startedAt": 1796913934,
           "completedAt": null,
           "durationMs": null,
           "entries": []
         }
       },
-      "emittedAtMs": 1795681641367
+      "emittedAtMs": 1796913934798
     },
     {
       "method": "hook/completed",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
         "run": {
           "id": "session-start:2:/home/user/.codex/hooks.json",
           "eventName": "sessionStart",
@@ -226,19 +226,19 @@
           "displayOrder": 2,
           "status": "completed",
           "statusMessage": null,
-          "startedAt": 1795681641,
-          "completedAt": 1795681641,
-          "durationMs": 98,
+          "startedAt": 1796913934,
+          "completedAt": 1796913934,
+          "durationMs": 106,
           "entries": []
         }
       },
-      "emittedAtMs": 1795681641465
+      "emittedAtMs": 1796913934904
     },
     {
       "method": "hook/started",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
         "run": {
           "id": "user-prompt-submit:3:/home/user/.codex/hooks.json",
           "eventName": "userPromptSubmit",
@@ -250,19 +250,19 @@
           "displayOrder": 3,
           "status": "running",
           "statusMessage": null,
-          "startedAt": 1795681641,
+          "startedAt": 1796913934,
           "completedAt": null,
           "durationMs": null,
           "entries": []
         }
       },
-      "emittedAtMs": 1795681641466
+      "emittedAtMs": 1796913934905
     },
     {
       "method": "hook/completed",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
         "run": {
           "id": "user-prompt-submit:3:/home/user/.codex/hooks.json",
           "eventName": "userPromptSubmit",
@@ -274,20 +274,20 @@
           "displayOrder": 3,
           "status": "completed",
           "statusMessage": null,
-          "startedAt": 1795681641,
-          "completedAt": 1795681641,
-          "durationMs": 120,
+          "startedAt": 1796913934,
+          "completedAt": 1796913935,
+          "durationMs": 159,
           "entries": []
         }
       },
-      "emittedAtMs": 1795681641587
+      "emittedAtMs": 1796913935065
     },
     {
       "method": "item/started",
       "params": {
         "item": {
           "type": "userMessage",
-          "id": "01a216f7-6473-7e63-97b7-3f4e2f9d21ac",
+          "id": "01a2606a-b2d8-7541-91a6-d59fe1d88bdf",
           "clientId": null,
           "content": [
             {
@@ -297,18 +297,18 @@
             }
           ]
         },
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
-        "startedAtMs": 1795681641588
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
+        "startedAtMs": 1796913935066
       },
-      "emittedAtMs": 1795681641588
+      "emittedAtMs": 1796913935066
     },
     {
       "method": "item/completed",
       "params": {
         "item": {
           "type": "userMessage",
-          "id": "01a216f7-6473-7e63-97b7-3f4e2f9d21ac",
+          "id": "01a2606a-b2d8-7541-91a6-d59fe1d88bdf",
           "clientId": null,
           "content": [
             {
@@ -318,45 +318,45 @@
             }
           ]
         },
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
-        "completedAtMs": 1795681641588
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
+        "completedAtMs": 1796913935066
       },
-      "emittedAtMs": 1795681641591
+      "emittedAtMs": 1796913935071
     },
     {
       "method": "item/started",
       "params": {
         "item": {
           "type": "agentMessage",
-          "id": "msg_03dc99ed53b84f2f016b07ed6aab0c87d09f2b0b541d1e21d4",
+          "id": "msg_096ac4c319f867ff016b1abb1008a487d0ac814818a7bcbce2",
           "text": "",
           "phase": "final_answer",
           "memoryCitation": null,
           "delivery": null,
           "questions": null
         },
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
-        "startedAtMs": 1795681642749
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
+        "startedAtMs": 1796913936190
       },
-      "emittedAtMs": 1795681642749
+      "emittedAtMs": 1796913936190
     },
     {
       "method": "item/agentMessage/delta",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
-        "itemId": "msg_03dc99ed53b84f2f016b07ed6aab0c87d09f2b0b541d1e21d4",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
+        "itemId": "msg_096ac4c319f867ff016b1abb1008a487d0ac814818a7bcbce2",
         "delta": "one"
       },
-      "emittedAtMs": 1795681642749
+      "emittedAtMs": 1796913936190
     },
     {
       "method": "turn/moderationMetadata",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
         "metadata": {
           "prompt": {
             "omnimod": {
@@ -421,43 +421,43 @@
           "tool_response": {}
         }
       },
-      "emittedAtMs": 1795681642850
+      "emittedAtMs": 1796913936233
     },
     {
       "method": "item/completed",
       "params": {
         "item": {
           "type": "agentMessage",
-          "id": "msg_03dc99ed53b84f2f016b07ed6aab0c87d09f2b0b541d1e21d4",
+          "id": "msg_096ac4c319f867ff016b1abb1008a487d0ac814818a7bcbce2",
           "text": "one",
           "phase": "final_answer",
           "memoryCitation": null,
           "delivery": null,
           "questions": null
         },
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
-        "completedAtMs": 1795681642850
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
+        "completedAtMs": 1796913936233
       },
-      "emittedAtMs": 1795681642852
+      "emittedAtMs": 1796913936236
     },
     {
       "method": "thread/tokenUsage/updated",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
         "tokenUsage": {
           "total": {
-            "totalTokens": 18616,
-            "inputTokens": 18611,
+            "totalTokens": 18717,
+            "inputTokens": 18712,
             "cachedInputTokens": 0,
             "cacheWriteInputTokens": 0,
             "outputTokens": 5,
             "reasoningOutputTokens": 0
           },
           "last": {
-            "totalTokens": 18616,
-            "inputTokens": 18611,
+            "totalTokens": 18717,
+            "inputTokens": 18712,
             "cachedInputTokens": 0,
             "cacheWriteInputTokens": 0,
             "outputTokens": 5,
@@ -466,7 +466,7 @@
           "modelContextWindow": 258400
         }
       },
-      "emittedAtMs": 1795681642855
+      "emittedAtMs": 1796913936271
     },
     {
       "method": "account/rateLimits/updated",
@@ -476,14 +476,14 @@
           "limitName": null,
           "normalModelSlug": null,
           "primary": {
-            "usedPercent": 0,
+            "usedPercent": 5,
             "windowDurationMins": 300,
-            "resetsAt": 1795698577
+            "resetsAt": 1796925468
           },
           "secondary": {
             "usedPercent": 2,
             "windowDurationMins": 10080,
-            "resetsAt": 1796218099
+            "resetsAt": 1797493693
           },
           "credits": {
             "hasCredits": false,
@@ -496,13 +496,13 @@
           "rateLimitReachedType": null
         }
       },
-      "emittedAtMs": 1795681642855
+      "emittedAtMs": 1796913936271
     },
     {
       "method": "hook/started",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
         "run": {
           "id": "stop:6:/home/user/.codex/hooks.json",
           "eventName": "stop",
@@ -514,19 +514,19 @@
           "displayOrder": 6,
           "status": "running",
           "statusMessage": null,
-          "startedAt": 1795681642,
+          "startedAt": 1796913936,
           "completedAt": null,
           "durationMs": null,
           "entries": []
         }
       },
-      "emittedAtMs": 1795681642856
+      "emittedAtMs": 1796913936273
     },
     {
       "method": "hook/completed",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
-        "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
+        "turnId": "01a2606a-a465-7520-8a51-aec1e949c638",
         "run": {
           "id": "stop:6:/home/user/.codex/hooks.json",
           "eventName": "stop",
@@ -538,49 +538,49 @@
           "displayOrder": 6,
           "status": "completed",
           "statusMessage": null,
-          "startedAt": 1795681642,
-          "completedAt": 1795681643,
-          "durationMs": 157,
+          "startedAt": 1796913936,
+          "completedAt": 1796913936,
+          "durationMs": 170,
           "entries": []
         }
       },
-      "emittedAtMs": 1795681643014
+      "emittedAtMs": 1796913936444
     },
     {
       "method": "thread/readState/changed",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
         "readState": {
           "firstUnread": {
             "type": "turn",
-            "turnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea"
+            "turnId": "01a2606a-a465-7520-8a51-aec1e949c638"
           },
-          "revision": "b8b1077c-c8fe-42a7-89ec-2c05eea97e3e"
+          "revision": "72f567c9-802e-4ee3-838c-2481daf23236"
         }
       },
-      "emittedAtMs": 1795681643021
+      "emittedAtMs": 1796913936453
     },
     {
       "method": "thread/status/changed",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
         "status": {
           "type": "idle"
         }
       },
-      "emittedAtMs": 1795681643021
+      "emittedAtMs": 1796913936453
     },
     {
       "method": "turn/completed",
       "params": {
-        "threadId": "01a216f7-55e8-7f33-b37d-6e279dd5d84a",
+        "threadId": "01a2606a-a43b-7cc1-a014-e0e0e4f69ce4",
         "turn": {
-          "id": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
-          "rootTurnId": "01a216f7-5615-7db3-b8d9-967d57ee4eea",
+          "id": "01a2606a-a465-7520-8a51-aec1e949c638",
+          "rootTurnId": "01a2606a-a465-7520-8a51-aec1e949c638",
           "items": [
             {
               "type": "agentMessage",
-              "id": "msg_03dc99ed53b84f2f016b07ed6aab0c87d09f2b0b541d1e21d4",
+              "id": "msg_096ac4c319f867ff016b1abb1008a487d0ac814818a7bcbce2",
               "text": "one",
               "phase": "final_answer",
               "memoryCitation": null,
@@ -591,12 +591,12 @@
           "itemsView": "summary",
           "status": "completed",
           "error": null,
-          "startedAt": 1795681637,
-          "completedAt": 1795681643,
-          "durationMs": 5102
+          "startedAt": 1796913931,
+          "completedAt": 1796913936,
+          "durationMs": 5077
         }
       },
-      "emittedAtMs": 1795681643021
+      "emittedAtMs": 1796913936453
     }
   ]
 }

@@ -82,7 +82,7 @@ export const make = (
   Effect.gen(function* () {
     const { id } = opened;
     const state = yield* SubscriptionRef.make<Live>({
-      id,
+      session: id,
       status: 'ready',
       queue: 0,
       requests: [],
@@ -99,7 +99,7 @@ export const make = (
     const show = Effect.suspend(() => {
       const turnId = current?.turnId;
       const live: Live = {
-        id,
+        session: id,
         status:
           current === undefined
             ? 'ready'
@@ -273,7 +273,7 @@ export const make = (
           finished: false,
         };
         const stream = streamOf(run);
-        yield* publish(run, Out.Started({ id }));
+        yield* publish(run, Out.Started({ session: id }));
         if (dead !== undefined) {
           yield* finish(run, Out.Ended({ status: 'failed', error: dead }));
           return stream;

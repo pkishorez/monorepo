@@ -2,15 +2,20 @@ import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Fiber, Layer, Stream } from 'effect';
 import {
-  layer as claudeFake,
+  makeClaude,
   recordings as claudeRecordings,
 } from '../../harness/claude/fake/index.js';
 import type {
   Recording,
   RecordingEntry,
 } from '../../harness/claude/fake/index.js';
-import { Agent, type Entry, type Event, type RunInput } from '../index.ts';
-import { layer } from '../shared/index.ts';
+import {
+  Agent,
+  makeAgent,
+  type Entry,
+  type Event,
+  type RunInput,
+} from '../index.ts';
 
 const cwd = '/tmp/agent-fake';
 
@@ -86,11 +91,13 @@ const recordings: ReadonlyArray<Recording> = [
 ];
 
 const agent = Effect.provide(
-  layer().pipe(Layer.provide(claudeFake({ recordings }))),
+  Layer.effect(Agent, Effect.flatMap(makeClaude({ recordings }), makeAgent)),
 );
 
-const input = (prompt: string, extra: Partial<RunInput> = {}): RunInput => ({
-  harness: 'claude',
+const input = (
+  prompt: string,
+  extra: Partial<RunInput<'claude'>> = {},
+): RunInput<'claude'> => ({
   cwd,
   prompt,
   ...extra,
@@ -339,15 +346,81 @@ describe('the Agent over the fake Claude', () => {
     }).pipe(agent),
   );
 
-  it.effect('a harness the app did not provide fails the Run', () =>
+  it.effect('respond to a request it does not hold fails NoRequest', () =>
     Effect.gen(function* () {
       const service = yield* Agent;
-      const error = yield* collect(
-        service.run({ ...input('create'), harness: 'codex' }),
-      ).pipe(Effect.flip);
-      expect(error._tag).toBe('AgentError');
-      expect(service.capabilities('codex').steer).toBe(false);
-      expect(service.capabilities('claude').elicitation).toBe(true);
+      const entries = yield* collect(
+        service.run(input('permission')).pipe(
+          Stream.tap((entry) =>
+            entry.event._tag === 'Requested'
+              ? service
+                  .respond(entry.session, 'missing', {
+                    decision: { choices: ['allow'] },
+                  })
+                  .pipe(
+                    Effect.flip,
+                    Effect.tap((error) =>
+                      Effect.sync(() => expect(error._tag).toBe('NoRequest')),
+                    ),
+                    Effect.andThen(
+                      service.respond(entry.session, entry.event.request.id, {
+                        decision: { choices: ['allow'] },
+                      }),
+                    ),
+                  )
+              : Effect.void,
+          ),
+        ),
+      );
+      expect(ended(entries).status).toBe('completed');
     }).pipe(agent),
+  );
+
+  it.effect('respond or cancel on a session that is not live fails', () =>
+    Effect.gen(function* () {
+      const service = yield* Agent;
+      const responded = yield* service
+        .respond('nobody', 'request', { decision: { choices: ['allow'] } })
+        .pipe(Effect.flip);
+      expect(responded).toMatchObject({ _tag: 'NoSession', session: 'nobody' });
+      const cancelled = yield* service.cancel('nobody').pipe(Effect.flip);
+      expect(cancelled).toMatchObject({ _tag: 'NoSession', session: 'nobody' });
+    }).pipe(agent),
+  );
+
+  it.effect('the Agent names its harness and what it can do', () =>
+    Effect.gen(function* () {
+      const service = yield* Agent;
+      expect(service.harness).toBe('claude');
+      expect(service.capabilities.elicitation).toBe(true);
+    }).pipe(agent),
+  );
+
+  it.effect('status shows Claude installed with its models', () =>
+    Effect.gen(function* () {
+      const service = yield* Agent;
+      const status = yield* service.status;
+      expect(status).toMatchObject({
+        installed: true,
+        signedIn: true,
+        account: 'user@example.com',
+        plan: 'max',
+      });
+      if (!status.installed) return;
+      expect(status.models.length).toBeGreaterThan(0);
+      expect(status.models.filter((model) => model.default)).toHaveLength(1);
+    }).pipe(agent),
+  );
+
+  it.effect('an Agent made straight from a harness needs no layer', () =>
+    Effect.gen(function* () {
+      const service = yield* makeAgent(yield* makeClaude());
+      const answer = yield* service.ask({
+        cwd,
+        prompt: 'create',
+        onRequest: () => Effect.succeed({}),
+      });
+      expect(answer).toMatchObject({ status: 'completed', text: 'apple' });
+    }).pipe(Effect.scoped),
   );
 });

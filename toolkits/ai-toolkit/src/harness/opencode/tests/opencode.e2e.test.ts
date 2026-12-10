@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, layer } from '@effect/vitest';
+import { afterAll, describe, expect, it, layer } from '@effect/vitest';
 import { Effect, Fiber, Stream } from 'effect';
 import {
   type Event,
@@ -11,7 +11,7 @@ import {
   type Out,
   type SessionID,
 } from '../contract/index.js';
-import { layer as openCodeRealLayer } from '../real/index.js';
+import { makeOpenCode, layer as openCodeRealLayer } from '../real/index.js';
 
 const enabled = process.env['AI_TOOLKIT_E2E'] === '1';
 const [providerID = 'google', modelID = 'gemini-3.5-flash-lite'] = (
@@ -31,7 +31,12 @@ afterAll(() => {
 const scrubbed = new Set(['settings', 'info', 'prompt', 'content', 'env']);
 
 const anonymous = (text: string) =>
-  text.replaceAll(directory, '/tmp/opencode-e2e').replaceAll(homedir(), '~');
+  text
+    .replaceAll(directory, '/tmp/opencode-e2e')
+    .replaceAll(realpathSync(tmpdir()), '/tmp')
+    .replaceAll(tmpdir(), '/tmp')
+    .replaceAll(hostname(), 'host')
+    .replaceAll(homedir(), '~');
 
 const scrub = (value: unknown): unknown =>
   value === undefined
@@ -83,7 +88,7 @@ const methods: Record<string, unknown> = {};
 const startedOf = (outs: ReadonlyArray<Out>) => {
   const first = outs[0];
   if (first?._tag !== 'Started') throw new Error('No Started first');
-  return first.id;
+  return first.session;
 };
 
 const status = (outs: ReadonlyArray<Out>) => {
@@ -105,6 +110,17 @@ interface Messages {
 }
 
 describe.skipIf(!enabled)('OpenCode e2e', () => {
+  it.effect(
+    'a host that cannot start fails on first use, not when made',
+    () =>
+      Effect.gen(function* () {
+        const opencode = yield* makeOpenCode({ home: '/dev/null/opencode' });
+        const error = yield* Effect.flip(opencode.info());
+        expect(error._tag).toBe('OpenCodeError');
+      }).pipe(Effect.scoped),
+    60_000,
+  );
+
   layer(
     openCodeRealLayer({
       host: { database: { path: join(directory, 'opencode.db') } },
@@ -112,13 +128,13 @@ describe.skipIf(!enabled)('OpenCode e2e', () => {
     { excludeTestServices: true, timeout: '60 seconds' },
   )((it) => {
     it.effect(
-      'create starts a session and runs the first prompt',
+      'run starts a session and runs the first prompt',
       () =>
         Effect.gen(function* () {
           const opencode = yield* OpenCode;
           const outs = yield* opencode
-            .create({
-              session: { location, model } as never,
+            .run({
+              options: { location, model } as never,
               prompt: { text: 'Reply with just the word: hi' },
             })
             .pipe(Stream.runCollect);
@@ -139,10 +155,12 @@ describe.skipIf(!enabled)('OpenCode e2e', () => {
         Effect.gen(function* () {
           const opencode = yield* OpenCode;
           const id = ids.first as SessionID;
-          expect((yield* opencode.live).map((live) => live.id)).toContain(id);
+          expect((yield* opencode.live).map((live) => live.session)).toContain(
+            id,
+          );
           const outs = yield* opencode
             .send({
-              sessionID: id,
+              session: id,
               prompt: { text: 'Reply with just the word: ok' },
             })
             .pipe(Stream.runCollect);
@@ -166,7 +184,7 @@ describe.skipIf(!enabled)('OpenCode e2e', () => {
           const last = messages.data.find((message) => message.type === 'user');
           const outs = yield* opencode
             .fork({
-              sessionID: id,
+              session: id,
               before: last?.id,
               prompt: { text: 'Reply with just the word: fork' },
             } as never)
@@ -186,8 +204,8 @@ describe.skipIf(!enabled)('OpenCode e2e', () => {
           const opencode = yield* OpenCode;
           const steers: Array<Fiber.Fiber<ReadonlyArray<Out>, unknown>> = [];
           const outs = yield* opencode
-            .create({
-              session: { location, model, permissions: shell } as never,
+            .run({
+              options: { location, model, permissions: shell } as never,
               prompt: {
                 text: 'Use the shell tool to run: echo hi. Then reply with just: done',
               },
@@ -196,12 +214,12 @@ describe.skipIf(!enabled)('OpenCode e2e', () => {
               Stream.tap((out) =>
                 out._tag === 'Started'
                   ? Effect.sync(() => {
-                      ids.asked = out.id;
+                      ids.asked = out.session;
                     })
                   : out._tag === 'Requested'
                     ? opencode
                         .send({
-                          sessionID: ids.asked as SessionID,
+                          session: ids.asked as SessionID,
                           prompt: { text: 'Also add the word: steered' },
                           mode: 'steer',
                         })
@@ -244,7 +262,7 @@ describe.skipIf(!enabled)('OpenCode e2e', () => {
           const id = ids.asked as SessionID;
           const outs = yield* opencode
             .send({
-              sessionID: id,
+              session: id,
               prompt: { text: 'Reply with just the word: idle' },
               mode: 'steer',
             })
@@ -264,7 +282,7 @@ describe.skipIf(!enabled)('OpenCode e2e', () => {
           const id = ids.first as SessionID;
           const outs = yield* opencode
             .send({
-              sessionID: id,
+              session: id,
               prompt: { text: 'Count from 1 to 300, one number per line.' },
             })
             .pipe(
@@ -350,16 +368,16 @@ describe.skipIf(!enabled)('OpenCode e2e', () => {
           yield* call('config', opencode.config(at));
           yield* call('mcp', opencode.mcp(at));
           yield* call('usageLimits', opencode.usageLimits(at));
+          yield* call('integrations', opencode.integrations(at));
+          yield* call('info', opencode.info());
           yield* call(
             'compact',
             opencode.compact({ sessionID: ids.asked as SessionID }),
           );
           yield* call('remove', opencode.remove({ sessionID: fork }));
-          const client = yield* opencode.client;
-          const info: Effect.Effect<unknown, unknown> = client.server.info();
-          expect(yield* info).toBeDefined();
+          expect(yield* opencode.client).toBeDefined();
           save('methods', methods);
-          expect(Object.keys(methods)).toHaveLength(25);
+          expect(Object.keys(methods)).toHaveLength(27);
         }),
       120_000,
     );

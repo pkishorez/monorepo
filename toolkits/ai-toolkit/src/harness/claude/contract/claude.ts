@@ -17,10 +17,10 @@ import type { About, Limits } from './about.js';
 import type { ClaudeError, NotLive } from './errors.js';
 import type {
   ClaudeAnswer,
-  CreateInput,
   ForkInput,
   Live,
   Out,
+  RunInput,
   SendInput,
   StartInput,
 } from './out.js';
@@ -28,36 +28,37 @@ import type {
 export type FlagSettings = Parameters<Query['applyFlagSettings']>[0];
 
 export interface ClaudeService {
-  readonly create: (input: CreateInput) => Stream.Stream<Out, ClaudeError>;
+  readonly harness: 'claude';
+  readonly run: (input: RunInput) => Stream.Stream<Out, ClaudeError>;
   readonly fork: (input: ForkInput) => Stream.Stream<Out, ClaudeError>;
   readonly send: (input: SendInput) => Stream.Stream<Out, ClaudeError>;
   readonly respond: (
-    id: string,
+    session: string,
     requestId: string,
     answer: ClaudeAnswer,
   ) => Effect.Effect<void, NotLive | ClaudeError>;
-  readonly cancel: (id: string) => Effect.Effect<void, NotLive>;
-  readonly watch: (id: string) => Stream.Stream<Live>;
+  readonly cancel: (session: string) => Effect.Effect<void, NotLive>;
+  readonly watch: (session: string) => Stream.Stream<Live>;
   readonly live: Effect.Effect<ReadonlyArray<Live>>;
 
   readonly about: (input?: StartInput) => Effect.Effect<About, ClaudeError>;
   readonly limits: (input?: StartInput) => Effect.Effect<Limits, ClaudeError>;
   readonly contextUsage: (
-    id: string,
+    session: string,
   ) => Effect.Effect<SDKControlGetContextUsageResponse, NotLive | ClaudeError>;
   readonly mcpServerStatus: (
-    id: string,
+    session: string,
   ) => Effect.Effect<ReadonlyArray<McpServerStatus>, NotLive | ClaudeError>;
   readonly setModel: (
-    id: string,
+    session: string,
     model?: string,
   ) => Effect.Effect<void, NotLive | ClaudeError>;
   readonly setPermissionMode: (
-    id: string,
+    session: string,
     mode: PermissionMode,
   ) => Effect.Effect<void, NotLive | ClaudeError>;
   readonly applyFlagSettings: (
-    id: string,
+    session: string,
     settings: FlagSettings,
   ) => Effect.Effect<void, NotLive | ClaudeError>;
 
@@ -65,34 +66,34 @@ export interface ClaudeService {
     options?: ListSessionsOptions,
   ) => Effect.Effect<ReadonlyArray<SDKSessionInfo>, ClaudeError>;
   readonly sessionInfo: (
-    id: string,
+    session: string,
     options?: GetSessionInfoOptions,
   ) => Effect.Effect<SDKSessionInfo | undefined, ClaudeError>;
   readonly sessionMessages: (
-    id: string,
+    session: string,
     options?: GetSessionMessagesOptions,
   ) => Effect.Effect<ReadonlyArray<SessionMessage>, ClaudeError>;
   readonly listSubagents: (
-    id: string,
+    session: string,
     options?: ListSubagentsOptions,
   ) => Effect.Effect<ReadonlyArray<string>, ClaudeError>;
   readonly subagentMessages: (
-    id: string,
+    session: string,
     agentId: string,
     options?: GetSubagentMessagesOptions,
   ) => Effect.Effect<ReadonlyArray<SessionMessage>, ClaudeError>;
   readonly renameSession: (
-    id: string,
+    session: string,
     title: string,
     options?: SessionMutationOptions,
   ) => Effect.Effect<void, ClaudeError>;
   readonly tagSession: (
-    id: string,
+    session: string,
     tag: string | null,
     options?: SessionMutationOptions,
   ) => Effect.Effect<void, ClaudeError>;
   readonly deleteSession: (
-    id: string,
+    session: string,
     options?: SessionMutationOptions,
   ) => Effect.Effect<void, ClaudeError>;
 }

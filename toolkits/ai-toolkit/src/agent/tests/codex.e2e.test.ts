@@ -12,9 +12,13 @@ import { afterAll, describe, expect, layer } from '@effect/vitest';
 import { Effect, Layer, Stream } from 'effect';
 import { Codex } from '../../harness/codex/contract/index.ts';
 import { layer as codexReal } from '../../harness/codex/real/index.ts';
-import { Agent, type Entry, type Request, type RunInput } from '../index.ts';
-import { makeAgent } from '../shared/index.ts';
-import { codexAdapter } from '../shared/codex.ts';
+import {
+  Agent,
+  makeAgent,
+  type Entry,
+  type Request,
+  type RunInput,
+} from '../index.ts';
 
 const e2e = process.env['AI_TOOLKIT_E2E'] === '1';
 const TIMEOUT = 240_000;
@@ -31,8 +35,7 @@ const hash = () =>
 
 const before = e2e ? hash() : '';
 
-const clean: Omit<RunInput, 'prompt'> = {
-  harness: 'codex',
+const clean: Omit<RunInput<'codex'>, 'prompt'> = {
   cwd,
   model: { id: 'gpt-6-luna', effort: 'low' },
   policy: { level: 'ask' },
@@ -55,7 +58,7 @@ const allow = (request: Request) => ({
 const agentLayer = Layer.effect(
   Agent,
   Effect.gen(function* () {
-    return yield* makeAgent({ codex: codexAdapter(yield* Codex) });
+    return yield* makeAgent(yield* Codex);
   }),
 ).pipe(Layer.provideMerge(codexReal({ linger: '20 seconds' })));
 

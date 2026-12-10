@@ -2,29 +2,29 @@
   "sessions": {
     "data": [
       {
-        "id": "ses_de9104ce9ffe6Yr2IHNlNQRC5c",
-        "projectID": "573da1d77fcfb80d005d2e866e5995fe5e3754e1",
+        "id": "ses_d9f955819ffeUN5ZWARlHFwJ6N",
+        "projectID": "6e8da692fafe8daa23ad8232de137e7f3d1d39b0",
         "model": {
           "id": "gemini-3.5-flash-lite",
           "providerID": "google",
           "variant": "default"
         },
-        "cost": 0.0062152499999999986,
+        "cost": 0.00642051,
         "tokens": {
-          "input": 19472,
+          "input": 20156,
           "output": 3,
           "reasoning": 0,
           "cache": {
-            "read": 12205,
+            "read": 12207,
             "write": 0
           }
         },
         "outcome": "interrupted",
         "time": {
-          "created": "2026-11-26T08:18:57.435Z",
-          "updated": "2026-11-26T08:19:05.547Z",
-          "busy": "2026-11-26T08:19:04.687Z",
-          "idle": "2026-11-26T08:19:05.549Z"
+          "created": "2026-12-10T14:45:32.268Z",
+          "updated": "2026-12-10T14:45:39.923Z",
+          "busy": "2026-12-10T14:45:39.345Z",
+          "idle": "2026-12-10T14:45:39.924Z"
         },
         "title": "Greeting",
         "subpath": "../../../../../../../tmp/opencode-e2e",
@@ -33,31 +33,31 @@
         }
       },
       {
-        "id": "ses_de9103bc1ffe2cPZcgrcIa2Trd",
-        "projectID": "573da1d77fcfb80d005d2e866e5995fe5e3754e1",
+        "id": "ses_d9f9545aaffefT0VTORxT3Rb9V",
+        "projectID": "6e8da692fafe8daa23ad8232de137e7f3d1d39b0",
         "model": {
           "id": "gemini-3.5-flash-lite",
           "providerID": "google",
           "variant": "default"
         },
-        "cost": 0.007696929999999999,
+        "cost": 0.00799645,
         "tokens": {
-          "input": 23009,
-          "output": 25,
+          "input": 24032,
+          "output": 22,
           "reasoning": 0,
           "cache": {
-            "read": 24391,
+            "read": 24395,
             "write": 0
           }
         },
         "outcome": "succeeded",
         "time": {
-          "created": "2026-11-26T08:19:01.824Z",
-          "updated": "2026-11-26T08:19:04.678Z",
-          "busy": "2026-11-26T08:19:03.860Z",
-          "idle": "2026-11-26T08:19:04.681Z"
+          "created": "2026-12-10T14:45:36.982Z",
+          "updated": "2026-12-10T14:45:39.333Z",
+          "busy": "2026-12-10T14:45:38.659Z",
+          "idle": "2026-12-10T14:45:39.336Z"
         },
-        "title": "Run echo hi shell command",
+        "title": "Shell echo hi command",
         "subpath": "../../../../../../../tmp/opencode-e2e",
         "permissions": [
           {
@@ -71,36 +71,36 @@
         }
       },
       {
-        "id": "ses_de91040a7ffeb00LM4M9Wq5Btg",
+        "id": "ses_d9f954803ffeKVNgRrJBrS9znU",
         "fork": {
-          "sessionID": "ses_de9104ce9ffe6Yr2IHNlNQRC5c",
+          "sessionID": "ses_d9f955819ffeUN5ZWARlHFwJ6N",
           "boundary": {
             "type": "before",
-            "messageID": "msg_216efbbef001QBY8wf1RtRt871"
+            "messageID": "msg_2606ab545001sA9lmjmuxXK5dU"
           }
         },
-        "projectID": "573da1d77fcfb80d005d2e866e5995fe5e3754e1",
+        "projectID": "6e8da692fafe8daa23ad8232de137e7f3d1d39b0",
         "model": {
           "id": "gemini-3.5-flash-lite",
           "providerID": "google",
           "variant": "default"
         },
-        "cost": 0.00146071,
+        "cost": 0.00156307,
         "tokens": {
-          "input": 3640,
+          "input": 3981,
           "output": 1,
           "reasoning": 0,
           "cache": {
-            "read": 12207,
+            "read": 12209,
             "write": 0
           }
         },
         "outcome": "succeeded",
         "time": {
-          "created": "2026-11-26T08:19:00.569Z",
-          "updated": "2026-11-26T08:19:01.815Z",
-          "busy": "2026-11-26T08:19:00.585Z",
-          "idle": "2026-11-26T08:19:01.817Z"
+          "created": "2026-12-10T14:45:36.381Z",
+          "updated": "2026-12-10T14:45:36.974Z",
+          "busy": "2026-12-10T14:45:36.391Z",
+          "idle": "2026-12-10T14:45:36.976Z"
         },
         "title": "Greeting (fork #1)",
         "subpath": "../../../../../../../tmp/opencode-e2e",
@@ -110,34 +110,34 @@
       }
     ],
     "cursor": {
-      "previous": "eyJhbmNob3IiOnsiaWQiOiJzZXNfZGU5MTA0Y2U5ZmZlNllyMklITmxOUVJDNWMiLCJ0aW1lIjoxNzk1NjgxMTQ1NTQ3LCJkaXJlY3Rpb24iOiJwcmV2aW91cyJ9fQ",
-      "next": "eyJhbmNob3IiOnsiaWQiOiJzZXNfZGU5MTA0MGE3ZmZlYjAwTE00TTlXcTVCdGciLCJ0aW1lIjoxNzk1NjgxMTQxODE1LCJkaXJlY3Rpb24iOiJuZXh0In19"
+      "previous": "eyJhbmNob3IiOnsiaWQiOiJzZXNfZDlmOTU1ODE5ZmZlVU41WldBUmxIRndKNk4iLCJ0aW1lIjoxNzk2OTEzOTM5OTIzLCJkaXJlY3Rpb24iOiJwcmV2aW91cyJ9fQ",
+      "next": "eyJhbmNob3IiOnsiaWQiOiJzZXNfZDlmOTU0ODAzZmZlS1ZOZ1JySkJyUzl6blUiLCJ0aW1lIjoxNzk2OTEzOTM2OTc0LCJkaXJlY3Rpb24iOiJuZXh0In19"
     }
   },
   "session": {
-    "id": "ses_de9104ce9ffe6Yr2IHNlNQRC5c",
-    "projectID": "573da1d77fcfb80d005d2e866e5995fe5e3754e1",
+    "id": "ses_d9f955819ffeUN5ZWARlHFwJ6N",
+    "projectID": "6e8da692fafe8daa23ad8232de137e7f3d1d39b0",
     "model": {
       "id": "gemini-3.5-flash-lite",
       "providerID": "google",
       "variant": "default"
     },
-    "cost": 0.0062152499999999986,
+    "cost": 0.00642051,
     "tokens": {
-      "input": 19472,
+      "input": 20156,
       "output": 3,
       "reasoning": 0,
       "cache": {
-        "read": 12205,
+        "read": 12207,
         "write": 0
       }
     },
     "outcome": "interrupted",
     "time": {
-      "created": "2026-11-26T08:18:57.435Z",
-      "updated": "2026-11-26T08:19:05.547Z",
-      "busy": "2026-11-26T08:19:04.687Z",
-      "idle": "2026-11-26T08:19:05.549Z"
+      "created": "2026-12-10T14:45:32.268Z",
+      "updated": "2026-12-10T14:45:39.923Z",
+      "busy": "2026-12-10T14:45:39.345Z",
+      "idle": "2026-12-10T14:45:39.924Z"
     },
     "title": "Greeting",
     "subpath": "../../../../../../../tmp/opencode-e2e",
@@ -148,20 +148,20 @@
   "messages": {
     "data": [
       {
-        "id": "msg_216efd2cd001shkcmd0UA6TNte",
+        "id": "msg_2606ac5d4001a5Q9r7Y0yjsmns",
         "time": {
-          "created": "2026-11-26T08:19:05.549Z"
+          "created": "2026-12-10T14:45:39.924Z"
         },
         "type": "idle",
         "outcome": "interrupted"
       },
       {
-        "id": "msg_216efcf7700101QDkCNLBC2Kif",
+        "id": "msg_2606ac39b001qWYY1ewWgdgK9X",
         "time": {
-          "created": "2026-11-26T08:19:04.698Z",
-          "firstToken": "2026-11-26T08:19:05.534Z",
-          "streamed": "2026-11-26T08:19:05.545Z",
-          "completed": "2026-11-26T08:19:05.547Z"
+          "created": "2026-12-10T14:45:39.358Z",
+          "firstToken": "2026-12-10T14:45:39.917Z",
+          "streamed": "2026-12-10T14:45:39.922Z",
+          "completed": "2026-12-10T14:45:39.923Z"
         },
         "type": "assistant",
         "agent": "build",
@@ -177,43 +177,43 @@
         }
       },
       {
-        "id": "msg_216efcf6d0014Juhh4aTt0Yi8k",
+        "id": "msg_2606ac38f001UHlIDN8uQJ0cju",
         "time": {
-          "created": "2026-11-26T08:19:04.692Z"
+          "created": "2026-12-10T14:45:39.350Z"
         },
         "text": "Count from 1 to 300, one number per line.",
         "type": "user"
       }
     ],
     "cursor": {
-      "previous": "eyJpZCI6Im1zZ18yMTZlZmQyY2QwMDFzaGtjbWQwVUE2VE50ZSIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6InByZXZpb3VzIn0",
-      "next": "eyJpZCI6Im1zZ18yMTZlZmIzNzQwMDFEM0VQVHNZY0dsYUxTSCIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6Im5leHQifQ"
+      "previous": "eyJpZCI6Im1zZ18yNjA2YWM1ZDQwMDFhNVE5cjdZMHlqc21ucyIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6InByZXZpb3VzIn0",
+      "next": "eyJpZCI6Im1zZ18yNjA2YWE4NWMwMDEwWFZTQWphY0RqMnB6SCIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6Im5leHQifQ"
     }
   },
   "message": {
-    "id": "msg_216efcf6d0014Juhh4aTt0Yi8k",
+    "id": "msg_2606ac38f001UHlIDN8uQJ0cju",
     "time": {
-      "created": "2026-11-26T08:19:04.692Z"
+      "created": "2026-12-10T14:45:39.350Z"
     },
     "text": "Count from 1 to 300, one number per line.",
     "type": "user"
   },
   "context": [
     {
-      "id": "msg_216efb374001D3EPTsYcGlaLSH",
+      "id": "msg_2606aa85c0010XVSAjacDj2pzH",
       "time": {
-        "created": "2026-11-26T08:18:58.135Z"
+        "created": "2026-12-10T14:45:33.371Z"
       },
       "text": "Reply with just the word: hi",
       "type": "user"
     },
     {
-      "id": "msg_216efb61f001CPaEdPfgWCRFlO",
+      "id": "msg_2606aac8b001ajjtJSTuTv24Sg",
       "time": {
-        "created": "2026-11-26T08:18:58.213Z",
-        "firstToken": "2026-11-26T08:18:59.644Z",
-        "streamed": "2026-11-26T08:18:59.655Z",
-        "completed": "2026-11-26T08:18:59.657Z"
+        "created": "2026-12-10T14:45:33.460Z",
+        "firstToken": "2026-12-10T14:45:35.663Z",
+        "streamed": "2026-12-10T14:45:35.668Z",
+        "completed": "2026-12-10T14:45:35.669Z"
       },
       "type": "assistant",
       "agent": "build",
@@ -224,9 +224,9 @@
       },
       "finish": "stop",
       "rawFinish": "STOP",
-      "cost": 0.004683099999999999,
+      "cost": 0.004786,
       "tokens": {
-        "input": 15602,
+        "input": 15945,
         "output": 1,
         "reasoning": 0,
         "cache": {
@@ -236,9 +236,9 @@
       }
     },
     {
-      "id": "msg_216efbbcd001Ed4t0fBXH00hY4",
+      "id": "msg_2606ab539001NzLPWXg2O5rXpH",
       "time": {
-        "created": "2026-11-26T08:18:59.661Z"
+        "created": "2026-12-10T14:45:35.673Z"
       },
       "type": "idle",
       "outcome": "succeeded"
@@ -246,7 +246,7 @@
   ],
   "diff": [],
   "revert": {
-    "messageID": "msg_216efcf6d0014Juhh4aTt0Yi8k",
+    "messageID": "msg_2606ac38f001UHlIDN8uQJ0cju",
     "files": []
   },
   "unrevert": null,
@@ -262,6 +262,18 @@
     },
     "data": [
       {
+        "id": "openai",
+        "integrationID": "openai",
+        "name": "OpenAI",
+        "activation": "auto",
+        "package": "@opencode/ai/providers/openai/responses",
+        "headers": {
+          "originator": "opencode",
+          "x-codex-beta-features": "remote_compaction_v2",
+          "chatgpt-account-id": "491cd3de-736e-4d9c-9dd3-921302166eb1"
+        }
+      },
+      {
         "id": "opencode",
         "integrationID": "opencode",
         "name": "OpenCode",
@@ -274,13 +286,6 @@
         "name": "Google",
         "activation": "auto",
         "package": "@opencode/ai/providers/google"
-      },
-      {
-        "id": "anthropic",
-        "integrationID": "anthropic",
-        "name": "Anthropic",
-        "activation": "auto",
-        "package": "@opencode/ai/providers/anthropic"
       }
     ]
   },
@@ -290,18 +295,16 @@
     },
     "data": [
       {
-        "id": "seaglass-alpha-free",
-        "modelID": "seaglass-alpha-free",
+        "id": "muse-ember-1.1-free",
+        "modelID": "muse-ember-1.1-free",
         "providerID": "opencode",
         "type": "chat",
-        "name": "Seaglass Alpha Free",
-        "compatibility": {
-          "reasoningField": "reasoning_content"
-        },
-        "package": "@opencode/ai/providers/openai-compatible",
+        "family": "muse-ember-free",
+        "name": "Muse Ember 1.1 Free",
+        "package": "@opencode/ai/providers/openai/responses",
         "capabilities": {
           "tools": true,
-          "input": ["text"],
+          "input": ["text", "image", "video"],
           "output": ["text"],
           "temperature": true
         },
@@ -317,7 +320,7 @@
           }
         ],
         "time": {
-          "released": 1795651200000
+          "released": 1796688000000
         },
         "cost": [
           {
@@ -333,16 +336,16 @@
         "enabled": true,
         "limit": {
           "context": 1048576,
-          "output": 131072
+          "output": 270000
         }
       },
       {
-        "id": "upstage/solar-mini-4-5",
-        "modelID": "upstage/solar-mini-4-5",
+        "id": "meta/muse-ember-1.1:free",
+        "modelID": "meta/muse-ember-1.1:free",
         "providerID": "openrouter",
         "type": "chat",
-        "family": "solar-mini",
-        "name": "Solar Mini 4.5 (Preview)",
+        "family": "muse-ember",
+        "name": "Muse Ember 1.1 (free)",
         "package": "@opencode/ai/providers/openrouter",
         "headers": {
           "HTTP-Referer": "https://opencode.ai/",
@@ -350,30 +353,30 @@
         },
         "capabilities": {
           "tools": true,
-          "input": ["text"],
+          "input": ["text", "image", "video"],
           "output": ["text"],
           "temperature": true
         },
         "variants": [
           {
-            "id": "none"
-          },
-          {
             "id": "minimal"
           },
           {
             "id": "low"
+          },
+          {
+            "id": "medium"
           }
         ],
         "time": {
-          "released": 1795478400000
+          "released": 1796688000000
         },
         "cost": [
           {
-            "input": 0.01,
-            "output": 0.04,
+            "input": 0,
+            "output": 0,
             "cache": {
-              "read": 0.001,
+              "read": 0,
               "write": 0
             }
           }
@@ -381,57 +384,53 @@
         "status": "active",
         "enabled": true,
         "limit": {
-          "context": 524288,
-          "output": 131072
+          "context": 1048576,
+          "output": 524288
         }
       },
       {
-        "id": "upstage/solar-pro-4-contributor",
-        "modelID": "upstage/solar-pro-4-contributor",
-        "providerID": "openrouter",
+        "id": "subq-savant-1.4-free",
+        "modelID": "subq-savant-1.4-free",
+        "providerID": "opencode",
         "type": "chat",
-        "family": "solar-pro",
-        "name": "Solar Pro 4 Contributor",
-        "package": "@opencode/ai/providers/openrouter",
-        "headers": {
-          "HTTP-Referer": "https://opencode.ai/",
-          "X-Title": "opencode"
-        },
+        "family": "subq-savant",
+        "name": "SubQ Savant 1.4 Free",
+        "package": "@opencode/ai/providers/openai-compatible/responses",
         "capabilities": {
           "tools": true,
-          "input": ["text"],
+          "input": ["text", "image", "pdf"],
           "output": ["text"],
-          "temperature": true
+          "temperature": false
         },
         "variants": [
           {
-            "id": "none"
-          },
-          {
-            "id": "minimal"
-          },
-          {
             "id": "low"
+          },
+          {
+            "id": "high"
+          },
+          {
+            "id": "max"
           }
         ],
         "time": {
-          "released": 1795478400000
+          "released": 1796342400000
         },
         "cost": [
           {
-            "input": 0.09,
-            "output": 0.36,
+            "input": 0,
+            "output": 0,
             "cache": {
-              "read": 0.018,
+              "read": 0,
               "write": 0
             }
           }
         ],
-        "status": "active",
+        "status": "beta",
         "enabled": true,
         "limit": {
-          "context": 524288,
-          "output": 131072
+          "context": 4194304,
+          "output": 4194304
         }
       }
     ]
@@ -441,18 +440,16 @@
       "directory": "/tmp/opencode-e2e"
     },
     "data": {
-      "id": "seaglass-alpha-free",
-      "modelID": "seaglass-alpha-free",
+      "id": "muse-ember-1.1-free",
+      "modelID": "muse-ember-1.1-free",
       "providerID": "opencode",
       "type": "chat",
-      "name": "Seaglass Alpha Free",
-      "compatibility": {
-        "reasoningField": "reasoning_content"
-      },
-      "package": "@opencode/ai/providers/openai-compatible",
+      "family": "muse-ember-free",
+      "name": "Muse Ember 1.1 Free",
+      "package": "@opencode/ai/providers/openai/responses",
       "capabilities": {
         "tools": true,
-        "input": ["text"],
+        "input": ["text", "image", "video"],
         "output": ["text"],
         "temperature": true
       },
@@ -468,7 +465,7 @@
         }
       ],
       "time": {
-        "released": 1795651200000
+        "released": 1796688000000
       },
       "cost": [
         {
@@ -484,7 +481,7 @@
       "enabled": true,
       "limit": {
         "context": 1048576,
-        "output": 131072
+        "output": 270000
       }
     }
   },
@@ -646,11 +643,72 @@
     },
     "data": null
   },
+  "integrations": {
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": [
+      {
+        "id": "302ai",
+        "name": "302.AI",
+        "methods": [
+          {
+            "type": "key"
+          },
+          {
+            "type": "env",
+            "names": ["302AI_API_KEY"]
+          }
+        ],
+        "connections": []
+      },
+      {
+        "id": "fiftyx",
+        "name": "50X",
+        "methods": [
+          {
+            "type": "key"
+          },
+          {
+            "type": "env",
+            "names": ["FIFTYX_API_KEY"]
+          }
+        ],
+        "connections": []
+      },
+      {
+        "id": "abacus",
+        "name": "Abacus",
+        "methods": [
+          {
+            "type": "key"
+          },
+          {
+            "type": "env",
+            "names": ["ABACUS_API_KEY"]
+          }
+        ],
+        "connections": []
+      }
+    ]
+  },
+  "info": {
+    "version": "2.4.1",
+    "pid": 7717,
+    "hostname": "host",
+    "urls": [],
+    "paths": {
+      "tmp": "/tmp/opencode"
+    },
+    "capabilities": {
+      "persistentPty": true
+    }
+  },
   "compact": {
-    "id": "msg_216efd3150015jmKXDMEtd3Yf4",
-    "sessionID": "ses_de9103bc1ffe2cPZcgrcIa2Trd",
+    "id": "msg_2606ac619001v7k43ASZWR3xQS",
+    "sessionID": "ses_d9f9545aaffefT0VTORxT3Rb9V",
     "time": {
-      "created": "2026-11-26T08:19:05.621Z"
+      "created": "2026-12-10T14:45:39.993Z"
     },
     "type": "compaction",
     "payload": {},

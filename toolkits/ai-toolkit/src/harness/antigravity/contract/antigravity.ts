@@ -9,6 +9,7 @@ import type {
   ListSessionsRequest,
   ListSessionsResponse,
   NewSessionRequest,
+  NewSessionResponse,
   PromptResponse,
   RequestPermissionRequest,
   RequestPermissionResponse,
@@ -39,18 +40,18 @@ export type ConfigValue = SetSessionConfigOptionRequest extends infer Request
     : never
   : never;
 
-export interface RunInput {
+export interface RunOptions {
   readonly prompt: Array<ContentBlock>;
   readonly config?: ReadonlyArray<ConfigValue>;
   readonly flags?: Flags;
 }
 
-export interface CreateInput extends RunInput {
+export interface RunInput extends RunOptions {
   readonly session: NewSessionRequest;
   readonly systemPrompt?: string;
 }
 
-export interface SendInput extends RunInput {
+export interface SendInput extends RunOptions {
   readonly session: ResumeSessionRequest;
   readonly mode?: 'queue' | 'steer';
 }
@@ -70,7 +71,7 @@ export type Request =
 export type Answer = RequestPermissionResponse | CreateElicitationResponse;
 
 export type Out = Data.TaggedEnum<{
-  Started: { readonly id: string };
+  Started: { readonly session: string };
   Queued: { readonly position: number };
   Record: { readonly record: SessionNotification };
   Requested: { readonly request: Request };
@@ -83,7 +84,7 @@ export type Out = Data.TaggedEnum<{
 }>;
 
 export interface Live {
-  readonly id: string;
+  readonly session: string;
   readonly status: 'starting' | 'running' | 'ready';
   readonly queue: number;
   readonly requests: ReadonlyArray<Request>;
@@ -95,40 +96,49 @@ export interface Live {
   readonly update?: SessionNotification;
 }
 
+export interface About {
+  readonly initialize: InitializeResponse;
+  readonly session?: NewSessionResponse;
+}
+
+export interface AntigravityService {
+  readonly harness: 'antigravity';
+  readonly run: (input: RunInput) => Stream.Stream<Out, AntigravityError>;
+  readonly send: (input: SendInput) => Stream.Stream<Out, AntigravityError>;
+  readonly respond: (
+    session: string,
+    requestId: JsonRpcId,
+    answer: Answer,
+  ) => Effect.Effect<void, NotLive | AntigravityError>;
+  readonly cancel: (session: string) => Effect.Effect<void, NotLive>;
+  readonly watch: (session: string) => Stream.Stream<Live>;
+  readonly live: Effect.Effect<ReadonlyArray<Live>>;
+  readonly initialize: (
+    flags?: Flags,
+  ) => Effect.Effect<InitializeResponse, AntigravityError>;
+  readonly about: (flags?: Flags) => Effect.Effect<About, AntigravityError>;
+  readonly listSessions: (
+    request?: ListSessionsRequest,
+    flags?: Flags,
+  ) => Effect.Effect<ListSessionsResponse, AntigravityError>;
+  readonly closeSession: (
+    session: string,
+  ) => Effect.Effect<void, NotLive | AntigravityError>;
+  readonly setConfigOption: (
+    request: SetSessionConfigOptionRequest,
+  ) => Effect.Effect<
+    SetSessionConfigOptionResponse,
+    NotLive | AntigravityError
+  >;
+  readonly prompt: (
+    input: PromptInput,
+  ) => Effect.Effect<Result, AntigravityError>;
+  readonly connection: (
+    session: string,
+  ) => Effect.Effect<ClientContext, NotLive>;
+}
+
 export class Antigravity extends Context.Service<
   Antigravity,
-  {
-    readonly create: (
-      input: CreateInput,
-    ) => Stream.Stream<Out, AntigravityError>;
-    readonly send: (input: SendInput) => Stream.Stream<Out, AntigravityError>;
-    readonly respond: (
-      id: string,
-      requestId: JsonRpcId,
-      answer: Answer,
-    ) => Effect.Effect<void, NotLive | AntigravityError>;
-    readonly cancel: (id: string) => Effect.Effect<void, NotLive>;
-    readonly watch: (id: string) => Stream.Stream<Live>;
-    readonly live: Effect.Effect<ReadonlyArray<Live>>;
-    readonly initialize: (
-      flags?: Flags,
-    ) => Effect.Effect<InitializeResponse, AntigravityError>;
-    readonly listSessions: (
-      request?: ListSessionsRequest,
-      flags?: Flags,
-    ) => Effect.Effect<ListSessionsResponse, AntigravityError>;
-    readonly closeSession: (
-      id: string,
-    ) => Effect.Effect<void, NotLive | AntigravityError>;
-    readonly setConfigOption: (
-      request: SetSessionConfigOptionRequest,
-    ) => Effect.Effect<
-      SetSessionConfigOptionResponse,
-      NotLive | AntigravityError
-    >;
-    readonly prompt: (
-      input: PromptInput,
-    ) => Effect.Effect<Result, AntigravityError>;
-    readonly connection: (id: string) => Effect.Effect<ClientContext, NotLive>;
-  }
+  AntigravityService
 >()('@kestack/ai-toolkit/Antigravity') {}

@@ -13,6 +13,7 @@ export interface Options {
   readonly command?: string;
   readonly args?: ReadonlyArray<string>;
   readonly env?: Readonly<Record<string, string>>;
+  readonly home?: string;
 }
 
 interface Envelope {
@@ -53,7 +54,10 @@ const start =
             [...(options.args ?? []), 'app-server'],
             {
               cwd: cwd ?? process.cwd(),
-              env: options.env,
+              env:
+                options.home === undefined
+                  ? options.env
+                  : { ...options.env, CODEX_HOME: options.home },
               extendEnv: true,
               stdin: Stream.fromQueue(input).pipe(Stream.encodeText),
               forceKillAfter: '3 seconds',
@@ -138,7 +142,7 @@ const start =
           return (yield* Deferred.await(call)) as Result<M>;
         });
 
-      yield* request('initialize', {
+      const about = yield* request('initialize', {
         clientInfo: {
           name: 'ai-toolkit',
           title: 'AI Toolkit',
@@ -152,6 +156,7 @@ const start =
         request,
         respond: (id, answer) => write({ id, result: answer }),
         messages: Stream.fromQueue(messages),
+        about,
       } satisfies Connection;
     });
 

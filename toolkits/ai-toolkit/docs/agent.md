@@ -5,8 +5,8 @@ README of that subpath says how to use it; this page says why it is shaped so.
 
 ## Goal
 
-One building block: given a folder, a harness and a question, run it and give
-the answer. The caller decides what the agent sees (only these skills, only
+One building block: given a harness, a folder and a question, run it and
+give the answer. The caller decides what the agent sees (only these skills, only
 these MCP servers, none of the user's own setup, where the harness allows
 it), and nothing the agent asks for happens until the person says so: a tool
 permission, a question, a plan, an MCP elicitation. Queue, steer, fork and
@@ -17,12 +17,25 @@ came, so a better projection later can read all of the history again.
 
 ```
 src/harness/<name>/   one Service per harness, in its own words
-src/agent/            the Agent: one Service over the harness Services
+src/agent/            the Agent: one interface over one harness Service
 src/projection/       records and stored entries in, Messages out
 ```
 
-- The harness folders stay the escape hatch: anything a harness can do that
-  the Agent does not offer is reached through its own Service.
+```ts
+const claude = yield * makeClaude({ home }); // the harness, in full
+const agent = yield * makeAgent(claude); // the common interface over it
+```
+
+- An agent wraps one harness Service value. The app makes the harness with
+  its own options (`home`, the harness's config folder, so two sign-ins of
+  one harness are two values) and keeps it: anything the Agent does not
+  offer, such as limits, compaction or past sessions, is a call on that
+  same value. The Agent never wraps or reshapes those.
+- The Agent holds only what means the same on every harness: running,
+  requests, text, `status` and `capabilities`. A shared shape for limits
+  would fit no harness, so there is none.
+- `native` on an input is the harness's own options, typed by the harness
+  the agent wraps, applied last.
 - The Agent imports each harness's `contract/` and the projection; the
   projection imports only harness contracts. Each harness's projector is the
   one place that knows how to show that harness's requests (`question`) and
@@ -39,11 +52,22 @@ agent.fork({ ...input, session, at });
 agent.respond(session, requestId, reply);
 agent.cancel(session);
 agent.watch(session); // Stream<Live>: running, open requests
-agent.capabilities(harness);
 agent.ask({ ...input, onRequest }); // Effect<Answer>; every request through onRequest
+agent.status; // Effect<Status>: installed, version, signed in, models
+agent.capabilities; // what this harness can do
+agent.harness; // 'claude' | 'codex' | 'opencode' | 'antigravity'
 ```
 
-The input: `harness`, `cwd`, `prompt`, `images?`, `setup?` (`defaults:
+Every method fails with one of four errors: `NoSession` (not live, or not
+known to the harness), `NoRequest` (answered or expired), `Unsupported` (the
+harness cannot do it) or `Failed` (the harness's own error as `cause`).
+
+`status` never fails for a missing harness: it says `installed: false`.
+Signed in is read the harness's own way: Claude's account, Codex's
+`account`, OpenCode's connected integrations, Antigravity's `session/new`
+refusing without a sign-in. Antigravity gives no account, only a tier.
+
+The input: `cwd`, `prompt`, `images?`, `setup?` (`defaults:
 'user' | 'none'`, `skills` roots, `mcp`, `instructions`), `policy?` (`level:
 'ask' | 'edits' | 'auto' | 'full'`, `plan`), `model?` (`id`, `effort`),
 `stream?` (`{ words, every }` or `'raw'`), `native?` (the harness's own
@@ -148,15 +172,17 @@ version, bumped when projection changes, and that bump wipes it the same way.
 ## Clean setup: each harness's own switches only
 
 No temporary home folders, no copied sign-in, nothing written to the user's
-files. What a harness cannot leave out with a switch of its own, it does not,
-and `capabilities(harness).clean` says so.
+files. One exception, kept small: OpenCode's host has no switch for its global
+config, so `defaults: 'none'` points it at an empty folder made for the host
+and removed with it; sign-in stays the user's. What a harness cannot leave out with a switch of its own, it does not,
+and `capabilities.clean` says so.
 
-| Harness     | Leaves out                                                                                   | Cannot leave out                                |
-| ----------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Claude      | settings and CLAUDE.md (`settingSources: []`), MCP (`strictMcpConfig`), skills (allow-list)  | built-in skills, plugins and agents             |
-| Codex       | every user MCP server and skill, by name, plus apps, hooks and plugins, in the thread config | `~/.codex/AGENTS.md`                            |
-| OpenCode    | the user's skills (a session rule)                                                           | config, instructions and MCP: only a clean host |
-| Antigravity | nothing                                                                                      | settings, hooks, skills, MCP servers, GEMINI.md |
+| Harness     | Leaves out                                                                                                 | Cannot leave out                                |
+| ----------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Claude      | settings and CLAUDE.md (`settingSources: []`), MCP (`strictMcpConfig`), skills (allow-list)                | built-in skills, plugins and agents             |
+| Codex       | every user MCP server and skill, by name, plus apps, hooks and plugins, in the thread config               | `~/.codex/AGENTS.md`                            |
+| OpenCode    | the user's skills (a session rule); config, instructions and MCP with `makeOpenCode({ defaults: 'none' })` | nothing                                         |
+| Antigravity | nothing                                                                                                    | settings, hooks, skills, MCP servers, GEMINI.md |
 
 ## Known limits
 

@@ -4,7 +4,7 @@ export type { OpenCodeService } from './service.js';
 export type {
   Answer,
   Client,
-  CreateInput,
+  Defaults,
   Event,
   FormAnswer,
   FormCreated,
@@ -19,6 +19,7 @@ export type {
   PermissionAsked,
   Prompt,
   Request,
+  RunInput,
   SendInput,
   SessionID,
   SessionInfo,

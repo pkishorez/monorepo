@@ -4,6 +4,7 @@ export { CodexError, NotLive } from './errors.ts';
 export type {
   ApprovalsReviewer,
   AskForApproval,
+  InitializeResponse,
   RequestId,
   SandboxMode,
   SandboxPolicy,
@@ -18,7 +19,7 @@ export type {
 } from './protocol.gen.ts';
 export type {
   Answer,
-  CreateInput,
+  CodexService,
   ForkInput,
   ItemCompleted,
   Live,
@@ -27,6 +28,7 @@ export type {
   Out,
   Params,
   Result,
+  RunInput,
   SendInput,
   TurnInput,
 } from './codex.ts';
