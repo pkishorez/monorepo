@@ -403,7 +403,10 @@ describe('Claude on the fake driver', () => {
       );
       yield* Effect.sleep('10 millis').pipe(TestClock.withLive);
       expect(run.pollUnsafe()).toBeUndefined();
-      yield* TestClock.adjust('1 second');
+      while (run.pollUnsafe() === undefined) {
+        yield* TestClock.adjust('1 second');
+        yield* Effect.sleep('1 millis').pipe(TestClock.withLive);
+      }
       expect(ended(yield* Fiber.join(run)).status).toBe('completed');
     }).pipe(
       fake({

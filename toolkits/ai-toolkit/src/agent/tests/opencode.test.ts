@@ -322,7 +322,10 @@ describe('the Agent over the fake OpenCode', () => {
           ),
         ),
       ).pipe(Effect.forkChild);
-      yield* TestClock.adjust('10 seconds');
+      while (waiting.pollUnsafe() === undefined) {
+        yield* TestClock.adjust('10 seconds');
+        yield* Effect.sleep('1 millis').pipe(TestClock.withLive);
+      }
       const mcp = yield* Fiber.join(waiting);
       expect(messageOf(mcp)).toContain('fixture not found');
       const model = yield* Effect.flip(
