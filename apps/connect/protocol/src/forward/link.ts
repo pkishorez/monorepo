@@ -17,6 +17,9 @@ export const isFilePath = (path: string) =>
   ![...path].some((char) => char < ' ' || '?#\\'.includes(char)) &&
   path.split('/').every(segmentOk);
 
+export const encodedPath = (path: string) =>
+  path.split('/').map(encodeURIComponent).join('/');
+
 export const FilePath = Schema.String.check(
   Schema.makeFilter((path: string) => isFilePath(path), {
     expected: 'a path under files/, with no empty, . or .. part',

@@ -6,11 +6,8 @@ import type {
   PhoneDownload,
   PhoneNews,
 } from '@kestack/connect-protocol/forward';
-import {
-  keeperAt,
-  type KeptFile,
-  type Line,
-} from '../ui/store/tree/kept/kept.ts';
+import { keeperAt, type KeptFile } from '../ui/store/tree/kept/kept.ts';
+import type { Line } from '../ui/phone/line.ts';
 import {
   fileOf,
   PIECE,
@@ -272,5 +269,201 @@ describe('keeping a file on this device', () => {
       url: 'https://x/connect/file/t',
       title: 'A',
     });
+  });
+
+  const keeping = (over: object = {}) =>
+    new TextEncoder().encode(
+      JSON.stringify({
+        key: 'talk',
+        title: 'Talk',
+        file: 'talk.mp4',
+        path: 'videos/talk.mp4',
+        ...over,
+      }),
+    );
+
+  const keptRecord = (size: number) =>
+    new TextEncoder().encode(
+      JSON.stringify({ key: 'talk', title: 'Talk', size, file: 'talk.mp4' }),
+    );
+
+  const inBrowser = (
+    { writer, folder }: ReturnType<typeof disk>,
+    fetch: typeof globalThis.fetch,
+  ) =>
+    keeperAt({
+      computer: 'c1',
+      folder: ['x'],
+      directory: async () => folder,
+      writer: () => writer,
+      line: () => null,
+      fetch,
+    });
+
+  it('asks for a path with spaces, other letters and % as the Computer reads it', async () => {
+    const asked: Array<string> = [];
+    const keeper = inBrowser(disk(), async (input) => {
+      asked.push(String(input));
+      return new Response(bytes(3));
+    });
+    await Effect.runPromise(
+      keeper.keep({ key: 'a', title: 'A', path: 'my clips/100% é.mp4' }),
+    );
+    await lastOf(keeper, 'a');
+    expect(asked).toEqual(['/c/c1/files/my%20clips/100%25%20%C3%A9.mp4']);
+  });
+
+  it('in a browser, goes on from where it stopped only for the same version of the file', async () => {
+    const body = bytes(100);
+    const at = disk();
+    at.files.set('talk.mp4', body.slice(0, 40));
+    at.files.set('talk.keeping.json', keeping({ version: '"v1"' }));
+    const headers: Array<unknown> = [];
+    const keeper = inBrowser(at, async (_, init) => {
+      headers.push(init?.headers);
+      return new Response(body.slice(40), {
+        status: 206,
+        headers: { 'content-range': 'bytes 40-99/100', etag: '"v1"' },
+      });
+    });
+    expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
+    expect(headers).toEqual([{ range: 'bytes=40-', 'if-range': '"v1"' }]);
+    expect(at.files.get('talk.mp4')).toEqual(body);
+  });
+
+  it('in a browser, starts over when the file changed or its version is not known', async () => {
+    const body = bytes(60);
+    for (const version of ['"v1"', undefined]) {
+      const at = disk();
+      at.files.set('talk.mp4', new Uint8Array(80).fill(9));
+      at.files.set('talk.keeping.json', keeping({ version }));
+      const keeper = inBrowser(
+        at,
+        async () => new Response(body, { headers: { etag: '"v2"' } }),
+      );
+      expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
+      expect(at.files.get('talk.mp4')).toEqual(body);
+    }
+  });
+
+  it('writes nothing more once the file is dropped, and keeping it again starts clean', async () => {
+    const at = disk();
+    const body = bytes(PIECE + 9);
+    let go: () => void = () => undefined;
+    let calls = 0;
+    const keeper = inBrowser(at, async () => {
+      calls += 1;
+      if (calls > 1) return new Response(body);
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start: (control) => {
+            control.enqueue(new Uint8Array(PIECE).fill(7));
+            go = () => {
+              control.enqueue(new Uint8Array(9).fill(7));
+              control.close();
+            };
+          },
+        }),
+      );
+    });
+    const file = { key: 'talk', title: 'Talk', path: 'videos/talk.mp4' };
+    await Effect.runPromise(keeper.keep(file));
+    while (at.files.get('talk.mp4')?.byteLength !== PIECE)
+      await new Promise((done) => setTimeout(done, 1));
+    const dropped = Effect.runPromise(keeper.drop('talk'));
+    go();
+    await dropped;
+    expect([...at.files.keys()]).toEqual([]);
+    await Effect.runPromise(keeper.keep(file));
+    expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
+    expect(at.files.get('talk.mp4')).toEqual(body);
+  });
+
+  it('forgets a file the Computer no longer has, so it is not tried for ever', async () => {
+    const at = disk();
+    at.files.set('talk.keeping.json', keeping());
+    const keeper = inBrowser(at, async () => new Response('', { status: 404 }));
+    expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Failed' });
+    expect([...at.files.keys()]).toEqual([]);
+  });
+
+  const phoneWith = (downloads: ReadonlyArray<PhoneDownload>) => {
+    let held = downloads;
+    const asks: Array<PhoneAsk> = [];
+    const line: Line = {
+      offers: async () => ({
+        feel: false,
+        notify: false,
+        download: true,
+        links: false,
+      }),
+      hear: () => () => undefined,
+      ask: async (ask): Promise<PhoneAnswer | null> => {
+        asks.push(ask);
+        if (ask._tag === 'Downloads')
+          return { _tag: 'Downloads', downloads: held };
+        if (ask._tag === 'Remove')
+          held = held.filter(({ id }) => id !== ask.id);
+        if (ask._tag === 'Download')
+          held = [
+            ...held,
+            {
+              id: ask.id,
+              state: 'done',
+              received: 5,
+              total: 5,
+              error: null,
+            },
+          ];
+        return ask._tag === 'Read'
+          ? { _tag: 'Piece', bytes: bytes(5), eof: true }
+          : { _tag: 'Done' };
+      },
+    };
+    return { asks, line, left: () => held.map(({ id }) => id) };
+  };
+
+  const download = (
+    id: string,
+    state: PhoneDownload['state'] = 'done',
+  ): PhoneDownload => ({ id, state, received: 5, total: 5, error: null });
+
+  const inApps = ({ writer, folder }: ReturnType<typeof disk>, line: Line) =>
+    keeperAt({
+      computer: 'c1',
+      folder: ['x'],
+      directory: async () => folder,
+      writer: () => writer,
+      line: () => line,
+      fetch: async () => Response.json({ url: 'https://x/t', until: 1 }),
+    });
+
+  it('in the apps, has the phone delete copies that are kept already or that nothing asks for', async () => {
+    const at = disk();
+    at.files.set('talk.mp4', bytes(5));
+    at.files.set('talk.json', keptRecord(5));
+    at.files.set('talk.keeping.json', keeping());
+    const phone = phoneWith([
+      download('c1/talk'),
+      download('c1/forgotten'),
+      download('c2/other'),
+    ]);
+    const keeper = inApps(at, phone.line);
+    expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
+    while (phone.left().length > 1)
+      await new Promise((done) => setTimeout(done, 1));
+    expect(phone.left()).toEqual(['c2/other']);
+    expect([...at.files.keys()].sort()).toEqual(['talk.json', 'talk.mp4']);
+    expect(phone.asks.some(({ _tag }) => _tag === 'Read')).toBe(false);
+  });
+
+  it('in the apps, downloads again with a fresh link when the phone’s download had failed', async () => {
+    const at = disk();
+    at.files.set('talk.keeping.json', keeping());
+    const phone = phoneWith([download('c1/talk', 'failed')]);
+    const keeper = inApps(at, phone.line);
+    expect(await lastOf(keeper, 'talk')).toMatchObject({ _tag: 'Kept' });
+    expect(phone.asks.map(({ _tag }) => _tag)).toContain('Download');
+    expect(at.files.get('talk.mp4')).toEqual(bytes(5));
   });
 });

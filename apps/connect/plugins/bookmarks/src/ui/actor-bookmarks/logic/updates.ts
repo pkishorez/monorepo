@@ -52,7 +52,7 @@ export const updates: UpdatesOf<typeof BookmarksShape> = {
     model.shared.some((each) => each.id === id)
       ? {}
       : { model: { shared: [...model.shared, { id, url }] } },
-  SharedSaving: ({ id }, data) => {
+  SharedPicked: ({ id }, data) => {
     const link = data.model.shared.find((each) => each.id === id);
     const target = pickedOf(data);
     return link === undefined || target === null

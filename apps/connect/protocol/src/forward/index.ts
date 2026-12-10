@@ -51,6 +51,7 @@ export {
   FILE_LINK_PREFIX,
   FileLink,
   FilePath,
+  encodedPath,
   isFilePath,
   LINK_MAX_AGE,
   LINK_PATH,

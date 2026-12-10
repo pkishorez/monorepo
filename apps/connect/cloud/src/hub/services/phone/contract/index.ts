@@ -18,6 +18,11 @@ export class Phone extends Context.Service<
     readonly feel: (touch: Touch) => Effect.Effect<void>;
     readonly shared: Stream.Stream<ReadonlyArray<SharedLink>>;
     readonly hand: (link: string, at: AppAt) => Effect.Effect<void>;
+    readonly keepAccounts: (keep: ReadonlyArray<string>) => Effect.Effect<void>;
+    readonly keepComputers: (
+      at: AppAt,
+      keep: ReadonlyArray<string>,
+    ) => Effect.Effect<void>;
     readonly tapped: Stream.Stream<string>;
   }
 >()('Device/service/Phone') {}

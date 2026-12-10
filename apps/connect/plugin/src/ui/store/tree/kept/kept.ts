@@ -1,5 +1,6 @@
 import { Data, Effect, Schema, Stream, SubscriptionRef } from 'effect';
 import {
+  encodedPath,
   LINK_PATH,
   LinkGiven,
   PHONE_READ_WAIT,
@@ -20,6 +21,7 @@ import {
   resumeAt,
   stemOf,
   totalOf,
+  versionOf,
   writtenKeeping,
   writtenKept,
 } from './records.js';
@@ -109,7 +111,9 @@ const namesIn = async (folder: FileSystemDirectoryHandle) => {
 
 const encoded = (text: string) => new TextEncoder().encode(text);
 
-const locked = <A>(run: () => Promise<A>): Promise<A> => {
+const taking = new Map<string, Promise<unknown>>();
+
+const locked = <A>(name: string, run: () => Promise<A>): Promise<A> => {
   const locks = (
     globalThis.navigator as
       | {
@@ -119,10 +123,15 @@ const locked = <A>(run: () => Promise<A>): Promise<A> => {
         }
       | undefined
   )?.locks;
-  return locks === undefined
-    ? run()
-    : locks.request('connect-plugin/moving', run);
+  if (locks !== undefined) return locks.request(name, run);
+  const next = (taking.get(name) ?? Promise.resolve()).then(run, run);
+  taking.set(name, next);
+  return next;
 };
+
+const MOVING = 'connect-plugin/moving';
+
+class Gone extends Error {}
 
 const progressOf = (done: number, total: number | null) =>
   total === null || total <= 0 ? null : Math.min(1, done / total);
@@ -134,6 +143,21 @@ export const keeperAt = (place: Place): Keeper => {
   );
   const running = new Map<string, AbortController>();
   const downloadIdOf = (key: string) => `${place.computer}/${stemOf(key)}`;
+  const holding = <A>(key: string, run: () => Promise<A>) =>
+    locked(
+      `${['connect-plugin', ...place.folder].join('/')}/${stemOf(key)}`,
+      run,
+    );
+  const keptIn = async (folder: FileSystemDirectoryHandle, key: string) => {
+    const record = readKept(
+      (await textIn(folder, `${stemOf(key)}${RECORD}`)) ?? '',
+    );
+    if (record === null || record.key !== key) return null;
+    const data = await fileIn(folder, record.file);
+    return data !== null && data.size === record.size ? { record, data } : null;
+  };
+  const keepingIn = async (folder: FileSystemDirectoryHandle, key: string) =>
+    readKeeping((await textIn(folder, `${stemOf(key)}${KEEPING}`)) ?? '');
   const shown = (file: KeptFile) => {
     files.set(file.key, file);
     Effect.runSync(SubscriptionRef.set(list, [...files.values()]));
@@ -148,6 +172,27 @@ export const keeperAt = (place: Place): Keeper => {
     if (folder === null || writer === null)
       throw new Error('This browser can’t keep files');
     return { folder, writer };
+  };
+
+  const writeKeeping = (writer: Writer, record: KeepingRecord) =>
+    writer.replace(
+      place.folder,
+      `${stemOf(record.key)}${KEEPING}`,
+      encoded(writtenKeeping(record)),
+    );
+
+  const progressed = (
+    record: KeepingRecord,
+    signal: AbortSignal,
+    progress: number | null,
+  ) => {
+    if (!signal.aborted)
+      shown({
+        _tag: 'Keeping',
+        key: record.key,
+        title: record.title,
+        progress,
+      });
   };
 
   const finish = async (
@@ -172,99 +217,116 @@ export const keeperAt = (place: Place): Keeper => {
     shown({ _tag: 'Kept', key: record.key, title: record.title, size });
   };
 
-  const overWeb = async (record: KeepingRecord, signal: AbortSignal) => {
-    const { folder, writer } = await folderOrFail();
-    const written = await writer.size(place.folder, record.file);
+  const overWeb = async (
+    { folder, writer }: Awaited<ReturnType<typeof folderOrFail>>,
+    record: KeepingRecord,
+    signal: AbortSignal,
+  ) => {
+    const written =
+      record.version === undefined
+        ? 0
+        : await writer.size(place.folder, record.file);
     const response = await place.fetch(
-      `/c/${encodeURIComponent(place.computer)}/files/${record.path}`,
+      `/c/${encodeURIComponent(place.computer)}/files/${encodedPath(record.path)}`,
       {
         credentials: 'include',
         signal,
-        headers: written > 0 ? { range: `bytes=${written}-` } : {},
+        headers:
+          written > 0 && record.version !== undefined
+            ? { range: `bytes=${written}-`, 'if-range': record.version }
+            : {},
       },
     );
-    if (!response.ok || response.body === null)
-      throw new Error(
-        `The Computer answered ${response.status}, so nothing was kept`,
-      );
+    if (response.status === 416 && totalOf(response.headers, 416) === written)
+      return finish(folder, writer, record, written);
+    if (!response.ok || response.body === null) {
+      const why = `The Computer answered ${response.status}, so nothing was kept`;
+      throw response.status === 404 || response.status === 410
+        ? new Gone(why)
+        : new Error(why);
+    }
     let at = response.status === 206 ? written : 0;
     const whole = totalOf(response.headers, response.status);
-    if (at === 0 && written > 0)
+    if (at === 0) {
       await writer.replace(place.folder, record.file, new Uint8Array(0));
+      await writeKeeping(writer, {
+        ...record,
+        version: versionOf(response.headers),
+      });
+    }
     const reader = response.body.getReader();
     let piece = new Uint8Array(PIECE);
     let filled = 0;
     const flush = async () => {
       if (filled === 0) return;
+      signal.throwIfAborted();
       const bytes = piece.subarray(0, filled).slice();
       await writer.write(place.folder, record.file, at, bytes);
       at += filled;
       filled = 0;
       piece = new Uint8Array(PIECE);
-      shown({
-        _tag: 'Keeping',
-        key: record.key,
-        title: record.title,
-        progress: progressOf(at, whole),
-      });
+      progressed(record, signal, progressOf(at, whole));
     };
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      let from = 0;
-      while (from < value.byteLength) {
-        const take = Math.min(PIECE - filled, value.byteLength - from);
-        piece.set(value.subarray(from, from + take), filled);
-        filled += take;
-        from += take;
-        if (filled === PIECE) await flush();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        let from = 0;
+        while (from < value.byteLength) {
+          const take = Math.min(PIECE - filled, value.byteLength - from);
+          piece.set(value.subarray(from, from + take), filled);
+          filled += take;
+          from += take;
+          if (filled === PIECE) await flush();
+        }
       }
+      await flush();
+    } catch (cause) {
+      void reader.cancel().catch(() => undefined);
+      throw cause;
     }
-    await flush();
     if (whole !== null && at !== whole)
       throw new Error('The file came short, so it was not kept');
+    signal.throwIfAborted();
     await finish(folder, writer, record, at);
   };
 
-  const moveFromPhone = (
+  const moveFromPhone = async (
+    { folder, writer }: Awaited<ReturnType<typeof folderOrFail>>,
     line: Line,
     record: KeepingRecord,
     download: PhoneDownload,
-  ) =>
-    locked(async () => {
-      const { folder, writer } = await folderOrFail();
-      const id = downloadIdOf(record.key);
-      let at = resumeAt(await writer.size(place.folder, record.file));
-      while (true) {
-        const answer = await line.ask(
-          { _tag: 'Read', id, offset: at, length: PIECE },
-          { wait: PHONE_READ_WAIT },
+    signal: AbortSignal,
+  ) => {
+    const id = downloadIdOf(record.key);
+    let at = resumeAt(await writer.size(place.folder, record.file));
+    while (true) {
+      const answer = await line.ask(
+        { _tag: 'Read', id, offset: at, length: PIECE },
+        { wait: PHONE_READ_WAIT },
+      );
+      signal.throwIfAborted();
+      if (answer?._tag !== 'Piece')
+        throw new Error(
+          answer?._tag === 'Refused'
+            ? answer.why
+            : 'The phone did not hand over the file',
         );
-        if (answer?._tag !== 'Piece')
-          throw new Error(
-            answer?._tag === 'Refused'
-              ? answer.why
-              : 'The phone did not hand over the file',
-          );
-        if (answer.bytes.byteLength > 0) {
-          await writer.write(place.folder, record.file, at, answer.bytes);
-          at += answer.bytes.byteLength;
-          shown({
-            _tag: 'Keeping',
-            key: record.key,
-            title: record.title,
-            progress: progressOf(at, download.total),
-          });
-        }
-        if (answer.eof || answer.bytes.byteLength === 0) break;
+      if (answer.bytes.byteLength > 0) {
+        await writer.write(place.folder, record.file, at, answer.bytes);
+        at += answer.bytes.byteLength;
+        progressed(record, signal, progressOf(at, download.total));
       }
-      if (download.total !== null && at !== download.total) {
-        await writer.replace(place.folder, record.file, new Uint8Array(0));
-        throw new Error('The file came short, so it was not kept');
-      }
-      await finish(folder, writer, record, at);
-      await line.ask({ _tag: 'Remove', id });
-    });
+      if (answer.eof || answer.bytes.byteLength === 0) break;
+    }
+    signal.throwIfAborted();
+    if (download.total !== null && at !== download.total) {
+      await writer.replace(place.folder, record.file, new Uint8Array(0));
+      throw new Error('The file came short, so it was not kept');
+    }
+    await finish(folder, writer, record, at);
+    await line.ask({ _tag: 'Remove', id });
+  };
 
   const askLink = async (path: string) => {
     const response = await place.fetch(LINK_PATH, {
@@ -273,8 +335,10 @@ export const keeperAt = (place: Place): Keeper => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ computer: place.computer, path }),
     });
-    if (!response.ok)
-      throw new Error(`Connect would not link this file (${response.status})`);
+    if (!response.ok) {
+      const why = `Connect would not link this file (${response.status})`;
+      throw response.status === 404 ? new Gone(why) : new Error(why);
+    }
     return Schema.decodeUnknownSync(LinkGiven)(await response.json()).url;
   };
 
@@ -291,7 +355,11 @@ export const keeperAt = (place: Place): Keeper => {
     const id = downloadIdOf(record.key);
     const listed = await downloadsOf(line);
     let download = listed?.find((each) => each.id === id) ?? null;
-    if (download === null || download.state === 'cancelled') {
+    if (download?.state === 'failed' || download?.state === 'cancelled') {
+      await line.ask({ _tag: 'Remove', id });
+      download = null;
+    }
+    if (download === null) {
       const url = await askLink(record.path);
       const started = await line.ask({
         _tag: 'Download',
@@ -309,12 +377,7 @@ export const keeperAt = (place: Place): Keeper => {
     download = await new Promise<PhoneDownload>((done, failed) => {
       const settled = (now: PhoneDownload) => {
         if (now.id !== id) return false;
-        shown({
-          _tag: 'Keeping',
-          key: record.key,
-          title: record.title,
-          progress: progressOf(now.received, now.total),
-        });
+        progressed(record, signal, progressOf(now.received, now.total));
         if (now.state === 'done') {
           stop();
           done(now);
@@ -338,12 +401,40 @@ export const keeperAt = (place: Place): Keeper => {
         now?.forEach((each) => settled(each)),
       );
     });
-    if (signal.aborted) return;
-    await moveFromPhone(line, record, download);
+    const whole = download;
+    await locked(MOVING, () =>
+      held(record, signal, (opened, now) =>
+        moveFromPhone(opened, line, now, whole, signal),
+      ),
+    );
   };
 
+  const held = (
+    { key }: KeepingRecord,
+    signal: AbortSignal,
+    run: (
+      opened: Awaited<ReturnType<typeof folderOrFail>>,
+      record: KeepingRecord,
+    ) => Promise<void>,
+  ) =>
+    holding(key, async () => {
+      signal.throwIfAborted();
+      const opened = await folderOrFail();
+      const now = await keepingIn(opened.folder, key);
+      if (now !== null) return run(opened, now);
+      const kept = await keptIn(opened.folder, key);
+      if (kept === null) hidden(key);
+      else
+        shown({
+          _tag: 'Kept',
+          key,
+          title: kept.record.title,
+          size: kept.record.size,
+        });
+    });
+
   const run = (record: KeepingRecord) => {
-    running.get(record.key)?.abort();
+    running.get(record.key)?.abort(new Error('Stopped'));
     const control = new AbortController();
     running.set(record.key, control);
     shown({
@@ -357,9 +448,15 @@ export const keeperAt = (place: Place): Keeper => {
       const offers = line === null ? null : await line.offers();
       if (line !== null && offers?.download === true)
         await overPhone(line, record, control.signal);
-      else await overWeb(record, control.signal);
+      else
+        await held(record, control.signal, (opened, now) =>
+          overWeb(opened, now, control.signal),
+        );
     })()
-      .catch((cause) => {
+      .catch(async (cause) => {
+        if (control.signal.aborted) return;
+        if (cause instanceof Gone)
+          await cleared(record.key).catch(() => undefined);
         if (!control.signal.aborted)
           shown({
             _tag: 'Failed',
@@ -379,52 +476,81 @@ export const keeperAt = (place: Place): Keeper => {
         const folder = await place.directory();
         if (folder === null) return;
         const names = await namesIn(folder).catch(() => []);
-        for (const name of names) {
-          if (name.endsWith(KEEPING)) {
-            const record = readKeeping((await textIn(folder, name)) ?? '');
-            if (record !== null && !files.has(record.key)) run(record);
-          } else if (name.endsWith(RECORD)) {
-            const record = readKept((await textIn(folder, name)) ?? '');
-            if (record === null || files.has(record.key)) continue;
-            const data = await fileIn(folder, record.file);
-            if (data !== null && data.size === record.size)
-              shown({
-                _tag: 'Kept',
-                key: record.key,
-                title: record.title,
-                size: record.size,
-              });
-          }
+        const keeping = names.filter((name) => name.endsWith(KEEPING));
+        const records = names.filter(
+          (name) => name.endsWith(RECORD) && !name.endsWith(KEEPING),
+        );
+        for (const name of records) {
+          const record = readKept((await textIn(folder, name)) ?? '');
+          const kept =
+            record === null ? null : await keptIn(folder, record.key);
+          if (kept === null || files.has(kept.record.key)) continue;
+          const { key, title, size } = kept.record;
+          shown({ _tag: 'Kept', key, title, size });
+        }
+        for (const name of keeping) {
+          const record = readKeeping((await textIn(folder, name)) ?? '');
+          if (record === null || files.has(record.key))
+            await removed(folder, name);
+          else run(record);
         }
       }),
     ),
   );
 
-  const dropFiles = async (key: string) => {
-    running.get(key)?.abort();
-    running.delete(key);
-    const folder = await place.directory();
-    if (folder !== null) {
+  const swept = Effect.runSync(
+    Effect.cached(
+      Effect.andThen(
+        scanned,
+        Effect.promise(async () => {
+          const line = place.line();
+          const folder = await place.directory();
+          if (line === null || folder === null) return;
+          if (!(await line.offers()).download) return;
+          const going = new Set(
+            (await namesIn(folder).catch(() => []))
+              .filter((name) => name.endsWith(KEEPING))
+              .map((name) => name.slice(0, -KEEPING.length)),
+          );
+          const own = `${place.computer}/`;
+          for (const { id } of (await downloadsOf(line)) ?? [])
+            if (id.startsWith(own) && !going.has(id.slice(own.length)))
+              await line.ask({ _tag: 'Remove', id });
+        }).pipe(Effect.catchCause(() => Effect.void)),
+      ),
+    ),
+  );
+
+  const tidied = Effect.tap(scanned, () => Effect.forkDetach(swept));
+
+  const cleared = async (key: string) => {
+    await holding(key, async () => {
+      const folder = await place.directory();
+      if (folder === null) return;
       const stem = stemOf(key);
       const record = readKept((await textIn(folder, `${stem}${RECORD}`)) ?? '');
-      const keeping = readKeeping(
-        (await textIn(folder, `${stem}${KEEPING}`)) ?? '',
-      );
+      const keeping = await keepingIn(folder, key);
       await removed(folder, `${stem}${RECORD}`);
       await removed(folder, `${stem}${KEEPING}`);
       for (const file of new Set([record?.file, keeping?.file]))
         if (file !== undefined) await removed(folder, file);
-    }
+    });
     const line = place.line();
     if (line !== null && (await line.offers()).download)
       await line.ask({ _tag: 'Remove', id: downloadIdOf(key) });
+  };
+
+  const dropFiles = async (key: string) => {
+    running.get(key)?.abort(new Error('Stopped'));
+    running.delete(key);
+    await cleared(key);
     hidden(key);
   };
 
   return {
     keep: ({ key, title, path }) =>
       Effect.andThen(
-        scanned,
+        swept,
         Effect.tryPromise({
           try: async () => {
             const { writer } = await folderOrFail();
@@ -435,36 +561,22 @@ export const keeperAt = (place: Place): Keeper => {
               path,
               file: fileOf(key, path),
             };
-            await writer.replace(
-              place.folder,
-              `${stemOf(key)}${KEEPING}`,
-              encoded(writtenKeeping(record)),
-            );
+            await writeKeeping(writer, record);
             run(record);
           },
           catch: (cause) => new KeepFailed({ why: whyOf(cause) }),
         }),
       ),
-    kept: Stream.unwrap(Effect.as(scanned, SubscriptionRef.changes(list))),
+    kept: Stream.unwrap(Effect.as(tidied, SubscriptionRef.changes(list))),
     get: (key) =>
       Effect.andThen(
         scanned,
         Effect.tryPromise({
           try: async () => {
             const folder = await place.directory();
-            const record =
-              folder === null
-                ? null
-                : readKept(
-                    (await textIn(folder, `${stemOf(key)}${RECORD}`)) ?? '',
-                  );
-            const data =
-              folder === null || record === null
-                ? null
-                : await fileIn(folder, record.file);
-            if (data === null || data.size !== record?.size)
-              throw new Error('This file is not kept here');
-            return data;
+            const kept = folder === null ? null : await keptIn(folder, key);
+            if (kept === null) throw new Error('This file is not kept here');
+            return kept.data;
           },
           catch: (cause) => new KeepFailed({ why: whyOf(cause) }),
         }),

@@ -80,6 +80,16 @@ describe('a signed link to one file', () => {
     expect(tunnels[1]!.request.method).toBe('HEAD');
   });
 
+  it('reaches a file whose name has spaces, other letters or %', async () => {
+    const ada = await signInWithTodos('ada');
+    await as(ada, (m) => m.Report(reportOf('l1')));
+    const given = await linkFor(ada, 'l1', 'my clips/100% é.mp4');
+    expect((await ask(null, given.url)).status).toBe(200);
+    expect(tunnels.map(({ url }) => url)).toEqual([
+      'https://l1.tunnel.test/plugins/todos/files/my%20clips/100%25%20%C3%A9.mp4',
+    ]);
+  });
+
   it('is refused from another origin, signed out, or for a Computer or path that is not allowed', async () => {
     const ada = await signInWithTodos('ada');
     const bob = await signInWithTodos('bob');

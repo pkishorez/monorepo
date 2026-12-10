@@ -2,24 +2,35 @@ import Foundation
 import UIKit
 import Capacitor
 
-// What the share extension saved, in the App Group both targets share.
-// The app's Info.plist names the group as KestackShareTargetAppGroup.
+// What the share extension saved, in the App Group both targets share: one
+// file per share, so the app removing one never loses another the extension
+// saves at the same moment. The app's Info.plist names the group as
+// KestackShareTargetAppGroup.
 public enum ShareTargetStore {
-    static let key = "kestack.share-target.shares"
+    static let folder = "kestack.share-target"
 
-    static var defaults: UserDefaults? {
+    static var directory: URL? {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "KestackShareTargetAppGroup") as? String,
               !group.isEmpty else { return nil }
-        return UserDefaults(suiteName: group)
+        return FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: group)?
+            .appendingPathComponent(folder, isDirectory: true)
     }
 
     static func all() -> [[String: Any]] {
-        (defaults?.array(forKey: key) as? [[String: Any]]) ?? []
+        guard let directory,
+              let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        else { return [] }
+        return files
+            .filter { $0.pathExtension == "json" }
+            .compactMap { try? Data(contentsOf: $0) }
+            .compactMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
+            .sorted { (($0["at"] as? Double) ?? 0) < (($1["at"] as? Double) ?? 0) }
     }
 
     static func remove(id: String) {
-        guard let defaults else { return }
-        defaults.set(all().filter { ($0["id"] as? String) != id }, forKey: key)
+        guard let directory, UUID(uuidString: id) != nil else { return }
+        try? FileManager.default.removeItem(at: directory.appendingPathComponent("\(id).json"))
     }
 }
 
@@ -32,6 +43,7 @@ public class ShareTargetPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "taken", returnType: CAPPluginReturnPromise),
     ]
 
+    // Read and written on the main queue only.
     private var announced = Set<String>()
 
     override public func load() {
@@ -44,11 +56,13 @@ public class ShareTargetPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func waiting(_ call: CAPPluginCall) {
-        let shares = ShareTargetStore.all()
-        for share in shares {
-            if let id = share["id"] as? String { announced.insert(id) }
+        DispatchQueue.main.async {
+            let shares = ShareTargetStore.all()
+            for share in shares {
+                if let id = share["id"] as? String { self.announced.insert(id) }
+            }
+            call.resolve(["shares": shares])
         }
-        call.resolve(["shares": shares])
     }
 
     @objc func taken(_ call: CAPPluginCall) {
@@ -61,7 +75,8 @@ public class ShareTargetPlugin: CAPPlugin, CAPBridgedPlugin {
         for share in ShareTargetStore.all() {
             guard let id = share["id"] as? String, !announced.contains(id) else { continue }
             announced.insert(id)
-            notifyListeners("received", data: share)
+            // Kept for the page when it does not listen yet.
+            notifyListeners("received", data: share, retainUntilConsumed: true)
         }
     }
 }

@@ -24,6 +24,7 @@ public class ShareTargetPlugin extends Plugin {
 
     private static final String PREFERENCES = "kestack.share-target";
     private static final String KEY = "shares";
+    private static final Object LOCK = new Object();
 
     @Override
     public void load() {
@@ -53,29 +54,37 @@ public class ShareTargetPlugin extends Plugin {
             call.reject("An id is needed", "Failed");
             return;
         }
-        JSONArray kept = new JSONArray();
-        JSONArray shares = all();
-        for (int at = 0; at < shares.length(); at++) {
-            JSONObject share = shares.optJSONObject(at);
-            if (share != null && !id.equals(share.optString("id"))) kept.put(share);
+        synchronized (LOCK) {
+            JSONArray kept = new JSONArray();
+            JSONArray shares = all();
+            for (int at = 0; at < shares.length(); at++) {
+                JSONObject share = shares.optJSONObject(at);
+                if (share != null && !id.equals(share.optString("id"))) kept.put(share);
+            }
+            save(kept);
         }
-        save(kept);
         call.resolve();
     }
 
     private boolean receive(Intent intent) {
         if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return false;
-        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
-        if (text == null || text.trim().isEmpty()) return false;
+        // Opening the app from Recents gives it the intent it was first started with again.
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
+        CharSequence given = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        String text = given == null ? "" : given.toString();
+        if (text.trim().isEmpty()) return false;
         try {
             JSONObject share = new JSONObject();
             share.put("id", UUID.randomUUID().toString());
             share.put("text", text);
             share.put("at", System.currentTimeMillis());
-            JSONArray shares = all();
-            shares.put(share);
-            save(shares);
-            notifyListeners("received", JSObject.fromJSONObject(share));
+            synchronized (LOCK) {
+                JSONArray shares = all();
+                shares.put(share);
+                save(shares);
+            }
+            // Kept for the page when it does not listen yet.
+            notifyListeners("received", JSObject.fromJSONObject(share), true);
         } catch (JSONException ignored) {
             return false;
         }

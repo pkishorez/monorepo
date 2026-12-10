@@ -7,7 +7,7 @@ import {
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Pages } from '../../../../../../services/pages/contract/index.ts';
 import { Phone } from '../../../../../../services/phone/contract/index.ts';
-import { frameOf, type PluginTabShape, urlOf } from './shared/index.ts';
+import { frameKey, type PluginTabShape, urlOf } from './shared/index.ts';
 
 export const findingWorkers: WorkersOf<typeof PluginTabShape, 'Finding'> = {
   find: {
@@ -22,21 +22,33 @@ export const findingWorkers: WorkersOf<typeof PluginTabShape, 'Finding'> = {
   },
 };
 
+const frameOf = (at: {
+  readonly plugin: string;
+  readonly account: string;
+}): HTMLIFrameElement | null =>
+  document.querySelector<HTMLIFrameElement>(
+    `iframe[data-app="${CSS.escape(frameKey(at))}"]`,
+  );
+
+const WAITING_MAX = 256;
+
 const asked = Schema.decodeUnknownOption(PhoneAsked);
 
 const framed = typeof document !== 'undefined';
 
-const messages = Stream.callback<MessageEvent>((queue) =>
-  Effect.acquireRelease(
-    Effect.sync(() => {
-      const heard = (event: MessageEvent) => {
-        Queue.offerUnsafe(queue, event);
-      };
-      addEventListener('message', heard);
-      return heard;
-    }),
-    (heard) => Effect.sync(() => removeEventListener('message', heard)),
-  ),
+const messages = Stream.callback<MessageEvent>(
+  (queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const heard = (event: MessageEvent) => {
+          Queue.offerUnsafe(queue, event);
+        };
+        addEventListener('message', heard);
+        return heard;
+      }),
+      (heard) => Effect.sync(() => removeEventListener('message', heard)),
+    ),
+  { bufferSize: WAITING_MAX, strategy: 'sliding' },
 );
 
 export const workers: WorkersOf<typeof PluginTabShape> = {

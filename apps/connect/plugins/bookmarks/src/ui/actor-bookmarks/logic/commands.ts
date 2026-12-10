@@ -73,6 +73,9 @@ const WHY: Readonly<Record<string, string>> = {
   BookmarkNotFound: 'That link is already gone.',
 };
 
+const LATER =
+  'Couldn’t save the link you shared. Connect keeps it and asks again next time it opens.';
+
 const failedOf = (exit: Exit.Exit<unknown, unknown>) => {
   if (Exit.isSuccess(exit)) return null;
   const error = Cause.squash(exit.cause);
@@ -115,9 +118,13 @@ export const saveShared = Command.make('saveShared', {
         SaveBookmark({ computer: place, input: { url } }),
       );
       const failed = failedOf(exit);
-      yield* phone.took(link);
+      if (failed === null || failed === WHY['NotALink'])
+        yield* phone.took(link);
       yield* phone.feel(failed === null ? 'success' : 'failure');
-      return { _tag: 'Ended' as const, failed };
+      return {
+        _tag: 'Ended' as const,
+        failed: failed === null || failed === WHY['NotALink'] ? failed : LATER,
+      };
     }),
 });
 

@@ -40,11 +40,3 @@ export const frameKey = ({
   readonly plugin: string;
   readonly account: string;
 }) => `${plugin}/${account}`;
-
-export const frameOf = (at: {
-  readonly plugin: string;
-  readonly account: string;
-}): HTMLIFrameElement | null =>
-  document.querySelector<HTMLIFrameElement>(
-    `iframe[data-app="${CSS.escape(frameKey(at))}"]`,
-  );

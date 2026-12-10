@@ -61,5 +61,5 @@ frame, which acknowledges it once kept.
   with the same link all day. Turning the app off on that Computer, or
   removing the Computer, still ends the link at once.
 - A download that finishes while Connect is closed is announced at once, by
-  the phone's own code, and moved into the app the next time Connect opens.
+  the phone's own code, and moved into the app the next time that app opens in Connect.
 - Old apps keep working: an app that never asks sees "no phone".

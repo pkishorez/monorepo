@@ -3,6 +3,7 @@ import type { Principal } from '@kestack/auth-toolkit';
 import {
   connectHost,
   type Door,
+  encodedPath,
   FILE_LINK_PREFIX,
   LINK_MAX_AGE,
   LINK_PATH,
@@ -355,7 +356,7 @@ export const doorOver = (options: DoorOptions) => {
         link.user,
         page,
         link.computer,
-        `/files/${link.path}`,
+        `/files/${encodedPath(link.path)}`,
       );
     });
 

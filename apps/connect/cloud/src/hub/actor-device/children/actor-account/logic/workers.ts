@@ -22,6 +22,8 @@ export const workers: WorkersOf<typeof AccountShape> = {
         const { plugin, keep } = planOf(key);
         const doors = yield* Doors;
         yield* doors.keepComputers(plugin, model.id, keep);
+        const phone = yield* Phone;
+        yield* phone.keepComputers({ plugin, account: model.id }, keep);
       }),
   },
   handing: {

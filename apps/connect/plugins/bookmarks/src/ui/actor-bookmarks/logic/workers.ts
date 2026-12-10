@@ -22,6 +22,6 @@ export const workers: WorkersOf<typeof BookmarksShape> = {
   },
   sharing: {
     each: sharedReadyOf,
-    run: (self, id) => self.send({ _tag: 'SharedSaving', id }),
+    run: (self, id) => self.send({ _tag: 'SharedPicked', id }),
   },
 };

@@ -5,8 +5,6 @@ import UniformTypeIdentifiers
 // App Group first, so the app finds it even if it does not open now, then
 // asks the system to open the app through its URL scheme.
 final class ShareViewController: UIViewController {
-    private let key = "kestack.share-target.shares"
-
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .clear
@@ -42,16 +40,22 @@ final class ShareViewController: UIViewController {
         return nil
     }
 
+    // One file per share, so nothing the app removes meanwhile is lost here.
     private func save(_ text: String) {
         guard let group = info("KestackShareTargetAppGroup"),
-              let defaults = UserDefaults(suiteName: group) else { return }
-        var shares = (defaults.array(forKey: key) as? [[String: Any]]) ?? []
-        shares.append([
-            "id": UUID().uuidString,
+              let directory = FileManager.default
+                .containerURL(forSecurityApplicationGroupIdentifier: group)?
+                .appendingPathComponent("kestack.share-target", isDirectory: true)
+        else { return }
+        let id = UUID().uuidString
+        let share: [String: Any] = [
+            "id": id,
             "text": text,
             "at": Date().timeIntervalSince1970 * 1000,
-        ])
-        defaults.set(shares, forKey: key)
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: share) else { return }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? data.write(to: directory.appendingPathComponent("\(id).json"), options: .atomic)
     }
 
     // An extension has no UIApplication.shared; the app object is found up

@@ -59,6 +59,8 @@ const quiet = Phone.of({
   feel: () => Effect.void,
   shared: Stream.make([]),
   hand: () => Effect.void,
+  keepAccounts: () => Effect.void,
+  keepComputers: () => Effect.void,
   tapped: Stream.empty,
 });
 
@@ -127,9 +129,12 @@ const phoneLayer = Layer.effect(
           ...links.filter((link) => now.every(({ id }) => id !== link.id)),
         ]);
       yield* Effect.forkScoped(
-        Effect.andThen(
-          Effect.flatMap(shareSupport.waiting, arrived),
-          Stream.runForEach(shareSupport.received, (link) => arrived([link])),
+        Effect.all(
+          [
+            Stream.runForEach(shareSupport.received, (link) => arrived([link])),
+            Effect.flatMap(shareSupport.waiting, arrived),
+          ],
+          { concurrency: 'unbounded', discard: true },
         ),
       );
     }
@@ -141,6 +146,17 @@ const phoneLayer = Layer.effect(
           return mine === null ? [] : [mine];
         }),
       );
+
+    const removing = (unwanted: (id: string) => boolean) =>
+      offers.download
+        ? Effect.flatMap(downloads.list, (all) =>
+            Effect.forEach(
+              all.filter(({ id }) => unwanted(id)),
+              ({ id }) => downloads.remove(id),
+              { discard: true },
+            ),
+          )
+        : Effect.void;
 
     const answer = (
       at: AppAt,
@@ -162,7 +178,11 @@ const phoneLayer = Layer.effect(
           return Effect.gen(function* () {
             yield* Effect.forkDetach(askToNotify);
             const known = yield* downloads.get(id(ask.id));
-            if (Option.isSome(known) && known.value.state !== 'failed')
+            if (
+              Option.isSome(known) &&
+              known.value.state !== 'failed' &&
+              known.value.state !== 'cancelled'
+            )
               return done;
             if (Option.isSome(known)) yield* downloads.remove(id(ask.id));
             return yield* downloads
@@ -278,6 +298,14 @@ const phoneLayer = Layer.effect(
             { link: found, at },
           ]);
         }),
+      keepAccounts: (keep) =>
+        removing((id) => !keep.includes(id.split('/')[1] ?? '')),
+      keepComputers: (at, keep) =>
+        removing(
+          (id) =>
+            id.startsWith(prefixOf(at)) &&
+            !keep.includes(id.slice(prefixOf(at).length).split('/')[0] ?? ''),
+        ),
       tapped:
         notifySupport._tag === 'Ready'
           ? notifySupport.tapped

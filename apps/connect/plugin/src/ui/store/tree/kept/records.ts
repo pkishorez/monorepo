@@ -19,6 +19,7 @@ export const KeepingRecord = Schema.Struct({
   title: Schema.String,
   file: Schema.String,
   path: Schema.String,
+  version: Schema.optionalKey(Schema.UndefinedOr(Schema.String)),
 });
 export type KeepingRecord = typeof KeepingRecord.Type;
 
@@ -49,10 +50,15 @@ export const fileOf = (key: string, path: string) => {
 export const resumeAt = (written: number) => written - (written % PIECE);
 
 export const totalOf = (headers: Headers, status: number): number | null => {
-  if (status === 206) {
+  if (status === 206 || status === 416) {
     const total = /\/(\d+)$/.exec(headers.get('content-range') ?? '')?.[1];
     return total === undefined ? null : Number(total);
   }
   const length = headers.get('content-length');
   return length === null ? null : Number(length);
+};
+
+export const versionOf = (headers: Headers): string | undefined => {
+  const etag = headers.get('etag');
+  return etag !== null && etag.startsWith('"') ? etag : undefined;
 };

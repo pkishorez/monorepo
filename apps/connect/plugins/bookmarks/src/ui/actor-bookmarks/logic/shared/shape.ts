@@ -103,7 +103,7 @@ export const BookmarksShape = Actor.define('Bookmarks', {
     ),
     Settled: { place: Schema.String },
     LinkShared: { id: Schema.String, url: Schema.String },
-    SharedSaving: { id: Schema.String },
+    SharedPicked: { id: Schema.String },
     Ended: { failed: Schema.NullOr(Schema.String) },
   },
 });

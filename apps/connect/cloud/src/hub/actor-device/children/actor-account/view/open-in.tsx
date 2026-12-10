@@ -8,6 +8,7 @@ import {
   ROW_DATA,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -23,7 +24,8 @@ import {
 
 const placeOf = (url: string) => {
   try {
-    return new URL(url).hostname.replace(/^www\./, '');
+    const { hostname, pathname } = new URL(url);
+    return `${hostname.replace(/^www\./, '')}${pathname === '/' ? '' : pathname}`;
   } catch {
     return url;
   }
@@ -51,13 +53,7 @@ export function OpenIn({
       <DialogContent>
         <DialogTitle>Open in…</DialogTitle>
         <DialogDescription className="truncate">
-          {link === null ? null : (
-            <>
-              <span className="text-foreground">{placeOf(link.url)}</span>
-              {' · '}
-              {link.url}
-            </>
-          )}
+          {link === null ? null : placeOf(link.url)}
         </DialogDescription>
         <List aria-label="Apps that take links" className={INSET_LIST_CLASS}>
           {apps.map((app) => (
@@ -84,6 +80,14 @@ export function OpenIn({
             </ListItem>
           ))}
         </List>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            if (link !== null) onPutOff(link.id);
+          }}
+        >
+          Not now
+        </Button>
       </DialogContent>
     </Dialog>
   );

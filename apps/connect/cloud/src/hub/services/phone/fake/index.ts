@@ -244,6 +244,22 @@ export const phone = Fake.make({
                   handed: [...now.handed, { link: found, at }],
                 };
           }),
+        keepAccounts: (keep) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            downloads: now.downloads.filter(({ at }) =>
+              keep.includes(at.account),
+            ),
+          })),
+        keepComputers: (at, keep) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            downloads: now.downloads.filter(
+              (each) =>
+                !same(each.at, at) ||
+                keep.includes(each.download.id.split('/')[0] ?? ''),
+            ),
+          })),
         tapped: Stream.empty,
       }),
     ),
