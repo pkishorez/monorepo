@@ -1,6 +1,12 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,15 +33,54 @@ const filesOf = (folder: string, under = ''): ReadonlyArray<string> =>
       return entry.isFile() ? [path] : [];
     });
 
+const namesOf = (folder: string): ReadonlyArray<string> => {
+  const manifest = join(folder, 'package.json');
+  if (!existsSync(manifest)) return [];
+  const read = JSON.parse(readFileSync(manifest, 'utf8')) as Record<
+    string,
+    unknown
+  >;
+  return ['dependencies', 'devDependencies', 'peerDependencies'].flatMap(
+    (field) => {
+      const deps = read[field];
+      return typeof deps === 'object' && deps !== null ? Object.keys(deps) : [];
+    },
+  );
+};
+
+const linkedOf = (folder: string, name: string): string | null => {
+  const at = join(folder, 'node_modules', name);
+  if (!existsSync(at) || !lstatSync(at).isSymbolicLink()) return null;
+  const real = realpathSync(at);
+  return real.split(sep).includes('node_modules') ? null : real;
+};
+
+const builtFrom = (folder: string): ReadonlyArray<string> => {
+  const seen = new Set<string>([resolve(folder)]);
+  const next = [resolve(folder)];
+  while (next.length > 0) {
+    const at = next.pop()!;
+    for (const name of namesOf(at)) {
+      const linked = linkedOf(at, name);
+      if (linked === null || seen.has(linked)) continue;
+      seen.add(linked);
+      next.push(linked);
+    }
+  }
+  return [...seen].sort();
+};
+
 export const hashOf = (folder: string) => {
-  const files = [...filesOf(folder)].sort();
   const hash = createHash('sha256');
-  for (const path of files)
-    hash
-      .update(path.split(sep).join('/'))
-      .update('\0')
-      .update(readFileSync(join(folder, path)))
-      .update('\0');
+  for (const root of builtFrom(folder)) {
+    hash.update(root === resolve(folder) ? '.' : root).update('\0');
+    for (const path of [...filesOf(root)].sort())
+      hash
+        .update(path.split(sep).join('/'))
+        .update('\0')
+        .update(readFileSync(join(root, path)))
+        .update('\0');
+  }
   return hash.digest('hex');
 };
 

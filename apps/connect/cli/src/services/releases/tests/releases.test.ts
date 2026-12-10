@@ -4,6 +4,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -442,6 +443,35 @@ describe('a Plugin built from a local folder', () => {
           readFileSync(join(second.folder, 'server.mjs'), 'utf8'),
         ).toContain('build 2');
         expect(built).toEqual([root, root]);
+      }),
+    );
+  });
+
+  it('builds it again when a workspace package it is built from changes, not an installed one', async () => {
+    const root = sourceFolder();
+    const kit = folder();
+    writeFileSync(join(kit, 'index.ts'), 'export const kit = 1;\n');
+    writeFileSync(
+      join(root, 'package.json'),
+      JSON.stringify({ dependencies: { kit: 'workspace:*', x: '1.0.0' } }),
+    );
+    symlinkSync(kit, join(root, 'node_modules', 'kit'));
+    const { built, build } = building();
+    const { run } = releasesWith({ build });
+    const source: PluginSource = { _tag: 'Folder', path: root };
+    await run(
+      Effect.gen(function* () {
+        const releases = yield* Releases;
+        const first = yield* releases.newest('notes', source);
+        writeFileSync(join(root, 'node_modules', 'x', 'a.js'), '2');
+        expect((yield* releases.newest('notes', source)).version).toBe(
+          first.version,
+        );
+        writeFileSync(join(kit, 'index.ts'), 'export const kit = 2;\n');
+        expect((yield* releases.newest('notes', source)).version).not.toBe(
+          first.version,
+        );
+        expect(built).toHaveLength(2);
       }),
     );
   });
