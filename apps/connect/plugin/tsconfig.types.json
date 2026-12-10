@@ -18,6 +18,7 @@
     "src/kit/page-runtime.ts",
     "src/kit/testing.ts",
     "src/kit/testing-node.ts",
-    "src/build/build.ts"
+    "src/build/build.ts",
+    "src/contract/page/index.ts"
   ]
 }
