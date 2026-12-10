@@ -11,7 +11,7 @@ import {
 import { Computer } from '@kestack/connect-plugin/ui';
 import { themeScript } from '@kestack/web-platform/theme/script';
 import { serveOver } from '../index.js';
-import { VERSION_WATCH } from '../door/shell.js';
+import { UNNAMED, VERSION_WATCH } from '../door/shell.js';
 import {
   as,
   cloudAs,
@@ -800,6 +800,12 @@ describe("the Plugin page's own reload", () => {
     expect(back.warnings).toHaveLength(1);
     back.options.served = '1.2.0';
     expect(await back.check()).toBe('reloaded');
+  });
+
+  it('replaces once a kept UI that names no Version, as one kept while its Computer had not said its Version yet', async () => {
+    const page = watcher({ loaded: UNNAMED, served: '1.1.0', online: true });
+    expect(await page.check()).toBe('reloaded');
+    expect(page.reloads).toEqual(['1.1.0']);
   });
 
   it('takes the first Version the door names when it cannot tell which it loaded, and never reloads without a session store', async () => {

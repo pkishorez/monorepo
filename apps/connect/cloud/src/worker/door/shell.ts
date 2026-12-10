@@ -43,6 +43,8 @@ const THEME = themeScript({ defaultTheme: 'dark' });
 
 const RELOADED_KEY = 'connect-plugin:reloaded-for';
 
+export const UNNAMED = 'unnamed';
+
 export const VERSION_WATCH = `const watchVersion = (page) => {
   let loaded;
   let warned = null;
@@ -86,7 +88,7 @@ const check = watchVersion({
   loaded: async () => {
     if (!navigator.serviceWorker?.controller) return null;
     const kept = await (await caches.open('${CACHE}')).match('/ui/ui.mjs');
-    return kept?.headers.get('${UI_VERSION_HEADER}') ?? null;
+    return kept?.headers.get('${UI_VERSION_HEADER}') ?? '${UNNAMED}';
   },
   online: () => navigator.onLine,
   served: async () => {
