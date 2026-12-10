@@ -1,4 +1,3 @@
-import { Effect } from 'effect';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { BOT } from '@kestack/connect-protocol/forward';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
