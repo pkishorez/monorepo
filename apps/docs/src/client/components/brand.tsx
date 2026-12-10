@@ -1,3 +1,4 @@
+import { Mark } from '@kestack/brand/react';
 import { Router, useRouter } from '@kestack/kabuki/routing';
 import { Badge } from '@kestack/web-platform/ui/components/badge';
 import { packageOf, router } from '../../shared/index.ts';
@@ -15,156 +16,30 @@ export function StackBrand() {
       to={router.Home()}
       className="flex shrink-0 items-center gap-2 text-sm font-semibold"
     >
-      <img
-        src="/favicon.svg"
-        alt=""
-        width={20}
-        height={20}
-        // Black on white in the light theme, flipped to white on black in the dark.
-        className="size-5 rounded dark:invert"
-      />
+      <Mark id="stack" className="size-5" />
       stack
     </Router.Link>
   );
 }
 
-/** kabuki's mark: a tree of three Actors, black on white or white on black, as the theme is. */
-export function KabukiMark({ className }: { readonly className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden
-      className={`shrink-0 rounded-[5px] bg-foreground text-background ${className ?? ''}`}
-    >
-      <path
-        d="M10 6.5v3M10 9.5 6 13M10 9.5l4 3.5"
-        stroke="currentColor"
-        strokeWidth={1.4}
-        strokeLinecap="round"
-        fill="none"
-      />
-      <circle cx={10} cy={5.5} r={2} fill="currentColor" />
-      <circle cx={5.5} cy={14} r={1.8} fill="currentColor" />
-      <circle cx={14.5} cy={14} r={1.8} fill="currentColor" />
-    </svg>
-  );
-}
-
-/** std-toolkit's mark: a table of three rows, its key column solid, as the theme is. */
-export function StdToolkitMark({ className }: { readonly className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden
-      className={`shrink-0 rounded-[5px] bg-foreground text-background ${className ?? ''}`}
-    >
-      {[5, 9, 13].map((y) => (
-        <g key={y}>
-          <rect
-            x={4.5}
-            y={y}
-            width={3}
-            height={2.4}
-            rx={0.6}
-            fill="currentColor"
-          />
-          <rect
-            x={9}
-            y={y}
-            width={6.5}
-            height={2.4}
-            rx={0.6}
-            fill="currentColor"
-            opacity={0.5}
-          />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-/** web-platform's mark: three layers, the foundation solid, as the theme is. */
-export function WebPlatformMark({
-  className,
-}: {
-  readonly className?: string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden
-      className={`shrink-0 rounded-[5px] bg-foreground text-background ${className ?? ''}`}
-    >
-      <rect
-        x={4.5}
-        y={13}
-        width={11}
-        height={2.4}
-        rx={0.6}
-        fill="currentColor"
-      />
-      <rect
-        x={5.5}
-        y={9}
-        width={9}
-        height={2.4}
-        rx={0.6}
-        fill="currentColor"
-        opacity={0.7}
-      />
-      <rect
-        x={6.5}
-        y={5}
-        width={7}
-        height={2.4}
-        rx={0.6}
-        fill="currentColor"
-        opacity={0.45}
-      />
-    </svg>
-  );
-}
-
-/** dune's mark: a sun over a dune, the light and what it falls on, as the theme is. */
-export function DuneMark({ className }: { readonly className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden
-      className={`shrink-0 rounded-[5px] bg-foreground text-background ${className ?? ''}`}
-    >
-      <circle cx={13} cy={7} r={2.2} fill="currentColor" />
-      <path
-        d="M3.5 14.5c3-3.6 6-4.6 9-2.4 1.6 1.2 2.8 1.3 4 .6"
-        stroke="currentColor"
-        strokeWidth={1.4}
-        strokeLinecap="round"
-        fill="none"
-        opacity={0.7}
-      />
-    </svg>
-  );
-}
-
-/** A package's mark, by its id. */
+/** A package's mark, by its id: its picture on the stack's tile, in the theme's two colours. */
 export function PackageMark({
   id,
   className,
+  bare,
 }: {
   readonly id: Package['id'];
   readonly className?: string;
+  /** The picture alone, in the text's colour, as a tab's icon. */
+  readonly bare?: boolean;
 }) {
-  const props = className ? { className } : {};
-  switch (id) {
-    case 'kabuki':
-      return <KabukiMark {...props} />;
-    case 'std-toolkit':
-      return <StdToolkitMark {...props} />;
-    case 'web-platform':
-      return <WebPlatformMark {...props} />;
-    case 'dune':
-      return <DuneMark {...props} />;
-  }
+  return (
+    <Mark
+      id={id}
+      {...(className ? { className: `shrink-0 ${className}` } : {})}
+      {...(bare ? { bare } : {})}
+    />
+  );
 }
 
 /**

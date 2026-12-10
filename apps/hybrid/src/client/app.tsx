@@ -53,7 +53,14 @@ export default Start.app({
   // from the button in the corner.
   document: document({
     theme: Theme,
-    head: <link rel="icon" type="image/svg+xml" href="/favicon.svg" />,
+    head: (
+      <link
+        rel="icon"
+        type="image/svg+xml"
+        href="/favicon.svg"
+        data-theme-href="/favicon-{theme}.svg"
+      />
+    ),
     around: (app) => <Devtools>{app}</Devtools>,
   }),
   layer,
