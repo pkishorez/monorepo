@@ -115,6 +115,25 @@ MCP over every Plugin) and `/mcps`.
 | `/c/<computer>/…` | Forwarded to `/plugins/<plugin>/…` on that Computer: actions and files. Needs the cookie, and the Origin must be this Plugin's own. |
 | `/mcp`            | The Plugin's MCP over every Computer. Each tool takes a `computer`, and a `computers` tool lists them. Needs an MCP token.          |
 
+`connect.<zone>/mcp` is one MCP over every Plugin: each tool is named
+`<plugin>__<tool>` (a Plugin's name has no `_`, so the first `__` splits
+it), takes a `computer`, and a `computers` tool lists the Computers with
+their Plugins. `GET connect.<zone>/mcps` lists `{ plugin, title, mcp }` for
+each Plugin. Every MCP route takes `Authorization: Bearer` with an MCP
+token or a Plugin's Credential, and refuses a web page's Origin (ADR 0045).
+
+**MCP token**:
+What an MCP client sends, as a Bearer, to act as the User. The User makes
+it in the Hub and sees it once; Cloud keeps only its hash.
+_Avoid_: API key, Credential (that is a Plugin's)
+
+**`computer` argument**:
+The one argument Cloud adds to every MCP tool: the id of the Computer to
+run it on, one of the User's Computers the Plugin is on. Required when there
+are several, optional with one; without it the call goes to the only online
+Computer.
+_Avoid_: target, host
+
 **Plugin door**:
 A Plugin's own subdomain on the one Worker: its UI, its forward, its MCP.
 _Avoid_: page subdomain, pages Worker, Plugin key, page shell lending

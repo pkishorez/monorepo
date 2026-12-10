@@ -34,7 +34,7 @@ export const TODOS: PluginSource = {
 
 export const OFFICIAL = new Map<string, PluginSource>([['todos', TODOS]]);
 
-const driver = makeNodeSQLite({ path: ':memory:' });
+export const driver = makeNodeSQLite({ path: ':memory:' });
 
 export const setUp = () =>
   Effect.runPromise(
@@ -63,8 +63,15 @@ export const tunnels: Array<{
   readonly request: Request;
 }> = [];
 
+export const answering = new Map<
+  string,
+  (request: Request) => Promise<Response>
+>();
+
 const tunnel = async (input: RequestInfo | URL, init?: RequestInit) => {
   const request = new Request(input, init);
+  const computer = answering.get(new URL(request.url).hostname);
+  if (computer !== undefined) return computer(request);
   tunnels.push({ url: request.url, request });
   if (new URL(request.url).hostname.startsWith('down'))
     throw new Error('no answer');

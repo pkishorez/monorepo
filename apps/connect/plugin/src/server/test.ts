@@ -1,4 +1,5 @@
 import { Effect, Layer, type Scope, Stream } from 'effect';
+import { HttpRouter } from 'effect/http';
 import { RpcClient } from 'effect/rpc';
 import {
   client as overPort,
@@ -11,7 +12,7 @@ import type {
   ComputerClient,
 } from '../shared/index.js';
 import type { PluginServer } from './server.js';
-import { rpcHandlers, started, toolHandlers } from './server.js';
+import { mcpRoutes, rpcHandlers, started, toolHandlers } from './server.js';
 import {
   cleanPath,
   FileFailed,
@@ -26,6 +27,7 @@ export interface Tested<D extends AnyDefinition> {
     name: string,
     params: object,
   ) => Effect.Effect<unknown, unknown>;
+  readonly mcp: (request: Request) => Promise<Response>;
   readonly lines: () => ReadonlyArray<string>;
   readonly files: () => ReadonlyArray<string>;
 }
@@ -145,7 +147,16 @@ export const test = <D extends AnyDefinition>(
         yield* Layer.build(toolHandlers(plugin as PluginServer, context)),
       ),
     );
+    const web = HttpRouter.toWebHandler(
+      mcpRoutes(
+        plugin as PluginServer,
+        toolHandlers(plugin as PluginServer, context),
+      ),
+      { disableLogger: true },
+    );
+    yield* Effect.addFinalizer(() => Effect.promise(web.dispose));
     return {
+      mcp: (request) => web.handler(request),
       client: client as unknown as ComputerClient<ActionsOf<D>>,
       protocol,
       tool: (name, params) =>

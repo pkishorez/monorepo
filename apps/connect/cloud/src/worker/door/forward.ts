@@ -63,19 +63,24 @@ export const newestOf = (
     return belowMinimum(older, newer) ? 1 : belowMinimum(newer, older) ? -1 : 0;
   })[0] ?? null;
 
-export const forward = (options: {
+export interface Sent {
+  readonly method: string;
+  readonly rest: string;
+  readonly headers: Headers;
+  readonly body: BodyInit | null;
+}
+
+export const send = (options: {
   readonly fetch: typeof globalThis.fetch;
-  readonly request: Request;
   readonly computer: DoorComputer & { readonly url: string };
   readonly plugin: string;
-  readonly rest: string;
   readonly at: number;
+  readonly sent: Sent;
 }) =>
   Effect.gen(function* () {
-    const { request, computer, plugin, rest, at } = options;
-    const search = new URL(request.url).search;
-    const path = `${forwardPath(plugin, rest)}${search}`;
-    const method = request.method.toUpperCase();
+    const { computer, plugin, at, sent } = options;
+    const path = forwardPath(plugin, sent.rest);
+    const method = sent.method.toUpperCase();
     const signature = yield* Effect.promise(() =>
       signForward(
         computer.key,
@@ -83,18 +88,14 @@ export const forward = (options: {
         at,
       ),
     );
-    const headers = new Headers();
-    for (const name of PASSED) {
-      const value = request.headers.get(name);
-      if (value !== null) headers.set(name, value);
-    }
+    const headers = new Headers(sent.headers);
     headers.set(FORWARD_HEADER, signature);
     const hasBody = method !== 'GET' && method !== 'HEAD';
     const init: RequestInit & { duplex?: 'half' } = {
       method,
       headers,
       redirect: 'manual',
-      ...(hasBody ? { body: request.body, duplex: 'half' } : {}),
+      ...(hasBody ? { body: sent.body, duplex: 'half' } : {}),
     };
     const answer = yield* Effect.tryPromise(() =>
       options.fetch(`${computer.url.replace(/\/+$/, '')}${path}`, init),
@@ -107,3 +108,28 @@ export const forward = (options: {
       headers: back,
     });
   });
+
+export const forward = (options: {
+  readonly fetch: typeof globalThis.fetch;
+  readonly request: Request;
+  readonly computer: DoorComputer & { readonly url: string };
+  readonly plugin: string;
+  readonly rest: string;
+  readonly at: number;
+}) => {
+  const { request } = options;
+  const headers = new Headers();
+  for (const name of PASSED) {
+    const value = request.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
+  return send({
+    ...options,
+    sent: {
+      method: request.method,
+      rest: `${options.rest}${new URL(request.url).search}`,
+      headers,
+      body: request.body,
+    },
+  });
+};

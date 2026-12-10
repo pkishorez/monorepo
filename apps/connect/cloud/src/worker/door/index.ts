@@ -14,8 +14,10 @@ import {
   isOn,
   newestOf,
   reachable,
+  send,
 } from './forward.js';
-import { shellHtml, WORKER_PATH, workerScript } from './shell.js';
+import { type McpStore, mcpOver as mcpWith } from './mcp/index.js';
+import { shellHtml, titled, WORKER_PATH, workerScript } from './shell.js';
 
 const COMPUTER = /^\/c\/([A-Za-z0-9_-]{1,128})(\/.*)?$/;
 
@@ -227,6 +229,33 @@ export const doorOver = (options: DoorOptions) => {
   };
 };
 
+export const mcpOver = (options: {
+  readonly store: McpStore;
+  readonly fetch: typeof globalThis.fetch;
+  readonly now: () => number;
+}) =>
+  mcpWith({
+    store: options.store,
+    now: options.now,
+    forwarding: {
+      send: (computer, plugin, sent) =>
+        computer.url === null
+          ? Effect.fail(new Error(`${computer.id} has no Tunnel`))
+          : send({
+              fetch: options.fetch,
+              computer: { ...computer, url: computer.url },
+              plugin,
+              at: options.now(),
+              sent,
+            }),
+      newest: newestOf,
+      online: (computer) => reachable(computer, options.now()),
+      title: titled,
+    },
+  });
+
+export { credentialCaller } from './mcp/index.js';
+
 export interface DoorStore {
   readonly computers: (
     userId: string,
@@ -244,3 +273,4 @@ export interface DoorOptions {
 }
 
 export type { DoorComputer } from './forward.js';
+export type { McpStore, Signed } from './mcp/index.js';

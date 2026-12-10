@@ -6,6 +6,8 @@ import {
   type Scope,
   Stream,
 } from 'effect';
+import { McpProtocol, McpServer, type Toolkit } from 'effect/ai';
+import { MCP_PATH } from '@kestack/connect-protocol/heartbeat';
 import type { StdTableService } from '@kestack/std-toolkit/db';
 import type {
   Action,
@@ -168,3 +170,22 @@ export const toolHandlers = (
   plugin.definition.toolkit.toLayer(
     answersOf(plugin, context, toolNames(plugin)) as never,
   ) as Layer.Layer<any>;
+
+export const mcpRoutes = (plugin: PluginServer, handlers: Layer.Layer<any>) =>
+  McpServer.toolkit(plugin.definition.toolkit as Toolkit.Toolkit<any>).pipe(
+    Layer.provide(handlers),
+    Layer.provideMerge(
+      McpServer.layerHttp({
+        name: plugin.definition.name,
+        version: '1',
+        instructions: plugin.definition.about,
+        path: MCP_PATH,
+        protocols: [
+          McpProtocol.v2025_11_25,
+          McpProtocol.v2025_06_18,
+          McpProtocol.v2025_03_26,
+        ],
+        allowSessionTermination: true,
+      }),
+    ),
+  );

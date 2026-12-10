@@ -7,6 +7,7 @@ import {
   cloudTable,
   OwnPluginRecord,
   PluginRecord,
+  TokenRecord,
 } from '../index.js';
 
 it('keeps the cloud table safe to ship', async () => {
@@ -23,6 +24,10 @@ it("reads one of a User's old uploaded Plugins at every version it could have be
 
 it("reads an entry of a User's Plugin list at every version it could have been stored at", async () => {
   await expectUpgradable(PluginRecord);
+});
+
+it('reads an MCP token at every version it could have been stored at', async () => {
+  await expectUpgradable(TokenRecord);
 });
 
 it('keeps only each default Instance when a v7 Connection is read', () => {

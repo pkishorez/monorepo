@@ -1,7 +1,15 @@
 import { Schema } from 'effect';
 import { expectUpgradable } from '@kestack/std-toolkit/eschema/testing';
 import { describe, expect, it } from 'vitest';
-import { Connection, PluginEntry } from '../index.js';
+import {
+  Connection,
+  CreatedToken,
+  McpLink,
+  McpToken,
+  PluginEntry,
+  splitTool,
+  toolOf,
+} from '../index.js';
 
 const HASH = 'a'.repeat(64);
 
@@ -9,6 +17,23 @@ describe("the Hub's calls", () => {
   it('reads every Computer and Plugin list entry any version wrote', async () => {
     await expectUpgradable(Connection);
     await expectUpgradable(PluginEntry);
+    await expectUpgradable(McpToken);
+    await expectUpgradable(CreatedToken);
+    await expectUpgradable(McpLink);
+  });
+
+  it('names a tool of the one MCP <plugin>__<tool>, and reads it back at the first separator', () => {
+    expect(toolOf('todos', 'set_done')).toBe('todos__set_done');
+    expect(splitTool('todos__set_done')).toEqual({
+      plugin: 'todos',
+      tool: 'set_done',
+    });
+    expect(splitTool('my-app__a__b')).toEqual({
+      plugin: 'my-app',
+      tool: 'a__b',
+    });
+    for (const name of ['computers', '__x', 'todos__', 'todos_x'])
+      expect(splitTool(name)).toBeNull();
   });
 
   it('reads a v7 Computer without its Tunnel URL or key, each Plugin on and at no known Version', () => {

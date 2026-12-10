@@ -1,6 +1,6 @@
 # Cloud
 
-One Worker, `src/worker/`: the You line (`api/`, the Hub's calls), the Heartbeat (`api/`), every Plugin door (`door/`), and their data in D1 (`db/`). Only it knows each Computer's Tunnel. The Hub's words are in [../CONTEXT.md](../CONTEXT.md).
+One Worker, `src/worker/`: the You line (`api/`, the Hub's calls), the Heartbeat (`api/`), every Plugin door (`door/`), and their data in D1 (`db/`). Only it knows each Computer's Tunnel. MCP lives in `door/mcp/`, a child of the door, because it is the door's way to Computers too: the door hands it the forward, and the Worker routes both a Plugin door's `/mcp` and `connect.<zone>/mcp` and `/mcps` to it. The Hub's words are in [../CONTEXT.md](../CONTEXT.md).
 
 ## Language
 
@@ -15,6 +15,14 @@ _Avoid_: Report, poll, ping, health check
 **Plugin door**:
 `[<stage>-]<plugin>-plugin.<zone>`, served by the same Worker. It serves the Plugin's shell and service worker, its UI forwarded from the online Computer with the newest Version, `/computers`, and `/c/<computer>/<rest>`: from the Plugin's own origin only, signed in, to a Computer of yours with the Plugin on, signed with the Computer Key and streamed to `/plugins/<plugin>/<rest>` on its Tunnel. Cookies are never forwarded.
 _Avoid_: page server, Reach, proxy
+
+**MCP**:
+Streamable HTTP, POST only, at a Plugin door's `/mcp` (that Plugin's tools over every Computer it is on) and at `connect.<zone>/mcp` (every Plugin's tools, named `<plugin>__<tool>`), with `GET connect.<zone>/mcps` listing each Plugin's `{ plugin, title, mcp }`. The caller sends `Authorization: Bearer` with an MCP Token, which is You, or a Credential, which is that Plugin; every route asks `mayCall` with door `mcp`, and the one MCP shows only the Plugins the caller may call. A request with an Origin other than the Hub's own is refused 403 `BrowserRefused`, and no MCP route sends CORS headers. Every tool gets a `computer` argument, the id of one of the User's Computers the Plugin is on, required with more than one, and a `computers` tool lists them. Without `computer` a call goes to the only online one. The Worker strips `computer` and forwards the call to `/plugins/<plugin>/mcp` in its own short session: `initialize`, the call, `DELETE` once the answer ends, streamed through untouched. It rewrites only `initialize` (tools only, no list changes) and `tools/list`, read from JSON or server-sent events. An unknown or offline Computer is a tool error. `initialize` comes from the newest online Computer, or the Worker answers it; the one MCP always answers it itself. `tools/list` on the one MCP asks every Plugin with an online Computer at once, waiting five seconds for each. Nothing is kept between requests. The client never gets a session id (ADR 0045).
+_Avoid_: MCP proxy, Reach
+
+**MCP Token**:
+What an MCP client sends to act as its User. The Hub makes one (`CreateToken`) and shows it once, `kc_mcp_<id>_<secret>`; it lists them (`TokenList`) and revokes one (`RevokeToken`). D1 keeps only its id, name, time and SHA-256.
+_Avoid_: API key, Credential (that is a Plugin's), session
 
 **Plugin list**:
 Each User's Plugins, one D1 row per name: its Source, whether it is official, and the Computers it is turned off on. Official Plugins are on it without a row, on by default, and their names are reserved.

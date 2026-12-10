@@ -5,7 +5,7 @@ const CACHE = 'connect-plugin-ui';
 const escaped = (text: string) =>
   text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
-const titled = (name: string) =>
+export const titled = (name: string) =>
   name
     .split('-')
     .filter((word) => word !== '')

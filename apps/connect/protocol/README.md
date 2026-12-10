@@ -146,19 +146,29 @@ pnpm add @kestack/connect-protocol effect
 
 ### `@kestack/connect-protocol/hub`
 
-| Export               | What it does                                                                                                                                 |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HubApi`             | The Hub's RPC group, signed in: `List`, `Rename`, `Remove`, `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop`, `Start`. |
-| `HUB_PATH`           | `/rpc/app`.                                                                                                                                  |
-| `Connection`         | The ESchema of one Computer as the Hub sees it, with its Plugins.                                                                            |
-| `ComputerPlugin`     | The Schema of one Plugin on a Computer: Runner, whether it runs, on, Version, Status.                                                        |
-| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official, the Computers it is off on.                                     |
-| `DISPLAY_NAME_MAX`   | The longest Display Name.                                                                                                                    |
-| `ConnectionNotFound` | The error for a Computer the User does not have.                                                                                             |
-| `PluginNotFound`     | The error for a Plugin not on the User's list.                                                                                               |
-| `PluginOff`          | The error for a Plugin that is off on that Computer.                                                                                         |
-| `PluginTaken`        | The error for a name already on the User's list.                                                                                             |
-| `OfficialPlugin`     | The error for adding or removing an Official Plugin's name.                                                                                  |
+| Export               | What it does                                                                                                                                                                            |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HubApi`             | The Hub's RPC group, signed in: `List`, `Rename`, `Remove`, `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop`, `Start`, `TokenList`, `CreateToken`, `RevokeToken`. |
+| `HUB_PATH`           | `/rpc/app`.                                                                                                                                                                             |
+| `Connection`         | The ESchema of one Computer as the Hub sees it, with its Plugins.                                                                                                                       |
+| `ComputerPlugin`     | The Schema of one Plugin on a Computer: Runner, whether it runs, on, Version, Status.                                                                                                   |
+| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official, the Computers it is off on.                                                                                |
+| `DISPLAY_NAME_MAX`   | The longest Display Name.                                                                                                                                                               |
+| `ConnectionNotFound` | The error for a Computer the User does not have.                                                                                                                                        |
+| `PluginNotFound`     | The error for a Plugin not on the User's list.                                                                                                                                          |
+| `PluginOff`          | The error for a Plugin that is off on that Computer.                                                                                                                                    |
+| `PluginTaken`        | The error for a name already on the User's list.                                                                                                                                        |
+| `OfficialPlugin`     | The error for adding or removing an Official Plugin's name.                                                                                                                             |
+| `McpToken`           | The ESchema of one MCP token as the Hub lists it: id, name, when it was made. Never the token.                                                                                          |
+| `CreatedToken`       | The ESchema `CreateToken` answers: the same, with the token itself, shown this once.                                                                                                    |
+| `TOKEN_NAME_MAX`     | The longest name of an MCP token.                                                                                                                                                       |
+| `MCPS_PATH`          | `/mcps`, where an MCP token gets each Plugin's MCP URL.                                                                                                                                 |
+| `McpLink`            | The ESchema of one entry of `/mcps`: Plugin, title, MCP URL.                                                                                                                            |
+| `TOOL_SEPARATOR`     | `__`, between the Plugin and the tool in a name of the one MCP.                                                                                                                         |
+| `toolOf`             | Names a tool of the one MCP: `toolOf('todos', 'add')` is `todos__add`.                                                                                                                  |
+| `splitTool`          | Reads a name of the one MCP back into its Plugin and tool, at the first `__`, or `null`.                                                                                                |
+| `COMPUTER_ARGUMENT`  | `computer`, the argument Cloud adds to every MCP tool.                                                                                                                                  |
+| `COMPUTERS_TOOL`     | `computers`, the tool Cloud adds to every MCP, listing the Computers.                                                                                                                   |
 
 ## Usage
 

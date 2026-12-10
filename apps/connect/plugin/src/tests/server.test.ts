@@ -73,4 +73,60 @@ describe('Plugin.test', () => {
         expect(yield* client.who()).toBe('You');
       }),
     ));
+
+  it('answers MCP over streamable HTTP at /mcp, as on a Computer: a session from initialize, then its tools', () =>
+    live(
+      Effect.gen(function* () {
+        const { mcp } = yield* tested;
+        const post = (body: object, headers: Record<string, string> = {}) =>
+          Effect.promise(() =>
+            mcp(
+              new Request('http://plugin/mcp', {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/json',
+                  accept: 'application/json, text/event-stream',
+                  ...headers,
+                },
+                body: JSON.stringify({ jsonrpc: '2.0', ...body }),
+              }),
+            ),
+          );
+        const started = yield* post({
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-06-18',
+            capabilities: {},
+            clientInfo: { name: 'test', version: '1' },
+          },
+        });
+        const session = {
+          'mcp-session-id': started.headers.get('mcp-session-id') ?? '',
+          'mcp-protocol-version': '2025-06-18',
+        };
+        expect(session['mcp-session-id']).not.toBe('');
+        const listed = yield* post({ id: 2, method: 'tools/list' }, session);
+        const { result } = (yield* Effect.promise(() => listed.json())) as {
+          result: { tools: ReadonlyArray<{ name: string }> };
+        };
+        expect(result.tools.map(({ name }) => name)).toEqual([
+          'add_note',
+          'get_note',
+          'forget_all',
+        ]);
+        const called = yield* post(
+          {
+            id: 3,
+            method: 'tools/call',
+            params: { name: 'forget_all', arguments: {} },
+          },
+          session,
+        );
+        expect(yield* Effect.promise(() => called.json())).toMatchObject({
+          id: 3,
+          result: { structuredContent: { forgotten: 0 }, isError: false },
+        });
+      }),
+    ));
 });

@@ -41,6 +41,31 @@
       ]
     },
     {
+      "name": "McpToken",
+      "kind": "keyed",
+      "schema": "McpToken",
+      "idField": "id",
+      "primary": {
+        "pk": ["id"],
+        "sk": ["id"]
+      },
+      "accessPatterns": [
+        {
+          "name": "byOwner",
+          "kind": "gsi",
+          "index": "GSI1",
+          "pk": ["userId"],
+          "sk": ["id"]
+        },
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": ["id"],
+          "sk": ["id"]
+        }
+      ]
+    },
+    {
       "name": "OwnPlugin",
       "kind": "keyed",
       "schema": "OwnPlugin",
@@ -2708,6 +2733,56 @@
                   "value": {
                     "type": "string"
                   }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "McpToken",
+      "kind": "entity",
+      "idField": "id",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "createdAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "hash",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
                 }
               }
             ]

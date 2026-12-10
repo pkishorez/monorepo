@@ -12,7 +12,6 @@ import {
   Schedule,
   Scope,
 } from 'effect';
-import { McpProtocol, McpServer, type Toolkit } from 'effect/ai';
 import {
   FetchHttpClient,
   HttpClient,
@@ -33,7 +32,6 @@ import {
   HOST_PATH,
   HostApi,
   type HostStatus,
-  MCP_PATH,
   PluginEnv,
   RPC_PATH,
   sameSecret,
@@ -43,7 +41,13 @@ import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { TableSnapshot } from '@kestack/std-toolkit/snapshot';
 import type { PluginServer } from '../server.js';
-import { rpcHandlers, started, toolHandlers, toolNames } from '../server.js';
+import {
+  mcpRoutes,
+  rpcHandlers,
+  started,
+  toolHandlers,
+  toolNames,
+} from '../server.js';
 import { PluginCannotRun } from '../services.js';
 import { diskFiles, FILES_DOOR, FILES_FOLDER } from './files.js';
 
@@ -155,25 +159,6 @@ const rpcRoutes = (plugin: PluginServer, handlers: Layer.Layer<any>) => {
     ),
   ).pipe(Layer.provide(handlers));
 };
-
-const mcpRoutes = (plugin: PluginServer, handlers: Layer.Layer<any>) =>
-  McpServer.toolkit(plugin.definition.toolkit as Toolkit.Toolkit<any>).pipe(
-    Layer.provide(handlers),
-    Layer.provideMerge(
-      McpServer.layerHttp({
-        name: plugin.definition.name,
-        version: '1',
-        instructions: plugin.definition.about,
-        path: MCP_PATH,
-        protocols: [
-          McpProtocol.v2025_11_25,
-          McpProtocol.v2025_06_18,
-          McpProtocol.v2025_03_26,
-        ],
-        allowSessionTermination: true,
-      }),
-    ),
-  );
 
 const onlyWithToken = (token: string) =>
   HttpRouter.middleware(

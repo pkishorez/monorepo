@@ -7,6 +7,8 @@ import type {
   Statuses,
 } from '@kestack/connect-protocol/heartbeat';
 import type {
+  CreatedToken,
+  McpToken,
   OfficialPlugin,
   PluginEntry,
   PluginNotFound,
@@ -77,5 +79,13 @@ export interface ApiStore {
       computer: string,
       on: boolean,
     ) => Effect.Effect<void, PluginNotFound>;
+  };
+  readonly tokens: {
+    readonly list: (userId: string) => Effect.Effect<ReadonlyArray<McpToken>>;
+    readonly create: (
+      userId: string,
+      name: string,
+    ) => Effect.Effect<CreatedToken>;
+    readonly revoke: (userId: string, id: string) => Effect.Effect<void>;
   };
 }

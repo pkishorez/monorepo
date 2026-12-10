@@ -14,3 +14,4 @@
 - `./package` loses the Upload's contract. `PluginSource` and `nameOfSource` live in `./shared`.
 - `./forward` also has the paths on a Computer's Tunnel, `pluginPath`, `assetsPath` and the rest, moved from `@kestack/connect-plugin/link`, and `computerOfAssets`.
 - `./package` also has the registry's paths, `fetchBytes`, and the Version Log, `VersionLog`, `latestOf` and `minCliFor`, moved from `@kestack/connect-plugin/packages` and `/version-log`.
+- `./hub` also has the MCP tokens' calls, `TokenList`, `CreateToken` and `RevokeToken`, with `McpToken` and `CreatedToken`, and what the MCP through Cloud shares: `MCPS_PATH` and `McpLink`, the `computer` argument and `computers` tool's names, and `toolOf` and `splitTool`, which name a tool of the one MCP `<plugin>__<tool>`.
