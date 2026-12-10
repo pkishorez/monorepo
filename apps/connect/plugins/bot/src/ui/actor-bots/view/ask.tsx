@@ -19,25 +19,27 @@ export function Ask({
 }) {
   const { model, send } = self;
   return (
-    <Composer
-      onSend={() => send({ _tag: 'SendAsked' })}
-      running={running}
-      onStop={() => send({ _tag: 'StopAsked' })}
-      stopDisabled={stopping}
-      sendDisabled={model.message.trim() === ''}
-      stopLabel="Stop"
-      {...(reason === undefined ? {} : { reason })}
-    >
-      <ComposerTextarea
-        name="text"
-        aria-label="Message"
-        placeholder={placeholder}
-        value={model.message}
-        disabled={reason !== undefined}
-        onChange={(event) =>
-          send({ _tag: 'MessageDrafted', text: event.currentTarget.value })
-        }
-      />
-    </Composer>
+    <div className="-mx-4 -my-2 @3xl/page:-mx-8">
+      <Composer
+        onSend={() => send({ _tag: 'SendAsked' })}
+        running={running}
+        onStop={() => send({ _tag: 'StopAsked' })}
+        stopDisabled={stopping}
+        sendDisabled={model.message.trim() === ''}
+        stopLabel="Stop"
+        {...(reason === undefined ? {} : { reason })}
+      >
+        <ComposerTextarea
+          name="text"
+          aria-label="Message"
+          placeholder={placeholder}
+          value={model.message}
+          disabled={reason !== undefined}
+          onChange={(event) =>
+            send({ _tag: 'MessageDrafted', text: event.currentTarget.value })
+          }
+        />
+      </Composer>
+    </div>
   );
 }
