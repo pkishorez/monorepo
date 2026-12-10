@@ -26,6 +26,15 @@ and a UI), 0037 (a Plugin runs once on a Computer) and 0033 (a Plugin ships
 as one build). The CLI builds and checks a Plugin: `ke-connect build` and
 `ke-connect check` ([../cli/README.md](../cli/README.md)).
 
+A Plugin's page needs nothing from the kit to stay current or be
+installed: Cloud's shell around it reloads the page once the door serves
+the UI of a newer Version, inside the Hub's frame or opened on its own,
+and the door makes each Plugin an app of its own to install, with a
+manifest and an icon drawn from its name
+([ADR 0048](../docs/adr/0048-pages-reload-into-a-new-version-and-each-app-installs-on-its-own.md)).
+So `mount` must leave nothing behind a reload needs, and a page installed
+on its own signs in and opens offline as it does in the frame.
+
 ## Install
 
 ```sh

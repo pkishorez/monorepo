@@ -10,7 +10,6 @@ import {
   ListTitle,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
-import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import {
@@ -103,14 +102,14 @@ const SAID: Record<
   { readonly title: string; readonly caption: string | null }
 > = {
   current: { title: 'Up to date', caption: null },
-  available: {
-    title: 'Update available',
-    caption: 'Reload to open the newest build.',
-  },
-  reloading: { title: 'Reloading…', caption: null },
   downloading: {
-    title: 'Downloading the update…',
-    caption: 'You can reload into it once it’s saved.',
+    title: 'Downloading the newest build…',
+    caption: 'Connect reloads into it once it’s saved.',
+  },
+  reloading: { title: 'Reloading into the newest build…', caption: null },
+  next: {
+    title: 'A newer build is out',
+    caption: 'Connect opens it the next time it starts.',
   },
   unchecked: {
     title: 'Couldn’t check for updates',
@@ -120,21 +119,13 @@ const SAID: Record<
 
 const TONE = {
   current: 'ready',
-  available: 'busy',
-  reloading: 'busy',
   downloading: 'busy',
+  reloading: 'busy',
+  next: 'idle',
   unchecked: 'idle',
 } as const satisfies Record<Standing, string>;
 
-function Update({
-  standing,
-  reload,
-  onReload,
-}: {
-  readonly standing: Standing;
-  readonly reload: VersionRows['reload'];
-  readonly onReload: () => void;
-}) {
+function Update({ standing }: { readonly standing: Standing }) {
   const said = SAID[standing];
   return (
     <ListItem className={INSET_ITEM_CLASS}>
@@ -156,11 +147,6 @@ function Update({
           <ListTitle>{said.title}</ListTitle>
           {said.caption !== null && <ListCaption>{said.caption}</ListCaption>}
         </ListText>
-        {reload !== null && (
-          <Button size="sm" disabled={reload === 'busy'} onClick={onReload}>
-            Reload
-          </Button>
-        )}
       </div>
     </ListItem>
   );
@@ -195,11 +181,7 @@ export function Body(self: ViewPropsOf<typeof VersionShape>) {
     <Section>
       <Running rows={rows} />
       {rows.live !== null && <Live live={rows.live} />}
-      <Update
-        standing={rows.standing}
-        reload={rows.reload}
-        onReload={() => self.send({ _tag: 'ReloadChosen' })}
-      />
+      <Update standing={rows.standing} />
     </Section>
   );
 }

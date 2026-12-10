@@ -70,6 +70,7 @@ A new UI ships under `ui`, with foundations, components and blocks. The old UI m
 
 **Patch**
 
+- `prompts: { update: 'reload' }` takes an update at most once per build in a tab session. If the page comes back on the same build, because the waiting worker never took over, it keeps running and warns in the console instead of reloading again and again. `claimUpdate` is that check.
 - The service worker no longer saves a page drawn by an older deploy, even one already in the Precache. The home page no longer loads unstyled after a deploy.
 - The PWA's caches, meta tags, Vite plugins and messages are named `web-platform` instead of `pwa-toolkit`. A new version deletes the old caches. Users who dismissed the Install Prompt are asked once more.
 - On a small screen the Install Prompt is a Drawer, so swiping down dismisses it.

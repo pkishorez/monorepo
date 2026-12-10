@@ -23,7 +23,6 @@ describe('versionRowsOf', () => {
       moment: { verb: 'Deployed', at: Date.parse(DEPLOYED) },
       live: null,
       standing: 'current',
-      reload: null,
     });
   });
 
@@ -34,17 +33,25 @@ describe('versionRowsOf', () => {
     ).toBe('current');
   });
 
-  it('offers a reload when the installed app has a newer build waiting', () => {
+  it('says a newer build waits for the next start when the installed app has one it did not take', () => {
     const rows = versionRowsOf(
       seen({ live: { commit: NEW, at: DEPLOYED }, update: 'UpdateReady' }),
     );
-    expect(rows.standing).toBe('available');
-    expect(rows.reload).toBe('offered');
+    expect(rows.standing).toBe('next');
+    expect(rows).not.toHaveProperty('reload');
     expect(rows.live).toEqual({
       hash: 'c41f8b2',
       moment: { verb: 'Deployed', at: Date.parse(DEPLOYED) },
     });
     expect(rows.moment).toEqual({ verb: 'Built', at: Date.parse(BUILT) });
+  });
+
+  it('says it is reloading once the installed app takes the newer build', () => {
+    expect(
+      versionRowsOf(
+        seen({ live: { commit: NEW, at: DEPLOYED }, update: 'Updating' }),
+      ).standing,
+    ).toBe('reloading');
   });
 
   it('waits for the download when Cloud is ahead of the installed app', () => {
@@ -53,12 +60,12 @@ describe('versionRowsOf', () => {
     ).toBe('downloading');
   });
 
-  it('offers a plain reload with no installed app to download it', () => {
+  it('says the newer build opens next time with no installed app to download it', () => {
     expect(
       versionRowsOf(
         seen({ live: { commit: NEW, at: DEPLOYED }, update: 'Unsupported' }),
       ).standing,
-    ).toBe('available');
+    ).toBe('next');
   });
 
   it('claims nothing it cannot compare, such as a local build', () => {

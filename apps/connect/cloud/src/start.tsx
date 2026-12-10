@@ -37,6 +37,7 @@ export default Start.app({
   name: 'connect',
   document: document({
     theme: Theme,
+    prompts: { update: 'reload' },
     around: (app: ReactNode) => (
       <>
         <PwaReport />

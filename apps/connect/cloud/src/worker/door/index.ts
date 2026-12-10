@@ -8,6 +8,7 @@ import {
   SESSION_PATH,
   TIDY_PATH,
   UI_PATH,
+  UI_VERSION_HEADER,
 } from '@kestack/connect-protocol/forward';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
 import {
@@ -19,8 +20,13 @@ import {
   reportedTitle,
   send,
 } from './forward.js';
+import { iconPng, iconSvg } from './icon.js';
 import { type McpStore, mcpOver as mcpWith } from './mcp/index.js';
 import {
+  ICON_PATH,
+  MANIFEST_PATH,
+  manifestOf,
+  PNG_ICONS,
   shellHtml,
   tidyHtml,
   titled,
@@ -83,6 +89,39 @@ const tidyPage = (page: PageAt) =>
     },
   });
 
+const ICON_HEADERS = {
+  'cache-control': 'public, max-age=86400',
+  'x-content-type-options': 'nosniff',
+};
+
+const isIcon = (pathname: string): pathname is keyof typeof PNG_ICONS =>
+  Object.hasOwn(PNG_ICONS, pathname);
+
+const drawn = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
+
+const pngOf = (plugin: string, pathname: keyof typeof PNG_ICONS) => {
+  const letter = plugin.charAt(0);
+  const key = `${letter}${pathname}`;
+  const kept = drawn.get(key);
+  if (kept !== undefined) return kept;
+  const { size, shape } = PNG_ICONS[pathname];
+  const made = iconPng(letter, size, shape);
+  drawn.set(key, made);
+  made.catch(() => drawn.delete(key));
+  return made;
+};
+
+const icon = async (page: PageAt, pathname: string) => {
+  if (pathname === ICON_PATH)
+    return new Response(iconSvg(page.plugin), {
+      headers: { ...ICON_HEADERS, 'content-type': 'image/svg+xml' },
+    });
+  if (!isIcon(pathname)) return null;
+  return new Response((await pngOf(page.plugin, pathname)).slice(), {
+    headers: { ...ICON_HEADERS, 'content-type': 'image/png' },
+  });
+};
+
 const worker = () =>
   new Response(workerScript, {
     headers: {
@@ -122,10 +161,46 @@ export const doorOver = (options: DoorOptions) => {
       Response.json(computers, { headers: NO_STORE }),
     );
 
+  const servedOf = (userId: string, page: PageAt) =>
+    Effect.map(listOf(userId, page.plugin), (computers) => {
+      const now = options.now();
+      return newestOf(
+        computers.filter((computer) => reachable(computer, now)),
+        page.plugin,
+      );
+    });
+
   const sessionOf = (userId: string, page: PageAt) =>
-    Effect.map(shownOf(userId, page), (computers) =>
-      Response.json({ account: userId, computers }, { headers: NO_STORE }),
-    );
+    Effect.gen(function* () {
+      const computers = yield* shownOf(userId, page);
+      const served = yield* servedOf(userId, page);
+      return Response.json(
+        {
+          account: userId,
+          computers,
+          ui: served?.versions[page.plugin] || null,
+        },
+        { headers: NO_STORE },
+      );
+    });
+
+  const manifest = (page: PageAt, principal: Principal | null) =>
+    Effect.gen(function* () {
+      const title =
+        principal === null
+          ? null
+          : reportedTitle(
+              yield* listOf(principal.user.id, page.plugin),
+              page.plugin,
+            );
+      return Response.json(manifestOf(title ?? titled(page.plugin)), {
+        headers: {
+          'content-type': 'application/manifest+json',
+          'cache-control': 'no-cache',
+          vary: 'Cookie',
+        },
+      });
+    });
 
   const toComputer = (
     request: Request,
@@ -187,18 +262,17 @@ export const doorOver = (options: DoorOptions) => {
     rest: string,
   ) =>
     Effect.gen(function* () {
-      const now = options.now();
-      const online = (yield* listOf(userId, page.plugin)).filter((computer) =>
-        reachable(computer, now),
-      );
-      const newest = newestOf(online, page.plugin);
-      return newest === null
-        ? problem(
-            503,
-            'NoComputerOnline',
-            `No Computer that runs ${page.plugin} is online.`,
-          )
-        : yield* toComputer(request, userId, page, newest.id, rest);
+      const newest = yield* servedOf(userId, page);
+      if (newest === null)
+        return problem(
+          503,
+          'NoComputerOnline',
+          `No Computer that runs ${page.plugin} is online.`,
+        );
+      const answer = yield* toComputer(request, userId, page, newest.id, rest);
+      const version = newest.versions[page.plugin];
+      if (version) answer.headers.set(UI_VERSION_HEADER, version);
+      return answer;
     });
 
   const answer = (
@@ -226,6 +300,7 @@ export const doorOver = (options: DoorOptions) => {
       );
     if (pathname === WORKER_PATH) return Effect.succeed(worker());
     if (pathname === TIDY_PATH) return Effect.succeed(tidyPage(page));
+    if (pathname === MANIFEST_PATH) return manifest(page, principal);
     if (pathname === '/')
       return Effect.succeed(
         principal === null ? signInFirst(request, page) : shell(page),
@@ -255,7 +330,14 @@ export const doorOver = (options: DoorOptions) => {
   };
 
   return async (request: Request, page: PageAt): Promise<Response> => {
+    const { pathname } = new URL(request.url);
+    if (reads(request.method)) {
+      const drawn = await icon(page, pathname);
+      if (drawn !== null) return drawn;
+    }
     const principal = await options.whoIs(request).catch(() => undefined);
+    if (principal === undefined && pathname === MANIFEST_PATH)
+      return Effect.runPromise(manifest(page, null));
     if (principal === undefined)
       return problem(
         503,

@@ -137,8 +137,9 @@ Header "Settings" and pill tabs **Apps**, **MCP**, **Account**.
   "Made <time>" and **Revoke** (confirm), and a name field with
   **Create**. If Cloud is down, it says so with **Try again**.
 - **Account**: the Accounts on this browser to switch to, add one, the
-  theme, the build this page runs and whether a newer one waits (with
-  **Reload**), **Sign out** and **Sign out of every Account**.
+  theme, the build this page runs and where a newer one is: downloading,
+  reloading into it (by itself, with no button), or waiting for the next
+  start; **Sign out** and **Sign out of every Account**.
 
 ## 5. Copy
 

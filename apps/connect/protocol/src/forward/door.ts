@@ -13,9 +13,12 @@ export const DoorComputer = Schema.Struct({
 });
 export type DoorComputer = typeof DoorComputer.Type;
 
+export const UI_VERSION_HEADER = 'x-connect-version';
+
 export const DoorSession = Schema.Struct({
   account: Schema.String,
   computers: Schema.Array(DoorComputer),
+  ui: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
 export type DoorSession = typeof DoorSession.Type;
 

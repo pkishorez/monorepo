@@ -5,13 +5,18 @@ import {
   FORWARD_HEADER,
   SESSION_PATH,
   TIDY_PATH,
+  UI_VERSION_HEADER,
   verifyForward,
 } from '@kestack/connect-protocol/forward';
 import { Computer } from '@kestack/connect-plugin/ui';
 import { themeScript } from '@kestack/web-platform/theme/script';
+import { serveOver } from '../index.js';
+import { VERSION_WATCH } from '../door/shell.js';
 import {
   as,
   cloudAs,
+  driver,
+  ORIGINS,
   reportOf,
   setNow,
   setUp,
@@ -203,11 +208,13 @@ describe("a Plugin's door", () => {
     ).toEqual({
       account: ada.id,
       computers: [{ id: 'f1', name: 'Desk', online: true, kind: 'linux' }],
+      ui: null,
     });
     const bob = await signInWithTodos('bob');
     expect(await (await ask(bob, SESSION_PATH)).json()).toEqual({
       account: bob.id,
       computers: [],
+      ui: null,
     });
     expect((await ask(null, SESSION_PATH)).status).toBe(401);
   });
@@ -256,9 +263,14 @@ describe("a Plugin's door", () => {
     expect(html.indexOf(theme)).toBeLessThan(html.indexOf('/ui/ui.css'));
     const ui = await ask(ada, '/ui/ui.mjs');
     expect(await ui.text()).toBe('from u2.tunnel.test');
+    expect(ui.headers.get(UI_VERSION_HEADER)).toBe('1.10.0');
     expect(tunnels[0]!.url).toBe(
       'https://u2.tunnel.test/plugins/todos/ui/ui.mjs',
     );
+    const session = (await (await ask(ada, SESSION_PATH)).json()) as {
+      ui: string;
+    };
+    expect(session.ui).toBe('1.10.0');
     const worker = await ask(null, '/ui/sw.js');
     expect(worker.headers.get('service-worker-allowed')).toBe('/');
   });
@@ -391,21 +403,36 @@ const serviceWorker = async (answers: Map<string, Response | Error>) => {
   const handlers = new Map<string, (event: unknown) => void>();
   const self = {
     location: new URL(PAGE),
+    skipWaiting: async () => {},
     addEventListener: (name: string, handler: (event: unknown) => void) =>
       handlers.set(name, handler),
   };
   new Function('self', 'caches', 'fetch', script)(
     self,
     { open: async () => cache },
-    async (request: { url: string }) => {
-      const answer = answers.get(new URL(request.url).pathname);
-      if (answer === undefined) throw new Error(`no answer for ${request.url}`);
+    async (request: string | { url: string }) => {
+      const url =
+        typeof request === 'string' ? `${PAGE}${request}` : request.url;
+      const answer = answers.get(new URL(url).pathname);
+      if (answer === undefined) throw new Error(`no answer for ${url}`);
       if (answer instanceof Error) throw answer;
-      return answer.clone();
+      const copy = answer.clone();
+      if (answer.redirected)
+        Object.defineProperty(copy, 'redirected', { value: true });
+      return copy;
     },
   );
   return {
     stored,
+    install: async () => {
+      let done: Promise<unknown> = Promise.resolve();
+      handlers.get('install')!({
+        waitUntil: (work: Promise<unknown>) => {
+          done = work;
+        },
+      });
+      await done;
+    },
     get: async (path: string, mode = 'cors') => {
       let answered: Promise<Response> | null = null;
       handlers.get('fetch')!({
@@ -419,6 +446,11 @@ const serviceWorker = async (answers: Map<string, Response | Error>) => {
   };
 };
 
+const html = (body: string) =>
+  new Response(body, {
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+  });
+
 const problemOf = (status: number, error: string) =>
   Response.json({ error }, { status });
 
@@ -426,7 +458,7 @@ describe("the Plugin door's service worker", () => {
   it('keeps the UI it last fetched, and serves it when the door answers 5xx', async () => {
     const answers = new Map<string, Response | Error>([
       ['/ui/ui.mjs', new Response('bundle v1')],
-      ['/', new Response('shell')],
+      ['/', html('shell')],
     ]);
     const sw = await serviceWorker(answers);
     expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v1');
@@ -460,7 +492,7 @@ describe("the Plugin door's service worker", () => {
   it("serves the kept bundle on 401, so a Tidy page still tidies once every account signed out, but never the page's sign-in", async () => {
     const answers = new Map<string, Response | Error>([
       ['/ui/ui.mjs', new Response('bundle v1')],
-      ['/', new Response('shell')],
+      ['/', html('shell')],
     ]);
     const sw = await serviceWorker(answers);
     await sw.get('/ui/ui.mjs');
@@ -477,5 +509,277 @@ describe("the Plugin door's service worker", () => {
     expect(await sw.get(SESSION_PATH)).toBeNull();
     expect(await sw.get('/computers')).toBeNull();
     expect(sw.stored.size).toBe(0);
+  });
+});
+
+describe('the Plugin door, offline', () => {
+  it('opens its kept page for any navigation the network cannot answer, and keeps only the page at /', async () => {
+    const answers = new Map<string, Response | Error>([
+      ['/', html('shell')],
+      ['/somewhere', html('not the page')],
+      ['/ui/ui.mjs', new Response('bundle v1')],
+    ]);
+    const sw = await serviceWorker(answers);
+    await sw.get('/', 'navigate');
+    await sw.get('/somewhere', 'navigate');
+    await sw.get('/ui/ui.mjs', 'navigate');
+    expect([...sw.stored.keys()]).toEqual(['/']);
+    for (const path of ['/', '/somewhere', '/?add=x'])
+      answers.set(new URL(`${PAGE}${path}`).pathname, new Error('offline'));
+    expect(await (await sw.get('/', 'navigate'))!.text()).toBe('shell');
+    expect(await (await sw.get('/somewhere', 'navigate'))!.text()).toBe(
+      'shell',
+    );
+  });
+
+  it('keeps the page and its UI as it installs, so the first visit already opens offline', async () => {
+    const answers = new Map<string, Response | Error>([
+      ['/', html('shell')],
+      ['/ui/ui.mjs', new Response('bundle v1')],
+      ['/ui/ui.css', problemOf(503, 'NoComputerOnline')],
+    ]);
+    const sw = await serviceWorker(answers);
+    await sw.install();
+    expect([...sw.stored.keys()].sort()).toEqual(['/', '/ui/ui.mjs']);
+    answers.set('/', new Error('offline'));
+    answers.set('/ui/ui.mjs', new Error('offline'));
+    expect(await (await sw.get('/', 'navigate'))!.text()).toBe('shell');
+    expect(await (await sw.get('/ui/ui.mjs'))!.text()).toBe('bundle v1');
+  });
+
+  it('keeps no page while signed out: the sign-in redirect is not the page', async () => {
+    const redirected = html('Connect sign-in');
+    Object.defineProperty(redirected, 'redirected', { value: true });
+    const sw = await serviceWorker(new Map([['/', redirected]]));
+    await sw.install();
+    expect(sw.stored.size).toBe(0);
+  });
+});
+
+interface Manifest {
+  readonly name: string;
+  readonly icons: ReadonlyArray<{
+    readonly src: string;
+    readonly sizes: string;
+    readonly purpose: string;
+  }>;
+}
+
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+const sizeOf = (png: Uint8Array) => {
+  const view = new DataView(png.buffer, png.byteOffset);
+  return [view.getUint32(16), view.getUint32(20)];
+};
+
+describe("the Plugin door's install", () => {
+  it('links a manifest, an Apple icon and the Home Screen tags from its page', async () => {
+    const ada = await signInWithTodos('ada');
+    const html = await (await ask(ada, '/')).text();
+    expect(html).toContain(
+      '<link rel="manifest" href="/connect/manifest.webmanifest" crossorigin="use-credentials">',
+    );
+    expect(html).toContain(
+      '<link rel="apple-touch-icon" href="/connect/apple-touch-icon.png">',
+    );
+    expect(html).toContain(
+      '<meta name="apple-mobile-web-app-capable" content="yes">',
+    );
+    expect(html).toContain(
+      '<meta name="apple-mobile-web-app-title" content="Todos">',
+    );
+    expect(html).toContain('<meta name="theme-color" content="#0a0a0a">');
+  });
+
+  it('serves its manifest to anyone, standalone at /, titled by the Plugin', async () => {
+    const answer = await ask(null, '/connect/manifest.webmanifest');
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get('content-type')).toBe(
+      'application/manifest+json',
+    );
+    const manifest = (await answer.json()) as Manifest;
+    expect(manifest).toMatchObject({
+      id: '/',
+      name: 'Todos',
+      short_name: 'Todos',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      theme_color: '#0a0a0a',
+      background_color: '#0a0a0a',
+    });
+    expect(
+      manifest.icons.map((each) => `${each.src} ${each.sizes} ${each.purpose}`),
+    ).toEqual([
+      '/connect/icon.svg any any',
+      '/connect/icon-192.png 192x192 any',
+      '/connect/icon-512.png 512x512 any',
+      '/connect/icon-maskable-512.png 512x512 maskable',
+      '/connect/apple-touch-icon.png 180x180 maskable',
+    ]);
+    expect(tunnels).toHaveLength(0);
+  });
+
+  it('titles the manifest as its Computers do, for one signed in', async () => {
+    const ada = await signInWithTodos('ada');
+    await as(ada, (m) =>
+      m.Report(reportOf('m1', { titles: { todos: 'To-dos' } })),
+    );
+    const manifest = (await (
+      await ask(ada, '/connect/manifest.webmanifest')
+    ).json()) as Manifest;
+    expect(manifest.name).toBe('To-dos');
+  });
+
+  it('serves its manifest and icons even while the sign-in service is down', async () => {
+    const serve = serveOver({
+      guard: (() => {
+        throw new Error('unused');
+      }) as never,
+      whoIs: () => Promise.reject(new Error('down')),
+      authInfo: { url: 'https://auth.test' },
+      origins: ORIGINS,
+      driver,
+      stage: null,
+    });
+    const get = (path: string) => serve(new Request(`${DOOR}${path}`));
+    expect((await get('/')).status).toBe(503);
+    expect(
+      ((await (await get('/connect/manifest.webmanifest')).json()) as Manifest)
+        .name,
+    ).toBe('Todos');
+    expect((await get('/connect/icon-192.png')).status).toBe(200);
+  });
+
+  it('draws its icons itself, for anyone, as PNGs of the sizes the manifest names and an SVG', async () => {
+    for (const [path, size] of [
+      ['/connect/icon-192.png', 192],
+      ['/connect/icon-512.png', 512],
+      ['/connect/icon-maskable-512.png', 512],
+      ['/connect/apple-touch-icon.png', 180],
+    ] as const) {
+      const answer = await ask(null, path);
+      expect(answer.status).toBe(200);
+      expect(answer.headers.get('content-type')).toBe('image/png');
+      const png = new Uint8Array(await answer.arrayBuffer());
+      expect([...png.subarray(0, 8)]).toEqual(PNG);
+      expect(sizeOf(png)).toEqual([size, size]);
+    }
+    const svg = await ask(null, '/connect/icon.svg');
+    expect(svg.headers.get('content-type')).toBe('image/svg+xml');
+    expect(await svg.text()).toContain('<polyline');
+    expect(tunnels).toHaveLength(0);
+  });
+});
+
+const watcher = (options: {
+  readonly loaded: string | null;
+  served: string | null | Error;
+  online: boolean;
+  fetched?: string | null;
+  readonly store?: Map<string, string> | null;
+}) => {
+  const reloads: Array<string> = [];
+  const warnings: Array<string> = [];
+  const kept = options.store === undefined ? new Map() : options.store;
+  const check = new Function(`${VERSION_WATCH}; return watchVersion;`)()({
+    loaded: async () => options.loaded,
+    online: () => options.online,
+    served: async () => {
+      if (options.served instanceof Error) throw options.served;
+      return options.served;
+    },
+    fetchUi: async (version: string) =>
+      (options.fetched === undefined ? version : options.fetched) === version,
+    store:
+      kept === null
+        ? {
+            getItem: () => {
+              throw new Error('no storage');
+            },
+            setItem: () => {
+              throw new Error('no storage');
+            },
+          }
+        : {
+            getItem: (key: string) => kept.get(key) ?? null,
+            setItem: (key: string, value: string) => kept.set(key, value),
+          },
+    reload: () => reloads.push(String(options.served)),
+    warn: (why: string) => warnings.push(why),
+  }) as () => Promise<string>;
+  return { check, reloads, warnings, kept, options };
+};
+
+describe("the Plugin page's own reload", () => {
+  it('reloads once into the Version the door now serves, after fetching its UI', async () => {
+    const page = watcher({ loaded: '1.0.0', served: '1.0.0', online: true });
+    expect(await page.check()).toBe('current');
+    page.options.served = '1.1.0';
+    expect(await page.check()).toBe('reloaded');
+    expect(page.reloads).toEqual(['1.1.0']);
+  });
+
+  it('never reloads while offline, or while the door cannot say what it serves', async () => {
+    const offline = watcher({
+      loaded: '1.0.0',
+      served: '1.1.0',
+      online: false,
+    });
+    expect(await offline.check()).toBe('offline');
+    const unreachable = watcher({
+      loaded: '1.0.0',
+      served: new Error('Failed to fetch'),
+      online: true,
+    });
+    expect(await unreachable.check()).toBe('unknown');
+    const noComputer = watcher({ loaded: '1.0.0', served: null, online: true });
+    expect(await noComputer.check()).toBe('unknown');
+    const stale = watcher({
+      loaded: '1.0.0',
+      served: '1.1.0',
+      online: true,
+      fetched: '1.0.0',
+    });
+    expect(await stale.check()).toBe('unknown');
+    for (const page of [offline, unreachable, noComputer, stale])
+      expect(page.reloads).toEqual([]);
+  });
+
+  it('reloads only once for a Version: a page that comes back still on the old one keeps running', async () => {
+    const store = new Map<string, string>();
+    const first = watcher({
+      loaded: '1.0.0',
+      served: '1.1.0',
+      online: true,
+      store,
+    });
+    expect(await first.check()).toBe('reloaded');
+    const back = watcher({
+      loaded: '1.0.0',
+      served: '1.1.0',
+      online: true,
+      store,
+    });
+    expect(await back.check()).toBe('stuck');
+    expect(await back.check()).toBe('stuck');
+    expect(back.reloads).toEqual([]);
+    expect(back.warnings).toHaveLength(1);
+    back.options.served = '1.2.0';
+    expect(await back.check()).toBe('reloaded');
+  });
+
+  it('takes the first Version the door names when it cannot tell which it loaded, and never reloads without a session store', async () => {
+    const unknown = watcher({ loaded: null, served: '1.1.0', online: true });
+    expect(await unknown.check()).toBe('current');
+    expect(unknown.reloads).toEqual([]);
+    const noStore = watcher({
+      loaded: '1.0.0',
+      served: '1.1.0',
+      online: true,
+      store: null,
+    });
+    expect(await noStore.check()).toBe('stuck');
+    expect(noStore.reloads).toEqual([]);
   });
 });

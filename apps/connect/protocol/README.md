@@ -84,39 +84,40 @@ pnpm add @kestack/connect-protocol effect
 
 ### `@kestack/connect-protocol/forward`
 
-| Export               | What it does                                                                     |
-| -------------------- | -------------------------------------------------------------------------------- |
-| `Caller`             | The Schema of who calls: You, `Plugin` with its name, or the Bot.                |
-| `Door`               | The Schema of the door a call comes through: `ui`, `rpc`, `files` or `mcp`.      |
-| `mayCall`            | Whether a Caller may call a Plugin through a door: the one access check.         |
-| `pluginCaller`       | The Caller a Plugin is: the Bot only for the official `bot` with `reach: 'all'`. |
-| `BOT`                | `bot`, the official Plugin that may become the Bot.                              |
-| `signForward`        | Signs a forward with the Computer Key: method, Plugin, Computer, path and time.  |
-| `verifyForward`      | Checks a forward's signature and that it is no older than its max age.           |
-| `FORWARD_HEADER`     | `ke-connect-forward`, the header a signed forward carries.                       |
-| `FORWARD_MAX_AGE`    | 60 seconds, how old a signed forward may be.                                     |
-| `forwardPath`        | The path a forward reaches on a Tunnel: `/plugins/<plugin><rest>`.               |
-| `UI_PATH`            | `/ui`, where a Plugin door serves its UI's files.                                |
-| `HEALTH`             | `/health`, the one path on a Computer's tunnel that needs no signature.          |
-| `signCredential`     | Signs a Credential, the User, Computer, Plugin and time, with the Computer Key.  |
-| `verifyCredential`   | Checks a Credential's signature and age, giving it back or `null`.               |
-| `readCredential`     | Reads a Credential's fields without checking it.                                 |
-| `Credential`         | The Schema of a Credential.                                                      |
-| `CREDENTIAL_MAX_AGE` | Ten minutes, how old a Credential may be.                                        |
-| `pageOfHost`         | Reads a Plugin door's host, `<plugin>-plugin[-<stage>].<zone>`, or `null`.       |
-| `isPluginName`       | Whether a name can be a Plugin door's Plugin.                                    |
-| `pageHost`           | Writes that host back.                                                           |
-| `connectHost`        | The host of the Connect a Plugin door belongs to, `[<stage>-]connect.<zone>`.    |
-| `placeOfConnect`     | Reads a Connect host into its stage and zone.                                    |
-| `pageOrigin`         | The origin of a Plugin's door, from its Connect's origin.                        |
-| `samePlace`          | Whether a Plugin door and a Connect are of the same stage and zone.              |
-| `allowsOrigin`       | Makes a check of a browser origin against a list of patterns such as `*.x:*`.    |
-| `SESSION_PATH`       | `/connect/computers`, where a door tells its page the account and its Computers. |
-| `DoorSession`        | The Schema of that answer: `{ account, computers }`.                             |
-| `DoorComputer`       | The Schema of one Computer a door lists: `{ id, name, online, kind? }`.          |
-| `TIDY_PATH`          | `/connect/tidy`, the Tidy page the Hub frames to hand a Plan to the kit.         |
-| `Tidy`               | The Schema of a Plan: `Accounts { keep }` or `Computers { account, keep }`.      |
-| `TidyAnswer`         | The Schema of the Tidy page's answers: `TidyReady`, `Tidied`, `TidyFailed`.      |
+| Export               | What it does                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| `Caller`             | The Schema of who calls: You, `Plugin` with its name, or the Bot.                                         |
+| `Door`               | The Schema of the door a call comes through: `ui`, `rpc`, `files` or `mcp`.                               |
+| `mayCall`            | Whether a Caller may call a Plugin through a door: the one access check.                                  |
+| `pluginCaller`       | The Caller a Plugin is: the Bot only for the official `bot` with `reach: 'all'`.                          |
+| `BOT`                | `bot`, the official Plugin that may become the Bot.                                                       |
+| `signForward`        | Signs a forward with the Computer Key: method, Plugin, Computer, path and time.                           |
+| `verifyForward`      | Checks a forward's signature and that it is no older than its max age.                                    |
+| `FORWARD_HEADER`     | `ke-connect-forward`, the header a signed forward carries.                                                |
+| `FORWARD_MAX_AGE`    | 60 seconds, how old a signed forward may be.                                                              |
+| `forwardPath`        | The path a forward reaches on a Tunnel: `/plugins/<plugin><rest>`.                                        |
+| `UI_PATH`            | `/ui`, where a Plugin door serves its UI's files.                                                         |
+| `HEALTH`             | `/health`, the one path on a Computer's tunnel that needs no signature.                                   |
+| `signCredential`     | Signs a Credential, the User, Computer, Plugin and time, with the Computer Key.                           |
+| `verifyCredential`   | Checks a Credential's signature and age, giving it back or `null`.                                        |
+| `readCredential`     | Reads a Credential's fields without checking it.                                                          |
+| `Credential`         | The Schema of a Credential.                                                                               |
+| `CREDENTIAL_MAX_AGE` | Ten minutes, how old a Credential may be.                                                                 |
+| `pageOfHost`         | Reads a Plugin door's host, `<plugin>-plugin[-<stage>].<zone>`, or `null`.                                |
+| `isPluginName`       | Whether a name can be a Plugin door's Plugin.                                                             |
+| `pageHost`           | Writes that host back.                                                                                    |
+| `connectHost`        | The host of the Connect a Plugin door belongs to, `[<stage>-]connect.<zone>`.                             |
+| `placeOfConnect`     | Reads a Connect host into its stage and zone.                                                             |
+| `pageOrigin`         | The origin of a Plugin's door, from its Connect's origin.                                                 |
+| `samePlace`          | Whether a Plugin door and a Connect are of the same stage and zone.                                       |
+| `allowsOrigin`       | Makes a check of a browser origin against a list of patterns such as `*.x:*`.                             |
+| `SESSION_PATH`       | `/connect/computers`, where a door tells its page the account and its Computers.                          |
+| `DoorSession`        | The Schema of that answer: `{ account, computers, ui? }`, `ui` the Version the door serves the UI of now. |
+| `UI_VERSION_HEADER`  | `x-connect-version`, the Version of the Computer a door's UI file came from.                              |
+| `DoorComputer`       | The Schema of one Computer a door lists: `{ id, name, online, kind? }`.                                   |
+| `TIDY_PATH`          | `/connect/tidy`, the Tidy page the Hub frames to hand a Plan to the kit.                                  |
+| `Tidy`               | The Schema of a Plan: `Accounts { keep }` or `Computers { account, keep }`.                               |
+| `TidyAnswer`         | The Schema of the Tidy page's answers: `TidyReady`, `Tidied`, `TidyFailed`.                               |
 
 ### `@kestack/connect-protocol/package`
 

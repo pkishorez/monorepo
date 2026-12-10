@@ -1,7 +1,12 @@
 import { type ReactNode, useEffect } from 'react';
 import { InstallPrompt, useInstall } from './extras/index.js';
 import { pwaHead, pwaIncluded, pwaName } from './head/index.js';
-import { PwaProvider, UpdatePrompt, usePwa } from './status/index.js';
+import {
+  claimUpdate,
+  PwaProvider,
+  UpdatePrompt,
+  usePwa,
+} from './status/index.js';
 
 /*
  * The PWA in a Kabuki Start app's Document: `PwaHead` in its `head`, and
@@ -67,11 +72,21 @@ function PwaOn(props: {
   );
 }
 
-/** Takes a new version as soon as it is ready: every open page reloads into it. */
+/**
+ * Takes a new version as soon as it is ready: every open page reloads into
+ * it. Once per build per tab session: a page that comes back still on the
+ * build it updated from keeps running, so an update that does not take
+ * never reloads the page again and again.
+ */
 function ReloadOnUpdate() {
-  const { status, applyUpdate } = usePwa();
+  const { status, version, applyUpdate } = usePwa();
   useEffect(() => {
-    if (status._tag === 'UpdateReady') void applyUpdate();
-  }, [status._tag, applyUpdate]);
+    if (status._tag !== 'UpdateReady') return;
+    if (claimUpdate(version.buildId)) void applyUpdate();
+    else
+      console.warn(
+        'web-platform/pwa: a new version is still waiting after one try to take it; this page keeps running',
+      );
+  }, [status._tag, version.buildId, applyUpdate]);
   return null;
 }

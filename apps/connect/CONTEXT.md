@@ -138,6 +138,20 @@ _Avoid_: target, host
 A Plugin's own subdomain on the one Worker: its UI, its forward, its MCP.
 _Avoid_: page subdomain, pages Worker, Plugin key, page shell lending
 
+**Own reload**:
+A page taking a new build or Version by itself, with no prompt: the Hub
+when its service worker has the new build, a Plugin page when its door
+serves the UI of another Version (`ui` on `/connect/computers`). Once per
+build or Version in a tab session, never offline (ADR 0048).
+_Avoid_: update prompt, Reload button
+
+**App manifest**:
+`/connect/manifest.webmanifest` on every Plugin door, with icons Cloud
+draws from the Plugin's name, so each app installs on its own from its own
+address. It reads nothing of any User but the title, and needs no sign-in
+(ADR 0048).
+_Avoid_: PWA config, install page
+
 **Offline copy**:
 What a Browser keeps so a Hub or a Plugin UI shows offline: one tree of
 caches per origin, Device → Account → Computer → Plugin. Every piece is a

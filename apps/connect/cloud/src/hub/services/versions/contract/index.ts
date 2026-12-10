@@ -1,11 +1,10 @@
 import { Context } from 'effect';
-import type { Effect, Stream } from 'effect';
+import type { Stream } from 'effect';
 
 export class Versions extends Context.Service<
   Versions,
   {
     readonly seen: Stream.Stream<Seen>;
-    readonly reload: Effect.Effect<void>;
   }
 >()('Device/service/Versions') {}
 

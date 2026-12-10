@@ -54,10 +54,5 @@ export const versionsLayer = Layer.succeed(
       })),
       Stream.changesWith(sameSeen),
     ),
-    reload: Effect.flatMap(SubscriptionRef.get(reported), (now) =>
-      now?.update === 'UpdateReady'
-        ? Effect.promise(now.apply)
-        : Effect.sync(() => location.reload()),
-    ),
   }),
 );

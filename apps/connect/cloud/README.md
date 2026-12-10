@@ -18,8 +18,10 @@ the Plugin list and MCP tokens.
 Every Plugin has a door, `<plugin>-plugin[-<stage>].<zone>`, served by the
 same Worker. It serves the Plugin's shell, its UI from the online Computer
 with the newest Version, `/connect/computers` (the account and its
-Computers; the older `/computers` stays for published Plugins), the Tidy
-page at `/connect/tidy`, and `/c/<computer>/<rest>`, which it
+Computers, and `ui`, the Version it serves the UI of; the older
+`/computers` stays for published Plugins), the Tidy page at
+`/connect/tidy`, an App manifest at `/connect/manifest.webmanifest` with
+icons it draws itself from the Plugin's name, and `/c/<computer>/<rest>`, which it
 signs with that Computer's Key and streams through its Tunnel, only for the
 signed-in User, from the Plugin's own origin, to a Computer of theirs with
 the Plugin on. Cloud keeps no Plugin files and imports no Plugin's code.
@@ -35,13 +37,28 @@ Words are in [CONTEXT.md](CONTEXT.md), the Hub's design in
 
 The Hub reads its listing from Cloud every few seconds and again after
 each change it makes. Its service worker keeps the shell and build assets
-and never an answer from `/rpc`, `/auth`, `/c/` or `/computers`.
+and never an answer from `/rpc`, `/auth`, `/c/` or `/computers`; it opens
+every page from the kept App Shell, so the Hub opens offline. Once it has
+downloaded a new build, the Hub reloads into it at once, asking nothing,
+at most once per build in a tab: if the new worker never takes over, the
+page keeps running and warns in the console
+([ADR 0048](../docs/adr/0048-pages-reload-into-a-new-version-and-each-app-installs-on-its-own.md)).
 
 A Plugin door's service worker keeps its shell, `ui.mjs`, `ui.css` and
-assets, and serves the kept copy when the network fails or the door answers
-5xx (no Computer online, or it did not answer), and for the UI files on
-401, so a Tidy page still runs the Plugin's `tidy` once every account
-signed out. It never handles `/connect/*`.
+assets, from the moment it installs, and serves the kept copy when the
+network fails or the door answers 5xx (no Computer online, or it did not
+answer), and for the UI files on 401, so a Tidy page still runs the
+Plugin's `tidy` once every account signed out. Any navigation it cannot
+fetch opens the kept page; only `/` is kept as the page. It never handles
+`/connect/*`.
+
+A Plugin's page reloads itself when its door serves the UI of another
+Version: the shell compares the Version of the `ui.mjs` it loaded
+(`x-connect-version`, from the kept copy) with `ui` from
+`/connect/computers` every minute, fetches the new UI files and reloads,
+once per Version in a tab and never offline. Each app installs on its own
+from its own address, standalone, and signs in through the door's usual
+redirect.
 
 The package has two subpaths: `./server` is `serveOver` and `serve` for a
 host, and `./client` is `CloudClient`, the Hub's calls as the Hub makes
@@ -63,7 +80,8 @@ door slow or missing and records where the Hub sent you back to, and its
 Plugin pages are placeholders; `doors` records the Plans the Hub sends each
 Plugin door, says an account opened a door before (**OpenedBefore**), and
 makes the doors stop answering (**SetDoors**); `versions` puts out a newer
-build. `accounts` is auth-toolkit's
+build, which the Hub reloads into by itself (**FinishDownload**), or which
+never takes over (**UpdateDoesNotTake**). `accounts` is auth-toolkit's
 Sign-in fake (**SignInAs**, **Cancel**, **EndSignIn**) with Connect's own
 controls beside it: **SignInInAnotherTab**, **EndSignInOf**, **ShowTab**
 and **SetAuthWorker**, which makes the sign-in service slow or

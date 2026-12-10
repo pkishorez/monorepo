@@ -25,6 +25,8 @@ const downloaded = Story.control('versions', 'FinishDownload', {});
 
 const reloaded = Story.control('versions', 'FinishReload', {});
 
+const doesNotTake = Story.control('versions', 'UpdateDoesNotTake', {});
+
 const versionCheck = (cloud: 'answering' | 'unreachable') =>
   Story.control('versions', 'SetCloud', { cloud });
 
@@ -36,22 +38,23 @@ export const stories = [
         steps: [newerBuild],
         expect: both(standing('downloading'), showsLive(true)),
         next: [
-          story('the installed app finishes downloading it', {
-            steps: [downloaded],
-            expect: both(standing('available'), showsLive(true)),
-            next: [
-              story('reloads', {
-                steps: [story.send({ _tag: 'ReloadChosen' })],
-                expect: standing('reloading'),
-                next: [
-                  story('the page comes back on the newer build', {
-                    steps: [reloaded],
-                    expect: both(standing('current'), showsLive(false)),
-                  }),
-                ],
-              }),
-            ],
-          }),
+          story(
+            'the installed app finishes downloading it, and reloads into it by itself',
+            {
+              steps: [downloaded],
+              expect: standing('reloading'),
+              next: [
+                story('the page comes back on the newer build', {
+                  steps: [reloaded],
+                  expect: both(standing('current'), showsLive(false)),
+                }),
+                story('the newer build does not take over', {
+                  steps: [doesNotTake],
+                  expect: both(standing('next'), showsLive(true)),
+                }),
+              ],
+            },
+          ),
         ],
       }),
       story('Cloud stops answering the version check', {

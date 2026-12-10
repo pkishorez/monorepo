@@ -1,6 +1,25 @@
+import {
+  SESSION_PATH,
+  UI_VERSION_HEADER,
+} from '@kestack/connect-protocol/forward';
 import { themeScript } from '@kestack/web-platform/theme/script';
 
 export const WORKER_PATH = '/ui/sw.js';
+
+export const MANIFEST_PATH = '/connect/manifest.webmanifest';
+
+export const ICON_PATH = '/connect/icon.svg';
+
+export const APPLE_ICON_PATH = '/connect/apple-touch-icon.png';
+
+export const PNG_ICONS = {
+  '/connect/icon-192.png': { size: 192, shape: 'tile' },
+  '/connect/icon-512.png': { size: 512, shape: 'tile' },
+  '/connect/icon-maskable-512.png': { size: 512, shape: 'bleed' },
+  [APPLE_ICON_PATH]: { size: 180, shape: 'bleed' },
+} as const;
+
+export const THEME_COLOR = '#0a0a0a';
 
 const CACHE = 'connect-plugin-ui';
 
@@ -18,10 +37,90 @@ export const titled = (name: string) =>
 
 const THEME = themeScript({ defaultTheme: 'dark' });
 
+const RELOADED_KEY = 'connect-plugin:reloaded-for';
+
+export const VERSION_WATCH = `const watchVersion = (page) => {
+  let loaded;
+  let warned = null;
+  return async () => {
+    if (loaded === undefined) loaded = await page.loaded().catch(() => null);
+    if (!page.online()) return 'offline';
+    const served = await page.served().catch(() => null);
+    if (served === null) return 'unknown';
+    if (loaded === null) loaded = served;
+    if (served === loaded) return 'current';
+    let tried;
+    try {
+      tried = page.store.getItem('${RELOADED_KEY}');
+    } catch {
+      return 'stuck';
+    }
+    if (tried === served) {
+      if (warned !== served) page.warn('Connect: this page reloaded once for ' + served + ' and still runs ' + loaded + '; it keeps running.');
+      warned = served;
+      return 'stuck';
+    }
+    if (!(await page.fetchUi(served).catch(() => false))) return 'unknown';
+    try {
+      page.store.setItem('${RELOADED_KEY}', served);
+      if (page.store.getItem('${RELOADED_KEY}') !== served) return 'stuck';
+    } catch {
+      return 'stuck';
+    }
+    page.reload();
+    return 'reloaded';
+  };
+};`;
+
+const WATCH = `${VERSION_WATCH}
+const check = watchVersion({
+  loaded: async () => {
+    if (!navigator.serviceWorker?.controller) return null;
+    const kept = await (await caches.open('${CACHE}')).match('/ui/ui.mjs');
+    return kept?.headers.get('${UI_VERSION_HEADER}') ?? null;
+  },
+  online: () => navigator.onLine,
+  served: async () => {
+    const answer = await fetch('${SESSION_PATH}', { cache: 'no-store' });
+    if (!answer.ok) return null;
+    const { ui } = await answer.json();
+    return typeof ui === 'string' ? ui : null;
+  },
+  fetchUi: async (version) => {
+    const [bundle] = await Promise.all([
+      fetch('/ui/ui.mjs', { cache: 'no-cache' }),
+      fetch('/ui/ui.css', { cache: 'no-cache' }).catch(() => null),
+    ]);
+    return bundle.ok && bundle.headers.get('${UI_VERSION_HEADER}') === version;
+  },
+  store: (() => {
+    try {
+      return sessionStorage;
+    } catch {
+      return null;
+    }
+  })(),
+  reload: () => location.reload(),
+  warn: (why) => console.warn(why),
+});
+let checking = false;
+const checkNow = () => {
+  if (checking) return;
+  checking = true;
+  check().catch(() => {}).finally(() => (checking = false));
+};
+checkNow();
+setInterval(checkNow, 60000);
+addEventListener('online', checkNow);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkNow();
+});`;
+
 const BOOT = `if (window.top !== window) document.documentElement.setAttribute('data-framed', '');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('${WORKER_PATH}', { scope: '/' }).catch(() => {});
 const { default: plugin } = await import('/ui/ui.mjs');
-plugin.mount(document.getElementById('root'));`;
+plugin.mount(document.getElementById('root'));
+${WATCH}`;
 
 export const shellHtml = (plugin: string) => {
   const title = escaped(titled(plugin));
@@ -31,8 +130,14 @@ export const shellHtml = (plugin: string) => {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="${THEME_COLOR}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="${title}">
 <script>${THEME}</script>
 <title>${title}</title>
+<link rel="manifest" href="${MANIFEST_PATH}" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="${APPLE_ICON_PATH}">
 <link rel="icon" href="/ui/assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/ui/ui.css">
 <style>html,body,#root{height:100%;margin:0}</style>
@@ -78,17 +183,51 @@ export const tidyHtml = (hub: string) => `<!doctype html>
 </html>
 `;
 
+export const manifestOf = (title: string) => ({
+  id: '/',
+  name: title,
+  short_name: title,
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  theme_color: THEME_COLOR,
+  background_color: THEME_COLOR,
+  icons: [
+    { src: ICON_PATH, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+    ...Object.entries(PNG_ICONS).map(([src, { size, shape }]) => ({
+      src,
+      sizes: `${size}x${size}`,
+      type: 'image/png',
+      purpose: shape === 'tile' ? 'any' : 'maskable',
+    })),
+  ],
+});
+
 export const workerScript = `const CACHE = '${CACHE}';
 const KEPT = ['/', '/ui/ui.mjs', '/ui/ui.css'];
+const isShell = (response) =>
+  (response.headers.get('content-type') ?? '').startsWith('text/html');
+const warm = async () => {
+  const cache = await caches.open(CACHE);
+  await Promise.all(
+    KEPT.map(async (path) => {
+      try {
+        const response = await fetch(path, { cache: 'no-cache' });
+        if (response.ok && !response.redirected && (path !== '/' || isShell(response)))
+          await cache.put(path, response);
+      } catch {}
+    }),
+  );
+};
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(Promise.all([warm(), self.skipWaiting()]));
 });
 self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 const keptOver = (response, navigate) =>
   response.status >= 500 || (!navigate && response.status === 401);
-const fresh = async (request, key, navigate) => {
+const fresh = async (request, key, navigate, keep) => {
   const cache = await caches.open(CACHE);
   let response;
   try {
@@ -99,7 +238,7 @@ const fresh = async (request, key, navigate) => {
     throw error;
   }
   if (response.ok) {
-    await cache.put(key, response.clone());
+    if (keep(response)) await cache.put(key, response.clone());
     return response;
   }
   if (keptOver(response, navigate)) {
@@ -115,10 +254,11 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('${CONNECT_PREFIX}')) return;
   if (request.mode === 'navigate') {
-    event.respondWith(fresh(request, '/', true));
+    const root = url.pathname === '/';
+    event.respondWith(fresh(request, '/', true, (response) => root && isShell(response)));
     return;
   }
   if (KEPT.includes(url.pathname) || url.pathname.startsWith('/ui/assets/'))
-    event.respondWith(fresh(request, url.pathname, false));
+    event.respondWith(fresh(request, url.pathname, false, () => true));
 });
 `;

@@ -5,9 +5,9 @@ type Seen = InstanceOf<typeof VersionShape, 'Seen'>['state'];
 
 export type Standing =
   | 'current'
-  | 'available'
-  | 'reloading'
   | 'downloading'
+  | 'reloading'
+  | 'next'
   | 'unchecked';
 
 export interface Moment {
@@ -23,7 +23,6 @@ export interface VersionRows {
     readonly moment: Moment | null;
   } | null;
   readonly standing: Standing;
-  readonly reload: 'offered' | 'busy' | null;
 }
 
 const HASH = /^[0-9a-f]{7,40}$/;
@@ -49,10 +48,10 @@ const differ = (one: string | null, other: string | null) =>
 
 const standingOf = ({ running, live, update }: Seen): Standing => {
   if (update === 'Updating') return 'reloading';
-  if (update === 'UpdateReady') return 'available';
+  if (update === 'UpdateReady') return 'next';
   if (live === null) return 'unchecked';
   if (!differ(running.commit, live.commit)) return 'current';
-  return update === 'Unsupported' ? 'available' : 'downloading';
+  return update === 'Unsupported' ? 'next' : 'downloading';
 };
 
 const momentOf = ({ running, live }: Seen): Moment | null => {
@@ -72,7 +71,6 @@ const deployedAt = (at: string | null): Moment | null => {
 
 export const versionRowsOf = (state: Seen): VersionRows => {
   const { running, live } = state;
-  const standing = standingOf(state);
   return {
     hash: shortHashOf(running.commit),
     moment: momentOf(state),
@@ -85,12 +83,6 @@ export const versionRowsOf = (state: Seen): VersionRows => {
             moment: deployedAt(live.at),
           }
         : null,
-    standing,
-    reload:
-      standing === 'available'
-        ? 'offered'
-        : standing === 'reloading'
-          ? 'busy'
-          : null,
+    standing: standingOf(state),
   };
 };

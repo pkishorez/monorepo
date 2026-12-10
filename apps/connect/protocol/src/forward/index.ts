@@ -32,6 +32,7 @@ export {
   Tidy,
   TIDY_PATH,
   TidyAnswer,
+  UI_VERSION_HEADER,
 } from './door.js';
 export type { CallingPlugin, Target } from './caller.js';
 export type { PageAt } from './host.js';

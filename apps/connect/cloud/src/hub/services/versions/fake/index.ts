@@ -66,13 +66,26 @@ export const versions = Fake.make({
       VersionsFakeState,
       Schema.Struct({}).annotate({
         description:
-          'The installed app finishes downloading the newest build, so it waits until the page reloads into it.',
+          'The installed app finishes downloading the newest build, and the page reloads into it at once, asking nothing.',
       }),
       (_, state) =>
         SubscriptionRef.updateEffect(state, (now) =>
           now.update === 'Ready' && now.running.commit !== now.live.commit
-            ? Effect.succeed({ ...now, update: 'UpdateReady' as const })
+            ? Effect.succeed({ ...now, update: 'Updating' as const })
             : Effect.fail('No newer build is being downloaded.'),
+        ),
+    ),
+    UpdateDoesNotTake: Fake.control(
+      VersionsFakeState,
+      Schema.Struct({}).annotate({
+        description:
+          'The downloaded build never takes over, as when its worker does not activate: the page comes back on its own build with the new one still waiting, and, having tried once, keeps running instead of reloading again.',
+      }),
+      (_, state) =>
+        SubscriptionRef.updateEffect(state, (now) =>
+          now.update === 'Updating'
+            ? Effect.succeed({ ...now, update: 'UpdateReady' as const })
+            : Effect.fail('The page is not reloading.'),
         ),
     ),
     FinishReload: Fake.control(
@@ -110,11 +123,6 @@ export const versions = Fake.make({
           Stream.filter(({ cloud }) => cloud !== 'slow'),
           Stream.map(seenOf),
           Stream.changesWith(sameSeen),
-        ),
-        reload: SubscriptionRef.update(state, (now) =>
-          now.update === 'UpdateReady'
-            ? { ...now, update: 'Updating' as const }
-            : now,
         ),
       }),
     ),
