@@ -15,18 +15,24 @@ import {
   type Status,
 } from '@kestack/connect-plugin/server';
 import { type Video, VideoNotFound } from '../actions.ts';
-import { videosTable } from '../tables.ts';
+import { type Edit, videosTable } from '../tables.ts';
 import { Downloader, Setup } from './services.ts';
 
 const LIST = 'videos';
 
 const SETUP_AGAIN = '1 minute';
 
-type Row = Omit<Video, 'fileUrl'>;
+export type Row = Omit<
+  Video,
+  'fileUrl' | 'trimmedUrl' | 'edit' | 'language'
+> & {
+  readonly edit: Edit | null;
+  readonly language: string | null;
+};
 
 type Stored = Entity<Row & { readonly list: string }>;
 
-type Edit = Partial<Omit<Row, 'id'>>;
+type Change = Partial<Omit<Row, 'id'>>;
 
 interface Running {
   readonly id: string;
@@ -61,6 +67,8 @@ const rowOf = ({ value }: Stored): Row => ({
   size: value.size,
   savedAt: value.savedAt,
   readyAt: value.readyAt,
+  edit: value.edit,
+  language: value.language,
 });
 
 const videoOf =
@@ -68,6 +76,10 @@ const videoOf =
   (row: Row): Video => ({
     ...row,
     fileUrl: row.file === null ? null : files.url(row.file),
+    trimmedUrl:
+      row.edit?.state === 'ready' && row.edit.file !== null
+        ? files.url(row.edit.file)
+        : null,
   });
 
 const newestFirst = (videos: ReadonlyArray<Video>) =>
@@ -108,7 +120,7 @@ const shown = (video: Video) =>
     ),
   );
 
-export const edited = (id: string, edit: Edit) =>
+export const edited = (id: string, edit: Change) =>
   Effect.gen(function* () {
     const { files } = yield* Library;
     const row = rowOf(
@@ -198,6 +210,7 @@ const fetched = (video: Video) =>
       channel: info.channel,
       duration: info.duration,
       thumbnail: info.thumbnail,
+      language: info.language ?? null,
     });
     const context = yield* Effect.context<Library | Status>();
     let shownPercent = 0;
@@ -286,12 +299,19 @@ export const opened = Layer.effect(
     const files = yield* Plugin.files;
     const rows = yield* Effect.orDie(everyRow);
     const resumed = yield* Effect.forEach(rows, (row) =>
-      row.state === 'downloading'
+      row.state === 'downloading' || row.edit?.state === 'working'
         ? Effect.map(
             Effect.orDie(
               videosTable.videos.getAndUpdate(
                 { list: LIST, id: row.id },
-                { state: 'queued', progress: 0 },
+                {
+                  ...(row.state === 'downloading'
+                    ? { state: 'queued' as const, progress: 0 }
+                    : {}),
+                  ...(row.edit?.state === 'working'
+                    ? { edit: { ...row.edit, state: 'queued' as const } }
+                    : {}),
+                },
               ),
             ),
             rowOf,

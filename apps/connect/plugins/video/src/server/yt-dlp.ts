@@ -74,6 +74,7 @@ export const infoOf = (json: unknown): Info => {
     duration: seconds(found['duration']),
     thumbnail: text(found['thumbnail']),
     parts: Array.isArray(formats) && formats.length > 0 ? formats.length : 1,
+    language: text(found['language']),
   };
 };
 

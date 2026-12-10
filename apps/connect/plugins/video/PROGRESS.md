@@ -21,7 +21,11 @@ Working file for the Video stream. Deleted at the end.
   own folder), fetched on first trim, checksummed, resumable.
 - Server services (contract + real + fake): `Workshop` (ffmpeg: audio,
   render, probe), `Ears` (speech: install, load, hear), `Judge` (Claude
-  via ai-toolkit: cuts and summary). Pure cut planning in `server/edit/`.
+  Code's own CLI, `claude -p` with no tools, no settings and no saved
+  session, in an empty temp folder: lighter than bundling ai-toolkit). Pure cut planning in `server/edit/`.
+- Model files are pinned by size and hash (sha256 from Hugging Face's
+  LFS ids, git blob sha1 for tokens.txt); the runtime by npm's sha512.
+  No GitHub tarball fallback: one pinned source, checked.
 - Natural cuts: noise floor from the 10th percentile of 10 ms frame
   levels, silence level = floor + margin; long pauses shortened to a
   natural length; breaths next to words kept; cut at the quietest frame
@@ -32,14 +36,15 @@ Working file for the Video stream. Deleted at the end.
 ## Done
 
 - Read the plan, rules, ADRs, kit, existing plugin and the old pipeline.
+- Kit `Files.onDisk` (own commit).
+- Cut planning with tests on quiet, noisy and music audio.
+- Tables v2, actions, editor queue, real ffmpeg/speech/Claude layers,
+  fakes, trim tests (each choice, cancel, restart, missing Claude, not
+  English, no speech, failures). Lint, tests and `ke-connect check` pass.
 
 ## Next
 
-1. Kit: `Files.onDisk`, test, own commit.
-2. Tables v2 + snapshot; actions; plugin.
-3. Pure planner + tests (quiet/noisy/music audio via ffmpeg).
-4. Services real/fake; editor queue (cancel, restart, missing Claude).
-5. UI: drawer trim controls, full screen (player, transcript, summary,
+1. UI: drawer trim controls, full screen (player, transcript, summary,
    chapters, switch, time saved), Stories.
-6. Real runs on 2–3 YouTube talks; report.
-7. Lint, tests, `ke-connect check`, README; screenshots.
+2. Real runs on 2–3 YouTube talks; report.
+3. Lint, tests, `ke-connect check`, README; screenshots.

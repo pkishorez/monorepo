@@ -28,6 +28,8 @@ export const COMPUTERS: World['computers'] = [
 
 const stored = {
   list: 'videos',
+  edit: null,
+  language: 'en',
   channel: 'Ada’s channel',
   duration: 1312,
   thumbnail: null,

@@ -190,6 +190,8 @@ describe('the video Plugin server', () => {
           size: null,
           savedAt: 1,
           readyAt: null,
+          edit: null,
+          language: null,
         };
         const seeded = Layer.effectDiscard(
           Effect.orDie(videosTable.videos.insert(stored)),
@@ -262,7 +264,7 @@ describe('the video Plugin server', () => {
 });
 
 describe('the video Plugin definition', () => {
-  it('offers five MCP tools, each saying whether it changes anything', () => {
+  it('offers nine MCP tools, each saying whether it changes anything', () => {
     expect(
       VideoPlugin.tools.map(({ name, changes }) => [name, changes]),
     ).toEqual([
@@ -271,6 +273,10 @@ describe('the video Plugin definition', () => {
       ['video_info', false],
       ['retry_video', true],
       ['remove_video', true],
+      ['trim_video', true],
+      ['cancel_trim', true],
+      ['video_transcript', false],
+      ['video_summary', false],
     ]);
   });
 

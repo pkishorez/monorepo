@@ -30,6 +30,7 @@ describe('asking yt-dlp', () => {
         duration: 212.4,
         thumbnail: 'https://i.example.com/t.jpg',
         requested_formats: [{}, {}],
+        language: 'en',
       }),
     ).toEqual({
       title: 'A talk',
@@ -37,6 +38,7 @@ describe('asking yt-dlp', () => {
       duration: 212,
       thumbnail: 'https://i.example.com/t.jpg',
       parts: 2,
+      language: 'en',
     });
     expect(infoOf(null)).toEqual({
       title: null,
@@ -44,6 +46,7 @@ describe('asking yt-dlp', () => {
       duration: null,
       thumbnail: null,
       parts: 1,
+      language: null,
     });
   });
 
