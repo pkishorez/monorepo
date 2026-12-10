@@ -5,13 +5,20 @@
     {
       "label": "Unversioned workspace roots",
       "dependencyTypes": ["local"],
-      "packages": ["public-monorepo", "docs", "kabuki-start", "hybrid"],
+      "packages": [
+        "public-monorepo",
+        "docs",
+        "kabuki-start",
+        "hybrid",
+        "slides"
+      ],
       "isIgnored": true
     },
     {
       "label": "Internal dependencies use workspace:* everywhere",
       "dependencies": [
         "@kestack/ai-toolkit",
+        "@kestack/brand",
         "@kestack/kabuki",
         "@kestack/auth-toolkit",
         "@kestack/cli-platform",
@@ -119,6 +126,7 @@
       "label": "Internal workspace protocols are enforced by version groups",
       "dependencies": [
         "@kestack/ai-toolkit",
+        "@kestack/brand",
         "@kestack/kabuki",
         "@kestack/auth-toolkit",
         "@kestack/cli-platform",
