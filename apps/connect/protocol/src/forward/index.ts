@@ -47,6 +47,34 @@ export {
   UI_VERSION_HEADER,
   UiUpdate,
 } from './door.js';
+export {
+  FILE_LINK_PREFIX,
+  FileLink,
+  FilePath,
+  isFilePath,
+  LINK_MAX_AGE,
+  LINK_PATH,
+  LinkAsked,
+  LinkGiven,
+  readFileLink,
+  signFileLink,
+  verifyFileLink,
+} from './link.js';
+export {
+  noPhone,
+  PHONE_READ_WAIT,
+  PHONE_WAIT,
+  PhoneAnswer,
+  PhoneAnswered,
+  PhoneAsk,
+  PhoneAsked,
+  PhoneDownload,
+  PhoneNews,
+  PhoneOffers,
+  PhoneTold,
+  SharedLink,
+  Touch,
+} from './phone.js';
 export type { CallingPlugin, Target } from './caller.js';
 export type { PageAt } from './host.js';
 export type { Forward } from './sign.js';
