@@ -174,6 +174,7 @@ export function Body(self: BodyProps) {
         src={srcOf(self)}
         version={version}
         choice={model.choice}
+        problem={model.problem}
         watching={watchingOf(self)}
         pane={model.pane}
         transcript={transcriptOf(self)}

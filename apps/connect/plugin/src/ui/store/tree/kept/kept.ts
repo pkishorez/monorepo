@@ -312,12 +312,13 @@ export const keeperAt = (place: Place): Keeper => {
             ? answer.why
             : 'The phone did not hand over the file',
         );
-      if (answer.bytes.byteLength > 0) {
+      const length = answer.bytes.byteLength;
+      if (length > 0) {
         await writer.write(place.folder, record.file, at, answer.bytes);
-        at += answer.bytes.byteLength;
+        at += length;
         progressed(record, signal, progressOf(at, download.total));
       }
-      if (answer.eof || answer.bytes.byteLength === 0) break;
+      if (answer.eof || length === 0) break;
     }
     signal.throwIfAborted();
     if (download.total !== null && at !== download.total) {

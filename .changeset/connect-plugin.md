@@ -38,3 +38,4 @@
 - `Files.at(computer)` keeps a file by key: `keep({ key, title, path })`, `kept`, `get` and `drop`. In a browser it streams into OPFS; inside Connect's apps the phone downloads it and the page moves it into OPFS in 2 MB pieces, resuming after a kill. `FilesAt` keeps `directory`.
 - `Phone` gives `feel`, `notify`, the shared `links` and `took` inside Connect's apps, and does nothing elsewhere; `fakePhone` and `Plugin.layer` give a fake. The shell's sidebar and About sheet snap, and picking a Computer ticks.
 - Once the Computer has answered a change, a failure to keep the answer on this device is only logged. It used to show the change as failed, though the Computer had made it.
+- A file the phone downloaded is now kept whole. Handing a piece to the writer emptied it, so the page thought the file ended after the first 2 MB and kept nothing.

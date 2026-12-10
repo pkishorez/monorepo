@@ -146,7 +146,7 @@ final class Downloads {
 
         String folder = safe(id);
         deleteTree(new File(root, folder));
-        String name = URLUtil.guessFileName(url, null, null).replace('/', '_');
+        String name = shortened(URLUtil.guessFileName(url, null, null).replace('/', '_'));
 
         DownloadManager.Request request = new DownloadManager.Request(uri);
         if (headers != null) {
@@ -177,6 +177,17 @@ final class Downloads {
         save(record);
         tell(record);
         return record;
+    }
+
+    /** Android refuses a name over 255 bytes, and a signed link is often longer. */
+    private static String shortened(String name) {
+        if (name.getBytes(StandardCharsets.UTF_8).length <= 200) return name;
+        int dot = name.lastIndexOf('.');
+        String ending = dot >= 0 && name.length() - dot <= 11 ? name.substring(dot) : "";
+        int[] points = name.codePoints().limit(200).toArray();
+        int count = points.length;
+        while (new String(points, 0, count).getBytes(StandardCharsets.UTF_8).length > 180) count--;
+        return new String(points, 0, count) + ending;
     }
 
     synchronized Record find(String id) {

@@ -151,6 +151,7 @@ export function Player({
   version,
   screen,
   trim,
+  problem,
   onClose,
   onVersion,
   onWatch,
@@ -162,6 +163,7 @@ export function Player({
   readonly version: Version;
   readonly screen: ReactNode;
   readonly trim: ReactNode;
+  readonly problem: string | null;
   readonly onClose: () => void;
   readonly onVersion: (version: Version) => void;
   readonly onWatch: () => void;
@@ -199,6 +201,14 @@ export function Player({
           <Versions video={video} version={version} onVersion={onVersion} />
         )}
         {trim}
+        {problem !== null && (
+          <p
+            role="alert"
+            className="text-caption text-pretty text-(--failed-foreground,var(--destructive))"
+          >
+            {problem}
+          </p>
+        )}
         <DrawerActions>
           {video !== null && (
             <Keep

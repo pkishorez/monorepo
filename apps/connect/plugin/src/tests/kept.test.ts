@@ -16,11 +16,15 @@ import {
 } from '../ui/store/tree/kept/records.ts';
 import type { Writer } from '../ui/store/tree/kept/writer.ts';
 
+const taken = (bytes: Uint8Array) =>
+  structuredClone(bytes, { transfer: [bytes.buffer] });
+
 const disk = () => {
   const files = new Map<string, Uint8Array>();
   const writer: Writer = {
     size: async (_, name) => files.get(name)?.byteLength ?? 0,
-    write: async (_, name, at, bytes) => {
+    write: async (_, name, at, given) => {
+      const bytes = taken(given);
       const now = files.get(name) ?? new Uint8Array(0);
       const next = new Uint8Array(
         Math.max(now.byteLength, at + bytes.byteLength),
@@ -30,8 +34,9 @@ const disk = () => {
       files.set(name, next);
       return next.byteLength;
     },
-    replace: async (_, name, bytes) => {
-      files.set(name, bytes.slice());
+    replace: async (_, name, given) => {
+      const bytes = taken(given);
+      files.set(name, bytes);
       return bytes.byteLength;
     },
   };

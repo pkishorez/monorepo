@@ -260,6 +260,16 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
     private static func fileName(response: URLResponse?, url: String) -> String {
         let suggested = response?.suggestedFilename ?? URL(string: url)?.lastPathComponent ?? ""
         let cleaned = suggested.replacingOccurrences(of: "/", with: "_")
-        return cleaned.isEmpty || cleaned == "." || cleaned == ".." ? "download" : cleaned
+        return cleaned.isEmpty || cleaned == "." || cleaned == ".." ? "download" : short(cleaned)
+    }
+
+    /// iOS refuses a name over 255 bytes, and a signed link is often longer.
+    private static func short(_ name: String) -> String {
+        if name.utf8.count <= 200 { return name }
+        let ending = (name as NSString).pathExtension
+        let kept = ending.isEmpty || ending.utf8.count > 10 ? "" : ".\(ending)"
+        var stem = name.prefix(200)
+        while stem.utf8.count > 200 - kept.utf8.count { stem.removeLast() }
+        return stem + kept
     }
 }

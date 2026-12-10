@@ -13,6 +13,7 @@ export function Watching({
   src,
   version,
   choice,
+  problem,
   watching,
   pane,
   transcript,
@@ -32,6 +33,7 @@ export function Watching({
   readonly src: string | null;
   readonly version: Version;
   readonly choice: Choice;
+  readonly problem: string | null;
   readonly watching: boolean;
   readonly pane: Pane;
   readonly transcript: Transcript | null;
@@ -94,6 +96,7 @@ export function Watching({
             />
           )
         }
+        problem={problem}
         onClose={onClose}
         onVersion={onVersion}
         onWatch={onWatch}
