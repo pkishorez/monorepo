@@ -127,6 +127,10 @@ monoverse: 2 problems in 2 of 2 packages.
   `stories/index.ts` of any Actor below that one, at any depth. Nothing
   else beside or above it that a door does not open. In a package's own
   `rules`, `imports.trees` names such folders.
+- `doors` names source files, relative to the package, that open as doors
+  on top of the imports rule: every file below a door file's folder may
+  import it. A Connect Plugin opens `src/plugin.ts` and `src/actions.ts` to
+  its `src/ui/` this way.
 - Paths are printed from where it runs, so a terminal can open them. It
   exits 1 on any problem.
 - With `--staged`, the files and their text are the index's, what the

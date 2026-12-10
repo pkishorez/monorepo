@@ -98,6 +98,7 @@ const readConfig = (json: unknown): Config => {
       'ignore',
       'preset',
       'rules',
+      'doors',
       'exceptions',
       'restrictions',
     ],
@@ -109,10 +110,39 @@ const readConfig = (json: unknown): Config => {
     sourceRoots: strings(top.sourceRoots, 'sourceRoots', true).map(folder),
     ignore:
       top.ignore === undefined ? [] : strings(top.ignore, 'ignore').map(glob),
-    rules: Object.hasOwn(top, 'preset') ? preset(top.preset) : rules(top.rules),
+    rules: withDoorFiles(
+      Object.hasOwn(top, 'preset') ? preset(top.preset) : rules(top.rules),
+      top.doors,
+    ),
     exceptions: passes(top.exceptions, 'exceptions'),
     restrictions: passes(top.restrictions, 'restrictions'),
   };
+};
+
+const withDoorFiles = (given: Rules, doors: unknown): Rules => {
+  if (doors === undefined) return given;
+  if (given.imports === undefined)
+    return invalid('has "doors", but its rules have no imports rule to open.');
+  return {
+    ...given,
+    imports: {
+      ...given.imports,
+      doorFiles: strings(doors, 'doors').map(doorFile),
+    },
+  };
+};
+
+const doorFile = (entry: string): string => {
+  const clean = entry.replace(/^(\.\/)+/, '');
+  if (
+    !/\.[cm]?[jt]sx?$/.test(clean) ||
+    clean.startsWith('/') ||
+    clean.split('/').includes('..')
+  )
+    invalid(
+      `"doors" has "${entry}", which is not a source file inside the package, such as "src/plugin.ts".`,
+    );
+  return clean;
 };
 
 const glob = (entry: string): string =>

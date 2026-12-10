@@ -82,6 +82,14 @@
       },
       "additionalProperties": false
     },
+    "doors": {
+      "description": "Source files, relative to the package, opened as doors on top of the imports rule: every file below a door file's folder may import it. \"src/plugin.ts\" lets src/ui/ import the plugin.ts beside it.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$)).*\\.[cm]?[jt]sx?$"
+      }
+    },
     "exceptions": {
       "description": "Imports the imports rule lets through. An exception that lets nothing through is an error.",
       "type": "array",

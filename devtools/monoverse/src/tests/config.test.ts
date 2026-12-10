@@ -52,7 +52,7 @@ describe('parseConfig', () => {
     [
       'a key it does not know',
       { sourceRoots: ['src'], preset: 'default', cycles: [] },
-      'monoverse.json has "cycles", which it does not know. It knows "$schema", "sourceRoots", "ignore", "preset", "rules", "exceptions", "restrictions".',
+      'monoverse.json has "cycles", which it does not know. It knows "$schema", "sourceRoots", "ignore", "preset", "rules", "doors", "exceptions", "restrictions".',
     ],
     [
       'a rule it does not know',
@@ -397,5 +397,46 @@ describe('matches', () => {
     expect(matches('react/jsx-runtime', to)).toBe(true);
     expect(matches('react-dom', to)).toBe(false);
     expect(matches('src/cli', 'src/cli/**')).toBe(true);
+  });
+});
+
+describe('door files', () => {
+  it('opens the files named in "doors" on top of a preset, as written from the package', () => {
+    expect(
+      config({
+        sourceRoots: ['src'],
+        preset: 'kabuki',
+        doors: ['./src/plugin.ts', 'src/actions.ts'],
+      }).rules,
+    ).toEqual({
+      ...presets.kabuki,
+      imports: {
+        ...presets.kabuki.imports,
+        doorFiles: ['src/plugin.ts', 'src/actions.ts'],
+      },
+    });
+  });
+
+  it.each([
+    [
+      'a folder',
+      { preset: 'kabuki', doors: ['src/shared'] },
+      'monoverse.json "doors" has "src/shared", which is not a source file inside the package, such as "src/plugin.ts".',
+    ],
+    [
+      'a file outside the package',
+      { preset: 'kabuki', doors: ['../plugin.ts'] },
+      'monoverse.json "doors" has "../plugin.ts", which is not a source file inside the package, such as "src/plugin.ts".',
+    ],
+    [
+      'rules with no imports rule',
+      { rules: {}, doors: ['src/plugin.ts'] },
+      'monoverse.json has "doors", but its rules have no imports rule to open.',
+    ],
+  ])('refuses %s', (_, extra, error) => {
+    expect(parse({ sourceRoots: ['src'], ...extra })).toEqual({
+      ok: false,
+      error,
+    });
   });
 });

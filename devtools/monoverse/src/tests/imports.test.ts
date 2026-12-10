@@ -326,3 +326,33 @@ describe('importMessage', () => {
     );
   });
 });
+
+describe('a door file, from "doors"', () => {
+  const plugin = listTree([
+    'package.json',
+    'src/plugin.ts',
+    'src/actions.ts',
+    'src/server.ts',
+    'src/ui/index.tsx',
+    'src/ui/actor-x/index.ts',
+    'src/ui/actor-x/view/view.tsx',
+  ]);
+  const rule = { ...kabuki, doorFiles: ['src/plugin.ts'] };
+
+  it('is open to every file below its folder', () => {
+    expect(
+      judgeImport(
+        plugin,
+        rule,
+        'src/ui/actor-x/view/view.tsx',
+        'src/plugin.ts',
+      ),
+    ).toEqual({ ok: true, door: 'src/plugin.ts' });
+  });
+
+  it('opens only the files it names', () => {
+    expect(
+      judgeImport(plugin, rule, 'src/ui/index.tsx', 'src/actions.ts'),
+    ).toEqual({ ok: false, reason: 'door', doors: kabuki.doors });
+  });
+});

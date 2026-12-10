@@ -123,7 +123,9 @@ The monoverse lint checks these; never add an exception to get past one.
 - The kit's `ui` never imports its `server`, and `server` never imports
   `ui`.
 - Presets: `kabuki` for `cli`, `cloud` and every Plugin; `default` for
-  `protocol`, the kit (`plugin`) and `dev`.
+  `protocol`, the kit (`plugin`) and `dev`. A Plugin's `monoverse.json`
+  also opens `src/plugin.ts`, `src/actions.ts` and `src/tables.ts` as
+  `doors`, so its `ui/` and `server/` reach them.
 
 A Plugin's folder has seven parts, plus `migrations/` when needed (ADR
 0042):
