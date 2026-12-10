@@ -71,6 +71,44 @@ describe('an OPFS pool shared by the pages of an origin', () => {
     expect(await asked).toEqual([]);
   });
 
+  it('hands the lead to a page on screen when the leading page leaves it, and leads again once back', async () => {
+    const pages = origin();
+    const first = pages.open();
+    const second = pages.open();
+    await run(first.pool.driver('a').run('CREATE TABLE things (id TEXT)'));
+    expect(first.leads()).toBe(true);
+    first.hide();
+    await run(
+      second.pool.driver('a').run('INSERT INTO things VALUES (?)', ['one']),
+    );
+    expect(second.leads()).toBe(true);
+    expect(await things(first.pool.driver('a'))).toEqual(['one']);
+    second.hide();
+    first.show();
+    await run(
+      first.pool.driver('a').run('INSERT INTO things VALUES (?)', ['two']),
+    );
+    expect(first.leads()).toBe(true);
+    expect(await things(second.pool.driver('a'))).toEqual(['one', 'two']);
+  });
+
+  it('never leads while hidden: a hidden page’s asks wait until a page is on screen', async () => {
+    const pages = origin();
+    const page = pages.open();
+    page.hide();
+    let answered = false;
+    const asked = run(page.pool.files).then((files) => {
+      answered = true;
+      return files;
+    });
+    await new Promise((later) => setTimeout(later, 20));
+    expect(answered).toBe(false);
+    expect(page.leads()).toBe(false);
+    page.show();
+    expect(await asked).toEqual([]);
+    expect(page.leads()).toBe(true);
+  });
+
   it('fails a transaction whose statement changes the wrong number of rows, as the other drivers do', async () => {
     const driver = origin().open().pool.driver('a');
     await run(driver.run('CREATE TABLE things (id TEXT)'));

@@ -19,8 +19,8 @@ import type {
  * tab, an app's frame, a hidden page. SQLite's OPFS file system lets only
  * one worker hold the files, so one page leads.
  *
- * 1. Wait    Every page that uses the pool asks for its Web Lock, so they
- *            queue for it.
+ * 1. Wait    Every page on screen that uses the pool asks for its Web
+ *            Lock, so they queue for it.
  * 2. Lead    The page holding the lock starts the worker, answers every
  *            other page's asks through it, and says it leads.
  * 3. Ask     Any other page sends each ask over the pool's
@@ -29,7 +29,10 @@ import type {
  *            unanswered.
  *
  * A page that goes lets the lock go with it, and the next page waiting
- * leads. Every ask is whole (a write is one transaction), so it never
+ * leads. So does a page that leaves the screen: it finishes what it was
+ * asked, stops its worker and lets the lock go, since a browser may freeze
+ * a hidden page, which would then hold the lock and answer no one. It
+ * queues again when it is back on screen. Every ask is whole (a write is one transaction), so it never
  * spans two leaders. One answered by a leader that went before its answer
  * arrived is asked again of the next: a write's `expectedChanges` then
  * fails it rather than writing twice.
@@ -59,13 +62,21 @@ type Worker = {
     listener: (event: { readonly data: FromWorker }) => void,
   ): void;
   addEventListener(type: 'error', listener: () => void): void;
+  terminate(): void;
 };
+
+/** Whether the page is on screen, and word when that changes. */
+export interface PageShown {
+  readonly now: () => boolean;
+  readonly onChange: (listener: () => void) => void;
+}
 
 /** What a pool needs of the page: tests give their own. */
 export interface PoolGlobals {
   readonly locks: LockManager;
   readonly channel: (name: string) => Channel;
   readonly page: () => string;
+  readonly shown: PageShown;
 }
 
 export interface OpfsPoolOptions {
@@ -88,7 +99,12 @@ const browser = (): PoolGlobals => {
     readonly navigator?: { readonly locks?: LockManager };
     readonly BroadcastChannel?: new (name: string) => Channel;
     readonly crypto?: { randomUUID(): string };
+    readonly document?: {
+      readonly visibilityState: string;
+      addEventListener(type: 'visibilitychange', listener: () => void): void;
+    };
   };
+  const { document } = found;
   const locks = found.navigator?.locks;
   const Broadcast = found.BroadcastChannel;
   if (locks === undefined || Broadcast === undefined)
@@ -99,6 +115,12 @@ const browser = (): PoolGlobals => {
     locks,
     channel: (name) => new Broadcast(name),
     page: () => found.crypto?.randomUUID() ?? `${Date.now()}-${Math.random()}`,
+    shown: {
+      now: () =>
+        document === undefined || document.visibilityState !== 'hidden',
+      onChange: (listener) =>
+        document?.addEventListener('visibilitychange', listener),
+    },
   };
 };
 
@@ -116,6 +138,8 @@ const valueOf = (reply: Reply): Value => {
     ? new SQLiteChangesMismatch(failure.index)
     : new PoolFailure(failure);
 };
+
+const SETTLE_MS = 2_000;
 
 const leaderOf = (worker: Worker) => {
   let n = 0;
@@ -152,10 +176,18 @@ const leaderOf = (worker: Worker) => {
           worker.postMessage({ n: asked, op });
         }),
     );
-  return { ready, ask };
+  const stop = async () => {
+    const until = Date.now() + SETTLE_MS;
+    while (waiting.size > 0 && Date.now() < until)
+      await new Promise((later) => setTimeout(later, 10));
+    worker.terminate();
+  };
+  return { ready, ask, stop };
 };
 
 const FORGET_MS = 60_000;
+
+const later = (run: () => void) => void setTimeout(run, 0);
 
 /** A pool of SQLite files in OPFS, shared by every page of this origin. */
 export const opfsPool = (options: OpfsPoolOptions): SQLitePool => {
@@ -170,6 +202,8 @@ export const opfsPool = (options: OpfsPoolOptions): SQLitePool => {
   >();
   let leading: ((op: Op) => Promise<Reply>) | null = null;
   let answered = new Map<string, Promise<Reply>>();
+  let queued = false;
+  let stepDown: (() => void) | null = null;
 
   const askLeader = (asked: number, op: Op) =>
     channel?.postMessage({ _tag: 'Ask', page: me, n: asked, op });
@@ -189,18 +223,36 @@ export const opfsPool = (options: OpfsPoolOptions): SQLitePool => {
   };
 
   const lead = async () => {
-    const { ask, ready } = leaderOf(
+    if (globals?.shown.now() === false) return void (queued = false);
+    const leader = leaderOf(
       options.worker({ name: options.name, type: 'module' }),
     );
-    await ready;
+    const hidden = new Promise<void>((done) => (stepDown = done));
+    await leader.ready;
     answered = new Map();
-    leading = ask;
+    leading = leader.ask;
     channel?.postMessage({ _tag: 'Leading', page: me });
     for (const [asked, { op, answer }] of unanswered) {
       unanswered.delete(asked);
-      void ask(op).then(answer);
+      void leader.ask(op).then(answer);
     }
-    await new Promise<never>(() => {});
+    await hidden;
+    leading = null;
+    stepDown = null;
+    await leader.stop();
+    queued = false;
+    later(queue);
+  };
+
+  const queue = () => {
+    if (queued || globals === undefined || !globals.shown.now()) return;
+    queued = true;
+    void globals.locks.request(topic, lead);
+  };
+
+  const shownChanged = () => {
+    if (globals?.shown.now() === false) stepDown?.();
+    else queue();
   };
 
   const start = () => {
@@ -218,7 +270,8 @@ export const opfsPool = (options: OpfsPoolOptions): SQLitePool => {
         unanswered.delete(data.n);
       }
     };
-    void globals.locks.request(topic, lead);
+    globals.shown.onChange(shownChanged);
+    queue();
   };
 
   const ask = (op: Op): Effect.Effect<Value, unknown> =>

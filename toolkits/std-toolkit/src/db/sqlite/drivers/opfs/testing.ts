@@ -46,11 +46,13 @@ const bound = (connection: Connection): Connection => ({
 interface Page {
   readonly id: string;
   closed: boolean;
+  shown: boolean;
+  readonly shownListeners: Array<() => void>;
 }
 
 const later = (run: () => void) => setTimeout(run, 0);
 
-/** One origin's pages: `testOrigin().open()` is a page with its pool, `close` closes it. */
+/** One origin's pages: `testOrigin().open()` is a page with its pool; `close` closes it, `hide` and `show` take it off and back on screen. */
 export const testOrigin = () => {
   const engine = engineOf();
   const listeners = new Map<
@@ -74,10 +76,22 @@ export const testOrigin = () => {
     page: () => page.id,
     locks: {
       request: (_name, callback) => {
-        queue.push({ page, start: () => void callback() });
+        queue.push({
+          page,
+          start: () =>
+            void callback().then(() => {
+              if (holder !== page) return;
+              holder = null;
+              later(next);
+            }),
+        });
         later(next);
         return new Promise(() => {});
       },
+    },
+    shown: {
+      now: () => page.shown,
+      onChange: (listener) => page.shownListeners.push(listener),
     },
     channel: (name) => {
       const channel: {
@@ -109,6 +123,9 @@ export const testOrigin = () => {
       ) => {
         if (type === 'message') heard = listener;
       },
+      terminate: () => {
+        heard = () => {};
+      },
       postMessage: ({ n, op }: ToWorker) =>
         later(() => {
           if (page.closed) return;
@@ -124,7 +141,16 @@ export const testOrigin = () => {
 
   /** A page that opens the pool. */
   const open = (name = 'test') => {
-    const page: Page = { id: `page-${++pages}`, closed: false };
+    const page: Page = {
+      id: `page-${++pages}`,
+      closed: false,
+      shown: true,
+      shownListeners: [],
+    };
+    const show = (shown: boolean) => {
+      page.shown = shown;
+      for (const listener of page.shownListeners) listener();
+    };
     const pool = opfsPool({
       name,
       worker: () => workerOf(page),
@@ -140,6 +166,8 @@ export const testOrigin = () => {
         }
       },
       leads: () => holder === page,
+      hide: () => show(false),
+      show: () => show(true),
     };
   };
 
