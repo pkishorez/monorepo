@@ -475,6 +475,40 @@ importers:
         specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
         version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)'
 
+  apps/connect/app:
+    dependencies:
+      '@capacitor/app':
+        specifier: 'catalog:'
+        version: 9.0.2(@capacitor/core@9.1.0)
+      '@capacitor/core':
+        specifier: 'catalog:'
+        version: 9.1.0
+      '@kestack/plugin-auth-session':
+        specifier: workspace:*
+        version: link:../../../plugins/auth-session
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../../platforms/web-platform
+    devDependencies:
+      '@capacitor/android':
+        specifier: 'catalog:'
+        version: 9.1.0(@capacitor/core@9.1.0)
+      '@capacitor/cli':
+        specifier: 'catalog:'
+        version: 9.1.0(supports-color@10.2.2)
+      '@capacitor/ios':
+        specifier: 'catalog:'
+        version: 9.1.0(@capacitor/core@9.1.0)
+      '@kestack/mobile-shell':
+        specifier: workspace:*
+        version: link:../../../shells/mobile
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   apps/connect/cli:
     dependencies:
       '@effect/platform-node':
@@ -553,6 +587,9 @@ importers:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../toolkits/auth-toolkit
+      '@kestack/connect-app':
+        specifier: workspace:*
+        version: link:../app
       '@kestack/connect-plugin':
         specifier: workspace:*
         version: link:../plugin
@@ -565,6 +602,9 @@ importers:
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../packages/kabuki
+      '@kestack/plugin-auth-session':
+        specifier: workspace:*
+        version: link:../../../plugins/auth-session
       '@kestack/rpc-toolkit':
         specifier: workspace:*
         version: link:../../../toolkits/rpc-toolkit

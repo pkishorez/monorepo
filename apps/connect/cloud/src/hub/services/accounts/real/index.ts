@@ -1,9 +1,8 @@
 import { Effect, Layer } from 'effect';
 import { Accounts as SignedInAccounts } from '@kestack/auth-toolkit/client';
-import {
-  browser,
-  browserAccountsTable,
-} from '@kestack/auth-toolkit/client/browser';
+import { browserAccountsTable } from '@kestack/auth-toolkit/client/browser';
+import shell from '@kestack/connect-app/shell';
+import { accounts } from '@kestack/plugin-auth-session';
 import { IDB } from '@kestack/std-toolkit/db/idb';
 import { Databases } from '../../databases/contract/index.ts';
 import { Accounts } from '../contract/index.ts';
@@ -28,7 +27,7 @@ export const accountsLayer = Layer.effect(
     Layer.unwrap(
       Effect.gen(function* () {
         const cache = Layer.succeedContext(yield* Layer.build(lastSignedIn));
-        return browser({ url: import.meta.env.VITE_AUTH_URL, cache });
+        return accounts({ url: import.meta.env.VITE_AUTH_URL, cache, shell });
       }),
     ),
   ),

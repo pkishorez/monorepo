@@ -1,0 +1,8 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "include": ["shell.config.ts"],
+  "compilerOptions": {
+    "types": ["node"],
+    "target": "ES2022"
+  }
+}

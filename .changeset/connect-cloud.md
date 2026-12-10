@@ -33,6 +33,7 @@ Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heart
 - The Hub keeps each account's Listing, its Computers, their apps, its last tab and how its Computers tab is grouped, in IndexedDB `connect:replica`, so a reload offline shows the last one under "This browser is offline.". It asks Cloud for it as that account only, with `expect-user`, and only while the account is verified and the browser online. Once an account is no longer signed in here, its Listing is deleted.
 - The Hub remembers which Plugin doors each account opened, in `connect:doors`, and tells them what to forget through their Tidy page: the Computers an account keeps a Plugin on, from a fresh Listing only, and the accounts still signed in, naming only those that opened that door. Offline, nothing is deleted and no Plan is sent; owed Plans go once a door answers.
 - The Hub reloads into a new build as soon as its service worker has it, with no prompt or button, at most once per build in a tab: if the new build never takes over, the page keeps running.
+- Inside Connect's iOS and Android apps (`@kestack/connect-app`), the Hub signs in through the system's sheet, which comes back on `app.kishore.connect`, and says when the app is older than its `minBuild`.
 - A Plugin's page follows the Hub's theme, through the `kui-theme` cookie the zone shares, and on an iPhone Home Screen leaves no gap above the tab bar.
 
 **Patch**
