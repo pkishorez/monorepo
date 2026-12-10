@@ -403,3 +403,55 @@ export const tabPropsOf = (account: Account, key: string) => {
     })),
   };
 };
+
+export interface LinkApp {
+  readonly plugin: string;
+  readonly title: string;
+}
+
+export const linkAppsOf = (account: Account): ReadonlyArray<LinkApp> => {
+  const listing = listingOf(account);
+  if (listing._tag !== 'Listed') return [];
+  const taking = pluginTabsOf(listing).filter(({ plugin }) =>
+    listing.computers.some((computer) =>
+      computer.plugins.some(
+        (each) => each.plugin === plugin && each.on && each.takesLinks,
+      ),
+    ),
+  );
+  const rank = (plugin: string) => {
+    const linked = account.model.linked.indexOf(plugin);
+    if (linked !== -1) return linked;
+    const visited = account.model.visited.lastIndexOf(`${PLUGIN_TAB}${plugin}`);
+    return visited === -1
+      ? Number.MAX_SAFE_INTEGER
+      : account.model.linked.length + account.model.visited.length - visited;
+  };
+  return taking
+    .map(({ plugin, title }) => ({ plugin, title }))
+    .sort((one, other) => rank(one.plugin) - rank(other.plugin));
+};
+
+const sharedOf = ({ data = {} }: Account) => data.shared?.value ?? [];
+
+export const waitingLinkOf = (account: Account) => {
+  if (linkAppsOf(account).length < 2) return null;
+  return (
+    sharedOf(account).find(({ id }) => !account.model.later.includes(id)) ??
+    null
+  );
+};
+
+const Hand = Schema.fromJsonString(
+  Schema.Struct({ link: Schema.String, plugin: Schema.String }),
+);
+
+export const soleHandsOf = (account: Account): ReadonlyArray<string> => {
+  const apps = linkAppsOf(account);
+  if (apps.length !== 1) return [];
+  return sharedOf(account).map(({ id }) =>
+    Schema.encodeSync(Hand)({ link: id, plugin: apps[0]!.plugin }),
+  );
+};
+
+export const soleHandOf = Schema.decodeSync(Hand);

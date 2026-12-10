@@ -2,7 +2,9 @@ import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { nextUlid } from '@kestack/std-toolkit/core';
 import { Replica, type Wire } from '@kestack/std-toolkit/replica';
+import { Phone } from '../../../../services/phone/contract/index.ts';
 import { Listing, TabRow } from '../../../logic/shared/index.ts';
+import { PLUGIN_TAB } from './shared/index.ts';
 
 const TAB = 'tab';
 
@@ -28,10 +30,31 @@ const keeping = Replica.mutation('Account.keepTab', {
 export const keepTab = Command.make('keepTab', {
   args: Schema.Struct({ account: Schema.String, tab: Schema.String }),
   run: (args) =>
-    keeping(args).pipe(
-      Effect.asVoid,
-      Effect.catch((error) =>
-        Effect.logWarning('Could not keep the tab shown', error),
-      ),
+    Effect.andThen(
+      Effect.flatMap(Phone, (phone) => phone.feel('tick')),
+      kept(args),
     ),
+});
+
+const kept = (args: { readonly account: string; readonly tab: string }) =>
+  keeping(args).pipe(
+    Effect.asVoid,
+    Effect.catch((error) =>
+      Effect.logWarning('Could not keep the tab shown', error),
+    ),
+  );
+
+export const handLink = Command.make('handLink', {
+  args: Schema.Struct({
+    account: Schema.String,
+    link: Schema.String,
+    plugin: Schema.String,
+  }),
+  run: ({ account, link, plugin }) =>
+    Effect.gen(function* () {
+      const phone = yield* Phone;
+      yield* phone.hand(link, { plugin, account });
+      yield* phone.feel('success');
+      yield* kept({ account, tab: `${PLUGIN_TAB}${plugin}` });
+    }),
 });

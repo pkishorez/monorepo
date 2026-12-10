@@ -5,6 +5,8 @@ import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { Doors } from '../../../../../services/doors/contract/index.ts';
 import { Network } from '../../../../../services/network/contract/index.ts';
 import { Pages } from '../../../../../services/pages/contract/index.ts';
+import { Phone } from '../../../../../services/phone/contract/index.ts';
+import { SharedLink } from '@kestack/connect-protocol/forward';
 import {
   ComputerPlugin,
   Listing,
@@ -151,13 +153,15 @@ export const SETTINGS_TAB = 'settings';
 export const AccountShape = Actor.define('Account', {
   description:
     'Everything of one Account the Hub shows: its Computers, a tab per app on its list with the app’s own page, and Settings, kept on this browser so they show offline',
-  requires: [Cloud, Listing, Doors, Network],
+  requires: [Cloud, Listing, Doors, Network, Phone],
   input: Schema.Struct({ id: Schema.String }),
   props: People,
   model: Schema.Struct({
     id: Schema.String,
     tab: Schema.NullOr(Schema.String),
     visited: Schema.Array(Schema.String),
+    linked: Schema.Array(Schema.String),
+    later: Schema.Array(Schema.String),
   }),
   data: {
     computers: ListedComputers.result,
@@ -165,11 +169,23 @@ export const AccountShape = Actor.define('Account', {
     tab: LastTab.result,
     doors: { schema: Schema.Array(Schema.String), initial: [] },
     online: { schema: Schema.Boolean, initial: true },
+    shared: { schema: Schema.Array(SharedLink), initial: [] },
   },
   message: {
     TabChosen: Schema.Struct({ tab: Schema.String }).annotate({
       description:
         'Show a tab: computers, settings, or an app by plugin:<name>; an app’s page stays loaded once shown, and this browser remembers the tab',
+    }),
+    LinkAppChosen: Schema.Struct({
+      link: Schema.String,
+      plugin: Schema.String,
+    }).annotate({
+      description:
+        'Give a link another app on the phone shared to Connect to one app that takes links, by the link’s id from data.shared and the app’s plugin name, and open that app’s tab',
+    }),
+    LinkPutOff: Schema.Struct({ link: Schema.String }).annotate({
+      description:
+        'Close the “Open in…” sheet for a shared link without choosing an app; the link waits until Connect opens again',
     }),
     AccountChosen: Schema.Struct({ id: Schema.String }).annotate({
       description:

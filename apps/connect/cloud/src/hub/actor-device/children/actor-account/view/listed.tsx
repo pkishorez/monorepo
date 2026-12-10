@@ -6,10 +6,13 @@ import {
   type AccountShape,
   COMPUTERS_TAB,
   currentTabOf,
+  linkAppsOf,
   type Listed as Listing,
   pluginTabsOf,
   SETTINGS_TAB,
+  waitingLinkOf,
 } from '../logic/shared/index.ts';
+import { OpenIn } from './open-in.tsx';
 import { Glyph } from './shared/index.ts';
 import { TabShell, TabShellPanel } from './tab-shell/index.ts';
 
@@ -66,6 +69,14 @@ export function Listed({
         </TabShellPanel>
       ))}
       <TabShellPanel id={SETTINGS_TAB}>{settings}</TabShellPanel>
+      <OpenIn
+        link={waitingLinkOf(self)}
+        apps={linkAppsOf(self)}
+        onChoose={(link, plugin) =>
+          self.send({ _tag: 'LinkAppChosen', link, plugin })
+        }
+        onPutOff={(link) => self.send({ _tag: 'LinkPutOff', link })}
+      />
     </TabShell>
   );
 }

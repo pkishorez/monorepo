@@ -1,8 +1,17 @@
 import { Effect, Stream } from 'effect';
+import type { SharedLink } from '@kestack/connect-protocol/forward';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Doors } from '../../../../services/doors/contract/index.ts';
 import { Network } from '../../../../services/network/contract/index.ts';
-import { type AccountShape, doorPlansOf, planOf } from './shared/index.ts';
+import { Phone } from '../../../../services/phone/contract/index.ts';
+import {
+  type AccountShape,
+  doorPlansOf,
+  PLUGIN_TAB,
+  planOf,
+  soleHandsOf,
+  soleHandOf,
+} from './shared/index.ts';
 
 export const workers: WorkersOf<typeof AccountShape> = {
   tidying: {
@@ -14,6 +23,19 @@ export const workers: WorkersOf<typeof AccountShape> = {
         const doors = yield* Doors;
         yield* doors.keepComputers(plugin, model.id, keep);
       }),
+  },
+  handing: {
+    each: soleHandsOf,
+    run: (self, key) =>
+      self.send({ _tag: 'LinkAppChosen', ...soleHandOf(key) }),
+  },
+  tapping: {
+    run: (self) =>
+      Effect.flatMap(Phone, (phone) =>
+        Stream.runForEach(phone.tapped, (plugin) =>
+          self.send({ _tag: 'TabChosen', tab: `${PLUGIN_TAB}${plugin}` }),
+        ),
+      ),
   },
 };
 
@@ -37,5 +59,9 @@ export const data = {
   online: {
     read: ({ set }: Setter<boolean>) =>
       Effect.flatMap(Network, ({ online }) => Stream.runForEach(online, set)),
+  },
+  shared: {
+    read: ({ set }: Setter<ReadonlyArray<SharedLink>>) =>
+      Effect.flatMap(Phone, ({ shared }) => Stream.runForEach(shared, set)),
   },
 };

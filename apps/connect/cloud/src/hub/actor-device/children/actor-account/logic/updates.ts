@@ -1,11 +1,12 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
-import { keepTab } from './commands.ts';
+import { handLink, keepTab } from './commands.ts';
+import { PLUGIN_TAB } from './shared/index.ts';
 import type { AccountShape } from './shared/index.ts';
 
 type Model = InstanceOf<typeof AccountShape>['model'];
 
 export const init: InitOf<typeof AccountShape> = ({ id }) => ({
-  model: { id, tab: null, visited: [] },
+  model: { id, tab: null, visited: [], linked: [], later: [] },
 });
 
 const shown = (model: Model, tab: string) => ({
@@ -19,6 +20,16 @@ export const updates: UpdatesOf<typeof AccountShape> = {
   TabChosen: ({ tab }, { model }) => ({
     model: shown(model, tab),
     command: keepTab({ account: model.id, tab }),
+  }),
+  LinkAppChosen: ({ link, plugin }, { model }) => ({
+    model: {
+      ...shown(model, `${PLUGIN_TAB}${plugin}`),
+      linked: [plugin, ...model.linked.filter((each) => each !== plugin)],
+    },
+    command: handLink({ account: model.id, link, plugin }),
+  }),
+  LinkPutOff: ({ link }, { model }) => ({
+    model: { later: [...model.later, link] },
   }),
   AccountChosen: ({ id }) => ({ emit: { _tag: 'AccountChosen', id } }),
   GoogleChosen: () => ({ emit: { _tag: 'GoogleChosen' } }),

@@ -14,11 +14,13 @@ import { Schema } from 'effect';
 import type { World } from '@kestack/kabuki/fake/types';
 import {
   currentTabOf,
+  linkAppsOf,
   type Listed,
   listingOf,
   OFFLINE,
   pluginTabsOf,
   type Standing,
+  waitingLinkOf,
 } from '../logic/shared/index.ts';
 
 const story = Story.for(Account);
@@ -62,6 +64,22 @@ const report = (
     status,
     line,
   });
+
+const inApp = Story.control('phone', 'SetPhone', { where: 'app' });
+
+const share = (url: string) => Story.control('phone', 'SharesLink', { url });
+
+const LINK = 'https://example.com/a-long-read';
+
+const offered =
+  (...titles: ReadonlyArray<string>): Check =>
+  (account) =>
+    waitingLinkOf(account)?.url === LINK &&
+    linkAppsOf(account)
+      .map(({ title }) => title)
+      .join() === titles.join();
+
+const noSheet: Check = (account) => waitingLinkOf(account) === null;
 
 const tab = (id: string) => story.send({ _tag: 'TabChosen', tab: id });
 
@@ -146,6 +164,18 @@ export const stories = [
     expect: listed(tabs(), showing('computers')),
     next: [
       story.child('computers', computersEmpty),
+      story('only Bookmarks takes links when one is shared', {
+        steps: [
+          Story.control('cloud', 'AddApp', {
+            email: ADA,
+            source: 'github.com/pkishorez/monorepo#bookmarks',
+          }),
+          connect('Ada-MacBook'),
+          inApp,
+          share(LINK),
+        ],
+        expect: listed(noSheet, showing('plugin:bookmarks')),
+      }),
       story('adds three apps and connects a Computer', {
         steps: [...addApps, connect('Ada-MacBook')],
         expect: listed(tabs(...ALL), standing('plugin:todos', 'running')),
@@ -163,6 +193,43 @@ export const stories = [
                   showing('plugin:todos'),
                   (account) => account.children.tabs.length === 1,
                 ),
+              }),
+            ],
+          }),
+          story('another app on the phone shares a link', {
+            steps: [inApp, share(LINK)],
+            expect: listed(offered('Bookmarks', 'Video')),
+            next: [
+              story('opens it in Bookmarks', {
+                steps: [
+                  story.send({
+                    _tag: 'LinkAppChosen',
+                    link: 'shared-1',
+                    plugin: 'bookmarks',
+                  }),
+                ],
+                expect: listed(noSheet, showing('plugin:bookmarks')),
+                next: [
+                  story('shares another, and Bookmarks comes first', {
+                    steps: [share(LINK)],
+                    expect: listed(offered('Bookmarks', 'Video')),
+                  }),
+                ],
+              }),
+              story('opens it in Video, which then comes first', {
+                steps: [
+                  story.send({
+                    _tag: 'LinkAppChosen',
+                    link: 'shared-1',
+                    plugin: 'video',
+                  }),
+                  share(LINK),
+                ],
+                expect: listed(offered('Video', 'Bookmarks')),
+              }),
+              story('closes the sheet, and the link waits', {
+                steps: [story.send({ _tag: 'LinkPutOff', link: 'shared-1' })],
+                expect: listed(noSheet, showing('computers')),
               }),
             ],
           }),
