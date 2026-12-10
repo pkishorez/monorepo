@@ -28,6 +28,9 @@ export interface Tools {
   cutting: Deferred.Deferred<void> | null;
   cutFails: string | null;
   silent: boolean;
+  noSound: boolean;
+  summing: Deferred.Deferred<void> | null;
+  breaks: boolean;
   readonly prompts: Array<string>;
   readonly rendered: Array<{ readonly file: string; readonly kept: number }>;
 }
@@ -44,6 +47,9 @@ export const tools = (given: Partial<Tools> = {}): Tools => ({
   cutting: null,
   cutFails: null,
   silent: false,
+  noSound: false,
+  summing: null,
+  breaks: false,
   prompts: [],
   rendered: [],
   ...given,
@@ -111,6 +117,7 @@ const PROBE: Probe = {
   bitrate: 2_000_000,
   sampleRate: 48_000,
   channels: 2,
+  hasSound: true,
   videoDuration: TALK_LENGTH,
   audioDuration: TALK_LENGTH,
 };
@@ -131,9 +138,17 @@ const answer = (prompt: string) => {
           ? []
           : [
               {
+                from: lines.at(-1)!.n,
+                to: lines.at(-1)!.n,
+                kind: 'filler-talk',
+                strength: 'normal',
+                reason: 'sign-off',
+              },
+              {
                 from: ads[0]!.n,
                 to: ads.at(-1)!.n,
                 kind: 'ad',
+                strength: 'light',
                 reason: 'sponsor read for a VPN',
               },
             ],
@@ -157,7 +172,8 @@ const editing = (state: Tools) =>
     Layer.effect(
       Workshop,
       Effect.map(Plugin.files, (files) => ({
-        probe: () => Effect.succeed(PROBE),
+        probe: () =>
+          Effect.sync(() => ({ ...PROBE, hasSound: !state.noSound })),
         sound: (_file, progress) =>
           Effect.gen(function* () {
             yield* progress(0.5);
@@ -216,11 +232,14 @@ const editing = (state: Tools) =>
     }),
     Layer.succeed(Judge, {
       ask: (prompt) =>
-        Effect.suspend(() => {
+        Effect.gen(function* () {
           state.prompts.push(prompt);
-          return state.claude === null
-            ? Effect.succeed(answer(prompt))
-            : Effect.fail(new JudgeAway({ why: state.claude }));
+          if (state.breaks) return yield* Effect.die(new Error('spawn E2BIG'));
+          if (state.claude !== null)
+            return yield* new JudgeAway({ why: state.claude });
+          if (state.summing !== null && !prompt.includes('<cut-rules>'))
+            yield* Deferred.await(state.summing);
+          return answer(prompt);
         }),
     }),
   );

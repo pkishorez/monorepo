@@ -51,6 +51,7 @@ export interface Probe {
   readonly bitrate: number | null;
   readonly sampleRate: number;
   readonly channels: number;
+  readonly hasSound: boolean;
   readonly videoDuration: number | null;
   readonly audioDuration: number | null;
 }

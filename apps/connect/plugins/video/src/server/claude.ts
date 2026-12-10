@@ -11,7 +11,7 @@ const TIMEOUT = 5 * 60_000;
 
 const LIMIT = 16 * 1024 * 1024;
 
-export const claudeArgs = (prompt: string): ReadonlyArray<string> => [
+export const claudeArgs: ReadonlyArray<string> = [
   '-p',
   '--output-format',
   'json',
@@ -22,7 +22,6 @@ export const claudeArgs = (prompt: string): ReadonlyArray<string> => [
   '',
   '--disable-slash-commands',
   '--no-session-persistence',
-  prompt,
 ];
 
 interface Ran {
@@ -32,11 +31,11 @@ interface Ran {
   readonly err: string;
 }
 
-const run = (cwd: string, args: ReadonlyArray<string>) =>
+const run = (cwd: string, prompt: string) =>
   Effect.callback<Ran>((resume) => {
     const child = execFile(
       'claude',
-      [...args],
+      [...claudeArgs],
       { cwd, timeout: TIMEOUT, maxBuffer: LIMIT, encoding: 'utf8' },
       (error, out, err) => {
         const code =
@@ -51,7 +50,8 @@ const run = (cwd: string, args: ReadonlyArray<string>) =>
         );
       },
     );
-    child.stdin?.end();
+    child.stdin?.on('error', () => undefined);
+    child.stdin?.end(prompt);
     return Effect.sync(() => void child.kill('SIGKILL'));
   });
 
@@ -90,7 +90,7 @@ export const claude = Layer.succeed(Judge, {
       }),
       (cwd) =>
         Effect.gen(function* () {
-          const ran = yield* run(cwd, claudeArgs(prompt));
+          const ran = yield* run(cwd, prompt);
           if (ran.missing)
             return yield* away(
               'Claude Code is not installed on this Computer.',

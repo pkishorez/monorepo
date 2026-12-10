@@ -11,8 +11,10 @@ export {
   askTwice,
   chunks,
   cutPrompt,
+  cutsAt,
   decodeCuts,
   decodeSummary,
+  Found,
   summaryPrompt,
 } from './text.ts';
 export {

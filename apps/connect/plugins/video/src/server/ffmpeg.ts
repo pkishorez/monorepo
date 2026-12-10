@@ -43,7 +43,8 @@ export const readProbe = (json: unknown): Probe => {
     : [];
   const format = record(all['format']);
   const video = streams.find((s) => s['codec_type'] === 'video') ?? {};
-  const audio = streams.find((s) => s['codec_type'] === 'audio') ?? {};
+  const heard = streams.find((s) => s['codec_type'] === 'audio');
+  const audio = heard ?? {};
   const start = number(format['start_time']) ?? 0;
   return {
     duration: number(format['duration']) ?? number(video['duration']) ?? 0,
@@ -53,6 +54,7 @@ export const readProbe = (json: unknown): Probe => {
     bitrate: number(video['bit_rate']),
     sampleRate: number(audio['sample_rate']) ?? 48_000,
     channels: Math.min(2, number(audio['channels']) ?? 2),
+    hasSound: heard !== undefined,
     videoDuration: number(video['duration']),
     audioDuration: number(audio['duration']),
   };
@@ -106,7 +108,7 @@ export const selectFilter = (
   const terms = kept.map(
     ([first, end]) => `between(t,${at(first)},${at(end)})`,
   );
-  return `select='${terms.join('+')}',setpts=N/FRAME_RATE/TB`;
+  return `fps=${fps},select='${terms.join('+')}',setpts=N/FRAME_RATE/TB`;
 };
 
 const BASE = ['-hide_banner', '-nostdin', '-y', '-nostats'] as const;
@@ -139,10 +141,16 @@ const soundOf = (
   progress: (fraction: number) => Effect.Effect<void>,
 ) =>
   Effect.gen(function* () {
-    const context = yield* Effect.context<never>();
+    let reached = 0;
+    const reporting = Effect.forever(
+      Effect.andThen(
+        Effect.sleep('250 millis'),
+        Effect.suspend(() => progress(reached)),
+      ),
+    );
     const chunks: Array<Buffer> = [];
     const errors: Array<string> = [];
-    const code = yield* Effect.callback<number, WorkFailed>((resume) => {
+    const extracting = Effect.callback<number, WorkFailed>((resume) => {
       const child = spawn(
         'ffmpeg',
         [
@@ -173,11 +181,7 @@ const soundOf = (
         for (const line of parts) {
           const time = progressTime(line);
           if (time !== null && duration > 0)
-            Effect.runFork(
-              progress(Math.min(1, time / duration)).pipe(
-                Effect.provideContext(context),
-              ),
-            );
+            reached = Math.min(1, time / duration);
           else if (!line.includes('=') && line.trim() !== '') errors.push(line);
         }
       });
@@ -190,14 +194,18 @@ const soundOf = (
           child.kill('SIGKILL');
       });
     });
+    const code = yield* Effect.raceFirst(extracting, reporting);
     if (code !== 0)
       return yield* failed(
         `ffmpeg could not take the sound out of the video: ${errors.slice(-2).join(' ')}`,
       );
     const bytes = Buffer.concat(chunks);
-    const copy = new Int16Array(Math.floor(bytes.byteLength / 2));
-    new Uint8Array(copy.buffer).set(bytes.subarray(0, copy.length * 2));
-    return copy;
+    chunks.length = 0;
+    return new Int16Array(
+      bytes.buffer,
+      bytes.byteOffset,
+      Math.floor(bytes.byteLength / 2),
+    );
   });
 
 const encoderHere = Effect.map(
@@ -209,7 +217,7 @@ const encoderHere = Effect.map(
     /\sh264_videotoolbox\s/.test(ran.out) ? 'videotoolbox' : 'x264',
 );
 
-const MARGIN = 1;
+const marginOf = (fps: number) => Math.round(fps) / fps;
 
 const picture = (
   input: {
@@ -234,8 +242,11 @@ const picture = (
       );
       const first = group[0]!;
       const last = group.at(-1)!;
-      const from = Math.max(0, made.origin + first[0] / made.fps - MARGIN);
-      const to = made.origin + last[1] / made.fps + MARGIN;
+      const from = Math.max(
+        0,
+        made.origin + first[0] / made.fps - marginOf(made.fps),
+      );
+      const to = made.origin + last[1] / made.fps + marginOf(made.fps);
       const script = `${out}.filter`;
       yield* attempt('The cut list could not be written', () =>
         writeFile(script, selectFilter(group, made.fps, made.origin, from)),
@@ -372,6 +383,11 @@ const sound = (input: {
 
 const LENGTH_SLACK = 0.5;
 
+export const offLength = (short: Probe, length: number): number | null =>
+  [short.duration, short.videoDuration, short.audioDuration].find(
+    (each) => each !== null && Math.abs(each - length) > LENGTH_SLACK,
+  ) ?? null;
+
 const rendered = (
   job: {
     readonly file: string;
@@ -415,7 +431,7 @@ const rendered = (
           .join(''),
       ),
     );
-    const part = `${job.out}.part`;
+    const part = join(folder, 'joined.mp4');
     const joined = yield* lines('ffmpeg', [
       ...BASE,
       '-loglevel',
@@ -445,9 +461,10 @@ const rendered = (
         `ffmpeg could not join the trimmed video: ${tail(joined)}`,
       );
     const short = yield* probed(part);
-    if (Math.abs(short.duration - job.plan.length) > LENGTH_SLACK)
+    const off = offLength(short, job.plan.length);
+    if (off !== null)
       return yield* failed(
-        `The trimmed video came out ${short.duration.toFixed(1)} s long, but the cut says ${job.plan.length.toFixed(1)} s.`,
+        `The trimmed video came out ${off.toFixed(1)} s long, but the cut says ${job.plan.length.toFixed(1)} s.`,
       );
     yield* attempt('The trimmed video could not be kept', () =>
       rename(part, job.out),

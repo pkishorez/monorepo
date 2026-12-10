@@ -44,7 +44,10 @@ export const Video = VideoShape.build({
           ? set(null)
           : client
               .on(args.computer)
-              .video_transcript({ id: args.id, version: args.version })
+              .video_transcript({
+                id: args.id,
+                ...(args.version === 'original' ? { version: 'original' } : {}),
+              })
               .pipe(
                 Effect.orElseSucceed(() => ({
                   id: args.id,

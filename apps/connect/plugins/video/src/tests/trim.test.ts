@@ -49,17 +49,18 @@ describe('trimming a video', () => {
           progress: 1,
           error: null,
           missing: null,
-          file: `videos/${video.id}/trimmed.mp4`,
+          file: `videos/${video.id}/trimmed-${video.edit!.askedAt}.mp4`,
         });
         expect(done.edit!.length!).toBeLessThan(TALK_LENGTH - 5);
         expect(done.edit!.cuts!).toBeGreaterThan(3);
         expect(done.trimmedUrl).toBe(
-          `/c/test/files/videos/${video.id}/trimmed.mp4`,
+          `/c/test/files/videos/${video.id}/trimmed-${video.edit!.askedAt}.mp4`,
         );
         expect(done.language).toBe('en');
         expect(files()).toEqual([
+          `videos/${video.id}/cuts.json`,
           `videos/${video.id}/trim.json`,
-          `videos/${video.id}/trimmed.mp4`,
+          `videos/${video.id}/trimmed-${video.edit!.askedAt}.mp4`,
           `videos/${video.id}/video.mp4`,
           `videos/${video.id}/words.json`,
         ]);
@@ -245,6 +246,103 @@ describe('trimming a video', () => {
         expect(back.trimmedUrl).toBe(first.trimmedUrl);
         expect(files()).toContain(`videos/${video.id}/video.mp4`);
         expect(state.rendered.length).toBe(1);
+      }),
+    ));
+
+  it('cancels while the summary is written, and the trim before it stays whole', () =>
+    live(
+      Effect.gen(function* () {
+        const state = tools();
+        const { client, files } = yield* started(state);
+        const video = yield* saved(client, 'light');
+        const first = (yield* until(client, trimmed(video.id)))!;
+        state.summing = yield* Deferred.make<void>();
+        yield* client.trim_video({ id: video.id, choice: 'heavy' });
+        yield* until(client, (now) => now.edit?.step === 'summing');
+        const back = yield* client.cancel_trim({ id: video.id });
+        expect(back.edit).toEqual(first.edit);
+        expect(files().filter((path) => path.includes('trimmed'))).toEqual([
+          first.edit!.file,
+        ]);
+        expect(state.rendered.length).toBe(1);
+      }),
+    ));
+
+  it('trims again into a new file, and the old one goes', () =>
+    live(
+      Effect.gen(function* () {
+        const { client, files } = yield* started(tools());
+        const video = yield* saved(client, 'light');
+        const first = (yield* until(client, trimmed(video.id)))!;
+        yield* client.trim_video({ id: video.id, choice: 'heavy' });
+        const second = (yield* until(
+          client,
+          (now) => trimmed(video.id)(now) && now.edit?.choice === 'heavy',
+        ))!;
+        expect(second.edit!.file).not.toBe(first.edit!.file);
+        yield* Effect.sleep('20 millis');
+        expect(files().filter((path) => path.includes('trimmed'))).toEqual([
+          second.edit!.file,
+        ]);
+      }),
+    ));
+
+  it('asks Claude for cuts once a video, so a lighter trim never takes out more', () =>
+    live(
+      Effect.gen(function* () {
+        const state = tools();
+        const { client } = yield* started(state);
+        const video = yield* saved(client, 'light');
+        yield* until(client, trimmed(video.id));
+        const textOf = Effect.map(
+          client.video_transcript({ id: video.id }),
+          ({ lines }) => lines.map(({ text }) => text).join(' '),
+        );
+        const light = yield* textOf;
+        expect(light).not.toContain('sponsor');
+        expect(light).toContain('thanks for watching');
+        yield* client.trim_video({ id: video.id, choice: 'normal' });
+        yield* until(
+          client,
+          (now) => trimmed(video.id)(now) && now.edit?.choice === 'normal',
+        );
+        expect(yield* textOf).not.toContain('thanks for watching');
+        expect(
+          state.prompts.filter((prompt) => prompt.includes('<cut-rules>'))
+            .length,
+        ).toBe(1);
+      }),
+    ));
+
+  it('fails, rather than trimming for ever, when something breaks', () =>
+    live(
+      Effect.gen(function* () {
+        const state = tools({ breaks: true });
+        const { client } = yield* started(state);
+        const video = yield* saved(client, 'normal');
+        const failed = (yield* until(client, failedEdit(video.id)))!;
+        expect(failed.edit!.error).toContain('Trimming broke');
+      }),
+    ));
+
+  it('says when a video has no sound', () =>
+    live(
+      Effect.gen(function* () {
+        const { client } = yield* started(tools({ noSound: true }));
+        const video = yield* saved(client, 'normal');
+        const failed = (yield* until(client, failedEdit(video.id)))!;
+        expect(failed.edit!.error).toContain('no sound');
+      }),
+    ));
+
+  it('is Ready again once a trim ends', () =>
+    live(
+      Effect.gen(function* () {
+        const { client, lines } = yield* started(tools());
+        const video = yield* saved(client, 'normal');
+        yield* until(client, trimmed(video.id));
+        yield* Effect.sleep('50 millis');
+        expect(lines().at(-1)).toContain('Ready');
       }),
     ));
 

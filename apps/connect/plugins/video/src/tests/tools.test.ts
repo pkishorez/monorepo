@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { answerOf, claudeArgs } from '../server/claude.ts';
 import {
   encoderArgs,
+  offLength,
   progressTime,
   readProbe,
   selectFilter,
@@ -37,6 +38,7 @@ describe('the ffmpeg workshop', () => {
       bitrate: 2_000_000,
       sampleRate: 44_100,
       channels: 2,
+      hasSound: true,
       videoDuration: 61.4,
       audioDuration: null,
     });
@@ -59,8 +61,14 @@ describe('the ffmpeg workshop', () => {
         0.5,
       ),
     ).toBe(
-      "select='between(t,0.483333,1.483333)+between(t,2.483333,3.483333)',setpts=N/FRAME_RATE/TB",
+      "fps=30,select='between(t,0.483333,1.483333)+between(t,2.483333,3.483333)',setpts=N/FRAME_RATE/TB",
     );
+  });
+
+  it('refuses a trim whose picture and sound differ in length', () => {
+    const short = { ...readProbe(null), duration: 4, audioDuration: 4 };
+    expect(offLength({ ...short, videoDuration: 4.1 }, 4)).toBeNull();
+    expect(offLength({ ...short, videoDuration: 2.52 }, 4)).toBe(2.52);
   });
 
   it('reads progress lines and picks an encoder', () => {
@@ -73,8 +81,7 @@ describe('the ffmpeg workshop', () => {
 
 describe('asking Claude', () => {
   it('runs with no tools, no settings and no saved session', () => {
-    const args = claudeArgs('hello');
-    expect(args).toEqual(
+    expect(claudeArgs).toEqual(
       expect.arrayContaining([
         '-p',
         '--tools',
@@ -83,7 +90,6 @@ describe('asking Claude', () => {
         '--no-session-persistence',
       ]),
     );
-    expect(args.at(-1)).toBe('hello');
   });
 
   it('reads its answer, and says plainly when it cannot', () => {

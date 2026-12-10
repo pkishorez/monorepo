@@ -3,6 +3,7 @@ import {
   Context,
   Data,
   Effect,
+  Exit,
   Fiber,
   Layer,
   Option,
@@ -20,8 +21,10 @@ import {
   chunks,
   type Cut,
   cutPrompt,
+  cutsAt,
   decodeCuts,
   decodeSummary,
+  Found,
   levelsOf,
   pieces,
   plan,
@@ -38,6 +41,7 @@ import {
   Ears,
   Judge,
   type JudgeAway,
+  type Rendered,
   SOUND_RATE,
   Workshop,
 } from './services.ts';
@@ -64,7 +68,12 @@ export const wordsOf = (id: string) => `videos/${id}/words.json`;
 
 export const notesOf = (id: string) => `videos/${id}/trim.json`;
 
-export const trimmedOf = (id: string) => `videos/${id}/trimmed.mp4`;
+export const cutsOf = (id: string) => `videos/${id}/cuts.json`;
+
+export const trimmedOf = (id: string, askedAt: number) =>
+  `videos/${id}/trimmed-${askedAt}.mp4`;
+
+const Judged = Schema.Struct({ cuts: Schema.Array(Found) });
 
 const Mark = Schema.Struct({
   text: Schema.String,
@@ -255,24 +264,27 @@ const heard = (video: Video, pcm: Int16Array, audioStart: number, step: Step) =>
     return words;
   }).pipe(Effect.scoped);
 
-const judged = (
-  video: Video,
-  choice: Exclude<Choice, 'fillers'>,
-  all: ReturnType<typeof sentences>,
-) =>
+const judged = (video: Video, all: ReturnType<typeof sentences>) =>
   Effect.gen(function* () {
+    const files = yield* filesOf;
+    const before = yield* readJson(
+      files,
+      cutsOf(video.id),
+      Judged as Schema.Codec<typeof Judged.Type, unknown>,
+    );
+    if (before !== null) return before.cuts;
     const judge = yield* Judge;
     const about = {
       title: video.title ?? video.url,
       channel: video.channel ?? '',
     };
     const parts = chunks(all.length);
-    const found: Array<Cut> = [];
+    const found: Array<Found> = [];
+    let whole = true;
     for (const [index, part] of parts.entries()) {
       const answer = yield* askTwice(
         judge.ask,
         cutPrompt({
-          choice,
           about,
           sentences: all.slice(part.from - 1, part.to),
           part:
@@ -282,13 +294,10 @@ const judged = (
         }),
         decodeCuts(part.from, part.to),
       );
-      if (Result.isSuccess(answer))
-        found.push(
-          ...answer.success.filter(
-            (cut) => choice !== 'light' || cut.kind !== 'filler-talk',
-          ),
-        );
+      if (Result.isSuccess(answer)) found.push(...answer.success);
+      else whole = false;
     }
+    if (whole) yield* writeJson(files, cutsOf(video.id), { cuts: found });
     return found;
   });
 
@@ -329,7 +338,9 @@ const trim = (video: Video, choice: Choice) =>
     const files = yield* filesOf;
     const workshop = yield* Workshop;
     const step = yield* stepper(video);
-    const asked = yield* editOf(video.id);
+    const askedAt =
+      (yield* editOf(video.id))?.askedAt ?? (yield* Clock.currentTimeMillis);
+    const before = yield* notesFor(video.id);
     yield* changed(video.id, {
       state: 'working',
       error: null,
@@ -345,6 +356,10 @@ const trim = (video: Video, choice: Choice) =>
     if (video.file === null)
       return yield* new Refused({ why: 'There is no download to trim.' });
     const probe = yield* workshop.probe(video.file);
+    if (!probe.hasSound)
+      return yield* new Refused({
+        why: 'This video has no sound, so there is nothing to trim by.',
+      });
     const cached = yield* heardFor(video.id);
     const pcm = yield* workshop.sound(video.file, (fraction) =>
       step('listening', cached === null ? fraction * 0.1 : fraction),
@@ -363,7 +378,8 @@ const trim = (video: Video, choice: Choice) =>
     let cuts: ReadonlyArray<Cut> = [];
     if (choice !== 'fillers') {
       yield* step('judging', 0);
-      cuts = yield* judged(video, choice, all).pipe(
+      cuts = yield* judged(video, all).pipe(
+        Effect.map((found) => cutsAt(found, choice)),
         Effect.catchTag('JudgeAway', (away) =>
           Effect.sync(() => {
             missing = missingClaude(away, choice);
@@ -372,7 +388,6 @@ const trim = (video: Video, choice: Choice) =>
         ),
       );
     }
-    yield* step('cutting', 0);
     const made = plan({
       words,
       sentences: all,
@@ -387,11 +402,6 @@ const trim = (video: Video, choice: Choice) =>
       return yield* new Refused({
         why: 'The trim would keep nothing of this video.',
       });
-    const out = trimmedOf(video.id);
-    const rendered = yield* workshop.render(
-      { file: video.file, out, plan: made, probe },
-      (fraction) => step('cutting', fraction),
-    );
     const short = trimmed(words, all, made.kept);
     let summary: Notes['summary'] = null;
     let why: string | null = missing;
@@ -409,26 +419,51 @@ const trim = (video: Video, choice: Choice) =>
       if (summary === null && why === null)
         why = 'Claude’s summary could not be read.';
     }
-    const done: Edit = {
-      choice,
-      state: 'ready',
-      step: 'cutting',
-      progress: 1,
-      error: null,
-      missing,
-      file: out,
-      size: rendered.size,
-      length: rendered.probe.duration,
-      cuts: made.removed.length,
-      askedAt: asked?.askedAt ?? (yield* Clock.currentTimeMillis),
-    };
-    yield* writeJson(files, notesOf(video.id), {
-      edit: done,
-      lines: short.map(({ start, end, text }) => ({ start, end, text })),
-      summary,
-      why,
-    } satisfies Notes);
-    yield* edited(video.id, { edit: done });
+    yield* step('cutting', 0);
+    const out = trimmedOf(video.id, askedAt);
+    const old = before?.edit.file ?? null;
+    const keep = (rendered: Rendered) =>
+      Effect.gen(function* () {
+        const done: Edit = {
+          choice,
+          state: 'ready',
+          step: 'cutting',
+          progress: 1,
+          error: null,
+          missing,
+          file: out,
+          size: rendered.size,
+          length: rendered.probe.duration,
+          cuts: made.removed.length,
+          askedAt,
+        };
+        yield* writeJson(files, notesOf(video.id), {
+          edit: done,
+          lines: short.map(({ start, end, text }) => ({ start, end, text })),
+          summary,
+          why,
+        } satisfies Notes);
+        yield* edited(video.id, { edit: done });
+        if (old !== null && old !== out)
+          yield* Effect.ignore(files.remove(old));
+      });
+    yield* Effect.uninterruptibleMask((restore) =>
+      Effect.flatMap(
+        restore(
+          workshop.render(
+            { file: video.file!, out, plan: made, probe },
+            (fraction) => step('cutting', fraction),
+          ),
+        ),
+        keep,
+      ).pipe(
+        Effect.onExit((exit) =>
+          Exit.isSuccess(exit) || out === old
+            ? Effect.void
+            : Effect.ignore(files.remove(out)),
+        ),
+      ),
+    );
   }).pipe(
     Effect.catchTags({
       Refused: ({ why }) => changed(video.id, { state: 'failed', error: why }),
@@ -445,6 +480,15 @@ const trim = (video: Video, choice: Choice) =>
           error: `A file could not be kept: ${why}`,
         }),
     }),
+    Effect.catchDefect((defect) =>
+      Effect.andThen(
+        Effect.logError('A trim broke', defect),
+        changed(video.id, {
+          state: 'failed',
+          error: 'Trimming broke on this video. Try it again.',
+        }),
+      ),
+    ),
     Effect.asVoid,
   );
 
@@ -478,6 +522,7 @@ const once = Effect.gen(function* () {
     yield* Ref.set(running, { id: video.id, fiber });
     yield* Fiber.await(fiber);
     yield* Ref.set(running, null);
+    yield* Plugin.status('Ready');
     return;
   }
   yield* changes;

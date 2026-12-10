@@ -74,16 +74,11 @@ const numbered = (sentences: ReadonlyArray<Numbered>) =>
     .join('\n');
 
 export const cutPrompt = (input: {
-  readonly choice: Exclude<Choice, 'fillers'>;
   readonly about: About;
   readonly sentences: ReadonlyArray<Numbered>;
   readonly part: { readonly index: number; readonly count: number } | null;
 }): string => {
-  const kinds =
-    input.choice === 'light'
-      ? '"ad" or "ask"; at light nothing else is cut'
-      : '"ad", "ask" or "filler-talk" (anything else the rules remove at this strength)';
-  return `You are trimming a video's transcript into a shorter video. Follow the cut rules below at strength "${input.choice}".
+  return `You are trimming a video's transcript into a shorter video. Find every stretch the cut rules below remove, and say for each the lightest strength at which it goes: "light", "normal" or "heavy". The viewer picks the strength later.
 
 <cut-rules>
 ${CUT_RULES}
@@ -106,10 +101,11 @@ ${numbered(input.sentences)}
 </transcript>
 
 Reply with JSON only: no prose, no code fence. Exactly this shape:
-{"cuts":[{"from":12,"to":18,"kind":"ad","reason":"sponsor read for a VPN"}]}
+{"cuts":[{"from":12,"to":18,"kind":"ad","strength":"light","reason":"sponsor read for a VPN"}]}
 
 - "from" and "to" are the first and last sentence numbers of one stretch to cut, inclusive, with from <= to. Use only numbers shown above.
-- "kind" is ${kinds}.
+- "kind" is "ad", "ask" or "filler-talk" (anything else the rules remove).
+- "strength" is the lightest strength whose rules remove the stretch. "ad" and "ask" are always "light"; "filler-talk" is "normal" or "heavy". Two stretches of different strengths are two cuts, even side by side.
 - "reason" is a few plain words saying what the stretch is.
 - "cuts" is [] when nothing should go.`;
 };
@@ -145,8 +141,20 @@ const ReplyCut = Schema.Struct({
   from: Schema.Int,
   to: Schema.Int,
   kind: Schema.Literals(['ad', 'ask', 'filler-talk']),
+  strength: Schema.Literals(['light', 'normal', 'heavy']),
   reason: Schema.String,
 });
+
+export const Found = ReplyCut;
+
+export type Found = typeof Found.Type;
+
+const STRENGTHS = { fillers: 0, light: 1, normal: 2, heavy: 3 } as const;
+
+const strengthOf = (cut: Found) =>
+  cut.kind === 'filler-talk'
+    ? Math.max(STRENGTHS.normal, STRENGTHS[cut.strength])
+    : STRENGTHS.light;
 
 const CutsReply = Schema.Struct({ cuts: Schema.Array(ReplyCut) });
 
@@ -208,12 +216,22 @@ export const mergeCuts = (cuts: ReadonlyArray<Cut>): Array<Cut> => {
   return merged;
 };
 
+export const cutsAt = (
+  found: ReadonlyArray<Found>,
+  choice: Choice,
+): Array<Cut> =>
+  mergeCuts(
+    found
+      .filter((cut) => strengthOf(cut) <= STRENGTHS[choice])
+      .map(({ from, to, kind, reason }) => ({ from, to, kind, reason })),
+  );
+
 const outside = (numbers: ReadonlyArray<number>, from: number, to: number) =>
   numbers.find((n) => n < from || n > to);
 
 export const decodeCuts =
   (first: number, last: number) =>
-  (reply: string): Result.Result<ReadonlyArray<Cut>, string> =>
+  (reply: string): Result.Result<ReadonlyArray<Found>, string> =>
     Result.flatMap(
       decode(reply, Schema.decodeUnknownResult(CutsReply)),
       (answer) => {
@@ -228,7 +246,7 @@ export const decodeCuts =
           last,
         );
         return missing === undefined
-          ? Result.succeed(mergeCuts(answer.cuts))
+          ? Result.succeed(answer.cuts)
           : Result.fail(
               `sentence ${missing} does not exist; the sentences are ${first} to ${last}`,
             );

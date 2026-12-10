@@ -45,13 +45,17 @@ offline still shows it, read-only, and saving, retrying and removing are
 `Plugin.mutation`s that show at once and go back with why if refused.
 
 Trimming makes a shorter copy beside the original, at
-`videos/<id>/trimmed.mp4`, one video at a time, in plain steps: getting
-the speech model, listening, asking Claude, planning, cutting. The `Ears`
+`videos/<id>/trimmed-<when>.mp4`, one video at a time, in plain steps:
+getting the speech model, listening, asking Claude, planning, writing the
+summary, cutting. Each trim is a new file, and the one before it goes only
+once the new one is kept, so cancelling leaves it whole. The `Ears`
 service hears speech with Parakeet through sherpa-onnx, both fetched into
 the Plugin's Files at `speech/` on the first trim and checked by size and
 hash; the `Judge` runs Claude Code's own `claude -p`, with no tools and no
 settings, to find sponsor reads and filler talk and write the summary; the
-`Workshop` runs ffmpeg. Planning, in `server/edit/`, is pure: it measures
+`Workshop` runs ffmpeg. Claude is asked for cuts once a video, each with
+the lightest choice it goes at, kept at `videos/<id>/cuts.json`, so a
+lighter choice never takes out more than a stronger one. Planning, in `server/edit/`, is pure: it measures
 the video's own background level, shortens long pauses rather than
 removing them, keeps breaths next to words, finds fillers no word covers,
 and puts each cut at a quiet frame with both sides at an even level.
