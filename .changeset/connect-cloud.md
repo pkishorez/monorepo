@@ -47,3 +47,4 @@ Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heart
 - The door signs File links, `POST /connect/link` from an app's own origin, signed in, and serves them at `GET|HEAD /connect/file/<token>` with every check a cookie request gets, Range included.
 - A link another app on the phone shares opens "Open in…" with the apps that take links, last used first, or goes straight to the only one; it waits until an app has it. The report and `connections` (v11) carry `takesLinks`.
 - Choosing a tab ticks and turning an app on or off taps on a phone; a refusal is felt.
+- Inside the iOS app, every app opens with no Computer online or no network. iOS lets one app register only three service workers, so from the third app on the page was blank; the door now lets iOS keep the page and its UI itself (ADR 0053).

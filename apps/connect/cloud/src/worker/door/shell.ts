@@ -86,8 +86,10 @@ export const VERSION_WATCH = `const watchVersion = (page) => {
 const WATCH = `${VERSION_WATCH}
 const check = watchVersion({
   loaded: async () => {
-    if (!navigator.serviceWorker?.controller) return null;
-    const kept = await (await caches.open('${CACHE}')).match('/ui/ui.mjs');
+    const kept = navigator.serviceWorker?.controller
+      ? await (await caches.open('${CACHE}')).match('/ui/ui.mjs')
+      : await fetch('/ui/ui.mjs', { cache: 'only-if-cached', mode: 'same-origin' }).catch(() => undefined);
+    if (!navigator.serviceWorker?.controller && !kept?.ok) return null;
     return kept?.headers.get('${UI_VERSION_HEADER}') ?? '${UNNAMED}';
   },
   online: () => navigator.onLine,

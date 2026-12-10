@@ -80,11 +80,18 @@ const signInFirst = (request: Request, page: PageAt) =>
     },
   });
 
-const shell = (page: PageAt) =>
+const inIosApp = (request: Request) => {
+  const agent = request.headers.get('user-agent') ?? '';
+  return agent.includes('AppleWebKit/') && !agent.includes('Safari/');
+};
+
+const shell = (request: Request, page: PageAt) =>
   new Response(shellHtml(page.plugin), {
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'cache-control': 'no-cache',
+      'cache-control': inIosApp(request)
+        ? 'private, max-age=0, stale-while-revalidate=31536000'
+        : 'no-cache',
       'x-content-type-options': 'nosniff',
       'content-security-policy': `frame-ancestors 'self' https://${connectHost(page)}`,
       'referrer-policy': 'strict-origin-when-cross-origin',
@@ -286,6 +293,8 @@ export const doorOver = (options: DoorOptions) => {
       const answer = yield* toComputer(request, userId, page, newest.id, rest);
       const version = newest.versions[page.plugin];
       if (version) answer.headers.set(UI_VERSION_HEADER, version);
+      if ((answer.ok || answer.status === 304) && inIosApp(request))
+        answer.headers.set('cache-control', 'private, max-age=31536000');
       return answer;
     });
 
@@ -412,7 +421,7 @@ export const doorOver = (options: DoorOptions) => {
     if (pathname === MANIFEST_PATH) return manifest(page, principal);
     if (pathname === '/')
       return Effect.succeed(
-        principal === null ? signInFirst(request, page) : shell(page),
+        principal === null ? signInFirst(request, page) : shell(request, page),
       );
     if (
       at === null &&

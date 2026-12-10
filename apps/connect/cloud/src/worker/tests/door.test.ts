@@ -283,6 +283,31 @@ describe("a Plugin's door", () => {
     expect(worker.headers.get('service-worker-allowed')).toBe('/');
   });
 
+  it('lets the iOS app keep its page and UI files itself, since iOS allows one app only three service workers', async () => {
+    const ada = await signInWithTodos('ada');
+    await as(ada, (m) =>
+      m.Report(
+        reportOf('i1', { versions: { todos: '1.2.0' }, ready: ['todos'] }),
+      ),
+    );
+    const webView =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+    const keptFor = async (agent: string, path: string) =>
+      (await ask(ada, path, { headers: { 'user-agent': agent } })).headers.get(
+        'cache-control',
+      ) ?? '';
+    for (const [path, kept] of [
+      ['/', 'private, max-age=0, stale-while-revalidate=31536000'],
+      ['/ui/ui.mjs', 'private, max-age=31536000'],
+    ] as const) {
+      expect(await keptFor(webView, path)).toBe(kept);
+      expect(
+        await keptFor(`${webView} Version/26.0 Safari/604.1`, path),
+      ).not.toContain('max-age');
+    }
+    expect(await keptFor(webView, SESSION_PATH)).toBe('no-store');
+  });
+
   it('answers 503 for its UI files when no Computer that runs it is online', async () => {
     const ada = await signInWithTodos('ada');
     const ui = await ask(ada, '/ui/ui.css');
