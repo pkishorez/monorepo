@@ -27,3 +27,4 @@
 - `./ui`: `Plugin.ui(definition, View)` mounts a Plugin's Kabuki tree. `Plugin.client(definition).on(computer)` calls one Computer, with each action's own error. `.everywhere.<stream>()` follows a stream on every Computer, keeping the last value of one that goes away on this device. `Plugin.computers` lists the Computers that run the Plugin, each with its `kind` (`mac`, `linux` or `windows`) when Cloud knows it.
 - `Transport` is how the UI reaches its Computers: `Transports.real` calls `/c/<computer>/rpc` on its own origin with its cookie, and `Transports.fake` runs over protocols a test or Story gives, `Plugin.test`'s among them.
 - `PageShell` is the layout every Plugin's page shares.
+- `Plugin.appUrl(name, params)` gives the address of another Plugin's page beside this one, on the same stage, such as `video-plugin.<zone>/?add=…`, for a link the User follows. It is `null` away from a Plugin's page.

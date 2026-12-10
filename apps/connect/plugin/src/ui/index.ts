@@ -1,7 +1,8 @@
+import { appUrl } from './app-url.js';
 import { client, computers } from './client.js';
 import { ui } from './mount.js';
 
-export const Plugin = { ui, client, computers } as const;
+export const Plugin = { ui, client, computers, appUrl } as const;
 
 export { PageShell } from './shell/page-shell.js';
 export { Computer, Transport, Transports } from './transport.js';

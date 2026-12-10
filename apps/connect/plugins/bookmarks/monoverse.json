@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../../devtools/monoverse/schema.json",
+  "sourceRoots": ["src"],
+  "ignore": ["**/tests/**", "**/*.test.ts"],
+  "preset": "kabuki",
+  "exceptions": [
+    {
+      "from": "src/ui/",
+      "to": "src/plugin.ts",
+      "reason": "A Plugin's UI calls its actions through Plugin.client(definition), and the definition sits beside ui/ in plugin.ts, as every Plugin's folder lays it out."
+    },
+    {
+      "from": "src/ui/",
+      "to": "src/actions.ts",
+      "reason": "A Plugin's UI reads the Schemas its actions answer with, and they sit beside ui/ in actions.ts, as every Plugin's folder lays it out."
+    }
+  ]
+}

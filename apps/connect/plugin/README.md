@@ -70,6 +70,7 @@ pnpm add -D @kestack/connect-plugin effect react
 | `Plugin.ui`           | Makes the Plugin's UI from its root Kabuki View, mounted over the real or a given Transport.          |
 | `Plugin.client`       | Calls the Plugin on one Computer with `.on(computer)`, or follows a stream on all with `.everywhere`. |
 | `Plugin.computers`    | The Computers that run the Plugin, each with its name and whether it is online.                       |
+| `Plugin.appUrl`       | The address of another Plugin's page beside this one, on the same stage, with the given query.        |
 | `Transport`           | The Service the UI reaches its Computers through.                                                     |
 | `Transports.real`     | Calls `/c/<computer>/rpc` on the page's own origin with its cookie, and keeps values in IndexedDB.    |
 | `Transports.fake`     | Runs over the protocols and Computers a test or Story gives.                                          |
