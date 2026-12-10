@@ -240,19 +240,36 @@ const awayIf = (cloud: Cloud) =>
     ? Effect.fail(new UpstreamAway({ why: 'Connect could not be reached' }))
     : Effect.void;
 
-export const fakeUpstream = (state: SubscriptionRef.SubscriptionRef<Cloud>) =>
+export const storeOf = <S>(
+  ref: SubscriptionRef.SubscriptionRef<S>,
+  cloudOf: (state: S) => Cloud,
+  withCloud: (state: S, cloud: Cloud) => S,
+): CloudStore => ({
+  get: Effect.map(SubscriptionRef.get(ref), cloudOf),
+  set: (cloud) =>
+    SubscriptionRef.update(ref, (state) => withCloud(state, cloud)),
+});
+
+export const cloudStore = (ref: SubscriptionRef.SubscriptionRef<Cloud>) =>
+  storeOf(
+    ref,
+    (cloud) => cloud,
+    (_, cloud) => cloud,
+  );
+
+export const fakeUpstream = (store: CloudStore) =>
   Layer.succeed(
     Upstream,
     Upstream.of({
       tools: Effect.gen(function* () {
-        const cloud = yield* SubscriptionRef.get(state);
+        const cloud = yield* store.get;
         yield* awayIf(cloud);
         return ACTIONS.filter((action) =>
           spotsOf(cloud, action.app).some(({ online }) => online),
         ).map((action) => toolOf(cloud, action));
       }),
       computers: Effect.gen(function* () {
-        const cloud = yield* SubscriptionRef.get(state);
+        const cloud = yield* store.get;
         yield* awayIf(cloud);
         return cloud.computers.map((computer) => ({
           ...computer,
@@ -263,7 +280,7 @@ export const fakeUpstream = (state: SubscriptionRef.SubscriptionRef<Cloud>) =>
       }),
       call: (name, args) =>
         Effect.gen(function* () {
-          const cloud = yield* SubscriptionRef.get(state);
+          const cloud = yield* store.get;
           yield* awayIf(cloud);
           const action = ACTIONS.find(
             (each) => `${each.app}__${each.tool}` === name,
@@ -282,8 +299,13 @@ export const fakeUpstream = (state: SubscriptionRef.SubscriptionRef<Cloud>) =>
             spot.id,
             rest,
           );
-          yield* SubscriptionRef.set(state, after);
+          yield* store.set(after);
           return called;
         }),
     }),
   );
+
+export interface CloudStore {
+  readonly get: Effect.Effect<Cloud>;
+  readonly set: (cloud: Cloud) => Effect.Effect<void>;
+}

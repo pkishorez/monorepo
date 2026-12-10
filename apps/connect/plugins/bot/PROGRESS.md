@@ -53,9 +53,14 @@
 - UI Stories (19) play in `ui/actor-bots/tests/stories.test.ts`. Server test
   for stopping a session that waits for approval. 33 tests, lint clean.
 
+- Server Stories (8) over `server/actor-bot/tests/world.ts`: a Fake
+  `computer` whose disk can be slow or broken (Opening, Failed), Claude
+  slow or signed out, Cloud away. Fake Cloud reads the world state directly
+  (`storeOf`), so a control is seen at once. 41 tests.
+
 ## Next
 
-- Server Stories for the root Bot States (Opening/Open/Failed); kabuki review.
+- kabuki review.
 - Fake-mode dev page; browser run phone + laptop; screenshots; emil passes.
 - README, changeset, lint/test/ke-connect check, bundling + claude discovery,
   one real Claude run.

@@ -11,6 +11,7 @@ import { layer as door } from '../server/services/door/real/index.ts';
 import {
   CLOUD,
   Cloud,
+  cloudStore,
   fakeUpstream,
 } from '../server/services/upstream/fake/index.ts';
 import { type ApprovalStored, type BotStored, botTable } from '../tables.ts';
@@ -31,7 +32,7 @@ const BOT: BotStored = {
 const opened = Effect.gen(function* () {
   const cloud = yield* SubscriptionRef.make<typeof Cloud.Type>(CLOUD);
   const services = Layer.mergeAll(
-    fakeUpstream(cloud),
+    fakeUpstream(cloudStore(cloud)),
     Memory.bind(botTable).layer,
     door,
   );

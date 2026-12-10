@@ -12,7 +12,9 @@ import { counted } from '../../../server/services/ids/fake/index.ts';
 import {
   CLOUD,
   Cloud,
+  type CloudStore,
   fakeUpstream,
+  storeOf,
 } from '../../../server/services/upstream/fake/index.ts';
 import { BotReplica } from '../index.ts';
 
@@ -53,28 +55,11 @@ const ruled = (
   });
 
 const cloudOf = (state: SubscriptionRef.SubscriptionRef<World>) =>
-  Effect.gen(function* () {
-    const cloud = yield* SubscriptionRef.make(
-      (yield* SubscriptionRef.get(state)).cloud,
-    );
-    const same = (a: unknown, b: unknown) =>
-      JSON.stringify(a) === JSON.stringify(b);
-    yield* Effect.forkScoped(
-      Stream.runForEach(SubscriptionRef.changes(cloud), (now) =>
-        SubscriptionRef.update(state, (world) =>
-          same(world.cloud, now) ? world : { ...world, cloud: now },
-        ),
-      ),
-    );
-    yield* Effect.forkScoped(
-      Stream.runForEach(SubscriptionRef.changes(state), (world) =>
-        SubscriptionRef.update(cloud, (now) =>
-          same(world.cloud, now) ? now : world.cloud,
-        ),
-      ),
-    );
-    return cloud;
-  });
+  storeOf(
+    state,
+    (world) => world.cloud,
+    (world, cloud) => ({ ...world, cloud }),
+  );
 
 const TIDY = {
   id: null,
@@ -119,7 +104,7 @@ const seeded = (
 
 const serverOn = (
   state: SubscriptionRef.SubscriptionRef<World>,
-  cloud: SubscriptionRef.SubscriptionRef<typeof Cloud.Type>,
+  cloud: CloudStore,
   computer: string,
 ) =>
   ServerPlugin.test(
@@ -201,7 +186,7 @@ export const connect = Fake.make({
   layer: (state) =>
     Layer.unwrap(
       Effect.gen(function* () {
-        const cloud = yield* cloudOf(state);
+        const cloud = cloudOf(state);
         const protocols = new Map<string, Layer.Layer<never>>();
         for (const { id } of COMPUTERS) {
           const server = yield* serverOn(state, cloud, id);

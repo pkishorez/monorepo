@@ -18,6 +18,7 @@ import { fakeHarness } from '../server/services/harness/fake/index.ts';
 import {
   CLOUD,
   Cloud,
+  cloudStore,
   fakeUpstream,
 } from '../server/services/upstream/fake/index.ts';
 import { botTable } from '../tables.ts';
@@ -52,7 +53,12 @@ const plugin = ({ cloud, table }: World) =>
     const tested = yield* Plugin.test(
       BotPlugin,
       botServer(
-        Layer.mergeAll(fakeHarness(), fakeUpstream(cloud), table.layer, ids),
+        Layer.mergeAll(
+          fakeHarness(),
+          fakeUpstream(cloudStore(cloud)),
+          table.layer,
+          ids,
+        ),
       ),
     );
     const bots: Array<ReadonlyArray<BotRow>> = [[]];
