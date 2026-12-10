@@ -129,6 +129,16 @@ const connectComputer = (
   kind: 'mac' | 'linux' = 'mac',
 ) => Story.control('cloud', 'ConnectComputer', { email, name, kind });
 
+const APPS = ['todos', 'bookmarks', 'video'];
+
+const addApps = ({ email }: Who) =>
+  APPS.map((app) =>
+    Story.control('cloud', 'AddApp', {
+      email,
+      source: `github.com/pkishorez/monorepo#${app}`,
+    }),
+  );
+
 const cloud = (state: 'answering' | 'slow') =>
   Story.control('cloud', 'SetCloud', { cloud: state });
 
@@ -399,6 +409,7 @@ export const stories = [
     {
       steps: [
         inAnotherTab(ada),
+        ...addApps(ada),
         connectComputer(ada, 'Ada-MacBook'),
         connectComputer(ada, 'Ada-Mac-mini'),
         connectComputer(ada, 'Build-box', 'linux'),
@@ -443,6 +454,7 @@ export const stories = [
         tab: 'plugin:todos',
       }),
       inAnotherTab(ada),
+      ...addApps(ada),
       connectComputer(ada, 'Ada-MacBook'),
     ],
     expect: (device) =>
@@ -459,6 +471,7 @@ export const stories = [
       steps: [
         Story.control('versions', 'SetCloud', { cloud: 'slow' }),
         inAnotherTab(ada),
+        ...addApps(ada),
         connectComputer(ada, 'Ada-MacBook'),
       ],
       expect: onAccount('Listed', signedIn(ada)),
@@ -468,6 +481,7 @@ export const stories = [
   story('Opens Connect already signed in while app doors are slow', {
     steps: [
       inAnotherTab(ada),
+      ...addApps(ada),
       connectComputer(ada, 'Ada-MacBook'),
       Story.control('pages', 'SetPageHost', { host: 'slow' }),
     ],
@@ -492,7 +506,7 @@ export const stories = [
   }),
   story('Opens Connect from a door of another stage, already signed in', {
     steps: [
-      openFrom('https://pr7-todos-plugin.kishore.app/'),
+      openFrom('https://todos-plugin-pr7.kishore.app/'),
       inAnotherTab(ada),
     ],
     expect: (device, world) => signedIn(ada)(device) && opened(null)(world),

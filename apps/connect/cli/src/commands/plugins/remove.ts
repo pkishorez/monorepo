@@ -39,12 +39,6 @@ export const remove =
               flags.deleteData
                 ? Console.log(`${plugin} is not on your list`)
                 : Effect.fail(new Error(`${plugin} is not on your list`)),
-            OfficialPlugin: () =>
-              Effect.fail(
-                new Error(
-                  `${plugin} is an Official Plugin: turn it off for a Computer in the Hub instead`,
-                ),
-              ),
           }),
           Effect.mapError((error) =>
             error instanceof Error ? error : hubFailed(error),

@@ -13,13 +13,11 @@ import {
   Refused,
 } from '../contract/index.ts';
 
-const OFFICIAL = [
-  { name: 'todos', title: 'Todos' },
-  { name: 'bookmarks', title: 'Bookmarks' },
-  { name: 'video', title: 'Video' },
-] as const;
-
-const OFFICIAL_SOURCE = 'github.com/pkishorez/monorepo';
+const TITLES: Readonly<Record<string, string>> = {
+  todos: 'Todos',
+  bookmarks: 'Bookmarks',
+  video: 'Video',
+};
 
 const MCP = 'https://connect.kishore.app/mcp';
 
@@ -92,10 +90,8 @@ const accountOf = (email: string) =>
 
 const idOf = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
 
-const namesOf = (now: CloudFakeState, account: string) => [
-  ...OFFICIAL.map(({ name }) => name),
-  ...(now.added[account] ?? []).map(({ name }) => name),
-];
+const namesOf = (now: CloudFakeState, account: string) =>
+  (now.added[account] ?? []).map(({ name }) => name);
 
 const startedAs = (pace: Pace): Status =>
   pace === 'quick' ? 'Ready' : 'Preparing';
@@ -229,26 +225,17 @@ const listedStatus = ({ status, line }: FakeRun) => {
   }
 };
 
-const titleOf = (plugin: string) =>
-  OFFICIAL.find(({ name }) => name === plugin)?.title ?? null;
+const titleOf = (plugin: string) => TITLES[plugin] ?? null;
 
 const listingOf = (now: CloudFakeState, account: string): Listing =>
   now.cloud === 'unreachable'
     ? { _tag: 'Unreachable', reason: UNREACHABLE }
     : {
         _tag: 'Listed',
-        plugins: [
-          ...OFFICIAL.map(({ name }) => ({
-            name,
-            source: `${OFFICIAL_SOURCE}#${name}`,
-            official: true,
-          })),
-          ...(now.added[account] ?? []).map(({ name, source }) => ({
-            name,
-            source,
-            official: false,
-          })),
-        ],
+        plugins: (now.added[account] ?? []).map(({ name, source }) => ({
+          name,
+          source,
+        })),
         computers: (now.computers[account] ?? []).map((computer) => ({
           id: computer.id,
           name: computer.displayName ?? computer.name,
@@ -344,10 +331,6 @@ const updated = (
 const changed = (now: CloudFakeState, account: string, change: Change) => {
   if (change._tag === 'RemovePlugin') {
     const added = now.added[account] ?? [];
-    if (OFFICIAL.some(({ name }) => name === change.plugin))
-      return Effect.fail(
-        'An official app can be turned off on a Computer, not removed.',
-      );
     if (!added.some(({ name }) => name === change.plugin))
       return Effect.fail('This app isn’t on your list any more.');
     return Effect.succeed({
@@ -389,8 +372,6 @@ const addedTo = (now: CloudFakeState, account: string, given: string) => {
     return Effect.fail(
       'That isn’t a GitHub address such as github.com/<owner>/<repo>#<app>.',
     );
-  if (OFFICIAL.some((entry) => entry.name === name))
-    return Effect.fail(`${name} is an official app’s name, so it’s reserved.`);
   const added = now.added[account] ?? [];
   if (added.some((entry) => entry.name === name))
     return Effect.fail(`You already have an app named ${name}.`);
@@ -466,6 +447,17 @@ export const cloud = Fake.make({
           'Runs `npx @kestack/connect` on a machine of this kind called name, signed in as the account at email: its first Heartbeat lists it, online, with every app on the list on.',
       }),
       (machine, state) => connected(state, machine, true),
+    ),
+    AddApp: Fake.control(
+      CloudFakeState,
+      Schema.Struct({ email: Schema.String, source: Schema.String }).annotate({
+        description:
+          'The account at email adds the app at a GitHub address, as `ke-connect add <source>` does: every Computer of it runs the app. A new account has no apps.',
+      }),
+      ({ email, source }, state) =>
+        onAccount(state, email, (now, account) =>
+          addedTo(now, account, source),
+        ),
     ),
     StopComputer: Fake.control(
       CloudFakeState,

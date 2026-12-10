@@ -10,7 +10,7 @@ import {
 
 export const PluginsShape = Actor.define('Plugins', {
   description:
-    'The Account’s apps: the official ones and those added by GitHub address, each turned on or off on every Computer; add one, or remove an added one',
+    'The Account’s apps, each one the User added by GitHub address or with `ke-connect add`, turned on or off on every Computer; add one, or remove one',
   requires: [Cloud],
   input: Schema.Struct({ account: Schema.String }),
   props: {
@@ -31,12 +31,12 @@ export const PluginsShape = Actor.define('Plugins', {
     }),
     AddChosen: Schema.Struct({}).annotate({
       description:
-        'Add the app at the address typed: every Computer runs it. Refused at once when the address is wrong, or its name is taken or reserved',
+        'Add the app at the address typed: every Computer runs it. Refused at once when the address is wrong, or its name is taken',
     }),
     AddEnded: { reason: Schema.NullOr(Schema.String) },
     ChangeChosen: Schema.Struct({ change: Change }).annotate({
       description:
-        'TurnOn or TurnOff an app on one Computer, or RemovePlugin an added app from the list; shown at once, and taken back with why if Cloud refuses it',
+        'TurnOn or TurnOff an app on one Computer, or RemovePlugin an app from the list; shown at once, and taken back with why if Cloud refuses it',
     }),
     ChangeEnded: { id: Schema.String, reason: Schema.NullOr(Schema.String) },
     FailureDismissed: Schema.Struct({ id: Schema.String }).annotate({

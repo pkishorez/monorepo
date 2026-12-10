@@ -36,7 +36,7 @@ const linesOf = (
   here: ComputerPlugin | undefined,
   forced: boolean,
 ) => [
-  `${entry.name}${entry.official ? ' (official)' : ''}  ${sourceText(entry.source)}`,
+  `${entry.name}  ${sourceText(entry.source)}`,
   ...hereOf(computer, here, forced),
 ];
 

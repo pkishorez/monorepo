@@ -44,8 +44,8 @@ const computer = (
 });
 
 const LIST = [
-  { name: 'todos', source: 'github.com/a/b#todos', official: true },
-  { name: 'diary', source: 'github.com/a/b#diary', official: false },
+  { name: 'todos', source: 'github.com/a/b#todos' },
+  { name: 'diary', source: 'github.com/a/b#diary' },
 ];
 
 const listed = (computers: ReadonlyArray<Computer>) => ({

@@ -43,7 +43,7 @@ const runsOf = (
       repo: 'plugins',
       plugin: listed.plugin,
     },
-    official: true,
+    official: false,
     on: listed.on,
     running: listed.running,
     runner: listed.runner,

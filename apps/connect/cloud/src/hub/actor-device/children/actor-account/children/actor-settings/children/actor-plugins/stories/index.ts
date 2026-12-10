@@ -84,9 +84,9 @@ export const stories = [
           'Use a GitHub address: github.com/<owner>/<repo>#<app>.',
         ),
       }),
-      story('types an official app’s name', {
+      story('types the name of an app it has', {
         steps: [typed('github.com/ada/tools#todos')],
-        expect: problem('todos is an official app’s name, so it’s reserved.'),
+        expect: problem('You already have an app named todos.'),
       }),
     ],
   }),

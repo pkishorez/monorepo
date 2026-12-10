@@ -61,7 +61,6 @@ export interface Computer {
 export interface Plugin {
   readonly name: string;
   readonly source: string;
-  readonly official: boolean;
 }
 
 export type Listing =

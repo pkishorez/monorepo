@@ -48,10 +48,6 @@ export const add = (wiring: Wiring) => (given: string, flags: AccountFlags) =>
                 `${name} is on your list already; remove it first with \`ke-connect remove ${name}\``,
               ),
             ),
-          OfficialPlugin: ({ name }) =>
-            Effect.fail(
-              new Error(`${name} is an Official Plugin's name: pick another`),
-            ),
         }),
         Effect.mapError((error) =>
           error instanceof Error ? error : hubFailed(error),

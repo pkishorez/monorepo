@@ -15,7 +15,7 @@ Kabuki Start app on the Web Platform in `src/hub/`, shows a User's
 Computers, a tab per Plugin with its page in a frame, and Settings for
 the Plugin list and MCP tokens.
 
-Every Plugin has a door, `[<stage>-]<plugin>-plugin.<zone>`, served by the
+Every Plugin has a door, `<plugin>-plugin[-<stage>].<zone>`, served by the
 same Worker. It serves the Plugin's shell, its UI from the online Computer
 with the newest Version, `/computers`, and `/c/<computer>/<rest>`, which it
 signs with that Computer's Key and streams through its Tunnel, only for the
@@ -114,7 +114,6 @@ const serve = serveOver({
   authInfo: { url: 'https://auth.test' },
   origins: ORIGINS,
   driver,
-  official: OFFICIAL,
   stage: options.stage ?? null,
   fetch: tunnel,
   now: () => now,
@@ -124,8 +123,7 @@ const serve = serveOver({
 
 - `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/app` and every
   Plugin door as one `(request, hub?) => Promise<Response>`.
-- `official` maps each Official Plugin's name to its Source; the Worker
-  reads it from `OFFICIAL`, which the deploy builds.
+- A new User's Plugin list is empty; `signInWithTodos` adds todos first.
 - `fetch` reaches the Tunnels. The door tests check each forward with
   `verifyForward`, and that no cookie goes or comes back.
 - The table must be set up first; a Worker's is set up at deploy.
@@ -135,10 +133,15 @@ const serve = serveOver({
 `pnpm deploy` runs `alchemy.run.ts`: the Worker at `connect.kishore.app`
 and its D1 database `connect-cloud-<stage>`. On `prod` it also routes
 `*-plugin.<zone>/*` to the Worker, with a wildcard DNS record; any other
-stage routes `<stage>-<plugin>-plugin.<zone>/*` for each Official Plugin.
+stage routes `*-plugin-<stage>.<zone>/*`, so every Plugin a User adds
+there has a door, such as `todos-plugin-pr165.<zone>`. A route's wildcard
+may only lead the host, which is why the stage follows `-plugin`.
 
-- `OFFICIAL` is every folder in `../plugins/` with a `package.json`, each
-  at `github.com/pkishorez/monorepo#<plugin>`.
+- Cloud has no Plugin registry: the deploy reads nothing from `../plugins/`,
+  and every Plugin is one a User added
+  ([ADR 0046](../docs/adr/0046-no-plugin-registry-yet-a-user-adds-every-plugin.md)).
+  Each stored row keeps an `official` field, always `false` for now, for the
+  official `bot`.
 - The Minimum CLI comes from `minCli` in the connect package's
   `package.json`, when it names one. One newer than that package's version
   fails a `prod` deploy; any other stage warns and answers every CLI until

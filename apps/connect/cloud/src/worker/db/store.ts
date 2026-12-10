@@ -11,13 +11,7 @@ import {
   setRun,
   type Signer,
 } from './computers.js';
-import {
-  add,
-  listOf,
-  type Official,
-  remove as removePlugin,
-  turn,
-} from './plugins.js';
+import { add, listOf, remove as removePlugin, turn } from './plugins.js';
 import {
   create as createToken,
   list as listTokens,
@@ -27,10 +21,7 @@ import {
 
 export type CloudTable = StdTableService<'connections'>;
 
-export const storeOver = <E>(
-  table: Layer.Layer<CloudTable, E>,
-  official: Official,
-) => {
+export const storeOver = <E>(table: Layer.Layer<CloudTable, E>) => {
   const kept = Layer.orDie(table);
   const over = <A, F>(effect: Effect.Effect<A, F, CloudTable>) =>
     Effect.provide(effect, kept);
@@ -51,13 +42,12 @@ export const storeOver = <E>(
       ) => over(setRun(userId, id, plugin, change)),
     },
     plugins: {
-      list: (userId: string) => over(listOf(official, userId)),
-      add: (userId: string, source: string) =>
-        over(add(official, userId, source)),
+      list: (userId: string) => over(listOf(userId)),
+      add: (userId: string, source: string) => over(add(userId, source)),
       remove: (userId: string, name: string) =>
-        over(removePlugin(official, userId, name)),
+        over(removePlugin(userId, name)),
       turn: (userId: string, name: string, computer: string, on: boolean) =>
-        over(turn(official, userId, name, computer, on)),
+        over(turn(userId, name, computer, on)),
     },
     tokens: {
       list: (userId: string) => over(listTokens(userId)),

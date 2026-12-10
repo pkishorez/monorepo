@@ -6,7 +6,6 @@ export {
   DISPLAY_NAME_MAX,
   HUB_PATH,
   HubApi,
-  OfficialPlugin,
   PluginEntry,
   PluginNotFound,
   PluginOff,

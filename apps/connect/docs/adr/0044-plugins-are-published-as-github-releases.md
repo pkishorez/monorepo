@@ -1,5 +1,7 @@
 # Plugins are published as GitHub Releases; the CLI checks tables before switching
 
+> **Status:** partly replaced by [ADR 0046](./0046-no-plugin-registry-yet-a-user-adds-every-plugin.md). No Plugin is on a Plugin list until the User adds it; there are no Official Plugins on it.
+
 > Replaces [ADR 0038](./0038-every-plugin-is-in-the-users-collection.md),
 > and [ADR 0040](./0040-a-version-carries-its-tables-and-a-forced-one-starts-afresh.md)
 > and [ADR 0024](./0024-the-release-log-describes-the-plugin-and-each-release.md)

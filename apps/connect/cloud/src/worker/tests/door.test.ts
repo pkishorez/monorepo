@@ -12,7 +12,7 @@ import {
   reportOf,
   setNow,
   setUp,
-  signIn,
+  signInWithTodos,
   tunnels,
   type User,
 } from './world.js';
@@ -40,7 +40,7 @@ const ask = (
 
 describe("a Plugin's door", () => {
   it('forwards a call to the Computer, signed with its Computer Key, without the cookie, keeping no cookie it sets', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.Report(reportOf('d1')));
     const response = await ask(ada, '/c/d1/rpc?x=1', {
       method: 'POST',
@@ -72,7 +72,7 @@ describe("a Plugin's door", () => {
   });
 
   it('forwards the path an Effect RPC client sends, with its trailing slash, as the Computer knows it', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.Report(reportOf('slash')));
     await ask(ada, '/c/slash/rpc/', {
       method: 'POST',
@@ -85,7 +85,7 @@ describe("a Plugin's door", () => {
   });
 
   it("refuses a call from another Plugin's Origin, or a change with no Origin", async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.Report(reportOf('d2')));
     for (const origin of [
       'https://notes-plugin.kishore.test',
@@ -114,7 +114,7 @@ describe("a Plugin's door", () => {
   });
 
   it('refuses the signed out: 401 for a call, and the page sends them to sign in and back', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.Report(reportOf('d3')));
     const call = await ask(null, '/c/d3/rpc', {
       method: 'POST',
@@ -133,8 +133,8 @@ describe("a Plugin's door", () => {
   });
 
   it('refuses a Computer that is not yours 404, and one offline 503', async () => {
-    const ada = signIn('ada');
-    const bob = signIn('bob');
+    const ada = await signInWithTodos('ada');
+    const bob = await signInWithTodos('bob');
     await as(bob, (m) => m.Report(reportOf('bobs')));
     await as(ada, (m) => m.Report(reportOf('d4')));
     const notYours = await ask(ada, '/c/bobs/rpc', {
@@ -163,7 +163,7 @@ describe("a Plugin's door", () => {
   });
 
   it('answers 502 when the Tunnel does not answer', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.Report(reportOf('down1')));
     const response = await ask(ada, '/c/down1/rpc', {
       method: 'POST',
@@ -174,7 +174,7 @@ describe("a Plugin's door", () => {
   });
 
   it("lists the User's Computers the Plugin is on, as the kit reads them", async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) =>
       m.Report(reportOf('e1', { name: 'Desk', kind: 'linux' })),
     );
@@ -187,7 +187,7 @@ describe("a Plugin's door", () => {
   });
 
   it('serves its page from Cloud, and its UI files from the online Computer with the newest Version', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) =>
       m.Report(
         reportOf('u1', { versions: { todos: '1.2.0' }, ready: ['todos'] }),
@@ -222,17 +222,17 @@ describe("a Plugin's door", () => {
   });
 
   it('answers 503 for its UI files when no Computer that runs it is online', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     const ui = await ask(ada, '/ui/ui.css');
     expect(ui.status).toBe(503);
     expect(await ui.json()).toMatchObject({ error: 'NoComputerOnline' });
   });
 
   it("is served only on its own stage's hosts", async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.Report(reportOf('s1')));
     const elsewhere = await ask(ada, '/computers', {
-      host: 'https://pr7-todos-plugin.kishore.test',
+      host: 'https://todos-plugin-pr7.kishore.test',
     });
     expect(elsewhere.status).toBe(404);
     const outside = await ask(ada, '/computers', {

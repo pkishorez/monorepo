@@ -21,7 +21,7 @@ The part of Cloud only the CLI calls, at `/rpc/heartbeat`. It carries the Comput
 _Avoid_: Report, poll, ping, health check
 
 **Plugin door**:
-`[<stage>-]<plugin>-plugin.<zone>`, served by the same Worker. It serves the Plugin's shell and service worker, its UI forwarded from the online Computer with the newest Version, `/computers` (each Computer the Plugin is on: `{ id, name, online, kind }`), and `/c/<computer>/<rest>`: from the Plugin's own origin only, signed in, to a Computer of yours with the Plugin on, signed with the Computer Key and streamed to `/plugins/<plugin>/<rest>` on its Tunnel. Cookies are never forwarded.
+`<plugin>-plugin.<zone>`, or `<plugin>-plugin-<stage>.<zone>` on a PR or demo stage, served by the same Worker; a stage has one route, `*-plugin-<stage>.<zone>/*`, for every Plugin. It serves the Plugin's shell and service worker, its UI forwarded from the online Computer with the newest Version, `/computers` (each Computer the Plugin is on: `{ id, name, online, kind }`), and `/c/<computer>/<rest>`: from the Plugin's own origin only, signed in, to a Computer of yours with the Plugin on, signed with the Computer Key and streamed to `/plugins/<plugin>/<rest>` on its Tunnel. Cookies are never forwarded.
 _Avoid_: page server, Reach, proxy
 
 **MCP**:
@@ -33,11 +33,11 @@ What an MCP client sends to act as its User. The Hub makes one (`CreateToken`) a
 _Avoid_: API key, Credential (that is a Plugin's), session
 
 **Plugin list**:
-Each User's Plugins, one D1 row per name: its Source, whether it is official, and the Computers it is turned off on. Official Plugins are on it without a row, on by default, and their names are reserved.
+Each User's Plugins, one D1 row per name: its Source, whether it is official, and the Computers it is turned off on. Only the Plugins the User added are on it, so a new User's list is empty (ADR 0046).
 _Avoid_: Collection, Yours, Catalog
 
 **Official**:
-Every Plugin Connect itself offers. The deploy writes each one's name and Source, `github.com/pkishorez/monorepo#<plugin>`, into the Worker's `OFFICIAL`.
+A Plugin Connect itself vouches for. There is no registry yet, so Cloud knows none: every row is written with `official: false`, kept for the official `bot` (ADR 0046).
 _Avoid_: Catalog, manifest, built-in
 
 **Credential**:

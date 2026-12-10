@@ -33,7 +33,6 @@ export type Computer = typeof Computer.Type;
 export const Plugin = Schema.Struct({
   name: Schema.String,
   source: Schema.String,
-  official: Schema.Boolean,
 });
 export type Plugin = typeof Plugin.Type;
 

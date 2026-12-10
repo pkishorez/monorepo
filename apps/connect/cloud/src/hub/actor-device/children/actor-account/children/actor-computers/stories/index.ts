@@ -121,7 +121,7 @@ export const stories = [
 ];
 
 export const emptyStories = [
-  story('connects a Computer', {
+  story('connects a Computer before adding any app', {
     steps: [
       Story.control('cloud', 'ConnectComputer', {
         email: 'ada@kestack.test',
@@ -129,6 +129,8 @@ export const emptyStories = [
         kind: 'mac',
       }),
     ],
-    expect: names('Ada-MacBook online'),
+    expect: (computers) =>
+      names('Ada-MacBook online')(computers) &&
+      rowsOf(computers).every(({ noApps }) => noApps),
   }),
 ];

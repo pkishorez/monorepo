@@ -106,7 +106,8 @@ _Avoid_: Minimum Connect, required version
 `connect.<zone>/*` serves the Hub, the Hub's API, the Heartbeat, `/mcp` (one
 MCP over every Plugin) and `/mcps`.
 
-`<plugin>-plugin.<zone>/*` is the **Plugin door**:
+`<plugin>-plugin.<zone>/*` is the **Plugin door**, and
+`<plugin>-plugin-<stage>.<zone>/*` on a PR or demo stage:
 
 | Path              | What it does                                                                                                                        |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -291,14 +292,16 @@ theme the Hub shows.
 _Avoid_: bundle, artifact
 
 **Plugin list**:
-One list per User, kept by Cloud: the Official Plugins, on by default, and
-the Sources the User added. The User edits it from the CLI or the Hub, and
+One list per User, kept by Cloud: the Sources the User added, and nothing
+else. A new User's list is empty (ADR 0046). The User edits it from the CLI or the Hub, and
 turns each Plugin on or off per Computer. Every Computer follows it through
 the Heartbeat answer.
 _Avoid_: Collection, Yours, owner tag, Library, catalog
 
 **Official Plugin**:
-A Plugin Connect puts on every User's Plugin list.
+A Plugin Connect itself vouches for. There is none yet: Connect has no
+registry, every Plugin on a list is one the User added, and its `official`
+is `false`. The field stays for the official `bot` (ADR 0046).
 _Avoid_: built-in plugin, core plugin
 
 **Plugin commands**:

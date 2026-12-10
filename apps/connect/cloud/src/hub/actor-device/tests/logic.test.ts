@@ -265,17 +265,17 @@ describe('backTo', () => {
     );
     expect(
       backTo(
-        'https://pr7-todos-plugin.kishore.app/',
+        'https://todos-plugin-pr7.kishore.app/',
         'https://pr7-connect.kishore.app',
       ),
-    ).toBe('https://pr7-todos-plugin.kishore.app/');
+    ).toBe('https://todos-plugin-pr7.kishore.app/');
   });
 
   it('refuses anywhere else', () => {
     for (const back of [
       'https://evil.example/',
       'https://todos-plugin.evil.example/',
-      'https://pr7-todos-plugin.kishore.app/',
+      'https://todos-plugin-pr7.kishore.app/',
       'http://todos-plugin.kishore.app/',
       'https://ada:secret@todos-plugin.kishore.app/',
       'https://todos-plugin.kishore.app:8443/',

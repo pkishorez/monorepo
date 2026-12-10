@@ -1,8 +1,10 @@
 name: 🚀 deploy:connect
 
 # Connect as one Worker, from apps/connect/cloud: the Hub and its API on
-# connect.<zone>, every Plugin's door on *-plugin.<zone>, and its database.
-# Official Plugins ship as GitHub Releases, not through this deploy.
+# connect.<zone>, every Plugin's door on *-plugin.<zone> (on a PR,
+# *-plugin-pr<N>.<zone>), and its database. Connect's own Plugins ship as
+# GitHub Releases, not through this deploy, and no account gets them until
+# it adds them.
 #
 # A pull request gets its own, at pr<N>-connect.kishore.app, signed in
 # through the production Auth Worker; `pnpm dev:pr` runs that branch's

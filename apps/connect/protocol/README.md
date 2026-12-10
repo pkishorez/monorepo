@@ -103,7 +103,7 @@ pnpm add @kestack/connect-protocol effect
 | `readCredential`     | Reads a Credential's fields without checking it.                                 |
 | `Credential`         | The Schema of a Credential.                                                      |
 | `CREDENTIAL_MAX_AGE` | Ten minutes, how old a Credential may be.                                        |
-| `pageOfHost`         | Reads a Plugin door's host, `[<stage>-]<plugin>-plugin.<zone>`, or `null`.       |
+| `pageOfHost`         | Reads a Plugin door's host, `<plugin>-plugin[-<stage>].<zone>`, or `null`.       |
 | `isPluginName`       | Whether a name can be a Plugin door's Plugin.                                    |
 | `pageHost`           | Writes that host back.                                                           |
 | `connectHost`        | The host of the Connect a Plugin door belongs to, `[<stage>-]connect.<zone>`.    |
@@ -168,13 +168,12 @@ pnpm add @kestack/connect-protocol effect
 | `HUB_PATH`           | `/rpc/app`.                                                                                                                                                                             |
 | `Connection`         | The ESchema of one Computer as the Hub sees it, with its Plugins.                                                                                                                       |
 | `ComputerPlugin`     | The Schema of one Plugin on a Computer: Runner, whether it runs, on, Version, Status.                                                                                                   |
-| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official, the Computers it is off on.                                                                                |
+| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official (always `false` until Connect has a registry), the Computers it is off on.                                  |
 | `DISPLAY_NAME_MAX`   | The longest Display Name.                                                                                                                                                               |
 | `ConnectionNotFound` | The error for a Computer the User does not have.                                                                                                                                        |
 | `PluginNotFound`     | The error for a Plugin not on the User's list.                                                                                                                                          |
 | `PluginOff`          | The error for a Plugin that is off on that Computer.                                                                                                                                    |
 | `PluginTaken`        | The error for a name already on the User's list.                                                                                                                                        |
-| `OfficialPlugin`     | The error for adding or removing an Official Plugin's name.                                                                                                                             |
 | `McpToken`           | The ESchema of one MCP token as the Hub lists it: id, name, when it was made. Never the token.                                                                                          |
 | `CreatedToken`       | The ESchema `CreateToken` answers: the same, with the token itself, shown this once.                                                                                                    |
 | `TOKEN_NAME_MAX`     | The longest name of an MCP token.                                                                                                                                                       |

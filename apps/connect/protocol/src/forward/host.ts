@@ -4,11 +4,11 @@ export interface PageAt {
   readonly zone: string;
 }
 
-const STAGE = '(?:(pr\\d+|demo)-)?';
+const STAGE_NAME = '(pr\\d+|demo)';
 const PLUGIN = '([a-z0-9](?:[a-z0-9]|-(?!-))*?)';
 const ZONE = '((?:[a-z0-9-]+\\.)*[a-z0-9-]+\\.[a-z]+)';
-const PAGE_HOST = new RegExp(`^${STAGE}${PLUGIN}-plugin\\.${ZONE}$`);
-const CONNECT_HOST = new RegExp(`^${STAGE}connect\\.${ZONE}$`);
+const PAGE_HOST = new RegExp(`^${PLUGIN}-plugin(?:-${STAGE_NAME})?\\.${ZONE}$`);
+const CONNECT_HOST = new RegExp(`^(?:${STAGE_NAME}-)?connect\\.${ZONE}$`);
 
 const CONNECTS_OWN_NAME = 'connect';
 
@@ -19,13 +19,13 @@ export const isPluginName = (name: string) =>
 
 export const pageOfHost = (host: string): PageAt | null => {
   const found = PAGE_HOST.exec(host.toLowerCase());
-  return found === null || !isPluginName(found[2]!)
+  return found === null || !isPluginName(found[1]!)
     ? null
-    : { stage: found[1] ?? null, plugin: found[2]!, zone: found[3]! };
+    : { stage: found[2] ?? null, plugin: found[1]!, zone: found[3]! };
 };
 
 export const pageHost = (at: PageAt) =>
-  `${at.stage === null ? '' : `${at.stage}-`}${at.plugin}-plugin.${at.zone}`;
+  `${at.plugin}-plugin${at.stage === null ? '' : `-${at.stage}`}.${at.zone}`;
 
 export const connectHost = (at: Pick<PageAt, 'stage' | 'zone'>) =>
   `${at.stage === null ? '' : `${at.stage}-`}connect.${at.zone}`;

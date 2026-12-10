@@ -14,7 +14,6 @@ import {
 } from '@kestack/connect-protocol/forward';
 import { MCP_PATH } from '@kestack/connect-protocol/heartbeat';
 import { MCPS_PATH } from '@kestack/connect-protocol/hub';
-import type { PluginSource } from '@kestack/connect-protocol/package';
 import { apiOver } from './api/index.js';
 import { cloudTable, storeOver } from './db/index.js';
 import { doorOver, mcpOver } from './door/index.js';
@@ -28,7 +27,7 @@ export const serveOver = (options: ServeOptions) => {
     database: options.driver,
     mode: 'persistent',
   }).layer;
-  const store = storeOver(table, options.official);
+  const store = storeOver(table);
   const api = apiOver({
     store,
     guard: options.guard,
@@ -78,7 +77,6 @@ export const serve = <Statement extends D1Statement<Statement>>(options: {
   readonly auth: AuthOptions;
   readonly origins: ReadonlyArray<string>;
   readonly database: D1SQLiteConfig<Statement>['database'];
-  readonly official: ReadonlyMap<string, PluginSource>;
   readonly stage: string | null;
   readonly minCli?: string;
 }) => {
@@ -98,7 +96,6 @@ export interface ServeOptions {
   readonly authInfo: AuthInfo;
   readonly origins: ReadonlyArray<string>;
   readonly driver: SQLiteDriver;
-  readonly official: ReadonlyMap<string, PluginSource>;
   readonly stage: string | null;
   readonly minCli?: string;
   readonly fetch?: typeof globalThis.fetch;

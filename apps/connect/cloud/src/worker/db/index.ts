@@ -6,5 +6,4 @@ export { cloudTable } from './table.js';
 export { TokenRecord } from './token.js';
 
 export type { Computer, Run, Signer } from './computers.js';
-export type { Official } from './plugins.js';
 export type { CloudTable, Store } from './store.js';

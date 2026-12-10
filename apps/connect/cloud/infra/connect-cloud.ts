@@ -5,7 +5,7 @@ import { Effect } from 'effect';
 import { Site } from '@kestack/web-platform/app/alchemy';
 import { D1 } from '@kestack/std-toolkit/alchemy';
 import { cloudTable } from '../src/worker/index.ts';
-import { minCli, official, officialNames } from './official.ts';
+import { minCli } from './cli-version.ts';
 import { CONNECT, where } from './stage.ts';
 
 export const ConnectCloudDatabase = Cloudflare.D1.Database(
@@ -23,12 +23,11 @@ const zoneId = () => {
   return id;
 };
 
-const doorRoutes = (stage: string) =>
+const doorRoutes = (stage: string) => [
   stage === 'prod'
-    ? [`*-plugin.${CONNECT.zone}/*`]
-    : officialNames().map(
-        (name) => `${stage}-${name}-plugin.${CONNECT.zone}/*`,
-      );
+    ? `*-plugin.${CONNECT.zone}/*`
+    : `*-plugin-${stage}.${CONNECT.zone}/*`,
+];
 
 const EveryName = Effect.gen(function* () {
   const at = yield* where;
@@ -59,7 +58,6 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
         VITE_AUTH_URL: at.authUrl,
         AUTH_URL: at.authUrl,
         ALLOWED_ORIGINS: at.origins,
-        OFFICIAL: official(),
         HOST_STAGE: deployed && at.stage !== 'prod' ? at.stage : '',
         MIN_CLI: yield* minCli,
         DB: ConnectCloudDatabase,

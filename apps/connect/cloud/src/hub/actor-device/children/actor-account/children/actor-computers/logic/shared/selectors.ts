@@ -45,6 +45,7 @@ export interface ComputerRow {
   readonly renaming: boolean;
   readonly failure: Failed | null;
   readonly plugins: ReadonlyArray<PluginRow>;
+  readonly noApps: boolean;
 }
 
 const KIND = { mac: 'Mac', linux: 'Linux', windows: 'Windows' } as const;
@@ -118,5 +119,6 @@ export const computerRowsOf = ({
           failureOf(model.writes, `${computer.id}#remove`),
       ),
       plugins: pluginRowsOf(computer, props.computers, model.writes),
+      noApps: computer.plugins.length === 0,
     };
   });

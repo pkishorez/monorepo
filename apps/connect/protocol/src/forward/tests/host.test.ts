@@ -17,9 +17,22 @@ describe('page hosts', () => {
   });
 
   it('reads a Plugin in a pull request', () => {
-    expect(pageOfHost('pr12-my-notes-plugin.kishore.app')).toEqual({
+    expect(pageOfHost('my-notes-plugin-pr12.kishore.app')).toEqual({
       stage: 'pr12',
       plugin: 'my-notes',
+      zone: 'kishore.app',
+    });
+    expect(pageOfHost('todos-plugin-demo.kishore.test')).toEqual({
+      stage: 'demo',
+      plugin: 'todos',
+      zone: 'kishore.test',
+    });
+  });
+
+  it('reads the old stage-first host as a production Plugin of that name', () => {
+    expect(pageOfHost('pr12-notes-plugin.kishore.app')).toEqual({
+      stage: null,
+      plugin: 'pr12-notes',
       zone: 'kishore.app',
     });
   });
@@ -39,7 +52,7 @@ describe('page hosts', () => {
   });
 
   it('writes back the host it reads', () => {
-    const host = 'pr3-todos-plugin.kishore.computer';
+    const host = 'todos-plugin-pr3.kishore.computer';
     expect(pageHost(pageOfHost(host)!)).toBe(host);
   });
 
@@ -48,7 +61,7 @@ describe('page hosts', () => {
       'pr7-connect.kishore.app',
     );
     expect(pageOrigin('https://pr7-connect.kishore.app', 'todos')).toBe(
-      'https://pr7-todos-plugin.kishore.app',
+      'https://todos-plugin-pr7.kishore.app',
     );
     expect(pageOrigin('https://connect.kishore.app', 'notes')).toBe(
       'https://notes-plugin.kishore.app',

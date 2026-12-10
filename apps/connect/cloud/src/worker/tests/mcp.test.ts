@@ -9,14 +9,13 @@ import { fakeComputer, type Heard } from './computer.js';
 import {
   answering,
   as,
-  OFFICIAL,
   cloudAs,
   driver,
   now,
   reportOf,
   setNow,
   setUp,
-  signIn,
+  signInWithTodos,
   type User,
 } from './world.js';
 
@@ -38,12 +37,6 @@ const ALL = 'https://connect.kishore.test/mcp';
 const BOT_MCP = 'https://bot-plugin.kishore.test/mcp';
 const MCPS = 'https://connect.kishore.test/mcps';
 const NOTES_SOURCE = 'github.com/ada/plugins#notes';
-const BOT_SOURCE = {
-  _tag: 'GitHub',
-  owner: 'pkishorez',
-  repo: 'monorepo',
-  plugin: BOT,
-} as const;
 
 const computer = async (
   user: User,
@@ -152,7 +145,7 @@ const stored = (id: string) =>
 
 describe('MCP tokens', () => {
   it('are created, listed and revoked from the Hub, shown once, and kept only as a hash', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     const created = await as(ada, (m) => m.CreateToken({ name: '  Claude  ' }));
     expect(created.name).toBe('Claude');
     expect(created.token).toMatch(/^kc_mcp_[a-f0-9]{16}_[A-Za-z0-9_-]{43}$/);
@@ -164,7 +157,7 @@ describe('MCP tokens', () => {
     expect(kept!.value.hash).toBe(await sha256(created.token));
     expect(JSON.stringify(kept)).not.toContain(created.token);
     expect(JSON.stringify(kept)).not.toContain(created.token.slice(-43));
-    const bob = signIn('bob');
+    const bob = await signInWithTodos('bob');
     await as(bob, (m) => m.RevokeToken({ id: created.id }));
     expect(await as(ada, (m) => m.TokenList())).toHaveLength(1);
     await as(ada, (m) => m.RevokeToken({ id: created.id }));
@@ -172,7 +165,7 @@ describe('MCP tokens', () => {
   });
 
   it('refuses MCP without a token, with a wrong one, and with a revoked one', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await computer(ada, 'r1', ['todos']);
     const created = await as(ada, (m) => m.CreateToken({ name: 'Claude' }));
     for (const url of [TODOS, ALL]) {
@@ -210,7 +203,7 @@ describe('MCP tokens', () => {
   });
 
   it('refuses a web page: any Origin but the Hub, and sends no CORS headers', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await computer(ada, 'o1', ['todos']);
     const token = await tokenOf(ada);
     for (const origin of [
@@ -244,7 +237,7 @@ describe('MCP tokens', () => {
 
 describe("a Plugin's MCP", () => {
   it('answers initialize with what its Computer says of itself, in one sessionless POST, and keeps no session of its own', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await computer(ada, 'i1', ['todos']);
     const token = await tokenOf(ada);
     const started = await rpc(TODOS, token, {
@@ -287,7 +280,7 @@ describe("a Plugin's MCP", () => {
   });
 
   it('lists its tools with a computer argument, required with many, optional with one, and a computers tool', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await computer(ada, 'l1', ['todos'], 'Desk');
     const token = await tokenOf(ada);
     const one = await toolsAt(TODOS, token);
@@ -318,7 +311,7 @@ describe("a Plugin's MCP", () => {
   });
 
   it('strips computer from a call and forwards it, signed, to that Computer only', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await computer(ada, 'c1', ['todos']);
     await computer(ada, 'c2', ['todos']);
     const token = await tokenOf(ada);
@@ -352,8 +345,8 @@ describe("a Plugin's MCP", () => {
   });
 
   it('says clearly, as a tool error, when the Computer is unknown, offline or not named', async () => {
-    const ada = signIn('ada');
-    const bob = signIn('bob');
+    const ada = await signInWithTodos('ada');
+    const bob = await signInWithTodos('bob');
     await computer(bob, 'bobs', ['todos']);
     await computer(ada, 'x1', ['todos']);
     await computer(ada, 'x2', ['todos']);
@@ -384,7 +377,7 @@ describe("a Plugin's MCP", () => {
   });
 
   it('reads a tools/list sent as server-sent events, and passes a streamed call through, each in one self-contained POST', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.Report(reportOf('s1', { ready: ['todos'] })));
     const token = await tokenOf(ada);
     const seen: Array<string> = [];
@@ -432,7 +425,7 @@ describe("a Plugin's MCP", () => {
   });
 
   it('lists only the computers tool when no Computer that runs it is online', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await computer(ada, 'z1', ['todos']);
     const token = await tokenOf(ada);
     setNow(Date.now() + 60_000);
@@ -444,7 +437,7 @@ describe("a Plugin's MCP", () => {
 
 describe('the one MCP for every Plugin', () => {
   it('lists every Plugin’s tools as <plugin>__<tool>, each with computer, and routes each call', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
     await as(ada, (m) =>
       m.AddPlugin({ source: 'github.com/ada/plugins#video' }),
@@ -499,14 +492,14 @@ describe('the one MCP for every Plugin', () => {
     const listed = await call(ALL, token, 'computers', {});
     expect(listed.result.structuredContent).toEqual({
       computers: [
-        { id: 'u1', name: 'u1', online: true, apps: ['todos', 'notes'] },
+        { id: 'u1', name: 'u1', online: true, apps: ['notes', 'todos'] },
         { id: 'u2', name: 'u2', online: true, apps: ['todos'] },
       ],
     });
   });
 
   it('answers initialize itself', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     const token = await tokenOf(ada);
     const started = await rpc(ALL, token, {
       method: 'initialize',
@@ -526,7 +519,7 @@ describe('the one MCP for every Plugin', () => {
   });
 
   it('titles each Plugin on /mcps as its newest Computer reported it, and by its name only when none did', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
     await computer(ada, 't1', ['todos'], 't1', {
       versions: { todos: '1.0.0' },
@@ -541,21 +534,21 @@ describe('the one MCP for every Plugin', () => {
       new Request(MCPS, { headers: { authorization: `Bearer ${token}` } }),
     );
     expect(await listed.json()).toEqual([
-      { plugin: 'todos', title: 'To-dos', mcp: TODOS },
       { plugin: 'notes', title: 'Notes', mcp: NOTES },
+      { plugin: 'todos', title: 'To-dos', mcp: TODOS },
     ]);
   });
 
   it('lists the MCP of each Plugin on /mcps', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
     const token = await tokenOf(ada);
     const listed = await cloudAs(null)(
       new Request(MCPS, { headers: { authorization: `Bearer ${token}` } }),
     );
     expect(await listed.json()).toEqual([
-      { plugin: 'todos', title: 'Todos', mcp: TODOS },
       { plugin: 'notes', title: 'Notes', mcp: NOTES },
+      { plugin: 'todos', title: 'Todos', mcp: TODOS },
     ]);
   });
 });
@@ -567,7 +560,7 @@ describe('a Plugin calling MCP with its Credential', () => {
     )!.credential;
 
   it('reaches its own Plugin’s MCP, and only that one', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
     const todos = await credentialOf(ada, 'p1', 'todos');
     expect((await toolsAt(TODOS, todos)).map(({ name }) => name)).toEqual([
@@ -599,7 +592,7 @@ describe('a Plugin calling MCP with its Credential', () => {
   });
 
   it('is refused once its Computer Key no longer signs it, or its time is past', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     const todos = await credentialOf(ada, 'p2', 'todos');
     await as(ada, (m) =>
       m.Report({ ...reportOf('p2', { ready: ['todos'] }), key: 'rotated' }),
@@ -614,38 +607,12 @@ describe('a Plugin calling MCP with its Credential', () => {
     );
   });
 
-  it('calls every Plugin’s MCP as the official bot reporting reach all, and only as that', async () => {
-    OFFICIAL.set(BOT, BOT_SOURCE);
-    try {
-      const ada = signIn('ada');
-      await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
-      const botOf = async (id: string, reach: ReadonlyArray<string>) =>
-        (
-          await computer(ada, id, ['todos', 'notes'], id, {
-            ready: [BOT],
-            reach,
-          })
-        ).plugins.find(({ plugin }) => plugin === BOT)!.credential;
-      const bot = await botOf('b1', [BOT]);
-      expect((await toolsAt(NOTES, bot)).map(({ name }) => name)).toEqual([
-        'add_note',
-        'list_notes',
-        'computers',
-      ]);
-      expect(
-        (await call(NOTES, bot, 'add_note', { text: 'hi', computer: 'b1' }))
-          .result.structuredContent,
-      ).toEqual({ text: 'hi', at: 'b1' });
-      const unreaching = await botOf('b2', []);
-      expect(
-        (await rpc(NOTES, unreaching, { method: 'tools/list' })).status,
-      ).toBe(403);
-    } finally {
-      OFFICIAL.delete(BOT);
-    }
-    const bob = signIn('bob');
+  it('never calls another Plugin’s MCP as a bot the User added, even Connect’s own, reporting reach all', async () => {
+    const bob = await signInWithTodos('bob');
     await as(bob, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
-    await as(bob, (m) => m.AddPlugin({ source: 'github.com/bob/plugins#bot' }));
+    await as(bob, (m) =>
+      m.AddPlugin({ source: `github.com/pkishorez/monorepo#${BOT}` }),
+    );
     const own = (
       await computer(bob, 'b3', ['todos', 'notes'], 'b3', {
         ready: [BOT],

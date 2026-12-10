@@ -195,11 +195,6 @@ export class PluginTaken extends Schema.TaggedError<PluginTaken>()(
   { name: Schema.String },
 ) {}
 
-export class OfficialPlugin extends Schema.TaggedError<OfficialPlugin>()(
-  'OfficialPlugin',
-  { name: Schema.String },
-) {}
-
 const ById = ESchema.make('ById', { id: Schema.NonEmptyString }).build();
 
 const RenamePayload = ESchema.make('RenamePayload', {
@@ -253,12 +248,12 @@ const Rpcs = RpcGroup.make(
   Rpc.make('AddPlugin', {
     payload: AddPayload.schema,
     success: PluginEntry.schema,
-    error: Schema.Union([SourceInvalid, PluginTaken, OfficialPlugin]),
+    error: Schema.Union([SourceInvalid, PluginTaken]),
   }),
   Rpc.make('RemovePlugin', {
     payload: NamePayload.schema,
     success: Schema.Void,
-    error: Schema.Union([PluginNotFound, OfficialPlugin]),
+    error: PluginNotFound,
   }),
   Rpc.make('TurnOn', {
     payload: TurnOnPayload.schema,

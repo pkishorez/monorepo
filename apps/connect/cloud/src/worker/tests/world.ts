@@ -16,7 +16,10 @@ import {
   type Report,
   VERSION_HEADER,
 } from '@kestack/connect-protocol/heartbeat';
-import type { PluginSource } from '@kestack/connect-protocol/package';
+import {
+  type PluginSource,
+  sourceText,
+} from '@kestack/connect-protocol/package';
 import { CloudClient } from '../../client/index.js';
 import { cloudTable, serveOver } from '../index.js';
 
@@ -31,8 +34,6 @@ export const TODOS: PluginSource = {
   repo: 'monorepo',
   plugin: 'todos',
 };
-
-export const OFFICIAL = new Map<string, PluginSource>([['todos', TODOS]]);
 
 export const driver = makeNodeSQLite({ path: ':memory:' });
 
@@ -99,7 +100,6 @@ export const cloudAs = (
     authInfo: { url: 'https://auth.test' },
     origins: ORIGINS,
     driver,
-    official: OFFICIAL,
     stage: options.stage ?? null,
     fetch: tunnel,
     now: () => now,
@@ -194,4 +194,10 @@ export const reportOf = (
     ),
     url: `https://${id}.tunnel.test`,
   };
+};
+
+export const signInWithTodos = async (name: string) => {
+  const user = signIn(name);
+  await as(user, (m) => m.AddPlugin({ source: sourceText(TODOS) }));
+  return user;
 };

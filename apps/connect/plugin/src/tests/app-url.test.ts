@@ -13,11 +13,11 @@ describe('Plugin.appUrl', () => {
       'https://video-plugin.kishore.app/?add=https%3A%2F%2Fyoutu.be%2Fa%3Fb%3D1',
     );
     expect(
-      Plugin.appUrl('video', {}, 'https://pr12-bookmarks-plugin.kishore.app/'),
-    ).toBe('https://pr12-video-plugin.kishore.app/');
+      Plugin.appUrl('video', {}, 'https://bookmarks-plugin-pr12.kishore.app/'),
+    ).toBe('https://video-plugin-pr12.kishore.app/');
     expect(
-      Plugin.appUrl('video', {}, 'http://demo-todos-plugin.kishore.test:8787/'),
-    ).toBe('http://demo-video-plugin.kishore.test:8787/');
+      Plugin.appUrl('video', {}, 'http://todos-plugin-demo.kishore.test:8787/'),
+    ).toBe('http://video-plugin-demo.kishore.test:8787/');
   });
 
   it('gives null away from a Plugin page', () => {

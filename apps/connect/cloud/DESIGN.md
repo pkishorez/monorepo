@@ -97,7 +97,10 @@ Computer:
   and data stay on it).
 - **Its apps**: a row each with glyph, title, a dot and status line ("·
   Docker" under Docker), and **Stop** or **Start** while it is online. A
-  held update reads "Update held: <why>" under the row.
+  held update reads "Update held: <why>" under the row. With no app on the
+  list yet, as on a new account: "No apps yet. Add one with `ke-connect
+  add`." With apps on the list but none on here: "No apps are on here.
+  Turn one on in Settings."
 
 No Computer yet: "Connect your first Computer", the line to run with the
 email to sign in as, the command to copy, and "Waiting for your Computer…".
@@ -105,7 +108,7 @@ email to sign in as, the command to copy, and "Waiting for your Computer…".
 ### An app's tab
 
 The app's page fills the panel in an `IFrame` of `<app>-plugin.<zone>`,
-with the stage prefix on a PR or demo stage, and "Opening <App>…" until it
+`<app>-plugin-<stage>.<zone>` on a PR or demo stage, and "Opening <App>…" until it
 loads. While its address is being found it waits; with no door at all it
 says the page can’t be reached from here.
 
@@ -118,12 +121,11 @@ with its dot and status, and **Open Computers**.
 
 Header "Settings" and pill tabs **Apps**, **MCP**, **Account**.
 
-- **Apps**: a card per app on the Plugin list, "Official" or its GitHub
-  address under the title, and a switch per Computer. An added app has a
-  `⋯` with **Remove…** (confirm). Below, "Add an app": a GitHub address
+- **Apps**: a card per app the User added, its GitHub address under the
+  title, a switch per Computer, and a `⋯` with **Remove…** (confirm). A new
+  account has none. Below, "Add an app": a GitHub address
   field, `github.com/owner/repo#app`, checked as you type once it has a
-  `#`: not GitHub, a folder, a reserved official name, or a name already on
-  the list each say why, and **Add** stays off until it will do.
+  `#`: not GitHub, a folder, or a name already on the list each say why, and **Add** stays off until it will do.
 - **MCP**: "Address", `connect.<zone>/mcp` with copy, and one line on
   what it is. "Tokens": a new token shows once in a box, "Copy <name>’s
   token now. It isn’t shown again.", with copy, the `claude mcp add` line

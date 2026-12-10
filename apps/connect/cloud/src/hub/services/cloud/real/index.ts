@@ -46,10 +46,9 @@ const computerOf = (connection: Connection, now: number): Computer => ({
   ),
 });
 
-const pluginOf = ({ name, source, official }: PluginEntry): Plugin => ({
+const pluginOf = ({ name, source }: PluginEntry): Plugin => ({
   name,
   source: sourceText(source),
-  official,
 });
 
 interface Problem {
@@ -65,8 +64,6 @@ const reasonOf = (error: Problem): string => {
       return 'This app isn’t on your list any more.';
     case 'PluginOff':
       return 'This app is off on this Computer now.';
-    case 'OfficialPlugin':
-      return 'An official app can be turned off on a Computer, not removed.';
     default:
       return `Couldn’t reach Cloud: ${error.message}`;
   }
@@ -78,8 +75,6 @@ const addReasonOf = (error: Problem & { readonly name?: string }): string => {
       return 'That isn’t a GitHub address such as github.com/<owner>/<repo>#<app>.';
     case 'PluginTaken':
       return `You already have an app named ${error.name ?? 'that'}.`;
-    case 'OfficialPlugin':
-      return `${error.name ?? 'That'} is an official app’s name, so it’s reserved.`;
     default:
       return `Couldn’t reach Cloud: ${error.message}`;
   }

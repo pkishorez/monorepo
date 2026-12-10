@@ -164,7 +164,6 @@ export const makeWorld = async (name: string) => {
     authInfo: { url: authUrl },
     origins: [`https://*.${ZONE}`],
     driver,
-    official: new Map(),
     stage: null,
     fetch: tunnel,
   });

@@ -107,7 +107,12 @@ export function ComputerSection({
           onDismiss={() => onDismiss(failure.id)}
         />
       )}
-      {computer.plugins.length === 0 ? (
+      {computer.noApps ? (
+        <p className="text-body text-pretty text-muted-foreground">
+          No apps yet. Add one with{' '}
+          <code className="font-mono text-foreground">ke-connect add</code>.
+        </p>
+      ) : computer.plugins.length === 0 ? (
         <p className="text-body text-muted-foreground">
           No apps are on here. Turn one on in Settings.
         </p>

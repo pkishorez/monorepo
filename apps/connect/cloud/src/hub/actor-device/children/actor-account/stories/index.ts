@@ -27,6 +27,13 @@ const ADA = 'ada@kestack.test';
 const connect = (name: string, kind: 'mac' | 'linux' = 'mac') =>
   Story.control('cloud', 'ConnectComputer', { email: ADA, name, kind });
 
+const addApps = ['todos', 'bookmarks', 'video'].map((app) =>
+  Story.control('cloud', 'AddApp', {
+    email: ADA,
+    source: `github.com/pkishorez/monorepo#${app}`,
+  }),
+);
+
 const stop = (name: string) =>
   Story.control('cloud', 'StopComputer', { email: ADA, name });
 
@@ -89,8 +96,8 @@ export const stories = [
     expect: listed(tabs(), showing('computers')),
     next: [
       story.child('computers', computersEmpty),
-      story('connects a Computer', {
-        steps: [connect('Ada-MacBook')],
+      story('adds three apps and connects a Computer', {
+        steps: [...addApps, connect('Ada-MacBook')],
         expect: listed(tabs(...ALL), standing('plugin:todos', 'running')),
         next: [
           story('opens Todos', {

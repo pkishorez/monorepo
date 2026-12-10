@@ -24,8 +24,6 @@ export const problemOf = (
   if (source === null || source._tag !== 'GitHub' || name === null)
     return 'Use a GitHub address: github.com/<owner>/<repo>#<app>.';
   const taken = plugins.find((plugin) => plugin.name === name);
-  if (taken?.official === true)
-    return `${name} is an official app’s name, so it’s reserved.`;
   if (taken !== undefined) return `You already have an app named ${name}.`;
   return null;
 };
@@ -57,7 +55,6 @@ export interface PluginRow {
   readonly plugin: string;
   readonly title: string;
   readonly source: string;
-  readonly official: boolean;
   readonly removing: boolean;
   readonly failure: Failed | null;
   readonly places: ReadonlyArray<Place>;
@@ -83,7 +80,6 @@ export const pluginRowsOf = ({
       plugin: plugin.name,
       title: titleOf(props.computers, plugin.name),
       source: plugin.source,
-      official: plugin.official,
       removing: pendingOf(model.writes, removal) !== null,
       failure: failedOf(failureOf(model.writes, removal)),
       places: props.computers.map((computer) => {

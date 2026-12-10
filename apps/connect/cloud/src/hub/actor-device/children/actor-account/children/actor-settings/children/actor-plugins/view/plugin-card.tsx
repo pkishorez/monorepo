@@ -56,28 +56,22 @@ export function PluginCard({
             {row.title}
           </h2>
           <p className="truncate text-caption text-muted-foreground">
-            {row.removing
-              ? 'Removing…'
-              : row.official
-                ? 'Official'
-                : row.source}
+            {row.removing ? 'Removing…' : row.source}
           </p>
         </div>
-        {!row.official && (
-          <Menu>
-            <MenuTrigger
-              render={<Button variant="ghost" size="icon" flush="end" />}
-              aria-label={`More for ${row.title}`}
-            >
-              <EllipsisIcon aria-hidden />
-            </MenuTrigger>
-            <MenuContent side="bottom" align="end" className="w-52">
-              <MenuItem destructive onClick={() => removing.onOpenChange(true)}>
-                Remove…
-              </MenuItem>
-            </MenuContent>
-          </Menu>
-        )}
+        <Menu>
+          <MenuTrigger
+            render={<Button variant="ghost" size="icon" flush="end" />}
+            aria-label={`More for ${row.title}`}
+          >
+            <EllipsisIcon aria-hidden />
+          </MenuTrigger>
+          <MenuContent side="bottom" align="end" className="w-52">
+            <MenuItem destructive onClick={() => removing.onOpenChange(true)}>
+              Remove…
+            </MenuItem>
+          </MenuContent>
+        </Menu>
       </header>
       {failure !== null && (
         <Failure

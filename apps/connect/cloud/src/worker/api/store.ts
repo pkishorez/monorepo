@@ -11,7 +11,6 @@ import type {
 import type {
   CreatedToken,
   McpToken,
-  OfficialPlugin,
   PluginEntry,
   PluginNotFound,
   PluginTaken,
@@ -69,14 +68,11 @@ export interface ApiStore {
     readonly add: (
       userId: string,
       source: string,
-    ) => Effect.Effect<
-      PluginEntry,
-      SourceInvalid | PluginTaken | OfficialPlugin
-    >;
+    ) => Effect.Effect<PluginEntry, SourceInvalid | PluginTaken>;
     readonly remove: (
       userId: string,
       name: string,
-    ) => Effect.Effect<void, PluginNotFound | OfficialPlugin>;
+    ) => Effect.Effect<void, PluginNotFound>;
     readonly turn: (
       userId: string,
       name: string,

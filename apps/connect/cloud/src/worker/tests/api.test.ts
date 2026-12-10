@@ -15,6 +15,7 @@ import {
   reportOf,
   setUp,
   signIn,
+  signInWithTodos,
   SITE,
   TODOS,
 } from './world.js';
@@ -25,13 +26,13 @@ const NOTES = 'github.com/ada/plugins#notes';
 
 describe('the Heartbeat', () => {
   it('answers each Plugin on the list with its Source, on, and a Credential naming the User, Computer and Plugin', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     const { plugins } = await as(ada, (m) => m.Report(reportOf('m1')));
     expect(plugins).toMatchObject([
       {
         plugin: 'todos',
         source: TODOS,
-        official: true,
+        official: false,
         on: true,
         running: true,
         runner: 'process',
@@ -46,7 +47,7 @@ describe('the Heartbeat', () => {
   });
 
   it('keeps the Tunnel URL in D1 but never shows it, or the key, to the Hub', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) =>
       m.Report(reportOf('m2', { versions: { todos: '1.2.0' } })),
     );
@@ -69,7 +70,7 @@ describe('the Heartbeat', () => {
   });
 
   it('shows the Hub what each Computer reported: its kind, and each Plugin’s title and the update it did not take', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) =>
       m.Report({
         ...reportOf('m3', { kind: 'mac', ready: ['todos'] }),
@@ -146,11 +147,17 @@ describe('the Heartbeat', () => {
 });
 
 describe("the User's Plugin list", () => {
-  it('starts with the Official Plugins, on by default, and takes a Source by its text', async () => {
+  it('starts with no Plugins, not even Connect’s own, and takes a Source by its text', async () => {
     const ada = signIn('ada');
-    expect(await as(ada, (m) => m.PluginList())).toEqual([
-      { name: 'todos', source: TODOS, official: true, off: [] },
-    ]);
+    expect(await as(ada, (m) => m.PluginList())).toEqual([]);
+    expect((await as(ada, (m) => m.Report(reportOf('a0')))).plugins).toEqual(
+      [],
+    );
+    expect(
+      await as(ada, (m) =>
+        m.AddPlugin({ source: 'github.com/pkishorez/monorepo#todos' }),
+      ),
+    ).toEqual({ name: 'todos', source: TODOS, official: false, off: [] });
     const added = await as(ada, (m) => m.AddPlugin({ source: NOTES }));
     expect(added).toEqual({
       name: 'notes',
@@ -167,10 +174,10 @@ describe("the User's Plugin list", () => {
       (await as(ada, (m) => m.Report(reportOf('a1')))).plugins.map(
         ({ plugin, on }) => `${plugin} ${on ? 'on' : 'off'}`,
       ),
-    ).toEqual(['todos on', 'notes on']);
+    ).toEqual(['notes on', 'todos on']);
   });
 
-  it('keeps names unique per User, reserves the Official names, and refuses what is not a Source', async () => {
+  it('keeps names unique per User, and refuses what is not a Source', async () => {
     const ada = signIn('ada');
     const bob = signIn('bob');
     await as(ada, (m) => m.AddPlugin({ source: NOTES }));
@@ -181,9 +188,9 @@ describe("the User's Plugin list", () => {
     ).toMatchObject({ _tag: 'PluginTaken', name: 'notes' });
     expect(
       await as(ada, (m) =>
-        Effect.flip(m.AddPlugin({ source: 'github.com/grace/fork#todos' })),
+        m.AddPlugin({ source: 'github.com/grace/fork#todos' }),
       ),
-    ).toMatchObject({ _tag: 'OfficialPlugin', name: 'todos' });
+    ).toMatchObject({ name: 'todos', official: false });
     expect(
       await as(ada, (m) => Effect.flip(m.AddPlugin({ source: 'notes' }))),
     ).toMatchObject({ _tag: 'SourceInvalid' });
@@ -194,8 +201,8 @@ describe("the User's Plugin list", () => {
     ).toMatchObject({ name: 'notes' });
   });
 
-  it('removes an added Plugin, which may come back, but never an Official one', async () => {
-    const ada = signIn('ada');
+  it('removes a Plugin, which may come back', async () => {
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.AddPlugin({ source: NOTES }));
     await as(ada, (m) => m.RemovePlugin({ name: 'notes' }));
     expect(
@@ -204,17 +211,16 @@ describe("the User's Plugin list", () => {
     expect(
       await as(ada, (m) => Effect.flip(m.RemovePlugin({ name: 'notes' }))),
     ).toMatchObject({ _tag: 'PluginNotFound' });
-    expect(
-      await as(ada, (m) => Effect.flip(m.RemovePlugin({ name: 'todos' }))),
-    ).toMatchObject({ _tag: 'OfficialPlugin' });
+    await as(ada, (m) => m.RemovePlugin({ name: 'todos' }));
+    expect(await as(ada, (m) => m.PluginList())).toEqual([]);
     await as(ada, (m) => m.AddPlugin({ source: './plugins/notes' }));
     expect(
       (await as(ada, (m) => m.PluginList())).map(({ name }) => name),
-    ).toEqual(['todos', 'notes']);
+    ).toEqual(['notes']);
   });
 
   it('turns a Plugin off and on per Computer, and stops and starts it there', async () => {
-    const ada = signIn('ada');
+    const ada = await signInWithTodos('ada');
     await as(ada, (m) => m.Report(reportOf('p1')));
     await as(ada, (m) => m.Report(reportOf('p2')));
     await as(ada, (m) => m.TurnOff({ id: 'p1', plugin: 'todos' }));
