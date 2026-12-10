@@ -20,20 +20,20 @@ export const SCROLL_CLASS =
 
 /** The column inside it: 768px at most, centered, on the 16px gutter, 32px on a wide page. */
 export const CONTENT_CLASS =
-  'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pb-6 pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8';
+  'mx-auto w-full max-w-3xl pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] pb-6 pl-[max(1rem,var(--safe-left,env(safe-area-inset-left)))] @3xl/page:px-8';
 
 /** Room under the content for the home indicator, when no dock takes it. */
 export const CONTENT_BOTTOM_CLASS =
-  'pb-[calc(1.5rem+env(safe-area-inset-bottom))]';
+  'pb-[calc(1.5rem+var(--safe-bottom,env(safe-area-inset-bottom)))]';
 
 /** A page whose content lays itself out: it fills what is left, and scrolls itself. */
 export const FILL_CLASS = 'flex min-h-0 flex-1 flex-col';
 
 /** The dock: the page's one primary action, at its foot, over the home indicator. */
 export const DOCK_CLASS =
-  'relative shrink-0 border-t-(length:--hairline) border-border bg-background pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]';
+  'relative shrink-0 border-t-(length:--hairline) border-border bg-background pt-2.5 pb-[calc(0.625rem+var(--safe-bottom,env(safe-area-inset-bottom)))]';
 export const DOCK_INNER_CLASS =
-  'mx-auto flex w-full max-w-3xl flex-col gap-2 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8';
+  'mx-auto flex w-full max-w-3xl flex-col gap-2 pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] pl-[max(1rem,var(--safe-left,env(safe-area-inset-left)))] @3xl/page:px-8';
 export const DOCK_REASON_CLASS =
   'text-center text-caption text-pretty text-muted-foreground';
 

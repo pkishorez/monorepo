@@ -211,8 +211,8 @@ export function Watch({
       }}
     >
       <DialogContent className="inset-0 m-0 h-dvh max-h-none w-full max-w-none gap-0 overflow-hidden rounded-none border-0 bg-background p-0 shadow-none">
-        <div className="flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-          <header className="flex shrink-0 items-center gap-2 px-3 py-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]">
+        <div className="flex h-full flex-col pt-[var(--safe-top,env(safe-area-inset-top))] pb-[var(--safe-bottom,env(safe-area-inset-bottom))]">
+          <header className="flex shrink-0 items-center gap-2 px-3 py-2 pl-[max(0.75rem,var(--safe-left,env(safe-area-inset-left)))] pr-[max(0.75rem,var(--safe-right,env(safe-area-inset-right)))]">
             <Button
               variant="ghost"
               size="icon"

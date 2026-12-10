@@ -22,11 +22,11 @@ function Working({
   return (
     <div className="flex items-center gap-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <p className="flex justify-between gap-2 text-caption">
-          <span className="truncate font-medium">Trimming · {label}</span>
+        <p className="flex flex-wrap justify-between gap-x-2 text-caption">
+          <span className="font-medium">Trimming · {label}</span>
           <span
             aria-live="polite"
-            className="truncate text-muted-foreground tabular-nums"
+            className="text-muted-foreground tabular-nums"
           >
             {trimLineOf(edit)}
           </span>

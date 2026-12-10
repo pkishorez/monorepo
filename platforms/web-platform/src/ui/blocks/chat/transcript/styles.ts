@@ -23,7 +23,7 @@ export const SCROLLER_CLASS =
  * message.
  */
 export const COLUMN_CLASS =
-  'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pb-8 pl-[max(1rem,env(safe-area-inset-left))] @3xl/transcript:px-8';
+  'mx-auto w-full max-w-3xl pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] pb-8 pl-[max(1rem,var(--safe-left,env(safe-area-inset-left)))] @3xl/transcript:px-8';
 
 /** Where older messages are asked for: a spinner while they come. */
 export const OLDER_CLASS = 'flex h-12 items-center justify-center';

@@ -30,11 +30,11 @@ export const WRITING_STAGGER_MS = 160;
  * bar. Its width is a container, so its column matches the transcript's.
  */
 export const COMPOSER_CLASS =
-  "relative shrink-0 bg-background pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] @container/composer before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-background before:to-transparent before:content-['']";
+  "relative shrink-0 bg-background pt-2 pb-[calc(0.5rem+var(--safe-bottom,env(safe-area-inset-bottom)))] @container/composer before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-background before:to-transparent before:content-['']";
 
 /** The reading column, as the transcript's: the box, and the reason under it. */
 export const COMPOSER_COLUMN_CLASS =
-  'mx-auto flex w-full max-w-3xl flex-col gap-1.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/composer:px-8';
+  'mx-auto flex w-full max-w-3xl flex-col gap-1.5 pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] pl-[max(1rem,var(--safe-left,env(safe-area-inset-left)))] @3xl/composer:px-8';
 
 /**
  * The box: a pill holding the editor and the button, its border the
