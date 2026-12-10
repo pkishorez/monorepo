@@ -53,11 +53,14 @@ function Mounted<A extends AnyActor>({
   return runtime === null ? null : <Kabuki of={runtime} view={App} />;
 }
 
-function NotOpenedYet() {
+function NotOpenedYet({ trouble }: { readonly trouble: string | null }) {
   return (
-    <p className="p-4 text-caption text-muted-foreground">
-      Open this page once online, and it keeps a copy for offline.
-    </p>
+    <div className="flex flex-col gap-1 p-4 text-caption text-muted-foreground">
+      <p>Open this page once online, and it keeps a copy for offline.</p>
+      {trouble !== null && (
+        <p role="status">Couldn’t learn your account here: {trouble}.</p>
+      )}
+    </div>
   );
 }
 
@@ -96,11 +99,18 @@ const follow = (
   device: Device,
   set: (account: string) => void,
   seen: (session: Session) => void,
+  troubled: (why: string | null) => void,
 ) =>
   Effect.gen(function* () {
     let current = yield* device.lastAccount;
     if (current !== null) set(current);
     const transport = yield* Transport;
+    if (transport.trouble !== undefined)
+      yield* Effect.forkScoped(
+        Stream.runForEach(transport.trouble, (why) =>
+          Effect.sync(() => troubled(why)),
+        ),
+      );
     yield* Stream.runForEach(transport.session, (session) =>
       Effect.andThen(
         session.account === current
@@ -141,6 +151,7 @@ function Accounts<A extends AnyActor>({
   const [account, setAccount] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [waited, setWaited] = useState(false);
+  const [trouble, setTrouble] = useState<string | null>(null);
   const [open, setOpen] = useState(aboutAsked);
   const [clearing, setClearing] = useState<{
     readonly failed: string | null;
@@ -152,8 +163,9 @@ function Accounts<A extends AnyActor>({
       Effect.gen(function* () {
         const context = yield* Layer.buildWithScope(transport, scope);
         setGiven(context);
-        yield* follow(device, setAccount, setSession).pipe(
+        yield* follow(device, setAccount, setSession, setTrouble).pipe(
           Effect.provide(context),
+          Effect.scoped,
         );
       }),
     );
@@ -200,7 +212,8 @@ function Accounts<A extends AnyActor>({
     return (
       <Clearing title={title} failed={clearing.failed} onReload={reload} />
     );
-  if (layer === null || here === null) return waited ? <NotOpenedYet /> : null;
+  if (layer === null || here === null)
+    return waited ? <NotOpenedYet trouble={trouble} /> : null;
   return (
     <HereContext.Provider value={here}>
       <Mounted key={here.account} App={App} layer={layer} />

@@ -24,6 +24,7 @@ export type Session = typeof Session.Type;
 
 export interface TransportService {
   readonly session: Stream.Stream<Session>;
+  readonly trouble?: Stream.Stream<string | null>;
   readonly protocol: (computer: string) => Layer.Layer<RpcClient.Protocol>;
 }
 
@@ -47,14 +48,25 @@ const sameOrigin = (path: string) =>
     ]),
   );
 
-const askSession = Effect.tryPromise(() =>
-  fetch(here(SESSION_PATH), {
-    credentials: 'include',
-    cache: 'no-store',
-  }).then((answer) =>
-    answer.ok ? answer.json() : Promise.reject(new Error(`${answer.status}`)),
+const askSession = Effect.tryPromise({
+  try: () =>
+    fetch(here(SESSION_PATH), {
+      credentials: 'include',
+      cache: 'no-store',
+    }).then((answer) =>
+      answer.ok
+        ? answer.json()
+        : Promise.reject(new Error(`the door answered ${answer.status}`)),
+    ),
+  catch: (cause) => (cause instanceof Error ? cause.message : String(cause)),
+}).pipe(
+  Effect.flatMap((answer) =>
+    Effect.mapError(
+      Schema.decodeUnknownEffect(Session)(answer),
+      (error) => `its answer did not read: ${error.message.slice(0, 160)}`,
+    ),
   ),
-).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Session)));
+);
 
 const sameSession = (a: Session, b: Session) =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -72,16 +84,23 @@ const real: Layer.Layer<Transport> = Layer.effect(
   Transport,
   Effect.gen(function* () {
     const last = yield* SubscriptionRef.make(Option.none<Session>());
+    const trouble = yield* SubscriptionRef.make<string | null>(null);
     yield* Effect.forkScoped(
       Effect.repeat(
-        Effect.flatMap(Effect.option(askSession), (found) =>
-          Option.isSome(found) ? SubscriptionRef.set(last, found) : Effect.void,
-        ),
+        Effect.matchEffect(askSession, {
+          onFailure: (why) => SubscriptionRef.set(trouble, why),
+          onSuccess: (found) =>
+            Effect.andThen(
+              SubscriptionRef.set(trouble, null),
+              SubscriptionRef.set(last, Option.some(found)),
+            ),
+        }),
         Schedule.spaced(ASK_AGAIN),
       ),
     );
     return {
       session: freshFrom(last),
+      trouble: SubscriptionRef.changes(trouble),
       protocol: (computer) =>
         sameOrigin(`/c/${encodeURIComponent(computer)}/rpc`),
     };
