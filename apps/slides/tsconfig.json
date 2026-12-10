@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@slides/kit": ["./decks/kit/index.ts"]
+    }
+  },
+  "include": [
+    "src/**/*",
+    "decks/kit/**/*",
+    "decks/tool/**/*",
+    "desktop/**/*",
+    "decks/samples/_starter/**/*",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
+}
