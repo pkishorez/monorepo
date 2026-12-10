@@ -28,8 +28,8 @@ export const PILL_CLASS =
 const TAB_BASE =
   'relative grid place-items-center text-muted-foreground outline-none select-none transition-colors duration-150 ease-out [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:text-foreground [&_svg]:size-6 [&_svg]:shrink-0';
 
-/** A tab in a capsule, its pill drawn by the capsule. */
-export const ITEM_CLASS = `${TAB_BASE} h-full w-18 flex-none rounded-full focus-visible:-outline-offset-2 in-data-single:w-21`;
+/** A tab in a capsule, its pill drawn by the capsule. Many of them narrow to 56px before the capsule scrolls. */
+export const ITEM_CLASS = `${TAB_BASE} h-full w-18 min-w-14 shrink rounded-full focus-visible:-outline-offset-2 in-data-single:w-21`;
 
 /** The circle a tab on its own sits in, the capsule's height. */
 export const CIRCLE_CLASS =

@@ -179,21 +179,21 @@ export function Player({
       }}
     >
       <DrawerContent>
-        <div className="relative -mx-1 shrink-0">
-          {screen}
+        <div className="-mx-1 shrink-0">{screen}</div>
+        <div className="flex shrink-0 items-start justify-between gap-3">
+          <DrawerTitle className="line-clamp-2 min-w-0">
+            {video?.title ?? video?.url ?? ''}
+          </DrawerTitle>
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label="Watch full screen, with the transcript"
             onClick={onWatch}
-            className="absolute top-2 right-2 bg-black/55 text-white backdrop-blur-sm hover:bg-black/70 hover:text-white"
+            className="-mt-1 -mr-1.5 shrink-0"
           >
             <Maximize2Icon aria-hidden />
           </Button>
         </div>
-        <DrawerTitle className="line-clamp-2 shrink-0">
-          {video?.title ?? video?.url ?? ''}
-        </DrawerTitle>
         {about !== '' && <DrawerDescription>{about}</DrawerDescription>}
         {video !== null && (
           <Versions video={video} version={version} onVersion={onVersion} />

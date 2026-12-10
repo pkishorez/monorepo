@@ -53,6 +53,46 @@ describe('TabBar', () => {
     expect(byLabel('Notes').getAttribute('type')).toBe('button');
   });
 
+  it('scrolls the current tab into view once the tabs no longer fit', () => {
+    const sizes = {
+      scrollWidth: 500,
+      clientWidth: 200,
+      offsetLeft: 400,
+      offsetWidth: 60,
+    };
+    const was = Object.keys(sizes).map(
+      (name) =>
+        [
+          name,
+          Object.getOwnPropertyDescriptor(HTMLElement.prototype, name),
+        ] as const,
+    );
+    for (const [name, value] of Object.entries(sizes))
+      Object.defineProperty(HTMLElement.prototype, name, {
+        configurable: true,
+        get: () => value,
+      });
+    act(() =>
+      root.render(
+        <TabBarGroup data-testid="group">
+          <TabBarItem aria-label="Todos">T</TabBarItem>
+          <TabBarItem aria-label="Video" current>
+            V
+          </TabBarItem>
+        </TabBarGroup>,
+      ),
+    );
+    expect(
+      host.querySelector<HTMLElement>('[data-testid="group"]')!.scrollLeft,
+    ).toBe(330);
+    for (const [name, descriptor] of was)
+      if (descriptor === undefined)
+        delete (HTMLElement.prototype as unknown as Record<string, unknown>)[
+          name
+        ];
+      else Object.defineProperty(HTMLElement.prototype, name, descriptor);
+  });
+
   it('draws a tab on its own as a circle, and one in a capsule without', () => {
     act(() =>
       root.render(

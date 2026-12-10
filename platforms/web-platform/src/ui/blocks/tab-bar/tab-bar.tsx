@@ -68,7 +68,8 @@ const ITEM = '[data-tab-bar-item]';
 /**
  * A capsule of tabs, with a pill under the current one that slides as it
  * changes. A drag along it carries the pill, and letting go presses the tab
- * under it. Once its tabs no longer fit it scrolls sideways instead.
+ * under it. Once its tabs no longer fit it scrolls sideways instead, and
+ * keeps the current one in view.
  */
 export function TabBarGroup({
   className,
@@ -106,6 +107,15 @@ export function TabBarGroup({
   }, []);
 
   useLayoutEffect(measure);
+
+  const left = placed?.left;
+  const width = placed?.width;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el === null || !overflows) return;
+    if (left === undefined || width === undefined) return;
+    el.scrollLeft = left + width / 2 - el.clientWidth / 2;
+  }, [overflows, left, width]);
 
   useLayoutEffect(() => {
     const el = box.current;
