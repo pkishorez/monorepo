@@ -33,6 +33,8 @@ export { PageShell } from './shell/page-shell.js';
 export { Computer, Session, Transport, Transports } from './transport.js';
 export { Account } from './store/replica/connect.js';
 export { Files } from './store/tree/files.js';
+export { KeepFailed, KeptFile } from './store/tree/kept/index.js';
+export { fakePhone, Phone } from './phone/phone.js';
 export type { Client } from './client.js';
 export type { PluginUi } from './mount.js';
 export type {
@@ -42,6 +44,9 @@ export type {
 } from './store/replica/mutation.js';
 export type { Listed, PluginReplica } from './store/replica/replica.js';
 export type { FilesAt, FilesService } from './store/tree/files.js';
+export type { ToKeep } from './store/tree/kept/index.js';
+export type { FakePhone, Note, PhoneService } from './phone/phone.js';
+export type { SharedLink, Touch } from '@kestack/connect-protocol/forward';
 export type {
   ComputerSwitcherProps,
   SwitcherComputer,

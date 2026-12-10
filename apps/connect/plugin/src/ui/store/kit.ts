@@ -5,6 +5,7 @@ import {
   type ReplicaOf,
   type Store,
 } from '@kestack/std-toolkit/replica';
+import { fakePhone, Phone, phoneLayer } from '../phone/phone.js';
 import type { Transport } from '../transport.js';
 import { Account, Connect } from './replica/connect.js';
 import { Files } from './tree/files.js';
@@ -23,6 +24,7 @@ export type IdsOf<Rs extends ReadonlyArray<AnyReplica>> =
 export type KitGives<Rs extends ReadonlyArray<AnyReplica>> =
   | Account
   | Files
+  | Phone
   | IdsOf<readonly [typeof Connect]>
   | IdsOf<Rs>;
 
@@ -30,8 +32,9 @@ export const kitLayer = <const Rs extends ReadonlyArray<AnyReplica>>(options: {
   readonly account: string;
   readonly replicas: Rs;
   readonly device: Device;
+  readonly phone?: Layer.Layer<Phone>;
 }): Layer.Layer<KitGives<Rs>, never, Transport> => {
-  const { account, replicas, device } = options;
+  const { account, replicas, device, phone = phoneLayer } = options;
   const store = device.store(account);
   const replicasLayer = Replicas.layer(
     [Connect, ...replicas] as ReadonlyArray<AnyReplica>,
@@ -44,6 +47,7 @@ export const kitLayer = <const Rs extends ReadonlyArray<AnyReplica>>(options: {
     replicasLayer,
     pruning,
     Layer.succeed(Files, device.files(account)),
+    phone,
   ).pipe(Layer.provideMerge(Layer.succeed(Account, account)));
 };
 
@@ -54,9 +58,11 @@ export const layer = <
   readonly replicas?: Rs;
   readonly account?: string;
   readonly store?: Layer.Layer<Store>;
+  readonly phone?: Layer.Layer<Phone>;
 }): Layer.Layer<KitGives<Rs> | Transport> =>
   kitLayer({
     account: options.account ?? 'test',
     replicas: options.replicas ?? ([] as unknown as Rs),
-    device: memoryDevice(options.store),
+    device: memoryDevice(options.store, 'fake'),
+    phone: options.phone ?? fakePhone().layer,
   }).pipe(Layer.provideMerge(options.transport));

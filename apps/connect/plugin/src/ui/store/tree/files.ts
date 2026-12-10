@@ -1,6 +1,7 @@
 import { Context, Effect } from 'effect';
+import type { Keeper } from './kept/index.js';
 
-export interface FilesAt {
+export interface FilesAt extends Keeper {
   readonly directory: Effect.Effect<FileSystemDirectoryHandle | null>;
 }
 

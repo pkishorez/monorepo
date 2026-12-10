@@ -10,7 +10,15 @@ import { ESchema } from '@kestack/std-toolkit/eschema';
 import type { Store } from '@kestack/std-toolkit/replica';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { SqliteStore } from '@kestack/std-toolkit/replica/sqlite';
-import { type FilesService, folderAt, keepIn, ROOT_FOLDER } from './files.js';
+import {
+  type FilesAt,
+  type FilesService,
+  folderAt,
+  keepIn,
+  ROOT_FOLDER,
+} from './files.js';
+import { lineHere } from '../../phone/line.js';
+import { keeperAt, memoryKeeper, writerHere } from './kept/index.js';
 import { poolHere } from './pool.js';
 import { measureTree, type Usage } from './usage.js';
 
@@ -66,11 +74,46 @@ const folderOf = (account: string, computer?: string) =>
     ? [ROOT_FOLDER, 'account', account]
     : [ROOT_FOLDER, 'account', account, 'computer', computer];
 
-const opfsFiles = (account: string): FilesService => ({
-  at: (computer) => ({
-    directory: folderAt(folderOf(account, computer), true),
-  }),
-});
+const opfsFiles = (account: string): FilesService => {
+  const made = new Map<string, FilesAt>();
+  return {
+    at: (computer) => {
+      let found = made.get(computer);
+      if (found === undefined) {
+        const folder = folderOf(account, computer);
+        const directory = folderAt(folder, true);
+        found = {
+          directory,
+          ...keeperAt({
+            computer,
+            folder,
+            directory: () => Effect.runPromise(directory),
+            writer: writerHere,
+            line: lineHere,
+            fetch: (input, init) => globalThis.fetch(input, init),
+          }),
+        };
+        made.set(computer, found);
+      }
+      return found;
+    },
+  };
+};
+
+const memoryFiles = (): FilesService => {
+  const made = new Map<string, FilesAt>();
+  return {
+    at: (computer) => {
+      let found = made.get(computer);
+      if (found === undefined)
+        made.set(
+          computer,
+          (found = { directory: Effect.succeed(null), ...memoryKeeper() }),
+        );
+      return found;
+    },
+  };
+};
 
 const forget = (keep: ReadonlyArray<string>, last: string | null) =>
   last !== null && !keep.includes(last);
@@ -132,7 +175,7 @@ export const poolDevice = (pool: SQLitePool): Device => {
         name: tree.account.at(account).nameOf('replica'),
       }),
     ),
-    files: opfsFiles,
+    files: once(opfsFiles),
     keepAccounts: (keep) =>
       Effect.gen(function* () {
         yield* tree.account.keep(keep);
@@ -145,7 +188,10 @@ export const poolDevice = (pool: SQLitePool): Device => {
   };
 };
 
-export const memoryDevice = (given?: Layer.Layer<Store>): Device => {
+export const memoryDevice = (
+  given?: Layer.Layer<Store>,
+  keeps: 'here' | 'fake' = 'here',
+): Device => {
   let last: string | null = null;
   const stores = new Map<string, Layer.Layer<Store>>();
   const storeOf = (account: string) => {
@@ -161,7 +207,7 @@ export const memoryDevice = (given?: Layer.Layer<Store>): Device => {
     lastAccount: Effect.sync(() => last),
     remember: (account) => Effect.sync(() => void (last = account)),
     store: storeOf,
-    files: opfsFiles,
+    files: once(keeps === 'fake' ? () => memoryFiles() : opfsFiles),
     keepAccounts: (keep) =>
       Effect.gen(function* () {
         for (const account of stores.keys())
