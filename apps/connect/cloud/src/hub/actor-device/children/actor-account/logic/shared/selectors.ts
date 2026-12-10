@@ -407,6 +407,7 @@ export const tabPropsOf = (account: Account, key: string) => {
 export interface LinkApp {
   readonly plugin: string;
   readonly title: string;
+  readonly lastUsed: boolean;
 }
 
 export const linkAppsOf = (account: Account): ReadonlyArray<LinkApp> => {
@@ -428,7 +429,11 @@ export const linkAppsOf = (account: Account): ReadonlyArray<LinkApp> => {
       : account.model.linked.length + account.model.visited.length - visited;
   };
   return taking
-    .map(({ plugin, title }) => ({ plugin, title }))
+    .map(({ plugin, title }) => ({
+      plugin,
+      title,
+      lastUsed: account.model.linked[0] === plugin,
+    }))
     .sort((one, other) => rank(one.plugin) - rank(other.plugin));
 };
 

@@ -60,7 +60,7 @@ export function OpenIn({
           )}
         </DialogDescription>
         <List aria-label="Apps that take links" className={INSET_LIST_CLASS}>
-          {apps.map((app, index) => (
+          {apps.map((app) => (
             <ListItem
               key={app.plugin}
               divider="glyph"
@@ -69,7 +69,7 @@ export function OpenIn({
               <button
                 type="button"
                 {...ROW_DATA}
-                className={rowClass({ lines: index === 0 ? 2 : 1 })}
+                className={rowClass({ lines: app.lastUsed ? 2 : 1 })}
                 onClick={() => {
                   if (link !== null) onChoose(link.id, app.plugin);
                 }}
@@ -77,7 +77,7 @@ export function OpenIn({
                 <GlyphTile plugin={app.plugin} title={app.title} />
                 <ListText>
                   <ListTitle>{app.title}</ListTitle>
-                  {index === 0 ? <ListCaption>Last used</ListCaption> : null}
+                  {app.lastUsed ? <ListCaption>Last used</ListCaption> : null}
                 </ListText>
                 <ListChevron />
               </button>
