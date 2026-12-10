@@ -138,6 +138,27 @@ _Avoid_: target, host
 A Plugin's own subdomain on the one Worker: its UI, its forward, its MCP.
 _Avoid_: page subdomain, pages Worker, Plugin key, page shell lending
 
+**Offline copy**:
+What a Browser keeps so a Hub or a Plugin UI shows offline: one tree of
+caches per origin, Device → Account → Computer → Plugin. Every piece is a
+disposable cache, fetched again when lost, and is removed only from a fresh
+answer, never while offline (ADR 0047).
+_Avoid_: local data, saved data, the Plugin's data (that lives on a Computer)
+
+**Tidy page**:
+`/connect/tidy` on every Plugin door: Cloud's page, needing no Principal and
+serving no data, that the Hub frames hidden to hand one Plan to the kit in
+the Plugin's own cached bundle, and that answers `TidyReady`, then `Tidied`
+or `TidyFailed`.
+_Avoid_: cleanup endpoint, Clear-Site-Data
+
+**Plan**:
+What a Tidy page hands the kit, saying only what to keep: `Accounts { keep }`
+(the accounts still signed in) or `Computers { account, keep }` (the
+Computers an account still runs the Plugin on). Its names are frozen, as
+everything on a Plugin origin is.
+_Avoid_: delete list, purge
+
 ### A Plugin's three parts
 
 **Tables**:

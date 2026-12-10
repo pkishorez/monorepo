@@ -5,6 +5,8 @@ import {
   type Door,
   mayCall,
   type PageAt,
+  SESSION_PATH,
+  TIDY_PATH,
   UI_PATH,
 } from '@kestack/connect-protocol/forward';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
@@ -18,7 +20,13 @@ import {
   send,
 } from './forward.js';
 import { type McpStore, mcpOver as mcpWith } from './mcp/index.js';
-import { shellHtml, titled, WORKER_PATH, workerScript } from './shell.js';
+import {
+  shellHtml,
+  tidyHtml,
+  titled,
+  WORKER_PATH,
+  workerScript,
+} from './shell.js';
 
 const COMPUTER = /^\/c\/([A-Za-z0-9_-]{1,128})(\/.*)?$/;
 
@@ -64,6 +72,17 @@ const shell = (page: PageAt) =>
     },
   });
 
+const tidyPage = (page: PageAt) =>
+  new Response(tidyHtml(connectHost(page)), {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': `frame-ancestors https://${connectHost(page)}`,
+      'referrer-policy': 'strict-origin-when-cross-origin',
+    },
+  });
+
 const worker = () =>
   new Response(workerScript, {
     headers: {
@@ -87,19 +106,26 @@ export const doorOver = (options: DoorOptions) => {
         : computers.filter(({ id }) => isOn(entry, id));
     });
 
-  const computersOf = (userId: string, page: PageAt) =>
+  const shownOf = (userId: string, page: PageAt) =>
     Effect.map(listOf(userId, page.plugin), (computers) => {
       const now = options.now();
-      return Response.json(
-        computers.map((computer) => ({
-          id: computer.id,
-          name: computer.displayName ?? computer.name,
-          online: reachable(computer, now),
-          kind: computer.kind,
-        })),
-        { headers: NO_STORE },
-      );
+      return computers.map((computer) => ({
+        id: computer.id,
+        name: computer.displayName ?? computer.name,
+        online: reachable(computer, now),
+        kind: computer.kind,
+      }));
     });
+
+  const computersOf = (userId: string, page: PageAt) =>
+    Effect.map(shownOf(userId, page), (computers) =>
+      Response.json(computers, { headers: NO_STORE }),
+    );
+
+  const sessionOf = (userId: string, page: PageAt) =>
+    Effect.map(shownOf(userId, page), (computers) =>
+      Response.json({ account: userId, computers }, { headers: NO_STORE }),
+    );
 
   const toComputer = (
     request: Request,
@@ -199,6 +225,7 @@ export const doorOver = (options: DoorOptions) => {
         }),
       );
     if (pathname === WORKER_PATH) return Effect.succeed(worker());
+    if (pathname === TIDY_PATH) return Effect.succeed(tidyPage(page));
     if (pathname === '/')
       return Effect.succeed(
         principal === null ? signInFirst(request, page) : shell(page),
@@ -206,6 +233,7 @@ export const doorOver = (options: DoorOptions) => {
     if (
       at === null &&
       pathname !== '/computers' &&
+      pathname !== SESSION_PATH &&
       !pathname.startsWith(`${UI_PATH}/`)
     )
       return Effect.succeed(
@@ -222,6 +250,7 @@ export const doorOver = (options: DoorOptions) => {
         (at[2] ?? '/').replace(/(.)\/+$/, '$1'),
       );
     if (pathname === '/computers') return computersOf(userId, page);
+    if (pathname === SESSION_PATH) return sessionOf(userId, page);
     return uiFile(request, userId, page, pathname);
   };
 

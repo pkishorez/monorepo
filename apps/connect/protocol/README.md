@@ -14,7 +14,7 @@ Computer, and the built Plugin both of them read.
 
 It has four doors. `./heartbeat` is the Heartbeat's RPC contract, its
 frozen schema versions and each Plugin's Status. `./forward` is the Plugin
-door's hosts, the signature on every forward, and `mayCall`, the one
+door's hosts, its own routes and the Plans it hands a Plugin UI, the signature on every forward, and `mayCall`, the one
 function that decides who may call a Plugin
 ([ADR 0043](../docs/adr/0043-access-you-a-plugin-bot.md)). `./package` is
 `plugin.json`, `tables.json`, reading a built Plugin, and a Plugin's source:
@@ -111,6 +111,12 @@ pnpm add @kestack/connect-protocol effect
 | `pageOrigin`         | The origin of a Plugin's door, from its Connect's origin.                        |
 | `samePlace`          | Whether a Plugin door and a Connect are of the same stage and zone.              |
 | `allowsOrigin`       | Makes a check of a browser origin against a list of patterns such as `*.x:*`.    |
+| `SESSION_PATH`       | `/connect/computers`, where a door tells its page the account and its Computers. |
+| `DoorSession`        | The Schema of that answer: `{ account, computers }`.                             |
+| `DoorComputer`       | The Schema of one Computer a door lists: `{ id, name, online, kind? }`.          |
+| `TIDY_PATH`          | `/connect/tidy`, the Tidy page the Hub frames to hand a Plan to the kit.         |
+| `Tidy`               | The Schema of a Plan: `Accounts { keep }` or `Computers { account, keep }`.      |
+| `TidyAnswer`         | The Schema of the Tidy page's answers: `TidyReady`, `Tidied`, `TidyFailed`.      |
 
 ### `@kestack/connect-protocol/package`
 

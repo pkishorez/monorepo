@@ -1,4 +1,11 @@
-export { PluginHash, PluginName, PluginUses, Reach, Runner } from './names.js';
+export {
+  ComputerKind,
+  PluginHash,
+  PluginName,
+  PluginUses,
+  Reach,
+  Runner,
+} from './names.js';
 export {
   nameOfSource,
   parseSource,

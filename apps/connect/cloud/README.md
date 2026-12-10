@@ -17,7 +17,9 @@ the Plugin list and MCP tokens.
 
 Every Plugin has a door, `<plugin>-plugin[-<stage>].<zone>`, served by the
 same Worker. It serves the Plugin's shell, its UI from the online Computer
-with the newest Version, `/computers`, and `/c/<computer>/<rest>`, which it
+with the newest Version, `/connect/computers` (the account and its
+Computers; the older `/computers` stays for published Plugins), the Tidy
+page at `/connect/tidy`, and `/c/<computer>/<rest>`, which it
 signs with that Computer's Key and streams through its Tunnel, only for the
 signed-in User, from the Plugin's own origin, to a Computer of theirs with
 the Plugin on. Cloud keeps no Plugin files and imports no Plugin's code.
@@ -34,6 +36,12 @@ Words are in [CONTEXT.md](CONTEXT.md), the Hub's design in
 The Hub reads its listing from Cloud every few seconds and again after
 each change it makes. Its service worker keeps the shell and build assets
 and never an answer from `/rpc`, `/auth`, `/c/` or `/computers`.
+
+A Plugin door's service worker keeps its shell, `ui.mjs`, `ui.css` and
+assets, and serves the kept copy when the network fails or the door answers
+5xx (no Computer online, or it did not answer), and for the UI files on
+401, so a Tidy page still runs the Plugin's `tidy` once every account
+signed out. It never handles `/connect/*`.
 
 The package has two subpaths: `./server` is `serveOver` and `serve` for a
 host, and `./client` is `CloudClient`, the Hub's calls as the Hub makes

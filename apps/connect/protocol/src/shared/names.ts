@@ -19,3 +19,6 @@ export type Reach = typeof Reach.Type;
 
 export const Runner = Schema.Literals(['process', 'docker']);
 export type Runner = typeof Runner.Type;
+
+export const ComputerKind = Schema.Literals(['mac', 'linux', 'windows']);
+export type ComputerKind = typeof ComputerKind.Type;

@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 import {
+  ComputerKind,
   PluginHash,
   PluginName,
   PluginSource,
@@ -81,8 +82,7 @@ export const PluginRun = Schema.Struct({
 });
 export type PluginRun = typeof PluginRun.Type;
 
-export const ComputerKind = Schema.Literals(['mac', 'linux', 'windows']);
-export type ComputerKind = typeof ComputerKind.Type;
+export { ComputerKind };
 
 export const ReportedPlugin = Schema.Struct({
   version: Schema.String.check(Schema.isMaxLength(128)),
