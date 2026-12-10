@@ -6,10 +6,11 @@ import { databases } from './hub/services/databases/fake/index.ts';
 import { doors } from './hub/services/doors/fake/index.ts';
 import { network } from './hub/services/network/fake/index.ts';
 import { pages } from './hub/services/pages/fake/index.ts';
+import { phone } from './hub/services/phone/fake/index.ts';
 import { storage } from './hub/services/storage/fake/index.ts';
 import { versions } from './hub/services/versions/fake/index.ts';
 
 export const world = FakeWorld.make(
-  [databases, accounts, network, cloud, pages, doors, versions, storage],
+  [databases, accounts, network, cloud, pages, doors, versions, storage, phone],
   { stories },
 );

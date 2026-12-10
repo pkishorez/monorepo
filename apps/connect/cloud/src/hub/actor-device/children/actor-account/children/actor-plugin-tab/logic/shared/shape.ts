@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Doors } from '../../../../../../../services/doors/contract/index.ts';
+import { Phone } from '../../../../../../../services/phone/contract/index.ts';
 import { Pages } from '../../../../../../../services/pages/contract/index.ts';
 
 export const Standing = Schema.Literals([
@@ -15,7 +16,7 @@ export type Standing = typeof Standing.Type;
 export const PluginTabShape = Actor.define('PluginTab', {
   description:
     'One app’s own page, drawn in a frame from its door, kept loaded while another tab shows, or why it can’t open while it runs nowhere',
-  requires: [Pages, Doors],
+  requires: [Pages, Doors, Phone],
   input: Schema.Struct({ plugin: Schema.String, account: Schema.String }),
   props: {
     title: Schema.String,

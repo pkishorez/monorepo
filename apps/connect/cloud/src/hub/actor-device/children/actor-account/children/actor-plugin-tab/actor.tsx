@@ -6,12 +6,14 @@ import {
   loadingUpdates,
   PluginTabShape,
   updates,
+  workers,
 } from './logic/index.ts';
 import { Body } from './view/index.ts';
 
 export const PluginTab = PluginTabShape.build({
   init,
   on: updates,
+  workers,
   states: {
     Finding: { on: findingUpdates, workers: findingWorkers },
     Loading: { on: loadingUpdates },

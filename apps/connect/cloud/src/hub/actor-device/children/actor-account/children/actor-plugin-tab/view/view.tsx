@@ -6,7 +6,12 @@ import {
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import { IFrame } from '@kestack/web-platform/ui/components/iframe';
-import { type PluginTabShape, closedOf, urlOf } from '../logic/shared/index.ts';
+import {
+  type PluginTabShape,
+  closedOf,
+  frameKey,
+  urlOf,
+} from '../logic/shared/index.ts';
 import { Closed } from './closed.tsx';
 import { useFrameInsets } from './insets.ts';
 
@@ -45,6 +50,7 @@ export function Body(self: ViewPropsOf<typeof PluginTabShape>) {
           ref={frame}
           src={url}
           title={title}
+          data-app={frameKey(self.model)}
           allow="clipboard-read; clipboard-write; fullscreen"
           fallback={<Opening title={title} />}
           onLoad={() => self.send({ _tag: 'Loaded' })}

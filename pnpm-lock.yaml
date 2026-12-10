@@ -608,6 +608,18 @@ importers:
       '@kestack/plugin-auth-session':
         specifier: workspace:*
         version: link:../../../plugins/auth-session
+      '@kestack/plugin-background-download':
+        specifier: workspace:*
+        version: link:../../../plugins/background-download
+      '@kestack/plugin-haptics':
+        specifier: workspace:*
+        version: link:../../../plugins/haptics
+      '@kestack/plugin-notifications':
+        specifier: workspace:*
+        version: link:../../../plugins/notifications
+      '@kestack/plugin-share-target':
+        specifier: workspace:*
+        version: link:../../../plugins/share-target
       '@kestack/rpc-toolkit':
         specifier: workspace:*
         version: link:../../../toolkits/rpc-toolkit
