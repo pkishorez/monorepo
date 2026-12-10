@@ -2,26 +2,11 @@
   "name": "@kestack/connect-plugin-todos",
   "version": "0.0.0",
   "private": true,
-  "description": "The todos Plugin: a short list of to-dos kept on each Computer, with a Plugin API for its screens and a Plugin MCP for agents",
+  "description": "The todos Plugin: a short list of to-dos kept on each Computer, with actions for its screen and for agents",
   "license": "MIT",
   "type": "module",
-  "exports": {
-    "./api": {
-      "@kestack/source": "./src/contract/index.ts",
-      "default": "./src/contract/index.ts"
-    },
-    "./server": {
-      "@kestack/source": "./src/server/index.ts",
-      "default": "./src/server/index.ts"
-    },
-    "./ui": {
-      "@kestack/source": "./src/ui/page.tsx",
-      "default": "./src/ui/page.tsx"
-    }
-  },
   "scripts": {
     "build": "connect-plugin build",
-    "dev": "connect-plugin dev",
     "fmt": "vp fmt",
     "lint": "vp check && tsc --noEmit && node ../../../../devtools/monoverse/src/cli/main.ts lint",
     "test": "vitest run"
@@ -32,16 +17,13 @@
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
-    "@tanstack/db": "catalog:",
     "effect": "catalog:",
     "lucide-react": "catalog:",
     "motion": "catalog:",
     "react": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
     "@kestack/monoverse": "workspace:*",
-    "@kestack/rpc-toolkit": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

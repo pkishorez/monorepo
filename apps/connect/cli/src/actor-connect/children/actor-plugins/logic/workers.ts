@@ -4,7 +4,7 @@ import {
   NoSuchPlugin,
   type OfPlugin,
 } from '../../../../server/rpc/computer/contract/index.js';
-import { sameSecret, UnknownToken } from '@kestack/connect-plugin/host';
+import { sameSecret, UnknownToken } from '@kestack/connect-protocol/heartbeat';
 import { Computer } from '../../../../services/computer/contract/index.js';
 import { Plugins } from '../../../../services/plugins/contract/index.js';
 import { Versions } from '../../../../services/versions/contract/index.js';

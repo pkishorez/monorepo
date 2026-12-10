@@ -1,4 +1,4 @@
-import type { SharedLoaders } from '@kestack/connect-plugin/page-runtime';
+import type { SharedLoaders } from './runtime/index.ts';
 
 export const SHARED: SharedLoaders = {
   react: () => import('react'),

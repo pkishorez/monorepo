@@ -5,9 +5,9 @@ import {
   StatusKind,
   Runner,
   Version,
+  HostStatus,
 } from '@kestack/connect-protocol/heartbeat';
 import { PluginUses } from '@kestack/connect-protocol/package';
-import { HostStatus } from '@kestack/connect-plugin/host';
 import { Plugins } from '../../../../../../../services/plugins/contract/index.js';
 
 const Input = Schema.Struct({

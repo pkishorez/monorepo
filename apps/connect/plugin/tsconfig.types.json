@@ -6,19 +6,5 @@
     "emitDeclarationOnly": true
   },
   "include": [],
-  "files": [
-    "src/contract/index.ts",
-    "src/contract/host/index.ts",
-    "src/contract/link/index.ts",
-    "src/contract/version-log/index.ts",
-    "src/packages/packages.ts",
-    "src/kit/node.ts",
-    "src/kit/tab.ts",
-    "src/kit/ui.ts",
-    "src/kit/page-runtime.ts",
-    "src/kit/testing.ts",
-    "src/kit/testing-node.ts",
-    "src/build/build.ts",
-    "src/contract/page/index.ts"
-  ]
+  "files": ["src/define/index.ts", "src/server/index.ts", "src/ui/index.ts"]
 }

@@ -22,8 +22,8 @@ import {
   keyProtocols,
   pluginHttpPath,
   pluginPath,
-} from '@kestack/connect-plugin/link';
-import { pluginKey } from '@kestack/connect-protocol/forward';
+  pluginKey,
+} from '@kestack/connect-protocol/forward';
 import {
   type Directory,
   HOST_PATH,
@@ -31,7 +31,7 @@ import {
   type HostStatus,
   TOKEN_HEADER,
   UnknownToken,
-} from '@kestack/connect-plugin/host';
+} from '@kestack/connect-protocol/heartbeat';
 import { ComputerApi } from '../server/rpc/computer/contract/index.js';
 import type { Runner } from '@kestack/connect-protocol/heartbeat';
 import { Computer } from '../services/computer/contract/index.js';
@@ -479,25 +479,19 @@ describe('Assets through the Computer', () => {
   );
 
   it(
-    'gives the Plugin a reference to each file that never names the tunnel',
+    'gives the Plugin a url for each of its Files that never names the tunnel',
     () =>
       live(
         Effect.gen(function* () {
           const at = yield* withAssets;
           const echo = yield* overHttp(at.http, 'first-key');
-          const prefix = assetsPath(COMPUTER_ID, 'echo');
-          expect(yield* echo.assets({ file: './assets/a b/c.png' })).toEqual({
-            ref: `${prefix}/a%20b/c.png`,
-            all: [
-              `${prefix}/assets/inner.png`,
-              `${prefix}/cat.png`,
-              `${prefix}/videos/clip%20one.mp4`,
-            ],
+          expect(yield* echo.keep({ file: 'a b/c.png' })).toEqual({
+            url: `/c/${COMPUTER_ID}/files/a%20b/c.png`,
+            all: ['a b/c.png'],
           });
-          const inner = yield* get(
-            `http://127.0.0.1:${at.port}${prefix}/assets/inner.png`,
-          );
-          expect(inner.status).toBe(200);
+          expect(
+            readFileSync(join(at.echo.data, 'files', 'a b', 'c.png'), 'utf8'),
+          ).toBe('a b/c.png');
         }),
       ),
     30_000,
@@ -723,7 +717,7 @@ describe('a call through the Computer to a Plugin', () => {
               }),
             }).then((response) => response.text()),
           );
-          expect(listed).toContain('"echo"');
+          expect(listed).toContain('"echo_text"');
         }),
       ),
     30_000,
@@ -1479,7 +1473,7 @@ describe.skipIf(!dockerUp)('a Plugin under Docker', () => {
           const entry = join(root, 'entry.mjs');
           writeFileSync(
             entry,
-            `import { serve } from ${JSON.stringify(fileURLToPath(import.meta.resolve('@kestack/connect-plugin/node')))};\nimport { echoServer } from ${JSON.stringify(ECHO)};\nserve(echoServer);\n`,
+            `import { serve } from ${JSON.stringify(fileURLToPath(import.meta.resolve('@kestack/connect-plugin/server')))};\nimport { echoServer } from ${JSON.stringify(ECHO)};\nserve(echoServer);\n`,
           );
           const bundle = join(root, 'echo.mjs');
           esbuildOfTsx.buildSync({

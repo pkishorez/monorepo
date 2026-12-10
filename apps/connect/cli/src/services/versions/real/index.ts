@@ -7,8 +7,9 @@ import {
   type LoadedPackage,
   loadPackage,
   type PackageFileName,
+  fetchBytes,
+  fileUrl,
 } from '@kestack/connect-protocol/package';
-import { fetchBytes, fileUrl } from '@kestack/connect-plugin/packages';
 import type { Version } from '@kestack/connect-protocol/heartbeat';
 
 type Fetchable = Omit<Version, 'fresh'>;

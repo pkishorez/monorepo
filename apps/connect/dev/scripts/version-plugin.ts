@@ -1,4 +1,4 @@
-import { minCliFor } from '@kestack/connect-plugin/version-log';
+import { minCliFor } from '@kestack/connect-protocol/package';
 import { build, cliVersion, readLog, writeLog } from './version-log.ts';
 
 const USAGE =

@@ -1,4 +1,4 @@
-import { latestOf } from '@kestack/connect-plugin/version-log';
+import { latestOf } from '@kestack/connect-protocol/package';
 import { build, plugins, readLog } from './version-log.ts';
 
 const problems: Array<string> = [];

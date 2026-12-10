@@ -1,7 +1,7 @@
 import { Clock, Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
 import { isOnline, statusOf } from '@kestack/connect-protocol/heartbeat';
-import { PACKAGES_PATH } from '@kestack/connect-plugin/packages';
+import { PACKAGES_PATH } from '@kestack/connect-protocol/package';
 import {
   mayReach,
   type PageAt,
@@ -17,8 +17,9 @@ import {
   type Reached,
   type ReachedComputer,
   type ReachedPlugin,
-} from '@kestack/connect-plugin/page';
-import { NotAPage, ReachApi } from '../contract/index.js';
+  NotAPage,
+  ReachApi,
+} from '../contract/index.js';
 import {
   Collection,
   type CollectionCalls,

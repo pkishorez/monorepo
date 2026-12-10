@@ -1,7 +1,7 @@
 {
   "name": "@kestack/connect-plugin",
   "version": "0.0.0",
-  "description": "What a Connect Plugin is and the kit to build one: its Contract, the Host API and Tunnel paths it meets, and the helpers that serve it, draw its screens, test it and build it into a Version",
+  "description": "The kit to build a Connect Plugin: its actions and tables, its server and its UI, and the connect-plugin build that packs them into a Version",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -11,69 +11,19 @@
   "type": "module",
   "exports": {
     ".": {
-      "@kestack/source": "./src/contract/index.ts",
-      "types": "./dist/contract/index.d.ts",
-      "default": "./dist/contract/index.js"
+      "@kestack/source": "./src/define/index.ts",
+      "types": "./dist/define/index.d.ts",
+      "default": "./dist/define/index.js"
     },
-    "./host": {
-      "@kestack/source": "./src/contract/host/index.ts",
-      "types": "./dist/contract/host/index.d.ts",
-      "default": "./dist/contract/host/index.js"
-    },
-    "./page": {
-      "@kestack/source": "./src/contract/page/index.ts",
-      "types": "./dist/contract/page/index.d.ts",
-      "default": "./dist/contract/page/index.js"
-    },
-    "./link": {
-      "@kestack/source": "./src/contract/link/index.ts",
-      "types": "./dist/contract/link/index.d.ts",
-      "default": "./dist/contract/link/index.js"
-    },
-    "./packages": {
-      "@kestack/source": "./src/packages/packages.ts",
-      "types": "./dist/packages/packages.d.ts",
-      "default": "./dist/packages/packages.js"
-    },
-    "./version-log": {
-      "@kestack/source": "./src/contract/version-log/index.ts",
-      "types": "./dist/contract/version-log/index.d.ts",
-      "default": "./dist/contract/version-log/index.js"
-    },
-    "./node": {
-      "@kestack/source": "./src/kit/node.ts",
-      "types": "./dist/kit/node.d.ts",
-      "default": "./dist/kit/node.js"
-    },
-    "./tab": {
-      "@kestack/source": "./src/kit/tab.ts",
-      "types": "./dist/kit/tab.d.ts",
-      "default": "./dist/kit/tab.js"
+    "./server": {
+      "@kestack/source": "./src/server/index.ts",
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
     },
     "./ui": {
-      "@kestack/source": "./src/kit/ui.ts",
-      "types": "./dist/kit/ui.d.ts",
-      "default": "./dist/kit/ui.js"
-    },
-    "./page-runtime": {
-      "@kestack/source": "./src/kit/page-runtime.ts",
-      "types": "./dist/kit/page-runtime.d.ts",
-      "default": "./dist/kit/page-runtime.js"
-    },
-    "./testing": {
-      "@kestack/source": "./src/kit/testing.ts",
-      "types": "./dist/kit/testing.d.ts",
-      "default": "./dist/kit/testing.js"
-    },
-    "./testing/node": {
-      "@kestack/source": "./src/kit/testing-node.ts",
-      "types": "./dist/kit/testing-node.d.ts",
-      "default": "./dist/kit/testing-node.js"
-    },
-    "./build": {
-      "@kestack/source": "./src/build/build.ts",
-      "types": "./dist/build/build.d.ts",
-      "default": "./dist/build/build.js"
+      "@kestack/source": "./src/ui/index.ts",
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
     }
   },
   "bin": {
@@ -87,12 +37,10 @@
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
-    "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect-protocol": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "@kestack/use-gesture": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "effect": "catalog:",

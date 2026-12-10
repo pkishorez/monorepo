@@ -1,0 +1,188 @@
+import { CheckIcon, CircleDashedIcon } from 'lucide-react';
+import { LayoutGroup, MotionConfig } from 'motion/react';
+import { GestureProvider, GestureZone } from '@kestack/use-gesture';
+import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { PageShell } from '@kestack/connect-plugin/ui';
+import { Sidebar, SidebarPanel } from '@kestack/web-platform/ui/blocks/sidebar';
+import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
+import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import {
+  canAddOf,
+  doneOf,
+  heardOf,
+  isPending,
+  listedOf,
+  openOf,
+  type Place,
+  pickedOf,
+  switchesOf,
+  type TodosShape,
+  whyNotAddOf,
+} from '../logic/shared/index.ts';
+import { Composer } from './composer.tsx';
+import { Done } from './done.tsx';
+import { Computers } from './computers.tsx';
+import { Title } from './title.tsx';
+import { Todos } from './todos.tsx';
+
+type BodyProps = ViewPropsOf<typeof TodosShape>;
+
+function Loading() {
+  return (
+    <div aria-busy className="flex flex-col">
+      {[0.62, 0.44, 0.7].map((width) => (
+        <div key={width} className="flex items-center gap-3.5 py-4">
+          <Skeleton className="size-[22px] shrink-0 rounded-full" />
+          <Skeleton
+            className="h-4 rounded-full"
+            style={{ width: `${width * 100}%` }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const bannerOf = (picked: Place | null) => picked !== null && !picked.reachable;
+
+function Banner({ picked }: { readonly picked: Place | null }) {
+  if (picked === null || picked.reachable) return null;
+  return (
+    <StaleBanner className="mb-5">
+      Can’t reach {picked.computer}. These to-dos are the last this device
+      saved, and read-only.
+    </StaleBanner>
+  );
+}
+
+function Nothing({ picked }: { readonly picked: Place | null }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-8 pb-16 text-center">
+      <CircleDashedIcon
+        aria-hidden
+        strokeWidth={1.5}
+        className="mb-3 size-10 text-muted-foreground/60"
+      />
+      <p className="text-lede font-medium text-balance">Nothing to do</p>
+      {(picked === null || picked.reachable) && (
+        <p className="max-w-72 text-body text-pretty text-muted-foreground">
+          {picked === null
+            ? 'Each to-do is kept on the Computer you add it to.'
+            : `Add one below. It’s kept on ${picked.computer}.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Content({
+  self,
+  picked,
+}: {
+  readonly self: BodyProps;
+  readonly picked: Place | null;
+}) {
+  const { model, send } = self;
+  const open = openOf(self);
+  const done = doneOf(self);
+  if (!heardOf(self) || isPending(self)) return <Loading />;
+  if (open.length === 0 && done.length === 0)
+    return <Nothing picked={picked} />;
+  const lists = {
+    returned: model.returned,
+    onMark: (id: string, isDone: boolean) =>
+      send({ _tag: 'Marked', id, done: isDone }),
+    onRemove: (id: string) => send({ _tag: 'Removed', id }),
+  };
+  return (
+    <MotionConfig reducedMotion="user">
+      <LayoutGroup>
+        {open.length > 0 ? (
+          <Todos {...lists} label="To-dos" todos={open} />
+        ) : (
+          <p className="flex items-center gap-2.5 py-3.5 text-body text-muted-foreground">
+            <CheckIcon aria-hidden className="size-5" strokeWidth={2} />
+            All done
+          </p>
+        )}
+        {done.length > 0 && (
+          <Done count={done.length}>
+            <Todos {...lists} label="Done" todos={done} />
+          </Done>
+        )}
+      </LayoutGroup>
+    </MotionConfig>
+  );
+}
+
+const countOf = (self: BodyProps) => {
+  const left = openOf(self).length;
+  if (left > 0) return `${left} to do`;
+  return doneOf(self).length > 0 ? 'All done' : null;
+};
+
+const subtitleOf = (self: BodyProps) => {
+  if (!heardOf(self) || isPending(self)) return undefined;
+  const count = countOf(self);
+  return count === null ? undefined : (
+    <span className="tabular-nums">{count}</span>
+  );
+};
+
+export function Body(self: BodyProps) {
+  const { model, send } = self;
+  const picked = pickedOf(self);
+  const switches = switchesOf(self);
+  const why = bannerOf(picked) ? null : whyNotAddOf(self);
+  const reason =
+    model.problem !== null ? (
+      <span
+        role="alert"
+        className="text-(--failed-foreground,var(--destructive))"
+      >
+        {model.problem}
+      </span>
+    ) : (
+      why
+    );
+  const page = (
+    <PageShell
+      title={switches && picked !== null ? <Title picked={picked} /> : 'Todos'}
+      subtitle={subtitleOf(self)}
+      dock={
+        <Composer
+          draft={model.draft}
+          adding={model.adding}
+          picked={picked}
+          reason={reason}
+          canAdd={canAddOf(self)}
+          onDraft={(title) => send({ _tag: 'Drafted', title })}
+          onAdd={() => send({ _tag: 'AddAsked' })}
+        />
+      }
+    >
+      <Banner picked={picked} />
+      <Content key={picked?.key ?? ''} self={self} picked={picked} />
+    </PageShell>
+  );
+  if (!switches) return page;
+  return (
+    <GestureProvider>
+      <GestureZone className="flex h-full min-h-0">
+        <Sidebar>
+          <SidebarPanel
+            aria-label="Computers"
+            className="md:w-64 md:shrink-0 md:border-r md:border-border"
+          >
+            <Computers
+              places={listedOf(self)}
+              picked={picked?.key ?? null}
+              onPick={(place) => send({ _tag: 'Picked', place })}
+            />
+          </SidebarPanel>
+          <div className="min-w-0 flex-1">{page}</div>
+        </Sidebar>
+      </GestureZone>
+    </GestureProvider>
+  );
+}

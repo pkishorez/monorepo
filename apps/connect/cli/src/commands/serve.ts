@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { Console, Effect, Layer, Logger, Option, Stream } from 'effect';
-import { DEFAULT_ORIGINS } from '@kestack/connect-plugin/link';
+import { DEFAULT_ORIGINS } from '@kestack/connect-protocol/forward';
 import { Connect, type Input, type Why } from '../actor-connect/index.js';
 import { attach, headless } from '../devtools/index.js';
 import { computerName, createFolders, hostName } from '../folders/index.js';

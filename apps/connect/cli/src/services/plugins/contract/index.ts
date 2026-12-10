@@ -1,11 +1,12 @@
 import { Context, Data, type Effect, type Scope, type Stream } from 'effect';
-import type { Runner, Version } from '@kestack/connect-protocol/heartbeat';
-import type { PluginUses } from '@kestack/connect-protocol/package';
 import type {
+  Runner,
+  Version,
   Directory,
   HostStatus,
   UnknownToken,
-} from '@kestack/connect-plugin/host';
+} from '@kestack/connect-protocol/heartbeat';
+import type { PluginUses } from '@kestack/connect-protocol/package';
 
 export class VersionUnavailable extends Data.TaggedError('VersionUnavailable')<{
   readonly why: string;

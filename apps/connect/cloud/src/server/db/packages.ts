@@ -6,12 +6,10 @@ import {
   type PackageFileName,
   PackageFileName as FileName,
   type PackageInvalid,
-} from '@kestack/connect-protocol/package';
-import {
   contentTypeOf,
   IMMUTABLE,
   type ServedFile,
-} from '@kestack/connect-plugin/packages';
+} from '@kestack/connect-protocol/package';
 import type { Bucket, BucketFailed, BucketPage } from './bucket.js';
 
 export const PACKAGES_PREFIX = 'packages/';

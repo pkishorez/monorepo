@@ -20,14 +20,11 @@ import {
   UPLOAD_LIMIT,
   UPLOAD_PATH,
   UploadApi,
-} from '@kestack/connect-protocol/package';
-import { allowsOrigin } from '@kestack/connect-plugin/link';
-import { pageOfHost } from '@kestack/connect-protocol/forward';
-import {
   fileOfPath,
   fileResponse,
   PACKAGES_PATH,
-} from '@kestack/connect-plugin/packages';
+} from '@kestack/connect-protocol/package';
+import { allowsOrigin, pageOfHost } from '@kestack/connect-protocol/forward';
 import {
   type Bucket,
   BucketFailed,

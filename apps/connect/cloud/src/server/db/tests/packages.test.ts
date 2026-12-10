@@ -1,6 +1,6 @@
 import { Effect, Exit } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { fileResponse, IMMUTABLE } from '@kestack/connect-plugin/packages';
+import { fileResponse, IMMUTABLE } from '@kestack/connect-protocol/package';
 import { cloudPackages, memoryBucket, packageKey } from '../index.js';
 import { buildPackage } from './fixtures/package.js';
 

@@ -190,6 +190,13 @@
       "minCli": "0.0.6",
       "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
       "mcp": true
+    },
+    {
+      "hash": "fe36f8c1b77928c65ca14286fe4a9294c9ab7b0cd8fee36e900f55700a6f43f6",
+      "line": "Rebuilt as actions, tables and a UI: set_done replaces complete_todo and reopen_todo, and agents can clear done to-dos",
+      "minCli": "0.0.6",
+      "about": "A short list of to-dos kept on each Computer: list them, add one, mark one done or not, remove one.",
+      "mcp": true
     }
   ]
 }

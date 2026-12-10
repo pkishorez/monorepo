@@ -2,15 +2,13 @@ import { Schema } from 'effect';
 import {
   type Directory,
   type DirectoryComputer,
-} from '@kestack/connect-plugin';
-import { PluginName } from '@kestack/connect-protocol/package';
-import {
   type ListedComputer,
   ONLINE_WITHIN,
   type Statuses,
   statusOf,
 } from '@kestack/connect-protocol/heartbeat';
-import { pluginPath } from '@kestack/connect-plugin/link';
+import { PluginName } from '@kestack/connect-protocol/package';
+import { pluginPath } from '@kestack/connect-protocol/forward';
 
 export interface DirectorySource {
   readonly self: {

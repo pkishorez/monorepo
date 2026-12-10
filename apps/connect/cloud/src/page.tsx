@@ -1,5 +1,9 @@
-import { bootPage } from '@kestack/connect-plugin/page-runtime';
-import { pageChrome, PageFrame, SHARED } from './plugin-page/index.ts';
+import {
+  bootPage,
+  pageChrome,
+  PageFrame,
+  SHARED,
+} from './plugin-page/index.ts';
 
 import './plugin-page/styles.css';
 

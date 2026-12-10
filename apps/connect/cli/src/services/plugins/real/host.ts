@@ -3,7 +3,11 @@ import { Context, Duration, Effect, Layer } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import { RpcSerialization, RpcServer } from 'effect/rpc';
 import { NodeHttpServer } from '@effect/platform-node';
-import { HOST_PATH, HostApi, TOKEN_HEADER } from '@kestack/connect-plugin/host';
+import {
+  HOST_PATH,
+  HostApi,
+  TOKEN_HEADER,
+} from '@kestack/connect-protocol/heartbeat';
 import { type HostAnswers, HostFailed } from '../contract/index.js';
 
 export const hostAddress = (platform: NodeJS.Platform = process.platform) =>

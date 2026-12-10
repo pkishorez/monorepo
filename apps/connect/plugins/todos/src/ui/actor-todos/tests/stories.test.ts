@@ -1,125 +1,76 @@
-import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
-import type { AnyPluginServer } from '@kestack/connect-plugin';
-import { ConnectUiHost, UiComputer } from '@kestack/connect-plugin/ui';
-import { inTab } from '@kestack/connect-plugin/tab';
+import { Plugin as ServerPlugin } from '@kestack/connect-plugin/server';
+import { Computer, Transport, Transports } from '@kestack/connect-plugin/ui';
 import { Fake, FakeWorld, Story } from '@kestack/kabuki/fake';
-import { QueryCache } from '@kestack/kabuki/query';
-import { View } from '@kestack/kabuki/react';
-import { Loading, Page, Router } from '@kestack/kabuki/routing';
-import { Memory } from '@kestack/std-toolkit/db/memory';
-import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
-import todosServer from '../../../server/index.ts';
-import { Todos, TodosShape } from '../index.ts';
+import { TodosPlugin } from '../../../plugin.ts';
+import server from '../../../server.ts';
+import { Todos } from '../index.ts';
 import { stories } from '../stories/index.ts';
 
-const ComputersState = Schema.Struct({
-  online: Schema.Boolean,
-  computers: Schema.Array(UiComputer),
-});
+const Computers = Schema.Array(Computer);
 
-type ComputersState = typeof ComputersState.Type;
+const initial: typeof Computers.Type = [
+  { id: 'ada', name: 'Ada-MacBook', online: true },
+  { id: 'studio', name: 'Studio', online: true },
+  { id: 'nas', name: 'Basement NAS', online: false },
+];
 
-const READY = { _tag: 'Ready' as const };
-
-const initial: ComputersState = {
-  online: true,
-  computers: [
-    { id: 'ada', name: 'Ada-MacBook', status: READY, reachable: true },
-    { id: 'studio', name: 'Studio', status: READY, reachable: true },
-    { id: 'nas', name: 'Basement NAS', status: READY, reachable: false },
-  ],
-};
-
-const change =
-  (state: SubscriptionRef.SubscriptionRef<ComputersState>, computer: string) =>
-  (edit: (each: UiComputer) => UiComputer) =>
+const edited =
+  (
+    state: SubscriptionRef.SubscriptionRef<typeof Computers.Type>,
+    computer: string,
+  ) =>
+  (edit: (computers: typeof Computers.Type) => typeof Computers.Type) =>
     Effect.flatMap(SubscriptionRef.get(state), (now) =>
-      now.computers.some(({ id }) => id === computer)
-        ? SubscriptionRef.set(state, {
-            ...now,
-            computers: now.computers.map((each) =>
-              each.id === computer ? edit(each) : each,
-            ),
-          })
+      now.some(({ id }) => id === computer)
+        ? SubscriptionRef.set(state, edit(now))
         : Effect.fail(`no Computer ${computer}`),
     );
 
+const Named = Schema.Struct({ computer: Schema.String });
+
 const computers = Fake.make({
   name: 'computers',
-  state: ComputersState,
+  state: Computers,
   initial,
   controls: {
-    PluginTurnedOff: Fake.control(
-      ComputersState,
-      Schema.Struct({ computer: Schema.String }),
-      ({ computer }, state) =>
-        Effect.flatMap(SubscriptionRef.get(state), (now) =>
-          now.computers.some(({ id }) => id === computer)
-            ? SubscriptionRef.set(state, {
-                ...now,
-                computers: now.computers.filter(({ id }) => id !== computer),
-              })
-            : Effect.fail(`no Computer ${computer}`),
-        ),
+    PluginTurnedOff: Fake.control(Computers, Named, ({ computer }, state) =>
+      edited(state, computer)((now) => now.filter(({ id }) => id !== computer)),
     ),
-    ComputerGoesAway: Fake.control(
-      ComputersState,
-      Schema.Struct({ computer: Schema.String }),
-      ({ computer }, state) =>
-        change(state, computer)((each) => ({ ...each, reachable: false })),
+    ComputerGoesAway: Fake.control(Computers, Named, ({ computer }, state) =>
+      edited(
+        state,
+        computer,
+      )((now) =>
+        now.map((each) =>
+          each.id === computer ? { ...each, online: false } : each,
+        ),
+      ),
     ),
   },
   layer: (state) =>
-    Layer.effect(
-      ConnectUiHost,
+    Layer.unwrap(
       Effect.gen(function* () {
-        const protocols = new Map<string, unknown>();
-        for (const { id } of initial.computers)
+        const protocols = new Map<string, Layer.Layer<never>>();
+        for (const { id } of initial)
           protocols.set(
             id,
-            yield* inTab(todosServer as unknown as AnyPluginServer, {
-              database: `todos-stories-${id}`,
-              table: (source) => Memory.bind(source).layer,
-            }).pipe(Effect.orDie),
+            (yield* ServerPlugin.test(TodosPlugin, server, {
+              computer: id,
+            }).pipe(Effect.orDie)).protocol as Layer.Layer<never>,
           );
-        return ConnectUiHost.of({
-          computers: Stream.map(
-            SubscriptionRef.changes(state),
-            ({ online, computers }) => ({
-              online,
-              live: online,
-              savedAt: 1_000,
-              origins: {},
-              computers,
-            }),
-          ),
-          link: (computer) => protocols.get(computer) as never,
-          showStatus: () => Effect.void,
-          toast: () => Effect.void,
-          confirm: () => Effect.succeed(true),
-          copy: () => Effect.void,
-          open: () => Effect.void,
+        return Transports.fake({
+          computers: state,
+          protocol: (computer) =>
+            (protocols.get(computer) ??
+              Layer.effectContext(Effect.die(computer))) as never,
         });
       }),
-    ),
+    ) as Layer.Layer<Transport>,
 });
 
 const world = FakeWorld.make([computers], { stories });
-
-const Root = Page.define({ pages: { todos: TodosShape } });
-const RootLive = Root.build({ pages: { todos: Todos } });
-const routes = Router.define(Root);
-const app = Router.view(
-  routes,
-  View.make(RootLive, () => null),
-);
-
-const given = Layer.mergeAll(
-  MemoryStore.make(),
-  QueryCache.layer(),
-  Loading.memory(routes, routes.loaders({})),
-);
 
 describe('Todos stories', () => {
   for (const { id } of Story.list(world.stories))
@@ -128,9 +79,8 @@ describe('Todos stories', () => {
       async () => {
         const report = await Effect.runPromise(
           Effect.scoped(
-            Effect.flatMap(
-              Story.headless(app, world, { url: '/', layer: given }),
-              (stage) => Story.play(stage, id),
+            Effect.flatMap(Story.headless(Todos, world), (stage) =>
+              Story.play(stage, id),
             ),
           ),
         );

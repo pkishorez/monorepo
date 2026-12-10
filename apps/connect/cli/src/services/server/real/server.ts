@@ -19,10 +19,10 @@ import {
   pluginHttpOfPath,
   pluginOfPath,
   PROTOCOL,
-} from '@kestack/connect-plugin/link';
-import type { AssetsAt, PluginHttpAt } from '@kestack/connect-plugin/link';
-import { TOKEN_HEADER } from '@kestack/connect-plugin/host';
-import { mayReach } from '@kestack/connect-protocol/forward';
+  mayReach,
+} from '@kestack/connect-protocol/forward';
+import type { AssetsAt, PluginHttpAt } from '@kestack/connect-protocol/forward';
+import { TOKEN_HEADER } from '@kestack/connect-protocol/heartbeat';
 import {
   corsOf,
   type Door,

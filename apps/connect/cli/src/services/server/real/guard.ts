@@ -6,13 +6,11 @@ import {
   KEY_HEADER,
   KEY_PREFIX,
   pluginHttpOfPath,
-} from '@kestack/connect-plugin/link';
-import { sameSecret } from '@kestack/connect-plugin/host';
-import {
   callerOfKey,
   isPluginId,
   pluginKey,
 } from '@kestack/connect-protocol/forward';
+import { sameSecret } from '@kestack/connect-protocol/heartbeat';
 
 export interface Refusal {
   readonly status: number;

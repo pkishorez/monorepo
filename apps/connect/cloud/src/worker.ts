@@ -1,15 +1,18 @@
 import { Schema } from 'effect';
 import start from 'virtual:kabuki-start/worker';
 import { AUTH_PATH, Version } from '@kestack/connect-protocol/heartbeat';
-import { PackageFiles, PluginUses } from '@kestack/connect-protocol/package';
-import { allowsOrigin } from '@kestack/connect-plugin/link';
-import { PAGE_HEADER, PAGE_PREFIX } from '@kestack/connect-plugin/page';
 import {
+  PackageFiles,
+  PluginUses,
+  PACKAGES_PATH,
+} from '@kestack/connect-protocol/package';
+import {
+  allowsOrigin,
   pageOfHost,
   placeOfConnect,
   samePlace,
 } from '@kestack/connect-protocol/forward';
-import { PACKAGES_PATH } from '@kestack/connect-plugin/packages';
+import { PAGE_HEADER, PAGE_PREFIX } from './server/rpc/reach/contract/index.ts';
 import { fromR2, OWN_PATH, serve } from './server/index.js';
 import { servePage } from './server/page/index.js';
 

@@ -77,3 +77,4 @@
 - In the monorepo, `pnpm dev:pr` from `apps/connect/dev` connects this machine to a pull request's own Connect.
 - At start, `serve` deletes what older versions kept in the cache. A file still in use no longer stops `serve`: it is left, with a warning, for a later start.
 - The log and messages say CLI, Cloud and Hub, the words Connect now uses.
+- The CLI takes the Host API, the Tunnel's paths and the registry's from `@kestack/connect-protocol`, and runs a Plugin from its source through `@kestack/connect-plugin/server`.

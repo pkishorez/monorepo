@@ -1,28 +1,26 @@
-import { Actor } from '@kestack/kabuki';
+import { Effect, Stream } from 'effect';
 import { View } from '@kestack/kabuki/react';
-import { PluginUi } from '@kestack/connect-plugin/ui';
-import { Replicas } from '@kestack/std-toolkit/replica';
-import { TodosPlugin } from '@kestack/connect-plugin-todos/api';
-import {
-  TodoList,
-  TodoListView,
-  TodosReplica,
-} from './children/actor-todo-list/index.ts';
-import { TodosShape } from './logic/shared/index.ts';
+import { Plugin } from '@kestack/connect-plugin/ui';
+import { init, keptPick, todos, TodosShape, updates } from './logic/index.ts';
+import { Body } from './view/index.ts';
 
 export const Todos = TodosShape.build({
-  data: { computers: PluginUi.readComputers(TodosPlugin) },
-  provides: {
-    capabilities: [TodosReplica],
-    layer: () => Replicas.layer([TodosReplica]),
-  },
-  children: {
-    list: Actor.child(TodoList, {
-      props: ({ data }) => ({ computers: data.computers.value }),
-    }),
+  init,
+  on: updates,
+  data: {
+    computers: {
+      read: ({ set }) => Stream.runForEach(Plugin.computers, set),
+    },
+    everywhere: {
+      read: ({ set }) =>
+        Stream.runForEach(todos.everywhere.watch(), (seen) =>
+          set(Object.fromEntries(seen)),
+        ),
+    },
+    remembered: {
+      read: ({ set }) => Effect.flatMap(Effect.sync(keptPick), set),
+    },
   },
 });
 
-export const TodosView = View.make(Todos, (self) => (
-  <TodoListView instance={self.children.list} />
-));
+export const TodosView = View.make(Todos, (self) => <Body {...self} />);

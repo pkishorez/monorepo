@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect, Exit, Layer, Scope } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TOKEN_HEADER } from '@kestack/connect-plugin/host';
+import { TOKEN_HEADER } from '@kestack/connect-protocol/heartbeat';
 import type { Runner } from '@kestack/connect-protocol/heartbeat';
 import { cleanUp, folder } from '../../../tests/fixtures/versions.js';
 import { layer as locksLayer } from '../../locks/real/index.js';

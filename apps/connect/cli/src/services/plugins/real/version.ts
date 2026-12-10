@@ -28,7 +28,7 @@ export const SOURCES_ENV = 'KE_PLUGIN_SOURCES';
 
 const BUILD = Duration.minutes(3);
 
-const KIT = new URL(import.meta.resolve('@kestack/connect-plugin/node'));
+const KIT = new URL(import.meta.resolve('@kestack/connect-plugin/server'));
 
 const unavailable = (why: string) => (cause: unknown) =>
   new VersionUnavailable({

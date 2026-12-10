@@ -85,3 +85,4 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 - You can pick an Account while Google is opening.
 - Each attempt to add an Account is tied to that Account.
 - When R2 cannot read a Version's file, the answer is a 503 with the Hub's CORS headers. Before, it was an error the Hub could not read.
+- Cloud holds the Plugin page runtime, which moved here from `@kestack/connect-plugin`, and Reach's contract.

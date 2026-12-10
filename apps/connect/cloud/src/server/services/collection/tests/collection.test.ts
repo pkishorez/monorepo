@@ -1,6 +1,6 @@
 import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { VersionLogJson } from '@kestack/connect-plugin/version-log';
+import { VersionLogJson } from '@kestack/connect-protocol/package';
 import {
   officialEntryOf,
   pluginsOf,

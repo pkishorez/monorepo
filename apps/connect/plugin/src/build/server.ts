@@ -1,15 +1,15 @@
 import { join } from 'node:path';
 import { build } from 'vite/pack';
-import { SERVER_FILE } from '../contract/index.js';
+import { SERVER_FILE } from '@kestack/connect-protocol/package';
 
-export const SERVER_ENTRY = 'src/server/index.ts';
+export const SERVER_ENTRY = 'src/server.ts';
 
 const MAIN = 'connect-main.ts';
 
 const mainOf = () =>
   [
-    `import server from './server/index.ts';`,
-    `import { serve } from '@kestack/connect-plugin/node';`,
+    `import server from './server.ts';`,
+    `import { serve } from '@kestack/connect-plugin/server';`,
     'serve(server);',
     '',
   ].join('\n');

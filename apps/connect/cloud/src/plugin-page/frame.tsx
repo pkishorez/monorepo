@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
 import { CircleAlert } from 'lucide-react';
-import type {
-  FrameProps,
-  PagePhase,
-} from '@kestack/connect-plugin/page-runtime';
+import type { FrameProps, PagePhase } from './runtime/index.ts';
 import { connectHost, pageOfHost } from '@kestack/connect-protocol/forward';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Toaster } from '@kestack/web-platform/ui/components/toast';

@@ -14,12 +14,10 @@ import {
   PACKAGE_FILE,
   type PluginPackage,
   PluginPackageJson,
-} from '@kestack/connect-protocol/package';
-import {
   VersionLog,
   VersionLogJson,
   versionLogFromReleaseLog,
-} from '@kestack/connect-plugin/version-log';
+} from '@kestack/connect-protocol/package';
 
 export interface Built {
   readonly hash: string;

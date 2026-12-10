@@ -5,10 +5,10 @@ import {
   type Plugin,
   type PluginStatus,
   type Statuses,
+  type Directory,
 } from '@kestack/connect-protocol/heartbeat';
 import { PluginName } from '@kestack/connect-protocol/package';
-import { type Directory } from '@kestack/connect-plugin/host';
-import { assetsPath } from '@kestack/connect-plugin/link';
+import { assetsPath } from '@kestack/connect-protocol/forward';
 import { directoryFrom } from './directory.js';
 import type { PluginsShape } from './shape.js';
 

@@ -5,9 +5,9 @@ import {
   Plugin,
   PluginStatus,
   Statuses,
+  HostStatus,
 } from '@kestack/connect-protocol/heartbeat';
 import { PluginUses } from '@kestack/connect-protocol/package';
-import { HostStatus } from '@kestack/connect-plugin/host';
 import { Computer } from '../../../../../services/computer/contract/index.js';
 import { Plugins } from '../../../../../services/plugins/contract/index.js';
 import { Versions } from '../../../../../services/versions/contract/index.js';

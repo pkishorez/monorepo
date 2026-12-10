@@ -1,0 +1,28 @@
+import { server } from './server.js';
+import type { PluginServer } from './server.js';
+import { Kit } from './services.js';
+import { test } from './test.js';
+
+export const serve = (plugin: PluginServer): void => {
+  import('./node/serve.js').then(
+    (node) => node.serve(plugin),
+    (cause: unknown) => {
+      console.error(`Plugin ${plugin.definition.name} cannot start:`, cause);
+      process.exit(1);
+    },
+  );
+};
+
+export const Plugin = { server, test, ...Kit } as const;
+
+export {
+  Caller,
+  FileFailed,
+  Files,
+  PluginCannotRun,
+  Status,
+  Tables,
+} from './services.js';
+export type { FilesService, StatusService, TablesService } from './services.js';
+export type { Handler, Handlers, KitServices, PluginServer } from './server.js';
+export type { Tested } from './test.js';

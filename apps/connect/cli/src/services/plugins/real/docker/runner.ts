@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { basename, dirname } from 'node:path';
 import { Duration, Effect } from 'effect';
-import { PluginEnv } from '@kestack/connect-plugin/host';
+import { PluginEnv } from '@kestack/connect-protocol/heartbeat';
 import type {
   Availability,
   PluginRunner,

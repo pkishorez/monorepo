@@ -7,6 +7,8 @@ import {
   type OwnPlugin,
   UPLOAD_LIMIT,
   UploadRefused,
+  latestOf,
+  type VersionLog,
 } from '@kestack/connect-protocol/package';
 import {
   isPagePluginName,
@@ -14,7 +16,6 @@ import {
   ownerTag,
   pluginId,
 } from '@kestack/connect-protocol/forward';
-import { latestOf, type VersionLog } from '@kestack/connect-plugin/version-log';
 import {
   type Bucket,
   cloudPackages,

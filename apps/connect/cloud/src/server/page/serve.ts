@@ -5,7 +5,7 @@ import {
   type PageAt,
   pageOfHost,
 } from '@kestack/connect-protocol/forward';
-import { PAGE_HEADER, PAGE_PREFIX } from '@kestack/connect-plugin/page';
+import { PAGE_HEADER, PAGE_PREFIX } from '../rpc/reach/contract/index.ts';
 import { cloudPackages, fromR2, type R2Like } from '../db/index.js';
 import type { PageBuild } from './build.ts';
 import { WORKER_PATH, workerScript } from './offline.ts';

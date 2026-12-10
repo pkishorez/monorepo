@@ -11,8 +11,9 @@ import {
   PACKAGE_FILE,
   PluginPackage,
   belowMinimum,
+  latestOf,
+  VersionLog,
 } from '@kestack/connect-protocol/package';
-import { latestOf, VersionLog } from '@kestack/connect-plugin/version-log';
 import {
   type Bucket,
   BucketFailed,

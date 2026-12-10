@@ -1,5 +1,8 @@
 import { connectHost, pageOfHost } from '@kestack/connect-protocol/forward';
-import { PAGE_HEADER, PAGE_PREFIX } from '@kestack/connect-plugin/page';
+import {
+  PAGE_HEADER,
+  PAGE_PREFIX,
+} from '../src/server/rpc/reach/contract/index.ts';
 
 const HOP_BY_HOP = ['host', 'cf-connecting-ip', 'x-forwarded-host'];
 

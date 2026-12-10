@@ -24,7 +24,7 @@ import {
   VERSION_HEADER,
 } from '@kestack/connect-protocol/heartbeat';
 import { ownerTag, pluginKey } from '@kestack/connect-protocol/forward';
-import { REACH_PATH, ReachApi } from '@kestack/connect-plugin/page';
+import { REACH_PATH, ReachApi } from '../rpc/reach/contract/index.ts';
 import { UPLOAD_PATH, UploadApi } from '@kestack/connect-protocol/package';
 import { APP_PATH } from '../rpc/app/contract/index.js';
 import { cloudTable, serveOver } from '../index.js';

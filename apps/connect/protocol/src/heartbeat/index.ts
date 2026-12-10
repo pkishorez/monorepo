@@ -29,5 +29,23 @@ export {
   statusTone,
   Statuses,
 } from './status.js';
+export {
+  DESCRIBE_FLAG,
+  HTTP_PATH,
+  MCP_PATH,
+  PluginEnv,
+  RPC_PATH,
+  sameSecret,
+  TOKEN_HEADER,
+} from './env.js';
+export {
+  Directory,
+  DirectoryComputer,
+  DirectoryPlugin,
+  HOST_PATH,
+  HostApi,
+  HostStatus,
+  UnknownToken,
+} from './host.js';
 export { outdatedLine } from './versions.js';
 export type { StatusTone } from './status.js';

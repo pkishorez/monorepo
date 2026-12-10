@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { PageChrome } from '@kestack/connect-plugin/page-runtime';
-import type { Ask } from '@kestack/connect-plugin/ui';
+import type { Ask, PageChrome } from './runtime/index.ts';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,

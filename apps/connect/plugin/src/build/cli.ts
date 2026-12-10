@@ -1,18 +1,13 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { devServer } from './dev.js';
 import { buildPackage } from './package.js';
 
 const USAGE = [
   'Usage: connect-plugin build [dir] [--min-cli <version>]',
-  '       connect-plugin dev [dir] [--port <port>]',
   '',
   'build: builds the Plugin in dir (default: the current folder) into',
   'dist/package/: server.mjs, and ui.mjs and ui.css when it has',
-  'src/ui/page.tsx, then plugin.json with the sha256 of each.',
-  '',
-  'dev: opens its page in fake mode, its real Plugin Server running in the',
-  'tab on a few fake Computers, with no CLI and no Cloud.',
+  'src/ui/index.tsx, then plugin.json with the sha256 of each.',
 ].join('\n');
 
 const stop = (line: string): never => {
@@ -41,10 +36,6 @@ const build = async (args: ReadonlyArray<string>) => {
   if (extra.length > 0) stop(USAGE);
   const root = resolve(dir ?? '.');
   const built = await buildPackage({ root, minCli }).catch(failed);
-  for (const specifier of built.bundled)
-    process.stderr.write(
-      `connect-plugin: warning: ${specifier} is bundled into ui.mjs, as it is not in SHARED_MODULES: the page carries its own copy.\n`,
-    );
   const kb = (file: string) =>
     `${(statSync(join(built.out, file)).size / 1024).toFixed(1)} kB`;
   process.stdout.write(
@@ -57,29 +48,6 @@ const build = async (args: ReadonlyArray<string>) => {
   );
 };
 
-const titleOf = (root: string) => {
-  const { name } = JSON.parse(
-    readFileSync(join(root, 'package.json'), 'utf8'),
-  ) as {
-    readonly name: string;
-  };
-  return name.replace(/^@[^/]+\/connect-plugin-/, '');
-};
-
-const dev = async (args: ReadonlyArray<string>) => {
-  const { value: port, rest } = flagged(args, '--port');
-  const [dir, ...extra] = rest;
-  if (extra.length > 0) stop(USAGE);
-  const root = resolve(dir ?? '.');
-  const server = await devServer({
-    root,
-    title: titleOf(root),
-    ...(port === null ? {} : { port: Number(port) }),
-  }).catch(failed);
-  server.printUrls();
-};
-
 const [command, ...args] = process.argv.slice(2);
 if (command === 'build') await build(args);
-else if (command === 'dev') await dev(args);
 else stop(USAGE);
