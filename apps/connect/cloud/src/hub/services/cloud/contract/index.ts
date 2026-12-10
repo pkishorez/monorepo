@@ -33,6 +33,7 @@ export interface ComputerPlugin {
   readonly running: boolean;
   readonly status: PluginStatus | null;
   readonly update: string | null;
+  readonly takesLinks: boolean;
 }
 
 export interface Computer {

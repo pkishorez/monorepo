@@ -218,6 +218,8 @@ const listedStatus = ({ status, line }: FakeRun) => {
 
 const titleOf = (plugin: string) => TITLES[plugin] ?? null;
 
+const TAKES_LINKS: ReadonlyArray<string> = ['bookmarks', 'video'];
+
 const listingOf = (now: CloudFakeState, account: string): Listing =>
   now.cloud === 'unreachable'
     ? { _tag: 'Unreachable', reason: UNREACHABLE }
@@ -243,6 +245,7 @@ const listingOf = (now: CloudFakeState, account: string): Listing =>
             running: run.running,
             status: run.on ? listedStatus(run) : null,
             update: run.update,
+            takesLinks: TAKES_LINKS.includes(run.plugin),
           })),
         })),
       };

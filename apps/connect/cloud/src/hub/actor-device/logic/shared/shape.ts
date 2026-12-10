@@ -13,7 +13,7 @@ import { Pages } from '../../../services/pages/contract/index.ts';
 export const Runner = Schema.Literals(['process', 'docker']);
 export type Runner = typeof Runner.Type;
 
-export const ComputerPlugin = Schema.Struct({
+const ComputerPluginV1 = Schema.Struct({
   plugin: Schema.String,
   title: Schema.NullOr(Schema.String),
   on: Schema.Boolean,
@@ -21,6 +21,11 @@ export const ComputerPlugin = Schema.Struct({
   running: Schema.Boolean,
   status: Schema.NullOr(PluginStatus),
   update: Schema.NullOr(Schema.String),
+});
+
+export const ComputerPlugin = Schema.Struct({
+  ...ComputerPluginV1.fields,
+  takesLinks: Schema.Boolean,
 });
 export type ComputerPlugin = typeof ComputerPlugin.Type;
 
@@ -31,9 +36,14 @@ export const ComputerRow = EntityESchema.make('Computer', 'id', {
   online: Schema.Boolean,
   lastSeen: Schema.Finite,
   outdated: Schema.Boolean,
-  plugins: Schema.Array(ComputerPlugin),
+  plugins: Schema.Array(ComputerPluginV1),
   order: Schema.Finite,
-}).build();
+})
+  .evolve('v2', { plugins: Schema.Array(ComputerPlugin) }, (v1) => ({
+    ...v1,
+    plugins: v1.plugins.map((plugin) => ({ ...plugin, takesLinks: false })),
+  }))
+  .build();
 
 export const PluginRow = EntityESchema.make('Plugin', 'name', {
   source: Schema.String,

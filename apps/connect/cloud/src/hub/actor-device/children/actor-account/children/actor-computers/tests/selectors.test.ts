@@ -13,6 +13,7 @@ const plugin = (
   running: true,
   status: { _tag: 'Ready' },
   update: null,
+  takesLinks: false,
   ...overrides,
 });
 

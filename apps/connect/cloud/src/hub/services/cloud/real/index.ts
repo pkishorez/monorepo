@@ -73,7 +73,7 @@ const computerOf = (connection: Connection, now: number): Computer => ({
   lastSeen: connection.lastSeen,
   outdated: connection.outdated,
   plugins: connection.plugins.map(
-    ({ plugin, title, on, runner, running, status, update }) => ({
+    ({ plugin, title, on, runner, running, status, update, takesLinks }) => ({
       plugin,
       title,
       on,
@@ -81,6 +81,7 @@ const computerOf = (connection: Connection, now: number): Computer => ({
       running,
       status,
       update,
+      takesLinks,
     }),
   ),
 });
