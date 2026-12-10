@@ -4,15 +4,13 @@ import { packageOf } from '../../shared/index.ts';
 import type { Package } from '../../shared/index.ts';
 import { Pager } from './pager.tsx';
 import { prose } from './prose.tsx';
-import { Sidebar } from './sidebar.tsx';
 import { column, label } from './styles.ts';
 import { FoldedToc, Toc } from './toc.tsx';
 import type { Heading } from './toc.tsx';
 
 /*
- * A package's docs page, in its place: the sidebar beside it from the `lg`
- * width; above its title, its section and group, and a Part's import path;
- * then what it is about, its MDX, and the pages before and after it. Its
+ * A package's docs page, beside the site's sidebar: above its title, its
+ * section and group, and a Part's import path; then what it is about, its MDX, and the pages before and after it. Its
  * headings are listed beside it from the `xl` width.
  */
 
@@ -36,15 +34,7 @@ export function DocsPage({
   const group = groupOf(slug);
   const { Content, headings } = page;
   return (
-    <div className={`${column} grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)]`}>
-      <aside className="hidden lg:block">
-        <div
-          data-sidebar-scroll
-          className="sticky top-14 -ml-2 h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-r border-border pb-8 pr-4"
-        >
-          <Sidebar id={id} />
-        </div>
-      </aside>
+    <div className={column}>
       <main className="min-w-0 py-8 lg:py-10">
         <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_12rem]">
           <article className="min-w-0 space-y-8">

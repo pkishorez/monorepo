@@ -1,21 +1,22 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useRouter } from '@kestack/kabuki/routing';
+import { SidebarTrigger } from '@kestack/web-platform/ui/blocks/sidebar';
+import { MenuIcon } from 'lucide-react';
 import { MONOREPO, PACKAGES, packageOf } from '../../shared/index.ts';
 import type { Route } from '../../shared/index.ts';
 import { StackBrand } from './brand.tsx';
 import { GithubLink } from './github-link.tsx';
-import { MobileNav } from './mobile-nav.tsx';
 import { PackageLink, packageAt } from './package-link.tsx';
 import { Search } from './search.tsx';
 import { column } from './styles.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
 
 /*
- * The bar over every page, the same on each: the menu on a phone, the
- * stack's logo, and every package, the one whose place this is marked as
- * the current one. On a narrow screen the packages are one row that
- * scrolls sideways, its edges fading where more of it waits, turned so
- * the current one is in view. Then search, GitHub and the theme.
+ * The bar over every page, the same on each: in a package's place below
+ * the `lg` width the button that opens its menu, then the stack's logo, and
+ * from `lg` every package, the one whose place this is marked as the
+ * current one; narrower, the tab bar at the foot lists them. Then search,
+ * GitHub and the theme.
  */
 
 export function Header() {
@@ -35,15 +36,23 @@ export function Header() {
   return (
     <header className="sticky top-0 z-sticky border-b border-border bg-background/90 backdrop-blur-sm">
       <div className={`${column} flex h-14 items-center gap-2 sm:gap-3`}>
-        <MobileNav />
+        {here !== undefined && (
+          <SidebarTrigger
+            aria-label="Open the menu"
+            className="-ml-1.5 grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <MenuIcon className="size-4" />
+          </SidebarTrigger>
+        )}
         <StackBrand />
         <span
           aria-hidden
-          className="hidden h-5 w-px shrink-0 bg-border sm:block"
+          className="hidden h-5 w-px shrink-0 bg-border lg:block"
         />
+        <span aria-hidden className="flex-1 lg:hidden" />
         <nav
           aria-label="Packages"
-          className="-my-2 min-w-0 flex-1 [mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-16px),transparent)] lg:[mask-image:none]"
+          className="-my-2 hidden min-w-0 flex-1 lg:block"
         >
           <ul
             ref={row}
