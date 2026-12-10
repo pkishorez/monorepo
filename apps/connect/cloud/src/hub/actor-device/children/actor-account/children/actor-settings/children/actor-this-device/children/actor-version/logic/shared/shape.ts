@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Versions } from '../../../../../../../../../services/versions/contract/index.ts';
+import { Versions } from '../../../../../../../../../../../services/versions/contract/index.ts';
 
 const Build = Schema.Struct({
   commit: Schema.NullOr(Schema.String),

@@ -35,6 +35,11 @@ manifest and an icon drawn from its name
 So `mount` must leave nothing behind a reload needs, and a page installed
 on its own signs in and opens offline as it does in the frame.
 
+Every page also gets an About screen from `PageShell`'s info button, or
+from `?about` on load: the Version each Computer runs, whether the page is
+updating, what this device keeps per Computer, and a button that clears
+this app's data here and reloads, keeping the door's cached shell.
+
 ## Install
 
 ```sh
@@ -99,7 +104,7 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 | `Files`              | The Service where the App keeps a Computer's Files on this device: its private folder and its `files` database.                                       |
 | `Computer`           | The Schema of one Computer.                                                                                                                           |
 | `Session`            | The Schema of one answer of `/connect/computers`: the Active Account and its Computers.                                                               |
-| `PageShell`          | The layout every Plugin's page shares: a header, a 16px gutter, and a dock at the foot.                                                               |
+| `PageShell`          | The layout every Plugin's page shares: a header with the About button, a 16px gutter, and a dock at the foot.                                         |
 | `ComputerSwitcher`   | With two Computers or more, puts the page beside a list of them, each with its status and a count, to pick one.                                       |
 | `ComputerTitle`      | The page title that opens that list on a phone: the picked Computer's name.                                                                           |
 

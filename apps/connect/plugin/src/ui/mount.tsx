@@ -5,18 +5,25 @@ import { Runtime } from '@kestack/kabuki';
 import { Kabuki } from '@kestack/kabuki/react';
 import type { ViewOf } from '@kestack/kabuki/react/types';
 import type { AnyActor, Needs } from '@kestack/kabuki/types';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { AnyDefinition } from '../shared/index.js';
+import { aboutAsked, forgetAboutAsked } from './shell/about/browser.js';
+import { HereContext } from './shell/about/here.js';
 import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
 import { tidyWith } from './store/tree/tidy.js';
 import { type Device, deviceHere } from './store/tree/tree.js';
-import { Transport, Transports } from './transport.js';
+import { type Session, Transport, Transports } from './transport.js';
 
 export interface PluginUi<D extends AnyDefinition, A extends AnyActor> {
   readonly definition: D;
   readonly App: ViewOf<A>;
   readonly mount: (
     root: HTMLElement,
-    options?: { readonly transport?: Layer.Layer<Transport> },
+    options?: {
+      readonly transport?: Layer.Layer<Transport>;
+      readonly reload?: () => void;
+    },
   ) => () => void;
   readonly tidy: (plan: unknown) => Promise<void>;
 }
@@ -54,47 +61,100 @@ function NotOpenedYet() {
   );
 }
 
-const follow = (device: Device, set: (account: string) => void) =>
+function Clearing({
+  title,
+  failed,
+  onReload,
+}: {
+  readonly title: string;
+  readonly failed: string | null;
+  readonly onReload: () => void;
+}) {
+  if (failed === null)
+    return (
+      <p
+        role="status"
+        className="flex items-center gap-2 p-4 text-caption text-muted-foreground"
+      >
+        <Spinner aria-hidden />
+        Clearing {title} on this device…
+      </p>
+    );
+  return (
+    <div className="flex flex-col items-start gap-3 p-4">
+      <p role="alert" className="text-body text-pretty">
+        Couldn’t clear all of {title} here. {failed}
+      </p>
+      <Button variant="secondary" onClick={onReload}>
+        Reload
+      </Button>
+    </div>
+  );
+}
+
+const follow = (
+  device: Device,
+  set: (account: string) => void,
+  seen: (session: Session) => void,
+) =>
   Effect.gen(function* () {
     let current = yield* device.lastAccount;
     if (current !== null) set(current);
     const transport = yield* Transport;
-    yield* Stream.runForEach(transport.session, ({ account }) =>
-      account === current
-        ? Effect.void
-        : Effect.andThen(
-            device.remember(account),
-            Effect.sync(() => {
-              current = account;
-              set(account);
-            }),
-          ),
+    yield* Stream.runForEach(transport.session, (session) =>
+      Effect.andThen(
+        session.account === current
+          ? Effect.void
+          : Effect.andThen(
+              device.remember(session.account),
+              Effect.sync(() => {
+                current = session.account;
+                set(session.account);
+              }),
+            ),
+        Effect.sync(() => seen(session)),
+      ),
     );
   });
 
+const whyOf = (cause: unknown) =>
+  cause instanceof Error ? cause.message : String(cause);
+
 function Accounts<A extends AnyActor>({
   App,
+  title,
   device,
   transport,
   replicas,
   own,
+  reload,
 }: {
   readonly App: ViewOf<A>;
+  readonly title: string;
   readonly device: Device;
   readonly transport: Layer.Layer<Transport>;
   readonly replicas: ReadonlyArray<AnyReplica>;
   readonly own: Layer.Layer<any>;
+  readonly reload: () => void;
 }) {
   const [given, setGiven] = useState<Context.Context<Transport> | null>(null);
   const [account, setAccount] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [waited, setWaited] = useState(false);
+  const [open, setOpen] = useState(aboutAsked);
+  const [clearing, setClearing] = useState<{
+    readonly failed: string | null;
+  } | null>(null);
+  useEffect(forgetAboutAsked, []);
   useEffect(() => {
     const scope = Effect.runSync(Scope.make());
     const fiber = Effect.runFork(
       Effect.gen(function* () {
         const context = yield* Layer.buildWithScope(transport, scope);
         setGiven(context);
-        yield* follow(device, setAccount).pipe(Effect.provide(context));
+        yield* follow(device, setAccount, setSession).pipe(
+          Effect.provide(context),
+        );
       }),
     );
     const timer = setTimeout(() => setWaited(true), WAIT);
@@ -115,10 +175,40 @@ function Accounts<A extends AnyActor>({
           ),
     [given, account, replicas, device, own],
   );
-  if (layer === null || account === null)
-    return waited ? <NotOpenedYet /> : null;
-  return <Mounted key={account} App={App} layer={layer} />;
+  const here = useMemo(
+    () =>
+      account === null
+        ? null
+        : {
+            title,
+            account,
+            session: session?.account === account ? session : null,
+            usage: device.usage,
+            open,
+            onOpenChange: setOpen,
+            onClear: () => {
+              setOpen(false);
+              setClearing({ failed: null });
+              Effect.runPromise(device.keepAccounts([])).then(reload, (cause) =>
+                setClearing({ failed: whyOf(cause) }),
+              );
+            },
+          },
+    [title, account, session, device, open, reload],
+  );
+  if (clearing !== null)
+    return (
+      <Clearing title={title} failed={clearing.failed} onReload={reload} />
+    );
+  if (layer === null || here === null) return waited ? <NotOpenedYet /> : null;
+  return (
+    <HereContext.Provider value={here}>
+      <Mounted key={here.account} App={App} layer={layer} />
+    </HereContext.Provider>
+  );
 }
+
+const reloadHere = () => globalThis.location?.reload();
 
 type Own<A extends AnyActor, Rs extends ReadonlyArray<AnyReplica>> = Exclude<
   Needs<A>,
@@ -164,10 +254,12 @@ export const ui = <
       root.render(
         <Accounts
           App={App}
+          title={definition.title}
           device={deviceHere()}
           transport={given.transport ?? Transports.real}
           replicas={replicas}
           own={own}
+          reload={given.reload ?? reloadHere}
         />,
       );
       return () => root.unmount();

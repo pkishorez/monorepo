@@ -22,7 +22,7 @@ export function Body(
   self: ViewPropsOf<typeof SettingsShape> & {
     readonly plugins: ReactNode;
     readonly mcp: ReactNode;
-    readonly version: ReactNode;
+    readonly thisDevice: ReactNode;
   },
 ) {
   return (
@@ -50,6 +50,7 @@ export function Body(
             <TabsTab value="apps">Apps</TabsTab>
             <TabsTab value="mcp">MCP</TabsTab>
             <TabsTab value="account">Account</TabsTab>
+            <TabsTab value="device">Device</TabsTab>
           </TabsList>
         </div>
         <TabsPanels className="grow">
@@ -60,7 +61,10 @@ export function Body(
             {self.mcp}
           </TabsPanel>
           <TabsPanel value="account" className={`pt-2 ${GUTTER_CLASS}`}>
-            <AccountPanel self={self} version={self.version} />
+            <AccountPanel self={self} />
+          </TabsPanel>
+          <TabsPanel value="device" className={`pt-2 ${GUTTER_CLASS}`}>
+            {self.thisDevice}
           </TabsPanel>
         </TabsPanels>
       </Tabs>

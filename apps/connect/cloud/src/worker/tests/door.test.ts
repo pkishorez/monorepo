@@ -181,16 +181,22 @@ describe("a Plugin's door", () => {
     expect(response.status).toBe(502);
   });
 
-  it("lists the User's Computers the Plugin is on, as the kit reads them", async () => {
+  it("lists the User's Computers the Plugin is on, with the Version each runs, as the kit reads them", async () => {
     const ada = await signInWithTodos('ada');
     await as(ada, (m) =>
-      m.Report(reportOf('e1', { name: 'Desk', kind: 'linux' })),
+      m.Report(
+        reportOf('e1', {
+          name: 'Desk',
+          kind: 'linux',
+          versions: { todos: '0.1.0' },
+        }),
+      ),
     );
     await as(ada, (m) => m.Report(reportOf('e2')));
     await as(ada, (m) => m.TurnOff({ id: 'e2', plugin: 'todos' }));
     const listed = await (await ask(ada, '/computers')).json();
     expect(Schema.decodeUnknownSync(Schema.Array(Computer))(listed)).toEqual([
-      { id: 'e1', name: 'Desk', online: true, kind: 'linux' },
+      { id: 'e1', name: 'Desk', online: true, kind: 'linux', version: '0.1.0' },
     ]);
   });
 
@@ -207,7 +213,9 @@ describe("a Plugin's door", () => {
       Schema.decodeUnknownSync(DoorSession)(await response.json()),
     ).toEqual({
       account: ada.id,
-      computers: [{ id: 'f1', name: 'Desk', online: true, kind: 'linux' }],
+      computers: [
+        { id: 'f1', name: 'Desk', online: true, kind: 'linux', version: null },
+      ],
       ui: null,
     });
     const bob = await signInWithTodos('bob');
@@ -681,6 +689,7 @@ const watcher = (options: {
 }) => {
   const reloads: Array<string> = [];
   const warnings: Array<string> = [];
+  const reported: Array<readonly [string, string | null]> = [];
   const kept = options.store === undefined ? new Map() : options.store;
   const check = new Function(`${VERSION_WATCH}; return watchVersion;`)()({
     loaded: async () => options.loaded,
@@ -707,8 +716,10 @@ const watcher = (options: {
           },
     reload: () => reloads.push(String(options.served)),
     warn: (why: string) => warnings.push(why),
+    report: (state: string, loaded: string | null) =>
+      reported.push([state, loaded]),
   }) as () => Promise<string>;
-  return { check, reloads, warnings, kept, options };
+  return { check, reloads, warnings, kept, options, reported };
 };
 
 describe("the Plugin page's own reload", () => {
@@ -718,6 +729,10 @@ describe("the Plugin page's own reload", () => {
     page.options.served = '1.1.0';
     expect(await page.check()).toBe('reloaded');
     expect(page.reloads).toEqual(['1.1.0']);
+    expect(page.reported).toEqual([
+      ['current', '1.0.0'],
+      ['reloaded', '1.0.0'],
+    ]);
   });
 
   it('never reloads while offline, or while the door cannot say what it serves', async () => {
@@ -773,6 +788,7 @@ describe("the Plugin page's own reload", () => {
     const unknown = watcher({ loaded: null, served: '1.1.0', online: true });
     expect(await unknown.check()).toBe('current');
     expect(unknown.reloads).toEqual([]);
+    expect(unknown.reported).toEqual([['current', '1.1.0']]);
     const noStore = watcher({
       loaded: '1.0.0',
       served: '1.1.0',

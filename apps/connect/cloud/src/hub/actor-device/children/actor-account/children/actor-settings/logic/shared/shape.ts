@@ -2,12 +2,12 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Computer, People, Plugin } from '../../../../logic/shared/index.ts';
 
-export const Section = Schema.Literals(['apps', 'mcp', 'account']);
+export const Section = Schema.Literals(['apps', 'mcp', 'account', 'device']);
 export type Section = typeof Section.Type;
 
 export const SettingsShape = Actor.define('Settings', {
   description:
-    'Settings of one Account: its apps and which Computers run each, its MCP Tokens, and the Account itself',
+    'Settings of one Account: its apps and which Computers run each, its MCP Tokens, the Account itself, and what Connect keeps on this device',
   input: Schema.Struct({ account: Schema.String }),
   props: {
     ...People,
@@ -21,7 +21,7 @@ export const SettingsShape = Actor.define('Settings', {
   },
   message: {
     SectionChosen: Schema.Struct({ section: Section }).annotate({
-      description: 'Show one part of Settings: apps, mcp or account',
+      description: 'Show one part of Settings: apps, mcp, account or device',
     }),
     AccountChosen: Schema.Struct({ id: Schema.String }).annotate({
       description:

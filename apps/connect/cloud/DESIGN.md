@@ -123,7 +123,7 @@ with its dot and status, and **Open Computers**.
 
 ### Settings
 
-Header "Settings" and pill tabs **Apps**, **MCP**, **Account**.
+Header "Settings" and pill tabs **Apps**, **MCP**, **Account**, **Device**.
 
 - **Apps**: a card per app the User added, its GitHub address under the
   title, a switch per Computer, and a `⋯` with **Remove…** (confirm). A new
@@ -136,10 +136,30 @@ Header "Settings" and pill tabs **Apps**, **MCP**, **Account**.
   to paste under "Use with Claude Code", and **Done**. Then each token with
   "Made <time>" and **Revoke** (confirm), and a name field with
   **Create**. If Cloud is down, it says so with **Try again**.
-- **Account**: the Accounts on this browser to switch to, add one, the
-  theme, the build this page runs and where a newer one is: downloading,
-  reloading into it (by itself, with no button), or waiting for the next
-  start; **Sign out** and **Sign out of every Account**.
+- **Account**: the Accounts on this browser to switch to, add one,
+  **Sign out** and **Sign out of every Account**.
+- **Device**: "Appearance", the theme. The build this page runs and where
+  a newer one is: downloading, reloading into it (by itself, with no
+  button), or waiting for the next start. "Storage", the browser's estimate
+  at the section's end, then a row per thing Connect keeps here with its
+  size: who is signed in and the app pages opened, and each account's
+  Computers and apps. Whether the browser keeps it for good, with **Keep
+  it** (or **Ask again**) to ask. "Apps on this device", a row per app that
+  opens its About screen in a new tab. **Clear Connect's data on this
+  device…** (confirm, then it reloads), which says each app clears its own.
+
+### A Plugin's About screen
+
+Every Plugin's page has an info button at the header's end that opens
+"About <app>": a sheet on a phone, a dialog on a wider screen, in the
+same inset lists. Its icon and title, "On this device"; a row per Computer
+with its dot and the Version it runs; the page's own state: up to date,
+"Updating to <v>", "Waiting to go online" or not known. "Storage": the
+estimate, labelled as one, then what this device keeps per Computer of the
+account (rows and Files) and a line for other accounts. Whether the
+browser keeps it for good, with **Keep it**. **Clear this app's data on
+this device…** asks once, in place, with **Cancel** and a destructive
+**Clear and reload**.
 
 ## 5. Copy
 

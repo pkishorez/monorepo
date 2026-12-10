@@ -6,19 +6,21 @@ import {
 } from '../children/actor-mcp/stories/index.ts';
 import { stories as pluginsStories } from '../children/actor-plugins/stories/index.ts';
 import {
-  checkingStories as versionChecking,
-  stories as versionStories,
-} from '../children/actor-version/stories/index.ts';
+  checkingStories as deviceChecking,
+  stories as deviceStories,
+} from '../children/actor-this-device/stories/index.ts';
 import { Settings } from '../index.ts';
 
 const story = Story.for(Settings);
 
 type Seen = Instance<typeof Settings>;
 
-const section = (chosen: 'apps' | 'mcp' | 'account') =>
+type Chosen = 'apps' | 'mcp' | 'account' | 'device';
+
+const section = (chosen: Chosen) =>
   story.send({ _tag: 'SectionChosen', section: chosen });
 
-const showing = (chosen: 'apps' | 'mcp' | 'account') => (settings: Seen) =>
+const showing = (chosen: Chosen) => (settings: Seen) =>
   settings.model.section === chosen;
 
 export const stories = [
@@ -41,7 +43,13 @@ export const stories = [
   story('shows the Account', {
     steps: [section('account')],
     expect: showing('account'),
-    next: [story.child('version', versionStories)],
+    next: [
+      story('shows this device', {
+        steps: [section('device')],
+        expect: showing('device'),
+        next: [story.child('thisDevice', deviceStories)],
+      }),
+    ],
   }),
 ];
 
@@ -54,9 +62,10 @@ export const unreachableStories = [
 ];
 
 export const checkingStories = [
-  story('shows the Account', {
-    steps: [section('account')],
-    expect: (settings) => settings.children.version._tag === 'Checking',
-    next: [story.child('version', versionChecking)],
+  story('shows this device', {
+    steps: [section('device')],
+    expect: (settings) =>
+      settings.children.thisDevice.children.version._tag === 'Checking',
+    next: [story.child('thisDevice', deviceChecking)],
   }),
 ];

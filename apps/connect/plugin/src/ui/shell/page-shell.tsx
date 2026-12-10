@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { About } from './about/about.js';
 
 const GUTTER =
   'mx-auto w-full max-w-3xl pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] pl-[max(1rem,var(--safe-left,env(safe-area-inset-left)))] @3xl/page:px-8';
@@ -59,9 +60,10 @@ export function PageShell({
               </p>
             )}
           </div>
-          {end !== undefined && end !== null && (
-            <div className="flex shrink-0 items-center gap-1">{end}</div>
-          )}
+          <div className="flex shrink-0 items-center gap-1 empty:hidden">
+            {end}
+            <About />
+          </div>
         </div>
       </header>
       <div

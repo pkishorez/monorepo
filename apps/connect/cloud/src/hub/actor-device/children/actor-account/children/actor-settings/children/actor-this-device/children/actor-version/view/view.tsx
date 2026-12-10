@@ -21,7 +21,7 @@ import {
 import {
   INSET_ITEM_CLASS,
   INSET_LIST_CLASS,
-} from '../../../../../view/shared/index.ts';
+} from '../../../../../../../view/shared/index.ts';
 import { MomentText, useExact } from './moment.tsx';
 
 const HASH_CLASS =

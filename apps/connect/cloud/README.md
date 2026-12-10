@@ -58,7 +58,11 @@ Version: the shell compares the Version of the `ui.mjs` it loaded
 `/connect/computers` every minute, fetches the new UI files and reloads,
 once per Version in a tab and never offline. Each app installs on its own
 from its own address, standalone, and signs in through the door's usual
-redirect.
+redirect. The shell marks the page's root with the Version it loaded and
+how its update stands, for the kit's About screen. Settings → Device shows
+and clears only what the Hub keeps; each app clears its own from its About
+screen
+([ADR 0049](../docs/adr/0049-each-origin-shows-and-clears-only-what-it-keeps.md)).
 
 The package has two subpaths: `./server` is `serveOver` and `serve` for a
 host, and `./client` is `CloudClient`, the Hub's calls as the Hub makes
@@ -85,7 +89,10 @@ never takes over (**UpdateDoesNotTake**). `accounts` is auth-toolkit's
 Sign-in fake (**SignInAs**, **Cancel**, **EndSignIn**) with Connect's own
 controls beside it: **SignInInAnotherTab**, **EndSignInOf**, **ShowTab**
 and **SetAuthWorker**, which makes the sign-in service slow or
-unreachable. `network`'s **SetOnline** takes the browser offline. Who is
+unreachable. `network`'s **SetOnline** takes the browser offline. `storage` measures what
+the Hub keeps and stands for the browser's storage: **SetBrowser** makes it
+grant, refuse or not offer persistent storage, and **SetClearing** makes
+"Clear Connect's data" fail. Who is
 signed in here, who signed in last, and each account's Listing (its
 Computers, its apps and the tab it last left open) are kept in IndexedDB
 across reloads, under `connect-fake`, apart from the real Hub's `connect`.

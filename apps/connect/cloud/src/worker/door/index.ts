@@ -153,6 +153,7 @@ export const doorOver = (options: DoorOptions) => {
         name: computer.displayName ?? computer.name,
         online: reachable(computer, now),
         kind: computer.kind,
+        version: computer.versions[page.plugin] || null,
       }));
     });
 

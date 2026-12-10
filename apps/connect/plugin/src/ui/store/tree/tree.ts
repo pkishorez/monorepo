@@ -10,6 +10,7 @@ import type { Store } from '@kestack/std-toolkit/replica';
 import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
 import { type FilesService, folderAt, keepIn, ROOT_FOLDER } from './files.js';
+import { measureTree, type Usage } from './usage.js';
 
 const list = IDB.databases(['device'], {
   account: IDB.each(['replica'], {
@@ -47,6 +48,7 @@ export interface Device {
     account: string,
     keep: ReadonlyArray<string>,
   ) => Effect.Effect<void, unknown>;
+  readonly usage: Effect.Effect<Usage>;
 }
 
 const once = <A>(make: (account: string) => A) => {
@@ -130,6 +132,7 @@ export const idbDevice = (indexedDB?: IDBFactory): Device => {
         yield* tree.account.at(account).computer.keep(keep);
         yield* keepIn([...folderOf(account), 'computer'], keep);
       }),
+    usage: measureTree(ROOT, indexedDB ?? globalThis.indexedDB),
   };
 };
 
@@ -159,6 +162,17 @@ export const memoryDevice = (given?: Layer.Layer<Store>): Device => {
       }),
     keepComputers: (account, keep) =>
       keepIn([...folderOf(account), 'computer'], keep),
+    usage: Effect.map(measureTree(ROOT, undefined), (measured) => ({
+      ...measured,
+      accounts: [
+        ...measured.accounts,
+        ...[...stores.keys()]
+          .filter((account) =>
+            measured.accounts.every((each) => each.account !== account),
+          )
+          .map((account) => ({ account, ownBytes: 0, computers: [] })),
+      ],
+    })),
   };
 };
 

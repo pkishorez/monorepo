@@ -173,6 +173,17 @@ Computers an account still runs the Plugin on). Its names are frozen, as
 everything on a Plugin origin is.
 _Avoid_: delete list, purge
 
+**About screen**:
+What a Plugin page's info button opens, or `?about` (`ABOUT_QUERY`) on
+load, from the kit with no code in the Plugin: the Version each Computer
+runs, as the Session names it, whether the page is updating, from the
+attributes the shell sets on the page's root (`UI_LOADED_ATTRIBUTE`,
+`UI_UPDATE_ATTRIBUTE`), and the Offline copy this device keeps per
+Computer. Its Clear deletes every account's Offline copy of that Plugin,
+never the shell's cache, and reloads. The Hub's Settings → Device lists
+each app's About screen and clears only the Hub's own Offline copy.
+_Avoid_: info page, settings (in a Plugin), app storage
+
 ### A Plugin's three parts
 
 **Tables**:
@@ -301,7 +312,7 @@ _Avoid_: page runtime, boot, Directory (in a Plugin UI), tab, version-log
 
 **Session**:
 What a Plugin door's `/connect/computers` answers: the Active Account and
-the Computers it runs the Plugin on. The kit keeps the account of the last
+the Computers it runs the Plugin on, each with the Version it runs. The kit keeps the account of the last
 fresh one, so a page opened offline opens on it, and its Computers, in the
 kit's Replica `connect`. Only a fresh Session prunes anything.
 _Avoid_: whoami, directory, computers list (as the kit's)

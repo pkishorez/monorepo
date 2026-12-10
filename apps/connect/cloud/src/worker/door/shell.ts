@@ -1,5 +1,7 @@
 import {
   SESSION_PATH,
+  UI_LOADED_ATTRIBUTE,
+  UI_UPDATE_ATTRIBUTE,
   UI_VERSION_HEADER,
 } from '@kestack/connect-protocol/forward';
 import { themeScript } from '@kestack/web-platform/theme/script';
@@ -42,7 +44,7 @@ const RELOADED_KEY = 'connect-plugin:reloaded-for';
 export const VERSION_WATCH = `const watchVersion = (page) => {
   let loaded;
   let warned = null;
-  return async () => {
+  const step = async () => {
     if (loaded === undefined) loaded = await page.loaded().catch(() => null);
     if (!page.online()) return 'offline';
     const served = await page.served().catch(() => null);
@@ -69,6 +71,11 @@ export const VERSION_WATCH = `const watchVersion = (page) => {
     }
     page.reload();
     return 'reloaded';
+  };
+  return async () => {
+    const state = await step();
+    page.report?.(state, loaded ?? null);
+    return state;
   };
 };`;
 
@@ -102,6 +109,11 @@ const check = watchVersion({
   })(),
   reload: () => location.reload(),
   warn: (why) => console.warn(why),
+  report: (state, loaded) => {
+    const root = document.documentElement;
+    root.setAttribute('${UI_UPDATE_ATTRIBUTE}', state);
+    if (loaded !== null) root.setAttribute('${UI_LOADED_ATTRIBUTE}', loaded);
+  },
 });
 let checking = false;
 const checkNow = () => {

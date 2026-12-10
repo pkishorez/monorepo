@@ -26,13 +26,17 @@ export {
 } from './sign.js';
 export { allowsOrigin } from './origins.js';
 export {
+  ABOUT_QUERY,
   DoorComputer,
   DoorSession,
   SESSION_PATH,
   Tidy,
   TIDY_PATH,
   TidyAnswer,
+  UI_LOADED_ATTRIBUTE,
+  UI_UPDATE_ATTRIBUTE,
   UI_VERSION_HEADER,
+  UiUpdate,
 } from './door.js';
 export type { CallingPlugin, Target } from './caller.js';
 export type { PageAt } from './host.js';

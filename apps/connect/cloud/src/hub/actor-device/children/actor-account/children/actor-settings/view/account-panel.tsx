@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   List,
@@ -13,7 +12,6 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type { SettingsShape } from '../logic/shared/index.ts';
-import { ThemeMenu } from '../../../../../view/shared/index.ts';
 import {
   INSET_ITEM_CLASS,
   INSET_LIST_CLASS,
@@ -21,13 +19,7 @@ import {
 
 type Self = ViewPropsOf<typeof SettingsShape>;
 
-export function AccountPanel({
-  self,
-  version,
-}: {
-  readonly self: Self;
-  readonly version: ReactNode;
-}) {
+export function AccountPanel({ self }: { readonly self: Self }) {
   const { props, send } = self;
   const waiting = props.busy !== null;
   return (
@@ -81,19 +73,6 @@ export function AccountPanel({
           </p>
         )}
       </ListSection>
-      <ListSection title="This device" className="mt-0">
-        <List className={INSET_LIST_CLASS} aria-label="This device">
-          <ListItem className={INSET_ITEM_CLASS}>
-            <div className={rowClass({ press: false })}>
-              <ListText>
-                <ListTitle>Appearance</ListTitle>
-              </ListText>
-              <ThemeMenu />
-            </div>
-          </ListItem>
-        </List>
-      </ListSection>
-      {version}
       <div className="flex flex-col gap-2 pb-6">
         <Button
           variant="secondary"
