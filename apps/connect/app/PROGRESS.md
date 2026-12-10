@@ -28,8 +28,13 @@ Working file for the Phone stream. Deleted at the very end.
 - 3 `takesLinks` through define → plugin.json → Report → Cloud v11 → Hub Connection v10 (11c20e299)
 - 4 kit: `Files.at(c).keep/kept/get/drop` (`store/tree/kept/`), `Phone` (`ui/phone/`), fakes in `Plugin.layer` (ba6dad8c7)
 
+- 6a `plugins/share-target` (587bcb285); `read` on BackgroundDownload, tapped notifications (8d985062e); Hub listing `takesLinks` (a6ead844f)
+- 5 Hub `services/phone` real/fake + plugin tab answers the line (9713b7daa); "Open in…" sheet, tab tick (13ccbf602); toggles tap, refusals felt (970f358ba)
+- kit shell haptics (d1d5ce9a2)
+
 ## Next
 
-- 6a `plugins/share-target` (web: Unavailable; iOS: App Group read; Android: intent)
-- 5 Hub `services/phone` (real/fake), worker in actor-plugin-tab answering the line, haptics, notifications, "Open in…" sheet
-- kit shell components: haptics (switcher, about) via `phoneOver(lineHere())`
+- 7 Bookmarks `takesLinks` + adds shared links; Video `services/offline` onto kit Files
+- 6b app: deps, AppDelegate background session, URL scheme, share extension, Android SEND intent
+- 8 ADR 0052, CONTEXT.md, READMEs, changesets
+- 9 builds and device checks
