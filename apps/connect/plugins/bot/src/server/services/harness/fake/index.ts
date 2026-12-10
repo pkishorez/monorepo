@@ -49,6 +49,14 @@ const parsed = (json: string) => {
   }
 };
 
+const SAYS = 'Then the person says:\n';
+
+const askedIn = (prompt: string) => {
+  if (!prompt.startsWith('The person ')) return prompt;
+  const at = prompt.indexOf(SAYS);
+  return at === -1 ? '' : prompt.slice(at + SAYS.length);
+};
+
 export const planOf = (
   text: string,
   tools: ReadonlyArray<Tool>,
@@ -180,11 +188,14 @@ export const fakeHarness = (
           yield* emit({ _tag: 'Started', session });
           yield* emit({ _tag: 'Prompted', prompt: turn.prompt, images: [] });
           const tools = yield* turn.gate.tools;
-          const text = `${turn.system}\n${turn.prompt}`;
+          const asked = askedIn(turn.prompt);
+          const text = `${turn.system}\n${asked}`;
           const plan =
-            planOf(turn.prompt, tools).length > 0
-              ? planOf(turn.prompt, tools)
-              : planOf(text, tools);
+            planOf(asked, tools).length > 0
+              ? planOf(asked, tools)
+              : turn.prompt === asked
+                ? planOf(text, tools)
+                : [];
           const calls: Array<{ readonly name: string; readonly ok: boolean }> =
             [];
           let last: unknown = null;

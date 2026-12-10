@@ -25,10 +25,26 @@
 - Schedule: local time of the Computer; `ranFor` keeps the last slot run, so a
   missed slot runs once on waking.
 
+- Server tree: root `Bot` (Opening → Open | Failed) keeps rows in its model,
+  operations write the table then send; one `Session` child per running
+  session runs one turn. `server/serve.ts` is `botServer(services)` (tests
+  and fake mode pass fakes; a services layer giving the table overrides the
+  kit's, which is how tests restart over the same table);
+  `server/index.ts` is the real default.
+
 ## Done
 
-- Package scaffold.
+- Package scaffold; tables, actions, plugin; services (upstream, harness,
+  door) real and fake.
+- Server tree and entry. Tests: tables; `server.test.ts` (schedule on time,
+  approval across restart then exactly one call, decline goes on, missed
+  schedule once); `gate.test.ts` (over the real door: unticked app, unticked
+  Computer, unapproved call refused; approved call once; secret, Origin).
 
 ## Next
 
-- tables.ts, actions.ts, plugin.ts, server services, server tree, tests, UI.
+- Harness tools proof test (argv / system init); Stories for every State and
+  failure + stories test; kabuki review.
+- UI: Inbox, bot, session, new bot; fake-mode dev page; screenshots.
+- README, changeset, lint/test/ke-connect check, bundling + claude discovery,
+  one real Claude run.

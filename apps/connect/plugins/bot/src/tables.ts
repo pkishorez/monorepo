@@ -23,7 +23,7 @@ export const Schedule = Schema.Struct({
 });
 export type Schedule = typeof Schedule.Type;
 
-export const BotRecord = EntityESchema.make('Bot', 'id', {
+const botFields = {
   name: Schema.String,
   instructions: Schema.String,
   harness: Schema.Literal('claude'),
@@ -33,7 +33,12 @@ export const BotRecord = EntityESchema.make('Bot', 'id', {
   schedule: Schema.NullOr(Schedule),
   ranFor: Schema.Finite,
   createdAt: Schema.Finite,
-}).build();
+};
+
+export const BotRecord = EntityESchema.make('Bot', 'id', botFields).build();
+
+export const BotStored = Schema.Struct({ id: Schema.String, ...botFields });
+export type BotStored = typeof BotStored.Type;
 
 export const SessionState = Schema.Literals([
   'running',
@@ -47,7 +52,7 @@ export type SessionState = typeof SessionState.Type;
 export const StartedBy = Schema.Literals(['message', 'run', 'schedule']);
 export type StartedBy = typeof StartedBy.Type;
 
-export const SessionRecord = EntityESchema.make('Session', 'id', {
+const sessionFields = {
   bot: Schema.String,
   title: Schema.String,
   state: SessionState,
@@ -59,16 +64,37 @@ export const SessionRecord = EntityESchema.make('Session', 'id', {
   entries: Schema.Finite,
   createdAt: Schema.Finite,
   updatedAt: Schema.Finite,
-}).build();
+};
+
+export const SessionRecord = EntityESchema.make(
+  'Session',
+  'id',
+  sessionFields,
+).build();
+
+export const SessionStored = Schema.Struct({
+  id: Schema.String,
+  ...sessionFields,
+});
+export type SessionStored = typeof SessionStored.Type;
 
 export const EntryKind = Schema.Literals(['agent', 'bot']);
 
-export const EntryRecord = EntityESchema.make('Entry', 'id', {
+const entryFields = {
   session: Schema.String,
   kind: EntryKind,
   at: Schema.Finite,
   data: Schema.String,
-}).build();
+};
+
+export const EntryRecord = EntityESchema.make(
+  'Entry',
+  'id',
+  entryFields,
+).build();
+
+export const EntryStored = Schema.Struct({ id: Schema.String, ...entryFields });
+export type EntryStored = typeof EntryStored.Type;
 
 export const ApprovalState = Schema.Literals([
   'waiting',
@@ -79,7 +105,7 @@ export const ApprovalState = Schema.Literals([
 ]);
 export type ApprovalState = typeof ApprovalState.Type;
 
-export const ApprovalRecord = EntityESchema.make('Approval', 'id', {
+const approvalFields = {
   session: Schema.String,
   bot: Schema.String,
   tool: Schema.String,
@@ -92,7 +118,19 @@ export const ApprovalRecord = EntityESchema.make('Approval', 'id', {
   failed: Schema.Boolean,
   askedAt: Schema.Finite,
   answeredAt: Schema.NullOr(Schema.Finite),
-}).build();
+};
+
+export const ApprovalRecord = EntityESchema.make(
+  'Approval',
+  'id',
+  approvalFields,
+).build();
+
+export const ApprovalStored = Schema.Struct({
+  id: Schema.String,
+  ...approvalFields,
+});
+export type ApprovalStored = typeof ApprovalStored.Type;
 
 export const SettingsRecord = EntityESchema.make('Settings', 'id', {
   favourites: Schema.Array(Schema.String),

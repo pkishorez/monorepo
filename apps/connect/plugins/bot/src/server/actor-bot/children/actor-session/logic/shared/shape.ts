@@ -1,0 +1,26 @@
+import { Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
+import { StdTableService } from '@kestack/std-toolkit/db';
+import {
+  ApprovalStored,
+  botTable,
+  SessionStored,
+} from '../../../../../../tables.ts';
+import { Harness } from '../../../../../services/harness/contract/index.ts';
+import { Upstream } from '../../../../../services/upstream/contract/index.ts';
+
+export const SessionShape = Actor.define('Session', {
+  description:
+    'One running session of a bot: it settles what the person answered, runs one turn of Claude on it through the gate, stores every entry as it comes, and stops when the turn ends or waits for the person.',
+  requires: [StdTableService(botTable.logicalName), Harness, Upstream],
+  input: { session: Schema.String },
+  model: { session: Schema.String },
+  message: {
+    Wrote: { session: SessionStored },
+    Asked: { approval: ApprovalStored },
+  },
+  emits: {
+    Saved: { session: SessionStored },
+    Asked: { approval: ApprovalStored },
+  },
+});
