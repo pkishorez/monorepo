@@ -1,8 +1,8 @@
 name: 🚀 deploy:connect
 
-# Connect as one: Connect Cloud (the App and the Cloud API), its database,
-# and its Cloud registry, every official Plugin's latest Package in its R2
-# bucket, from apps/connect/cloud.
+# Connect as one Worker, from apps/connect/cloud: the Hub and its API on
+# connect.<zone>, every Plugin's door on *-plugin.<zone>, and its database.
+# Official Plugins ship as GitHub Releases, not through this deploy.
 #
 # A pull request gets its own, at pr<N>-connect.kishore.app, signed in
 # through the production Auth Worker; `pnpm dev:pr` runs that branch's
@@ -128,11 +128,13 @@ jobs:
       - name: Build workspace dependencies
         run: pnpm --filter 'connect-dev^...' run build
 
-      # Builds each official Plugin's Package, which the deploy publishes to
-      # the Cloud registry, and fails when one is not the latest Release in
-      # its Release Log.
-      - name: Build and check the Plugins
-        run: pnpm -F connect-dev check:plugins
+      # The Worker's routes on *-plugin.kishore.app need the zone's id.
+      - name: Find the kishore.app zone
+        run: |
+          id=$(curl --silent --fail -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/zones?name=kishore.app" | jq -r '.result[0].id')
+          [ -n "$id" ] && [ "$id" != null ] || { echo "::error::No kishore.app zone for this token" >&2; exit 1; }
+          echo "CONNECT_ZONE_ID=$id" >> "$GITHUB_ENV"
 
       - name: Bootstrap Alchemy state store
         run: pnpm -C apps/connect/cloud exec alchemy state bootstrap --backend cloudflare
@@ -194,52 +196,6 @@ jobs:
       - name: State tree
         if: always()
         run: pnpm -C apps/connect/cloud exec alchemy state list --recursive || true
-
-  # One Worker on *-plugin.kishore.app for every stage: it forwards each
-  # Plugin page to the Connect its host names, prN-connect for prN-…, so
-  # every stage serves its own pages. It never changes per stage.
-  pages:
-    needs: detect
-    if: needs.detect.outputs.affected == 'true'
-    runs-on: ubuntu-latest
-    concurrency:
-      group: connect-pages
-      cancel-in-progress: false
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      ALLOW_DEPLOY: 'true'
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.18.0
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter connect-dev... --filter public-monorepo
-
-      - name: Build workspace dependencies
-        run: pnpm --filter 'connect-dev^...' run build
-
-      - name: Find the kishore.app zone
-        run: |
-          id=$(curl --silent --fail -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/zones?name=kishore.app" | jq -r '.result[0].id')
-          [ -n "$id" ] && [ "$id" != null ] || { echo "::error::No kishore.app zone for this token" >&2; exit 1; }
-          echo "CONNECT_ZONE_ID=$id" >> "$GITHUB_ENV"
-
-      - name: Bootstrap Alchemy state store
-        run: pnpm -C apps/connect/cloud exec alchemy state bootstrap --backend cloudflare
-
-      - name: Deploy the Plugin pages Worker
-        run: pnpm -C apps/connect/cloud exec alchemy deploy pages.run.ts --stage shared --adopt --yes
 
   summary:
     needs: [detect, deploy]
