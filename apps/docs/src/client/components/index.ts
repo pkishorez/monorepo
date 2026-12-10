@@ -13,7 +13,7 @@ export {
 } from './package-link.tsx';
 export { PartLinks } from './parts.tsx';
 export { Callout, prose } from './prose.tsx';
-export { KabukiMark, PackageMark } from './brand.tsx';
+export { PackageMark } from './brand.tsx';
 export {
   Timeline,
   carryOn,

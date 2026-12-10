@@ -9,7 +9,9 @@ import type { Theme } from '../../ui/foundations/tokens/index.ts';
  *           else the default.
  * 2. Paint  it on `<html>`: the name every token reads, the color scheme
  *           for the browser's own controls, and the background, on the
- *           page and in the `theme-color` meta.
+ *           page and in the `theme-color` meta; and every icon link that
+ *           names one file per theme, such as a favicon drawn in each
+ *           theme's colours, pointed at the theme's own.
  * 3. Follow a switch on this page, a pick made by another tab or app on
  *           the site, and, in a frame, the theme its parent shows.
  * 4. Pass   every change on to the page's own frames, which follow it
@@ -43,6 +45,8 @@ export const NAMES = {
   shown: 'ui-theme',
   /** The message a frame sends its parent, asking for the theme. */
   ask: 'ui-theme:ask',
+  /** The attribute on a `<link>` that names its file per theme, with `{theme}` where the theme's name goes: `/favicon-{theme}.svg`. */
+  icon: 'data-theme-href',
 } as const;
 
 export interface RuntimeConfig {
@@ -149,6 +153,13 @@ export function runtime(config: RuntimeConfig): void {
       .finished.then(done, done);
   };
 
+  const pointIcons = (theme: Theme): void => {
+    for (const link of document.querySelectorAll<HTMLLinkElement>(
+      `link[${names.icon}]`,
+    ))
+      link.href = link.getAttribute(names.icon)!.replace('{theme}', theme);
+  };
+
   const paint = (theme: Theme, switched: boolean): void => {
     const [scheme, background] = themes[theme]!;
     const thaw = switched ? freezeTransitions() : undefined;
@@ -166,6 +177,7 @@ export function runtime(config: RuntimeConfig): void {
       metas.push(document.head.appendChild(meta));
     }
     for (const meta of metas) meta.content = background;
+    pointIcons(theme);
     if (switched && !framed && document.body !== null && onIOSSafari())
       fadeIn(background);
     thaw?.();
@@ -195,6 +207,11 @@ export function runtime(config: RuntimeConfig): void {
   window.addEventListener(names.stop, () => stopped.abort(), on);
 
   paint(shown, false);
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', () => pointIcons(shown), {
+      ...on,
+      once: true,
+    });
 
   window.addEventListener(
     names.switch,
