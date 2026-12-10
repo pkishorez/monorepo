@@ -1,9 +1,17 @@
-import { Effect } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 import type { Principal } from '@kestack/auth-toolkit';
 import {
   connectHost,
   type Door,
+  FILE_LINK_PREFIX,
+  LINK_MAX_AGE,
+  LINK_PATH,
+  LinkAsked,
+  type LinkGiven,
   mayCall,
+  readFileLink,
+  signFileLink,
+  verifyFileLink,
   type PageAt,
   SESSION_PATH,
   TIDY_PATH,
@@ -57,6 +65,10 @@ const fromItself = (request: Request, url: URL) => {
   const origin = request.headers.get('origin');
   return origin === null ? reads(request.method) : origin === url.origin;
 };
+
+const decodeAsked = Schema.decodeUnknownOption(
+  Schema.fromJsonString(LinkAsked),
+);
 
 const signInFirst = (request: Request, page: PageAt) =>
   new Response(null, {
@@ -276,6 +288,83 @@ export const doorOver = (options: DoorOptions) => {
       return answer;
     });
 
+  const placeOf = (userId: string, page: PageAt, id: string) =>
+    Effect.gen(function* () {
+      const computer = (yield* store.computers(userId)).find(
+        (each) => each.id === id,
+      );
+      if (computer === undefined) return null;
+      const entry = (yield* store.plugins(userId)).find(
+        ({ name }) => name === page.plugin,
+      );
+      return entry === undefined || !isOn(entry, id) ? null : computer;
+    });
+
+  const giveLink = (request: Request, userId: string, page: PageAt, url: URL) =>
+    Effect.gen(function* () {
+      const text = yield* Effect.promise(() => request.text().catch(() => ''));
+      const asked = decodeAsked(text);
+      if (Option.isNone(asked))
+        return problem(400, 'BadLink', 'Ask for one file on one Computer.');
+      const { computer: id, path } = asked.value;
+      const computer = yield* placeOf(userId, page, id);
+      if (computer === null)
+        return problem(
+          404,
+          'PluginNotOn',
+          `${page.plugin} is not on a Computer ${id} of yours.`,
+        );
+      const until = options.now() + LINK_MAX_AGE;
+      const token = yield* Effect.promise(() =>
+        signFileLink(computer.key, {
+          user: userId,
+          plugin: page.plugin,
+          computer: id,
+          path,
+          until,
+        }),
+      );
+      const given: LinkGiven = {
+        url: `${url.origin}${FILE_LINK_PREFIX}${token}`,
+        until,
+      };
+      return Response.json(given, { headers: NO_STORE });
+    });
+
+  const linkedFile = (request: Request, page: PageAt, url: URL) =>
+    Effect.gen(function* () {
+      const token = url.pathname.slice(FILE_LINK_PREFIX.length);
+      const claimed = readFileLink(token);
+      if (claimed === null || claimed.plugin !== page.plugin)
+        return problem(403, 'BadLink', 'This link is not for this Plugin.');
+      const computer = (yield* store.computers(claimed.user)).find(
+        (each) => each.id === claimed.computer,
+      );
+      const link =
+        computer === undefined
+          ? null
+          : yield* Effect.promise(() =>
+              verifyFileLink(computer.key, token, options.now()),
+            );
+      if (link === null)
+        return problem(
+          403,
+          'BadLink',
+          'This link has ended or was not signed by Connect.',
+        );
+      const plain = new Request(`${url.origin}${url.pathname}`, {
+        method: request.method,
+        headers: request.headers,
+      });
+      return yield* toComputer(
+        plain,
+        link.user,
+        page,
+        link.computer,
+        `/files/${link.path}`,
+      );
+    });
+
   const answer = (
     request: Request,
     page: PageAt,
@@ -283,6 +372,30 @@ export const doorOver = (options: DoorOptions) => {
   ): Effect.Effect<Response> => {
     const url = new URL(request.url);
     const { pathname } = url;
+    if (pathname.startsWith(FILE_LINK_PREFIX))
+      return reads(request.method)
+        ? linkedFile(request, page, url)
+        : Effect.succeed(
+            new Response('Method not allowed', {
+              status: 405,
+              headers: { allow: 'GET, HEAD' },
+            }),
+          );
+    if (pathname === LINK_PATH) {
+      if (request.method !== 'POST')
+        return Effect.succeed(
+          new Response('Method not allowed', {
+            status: 405,
+            headers: { allow: 'POST' },
+          }),
+        );
+      if (request.headers.get('origin') !== url.origin)
+        return Effect.succeed(
+          problem(403, 'NotThisPlugin', 'Only this Plugin may ask for a link.'),
+        );
+      if (principal === null) return Effect.succeed(signedOut());
+      return giveLink(request, principal.user.id, page, url);
+    }
     const at = COMPUTER.exec(pathname);
     if (at !== null && !fromItself(request, url))
       return Effect.succeed(
@@ -336,6 +449,8 @@ export const doorOver = (options: DoorOptions) => {
       const drawn = await icon(page, pathname);
       if (drawn !== null) return drawn;
     }
+    if (pathname.startsWith(FILE_LINK_PREFIX))
+      return Effect.runPromise(answer(request, page, null));
     const principal = await options.whoIs(request).catch(() => undefined);
     if (principal === undefined && pathname === MANIFEST_PATH)
       return Effect.runPromise(manifest(page, null));
