@@ -58,7 +58,7 @@ export function Rail({ count }: { readonly count: number }) {
         ref={bar}
         className="fixed inset-x-0 top-14 z-30 h-px origin-left scale-x-0 bg-foreground min-[1360px]:hidden"
       />
-      <div className="fixed top-1/2 left-6 z-30 hidden h-[40svh] -translate-y-1/2 min-[1360px]:block">
+      <div className="fixed top-1/2 left-[17.5rem] z-30 hidden h-[40svh] -translate-y-1/2 min-[1360px]:block">
         <span className="absolute inset-y-0 left-0 w-px bg-border" />
         <span
           ref={fill}
