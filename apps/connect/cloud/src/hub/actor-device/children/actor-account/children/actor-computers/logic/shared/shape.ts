@@ -3,6 +3,7 @@ import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { Pages } from '../../../../../../../services/pages/contract/index.ts';
+import { Phone } from '../../../../../../../services/phone/contract/index.ts';
 import { Grouping, Listing } from '../../../../../../logic/shared/index.ts';
 import {
   Change,
@@ -26,7 +27,7 @@ export const LastGrouping = Replica.read('Computers.Grouping', {
 export const ComputersShape = Actor.define('Computers', {
   description:
     'Every Computer of the Account and every app on its list, grouped by app or by Computer: online or not, its kind, and the apps on it with how each runs, its Status line and a held update; stop or start an app, rename or remove a Computer, or open an app on its own page',
-  requires: [Cloud, Listing, Pages],
+  requires: [Cloud, Listing, Pages, Phone],
   input: Schema.Struct({ account: Schema.String }),
   props: {
     computers: Schema.Array(Computer),

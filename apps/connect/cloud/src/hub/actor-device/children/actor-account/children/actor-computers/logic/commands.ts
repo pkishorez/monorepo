@@ -3,6 +3,7 @@ import { Command } from '@kestack/kabuki';
 import { nextUlid } from '@kestack/std-toolkit/core';
 import { Replica, type Wire } from '@kestack/std-toolkit/replica';
 import { Cloud } from '../../../../../../services/cloud/contract/index.ts';
+import { Phone } from '../../../../../../services/phone/contract/index.ts';
 import { GroupingRow, Listing } from '../../../../../logic/shared/index.ts';
 import { Change } from '../../../logic/shared/index.ts';
 import { Grouping } from './shared/index.ts';
@@ -14,16 +15,22 @@ export const change = Command.make('change', {
     change: Change,
   }),
   run: ({ account, id, change: chosen }) =>
-    Effect.flatMap(Cloud, (cloud) => cloud.change(account, chosen)).pipe(
-      Effect.as({ _tag: 'ChangeEnded' as const, id, reason: null }),
-      Effect.catch((refused) =>
-        Effect.succeed({
-          _tag: 'ChangeEnded' as const,
-          id,
-          reason: refused.reason,
-        }),
-      ),
-    ),
+    Effect.gen(function* () {
+      const phone = yield* Phone;
+      yield* phone.feel('tap');
+      return yield* Effect.flatMap(Cloud, (cloud) =>
+        cloud.change(account, chosen),
+      ).pipe(
+        Effect.as({ _tag: 'ChangeEnded' as const, id, reason: null }),
+        Effect.catch((refused) =>
+          Effect.as(phone.feel('failure'), {
+            _tag: 'ChangeEnded' as const,
+            id,
+            reason: refused.reason,
+          }),
+        ),
+      );
+    }),
 });
 
 const GROUPING = 'grouping';
