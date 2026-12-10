@@ -4,6 +4,7 @@ import {
   PluginNotFound,
   PluginTaken,
 } from '@kestack/connect-protocol/hub';
+import { isOfficial } from '@kestack/connect-protocol/forward';
 import {
   nameOfSource,
   parseSource,
@@ -17,7 +18,7 @@ import { cloudTable } from './table.js';
 const entryOf = (record: PluginRecord): PluginEntry => ({
   name: record.name,
   source: record.source,
-  official: record.official,
+  official: isOfficial(record.source),
   off: record.off,
 });
 
@@ -71,7 +72,12 @@ export const add = (userId: string, given: string) =>
     const list = yield* listOf(userId);
     if (list.some((entry) => entry.name === name))
       return yield* new PluginTaken({ name });
-    return yield* upsert(userId, { name, source, official: false, off: [] });
+    return yield* upsert(userId, {
+      name,
+      source,
+      official: isOfficial(source),
+      off: [],
+    });
   });
 
 export const remove = (userId: string, name: string) =>

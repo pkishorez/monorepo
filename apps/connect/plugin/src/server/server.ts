@@ -19,6 +19,8 @@ import type {
   TableNameOf,
 } from '../shared/index.js';
 import {
+  Apps,
+  type AppsService,
   Caller,
   Files,
   type FilesService,
@@ -33,6 +35,7 @@ export type KitServices<D> =
   | Tables
   | Files
   | Status
+  | Apps
   | StdTableService<TableNameOf<D>>;
 
 type InputOf<I> = [I] extends [Fields] ? Schema.Struct<I>['Type'] : void;
@@ -99,6 +102,7 @@ export interface KitParts {
   readonly tables: TablesService;
   readonly files: FilesService;
   readonly status: StatusService;
+  readonly apps: AppsService;
 }
 
 export const started = (
@@ -111,6 +115,7 @@ export const started = (
     let context: Context.Context<any> = Context.make(Tables, tables).pipe(
       Context.add(Files, parts.files),
       Context.add(Status, parts.status),
+      Context.add(Apps, parts.apps),
     );
     for (const table of plugin.definition.tables as ReadonlyArray<PluginTable>)
       context = Context.merge(context, yield* tables.open(table));

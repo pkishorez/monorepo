@@ -111,10 +111,5 @@ export const hubHandlers = (store: ApiStore, minCli: string | null) => {
       }),
     Stop: ({ id, plugin }) => run(id, plugin, false),
     Start: ({ id, plugin }) => run(id, plugin, true),
-    TokenList: () => Effect.flatMap(userId, store.tokens.list),
-    CreateToken: ({ name }) =>
-      Effect.flatMap(userId, (user) => store.tokens.create(user, name)),
-    RevokeToken: ({ id }) =>
-      Effect.flatMap(userId, (user) => store.tokens.revoke(user, id)),
   });
 };

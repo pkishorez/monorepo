@@ -13,7 +13,7 @@ reach, and is answered with
 the Plugins it runs, each with its Source and a Credential. The Hub, a
 Kabuki Start app on the Web Platform in `src/hub/`, shows a User's
 Computers, a tab per Plugin with its page in a frame, and Settings for
-the Plugin list and MCP tokens.
+the Plugin list.
 
 Every Plugin has a door, `<plugin>-plugin[-<stage>].<zone>`, served by the
 same Worker. It serves the Plugin's shell, its UI from the online Computer
@@ -77,7 +77,7 @@ nothing else running. The Device checks who is signed in on this browser,
 then shows Sign in with Google, the Accounts still signed in here as cards
 to continue as, or the Account: Computers, a tab per Plugin, and Settings.
 The DevTools button's World drives the Fakes. `cloud` connects and stops
-Computers, reports Statuses, holds an update, makes an MCP token, slows
+Computers, reports Statuses, holds an update, slows
 writes, makes Cloud slow or unreachable, and changes an account elsewhere
 (**RemoveComputer**, **RemoveApp**, **TurnAppOff**); `pages` makes a Plugin
 door slow or missing and records where the Hub sent you back to, and its

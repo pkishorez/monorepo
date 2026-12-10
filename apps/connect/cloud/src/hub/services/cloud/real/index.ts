@@ -1,6 +1,6 @@
 import { Effect, Layer, PubSub, RcMap, Schedule, Stream } from 'effect';
 import { RpcClient } from 'effect/rpc';
-import { isOnline, MCP_PATH } from '@kestack/connect-protocol/heartbeat';
+import { isOnline } from '@kestack/connect-protocol/heartbeat';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import {
@@ -223,15 +223,6 @@ export const cloudLayer = Layer.effect(
         cloud
           .AddPlugin({ source }, as(account))
           .pipe(refused(addReasonOf), Effect.andThen(refresh(account))),
-      tokens: (account) =>
-        cloud.TokenList(undefined, as(account)).pipe(refused(reasonOf)),
-      createToken: (account, name) =>
-        cloud.CreateToken({ name }, as(account)).pipe(refused(reasonOf)),
-      revokeToken: (account, id) =>
-        cloud
-          .RevokeToken({ id }, as(account))
-          .pipe(refused(reasonOf), Effect.asVoid),
-      mcp: Effect.sync(() => `${origin()}${MCP_PATH}`),
     });
   }),
 ).pipe(

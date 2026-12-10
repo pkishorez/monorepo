@@ -10,7 +10,6 @@ import {
   Runner,
   SourceInvalid,
 } from '../shared/index.js';
-import { CreatedToken, McpToken, TOKEN_NAME_MAX } from './mcp.js';
 
 export const HUB_PATH = '/rpc/app';
 
@@ -223,10 +222,6 @@ const AddPayload = ESchema.make('AddPayload', {
 
 const NamePayload = ESchema.make('NamePayload', { name: Named }).build();
 
-const TokenPayload = ESchema.make('TokenPayload', {
-  name: Schema.NonEmptyString.check(Schema.isMaxLength(TOKEN_NAME_MAX)),
-}).build();
-
 const Changed = Schema.Union([ConnectionNotFound, PluginNotFound, PluginOff]);
 
 const Rpcs = RpcGroup.make(
@@ -274,17 +269,6 @@ const Rpcs = RpcGroup.make(
     payload: PluginPayload.schema,
     success: Schema.Void,
     error: Changed,
-  }),
-  Rpc.make('TokenList', {
-    success: Schema.Array(McpToken.schema),
-  }),
-  Rpc.make('CreateToken', {
-    payload: TokenPayload.schema,
-    success: CreatedToken.schema,
-  }),
-  Rpc.make('RevokeToken', {
-    payload: ById.schema,
-    success: Schema.Void,
   }),
 );
 

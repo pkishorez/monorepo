@@ -17,9 +17,9 @@ that may use every other app for you.
 3. **Add your apps.** A new account has none. Add one from Settings, or
    with `ke-connect add github.com/<owner>/<repo>#<plugin>`; Todos, for
    one, is `github.com/pkishorez/monorepo#todos`.
-4. **Use them from Claude.** Settings, MCP makes a token; give Claude
-   `connect.<zone>/mcp` and every app's tools work on any of your
-   Computers.
+4. **Hand them to a bot.** Add `github.com/pkishorez/monorepo#bot`, and make
+   bots that use your apps, on any of your Computers, when you ask or on a
+   schedule.
 5. **Build your own.** An app is a Plugin: actions, tables and a UI, written
    with the kit. `ke-connect check` runs its types, tests, a build and a
    check that its tables still read the data already kept; `ke-connect
@@ -36,7 +36,7 @@ where a Computer is, and a Computer answers only calls the Worker signed.
 | [`protocol/`](protocol/README.md) | `@kestack/connect-protocol` | What the CLI and Cloud say to each other: the Heartbeat, the forward, a Package.                                                     |
 | [`plugin/`](plugin/README.md)     | `@kestack/connect-plugin`   | The kit a Plugin is written with: define it, serve it, draw its UI.                                                                  |
 | [`cli/`](cli/README.md)           | `@kestack/connect`          | `ke-connect`: makes a machine a Computer, runs its Plugins, builds and checks one.                                                   |
-| [`cloud/`](cloud/README.md)       | `@kestack/connect-cloud`    | The one Worker: the Hub, the Heartbeat, every Plugin's door and the MCPs.                                                            |
+| [`cloud/`](cloud/README.md)       | `@kestack/connect-cloud`    | The one Worker: the Hub, the Heartbeat, every Plugin's door and Bot's MCP.                                                           |
 | [`plugins/`](plugins/)            | `@kestack/connect-plugin-*` | Connect's own Plugins: [todos](plugins/todos/README.md), [bookmarks](plugins/bookmarks/README.md), [video](plugins/video/README.md). |
 | [`dev/`](dev/README.md)           | `connect-dev`               | Runs every part at once, and tests them end to end.                                                                                  |
 
@@ -51,7 +51,8 @@ where a Computer is, and a Computer answers only calls the Worker signed.
   [0043](docs/adr/0043-access-you-a-plugin-bot.md) (who may call what),
   [0044](docs/adr/0044-plugins-are-published-as-github-releases.md)
   (Releases),
-  [0045](docs/adr/0045-mcp-goes-through-the-worker-with-a-token.md) (MCP) and
+  [0045](docs/adr/0045-mcp-goes-through-the-worker-with-a-token.md) (MCP),
+  [0051](docs/adr/0051-only-bot-calls-apps-and-asks-first.md) (Bot) and
   [0046](docs/adr/0046-no-plugin-registry-yet-a-user-adds-every-plugin.md)
   (a User adds every app).
 - Connect's own Plugins are released as GitHub Releases, `<plugin>@<version>`

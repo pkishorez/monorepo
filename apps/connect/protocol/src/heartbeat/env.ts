@@ -5,6 +5,7 @@ export const PluginEnv = {
   connectUrl: 'CONNECT_URL',
   connectToken: 'CONNECT_TOKEN',
   credential: 'CONNECT_CREDENTIAL',
+  cloud: 'CONNECT_CLOUD',
 } as const;
 
 export const TOKEN_HEADER = 'connect-token';

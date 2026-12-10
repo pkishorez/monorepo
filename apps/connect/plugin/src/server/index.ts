@@ -16,6 +16,8 @@ export const serve = (plugin: PluginServer): void => {
 export const Plugin = { server, test, ...Kit } as const;
 
 export {
+  Apps,
+  AppsAway,
   Caller,
   FileFailed,
   Files,
@@ -23,6 +25,12 @@ export {
   Status,
   Tables,
 } from './services.js';
-export type { FilesService, StatusService, TablesService } from './services.js';
+export type {
+  AppsAt,
+  AppsService,
+  FilesService,
+  StatusService,
+  TablesService,
+} from './services.js';
 export type { Handler, Handlers, KitServices, PluginServer } from './server.js';
 export type { Tested } from './test.js';

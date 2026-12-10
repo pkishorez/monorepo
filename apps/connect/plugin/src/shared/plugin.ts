@@ -91,7 +91,7 @@ const toTool = (action: Action): Tool.Any =>
     failure: action.error,
   })
     .annotate(Tool.Readonly, !action.changes)
-    .annotate(Tool.Destructive, action.changes);
+    .annotate(Tool.Destructive, action.confirm);
 
 const reachesRpc = (action: AnyAction) => action.for !== 'mcp';
 

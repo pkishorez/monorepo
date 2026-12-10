@@ -19,8 +19,6 @@ const TITLES: Readonly<Record<string, string>> = {
   video: 'Video',
 };
 
-const MCP = 'https://connect.kishore.app/mcp';
-
 const Status = Schema.Literals([
   'Preparing',
   'Starting',
@@ -56,12 +54,6 @@ type FakeComputer = typeof FakeComputer.Type;
 
 const FakeAdded = Schema.Struct({ name: Schema.String, source: Schema.String });
 
-const FakeToken = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  createdAt: Schema.Number,
-});
-
 const Answering = Schema.Literals(['answering', 'slow', 'unreachable']);
 
 const Pace = Schema.Literals(['quick', 'held']);
@@ -70,7 +62,6 @@ type Pace = typeof Pace.Type;
 const CloudFakeState = Schema.Struct({
   computers: Schema.Record(Schema.String, Schema.Array(FakeComputer)),
   added: Schema.Record(Schema.String, Schema.Array(FakeAdded)),
-  tokens: Schema.Record(Schema.String, Schema.Array(FakeToken)),
   made: Schema.Number,
   cloud: Answering,
   pace: Pace,
@@ -406,35 +397,12 @@ const HeldUpdate = Schema.Struct({
   update: Schema.NullOr(Schema.String),
 });
 
-const MadeToken = Schema.Struct({ email: Schema.String, name: Schema.String });
-
-const tokenMade = (now: CloudFakeState, account: string, name: string) => {
-  const made = now.made + 1;
-  const token = {
-    id: `t${made}`,
-    name: name.trim() === '' ? 'Token' : name.trim(),
-    createdAt: Date.now(),
-  };
-  return {
-    now: {
-      ...now,
-      made,
-      tokens: {
-        ...now.tokens,
-        [account]: [...(now.tokens[account] ?? []), token],
-      },
-    },
-    created: { ...token, token: `kc_mcp_${token.id}_fake${made}secret` },
-  };
-};
-
 export const cloud = Fake.make({
   name: 'cloud',
   state: CloudFakeState,
   initial: {
     computers: {},
     added: {},
-    tokens: {},
     made: 0,
     cloud: 'answering',
     pace: 'quick',
@@ -538,17 +506,6 @@ export const cloud = Fake.make({
           ),
         ),
     ),
-    MakeToken: Fake.control(
-      CloudFakeState,
-      MadeToken.annotate({
-        description:
-          'The account at email makes an MCP Token called name, in another tab or earlier.',
-      }),
-      ({ email, name }, state) =>
-        onAccount(state, email, (now, account) =>
-          Effect.succeed(tokenMade(now, account, name).now),
-        ),
-    ),
     SetPace: Fake.control(
       CloudFakeState,
       Schema.Struct({ pace: Pace }).annotate({
@@ -585,28 +542,6 @@ export const cloud = Fake.make({
           updated(state, (now) => changed(now, account, change)),
         add: (account, source) =>
           updated(state, (now) => addedTo(now, account, source)),
-        tokens: (account) =>
-          reachable(state, (now) => Effect.succeed(now.tokens[account] ?? [])),
-        createToken: (account, name) =>
-          reachable(state, () =>
-            SubscriptionRef.modify(state, (now) => {
-              const { now: next, created } = tokenMade(now, account, name);
-              return [created, next];
-            }),
-          ),
-        revokeToken: (account, id) =>
-          updated(state, (now) =>
-            Effect.succeed({
-              ...now,
-              tokens: {
-                ...now.tokens,
-                [account]: (now.tokens[account] ?? []).filter(
-                  (token) => token.id !== id,
-                ),
-              },
-            }),
-          ),
-        mcp: Effect.succeed(MCP),
       }),
     ),
 });

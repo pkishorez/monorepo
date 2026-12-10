@@ -6,7 +6,7 @@ import { stopChild, watched } from '../child.js';
 
 const HOST = '127.0.0.1';
 
-const envOf = (start: RunnerStart) => ({
+const envOf = (start: RunnerStart, cloud: string) => ({
   ...process.env,
   [PluginEnv.listen]: `${HOST}:${start.port}`,
   [PluginEnv.data]: start.data,
@@ -14,19 +14,20 @@ const envOf = (start: RunnerStart) => ({
   [PluginEnv.connectUrl]: `http://${HOST}:${start.hostPort}`,
   [PluginEnv.connectToken]: start.token,
   [PluginEnv.credential]: start.credential,
+  [PluginEnv.cloud]: cloud,
 });
 
-export const processRunner: PluginRunner = {
+export const processRunner = (cloud: string): PluginRunner => ({
   available: Effect.succeed({ _tag: 'Available' }),
   start: (start) =>
     Effect.acquireRelease(
       Effect.suspend(() => {
         const child = spawn(process.execPath, [start.file], {
           stdio: ['ignore', 'pipe', 'pipe'],
-          env: envOf(start),
+          env: envOf(start, cloud),
         });
         return watched(child, start.log, stopChild(child));
       }),
       (running) => running.stop,
     ),
-};
+});

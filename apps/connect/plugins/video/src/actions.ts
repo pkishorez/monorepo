@@ -81,7 +81,7 @@ export const removeVideo = Action.make('remove_video', {
   input: { id: Id },
   output: Schema.Struct({ removed: Schema.String }),
   error: VideoNotFound,
-  changes: true,
+  confirm: true,
 });
 
 export const watch = Action.stream('watch', {

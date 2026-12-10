@@ -73,11 +73,10 @@ reaches the network, cloudflared or GitHub.
 
 - `tests/flow/`: `ke-connect add` puts todos on the list, the Computer runs
   it, and the Browser's line works through the Worker: `/computers`, the
-  kit's own client calling `/c/<computer>/rpc`, the Plugin's MCP with its
-  `computer` argument and `computers` tool, and the one MCP at
-  `connect.<zone>/mcp`.
+  kit's own client calling `/c/<computer>/rpc`, and the one MCP at
+  `connect.<zone>/mcp` with its `computer` argument and `computers` tool.
 - `tests/access/`: every refusal, through HTTP: signed out, another
-  Plugin's Origin, MCP without a token or with a revoked one, a call to the
+  Plugin's Origin, MCP without a Credential, a call to the
   Computer that Cloud did not sign, a Plugin's Credential at another
   Plugin, and a Plugin's page at the Hub API.
 - `tests/data/`: a new Version whose tables would break the data is held

@@ -13,7 +13,6 @@ import {
   placeOfConnect,
 } from '@kestack/connect-protocol/forward';
 import { MCP_PATH } from '@kestack/connect-protocol/heartbeat';
-import { MCPS_PATH } from '@kestack/connect-protocol/hub';
 import { apiOver } from './api/index.js';
 import { cloudTable, storeOver } from './db/index.js';
 import { doorOver, mcpOver } from './door/index.js';
@@ -48,7 +47,6 @@ export const serveOver = (options: ServeOptions) => {
     store: {
       computers: store.computers.list,
       plugins: store.plugins.list,
-      userOfToken: store.tokens.userOf,
     },
     fetch: options.fetch ?? ((input, init) => fetch(input, init)),
     now: options.now ?? Date.now,
@@ -61,14 +59,14 @@ export const serveOver = (options: ServeOptions) => {
     if (page !== null)
       return page.stage !== options.stage || !allowed(url.origin)
         ? Promise.resolve(notFound())
-        : pathname === MCP_PATH
-          ? mcp.plugin(request, page)
-          : door(request, page);
+        : door(request, page);
     const place = placeOfConnect(url.hostname);
-    if (place !== null && place.stage === options.stage) {
-      if (pathname === MCP_PATH) return mcp.all(request, place);
-      if (pathname === MCPS_PATH) return mcp.mcps(request, place);
-    }
+    if (
+      place !== null &&
+      place.stage === options.stage &&
+      pathname === MCP_PATH
+    )
+      return mcp(request);
     return Promise.resolve(api(request) ?? hub(request));
   };
 };

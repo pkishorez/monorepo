@@ -1,18 +1,12 @@
-import { Effect, Layer } from 'effect';
+import { Effect } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { client } from '@kestack/rpc-toolkit/rpc/http';
-import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import { CloudClient } from '@kestack/connect-cloud/client';
 import { FORWARD_HEADER, HEALTH } from '@kestack/connect-protocol/forward';
-import {
-  HEARTBEAT_PATH,
-  HeartbeatApi,
-  VERSION_HEADER,
-} from '@kestack/connect-protocol/heartbeat';
 import { HUB_PATH } from '@kestack/connect-protocol/hub';
 import {
   CONNECT,
+  credentialOf,
   door,
   makeWorld,
   mcp,
@@ -62,49 +56,6 @@ const anonymousHub = (headers: Record<string, string> = {}) =>
     ),
   );
 
-const credentialOf = (plugin: string) =>
-  Effect.runPromise(
-    Effect.gen(function* () {
-      const protocol = yield* Layer.build(
-        client(HeartbeatApi, {
-          url: `${CONNECT}${HEARTBEAT_PATH}`,
-          headers: { [VERSION_HEADER]: '0.0.6' },
-        }),
-      );
-      const heartbeat = yield* Effect.provideContext(
-        versionedClient(HeartbeatApi),
-        protocol,
-      );
-      const answer = yield* heartbeat.Report({
-        id: 'stranger',
-        name: 'stranger',
-        key: 'stranger-key',
-        version: '0.0.6',
-        kind: 'linux',
-        url: 'https://stranger.trycloudflare.com',
-        plugins: {
-          todos: {
-            version: 'local-000000000000',
-            title: 'Todos',
-            status: { _tag: 'Ready' },
-            update: null,
-          },
-        },
-      });
-      return answer.plugins.find((each) => each.plugin === plugin)!.credential;
-    }).pipe(
-      Effect.scoped,
-      Effect.provideService(FetchHttpClient.Fetch, ((
-        input: RequestInfo | URL,
-        init?: RequestInit,
-      ) => {
-        const request = new Request(input, init);
-        request.headers.set('authorization', `Bearer ${signInToken}`);
-        return world.answer(request);
-      }) as typeof globalThis.fetch),
-    ),
-  );
-
 const rpcBody = JSON.stringify({
   _tag: 'Request',
   id: '1',
@@ -138,16 +89,10 @@ describe('who may call what, through HTTP', () => {
     expect(await refused.json()).toMatchObject({ error: 'NotThisPlugin' });
   });
 
-  it('refuses MCP without a token and with a revoked one', async () => {
-    expect((await toolsList(`${TODOS}/mcp`, null)).status).toBe(401);
+  it('refuses MCP without a Credential, and serves none at a Plugin door', async () => {
     expect((await toolsList(`${CONNECT}/mcp`, null)).status).toBe(401);
-    const created = await world.hub((hub) =>
-      hub.CreateToken({ name: 'Claude' }),
-    );
-    expect((await toolsList(`${TODOS}/mcp`, created.token)).status).toBe(200);
-    await world.hub((hub) => hub.RevokeToken({ id: created.id }));
-    expect((await toolsList(`${TODOS}/mcp`, created.token)).status).toBe(401);
-    expect((await toolsList(`${CONNECT}/mcp`, created.token)).status).toBe(401);
+    expect((await toolsList(`${CONNECT}/mcp`, 'kc_mcp_old')).status).toBe(401);
+    expect((await toolsList(`${TODOS}/mcp`, null)).status).toBe(405);
   });
 
   it('refuses a call to the Computer that Cloud did not sign', async () => {
@@ -167,11 +112,14 @@ describe('who may call what, through HTTP', () => {
   });
 
   it("lets a Plugin's Credential reach only that Plugin", async () => {
-    const todos = await credentialOf('todos');
-    expect((await toolsList(`${TODOS}/mcp`, todos)).status).toBe(200);
-    const other = await toolsList(`${NOTES}/mcp`, todos);
-    expect(other.status).toBe(403);
-    expect(await other.json()).toMatchObject({ error: 'NotAllowed' });
+    const todos = await credentialOf(world, 'todos');
+    const listed = await toolsList(`${CONNECT}/mcp`, todos);
+    expect(listed.status).toBe(200);
+    const { result } = (await listed.json()) as {
+      result: { tools: ReadonlyArray<{ name: string }> };
+    };
+    const apps = result.tools.map(({ name }) => name.split('__')[0]);
+    expect(new Set(apps)).toEqual(new Set(['todos', 'computers']));
   });
 
   it("refuses a Plugin's page calling the Hub API", async () => {

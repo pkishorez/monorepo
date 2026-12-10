@@ -115,7 +115,7 @@ export const removeBookmark = Action.make('remove_bookmark', {
   input: { id: Id },
   output: Schema.Struct({ removed: Schema.String }),
   error: BookmarkNotFound,
-  changes: true,
+  confirm: true,
 });
 
 export const watch = Action.stream('watch', {

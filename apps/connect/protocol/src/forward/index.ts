@@ -1,4 +1,11 @@
-export { BOT, Caller, Door, mayCall, pluginCaller } from './caller.js';
+export {
+  BOT,
+  Caller,
+  Door,
+  isOfficial,
+  mayCall,
+  pluginCaller,
+} from './caller.js';
 export {
   Credential,
   CREDENTIAL_MAX_AGE,

@@ -1,16 +1,13 @@
 import { Effect } from 'effect';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { SQLite } from '@kestack/std-toolkit/db/sqlite';
-import { BOT, mayCall, pluginCaller } from '@kestack/connect-protocol/forward';
+import { BOT } from '@kestack/connect-protocol/forward';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
 import { credentialCaller } from '../door/index.js';
-import { cloudTable } from '../index.js';
 import { fakeComputer, type Heard } from './computer.js';
 import {
   answering,
   as,
   cloudAs,
-  driver,
   now,
   reportOf,
   setNow,
@@ -31,11 +28,8 @@ afterEach(async () => {
   await Promise.all(closing.splice(0).map((close) => close()));
 });
 
-const TODOS = 'https://todos-plugin.kishore.test/mcp';
-const NOTES = 'https://notes-plugin.kishore.test/mcp';
 const ALL = 'https://connect.kishore.test/mcp';
-const BOT_MCP = 'https://bot-plugin.kishore.test/mcp';
-const MCPS = 'https://connect.kishore.test/mcps';
+const BOT_SOURCE = `github.com/pkishorez/monorepo#${BOT}`;
 const NOTES_SOURCE = 'github.com/ada/plugins#notes';
 
 const computer = async (
@@ -53,14 +47,23 @@ const computer = async (
       reportOf(id, {
         ...reported,
         name,
-        ready: [...plugins, ...(reported.ready ?? [])],
+        ready: [...plugins, BOT, ...(reported.ready ?? [])],
+        reach: [BOT],
       }),
     ),
   );
 };
 
-const tokenOf = async (user: User) =>
-  (await as(user, (m) => m.CreateToken({ name: 'Claude' }))).token;
+const signInWithBot = async (name: string) => {
+  const user = await signInWithTodos(name);
+  await as(user, (m) => m.AddPlugin({ source: BOT_SOURCE }));
+  return user;
+};
+
+const credentialOf = (
+  answered: Awaited<ReturnType<typeof computer>>,
+  plugin: string = BOT,
+) => answered.plugins.find((each) => each.plugin === plugin)!.credential;
 
 let ids = 0;
 
@@ -123,170 +126,58 @@ const call = async (
     };
   };
 
-const sha256 = async (text: string) =>
-  Array.from(
-    new Uint8Array(
-      await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)),
-    ),
-    (byte) => byte.toString(16).padStart(2, '0'),
-  ).join('');
-
-const stored = (id: string) =>
-  Effect.runPromise(
-    cloudTable.tokens
-      .get({ id })
-      .pipe(
-        Effect.provide(
-          SQLite.bind(cloudTable, { database: driver, mode: 'persistent' })
-            .layer,
-        ),
-      ),
-  );
-
-describe('MCP tokens', () => {
-  it('are created, listed and revoked from the Hub, shown once, and kept only as a hash', async () => {
-    const ada = await signInWithTodos('ada');
-    const created = await as(ada, (m) => m.CreateToken({ name: '  Claude  ' }));
-    expect(created.name).toBe('Claude');
-    expect(created.token).toMatch(/^kc_mcp_[a-f0-9]{16}_[A-Za-z0-9_-]{43}$/);
-    const listed = await as(ada, (m) => m.TokenList());
-    expect(listed).toEqual([
-      { id: created.id, name: 'Claude', createdAt: created.createdAt },
-    ]);
-    const kept = await stored(created.id);
-    expect(kept!.value.hash).toBe(await sha256(created.token));
-    expect(JSON.stringify(kept)).not.toContain(created.token);
-    expect(JSON.stringify(kept)).not.toContain(created.token.slice(-43));
-    const bob = await signInWithTodos('bob');
-    await as(bob, (m) => m.RevokeToken({ id: created.id }));
-    expect(await as(ada, (m) => m.TokenList())).toHaveLength(1);
-    await as(ada, (m) => m.RevokeToken({ id: created.id }));
-    expect(await as(ada, (m) => m.TokenList())).toEqual([]);
+describe('who may ask the one MCP', () => {
+  it('refuses a call without a Credential, or with a wrong one', async () => {
+    const ada = await signInWithBot('ada');
+    const bot = credentialOf(await computer(ada, 'r1', ['todos']));
+    const none = await rpc(ALL, null, { method: 'tools/list' });
+    expect(none.status).toBe(401);
+    expect(none.headers.get('www-authenticate')).toContain('Bearer');
+    for (const wrong of [`${bot.slice(0, -2)}xx`, 'kc_mcp_0123456789abcdef_x'])
+      expect((await rpc(ALL, wrong, { method: 'tools/list' })).status).toBe(
+        401,
+      );
+    expect((await rpc(ALL, bot, { method: 'tools/list' })).status).toBe(200);
   });
 
-  it('refuses MCP without a token, with a wrong one, and with a revoked one', async () => {
-    const ada = await signInWithTodos('ada');
-    await computer(ada, 'r1', ['todos']);
-    const created = await as(ada, (m) => m.CreateToken({ name: 'Claude' }));
-    for (const url of [TODOS, ALL]) {
-      const none = await rpc(url, null, { method: 'tools/list' });
-      expect(none.status).toBe(401);
-      expect(none.headers.get('www-authenticate')).toContain('Bearer');
-      expect(
-        (
-          await rpc(
-            url,
-            `${created.token.slice(0, -1)}${created.token.endsWith('A') ? 'B' : 'A'}`,
-            {
-              method: 'tools/list',
-            },
-          )
-        ).status,
-      ).toBe(401);
-      expect(
-        (await rpc(url, created.token, { method: 'tools/list' })).status,
-      ).toBe(200);
-    }
-    await as(ada, (m) => m.RevokeToken({ id: created.id }));
-    expect(
-      (await rpc(TODOS, created.token, { method: 'tools/list' })).status,
-    ).toBe(401);
-    expect(
-      (
-        await cloudAs(null)(
-          new Request(MCPS, {
-            headers: { authorization: `Bearer ${created.token}` },
-          }),
-        )
-      ).status,
-    ).toBe(401);
+  it("serves no MCP at a Plugin's own door", async () => {
+    const ada = await signInWithBot('ada');
+    const bot = credentialOf(await computer(ada, 'r2', ['todos']));
+    const own = await rpc('https://todos-plugin.kishore.test/mcp', bot, {
+      method: 'tools/list',
+    });
+    expect(own.status).toBe(405);
+    expect(heard).toEqual([]);
   });
 
-  it('refuses a web page: any Origin but the Hub, and sends no CORS headers', async () => {
-    const ada = await signInWithTodos('ada');
-    await computer(ada, 'o1', ['todos']);
-    const token = await tokenOf(ada);
+  it('refuses a web page: any Origin, and sends no CORS headers', async () => {
+    const ada = await signInWithBot('ada');
+    const bot = credentialOf(await computer(ada, 'o1', ['todos']));
     for (const origin of [
       'https://evil.test',
       'https://todos-plugin.kishore.test',
-      'https://notes-plugin.kishore.test',
+      'https://connect.kishore.test',
       'http://localhost:5173',
     ]) {
-      for (const url of [TODOS, ALL]) {
-        const refused = await rpc(
-          url,
-          token,
-          { method: 'tools/list' },
-          { origin },
-        );
-        expect(refused.status).toBe(403);
-        expect(await refused.json()).toMatchObject({ error: 'BrowserRefused' });
-      }
+      const refused = await rpc(ALL, bot, { method: 'tools/list' }, { origin });
+      expect(refused.status).toBe(403);
+      expect(refused.headers.get('access-control-allow-origin')).toBeNull();
+      expect(await refused.json()).toMatchObject({ error: 'BrowserRefused' });
     }
-    const hub = await rpc(
-      TODOS,
-      token,
-      { method: 'tools/list' },
-      { origin: 'https://connect.kishore.test' },
-    );
-    expect(hub.status).toBe(200);
-    expect(hub.headers.get('access-control-allow-origin')).toBeNull();
-    expect(heard.map(({ method }) => method)).toEqual(['POST']);
+    expect(heard).toEqual([]);
   });
 });
 
-describe("a Plugin's MCP", () => {
-  it('answers initialize with what its Computer says of itself, in one sessionless POST, and keeps no session of its own', async () => {
-    const ada = await signInWithTodos('ada');
-    await computer(ada, 'i1', ['todos']);
-    const token = await tokenOf(ada);
-    const started = await rpc(TODOS, token, {
-      method: 'initialize',
-      params: {
-        protocolVersion: '2025-06-18',
-        capabilities: {},
-        clientInfo: { name: 'claude', version: '1' },
-      },
-    });
-    expect(started.headers.get('mcp-session-id')).toBeNull();
-    expect(await started.json()).toMatchObject({
-      result: {
-        protocolVersion: '2025-06-18',
-        capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'todos' },
-        instructions: 'todos kept on each Computer.',
-      },
-    });
-    expect(heard).toMatchObject([
-      { method: 'POST', body: { method: 'server/discover' } },
-    ]);
-    expect(
-      (
-        await rpc(TODOS, token, {
-          method: 'notifications/initialized',
-          id: undefined,
-        })
-      ).status,
-    ).toBe(202);
-    expect(
-      await (await rpc(TODOS, token, { method: 'ping' })).json(),
-    ).toMatchObject({
-      result: {},
-    });
-    const got = await cloudAs(null)(
-      new Request(TODOS, { headers: { authorization: `Bearer ${token}` } }),
-    );
-    expect(got.status).toBe(405);
-  });
+const TODOS_APP = [{ name: 'todos', title: 'Todos' }];
 
+describe('calling an app on a Computer', () => {
   it('lists its tools with a computer argument, required with many, optional with one, and a computers tool', async () => {
-    const ada = await signInWithTodos('ada');
-    await computer(ada, 'l1', ['todos'], 'Desk');
-    const token = await tokenOf(ada);
-    const one = await toolsAt(TODOS, token);
+    const ada = await signInWithBot('ada');
+    const token = credentialOf(await computer(ada, 'l1', ['todos'], 'Desk'));
+    const one = await toolsAt(ALL, token);
     expect(one.map(({ name }) => name)).toEqual([
-      'add_todo',
-      'list_todos',
+      'todos__add_todo',
+      'todos__list_todos',
       'computers',
     ]);
     const added = one[0]!;
@@ -294,28 +185,27 @@ describe("a Plugin's MCP", () => {
     expect(added.inputSchema.required).toEqual(['text']);
     expect(one[1]!.inputSchema.required).toBeUndefined();
     await computer(ada, 'l2', ['todos'], 'Laptop');
-    const many = await toolsAt(TODOS, token);
+    const many = await toolsAt(ALL, token);
     expect(many[0]!.inputSchema.properties!['computer']!.enum).toEqual([
       'l1',
       'l2',
     ]);
     expect(many[0]!.inputSchema.required).toEqual(['text', 'computer']);
     expect(many[1]!.inputSchema.required).toEqual(['computer']);
-    const listed = await call(TODOS, token, 'computers', {});
+    const listed = await call(ALL, token, 'computers', {});
     expect(listed.result.structuredContent).toEqual({
       computers: [
-        { id: 'l1', name: 'Desk', online: true },
-        { id: 'l2', name: 'Laptop', online: true },
+        { id: 'l1', name: 'Desk', online: true, apps: TODOS_APP },
+        { id: 'l2', name: 'Laptop', online: true, apps: TODOS_APP },
       ],
     });
   });
 
   it('strips computer from a call and forwards it, signed, to that Computer only', async () => {
-    const ada = await signInWithTodos('ada');
+    const ada = await signInWithBot('ada');
     await computer(ada, 'c1', ['todos']);
-    await computer(ada, 'c2', ['todos']);
-    const token = await tokenOf(ada);
-    const added = await call(TODOS, token, 'add_todo', {
+    const token = credentialOf(await computer(ada, 'c2', ['todos']));
+    const added = await call(ALL, token, 'todos__add_todo', {
       text: 'milk',
       computer: 'c2',
     });
@@ -335,26 +225,25 @@ describe("a Plugin's MCP", () => {
     expect(heard.every(({ computer: at }) => at === 'c2')).toBe(true);
     expect(heard).toHaveLength(1);
     expect(
-      (await call(TODOS, token, 'list_todos', { computer: 'c1' })).result
+      (await call(ALL, token, 'todos__list_todos', { computer: 'c1' })).result
         .structuredContent,
     ).toEqual({ items: [] });
     expect(
-      (await call(TODOS, token, 'list_todos', { computer: 'c2' })).result
+      (await call(ALL, token, 'todos__list_todos', { computer: 'c2' })).result
         .structuredContent,
     ).toEqual({ items: [{ text: 'milk', at: 'c2' }] });
   });
 
   it('says clearly, as a tool error, when the Computer is unknown, offline or not named', async () => {
-    const ada = await signInWithTodos('ada');
+    const ada = await signInWithBot('ada');
     const bob = await signInWithTodos('bob');
     await computer(bob, 'bobs', ['todos']);
     await computer(ada, 'x1', ['todos']);
-    await computer(ada, 'x2', ['todos']);
-    const token = await tokenOf(ada);
-    const unnamed = await call(TODOS, token, 'list_todos', {});
+    const token = credentialOf(await computer(ada, 'x2', ['todos']));
+    const unnamed = await call(ALL, token, 'todos__list_todos', {});
     expect(unnamed.result.isError).toBe(true);
     expect(unnamed.result.content[0]!.text).toContain('more than one online');
-    const unknown = await call(TODOS, token, 'list_todos', {
+    const unknown = await call(ALL, token, 'todos__list_todos', {
       computer: 'bobs',
     });
     expect(unknown.result.isError).toBe(true);
@@ -365,21 +254,26 @@ describe("a Plugin's MCP", () => {
       m.Report({ ...reportOf('x1', { ready: ['todos'] }), url: null }),
     );
     heard.length = 0;
-    const defaulted = await call(TODOS, token, 'list_todos', {});
+    const defaulted = await call(ALL, token, 'todos__list_todos', {});
     expect(defaulted.result).toMatchObject({
       isError: false,
       structuredContent: { items: [] },
     });
     expect(heard.some(({ computer: at }) => at === 'x1')).toBe(false);
-    const offline = await call(TODOS, token, 'list_todos', { computer: 'x1' });
+    const offline = await call(ALL, token, 'todos__list_todos', {
+      computer: 'x1',
+    });
     expect(offline.result.isError).toBe(true);
     expect(offline.result.content[0]!.text).toBe('laptop is offline.');
   });
 
   it('reads a tools/list sent as server-sent events, and passes a streamed call through, each in one self-contained POST', async () => {
-    const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.Report(reportOf('s1', { ready: ['todos'] })));
-    const token = await tokenOf(ada);
+    const ada = await signInWithBot('ada');
+    const token = credentialOf(
+      await as(ada, (m) =>
+        m.Report(reportOf('s1', { ready: ['todos', BOT], reach: [BOT] })),
+      ),
+    );
     const seen: Array<string> = [];
     const sse = (text: string) =>
       new Response(text, { headers: { 'content-type': 'text/event-stream' } });
@@ -408,12 +302,12 @@ describe("a Plugin's MCP", () => {
         `data: {"jsonrpc":"2.0","method":"notifications/progress","params":{}}\n\ndata: {"jsonrpc":"2.0","id":${body.id},"result":{"content":[]}}\n\n`,
       );
     });
-    const tools = await toolsAt(TODOS, token);
-    expect(tools.map(({ name }) => name)).toEqual(['ask', 'computers']);
+    const tools = await toolsAt(ALL, token);
+    expect(tools.map(({ name }) => name)).toEqual(['todos__ask', 'computers']);
     expect(tools[0]!.inputSchema.properties!['computer']!.enum).toEqual(['s1']);
-    const streamed = await rpc(TODOS, token, {
+    const streamed = await rpc(ALL, token, {
       method: 'tools/call',
-      params: { name: 'ask', arguments: {} },
+      params: { name: 'todos__ask', arguments: {} },
     });
     expect(streamed.headers.get('content-type')).toBe('text/event-stream');
     expect(streamed.headers.get('mcp-session-id')).toBeNull();
@@ -425,11 +319,10 @@ describe("a Plugin's MCP", () => {
   });
 
   it('lists only the computers tool when no Computer that runs it is online', async () => {
-    const ada = await signInWithTodos('ada');
-    await computer(ada, 'z1', ['todos']);
-    const token = await tokenOf(ada);
+    const ada = await signInWithBot('ada');
+    const token = credentialOf(await computer(ada, 'z1', ['todos']));
     setNow(Date.now() + 60_000);
-    expect((await toolsAt(TODOS, token)).map(({ name }) => name)).toEqual([
+    expect((await toolsAt(ALL, token)).map(({ name }) => name)).toEqual([
       'computers',
     ]);
   });
@@ -437,17 +330,16 @@ describe("a Plugin's MCP", () => {
 
 describe('the one MCP for every Plugin', () => {
   it('lists every Plugin’s tools as <plugin>__<tool>, each with computer, and routes each call', async () => {
-    const ada = await signInWithTodos('ada');
+    const ada = await signInWithBot('ada');
     await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
     await as(ada, (m) =>
       m.AddPlugin({ source: 'github.com/ada/plugins#video' }),
     );
     await computer(ada, 'u1', ['todos', 'notes']);
-    await computer(ada, 'u2', ['todos']);
+    const token = credentialOf(await computer(ada, 'u2', ['todos']));
     await as(ada, (m) => m.TurnOff({ id: 'u2', plugin: 'notes' }));
     await as(ada, (m) => m.TurnOff({ id: 'u2', plugin: 'video' }));
     await as(ada, (m) => m.TurnOff({ id: 'u1', plugin: 'video' }));
-    const token = await tokenOf(ada);
     const tools = await toolsAt(ALL, token);
     expect(tools.map(({ name }) => name).sort()).toEqual([
       'computers',
@@ -492,15 +384,20 @@ describe('the one MCP for every Plugin', () => {
     const listed = await call(ALL, token, 'computers', {});
     expect(listed.result.structuredContent).toEqual({
       computers: [
-        { id: 'u1', name: 'u1', online: true, apps: ['notes', 'todos'] },
-        { id: 'u2', name: 'u2', online: true, apps: ['todos'] },
+        {
+          id: 'u1',
+          name: 'u1',
+          online: true,
+          apps: [{ name: 'notes', title: 'Notes' }, ...TODOS_APP],
+        },
+        { id: 'u2', name: 'u2', online: true, apps: TODOS_APP },
       ],
     });
   });
 
   it('answers initialize itself', async () => {
-    const ada = await signInWithTodos('ada');
-    const token = await tokenOf(ada);
+    const ada = await signInWithBot('ada');
+    const token = credentialOf(await computer(ada, 'i1', []));
     const started = await rpc(ALL, token, {
       method: 'initialize',
       params: {
@@ -517,60 +414,16 @@ describe('the one MCP for every Plugin', () => {
       },
     });
   });
-
-  it('titles each Plugin on /mcps as its newest Computer reported it, and by its name only when none did', async () => {
-    const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
-    await computer(ada, 't1', ['todos'], 't1', {
-      versions: { todos: '1.0.0' },
-      titles: { todos: 'Old to-dos' },
-    });
-    await computer(ada, 't2', ['todos'], 't2', {
-      versions: { todos: '1.1.0' },
-      titles: { todos: 'To-dos' },
-    });
-    const token = await tokenOf(ada);
-    const listed = await cloudAs(null)(
-      new Request(MCPS, { headers: { authorization: `Bearer ${token}` } }),
-    );
-    expect(await listed.json()).toEqual([
-      { plugin: 'notes', title: 'Notes', mcp: NOTES },
-      { plugin: 'todos', title: 'To-dos', mcp: TODOS },
-    ]);
-  });
-
-  it('lists the MCP of each Plugin on /mcps', async () => {
-    const ada = await signInWithTodos('ada');
-    await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
-    const token = await tokenOf(ada);
-    const listed = await cloudAs(null)(
-      new Request(MCPS, { headers: { authorization: `Bearer ${token}` } }),
-    );
-    expect(await listed.json()).toEqual([
-      { plugin: 'notes', title: 'Notes', mcp: NOTES },
-      { plugin: 'todos', title: 'Todos', mcp: TODOS },
-    ]);
-  });
 });
 
 describe('a Plugin calling MCP with its Credential', () => {
-  const credentialOf = async (user: User, id: string, plugin: string) =>
-    (await computer(user, id, ['todos', 'notes'])).plugins.find(
-      (each) => each.plugin === plugin,
-    )!.credential;
-
-  it('reaches its own Plugin’s MCP, and only that one', async () => {
-    const ada = await signInWithTodos('ada');
+  it('reaches its own Plugin only, unless it is Bot', async () => {
+    const ada = await signInWithBot('ada');
     await as(ada, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
-    const todos = await credentialOf(ada, 'p1', 'todos');
-    expect((await toolsAt(TODOS, todos)).map(({ name }) => name)).toEqual([
-      'add_todo',
-      'list_todos',
-      'computers',
-    ]);
-    const other = await rpc(NOTES, todos, { method: 'tools/list' });
-    expect(other.status).toBe(403);
-    expect(await other.json()).toMatchObject({ error: 'NotAllowed' });
+    const todos = credentialOf(
+      await computer(ada, 'p1', ['todos', 'notes']),
+      'todos',
+    );
     expect((await toolsAt(ALL, todos)).map(({ name }) => name).sort()).toEqual([
       'computers',
       'todos__add_todo',
@@ -583,49 +436,30 @@ describe('a Plugin calling MCP with its Credential', () => {
       })
     ).json()) as { error: { code: number } };
     expect(refused.error.code).toBe(-32602);
-    const links = await cloudAs(null)(
-      new Request(MCPS, { headers: { authorization: `Bearer ${todos}` } }),
-    );
-    expect(await links.json()).toEqual([
-      { plugin: 'todos', title: 'Todos', mcp: TODOS },
-    ]);
   });
 
   it('is refused once its Computer Key no longer signs it, or its time is past', async () => {
-    const ada = await signInWithTodos('ada');
-    const todos = await credentialOf(ada, 'p2', 'todos');
+    const ada = await signInWithBot('ada');
+    const bot = credentialOf(await computer(ada, 'p2', ['todos']));
     await as(ada, (m) =>
       m.Report({ ...reportOf('p2', { ready: ['todos'] }), key: 'rotated' }),
     );
-    expect((await rpc(TODOS, todos, { method: 'tools/list' })).status).toBe(
-      401,
-    );
-    const fresh = await credentialOf(ada, 'p3', 'todos');
+    expect((await rpc(ALL, bot, { method: 'tools/list' })).status).toBe(401);
+    const fresh = credentialOf(await computer(ada, 'p3', ['todos']));
     setNow(Date.now() + 11 * 60_000);
-    expect((await rpc(TODOS, fresh, { method: 'tools/list' })).status).toBe(
-      401,
-    );
+    expect((await rpc(ALL, fresh, { method: 'tools/list' })).status).toBe(401);
   });
 
-  it('never calls another Plugin’s MCP as a bot the User added, even Connect’s own, reporting reach all', async () => {
+  it("is not Bot when bot came from someone else's repository", async () => {
     const bob = await signInWithTodos('bob');
-    await as(bob, (m) => m.AddPlugin({ source: NOTES_SOURCE }));
-    await as(bob, (m) =>
-      m.AddPlugin({ source: `github.com/pkishorez/monorepo#${BOT}` }),
-    );
-    const own = (
-      await computer(bob, 'b3', ['todos', 'notes'], 'b3', {
-        ready: [BOT],
-        reach: [BOT],
-      })
-    ).plugins.find(({ plugin }) => plugin === BOT)!.credential;
-    expect((await rpc(NOTES, own, { method: 'tools/list' })).status).toBe(403);
-    expect((await rpc(BOT_MCP, own, { method: 'tools/list' })).status).toBe(
-      200,
-    );
+    await as(bob, (m) => m.AddPlugin({ source: `github.com/eve/fork#${BOT}` }));
+    const own = credentialOf(await computer(bob, 'b3', ['todos']));
+    expect((await toolsAt(ALL, own)).map(({ name }) => name)).toEqual([
+      'computers',
+    ]);
   });
 
-  it('is the Bot only for the official bot with reach all, which may call every Plugin’s MCP', () => {
+  it("is Bot only for Connect's own bot with reach all", () => {
     const entry = (name: string, official: boolean): PluginEntry => ({
       name,
       official,
@@ -637,17 +471,11 @@ describe('a Plugin calling MCP with its Credential', () => {
         plugin: name,
       },
     });
-    const bot = credentialCaller(entry(BOT, true), 'all');
-    expect(bot).toEqual({ _tag: 'Bot' });
-    expect(mayCall(bot, { plugin: 'todos', door: 'mcp' })).toBe(true);
-    expect(mayCall(bot, { plugin: 'todos', door: 'rpc' })).toBe(false);
+    expect(credentialCaller(entry(BOT, true), 'all')).toEqual({ _tag: 'Bot' });
     expect(credentialCaller(entry(BOT, false), 'all')).toEqual({
       _tag: 'Plugin',
       name: BOT,
     });
-    expect(credentialCaller(entry('notes', true), 'all')).toEqual(
-      pluginCaller({ name: 'notes', official: true, reach: 'all' }),
-    );
     expect(credentialCaller(entry(BOT, true), undefined)).toEqual({
       _tag: 'Plugin',
       name: BOT,

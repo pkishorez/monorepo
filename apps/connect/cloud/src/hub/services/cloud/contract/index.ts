@@ -14,18 +14,6 @@ export class Cloud extends Context.Service<
       account: string,
       source: string,
     ) => Effect.Effect<void, Refused>;
-    readonly tokens: (
-      account: string,
-    ) => Effect.Effect<ReadonlyArray<Token>, Refused>;
-    readonly createToken: (
-      account: string,
-      name: string,
-    ) => Effect.Effect<CreatedToken, Refused>;
-    readonly revokeToken: (
-      account: string,
-      id: string,
-    ) => Effect.Effect<void, Refused>;
-    readonly mcp: Effect.Effect<string>;
   }
 >()('Device/service/Cloud') {}
 
@@ -88,13 +76,3 @@ export type Change =
     }
   | { readonly _tag: 'RemoveComputer'; readonly computer: string }
   | { readonly _tag: 'RemovePlugin'; readonly plugin: string };
-
-export interface Token {
-  readonly id: string;
-  readonly name: string;
-  readonly createdAt: number;
-}
-
-export interface CreatedToken extends Token {
-  readonly token: string;
-}

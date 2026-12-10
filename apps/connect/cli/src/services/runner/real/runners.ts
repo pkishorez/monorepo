@@ -11,7 +11,7 @@ import {
 import { dockerRunner } from './docker/runner.js';
 import { processRunner } from './process/runner.js';
 
-const RUNNERS: Record<Kind, PluginRunner> = {
+const RUNNERS: Record<Kind, (cloud: string) => PluginRunner> = {
   process: processRunner,
   docker: dockerRunner,
 };
@@ -68,7 +68,10 @@ const oneAtATime = (runner: PluginRunner): PluginRunner => ({
     }),
 });
 
-export const runnerOf = (kind: Kind): PluginRunner => oneAtATime(RUNNERS[kind]);
+export const runnerOf =
+  (cloud: string) =>
+  (kind: Kind): PluginRunner =>
+    oneAtATime(RUNNERS[kind](cloud));
 
 export const freePort = Effect.callback<number, StartFailed>((resume) => {
   const probe = createServer();

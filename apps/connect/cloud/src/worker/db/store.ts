@@ -12,12 +12,6 @@ import {
   type Signer,
 } from './computers.js';
 import { add, listOf, remove as removePlugin, turn } from './plugins.js';
-import {
-  create as createToken,
-  list as listTokens,
-  revoke as revokeToken,
-  userOf,
-} from './tokens.js';
 
 export type CloudTable = StdTableService<'connections'>;
 
@@ -48,12 +42,6 @@ export const storeOver = <E>(table: Layer.Layer<CloudTable, E>) => {
         over(removePlugin(userId, name)),
       turn: (userId: string, name: string, computer: string, on: boolean) =>
         over(turn(userId, name, computer, on)),
-    },
-    tokens: {
-      list: (userId: string) => over(listTokens(userId)),
-      create: (userId: string, name: string) => over(createToken(userId, name)),
-      revoke: (userId: string, id: string) => over(revokeToken(userId, id)),
-      userOf: (token: string) => over(userOf(token)),
     },
   };
 };

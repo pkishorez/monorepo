@@ -21,7 +21,6 @@ const isSection = (value: unknown): value is Section =>
 export function Body(
   self: ViewPropsOf<typeof SettingsShape> & {
     readonly plugins: ReactNode;
-    readonly mcp: ReactNode;
     readonly thisDevice: ReactNode;
   },
 ) {
@@ -48,7 +47,6 @@ export function Body(
             className="flex w-full"
           >
             <TabsTab value="apps">Apps</TabsTab>
-            <TabsTab value="mcp">MCP</TabsTab>
             <TabsTab value="account">Account</TabsTab>
             <TabsTab value="device">Device</TabsTab>
           </TabsList>
@@ -56,9 +54,6 @@ export function Body(
         <TabsPanels className="grow">
           <TabsPanel value="apps" className={`pt-2 ${GUTTER_CLASS}`}>
             {self.plugins}
-          </TabsPanel>
-          <TabsPanel value="mcp" className={`pt-2 ${GUTTER_CLASS}`}>
-            {self.mcp}
           </TabsPanel>
           <TabsPanel value="account" className={`pt-2 ${GUTTER_CLASS}`}>
             <AccountPanel self={self} />

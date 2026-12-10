@@ -71,11 +71,11 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 
 ### `.`
 
-| Export          | What it does                                                                                                         |
-| --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `Action.make`   | Declares one action: its input, output and error, who calls it (`rpc`, `mcp` or `both`) and whether it changes data. |
-| `Action.stream` | Declares a stream the UI follows.                                                                                    |
-| `Plugin.define` | Declares a Plugin: its name, title, about, Minimum CLI, tables and actions, with the RpcGroup and Toolkit they make. |
+| Export          | What it does                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Action.make`   | Declares one action: its input, output and error, who calls it (`rpc`, `mcp` or `both`) whether it changes data, and whether to ask first. |
+| `Action.stream` | Declares a stream the UI follows.                                                                                                          |
+| `Plugin.define` | Declares a Plugin: its name, title, about, Minimum CLI, tables and actions, with the RpcGroup and Toolkit they make.                       |
 
 ### `./server`
 
@@ -86,11 +86,14 @@ pnpm add -D @kestack/connect-plugin effect react @kestack/std-toolkit @tanstack/
 | `Plugin.table`    | Opens one of the Plugin's declared tables, and refuses any other.                                                           |
 | `Plugin.files`    | The Plugin's Files in its data folder: write, read, list, remove, and the url of each.                                      |
 | `Plugin.status`   | Sets the line of the Plugin's Status.                                                                                       |
+| `Plugin.apps`     | Gives the address of the one MCP over every Plugin, with a fresh Credential; only Bot sees other Plugins there.             |
 | `Plugin.caller`   | Says who called the action being answered.                                                                                  |
 | `serve`           | Runs a Plugin server under the CLI; the build's `server.mjs` calls it.                                                      |
 | `Tables`          | The Service behind `Plugin.table`.                                                                                          |
 | `Files`           | The Service behind `Plugin.files`.                                                                                          |
 | `Status`          | The Service behind `Plugin.status`.                                                                                         |
+| `Apps`            | The Service behind `Plugin.apps`.                                                                                           |
+| `AppsAway`        | The error when the one MCP cannot be reached yet, with `why`.                                                               |
 | `Caller`          | The Service behind `Plugin.caller`.                                                                                         |
 | `PluginCannotRun` | The error a Plugin server fails to start with, its `why` shown as the Plugin's Status.                                      |
 | `FileFailed`      | The error a File fails with: a path out of `files/`, or a file that is not there.                                           |
@@ -168,7 +171,8 @@ export default Plugin.server(TodosPlugin, {
 - An action with `for: 'mcp'` or `'both'` (the default) must say what it
   does in `about`; one with `for: 'rpc'` is for the UI alone. A stream is
   for the UI alone.
-- `changes` marks a tool destructive for agents, else read-only.
+- `changes` marks a tool as not read-only for agents. `confirm: true`, for one
+  that loses something, marks it destructive too, so Bot asks before it.
 - A handler may use the kit's services, every declared table, and what its
   `layer` gives; anything else is a type error.
 

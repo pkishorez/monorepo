@@ -29,8 +29,8 @@ file is stricter, this file wins for the Hub.
    change says why beside it, with Retry and Dismiss. Nothing is queued.
 5. **Thumb first.** 44px targets, 16px input text, `env(safe-area-inset-*)`
    on every edge, `dvh` never `vh`, hover only through `hover:`.
-6. **Mono is for what you copy**: the connect command, the MCP address,
-   tokens and the `claude mcp add` line.
+6. **Mono is for what you copy**: the connect command and an app's
+   GitHub address.
 7. **Removing keeps data, and says so.** Every such sheet says the app's
    data stays on each Computer.
 8. **Say a thing once.** The normal state is quiet; only what differs gets
@@ -142,19 +142,13 @@ with its dot and status, and **Open Computers**.
 
 ### Settings
 
-Header "Settings" and pill tabs **Apps**, **MCP**, **Account**, **Device**.
+Header "Settings" and pill tabs **Apps**, **Account**, **Device**.
 
 - **Apps**: a card per app the User added, its GitHub address under the
   title, a switch per Computer, and a `⋯` with **Remove…** (confirm). A new
   account has none. Below, "Add an app": a GitHub address
   field, `github.com/owner/repo#app`, checked as you type once it has a
   `#`: not GitHub, a folder, or a name already on the list each say why, and **Add** stays off until it will do.
-- **MCP**: "Address", `connect.<zone>/mcp` with copy, and one line on
-  what it is. "Tokens": a new token shows once in a box, "Copy <name>’s
-  token now. It isn’t shown again.", with copy, the `claude mcp add` line
-  to paste under "Use with Claude Code", and **Done**. Then each token with
-  "Made <time>" and **Revoke** (confirm), and a name field with
-  **Create**. If Cloud is down, it says so with **Try again**.
 - **Account**: the Accounts on this browser to switch to, add one,
   **Sign out** and **Sign out of every Account**.
 - **Device**: "Appearance", the theme. The build this page runs and where

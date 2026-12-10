@@ -8,12 +8,19 @@ import { fileURLToPath } from 'node:url';
 import { Effect, Exit, Layer, Scope } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { vi } from 'vitest';
+import { client } from '@kestack/rpc-toolkit/rpc/http';
+import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import { Runtime } from '@kestack/kabuki';
 import { fakeGuard, fakeSignIn } from '@kestack/auth-toolkit/fake';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { CloudClient } from '@kestack/connect-cloud/client';
 import { cloudTable, serveOver } from '@kestack/connect-cloud/server';
+import {
+  HEARTBEAT_PATH,
+  HeartbeatApi,
+  VERSION_HEADER,
+} from '@kestack/connect-protocol/heartbeat';
 import type { Connection } from '@kestack/connect-protocol/hub';
 import { Cli, type Input } from '../../cli/src/actor-cli/index.ts';
 import {
@@ -218,7 +225,7 @@ export const makeWorld = async (name: string) => {
     const layer = Layer.mergeAll(
       heartbeatLayer({ cloud: cloud.url, version: CLI_VERSION }),
       serverLayer,
-      runnerLayer,
+      runnerLayer(cloud.url),
       computerLayer,
       releasesLayer({
         packages: join(home, 'packages'),
@@ -273,7 +280,9 @@ export const makeWorld = async (name: string) => {
   ) =>
     vi.waitFor(
       async () => {
-        const [only] = await hub((each) => each.List());
+        const only = (await hub((each) => each.List())).find(
+          ({ name }) => name !== STRANGER,
+        );
         if (only === undefined || !check(only))
           throw new Error(`not yet: ${JSON.stringify(only?.plugins ?? null)}`);
         return only;
@@ -310,6 +319,51 @@ export const makeWorld = async (name: string) => {
 };
 
 export type World = Awaited<ReturnType<typeof makeWorld>>;
+
+const STRANGER = 'stranger';
+
+export const credentialOf = (world: World, plugin: string) =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const protocol = yield* Layer.build(
+        client(HeartbeatApi, {
+          url: `${CONNECT}${HEARTBEAT_PATH}`,
+          headers: { [VERSION_HEADER]: '0.0.6' },
+        }),
+      );
+      const heartbeat = yield* Effect.provideContext(
+        versionedClient(HeartbeatApi),
+        protocol,
+      );
+      const answer = yield* heartbeat.Report({
+        id: STRANGER,
+        name: STRANGER,
+        key: 'stranger-key',
+        version: '0.0.6',
+        kind: 'linux',
+        url: 'https://stranger.trycloudflare.com',
+        plugins: {
+          todos: {
+            version: 'local-000000000000',
+            title: 'Todos',
+            status: { _tag: 'Ready' },
+            update: null,
+          },
+        },
+      });
+      return answer.plugins.find((each) => each.plugin === plugin)!.credential;
+    }).pipe(
+      Effect.scoped,
+      Effect.provideService(FetchHttpClient.Fetch, ((
+        input: RequestInfo | URL,
+        init?: RequestInit,
+      ) => {
+        const request = new Request(input, init);
+        request.headers.set('authorization', `Bearer ${signInToken}`);
+        return world.answer(request);
+      }) as typeof globalThis.fetch),
+    ),
+  );
 
 export const ready =
   (plugin: string, version?: string) => (connection: Connection) =>

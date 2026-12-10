@@ -14,6 +14,8 @@ import type {
 import type { PluginServer } from './server.js';
 import { mcpRoutes, rpcHandlers, started, toolHandlers } from './server.js';
 import {
+  type AppsAt,
+  AppsAway,
   cleanPath,
   FileFailed,
   type FilesService,
@@ -106,7 +108,7 @@ const overChannel = (definition: AnyDefinition, handlers: Layer.Layer<any>) =>
 export const test = <D extends AnyDefinition>(
   definition: D,
   plugin: PluginServer<D>,
-  options: { readonly computer?: string } = {},
+  options: { readonly computer?: string; readonly apps?: AppsAt } = {},
 ): Effect.Effect<Tested<D>, unknown, Scope.Scope> =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
@@ -119,6 +121,12 @@ export const test = <D extends AnyDefinition>(
       files: files.service,
       status: {
         line: (text) => Effect.sync(() => void lines.push(text)),
+      },
+      apps: {
+        mcp:
+          options.apps === undefined
+            ? Effect.fail(new AppsAway({ why: 'this test has no apps' }))
+            : Effect.succeed(options.apps),
       },
     });
     const handlers = Layer.succeedContext(

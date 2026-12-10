@@ -40,47 +40,47 @@ pnpm add @kestack/connect-protocol effect
 
 ### `@kestack/connect-protocol/heartbeat`
 
-| Export              | What it does                                                                                    |
-| ------------------- | ----------------------------------------------------------------------------------------------- |
-| `HeartbeatApi`      | The Heartbeat's RPC group, signed in: `Report` and `Remove`.                                    |
-| `Report`            | The ESchema of what a Computer reports: v8 adds its kind and each Plugin's `ReportedPlugin`.    |
-| `ReportedPlugin`    | The Schema of one Plugin reported: its Release, title, reach, Status and why a newer one waits. |
-| `ComputerKind`      | The Schema of what a Computer is: mac, linux or windows.                                        |
-| `Answer`            | The ESchema of Cloud's answer: v6 is the Plugins this Computer runs, each a `PluginRun`.        |
-| `PluginRun`         | The Schema of one Plugin to run: its Source, whether it is on and runs, its Runner, Credential. |
-| `AuthInfo`          | The ESchema of where the CLI signs in.                                                          |
-| `Address`           | The Schema of a Tunnel URL.                                                                     |
-| `Runner`            | The Schema of how a Plugin runs: process or docker.                                             |
-| `Plugin`            | The Schema of one Plugin the Answer says to run.                                                |
-| `Version`           | The Schema of the Version that Plugin runs.                                                     |
-| `ListedComputer`    | The Schema of one Computer in the Answer.                                                       |
-| `ListedPlugin`      | The Schema of one Plugin on that Computer.                                                      |
-| `ConnectionRemoved` | The error for a Computer that was removed.                                                      |
-| `ConnectionTaken`   | The error for a Computer name another machine holds.                                            |
-| `AUTH_PATH`         | `/auth`.                                                                                        |
-| `HEARTBEAT_PATH`    | `/rpc/heartbeat`.                                                                               |
-| `VERSION_HEADER`    | `ke-connect-version`, the CLI's version on every call.                                          |
-| `UPGRADE_REQUIRED`  | `426`, the status for a CLI older than the Minimum CLI.                                         |
-| `outdatedLine`      | The line that tells a User their CLI is too old, or `null`.                                     |
-| `ONLINE_WITHIN`     | 45 seconds: a Computer heard from within it is online.                                          |
-| `isOnline`          | Whether a Computer is online at a time.                                                         |
-| `PluginStatus`      | Where one Plugin is: Preparing, Starting, Ready, Failed or Stopped, with its line.              |
-| `Statuses`          | Every Plugin's Status, by Plugin.                                                               |
-| `StatusKind`        | The kind of a Status's line: success, warning or danger.                                        |
-| `Detail`            | The Schema of a Status's line, at most 2000 characters.                                         |
-| `statusOf`          | Reads one Plugin's Status, or `null`.                                                           |
-| `statusLine`        | The words one Status is said in.                                                                |
-| `statusTone`        | The dot one Status is drawn with: ready, busy, failed or idle.                                  |
-| `HostApi`           | The Host API's RPC group a Plugin server calls: `SetStatus` and `Credential`.                   |
-| `HOST_PATH`         | Where the Host API answers.                                                                     |
-| `HostStatus`        | The Schema of what a Plugin server says of itself: a line, starting, ready or failed.           |
-| `UnknownToken`      | The error for a token no running Plugin holds.                                                  |
-| `PluginEnv`         | The variables a Plugin server is given, `PLUGIN_COMPUTER` and `CONNECT_CREDENTIAL` among them.  |
-| `TOKEN_HEADER`      | `connect-token`, the header every call to a Plugin server carries.                              |
-| `RPC_PATH`          | Where a Plugin server serves its RPC.                                                           |
-| `MCP_PATH`          | Where a Plugin server serves its MCP.                                                           |
-| `DESCRIBE_FLAG`     | The flag that makes a Plugin server describe itself and exit.                                   |
-| `sameSecret`        | Compares two secrets in constant time.                                                          |
+| Export              | What it does                                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `HeartbeatApi`      | The Heartbeat's RPC group, signed in: `Report` and `Remove`.                                                    |
+| `Report`            | The ESchema of what a Computer reports: v8 adds its kind and each Plugin's `ReportedPlugin`.                    |
+| `ReportedPlugin`    | The Schema of one Plugin reported: its Release, title, reach, Status and why a newer one waits.                 |
+| `ComputerKind`      | The Schema of what a Computer is: mac, linux or windows.                                                        |
+| `Answer`            | The ESchema of Cloud's answer: v6 is the Plugins this Computer runs, each a `PluginRun`.                        |
+| `PluginRun`         | The Schema of one Plugin to run: its Source, whether it is on and runs, its Runner, Credential.                 |
+| `AuthInfo`          | The ESchema of where the CLI signs in.                                                                          |
+| `Address`           | The Schema of a Tunnel URL.                                                                                     |
+| `Runner`            | The Schema of how a Plugin runs: process or docker.                                                             |
+| `Plugin`            | The Schema of one Plugin the Answer says to run.                                                                |
+| `Version`           | The Schema of the Version that Plugin runs.                                                                     |
+| `ListedComputer`    | The Schema of one Computer in the Answer.                                                                       |
+| `ListedPlugin`      | The Schema of one Plugin on that Computer.                                                                      |
+| `ConnectionRemoved` | The error for a Computer that was removed.                                                                      |
+| `ConnectionTaken`   | The error for a Computer name another machine holds.                                                            |
+| `AUTH_PATH`         | `/auth`.                                                                                                        |
+| `HEARTBEAT_PATH`    | `/rpc/heartbeat`.                                                                                               |
+| `VERSION_HEADER`    | `ke-connect-version`, the CLI's version on every call.                                                          |
+| `UPGRADE_REQUIRED`  | `426`, the status for a CLI older than the Minimum CLI.                                                         |
+| `outdatedLine`      | The line that tells a User their CLI is too old, or `null`.                                                     |
+| `ONLINE_WITHIN`     | 45 seconds: a Computer heard from within it is online.                                                          |
+| `isOnline`          | Whether a Computer is online at a time.                                                                         |
+| `PluginStatus`      | Where one Plugin is: Preparing, Starting, Ready, Failed or Stopped, with its line.                              |
+| `Statuses`          | Every Plugin's Status, by Plugin.                                                                               |
+| `StatusKind`        | The kind of a Status's line: success, warning or danger.                                                        |
+| `Detail`            | The Schema of a Status's line, at most 2000 characters.                                                         |
+| `statusOf`          | Reads one Plugin's Status, or `null`.                                                                           |
+| `statusLine`        | The words one Status is said in.                                                                                |
+| `statusTone`        | The dot one Status is drawn with: ready, busy, failed or idle.                                                  |
+| `HostApi`           | The Host API's RPC group a Plugin server calls: `SetStatus` and `Credential`.                                   |
+| `HOST_PATH`         | Where the Host API answers.                                                                                     |
+| `HostStatus`        | The Schema of what a Plugin server says of itself: a line, starting, ready or failed.                           |
+| `UnknownToken`      | The error for a token no running Plugin holds.                                                                  |
+| `PluginEnv`         | The variables a Plugin server is given, `PLUGIN_COMPUTER`, `CONNECT_CREDENTIAL` and `CONNECT_CLOUD` among them. |
+| `TOKEN_HEADER`      | `connect-token`, the header every call to a Plugin server carries.                                              |
+| `RPC_PATH`          | Where a Plugin server serves its RPC.                                                                           |
+| `MCP_PATH`          | Where a Plugin server serves its MCP.                                                                           |
+| `DESCRIBE_FLAG`     | The flag that makes a Plugin server describe itself and exit.                                                   |
+| `sameSecret`        | Compares two secrets in constant time.                                                                          |
 
 ### `@kestack/connect-protocol/forward`
 
@@ -90,6 +90,7 @@ pnpm add @kestack/connect-protocol effect
 | `Door`               | The Schema of the door a call comes through: `ui`, `rpc`, `files` or `mcp`.                               |
 | `mayCall`            | Whether a Caller may call a Plugin through a door: the one access check.                                  |
 | `pluginCaller`       | The Caller a Plugin is: the Bot only for the official `bot` with `reach: 'all'`.                          |
+| `isOfficial`         | Whether a Source is Connect's own `bot`: from its repository, or a folder.                                |
 | `BOT`                | `bot`, the official Plugin that may become the Bot.                                                       |
 | `signForward`        | Signs a forward with the Computer Key: method, Plugin, Computer, path and time.                           |
 | `verifyForward`      | Checks a forward's signature and that it is no older than its max age.                                    |
@@ -169,28 +170,23 @@ pnpm add @kestack/connect-protocol effect
 
 ### `@kestack/connect-protocol/hub`
 
-| Export               | What it does                                                                                                                                                                            |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HubApi`             | The Hub's RPC group, signed in: `List`, `Rename`, `Remove`, `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop`, `Start`, `TokenList`, `CreateToken`, `RevokeToken`. |
-| `HUB_PATH`           | `/rpc/app`.                                                                                                                                                                             |
-| `Connection`         | The ESchema of one Computer as the Hub sees it, with its Plugins.                                                                                                                       |
-| `ComputerPlugin`     | The Schema of one Plugin on a Computer: Runner, whether it runs, on, Version, Status.                                                                                                   |
-| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official (always `false` until Connect has a registry), the Computers it is off on.                                  |
-| `DISPLAY_NAME_MAX`   | The longest Display Name.                                                                                                                                                               |
-| `ConnectionNotFound` | The error for a Computer the User does not have.                                                                                                                                        |
-| `PluginNotFound`     | The error for a Plugin not on the User's list.                                                                                                                                          |
-| `PluginOff`          | The error for a Plugin that is off on that Computer.                                                                                                                                    |
-| `PluginTaken`        | The error for a name already on the User's list.                                                                                                                                        |
-| `McpToken`           | The ESchema of one MCP token as the Hub lists it: id, name, when it was made. Never the token.                                                                                          |
-| `CreatedToken`       | The ESchema `CreateToken` answers: the same, with the token itself, shown this once.                                                                                                    |
-| `TOKEN_NAME_MAX`     | The longest name of an MCP token.                                                                                                                                                       |
-| `MCPS_PATH`          | `/mcps`, where an MCP token gets each Plugin's MCP URL.                                                                                                                                 |
-| `McpLink`            | The ESchema of one entry of `/mcps`: Plugin, title, MCP URL.                                                                                                                            |
-| `TOOL_SEPARATOR`     | `__`, between the Plugin and the tool in a name of the one MCP.                                                                                                                         |
-| `toolOf`             | Names a tool of the one MCP: `toolOf('todos', 'add')` is `todos__add`.                                                                                                                  |
-| `splitTool`          | Reads a name of the one MCP back into its Plugin and tool, at the first `__`, or `null`.                                                                                                |
-| `COMPUTER_ARGUMENT`  | `computer`, the argument Cloud adds to every MCP tool.                                                                                                                                  |
-| `COMPUTERS_TOOL`     | `computers`, the tool Cloud adds to every MCP, listing the Computers.                                                                                                                   |
+| Export               | What it does                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HubApi`             | The Hub's RPC group, signed in: `List`, `Rename`, `Remove`, `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop`, `Start`. |
+| `HUB_PATH`           | `/rpc/app`.                                                                                                                                  |
+| `Connection`         | The ESchema of one Computer as the Hub sees it, with its Plugins.                                                                            |
+| `ComputerPlugin`     | The Schema of one Plugin on a Computer: Runner, whether it runs, on, Version, Status.                                                        |
+| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official (only Connect's own `bot`), the Computers it is off on.          |
+| `DISPLAY_NAME_MAX`   | The longest Display Name.                                                                                                                    |
+| `ConnectionNotFound` | The error for a Computer the User does not have.                                                                                             |
+| `PluginNotFound`     | The error for a Plugin not on the User's list.                                                                                               |
+| `PluginOff`          | The error for a Plugin that is off on that Computer.                                                                                         |
+| `PluginTaken`        | The error for a name already on the User's list.                                                                                             |
+| `TOOL_SEPARATOR`     | `__`, between the Plugin and the tool in a name of the one MCP.                                                                              |
+| `toolOf`             | Names a tool of the one MCP: `toolOf('todos', 'add')` is `todos__add`.                                                                       |
+| `splitTool`          | Reads a name of the one MCP back into its Plugin and tool, at the first `__`, or `null`.                                                     |
+| `COMPUTER_ARGUMENT`  | `computer`, the argument Cloud adds to every MCP tool.                                                                                       |
+| `COMPUTERS_TOOL`     | `computers`, the tool Cloud adds to every MCP, listing the Computers.                                                                        |
 
 ## Usage
 

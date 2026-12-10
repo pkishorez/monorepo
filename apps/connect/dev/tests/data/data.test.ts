@@ -13,9 +13,10 @@ import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cliBuild } from '../../../cli/src/services/releases/real/folder.ts';
 import {
+  CONNECT,
+  credentialOf,
   makeWorld,
   mcp,
-  pluginOrigin,
   ready,
   TODOS_FOLDER,
   type World,
@@ -24,12 +25,13 @@ import {
 type Variant = 'first' | 'breaking' | 'safe';
 
 let world: World;
-let token: string;
+let credential: string;
+let computer: string;
 let plugins: string;
 const source = { folder: '' };
 const variants = new Map<Variant, string>();
 
-const TODOS = `${pluginOrigin('todos')}/mcp`;
+const MCP = `${CONNECT}/mcp`;
 
 const sha256 = (text: string) =>
   createHash('sha256').update(text).digest('hex');
@@ -67,9 +69,12 @@ const todosOf = (plugin: string) =>
 const call = async (name: string, args: Record<string, unknown> = {}) =>
   (
     (await (
-      await mcp(world, TODOS, token, {
+      await mcp(world, MCP, credential, {
         method: 'tools/call',
-        params: { name, arguments: args },
+        params: {
+          name: `todos__${name}`,
+          arguments: { ...args, computer },
+        },
       })
     ).json()) as {
       result: { structuredContent?: { todos?: ReadonlyArray<unknown> } };
@@ -94,7 +99,8 @@ beforeAll(async () => {
     own: { plugins },
   } = await world.computer('data', { build: built }));
   await world.hub((hub) => hub.AddPlugin({ source: source.folder }));
-  ({ token } = await world.hub((hub) => hub.CreateToken({ name: 'test' })));
+  ({ id: computer } = await world.connection());
+  credential = await credentialOf(world, 'todos');
 }, 180_000);
 
 afterAll(() => world.close());

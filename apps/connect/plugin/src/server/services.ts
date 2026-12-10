@@ -48,6 +48,23 @@ export class Status extends Context.Service<Status, StatusService>()(
   '@kestack/connect-plugin/Status',
 ) {}
 
+export class AppsAway extends Data.TaggedError('AppsAway')<{
+  readonly why: string;
+}> {}
+
+export interface AppsAt {
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string>>;
+}
+
+export interface AppsService {
+  readonly mcp: Effect.Effect<AppsAt, AppsAway>;
+}
+
+export class Apps extends Context.Service<Apps, AppsService>()(
+  '@kestack/connect-plugin/Apps',
+) {}
+
 export class Caller extends Context.Service<Caller, CallerOf>()(
   '@kestack/connect-plugin/Caller',
 ) {}
@@ -70,6 +87,7 @@ export const Kit = {
   table,
   files: Effect.map(Files, (files) => files),
   status,
+  apps: Effect.map(Apps, (apps) => apps),
   caller: Effect.map(Caller, (caller) => caller),
 } as const;
 

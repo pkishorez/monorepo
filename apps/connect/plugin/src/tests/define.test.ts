@@ -17,7 +17,7 @@ describe('Plugin.define', () => {
     ]);
   });
 
-  it('offers every mcp and both action as a tool, saying whether it changes anything', () => {
+  it('offers every mcp and both action as a tool, saying whether it changes anything and whether to ask first', () => {
     expect(Object.keys(NotesPlugin.toolkit.tools).sort()).toEqual([
       'add_note',
       'forget_all',
@@ -29,7 +29,10 @@ describe('Plugin.define', () => {
         Context.getOrUndefined(context, tag),
       );
     expect(said('get_note', Tool.Readonly)).toBe(true);
-    expect(said('add_note', Tool.Destructive)).toBe(true);
+    expect(said('add_note', Tool.Readonly)).toBe(false);
+    expect(said('add_note', Tool.Destructive)).toBe(false);
+    expect(said('forget_all', Tool.Readonly)).toBe(false);
+    expect(said('forget_all', Tool.Destructive)).toBe(true);
     expect(NotesPlugin.tools).toEqual([
       { name: 'add_note', about: 'Adds a note.', changes: true },
       { name: 'get_note', about: 'Reads one note.', changes: false },

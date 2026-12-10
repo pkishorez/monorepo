@@ -37,8 +37,7 @@ _Avoid_: agent (for the Plugin), assistant
 ### Three boxes
 
 **Browser**:
-Where the User works: the Hub and each Plugin UI. An MCP client, such as
-Claude, sits in this box too.
+Where the User works: the Hub and each Plugin UI.
 _Avoid_: Device, client, frontend
 
 **Cloud**:
@@ -70,8 +69,7 @@ Tunnel URL or a key.
 
 **You line**:
 The Browser to Cloud. The Hub and Plugin UIs send the sign-in cookie, set
-for the whole `<zone>` so every Plugin subdomain sends it. An MCP client
-sends an MCP token instead.
+for the whole `<zone>` so every Plugin subdomain sends it.
 _Avoid_: Cloud API (as a separate thing), Reach API
 
 **Heartbeat**:
@@ -103,8 +101,8 @@ _Avoid_: Minimum Connect, required version
 
 ### One Worker, two routes
 
-`connect.<zone>/*` serves the Hub, the Hub's API, the Heartbeat, `/mcp` (one
-MCP over every Plugin) and `/mcps`.
+`connect.<zone>/*` serves the Hub, the Hub's API, the Heartbeat and `/mcp`,
+the one MCP over every Plugin.
 
 `<plugin>-plugin.<zone>/*` is the **Plugin door**, and
 `<plugin>-plugin-<stage>.<zone>/*` on a PR or demo stage:
@@ -113,19 +111,13 @@ MCP over every Plugin) and `/mcps`.
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `/`               | The Plugin UI's files, fetched from a Computer that runs the Plugin. Needs the cookie.                                              |
 | `/c/<computer>/…` | Forwarded to `/plugins/<plugin>/…` on that Computer: actions and files. Needs the cookie, and the Origin must be this Plugin's own. |
-| `/mcp`            | The Plugin's MCP over every Computer. Each tool takes a `computer`, and a `computers` tool lists them. Needs an MCP token.          |
 
-`connect.<zone>/mcp` is one MCP over every Plugin: each tool is named
-`<plugin>__<tool>` (a Plugin's name has no `_`, so the first `__` splits
-it), takes a `computer`, and a `computers` tool lists the Computers with
-their Plugins. `GET connect.<zone>/mcps` lists `{ plugin, title, mcp }` for
-each Plugin. Every MCP route takes `Authorization: Bearer` with an MCP
-token or a Plugin's Credential, and refuses a web page's Origin (ADR 0045).
-
-**MCP token**:
-What an MCP client sends, as a Bearer, to act as the User. The User makes
-it in the Hub and sees it once; Cloud keeps only its hash.
-_Avoid_: API key, Credential (that is a Plugin's)
+`connect.<zone>/mcp` is the one MCP over every Plugin, for Bot: each tool is
+named `<plugin>__<tool>` (a Plugin's name has no `_`, so the first `__`
+splits it), takes a `computer`, and a `computers` tool lists the Computers
+with their Plugins. It takes a Plugin's Credential as `Authorization:
+Bearer`, shows a Plugin only its own tools, and refuses every web page
+(ADRs 0045, 0051).
 
 **`computer` argument**:
 The one argument Cloud adds to every MCP tool: the id of the Computer to
@@ -249,8 +241,8 @@ Who a call comes from: You, a Plugin, or Bot. Every call carries one.
 _Avoid_: Reach, principal, role
 
 **You**:
-The User, through the Hub, a Plugin UI with the cookie, or an MCP client
-with a token. You may call every Plugin on every Computer you own.
+The User, through the Hub or a Plugin UI with the cookie. You may call
+every Plugin on every Computer you own.
 
 **Plugin caller**:
 One Plugin calling itself: its UI on another Computer, with the cookie and
@@ -281,9 +273,10 @@ _Avoid_: Plugin key, token, CONNECT_TOKEN (that is the local one)
 
 **Define door**:
 `@kestack/connect-plugin`. `Action.make(name, { about?, input?, output,
-error?, for?, changes? })` declares an action; `for` is `'rpc'`, `'mcp'` or
+error?, for?, changes?, confirm? })` declares an action; `for` is `'rpc'`, `'mcp'` or
 `'both'` (the default); `about` is required when it goes to MCP; `changes:
-true` marks one that changes something. `Action.stream(name, { input?,
+true` marks one that changes something, and `confirm: true` one Bot asks the
+User about before it calls it. `Action.stream(name, { input?,
 output, error? })` declares a stream, RPC only. `Plugin.define({ name,
 title, about, minCli, tables, actions, reach? })` declares the Plugin. The
 types derive an Effect `RpcGroup` and an `effect/ai` Toolkit from it.
@@ -358,9 +351,9 @@ the Heartbeat answer.
 _Avoid_: Collection, Yours, owner tag, Library, catalog
 
 **Official Plugin**:
-A Plugin Connect itself vouches for. There is none yet: Connect has no
-registry, every Plugin on a list is one the User added, and its `official`
-is `false`. The field stays for the official `bot` (ADR 0046).
+A Plugin Connect itself vouches for: only `bot`, from Connect's own
+repository or from a folder on a Computer of the User's. Cloud works it out
+from the Source (ADR 0051).
 _Avoid_: built-in plugin, core plugin
 
 **Plugin commands**:

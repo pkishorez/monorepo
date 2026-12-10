@@ -1,15 +1,7 @@
 import { Schema } from 'effect';
 import { expectUpgradable } from '@kestack/std-toolkit/eschema/testing';
 import { describe, expect, it } from 'vitest';
-import {
-  Connection,
-  CreatedToken,
-  McpLink,
-  McpToken,
-  PluginEntry,
-  splitTool,
-  toolOf,
-} from '../index.js';
+import { Connection, PluginEntry, splitTool, toolOf } from '../index.js';
 
 const HASH = 'a'.repeat(64);
 
@@ -17,9 +9,6 @@ describe("the Hub's calls", () => {
   it('reads every Computer and Plugin list entry any version wrote', async () => {
     await expectUpgradable(Connection);
     await expectUpgradable(PluginEntry);
-    await expectUpgradable(McpToken);
-    await expectUpgradable(CreatedToken);
-    await expectUpgradable(McpLink);
   });
 
   it('names a tool of the one MCP <plugin>__<tool>, and reads it back at the first separator', () => {

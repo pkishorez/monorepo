@@ -24,6 +24,7 @@ export interface Action<
   readonly error: E;
   readonly for: F;
   readonly changes: boolean;
+  readonly confirm: boolean;
 }
 
 export interface StreamAction<
@@ -50,6 +51,7 @@ interface Common<I extends Input | undefined, O, E> {
   readonly output: O;
   readonly error?: E;
   readonly changes?: boolean;
+  readonly confirm?: boolean;
 }
 
 const fieldsOf = (input: Input | undefined): Fields | undefined =>
@@ -93,7 +95,8 @@ function make(
     output: options.output,
     error: options.error ?? Schema.Never,
     for: options.for ?? 'both',
-    changes: options.changes ?? false,
+    changes: (options.changes ?? false) || (options.confirm ?? false),
+    confirm: options.confirm ?? false,
   };
 }
 

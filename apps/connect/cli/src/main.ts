@@ -42,14 +42,14 @@ const accountLayer = (own: ComputerFolders, cloud: string) => {
   ).pipe(Layer.provideMerge(signIn));
 };
 
-const runningLayer = (own: ComputerFolders) => {
+const runningLayer = (own: ComputerFolders, cloud: string) => {
   const downloads = downloadsLayer(own.downloads).pipe(
     Layer.provideMerge(locksLayer),
   );
   return Layer.mergeAll(
     serverLayer,
     cloudflaredLayer,
-    runnerLayer,
+    runnerLayer(cloud),
     releasesLayer({ packages: join(own.cache, 'packages') }),
     computerLayer,
   ).pipe(Layer.provideMerge(downloads));

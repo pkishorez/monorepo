@@ -8,7 +8,6 @@ import { stories as tabStories } from '../children/actor-plugin-tab/stories/inde
 import {
   checkingStories as settingsChecking,
   stories as settingsStories,
-  unreachableStories as settingsUnreachable,
 } from '../children/actor-settings/stories/index.ts';
 import { Account } from '../index.ts';
 import { Schema } from 'effect';
@@ -181,7 +180,6 @@ export const stories = [
                     steps: [cloud('answering')],
                     expect: listed(stale(null)),
                   }),
-                  story.child('settings', settingsUnreachable),
                 ],
               }),
               story('its Computer brings apps up slowly', {

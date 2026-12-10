@@ -1,6 +1,6 @@
 # Cloud
 
-One Worker, `src/worker/`: the You line (`api/`, the Hub's calls), the Heartbeat (`api/`), every Plugin door (`door/`), and their data in D1 (`db/`). Only it knows each Computer's Tunnel. MCP lives in `door/mcp/`, a child of the door, because it is the door's way to Computers too: the door hands it the forward, and the Worker routes both a Plugin door's `/mcp` and `connect.<zone>/mcp` and `/mcps` to it. The Hub, `src/hub/`, is Cloud's screens: Computers, a tab per Plugin and Settings, laid out in [DESIGN.md](DESIGN.md). Its other words are in [../CONTEXT.md](../CONTEXT.md).
+One Worker, `src/worker/`: the You line (`api/`, the Hub's calls), the Heartbeat (`api/`), every Plugin door (`door/`), and their data in D1 (`db/`). Only it knows each Computer's Tunnel. MCP lives in `door/mcp/`, a child of the door, because it is the door's way to Computers too: the door hands it the forward, and the Worker routes `connect.<zone>/mcp` to it. The Hub, `src/hub/`, is Cloud's screens: Computers, a tab per Plugin and Settings, laid out in [DESIGN.md](DESIGN.md). Its other words are in [../CONTEXT.md](../CONTEXT.md).
 
 ## Language
 
@@ -25,19 +25,15 @@ _Avoid_: Report, poll, ping, health check
 _Avoid_: page server, Reach, proxy
 
 **MCP**:
-Streamable HTTP, POST only, at a Plugin door's `/mcp` (that Plugin's tools over every Computer it is on) and at `connect.<zone>/mcp` (every Plugin's tools, named `<plugin>__<tool>`), with `GET connect.<zone>/mcps` listing each Plugin's `{ plugin, title, mcp }`, the title as the newest Computer reported it, or the name titled when none did. The caller sends `Authorization: Bearer` with an MCP Token, which is You, or a Credential, which is that Plugin, or the Bot when it is the official `bot` and the Computer that signed it reports its `reach` as `all`; every route asks `mayCall` with door `mcp`, and the one MCP shows only the Plugins the caller may call. A request with an Origin other than the Hub's own is refused 403 `BrowserRefused`, and no MCP route sends CORS headers. Every tool gets a `computer` argument, the id of one of the User's Computers the Plugin is on, required with more than one, and a `computers` tool lists them. Without `computer` a call goes to the only online one. The Worker strips `computer` and forwards the call to `/plugins/<plugin>/mcp` as one sessionless POST, MCP `2026-07-28`, each request carrying its own metadata, and streams the answer through untouched. It rewrites only `tools/list`, read from JSON or server-sent events. An unknown or offline Computer is a tool error. The Worker answers `initialize` itself (tools only, no list changes), with the instructions the newest online Computer gives to `server/discover`; the one MCP always answers it on its own. `tools/list` on the one MCP asks every Plugin with an online Computer at once, waiting five seconds for each. Nothing is kept between requests. The client never gets a session id (ADR 0045).
+Streamable HTTP, POST only, at `connect.<zone>/mcp`: every Plugin's tools, named `<plugin>__<tool>`. The caller sends `Authorization: Bearer` with a Credential, which is that Plugin, or the Bot when it is the official `bot` and the Computer that signed it reports its `reach` as `all`; it asks `mayCall` with door `mcp` and shows only the Plugins the caller may call, never Bot itself. A request with an Origin is refused 403 `BrowserRefused`, and it sends no CORS headers. Every tool gets a `computer` argument, the id of one of the User's Computers the Plugin is on, required with more than one, and a `computers` tool lists them. Without `computer` a call goes to the only online one. The Worker strips `computer` and forwards the call to `/plugins/<plugin>/mcp` as one sessionless POST, MCP `2026-07-28`, each request carrying its own metadata, and streams the answer through untouched. It rewrites only `tools/list`, read from JSON or server-sent events. An unknown or offline Computer is a tool error. The Worker answers `initialize` itself (tools only, no list changes),; `tools/list` asks every Plugin with an online Computer at once, waiting five seconds for each. Nothing is kept between requests. The client never gets a session id (ADRs 0045, 0051).
 _Avoid_: MCP proxy, Reach
-
-**MCP Token**:
-What an MCP client sends to act as its User. The Hub makes one (`CreateToken`) and shows it once, `kc_mcp_<id>_<secret>`; it lists them (`TokenList`) and revokes one (`RevokeToken`). D1 keeps only its id, name, time and SHA-256.
-_Avoid_: API key, Credential (that is a Plugin's), session
 
 **Plugin list**:
 Each User's Plugins, one D1 row per name: its Source, whether it is official, and the Computers it is turned off on. Only the Plugins the User added are on it, so a new User's list is empty (ADR 0046).
 _Avoid_: Collection, Yours, Catalog
 
 **Official**:
-A Plugin Connect itself vouches for. There is no registry yet, so Cloud knows none: every row is written with `official: false`, kept for the official `bot` (ADR 0046).
+Whether a Plugin is Connect's own `bot`, the only one that may be the Bot. Cloud works it out from the Source each time, `isOfficial`, and never reads the stored field: `bot` from `github.com/pkishorez/monorepo`, or from a folder (ADR 0051).
 _Avoid_: Catalog, manifest, built-in
 
 **Credential**:

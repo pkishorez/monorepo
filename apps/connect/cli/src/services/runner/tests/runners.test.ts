@@ -40,6 +40,7 @@ const TOKEN = 'runner-token';
 const COMPUTER = 'computer-1';
 
 const CREDENTIAL = 'signed.credential';
+const CLOUD = 'https://connect.kishore.test';
 
 const dockerUp = (() => {
   try {
@@ -80,7 +81,9 @@ const fakeHost = () =>
   );
 
 const live = <A, E>(effect: Effect.Effect<A, E, Runner | Scope.Scope>) =>
-  Effect.runPromise(Effect.scoped(effect.pipe(Effect.provide(runnerLayer))));
+  Effect.runPromise(
+    Effect.scoped(effect.pipe(Effect.provide(runnerLayer(CLOUD)))),
+  );
 
 const startOf = (
   file: string,

@@ -98,7 +98,7 @@ export const argsOf = (
   `${PACKAGE}/${basename(start.file)}`,
 ];
 
-const envOf = (start: RunnerStart) => ({
+const envOf = (start: RunnerStart, cloud: string) => ({
   ...process.env,
   [PluginEnv.listen]: `0.0.0.0:${INSIDE_PORT}`,
   [PluginEnv.data]: DATA,
@@ -106,9 +106,10 @@ const envOf = (start: RunnerStart) => ({
   [PluginEnv.connectUrl]: `http://${HOST_NAME}:${start.hostPort}`,
   [PluginEnv.connectToken]: start.token,
   [PluginEnv.credential]: start.credential,
+  [PluginEnv.cloud]: cloud,
 });
 
-export const dockerRunner: PluginRunner = {
+export const dockerRunner = (cloud: string): PluginRunner => ({
   available,
   start: (start) =>
     Effect.acquireRelease(
@@ -117,7 +118,7 @@ export const dockerRunner: PluginRunner = {
         yield* docker(['rm', '--force', name]);
         const child = spawn('docker', argsOf(start), {
           stdio: ['ignore', 'pipe', 'pipe'],
-          env: envOf(start),
+          env: envOf(start, cloud),
         });
         const stop = Effect.gen(function* () {
           yield* docker(
@@ -131,4 +132,4 @@ export const dockerRunner: PluginRunner = {
       }),
       (running) => running.stop,
     ),
-};
+});

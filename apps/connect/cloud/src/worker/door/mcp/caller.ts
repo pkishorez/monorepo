@@ -14,32 +14,15 @@ export interface Signed {
   readonly caller: Caller;
 }
 
-export type Source = (bearer: string) => Effect.Effect<Signed | null>;
-
-export const tokenSource =
-  (userOf: (token: string) => Effect.Effect<string | null>): Source =>
-  (bearer) =>
-    Effect.map(userOf(bearer), (user) =>
-      user === null ? null : { user, caller: { _tag: 'You' } },
-    );
-
 export const credentialCaller = (
   entry: PluginEntry,
   reach: Reach | undefined,
 ): Caller =>
   pluginCaller({ name: entry.name, official: entry.official, reach });
 
-export const credentialSource =
-  (options: {
-    readonly computers: (
-      userId: string,
-    ) => Effect.Effect<ReadonlyArray<McpComputer>>;
-    readonly plugins: (
-      userId: string,
-    ) => Effect.Effect<ReadonlyArray<PluginEntry>>;
-    readonly now: () => number;
-  }): Source =>
-  (bearer) =>
+const credentialSource =
+  (options: CredentialOptions) =>
+  (bearer: string): Effect.Effect<Signed | null> =>
     Effect.gen(function* () {
       const claimed = readCredential(bearer);
       if (claimed === null) return null;
@@ -66,15 +49,20 @@ export const credentialSource =
 
 const BEARER = /^Bearer\s+(\S+)\s*$/i;
 
-export const whoCalls =
-  (sources: ReadonlyArray<Source>) =>
-  (request: Request): Effect.Effect<Signed | null> =>
-    Effect.gen(function* () {
-      const bearer = BEARER.exec(request.headers.get('authorization') ?? '');
-      if (bearer === null) return null;
-      for (const source of sources) {
-        const signed = yield* source(bearer[1]!);
-        if (signed !== null) return signed;
-      }
-      return null;
-    });
+export const whoCalls = (options: CredentialOptions) => {
+  const signedBy = credentialSource(options);
+  return (request: Request): Effect.Effect<Signed | null> => {
+    const bearer = BEARER.exec(request.headers.get('authorization') ?? '');
+    return bearer === null ? Effect.succeed(null) : signedBy(bearer[1]!);
+  };
+};
+
+export interface CredentialOptions {
+  readonly computers: (
+    userId: string,
+  ) => Effect.Effect<ReadonlyArray<McpComputer>>;
+  readonly plugins: (
+    userId: string,
+  ) => Effect.Effect<ReadonlyArray<PluginEntry>>;
+  readonly now: () => number;
+}

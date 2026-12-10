@@ -56,14 +56,14 @@ export const removeTodo = Action.make('remove_todo', {
   input: { id: Id },
   output: Schema.Struct({ removed: Schema.String }),
   error: TodoNotFound,
-  changes: true,
+  confirm: true,
 });
 
 export const clearDone = Action.make('clear_done', {
   about: 'Removes every done to-do for good, and says how many went.',
   for: 'mcp',
   output: Schema.Struct({ cleared: Schema.Number }),
-  changes: true,
+  confirm: true,
 });
 
 export const watch = Action.stream('watch', {

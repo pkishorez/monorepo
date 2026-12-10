@@ -28,6 +28,7 @@ import {
   HOST_PATH,
   HostApi,
   type HostStatus,
+  MCP_PATH,
   PluginEnv,
   RPC_PATH,
   sameSecret,
@@ -44,7 +45,7 @@ import {
   toolHandlers,
   toolNames,
 } from '../server.js';
-import { PluginCannotRun } from '../services.js';
+import { AppsAway, type AppsService, PluginCannotRun } from '../services.js';
 import { diskFiles, FILES_DOOR, FILES_FOLDER } from './files.js';
 
 const whyOf = (error: unknown): string =>
@@ -60,6 +61,7 @@ export interface PluginPlace {
   readonly computer: string;
   readonly connectUrl: string;
   readonly token: string;
+  readonly cloud: string | null;
 }
 
 export class NotStartedByConnect extends Error {
@@ -88,6 +90,7 @@ const placeFromEnv = (): PluginPlace => ({
   computer: fromEnv(PluginEnv.computer),
   connectUrl: fromEnv(PluginEnv.connectUrl),
   token: fromEnv(PluginEnv.connectToken),
+  cloud: process.env[PluginEnv.cloud] ?? null,
 });
 
 const addressOf = (listen: string) => {
@@ -122,6 +125,25 @@ const hostClient = (place: PluginPlace) =>
           }),
         ),
       say: (status: HostStatus) => Effect.ignore(client.SetStatus({ status })),
+      apps: {
+        mcp:
+          place.cloud === null
+            ? Effect.fail(
+                new AppsAway({ why: 'the Connect CLI here is too old' }),
+              )
+            : client.Credential().pipe(
+                Effect.mapError((cause) => new AppsAway({ why: whyOf(cause) })),
+                Effect.filterOrFail(
+                  (credential) => credential !== '',
+                  () =>
+                    new AppsAway({ why: 'Connect has not been reached yet' }),
+                ),
+                Effect.map((credential) => ({
+                  url: `${place.cloud}${MCP_PATH}`,
+                  headers: { authorization: `Bearer ${credential}` },
+                })),
+              ),
+      } satisfies AppsService,
     };
   });
 
@@ -174,7 +196,10 @@ const folderIn = (data: string, name: string) => {
 const serving = (
   plugin: PluginServer,
   place: PluginPlace,
-  say: (status: HostStatus) => Effect.Effect<void>,
+  connect: {
+    readonly say: (status: HostStatus) => Effect.Effect<void>;
+    readonly apps: AppsService;
+  },
 ) =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
@@ -206,8 +231,10 @@ const serving = (
       },
       files: diskFiles(files, place.computer),
       status: {
-        line: (text, kind = 'success') => say({ _tag: 'Line', text, kind }),
+        line: (text, kind = 'success') =>
+          connect.say({ _tag: 'Line', text, kind }),
       },
+      apps: connect.apps,
     });
     const routes = Layer.mergeAll(
       rpcRoutes(plugin, rpcHandlers(plugin, context)),
@@ -236,7 +263,7 @@ export const listen = (
 ): Effect.Effect<void, unknown, Scope.Scope> =>
   Effect.gen(function* () {
     const connect = yield* hostClient(place);
-    yield* serving(plugin, place, connect.say).pipe(
+    yield* serving(plugin, place, connect).pipe(
       Effect.tapCause((cause) =>
         Cause.hasInterruptsOnly(cause)
           ? Effect.void

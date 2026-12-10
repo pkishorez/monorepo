@@ -1,24 +1,12 @@
 import { Duration, Effect, Option } from 'effect';
-import {
-  connectHost,
-  mayCall,
-  type PageAt,
-  pageHost,
-} from '@kestack/connect-protocol/forward';
-import { MCP_PATH } from '@kestack/connect-protocol/heartbeat';
+import { BOT, mayCall } from '@kestack/connect-protocol/forward';
 import {
   COMPUTERS_TOOL,
-  type McpLink,
   type PluginEntry,
   splitTool,
   toolOf,
 } from '@kestack/connect-protocol/hub';
-import {
-  credentialSource,
-  type Signed,
-  tokenSource,
-  whoCalls,
-} from './caller.js';
+import { type Signed, whoCalls } from './caller.js';
 import {
   askFor,
   type Forwarding,
@@ -31,7 +19,6 @@ import {
   callOf,
   computersAnswer,
   computersTool,
-  discoveredOf,
   failure,
   listedTools,
   type Message,
@@ -69,13 +56,6 @@ const METHOD_NOT_FOUND = -32601;
 const INVALID_PARAMS = -32602;
 const INTERNAL_ERROR = -32603;
 
-type Place = Pick<PageAt, 'stage' | 'zone'>;
-
-const notFromAPage = (request: Request, place: Place) => {
-  const origin = request.headers.get('origin');
-  return origin === null || origin === `https://${connectHost(place)}`;
-};
-
 interface Plugged {
   readonly entry: PluginEntry;
   readonly computers: ReadonlyArray<McpComputer>;
@@ -86,19 +66,18 @@ export const mcpOver = (options: McpOptions) => {
   const { store, forwarding } = options;
   const reachable = forwarding.online;
   const titled = forwarding.title;
-  const signedBy = whoCalls([
-    tokenSource(store.userOfToken),
-    credentialSource({
-      computers: store.computers,
-      plugins: store.plugins,
-      now: options.now,
-    }),
-  ]);
+  const signedBy = whoCalls({
+    computers: store.computers,
+    plugins: store.plugins,
+    now: options.now,
+  });
 
   const pluggedFor = (signed: Signed) =>
     Effect.gen(function* () {
-      const entries = (yield* store.plugins(signed.user)).filter((entry) =>
-        mayCall(signed.caller, { plugin: entry.name, door: 'mcp' }),
+      const entries = (yield* store.plugins(signed.user)).filter(
+        (entry) =>
+          entry.name !== BOT &&
+          mayCall(signed.caller, { plugin: entry.name, door: 'mcp' }),
       );
       const computers = yield* store.computers(signed.user);
       return entries.map((entry): Plugged => {
@@ -187,85 +166,6 @@ export const mcpOver = (options: McpOptions) => {
     );
   };
 
-  const computerList = (plugged: Plugged) =>
-    plugged.spots.map(({ id, name, online }) => ({ id, name, online }));
-
-  const forPlugin = (signed: Signed, page: PageAt, message: Message) =>
-    Effect.gen(function* () {
-      const plugged = (yield* pluggedFor(signed)).find(
-        ({ entry }) => entry.name === page.plugin,
-      );
-      if (plugged === undefined)
-        return problem(
-          404,
-          'PluginNotFound',
-          `${page.plugin} is not on your Plugin list.`,
-        );
-      const own = {
-        name: page.plugin,
-        instructions: `${titled(plugged.computers, page.plugin)} on your Computers.`,
-      };
-      switch (message.method) {
-        case 'initialize': {
-          const talk = newestTalk(plugged);
-          if (talk === null) return replied(ownInitialize(message, own));
-          const discover: Message = {
-            jsonrpc: '2.0',
-            id: 'discover',
-            method: 'server/discover',
-          };
-          return yield* askFor(talk, discover).pipe(
-            Effect.map((reply) =>
-              replied(
-                ownInitialize(message, {
-                  ...own,
-                  instructions:
-                    discoveredOf(reply.result)?.instructions ??
-                    own.instructions,
-                }),
-              ),
-            ),
-            Effect.catch(() =>
-              Effect.succeed(replied(ownInitialize(message, own))),
-            ),
-          );
-        }
-        case 'tools/list': {
-          const builtIn = computersTool(
-            `Lists your Computers that run ${page.plugin}: each one's id, name and whether it is online.`,
-          );
-          return yield* toolsFrom(plugged, message, (tool) => tool).pipe(
-            Effect.map((listed) =>
-              replied(
-                answer(message.id, {
-                  ...listed,
-                  tools: [...(listed?.tools ?? []), builtIn],
-                }),
-              ),
-            ),
-            Effect.catch((unanswered) =>
-              Effect.succeed(
-                replied(failure(message.id, INTERNAL_ERROR, unanswered.why)),
-              ),
-            ),
-          );
-        }
-        case 'tools/call': {
-          const name = callOf(message.params)?.name;
-          if (name === COMPUTERS_TOOL)
-            return replied(computersAnswer(message.id, computerList(plugged)));
-          return yield* called(plugged, message, name ?? '');
-        }
-      }
-      return replied(
-        failure(
-          message.id,
-          METHOD_NOT_FOUND,
-          `${message.method} is not served here.`,
-        ),
-      );
-    });
-
   const forAll = (signed: Signed, message: Message) =>
     Effect.gen(function* () {
       const plugged = yield* pluggedFor(signed);
@@ -322,7 +222,10 @@ export const mcpOver = (options: McpOptions) => {
                     .filter(({ spots }) =>
                       spots.some(({ id }) => id === computer.id),
                     )
-                    .map(({ entry }) => entry.name),
+                    .map(({ entry, computers }) => ({
+                      name: entry.name,
+                      title: titled(computers, entry.name),
+                    })),
                 })),
               ),
             );
@@ -347,27 +250,23 @@ export const mcpOver = (options: McpOptions) => {
       );
     });
 
-  const served =
-    <P extends Place>(
-      answerWith: (
-        signed: Signed,
-        message: Message,
-        place: P,
-      ) => Effect.Effect<Response>,
-    ) =>
-    (request: Request, place: P) =>
+  return (request: Request) =>
+    Effect.runPromise(
       Effect.gen(function* () {
-        if (!notFromAPage(request, place))
+        if (request.headers.get('origin') !== null)
           return problem(
             403,
             'BrowserRefused',
-            'MCP is for MCP clients, not for web pages.',
+            'MCP is for Bot, not for web pages.',
           );
         const signed = yield* signedBy(request);
         if (signed === null)
-          return problem(401, 'NoToken', 'Send an MCP token as a Bearer.', {
-            'www-authenticate': 'Bearer realm="connect"',
-          });
+          return problem(
+            401,
+            'NoCredential',
+            'Only a Plugin of yours may call this, with its Credential.',
+            { 'www-authenticate': 'Bearer realm="connect"' },
+          );
         if (request.method !== 'POST')
           return new Response('Method not allowed', {
             status: 405,
@@ -388,55 +287,9 @@ export const mcpOver = (options: McpOptions) => {
         if (message.id === undefined)
           return new Response(null, { status: 202 });
         if (message.method === 'ping') return replied(answer(message.id, {}));
-        return yield* answerWith(signed, message, place);
-      });
-
-  const plugin = served((signed, message, page: PageAt) =>
-    mayCall(signed.caller, { plugin: page.plugin, door: 'mcp' })
-      ? forPlugin(signed, page, message)
-      : Effect.succeed(
-          problem(403, 'NotAllowed', `You may not call ${page.plugin}'s MCP.`),
-        ),
-  );
-
-  const all = served(forAll);
-
-  const mcps = (request: Request, place: Place) =>
-    Effect.gen(function* () {
-      if (!notFromAPage(request, place))
-        return problem(
-          403,
-          'BrowserRefused',
-          'MCP is for MCP clients, not for web pages.',
-        );
-      const signed = yield* signedBy(request);
-      if (signed === null)
-        return problem(401, 'NoToken', 'Send an MCP token as a Bearer.', {
-          'www-authenticate': 'Bearer realm="connect"',
-        });
-      if (request.method !== 'GET')
-        return new Response('Method not allowed', {
-          status: 405,
-          headers: { allow: 'GET' },
-        });
-      const listed = (yield* pluggedFor(signed)).map(
-        ({ entry, computers }): McpLink => ({
-          plugin: entry.name,
-          title: titled(computers, entry.name),
-          mcp: `https://${pageHost({ ...place, plugin: entry.name })}${MCP_PATH}`,
-        }),
-      );
-      return Response.json(listed, { headers: NO_STORE });
-    });
-
-  return {
-    plugin: (request: Request, page: PageAt) =>
-      Effect.runPromise(plugin(request, page)),
-    all: (request: Request, place: Place) =>
-      Effect.runPromise(all(request, place)),
-    mcps: (request: Request, place: Place) =>
-      Effect.runPromise(mcps(request, place)),
-  };
+        return yield* forAll(signed, message);
+      }),
+    );
 };
 
 export { credentialCaller } from './caller.js';
@@ -448,7 +301,6 @@ export interface McpStore {
   readonly plugins: (
     userId: string,
   ) => Effect.Effect<ReadonlyArray<PluginEntry>>;
-  readonly userOfToken: (token: string) => Effect.Effect<string | null>;
 }
 
 export interface McpOptions {

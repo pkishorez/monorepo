@@ -53,7 +53,7 @@ export const NotesPlugin = Plugin.define({
       about: 'Forgets every note.',
       for: 'mcp',
       output: Schema.Struct({ forgotten: Schema.Number }),
-      changes: true,
+      confirm: true,
     }),
     Action.make('keep_file', {
       for: 'rpc',

@@ -1,7 +1,20 @@
 import { Schema } from 'effect';
-import { PluginName, type Reach } from '../shared/index.js';
+import {
+  nameOfSource,
+  PluginName,
+  type PluginSource,
+  type Reach,
+} from '../shared/index.js';
 
 export const BOT = 'bot';
+
+const OWNER = 'pkishorez';
+const REPO = 'monorepo';
+
+export const isOfficial = (source: PluginSource): boolean =>
+  nameOfSource(source) === BOT &&
+  (source._tag === 'Folder' ||
+    (source.owner === OWNER && source.repo === REPO));
 
 export const Caller = Schema.Union([
   Schema.TaggedStruct('You', {}),

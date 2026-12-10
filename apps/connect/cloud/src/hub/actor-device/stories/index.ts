@@ -470,10 +470,6 @@ export const stories = [
           update:
             "1.3.0 not taken: it can't read the data todos keeps here (todo: field done removed); run ke-connect update todos --force to take it and set that data aside",
         }),
-        Story.control('cloud', 'MakeToken', {
-          email: ada.email,
-          name: 'Claude Code',
-        }),
       ],
       expect: onAccount('Listed', signedIn(ada)),
       next: [story.child('account', furnishedStories)],

@@ -1,6 +1,5 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { Mcp, McpView } from './children/actor-mcp/index.ts';
 import { Plugins, PluginsView } from './children/actor-plugins/index.ts';
 import {
   ThisDevice,
@@ -20,10 +19,6 @@ export const Settings = SettingsShape.build({
         plugins: props.plugins,
       }),
     }),
-    mcp: Actor.child(Mcp, {
-      while: ({ model }) => model.mcpShown,
-      input: ({ model }) => ({ account: model.account }),
-    }),
     thisDevice: Actor.child(ThisDevice, {
       props: ({ props }) => ({
         active: props.active,
@@ -39,11 +34,6 @@ export const SettingsView = View.make(Settings, (self) => (
   <Body
     {...self}
     plugins={<PluginsView instance={self.children.plugins} />}
-    mcp={
-      self.children.mcp === undefined ? null : (
-        <McpView instance={self.children.mcp} />
-      )
-    }
     thisDevice={<ThisDeviceView instance={self.children.thisDevice} />}
   />
 ));

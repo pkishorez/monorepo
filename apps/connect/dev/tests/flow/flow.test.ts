@@ -6,6 +6,7 @@ import { TodosPlugin } from '../../../plugins/todos/src/plugin.ts';
 import {
   CONNECT,
   COOKIE,
+  credentialOf,
   door,
   makeWorld,
   mcp,
@@ -107,22 +108,26 @@ describe('a Plugin, from a folder to the Browser and an MCP client', () => {
     expect(milk).toMatchObject({ title: 'Buy milk', done: false });
     expect(await inTodosUi(todos.list_todos())).toEqual({ todos: [milk] });
 
-    const { token } = await world.hub((hub) =>
-      hub.CreateToken({ name: 'Claude' }),
-    );
-    const tools = await toolsOf(`${TODOS}/mcp`, token);
+    const credential = await credentialOf(world, 'todos');
+    const tools = await toolsOf(`${CONNECT}/mcp`, credential);
     expect(tools.map(({ name }) => name)).toContain('computers');
     expect(
-      tools.find(({ name }) => name === 'add_todo')?.inputSchema,
+      tools.find(({ name }) => name === 'todos__add_todo')?.inputSchema,
     ).toMatchObject({ properties: { computer: expect.anything() } });
-    const bread = await call(`${TODOS}/mcp`, token, 'add_todo', {
+    const bread = await call(`${CONNECT}/mcp`, credential, 'todos__add_todo', {
       title: 'Buy bread',
+      computer: connection.id,
     });
     expect(bread.isError ?? false).toBe(false);
 
-    const listed = await call(`${CONNECT}/mcp`, token, 'todos__list_todos', {
-      computer: connection.id,
-    });
+    const listed = await call(
+      `${CONNECT}/mcp`,
+      credential,
+      'todos__list_todos',
+      {
+        computer: connection.id,
+      },
+    );
     expect(listed.isError ?? false).toBe(false);
     expect(JSON.stringify(listed.structuredContent)).toContain('Buy bread');
     expect(JSON.stringify(listed.structuredContent)).toContain('Buy milk');
