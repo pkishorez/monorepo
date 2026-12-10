@@ -10,7 +10,7 @@ Agreed with the User; do not widen it.
 | Base   | MCP cleanup (done, ADR 0051), the Hub's line to an app's screen, the iPhone file trial     | running |
 | Bot    | `apps/connect/plugins/bot`                                                                 | running |
 | Video  | `apps/connect/plugins/video`                                                               | running |
-| Phone  | `apps/connect/app`, `plugins/share-target`, the kit's device parts, the Hub's share picker | waiting |
+| Phone  | `apps/connect/app`, `plugins/share-target`, the kit's device parts, the Hub's share picker | running |
 
 Merge order: Phone, Video, Bot. Every stream branches from and merges back
 into `feat/connect-rebuild`. Nothing merges to `main` or is published
@@ -90,11 +90,31 @@ in. Three places to learn: Inbox, a bot, a session.
 ## Phone
 
 - Background downloads, haptics and notifications come from `plugins/*`,
-  which exist. Only the Hub talks to the phone; an app's screen asks the Hub
-  through the kit.
-- "Keep offline" goes through one kit interface, `Files.keep` and
-  `Files.get`; a Plugin never knows where a file is.
-- Share a link to Connect, pick an app, that app gets it. Nothing else.
+  which exist. Only the Hub's own page has the native bridge (Capacitor gives
+  it to the main frame alone), so an app's screen asks the Hub through the kit,
+  by `postMessage`, as `FrameInsets` does. A Hub or a browser that does not
+  answer means "no phone", and everything still works the web's way.
+- "Keep offline" goes through one kit interface: keep, list, get, drop. A
+  Plugin never knows where a file is or how it came. In a browser it streams
+  into OPFS. In the apps the phone downloads it with the app closed, and the
+  next time the app is open the file moves into OPFS in pieces.
+- The phone's downloader sends no sign-in cookie, so Cloud gives a signed
+  link to that one file, for a day.
+- Share a link to Connect, pick an app, that app gets it. An app says in its
+  definition that it takes links. Nothing else: no form, no rules.
+
+**The trial** (iPhone 16 Pro, 2026-12-11, through `plugin-background-download`):
+
+| What                                                   | Result                              |
+| ------------------------------------------------------ | ----------------------------------- |
+| 1 GB from the phone's files into OPFS, 2 MB pieces     | 13 to 20 s, 53 to 82 MB/s           |
+| The same with 4 MB pieces                              | no faster, so 2 MB                  |
+| App killed midway through the move                     | went on from the last written piece |
+| 720 MB in 8 downloads, app killed right after starting | all done when the app opened again  |
+
+It wrote in place from a Worker (`createSyncAccessHandle`, flushing each
+piece), with each piece transferred through the frame, not copied. Capacitor's
+debug logging was on, so a release build should be faster still.
 
 ## Not in this version
 
@@ -104,3 +124,4 @@ one by one, models other than Claude's.
 ## Log
 
 - Base: MCP cleanup committed. NUMA account works.
+- iPhone trial passed; Bot, Video and Phone are running on NUMA.
