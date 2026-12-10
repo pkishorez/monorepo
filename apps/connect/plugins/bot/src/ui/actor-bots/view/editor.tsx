@@ -122,8 +122,8 @@ function App({
                 className={`text-caption text-pretty ${app.pick.ask ? 'text-muted-foreground' : 'text-(--failed-foreground,var(--destructive))'}`}
               >
                 {app.pick.ask
-                  ? 'Before it removes or changes anything, it waits for you.'
-                  : 'Risky: it can remove or change things without asking.'}
+                  ? 'Before it removes or overwrites anything, it waits for you.'
+                  : 'Risky: it can remove or overwrite things without asking.'}
               </span>
             </span>
             <Switch

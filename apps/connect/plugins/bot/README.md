@@ -1,6 +1,6 @@
 # @kestack/connect-plugin-bot
 
-The bot Plugin: bots the User makes, each with its own instructions, apps and schedule, run by Claude on their own Computers, asking before they change anything
+The bot Plugin: bots the User makes, each with its own instructions, apps and schedule, run by Claude on their own Computers, asking before they remove or overwrite anything
 
 ## Big picture
 

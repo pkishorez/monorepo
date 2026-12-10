@@ -2,7 +2,7 @@
   "name": "@kestack/connect-plugin-bot",
   "version": "0.0.0",
   "private": true,
-  "description": "The bot Plugin: bots the User makes, each with its own instructions, apps and schedule, run by Claude on their own Computers, asking before they change anything",
+  "description": "The bot Plugin: bots the User makes, each with its own instructions, apps and schedule, run by Claude on their own Computers, asking before they remove or overwrite anything",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
