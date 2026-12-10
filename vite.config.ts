@@ -32,6 +32,7 @@ export default defineConfig({
           'devtools/devtools-kabuki/**',
           'toolkits/ai-toolkit/**',
           'apps/connect/**',
+          'apps/slides/src/**',
         ],
         rules: monoverseRules,
       },

@@ -1,0 +1,46 @@
+{
+  "name": "slides",
+  "description": "A macOS desktop app for presenting in a video call: one Stage window, shared once, that plays animated Decks and switches to the live app window you focus.",
+  "private": true,
+  "type": "module",
+  "main": ".desktop/main.mjs",
+  "scripts": {
+    "dev": "tsx desktop/build/bundle.ts && electron .desktop/main.mjs",
+    "dev:fake": "vp dev --port 4710",
+    "build": "tsx desktop/build/bundle.ts && vp build --outDir .desktop/ui",
+    "lint": "vp check src desktop decks package.json tsconfig.json monoverse.json vite.config.ts vitest.config.ts && tsc --noEmit && monoverse lint",
+    "test": "vitest run",
+    "package": "tsx desktop/build/package.ts",
+    "deck": "tsx decks/tool/cli.ts"
+  },
+  "dependencies": {
+    "get-windows": "catalog:"
+  },
+  "devDependencies": {
+    "@electron/packager": "catalog:",
+    "@fontsource-variable/inter": "catalog:",
+    "@fontsource-variable/jetbrains-mono": "catalog:",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
+    "@react-three/fiber": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@types/three": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "effect": "catalog:",
+    "electron": "catalog:",
+    "lucide-react": "catalog:",
+    "motion": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "shiki": "catalog:",
+    "tailwindcss": "catalog:",
+    "three": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
