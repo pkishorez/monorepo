@@ -13,3 +13,4 @@ This is the one Auth Worker every kestack app signs in through. It deploys from 
 **Patch**
 
 - Under `alchemy dev`, Vite's own CORS is off. A preflight from an app such as Connect now reaches the Auth Worker, which trusts it, instead of being refused by Vite.
+- The Connect app signs in through the system's sheet: `app.kishore.connect` is among the native schemes, beside Hybrid's.
