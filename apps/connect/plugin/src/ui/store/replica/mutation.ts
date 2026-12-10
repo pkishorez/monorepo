@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect';
+import { Cause, Effect, Schema } from 'effect';
 import type { Context } from 'effect';
 import type { RpcClientError } from 'effect/rpc/RpcClientError';
 import { nextUlid } from '@kestack/std-toolkit/core';
@@ -181,7 +181,16 @@ export const mutation = <
   return ({ computer, input }) =>
     Effect.gen(function* () {
       const held: Held = { computer, input, pending: yield* nextUlid };
-      yield* changed(held);
+      yield* changed(held).pipe(
+        Effect.catchCause((cause) =>
+          'output' in held && !Cause.hasInterrupts(cause)
+            ? Effect.logWarning(
+                `${definition.name}.${action.name} changed ${computer}, and this device could not store its answer; the live list brings it`,
+                cause,
+              )
+            : Effect.failCause(cause),
+        ),
+      );
       return held.output as OutputOf<X>;
     }) as never;
 };

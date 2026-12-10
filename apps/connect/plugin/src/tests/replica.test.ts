@@ -55,6 +55,13 @@ const RemoveBook = Plugin.mutation(Books, removeBook, {
   answer: ({ input }) => ({ removed: [input.id] }),
 });
 
+const AddBookUnkept = Plugin.mutation(Books, addBook, {
+  into: 'books',
+  answer: () => {
+    throw new Error('this device is full');
+  },
+});
+
 // @ts-expect-error its output is not a row: it says what it removes in `answer`
 Plugin.mutation(Books, removeBook, { into: 'books' });
 
@@ -131,6 +138,23 @@ describe('Plugin.replica', () => {
           'mac',
           'nas',
         ]);
+      }),
+    ));
+
+  it('a change the Computer made succeeds, though this device could not store the answer', () =>
+    live(
+      Effect.gen(function* () {
+        const { context, rows } = yield* world;
+        yield* eventually(() => expect(rows('mac')).toEqual([]));
+        const exit = yield* Effect.exit(
+          AddBookUnkept({ computer: 'mac', input: { title: 'Emma' } }).pipe(
+            Effect.provideContext(context),
+          ),
+        );
+        expect(Exit.isSuccess(exit)).toBe(true);
+        yield* eventually(() =>
+          expect(rows('mac')?.map(({ title }) => title)).toEqual(['Emma']),
+        );
       }),
     ));
 
