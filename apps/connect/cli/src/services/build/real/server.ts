@@ -1,20 +1,29 @@
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { build } from 'vite/pack';
 import { SERVER_FILE } from '@kestack/connect-protocol/package';
 
-export const SERVER_ENTRY = 'src/server.ts';
+export const SERVER_ENTRIES = ['src/server.ts', 'src/server/index.ts'] as const;
+
+export const serverEntryOf = (root: string): string | null =>
+  SERVER_ENTRIES.find((entry) => existsSync(join(root, entry))) ?? null;
 
 const MAIN = 'connect-main.ts';
 
-const mainOf = () =>
+const mainOf = (entry: string) =>
   [
-    `import server from './server.ts';`,
+    `import server from './${relative('src', entry).split('\\').join('/')}';`,
     `import { serve } from '@kestack/connect-plugin/server';`,
     'serve(server);',
     '',
   ].join('\n');
 
 export const buildServer = async (root: string, out: string) => {
+  const entry = serverEntryOf(root);
+  if (entry === null)
+    throw new Error(
+      `${root} has no ${SERVER_ENTRIES.join(' or ')}: it is not a Plugin`,
+    );
   const main = join(root, 'src', MAIN);
   await build({
     config: false,
@@ -41,7 +50,7 @@ export const buildServer = async (root: string, out: string) => {
       {
         name: 'connect-plugin-main',
         resolveId: (id: string) => (id === MAIN ? main : null),
-        load: (id: string) => (id === main ? mainOf() : null),
+        load: (id: string) => (id === main ? mainOf(entry) : null),
       },
     ],
   });

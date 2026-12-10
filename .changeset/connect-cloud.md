@@ -59,6 +59,7 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 
 **Patch**
 
+- A Plugin's page follows the theme the Hub shows: its shell runs the same theme script as the Hub, reading the `kui-theme` cookie the whole zone shares and the theme a framing Hub sends, dark by default. Before, it only followed the device's light or dark setting, which the Plugin's styles did not read.
 - A Plugin door forwards `/c/<computer>/rpc/` as `/rpc`, so the kit's own RPC client, which adds a trailing slash, reaches its Computer.
 - Signing in, leaving for Google and coming back with Back now works again.
 - You can pick an Account while Google is opening.

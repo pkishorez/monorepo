@@ -16,6 +16,7 @@ export class Build extends Context.Service<
 export interface Built {
   readonly out: string;
   readonly name: string;
+  readonly entries: ReadonlyArray<string>;
   readonly files: ReadonlyArray<{
     readonly file: string;
     readonly bytes: number;

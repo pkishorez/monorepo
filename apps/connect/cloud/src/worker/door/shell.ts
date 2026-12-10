@@ -1,3 +1,5 @@
+import { themeScript } from '@kestack/web-platform/theme/script';
+
 export const WORKER_PATH = '/ui/sw.js';
 
 const CACHE = 'connect-plugin-ui';
@@ -12,11 +14,9 @@ export const titled = (name: string) =>
     .map((word) => `${word[0]!.toUpperCase()}${word.slice(1)}`)
     .join(' ');
 
-const BOOT = `const dark = matchMedia('(prefers-color-scheme: dark)');
-const paint = () => document.documentElement.classList.toggle('dark', dark.matches);
-paint();
-dark.addEventListener('change', paint);
-if (window.top !== window) document.documentElement.setAttribute('data-framed', '');
+const THEME = themeScript({ defaultTheme: 'dark' });
+
+const BOOT = `if (window.top !== window) document.documentElement.setAttribute('data-framed', '');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('${WORKER_PATH}', { scope: '/' }).catch(() => {});
 const { default: plugin } = await import('/ui/ui.mjs');
 plugin.mount(document.getElementById('root'));`;
@@ -29,6 +29,7 @@ export const shellHtml = (plugin: string) => {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<script>${THEME}</script>
 <title>${title}</title>
 <link rel="icon" href="/ui/assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/ui/ui.css">

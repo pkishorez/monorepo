@@ -17,3 +17,4 @@ The todos Plugin keeps a short list of to-dos on each Computer. Its UI shows eve
 - Its server is a plain Layer over its table.
 - Its UI adds, marks and removes to-dos on the Computer picked. It shows each Computer's to-dos live, and the last this device saw, read-only, for a Computer that is away.
 - The to-dos are spacious rows with a round checkbox. Done to-dos fold under a Done line with their count. Swipe a to-do left, or press Delete, to remove it, and `N` focuses the composer.
+- With one Computer, a to-do no longer stops the page from drawing: its swipe needed a gesture provider that only the list of several Computers gave.

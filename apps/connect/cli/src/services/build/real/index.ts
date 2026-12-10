@@ -14,9 +14,10 @@ const build = (folder: string) =>
     try: () => buildPackage(resolve(folder)),
     catch: (cause) => new BuildFailed({ message: messageOf(cause) }),
   }).pipe(
-    Effect.map(({ out, pkg }) => ({
+    Effect.map(({ out, pkg, entries }) => ({
       out,
       name: pkg.name,
+      entries,
       files: readdirSync(out)
         .sort()
         .map((file) => ({ file, bytes: statSync(join(out, file)).size })),

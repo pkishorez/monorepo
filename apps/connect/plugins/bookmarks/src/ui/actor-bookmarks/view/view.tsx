@@ -201,7 +201,7 @@ export function Body(self: BodyProps) {
       />
     </PageShell>
   );
-  if (!switches) return page;
+  if (!switches) return <GestureProvider>{page}</GestureProvider>;
   return (
     <GestureProvider>
       <GestureZone className="flex h-full min-h-0">

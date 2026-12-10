@@ -132,7 +132,7 @@ A Plugin's folder has seven parts, plus `migrations/` when needed (ADR
 plugin.ts      Plugin.define
 actions.ts     the action signatures, shared by UI and server
 tables.ts      std-toolkit tables, frozen versions and snapshots
-server.ts      Plugin.server(def, { layer, handlers })
+server.ts      Plugin.server(def, { layer, handlers }), or server/ when it grows
 ui/            the screen, a Kabuki tree, Plugin.ui
 assets/        files shipped with the Plugin, icon.svg among them
 tests/

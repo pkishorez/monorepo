@@ -162,14 +162,16 @@ _Avoid_: page, frontend, micro-frontend, shared modules, page shell lending
 plugin.ts      Plugin.define
 actions.ts     the action signatures, shared by UI and server
 tables.ts      std-toolkit tables, frozen versions and snapshots
-server.ts      Plugin.server(def, { layer, handlers })
+server.ts      Plugin.server(def, { layer, handlers }), or server/ when it grows
 ui/            the screen, a Kabuki tree, Plugin.ui
 assets/        files shipped with the Plugin, icon.svg among them
 tests/
 migrations/    dated folders, only when needed
 ```
 
-They may sit under `src/`; the parts stay the same.
+They may sit under `src/`; the parts stay the same. A server that grows
+past one file becomes `server/`, whose `index.ts` exports what
+`server.ts` did.
 _Avoid_: contract, four doors, server/ and ui/ Kabuki trees as the whole Plugin
 
 **Plugin data**:
@@ -285,6 +287,8 @@ _Avoid_: hash (as its name), bundle, artifact
 What a Release holds: `plugin.json` (name, title, about, minCli, reach, a
 summary of the MCP tools), `server.mjs`, `ui.mjs` and `ui.css`,
 `tables.json`, and `assets/`. A Computer needs no `node_modules` to run it.
+`ui.css` carries the Hub's theme, light and dark, and the page follows the
+theme the Hub shows.
 _Avoid_: bundle, artifact
 
 **Plugin list**:
@@ -309,7 +313,8 @@ _Avoid_: upload, yours, delete (for taking a Plugin off the list)
 **Check**:
 `ke-connect check [folder]`, run before a Release: the Plugin's types, its
 tests, a build with `ke-connect build`, and its new `tables.json` against
-the last build's, or the newest Release's. It never touches a Computer.
+the last build's, or the newest Release's. It says which server and UI
+files it built from. It never touches a Computer.
 _Avoid_: check:plugins, version:plugin, versions.json
 
 **Update**:

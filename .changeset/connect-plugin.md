@@ -13,7 +13,7 @@
 - The `connect-plugin` bin is gone, with `connect-plugin dev` and `connect-plugin build`. `ke-connect build` and `ke-connect check` build and check a Plugin now.
 - A Plugin has no `versions.json`: its Minimum CLI is `minCli` in `Plugin.define`.
 - `ui.mjs` bundles its own React and every other module: no module is lent to it, and `plugin.json` no longer lists `shared`.
-- A Plugin's server is `src/server.ts`, its UI `src/ui/index.tsx` and its icon `src/assets/icon.svg`.
+- A Plugin's server is `src/server.ts`, or `src/server/index.ts` when it grows past one file, its UI `src/ui/index.tsx` and its icon `src/assets/icon.svg`.
 
 **Minor**
 

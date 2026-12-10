@@ -5,6 +5,7 @@ import {
   verifyForward,
 } from '@kestack/connect-protocol/forward';
 import { Computer } from '@kestack/connect-plugin/ui';
+import { themeScript } from '@kestack/web-platform/theme/script';
 import {
   as,
   cloudAs,
@@ -208,6 +209,9 @@ describe("a Plugin's door", () => {
     const html = await page.text();
     expect(html).toContain("import('/ui/ui.mjs')");
     expect(html).toContain('/ui/sw.js');
+    const theme = themeScript({ defaultTheme: 'dark' });
+    expect(html).toContain(theme);
+    expect(html.indexOf(theme)).toBeLessThan(html.indexOf('/ui/ui.css'));
     const ui = await ask(ada, '/ui/ui.mjs');
     expect(await ui.text()).toBe('from u2.tunnel.test');
     expect(tunnels[0]!.url).toBe(

@@ -160,8 +160,14 @@ ke-connect build
 ke-connect check
 ```
 
-- It bundles `src/server.ts` into `server.mjs`, and `src/ui/index.tsx`,
-  whose default export is `Plugin.ui(…)`, into `ui.mjs` and `ui.css`.
+- It bundles `src/server.ts`, or `src/server/index.ts` for a server that
+  grows past one file, into `server.mjs`. Its default export is
+  `Plugin.server(…)`.
+- It bundles `src/ui/index.tsx` (or `index.ts`), whose default export is
+  `Plugin.ui(…)`, into `ui.mjs` and `ui.css`. `ui.css` carries the theme of
+  `@kestack/web-platform`, light and dark, with Inter, and the classes of
+  the components the UI draws with; `src/ui/styles.css` adds the Plugin's
+  own.
 - It copies `src/assets/icon.svg`, writes each declared table's snapshot to
   `tables.json`, and writes `plugin.json` naming each file by its sha256.
 - `check` also type-checks the Plugin, runs its tests, and checks the new

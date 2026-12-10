@@ -74,3 +74,6 @@
 - At start, `serve` deletes what older versions kept in the cache. A file still in use no longer stops `serve`: it is left, with a warning, for a later start.
 - The log and messages say CLI, Cloud and Hub, the words Connect now uses.
 - The CLI takes the Heartbeat, the Host API, the forward signature and the package checks from `@kestack/connect-protocol`.
+- `ke-connect build` makes a Plugin page that looks like the Hub: `ui.css` now carries the theme of `@kestack/web-platform`, light and dark, Inter, and the classes of the components the UI draws with. Before, it only referenced the theme, so a built page had no colors at all.
+- `ke-connect build` always bundles React for production. Built inside a process whose `NODE_ENV` was not `production`, such as a test, `ui.mjs` called React's development JSX and the page did not open.
+- A Plugin's server may be a folder: `ke-connect build` and `check` take `src/server.ts` or `src/server/index.ts`, and the UI from `src/ui/index.tsx` or `src/ui/index.ts`. `check` says which files it built from.

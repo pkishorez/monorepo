@@ -100,7 +100,9 @@ export const check = (wiring: Wiring) => (folder: string) =>
       ),
       Effect.mapError(() => new Error(`${root} did not pass its check`)),
     );
-    yield* Console.log(line('build', `ok: ${built.name}`));
+    yield* Console.log(
+      line('build', `ok: ${built.name} from ${built.entries.join(' and ')}`),
+    );
     const against = earlier ?? (yield* newestRelease(wiring, root, built.name));
     if (against === null)
       yield* Console.log(
