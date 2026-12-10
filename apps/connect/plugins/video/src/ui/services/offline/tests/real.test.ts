@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Effect, Layer, Option, Stream } from 'effect';
-import { Files, type FilesAt } from '@kestack/connect-plugin/ui';
+import { Effect, Layer, Option, Stream, SubscriptionRef } from 'effect';
+import {
+  Files,
+  type FilesAt,
+  KeepFailed,
+  type KeptFile,
+  type ToKeep,
+} from '@kestack/connect-plugin/ui';
 import { Offline } from '../contract/index.ts';
 import { layer } from '../real/index.ts';
 
@@ -63,60 +69,100 @@ class MemoryFolder {
 
 const VIDEO = new Uint8Array(1000).fill(7);
 
-const streamed = (parts: ReadonlyArray<Uint8Array>, failAfter?: number) =>
-  new ReadableStream<Uint8Array>({
-    start(controller) {
-      parts.forEach((part, index) => {
-        if (index === failAfter) controller.error(new Error('cut off'));
-        else controller.enqueue(part);
-      });
-      if (failAfter === undefined) controller.close();
-    },
-  });
+type Ending = 'kept' | 'failed' | 'never';
 
-const run = <A, E>(
+const keeperIn = (
   folder: MemoryFolder | null,
-  program: Effect.Effect<A, E, Offline>,
+  ending: Ending = 'kept',
+  seen: Array<string> = [],
 ) => {
-  const at = { directory: Effect.succeed(folder) } as unknown as FilesAt;
-  return Effect.runPromise(
+  const list = Effect.runSync(
+    SubscriptionRef.make<ReadonlyArray<KeptFile>>([]),
+  );
+  const asked: Array<ToKeep> = [];
+  const dropped: Array<string> = [];
+  const shown = (file: KeptFile) =>
+    SubscriptionRef.update(list, (now) => [
+      ...now.filter((each) => each.key !== file.key),
+      file,
+    ]);
+  const at: FilesAt = {
+    directory: Effect.succeed(
+      folder as unknown as FileSystemDirectoryHandle | null,
+    ),
+    keep: (file) =>
+      Effect.gen(function* () {
+        asked.push(file);
+        yield* shown({ _tag: 'Keeping', ...file, progress: 0.5 });
+        if (ending === 'never') return;
+        yield* Effect.forkDetach(
+          shown(
+            ending === 'kept'
+              ? { _tag: 'Kept', key: file.key, title: file.title, size: 1000 }
+              : {
+                  _tag: 'Failed',
+                  key: file.key,
+                  title: file.title,
+                  why: 'cut off',
+                },
+          ),
+        );
+      }),
+    kept: Stream.suspend(() => {
+      seen.push(
+        folder === null ? 'kept' : `kept ${folder.text('a_1.json') ?? ''}`,
+      );
+      return SubscriptionRef.changes(list);
+    }),
+    get: (key) =>
+      Effect.flatMap(SubscriptionRef.get(list), (now) =>
+        now.some((each) => each.key === key && each._tag === 'Kept')
+          ? Effect.succeed(new File([VIDEO], key))
+          : Effect.fail(new KeepFailed({ why: 'This file is not kept here' })),
+      ),
+    drop: (key) =>
+      Effect.andThen(
+        Effect.sync(() => dropped.push(key)),
+        SubscriptionRef.update(list, (now) =>
+          now.filter((each) => each.key !== key),
+        ),
+      ),
+  };
+  return { at, asked, dropped, list };
+};
+
+const run = <A, E>(at: FilesAt, program: Effect.Effect<A, E, Offline>) =>
+  Effect.runPromise(
     program.pipe(
       Effect.provide(layer),
       Effect.provide(Layer.succeed(Files, { at: () => at })),
     ),
   );
-};
 
 const copiesNow = Effect.flatMap(Offline, (offline) =>
   Stream.runHead(offline.copies('pc')).pipe(Effect.map(Option.getOrThrow)),
 );
 
-const keep = (key: string) =>
+const keep = (key: string, url = '/c/pc/files/videos/a%201.mp4') =>
   Effect.flatMap(Offline, (offline) =>
-    offline.keep({ computer: 'pc', key, title: `Title ${key}`, url: '/v' }),
+    offline.keep({ computer: 'pc', key, title: `Title ${key}`, url }),
   );
 
 beforeEach(() => {
   vi.stubGlobal('FileSystemFileHandle', MemoryFile);
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(
-      async () =>
-        new Response(streamed([VIDEO.slice(0, 600), VIDEO.slice(600)]), {
-          headers: { 'content-length': String(VIDEO.byteLength) },
-        }),
-    ),
-  );
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('offline copies kept in the folder', () => {
-  it('keeps a video with its record beside it', async () => {
-    const folder = new MemoryFolder();
-    const copies = await run(folder, Effect.andThen(keep('a:1'), copiesNow));
+describe('offline copies kept through the kit', () => {
+  it('keeps the file the video’s address names, and ends once it is kept', async () => {
+    const { at, asked } = keeperIn(new MemoryFolder());
+    const copies = await run(at, Effect.andThen(keep('a:1'), copiesNow));
+    expect(asked).toEqual([
+      { key: 'a:1', title: 'Title a:1', path: 'videos/a 1.mp4' },
+    ]);
     expect(copies).toEqual([
       {
         key: 'a:1',
@@ -126,99 +172,98 @@ describe('offline copies kept in the folder', () => {
         size: 1000,
       },
     ]);
-    expect(folder.files.get('a_1.mp4')?.byteLength).toBe(1000);
-    expect(JSON.parse(folder.text('a_1.json')!)).toEqual({
-      key: 'a:1',
-      title: 'Title a:1',
-      size: 1000,
-    });
   });
 
-  it('finds kept copies again after a relaunch', async () => {
-    const folder = new MemoryFolder();
-    await run(folder, keep('a:1'));
-    const copies = await run(folder, copiesNow);
-    expect(copies.map(({ key, state }) => [key, state])).toEqual([
-      ['a:1', 'kept'],
+  it('shows a copy still on its way with its progress', async () => {
+    const { at: busy } = keeperIn(new MemoryFolder(), 'never');
+    const copies = await run(
+      busy,
+      Effect.andThen(
+        Effect.forkDetach(keep('a:1')),
+        Effect.andThen(Effect.sleep('5 millis'), copiesNow),
+      ),
+    );
+    expect(copies).toEqual([
+      {
+        key: 'a:1',
+        title: 'Title a:1',
+        state: 'keeping',
+        progress: 0.5,
+        size: null,
+      },
     ]);
-    const src = await run(
-      folder,
-      Effect.flatMap(Offline, (offline) =>
-        offline.open({ computer: 'pc', key: 'a:1' }),
-      ),
-    );
-    expect(src.startsWith('blob:')).toBe(true);
   });
 
-  it('cleans up a download that died, a record without its video, and a broken record', async () => {
-    const folder = new MemoryFolder();
-    folder.files.set('died.mp4', VIDEO.slice(0, 300));
-    folder.put(
-      'lost.json',
-      JSON.stringify({ key: 'lost', title: 'L', size: 5 }),
-    );
-    folder.put('broken.json', '{not json');
-    folder.files.set('broken.mp4', VIDEO);
-    folder.files.set('short.mp4', VIDEO.slice(0, 10));
-    folder.put(
-      'short.json',
-      JSON.stringify({ key: 'short', title: 'S', size: 1000 }),
-    );
-    folder.put('notes.txt', 'not ours');
-    expect(await run(folder, copiesNow)).toEqual([]);
-    expect([...folder.files.keys()]).toEqual(['notes.txt']);
-  });
-
-  it('leaves nothing behind when a download is cut off', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        async () => new Response(streamed([VIDEO.slice(0, 600), VIDEO], 1)),
-      ),
-    );
-    const folder = new MemoryFolder();
+  it('fails with why when the copy fails, and leaves nothing shown', async () => {
+    const { at, dropped } = keeperIn(new MemoryFolder(), 'failed');
     const [failed, copies] = await run(
-      folder,
+      at,
       Effect.all([Effect.flip(keep('a:1')), copiesNow]),
     );
     expect(failed.why).toBe('cut off');
+    expect(dropped).toEqual(['a:1']);
     expect(copies).toEqual([]);
-    expect(folder.files.size).toBe(0);
   });
 
-  it('removes the video and its record', async () => {
-    const folder = new MemoryFolder();
-    const copies = await run(
-      folder,
+  it('refuses a video that has no file on its Computer', async () => {
+    const { at, asked } = keeperIn(new MemoryFolder());
+    const failed = await run(at, Effect.flip(keep('a:1', '')));
+    expect(failed.why).toBe('This video has no file on its Computer yet');
+    expect(asked).toEqual([]);
+  });
+
+  it('opens and removes a kept copy', async () => {
+    const { at, dropped } = keeperIn(new MemoryFolder());
+    const src = await run(
+      at,
       keep('a:1').pipe(
         Effect.andThen(
           Effect.flatMap(Offline, (offline) =>
-            offline.remove({ computer: 'pc', key: 'a:1' }),
+            offline.open({ computer: 'pc', key: 'a:1' }),
           ),
         ),
-        Effect.andThen(copiesNow),
       ),
     );
-    expect(copies).toEqual([]);
-    expect(folder.files.size).toBe(0);
+    expect(src.startsWith('blob:')).toBe(true);
+    await run(
+      at,
+      Effect.flatMap(Offline, (offline) =>
+        offline.remove({ computer: 'pc', key: 'a:1' }),
+      ),
+    );
+    expect(dropped).toEqual(['a:1']);
   });
 });
 
-describe('offline copies where the browser cannot keep files', () => {
-  it('says so when there is no folder', async () => {
-    const [failed, copies] = await run(
-      null,
-      Effect.all([Effect.flip(keep('a:1')), copiesNow]),
+describe('copies kept before the kit kept them', () => {
+  it('gives an old copy the name of its file before the kit looks', async () => {
+    const folder = new MemoryFolder();
+    folder.files.set('a_1.mp4', VIDEO);
+    folder.put(
+      'a_1.json',
+      JSON.stringify({ key: 'a:1', title: 'Old', size: 1000 }),
     );
-    expect(failed.why).toBe('This browser can’t keep videos');
-    expect(copies).toEqual([]);
+    const seen: Array<string> = [];
+    const { at } = keeperIn(folder, 'kept', seen);
+    await run(at, copiesNow);
+    expect(JSON.parse(folder.text('a_1.json')!)).toEqual({
+      key: 'a:1',
+      title: 'Old',
+      size: 1000,
+      file: 'a_1.mp4',
+    });
+    expect(seen[0]).toContain('"file":"a_1.mp4"');
   });
 
-  it('says so when files cannot be written', async () => {
-    vi.stubGlobal('FileSystemFileHandle', class {});
+  it('leaves a record alone when its video is missing or the wrong size', async () => {
     const folder = new MemoryFolder();
-    const failed = await run(folder, Effect.flip(keep('a:1')));
-    expect(failed.why).toBe('This browser can’t keep videos');
-    expect(folder.files.size).toBe(0);
+    folder.files.set('a_1.mp4', VIDEO.slice(0, 10));
+    const old = JSON.stringify({ key: 'a:1', title: 'Old', size: 1000 });
+    folder.put('a_1.json', old);
+    folder.put('b.json', JSON.stringify({ key: 'b', title: 'B', size: 5 }));
+    const { at } = keeperIn(folder);
+    await run(at, copiesNow);
+    expect(folder.text('a_1.json')).toBe(old);
+    expect(JSON.parse(folder.text('b.json')!).file).toBeUndefined();
   });
 });

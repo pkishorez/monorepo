@@ -1,21 +1,16 @@
-import { Effect, Layer, Stream, SubscriptionRef } from 'effect';
-import { Files, type FilesAt } from '@kestack/connect-plugin/ui';
+import { Effect, Layer, Stream } from 'effect';
+import { Files, type KeptFile } from '@kestack/connect-plugin/ui';
 import {
   type At,
   type Copy,
   Offline,
   OfflineFailed,
 } from '../contract/index.ts';
-import { canWrite, dropped, listed, videoOf, writing } from './shelf.ts';
+import { upgraded } from './legacy.ts';
 
 const LEGACY_DATABASE = 'video-offline';
 
 const LEGACY_FOLDER = 'videos';
-
-const whyOf = (cause: unknown) =>
-  new OfflineFailed({
-    why: cause instanceof Error ? cause.message : String(cause),
-  });
 
 const forgetLegacy = Effect.promise(async () => {
   if (typeof indexedDB !== 'undefined')
@@ -31,132 +26,109 @@ const forgetLegacy = Effect.promise(async () => {
     .catch(() => undefined);
 });
 
-const folderOf = (at: FilesAt) =>
-  canWrite() ? at.directory : Effect.succeed(null);
+const copyOf = (file: KeptFile): ReadonlyArray<Copy> => {
+  switch (file._tag) {
+    case 'Keeping':
+      return [
+        {
+          key: file.key,
+          title: file.title,
+          state: 'keeping',
+          progress: file.progress ?? 0,
+          size: null,
+        },
+      ];
+    case 'Kept':
+      return [
+        {
+          key: file.key,
+          title: file.title,
+          state: 'kept',
+          progress: 1,
+          size: file.size,
+        },
+      ];
+    case 'Failed':
+      return [];
+  }
+};
+
+const pathOf = (computer: string, url: string): string | null => {
+  const prefix = `/c/${encodeURIComponent(computer)}/files/`;
+  const at = url.indexOf(prefix);
+  if (at === -1) return null;
+  const rest = url.slice(at + prefix.length).split(/[?#]/)[0] ?? '';
+  try {
+    return rest.split('/').map(decodeURIComponent).join('/');
+  } catch {
+    return null;
+  }
+};
 
 export const layer = Layer.effect(
   Offline,
   Effect.gen(function* () {
     const files = yield* Files;
     yield* Effect.forkScoped(forgetLegacy);
-    const loaded = new Map<
-      string,
-      Effect.Effect<SubscriptionRef.SubscriptionRef<ReadonlyArray<Copy>>>
-    >();
-    const load = (computer: string) =>
-      Effect.gen(function* () {
-        const folder = yield* folderOf(files.at(computer));
-        const found = yield* Effect.promise(() =>
-          folder === null
-            ? Promise.resolve([] as Array<Copy>)
-            : listed(folder).catch(() => [] as Array<Copy>),
-        );
-        return yield* SubscriptionRef.make<ReadonlyArray<Copy>>(found);
-      });
-    const listOf = (computer: string) => {
-      let found = loaded.get(computer);
+    const ready = new Map<string, Effect.Effect<void>>();
+    const readyAt = (computer: string) => {
+      let found = ready.get(computer);
       if (found === undefined) {
-        found = Effect.runSync(Effect.cached(load(computer)));
-        loaded.set(computer, found);
+        found = Effect.runSync(
+          Effect.cached(
+            Effect.flatMap(files.at(computer).directory, (folder) =>
+              folder === null
+                ? Effect.void
+                : Effect.promise(() => upgraded(folder).catch(() => 0)),
+            ),
+          ),
+        );
+        ready.set(computer, found);
       }
       return found;
     };
-    const shownIn =
-      (list: SubscriptionRef.SubscriptionRef<ReadonlyArray<Copy>>) =>
-      (copy: Copy | null, key: string) =>
-        Effect.runSync(
-          SubscriptionRef.update(list, (now) => [
-            ...now.filter((each) => each.key !== key),
-            ...(copy === null ? [] : [copy]),
-          ]),
-        );
+    const at = (computer: string) =>
+      Effect.as(readyAt(computer), files.at(computer));
+    const ended = (computer: string, key: string) =>
+      Stream.unwrap(Effect.map(at(computer), (here) => here.kept)).pipe(
+        Stream.map((now) => now.find((each) => each.key === key)),
+        Stream.filter(
+          (file): file is Extract<KeptFile, { _tag: 'Kept' | 'Failed' }> =>
+            file !== undefined && file._tag !== 'Keeping',
+        ),
+        Stream.runHead,
+      );
     return {
       copies: (computer) =>
         computer === ''
           ? Stream.make([])
-          : Stream.unwrap(
-              Effect.map(listOf(computer), SubscriptionRef.changes),
+          : Stream.unwrap(Effect.map(at(computer), (here) => here.kept)).pipe(
+              Stream.map((now) => now.flatMap(copyOf)),
             ),
       keep: ({ computer, key, title, url }) =>
         Effect.gen(function* () {
-          const folder = yield* folderOf(files.at(computer));
-          if (folder === null)
+          const path = pathOf(computer, url);
+          if (path === null)
             return yield* new OfflineFailed({
-              why: 'This browser can’t keep videos',
+              why: 'This video has no file on its Computer yet',
             });
-          const shown = shownIn(yield* listOf(computer));
-          yield* Effect.tryPromise({
-            try: async (signal) => {
-              void navigator.storage?.persist?.().catch(() => false);
-              const keeping: Copy = {
-                key,
-                title,
-                state: 'keeping',
-                progress: 0,
-                size: null,
-              };
-              shown(keeping, key);
-              try {
-                const file = await writing(folder, key);
-                try {
-                  const response = await fetch(url, {
-                    credentials: 'include',
-                    signal,
-                  });
-                  if (!response.ok || response.body === null)
-                    throw new Error(
-                      `The Computer answered ${response.status}, so nothing was kept`,
-                    );
-                  const total = Number(response.headers.get('content-length'));
-                  const reader = response.body.getReader();
-                  let size = 0;
-                  let percent = 0;
-                  while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    await file.write(value);
-                    size += value.byteLength;
-                    const now =
-                      total > 0 ? Math.floor((size / total) * 100) : 0;
-                    if (now !== percent) {
-                      percent = now;
-                      shown({ ...keeping, progress: now / 100 }, key);
-                    }
-                  }
-                  await file.kept({ key, title, size });
-                  shown({ key, title, state: 'kept', progress: 1, size }, key);
-                } catch (cause) {
-                  await file.abort();
-                  throw cause;
-                }
-              } catch (cause) {
-                shown(null, key);
-                throw cause;
-              }
-            },
-            catch: whyOf,
-          });
+          const here = yield* at(computer);
+          yield* here
+            .keep({ key, title, path })
+            .pipe(Effect.mapError(({ why }) => new OfflineFailed({ why })));
+          const end = yield* ended(computer, key);
+          if (end._tag === 'Some' && end.value._tag === 'Failed') {
+            yield* here.drop(key);
+            return yield* new OfflineFailed({ why: end.value.why });
+          }
         }),
       remove: ({ computer, key }: At) =>
-        Effect.gen(function* () {
-          const shown = shownIn(yield* listOf(computer));
-          const folder = yield* folderOf(files.at(computer));
-          if (folder !== null)
-            yield* Effect.promise(() => dropped(folder, key));
-          shown(null, key);
-        }),
+        Effect.flatMap(at(computer), (here) => here.drop(key)),
       open: ({ computer, key }: At) =>
-        Effect.gen(function* () {
-          const folder = yield* folderOf(files.at(computer));
-          if (folder === null)
-            return yield* new OfflineFailed({
-              why: 'This video is not kept here',
-            });
-          return yield* Effect.tryPromise({
-            try: async () => URL.createObjectURL(await videoOf(folder, key)),
-            catch: whyOf,
-          });
-        }),
+        Effect.flatMap(at(computer), (here) => here.get(key)).pipe(
+          Effect.map((file) => URL.createObjectURL(file)),
+          Effect.mapError(({ why }) => new OfflineFailed({ why })),
+        ),
       close: (src) => Effect.sync(() => URL.revokeObjectURL(src)),
     };
   }),
