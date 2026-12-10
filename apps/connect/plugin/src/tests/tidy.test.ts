@@ -2,10 +2,15 @@ import 'fake-indexeddb/auto';
 import { Effect } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Plugin } from '../ui/index.ts';
-import { idbDevice } from '../ui/store/tree/tree.ts';
+import { deviceHere } from '../ui/store/tree/tree.ts';
 import { BooksPlugin, watchBooks } from './books.ts';
+import { files as names, freshPool, make } from './pool.ts';
+
+vi.mock('../ui/store/tree/pool.ts', async () => ({
+  poolHere: (await import('./pool.ts')).pool,
+}));
 
 const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
 
@@ -16,12 +21,12 @@ const page = Plugin.ui(
   { replicas: [Books] },
 );
 
-const names = async () =>
-  (await indexedDB.databases())
-    .flatMap(({ name }) => (name === undefined ? [] : [name]))
-    .sort();
+const indexedDBNames = async () =>
+  (await indexedDB.databases()).flatMap(({ name }) =>
+    name === undefined ? [] : [name],
+  );
 
-const make = (name: string) =>
+const makeIndexedDB = (name: string) =>
   new Promise<void>((resolve, reject) => {
     const request = indexedDB.open(name);
     request.onsuccess = () => {
@@ -35,27 +40,21 @@ const account = (id: string) => [
   `connect-plugin:account:${id}:replica/connect`,
   `connect-plugin:account:${id}:replica/books·c1`,
   `connect-plugin:account:${id}:replica/books·c2`,
-  `connect-plugin:account:${id}:computer:c1:files`,
-  `connect-plugin:account:${id}:computer:c2:files`,
 ];
 
 beforeEach(async () => {
-  for (const name of await names())
-    await new Promise((resolve) => {
-      const request = indexedDB.deleteDatabase(name);
-      request.onsuccess = request.onerror = resolve;
-    });
+  freshPool();
   for (const name of [...account('a'), ...account('b')]) await make(name);
 });
 
 describe('tidy', () => {
   it('keeps the accounts a Plan keeps, and forgets the last one when it goes', async () => {
-    await Effect.runPromise(idbDevice().remember('b'));
+    await Effect.runPromise(deviceHere().remember('b'));
     await page.tidy({ _tag: 'Accounts', keep: ['a'] });
     expect(
       (await names()).filter((name) => name.includes(':account:')),
     ).toEqual(account('a').sort());
-    expect(await Effect.runPromise(idbDevice().lastAccount)).toBeNull();
+    expect(await Effect.runPromise(deviceHere().lastAccount)).toBeNull();
   });
 
   it('keeps the Computers a Plan keeps, with the kit’s own Instance', async () => {
@@ -63,7 +62,6 @@ describe('tidy', () => {
     expect(
       (await names()).filter((name) => name.includes(':account:a:')),
     ).toEqual([
-      'connect-plugin:account:a:computer:c1:files',
       'connect-plugin:account:a:replica/books·c1',
       'connect-plugin:account:a:replica/connect',
     ]);
@@ -80,13 +78,17 @@ describe('tidy', () => {
     ).toEqual([]);
   });
 
-  it('deletes what the kit kept before the tree, and refuses what is not a Plan', async () => {
+  it('deletes what the kit kept before the tree, IndexedDB too, and refuses what is not a Plan', async () => {
     await make('connect-plugin');
-    await Effect.runPromise(idbDevice().lastAccount);
+    await makeIndexedDB('connect-plugin:device');
+    await makeIndexedDB('connect-plugin:account:a:replica/connect');
+    await makeIndexedDB('video-offline');
+    await Effect.runPromise(deviceHere().lastAccount);
     expect(await names()).not.toContain('connect-plugin');
+    expect(await indexedDBNames()).toEqual(['video-offline']);
     await expect(page.tidy({ _tag: 'Everything' })).rejects.toThrow();
     expect(
       (await names()).filter((name) => name.includes(':account:')).length,
-    ).toBe(10);
+    ).toBe(6);
   });
 });

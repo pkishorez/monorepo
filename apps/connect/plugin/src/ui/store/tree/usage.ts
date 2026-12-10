@@ -1,4 +1,5 @@
 import { Effect } from 'effect';
+import type { SQLitePool } from '@kestack/std-toolkit/db/sqlite/opfs';
 import { folderAt, ROOT_FOLDER } from './files.js';
 
 export interface ComputerUsage {
@@ -31,85 +32,31 @@ export const accountBytes = (account: AccountUsage): number =>
     account.ownBytes,
   );
 
-const CURSOR = 'ReplicaCursor';
-
 const SEPARATOR = '·';
-
-const encoder = new TextEncoder();
-
-export const sizeOf = (value: unknown): number => {
-  if (value === null || value === undefined) return 0;
-  if (typeof value === 'string') return encoder.encode(value).byteLength;
-  if (typeof value === 'number' || typeof value === 'bigint') return 8;
-  if (typeof value === 'boolean') return 4;
-  if (typeof Blob !== 'undefined' && value instanceof Blob) return value.size;
-  if (value instanceof ArrayBuffer) return value.byteLength;
-  if (ArrayBuffer.isView(value)) return value.byteLength;
-  if (value instanceof Date) return 8;
-  if (Array.isArray(value))
-    return value.reduce<number>((sum, each) => sum + sizeOf(each), 0);
-  if (typeof value === 'object')
-    return Object.entries(value).reduce(
-      (sum, [key, each]) => sum + sizeOf(key) + sizeOf(each),
-      0,
-    );
-  return 0;
-};
-
-const isRow = (value: unknown) => {
-  if (typeof value !== 'object' || value === null) return false;
-  const { _e, _d } = value as { readonly _e?: unknown; readonly _d?: unknown };
-  return (
-    typeof _e === 'string' &&
-    _e !== CURSOR &&
-    !_e.startsWith('__') &&
-    _d !== true
-  );
-};
 
 interface Measured {
   readonly rows: number;
   readonly bytes: number;
 }
 
-const NOTHING: Measured = { rows: 0, bytes: 0 };
+const ROWS = `SELECT COUNT(*) AS rows FROM "%" WHERE _d = 0 AND _e <> 'ReplicaCursor' AND substr(_e, 1, 2) <> '__'`;
 
-const measureDatabase = (factory: IDBFactory, name: string) =>
-  new Promise<Measured>((resolve) => {
-    const request = factory.open(name);
-    request.onupgradeneeded = () => request.transaction?.abort();
-    request.onerror = () => resolve(NOTHING);
-    request.onblocked = () => resolve(NOTHING);
-    request.onsuccess = () => {
-      const database = request.result;
-      const stores = Array.from(database.objectStoreNames);
-      if (stores.length === 0) {
-        database.close();
-        resolve(NOTHING);
-        return;
-      }
-      let rows = 0;
-      let bytes = 0;
-      const transaction = database.transaction(stores, 'readonly');
-      for (const store of stores) {
-        const cursor = transaction.objectStore(store).openCursor();
-        cursor.onsuccess = () => {
-          const at = cursor.result;
-          if (at === null) return;
-          bytes += sizeOf(at.key) + sizeOf(at.value);
-          if (isRow(at.value)) rows += 1;
-          at.continue();
-        };
-      }
-      const done = (measured: Measured) => {
-        database.close();
-        resolve(measured);
-      };
-      transaction.oncomplete = () => done({ rows, bytes });
-      transaction.onerror = () => done({ rows, bytes });
-      transaction.onabort = () => done({ rows, bytes });
-    };
-  });
+const TABLES = `SELECT name FROM sqlite_master WHERE type = 'table' AND substr(name, 1, 7) <> 'sqlite_'`;
+
+const measureFile = (pool: SQLitePool, file: string) =>
+  Effect.gen(function* () {
+    const driver = pool.driver(file);
+    const bytes = yield* pool.bytes(file);
+    const tables = yield* driver.all(TABLES);
+    let rows = 0;
+    for (const { name } of tables) {
+      const counted = yield* driver
+        .all(ROWS.replace('%', String(name).replaceAll('"', '""')))
+        .pipe(Effect.orElseSucceed(() => []));
+      rows += Number(counted[0]?.['rows'] ?? 0);
+    }
+    return { rows, bytes } satisfies Measured;
+  }).pipe(Effect.orElseSucceed((): Measured => ({ rows: 0, bytes: 0 })));
 
 type Folder = FileSystemDirectoryHandle & {
   readonly entries: () => AsyncIterable<
@@ -139,12 +86,10 @@ type Place =
   | { readonly _tag: 'Device' }
   | { readonly _tag: 'Account'; readonly account: string }
   | {
-      readonly _tag: 'Rows' | 'Files';
+      readonly _tag: 'Rows';
       readonly account: string;
       readonly computer: string;
     };
-
-const FILES = /^computer:(.+):files$/;
 
 export const placeOf = (root: string, name: string): Place | null => {
   if (name === `${root}:device`) return { _tag: 'Device' };
@@ -155,8 +100,6 @@ export const placeOf = (root: string, name: string): Place | null => {
   if (colon <= 0) return null;
   const account = rest.slice(0, colon);
   const inside = rest.slice(colon + 1);
-  const files = FILES.exec(inside);
-  if (files !== null) return { _tag: 'Files', account, computer: files[1]! };
   const instance = inside.startsWith('replica/')
     ? inside.slice('replica/'.length)
     : '';
@@ -189,13 +132,6 @@ const computerOf = (tally: Tally, computer: string) => {
   return found;
 };
 
-const namesIn = async (factory: IDBFactory, root: string) =>
-  typeof factory.databases !== 'function'
-    ? []
-    : (await factory.databases()).flatMap(({ name }) =>
-        name === undefined || !name.startsWith(`${root}:`) ? [] : [name],
-      );
-
 const measureFolders = async (accounts: Map<string, Tally>) => {
   const folder = await Effect.runPromise(
     folderAt([ROOT_FOLDER, 'account'], false),
@@ -214,33 +150,31 @@ const measureFolders = async (accounts: Map<string, Tally>) => {
 
 export const measureTree = (
   root: string,
-  factory: IDBFactory | undefined,
+  pool: SQLitePool | null,
 ): Effect.Effect<Usage> =>
-  Effect.promise(async () => {
+  Effect.gen(function* () {
     const accounts = new Map<string, Tally>();
     let deviceBytes = 0;
-    if (factory !== undefined)
-      for (const name of (
-        await namesIn(factory, root).catch(() => [])
-      ).sort()) {
-        const place = placeOf(root, name);
-        if (place === null) continue;
-        const { rows, bytes } = await measureDatabase(factory, name);
-        if (place._tag === 'Device') deviceBytes += bytes;
-        else if (place._tag === 'Account')
-          tallyOf(accounts, place.account).own += bytes;
-        else {
-          const at = computerOf(
-            tallyOf(accounts, place.account),
-            place.computer,
-          );
-          if (place._tag === 'Rows') {
-            at.rows += rows;
-            at.rowBytes += bytes;
-          } else at.fileBytes += bytes;
-        }
+    const files =
+      pool === null
+        ? []
+        : yield* pool.files.pipe(Effect.orElseSucceed(() => []));
+    for (const file of [...files].sort()) {
+      const place = placeOf(root, file);
+      if (place === null || pool === null) continue;
+      const { rows, bytes } = yield* measureFile(pool, file);
+      if (place._tag === 'Device') deviceBytes += bytes;
+      else if (place._tag === 'Account')
+        tallyOf(accounts, place.account).own += bytes;
+      else {
+        const at = computerOf(tallyOf(accounts, place.account), place.computer);
+        at.rows += rows;
+        at.rowBytes += bytes;
       }
-    await measureFolders(accounts).catch(() => undefined);
+    }
+    yield* Effect.promise(() =>
+      measureFolders(accounts).catch(() => undefined),
+    );
     return {
       deviceBytes,
       accounts: [...accounts].map(([account, tally]) => ({

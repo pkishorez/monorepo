@@ -1,4 +1,3 @@
-import 'fake-indexeddb/auto';
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { Actor, Runtime } from '@kestack/kabuki';
 import { Replica } from '@kestack/std-toolkit/replica';
@@ -6,14 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Plugin as Server } from '../server/index.ts';
 import { type Computer, Plugin, Transports } from '../ui/index.ts';
 import { kitLayer } from '../ui/store/kit.ts';
-import { idbDevice } from '../ui/store/tree/tree.ts';
-import {
-  accountBytes,
-  placeOf,
-  sizeOf,
-  usageBytes,
-} from '../ui/store/tree/usage.ts';
+import { poolDevice } from '../ui/store/tree/tree.ts';
+import { accountBytes, placeOf, usageBytes } from '../ui/store/tree/usage.ts';
 import { BooksPlugin, booksServer, watchBooks } from './books.ts';
+import { files as names, freshPool, pool } from './pool.ts';
 
 const Books = Plugin.replica(BooksPlugin, { books: { from: watchBooks } });
 
@@ -36,34 +31,66 @@ const Shelves = Actor.define('UsageShelves', {
   },
 });
 
-const names = async () =>
-  (await indexedDB.databases())
-    .flatMap(({ name }) => (name === undefined ? [] : [name]))
-    .sort();
+type Entry = Folder | File;
 
-const make = (name: string, rows: ReadonlyArray<object> = []) =>
-  new Promise<void>((resolve, reject) => {
-    const request = indexedDB.open(name, 1);
-    request.onupgradeneeded = () =>
-      request.result.createObjectStore('chunks', { autoIncrement: true });
-    request.onsuccess = () => {
-      const database = request.result;
-      const transaction = database.transaction('chunks', 'readwrite');
-      for (const row of rows) transaction.objectStore('chunks').add(row);
-      transaction.oncomplete = () => {
-        database.close();
-        resolve();
-      };
-    };
-    request.onerror = () => reject(request.error);
-  });
+interface Folder {
+  readonly kind: 'directory';
+  readonly entries: Map<string, Entry>;
+}
 
-beforeEach(async () => {
-  for (const name of await names())
-    await new Promise((resolve) => {
-      const request = indexedDB.deleteDatabase(name);
-      request.onsuccess = request.onerror = resolve;
-    });
+interface File {
+  readonly kind: 'file';
+  readonly bytes: number;
+}
+
+const handleOf = (folder: Folder): unknown => ({
+  kind: 'directory',
+  getDirectoryHandle: async (name: string, options?: { create?: boolean }) => {
+    let found = folder.entries.get(name);
+    if (found === undefined && options?.create === true)
+      folder.entries.set(
+        name,
+        (found = { kind: 'directory', entries: new Map() }),
+      );
+    if (found?.kind !== 'directory')
+      throw new DOMException('', 'NotFoundError');
+    return handleOf(found);
+  },
+  entries: async function* () {
+    for (const [name, entry] of folder.entries)
+      yield [
+        name,
+        entry.kind === 'directory'
+          ? handleOf(entry)
+          : { kind: 'file', getFile: async () => ({ size: entry.bytes }) },
+      ];
+  },
+});
+
+const opfs: Folder = { kind: 'directory', entries: new Map() };
+
+const keepFile = (path: ReadonlyArray<string>, bytes: number) => {
+  let folder = opfs;
+  for (const name of path.slice(0, -1)) {
+    let next = folder.entries.get(name);
+    if (next === undefined)
+      folder.entries.set(
+        name,
+        (next = { kind: 'directory', entries: new Map() }),
+      );
+    folder = next as Folder;
+  }
+  folder.entries.set(path.at(-1)!, { kind: 'file', bytes });
+};
+
+vi.stubGlobal('navigator', {
+  ...globalThis.navigator,
+  storage: { getDirectory: async () => handleOf(opfs) },
+});
+
+beforeEach(() => {
+  freshPool();
+  opfs.entries.clear();
 });
 
 const NAS: ReadonlyArray<Computer> = [{ id: 'nas', name: 'NAS', online: true }];
@@ -78,7 +105,7 @@ const synced = (account: string) =>
       ]),
       { computer: 'nas' },
     );
-    const device = idbDevice();
+    const device = poolDevice(pool());
     const context = yield* Layer.build(
       kitLayer({ account, replicas: [Books], device }).pipe(
         Layer.provideMerge(
@@ -118,19 +145,8 @@ describe('the size of what an app keeps on this device', () => {
       account: 'a',
       computer: 'c1',
     });
-    expect(placeOf(root, 'connect-plugin:account:a:computer:c1:files')).toEqual(
-      { _tag: 'Files', account: 'a', computer: 'c1' },
-    );
     expect(placeOf(root, 'connect-plugin')).toBeNull();
     expect(placeOf(root, 'video-offline')).toBeNull();
-  });
-
-  it('counts the bytes of text, numbers, files and nested values', () => {
-    expect(sizeOf('ab')).toBe(2);
-    expect(sizeOf('é')).toBe(2);
-    expect(sizeOf(new Uint8Array(10))).toBe(10);
-    expect(sizeOf(new Blob(['12345']))).toBe(5);
-    expect(sizeOf({ a: 1, b: [true, null] })).toBe(1 + 8 + 1 + 4);
   });
 
   it('counts each Computer’s rows and Files, apart from the account’s own', async () => {
@@ -138,10 +154,9 @@ describe('the size of what an app keeps on this device', () => {
       Effect.scoped(
         Effect.gen(function* () {
           const device = yield* synced('ada');
-          yield* Effect.promise(() =>
-            make('connect-plugin:account:ada:computer:nas:files', [
-              { bytes: new Uint8Array(1000) },
-            ]),
+          keepFile(
+            ['connect-plugin', 'account', 'ada', 'computer', 'nas', 'dune.mp4'],
+            1000,
           );
           return yield* device.usage;
         }),
@@ -155,7 +170,7 @@ describe('the size of what an app keeps on this device', () => {
     expect(nas.computer).toBe('nas');
     expect(nas.rows).toBe(2);
     expect(nas.rowBytes).toBeGreaterThan(0);
-    expect(nas.fileBytes).toBeGreaterThanOrEqual(1000);
+    expect(nas.fileBytes).toBe(1000);
     expect(accountBytes(ada!)).toBe(
       ada!.ownBytes + nas.rowBytes + nas.fileBytes,
     );
@@ -163,12 +178,17 @@ describe('the size of what an app keeps on this device', () => {
   });
 
   it('keeps every account apart, and finds nothing once every account is cleared', async () => {
-    await make('connect-plugin:account:bob:replica/books·pi', [
-      { _e: 'Book', _d: false, title: 'Ulysses' },
-      { _e: 'Book', _d: true, title: 'Gone' },
-      { _e: 'ReplicaCursor', scope: 'books' },
-    ]);
-    const device = idbDevice();
+    const books = pool().driver('connect-plugin:account:bob:replica/books·pi');
+    await Effect.runPromise(
+      books.transaction([
+        { sql: 'CREATE TABLE books (pk TEXT, _e TEXT, _d INTEGER)' },
+        { sql: "INSERT INTO books VALUES ('1', 'Book', 0)" },
+        { sql: "INSERT INTO books VALUES ('2', 'Book', 1)" },
+        { sql: "INSERT INTO books VALUES ('3', 'ReplicaCursor', 0)" },
+        { sql: "INSERT INTO books VALUES ('4', '__snapshot', 0)" },
+      ]),
+    );
+    const device = poolDevice(pool());
     const before = await Effect.runPromise(device.usage);
     expect(before.accounts.map(({ account }) => account)).toEqual(['bob']);
     expect(before.accounts[0]?.computers[0]).toMatchObject({

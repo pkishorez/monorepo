@@ -1,11 +1,15 @@
-import 'fake-indexeddb/auto';
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Account, Plugin, type Session, Transports } from '../ui/index.ts';
-import { idbDevice } from '../ui/store/tree/tree.ts';
+import { deviceHere } from '../ui/store/tree/tree.ts';
 import { BooksPlugin } from './books.ts';
+import { files as names, freshPool } from './pool.ts';
+
+vi.mock('../ui/store/tree/pool.ts', async () => ({
+  poolHere: (await import('./pool.ts')).pool,
+}));
 
 const Page = Actor.define('Page', {
   requires: [Plugin.Connect, Account],
@@ -31,17 +35,8 @@ const PageView = View.make(Page, (self) => (
 
 const page = Plugin.ui(BooksPlugin, PageView);
 
-const names = async () =>
-  (await indexedDB.databases()).flatMap(({ name }) =>
-    name === undefined ? [] : [name],
-  );
-
-beforeEach(async () => {
-  for (const name of await names())
-    await new Promise((resolve) => {
-      const request = indexedDB.deleteDatabase(name);
-      request.onsuccess = request.onerror = resolve;
-    });
+beforeEach(() => {
+  freshPool();
 });
 
 const mounted = (session: Stream.Stream<Session>) => {
@@ -81,7 +76,7 @@ it('mounts the account a fresh Session answers, and another account on a Store o
     }),
   );
   await seen(root, 'bob: NAS online');
-  expect(await Effect.runPromise(idbDevice().lastAccount)).toBe('bob');
+  expect(await Effect.runPromise(deviceHere().lastAccount)).toBe('bob');
   const stores = (await names()).filter((name) => name.endsWith('/connect'));
   expect(stores.sort()).toEqual([
     'connect-plugin:account:ada:replica/connect',

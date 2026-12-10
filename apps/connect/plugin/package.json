@@ -40,6 +40,7 @@
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "catalog:",
     "@tanstack/db": "catalog:",
     "effect": "catalog:",
     "lucide-react": "catalog:",

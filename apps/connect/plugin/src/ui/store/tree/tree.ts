@@ -1,26 +1,27 @@
 import { Context, Effect, Layer, Schema } from 'effect';
 import { StdTable } from '@kestack/std-toolkit/db';
+import { SQLite, type SQLiteDriver } from '@kestack/std-toolkit/db/sqlite';
 import {
-  IDB,
-  type IDBConnection,
-  type IDBLevel,
-} from '@kestack/std-toolkit/db/idb';
+  type LevelOf,
+  OpfsSQLite,
+  type SQLitePool,
+} from '@kestack/std-toolkit/db/sqlite/opfs';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 import type { Store } from '@kestack/std-toolkit/replica';
-import { IdbStore } from '@kestack/std-toolkit/replica/idb';
 import { MemoryStore } from '@kestack/std-toolkit/replica/memory';
+import { SqliteStore } from '@kestack/std-toolkit/replica/sqlite';
 import { type FilesService, folderAt, keepIn, ROOT_FOLDER } from './files.js';
+import { poolHere } from './pool.js';
 import { measureTree, type Usage } from './usage.js';
 
-const list = IDB.databases(['device'], {
-  account: IDB.each(['replica'], {
-    computer: IDB.each(['files']),
-  }),
+const list = OpfsSQLite.databases(['device'], {
+  account: OpfsSQLite.each(['replica']),
 });
 
-export class Tree extends Context.Service<Tree, IDBLevel<typeof list>>()(
-  '@kestack/connect-plugin/Tree',
-) {
+export class Tree extends Context.Service<
+  Tree,
+  LevelOf<typeof list, SQLiteDriver>
+>()('@kestack/connect-plugin/Tree') {
   static readonly list = list;
 }
 
@@ -65,40 +66,51 @@ const folderOf = (account: string, computer?: string) =>
     ? [ROOT_FOLDER, 'account', account]
     : [ROOT_FOLDER, 'account', account, 'computer', computer];
 
-const opfsFiles = (
-  account: string,
-  database: (computer: string) => IDBConnection | null,
-): FilesService => ({
+const opfsFiles = (account: string): FilesService => ({
   at: (computer) => ({
     directory: folderAt(folderOf(account, computer), true),
-    database: database(computer),
   }),
 });
 
 const forget = (keep: ReadonlyArray<string>, last: string | null) =>
   last !== null && !keep.includes(last);
 
-export const idbDevice = (indexedDB?: IDBFactory): Device => {
+const forgetIndexedDB = Effect.promise(async () => {
+  const factory = (globalThis as { readonly indexedDB?: IDBFactory }).indexedDB;
+  if (factory === undefined || typeof factory.databases !== 'function') return;
+  const names = (await factory.databases()).flatMap(({ name }) =>
+    name !== undefined && (name === ROOT || name.startsWith(`${ROOT}:`))
+      ? [name]
+      : [],
+  );
+  for (const name of names)
+    await new Promise<void>((done) => {
+      const request = factory.deleteDatabase(name);
+      request.onsuccess = () => done();
+      request.onerror = () => done();
+      request.onblocked = () => done();
+    });
+});
+
+export const poolDevice = (pool: SQLitePool): Device => {
   const tree = Effect.runSync(
-    Effect.scoped(
-      Layer.build(
-        IDB.under(Tree, ROOT, indexedDB === undefined ? {} : { indexedDB }),
-      ),
-    ).pipe(Effect.map(Context.get(Tree))),
+    Effect.scoped(Layer.build(OpfsSQLite.under(Tree, ROOT, { pool }))).pipe(
+      Effect.map(Context.get(Tree)),
+    ),
   );
   const tidied = Effect.runSync(
     Effect.cached(
-      Layer.build(
-        IDB.under(Tree, ROOT, {
-          tidy: true,
-          ...(indexedDB === undefined ? {} : { indexedDB }),
-        }),
-      ).pipe(Effect.scoped, Effect.asVoid),
+      Layer.build(OpfsSQLite.under(Tree, ROOT, { pool, tidy: true })).pipe(
+        Effect.scoped,
+        Effect.andThen(forgetIndexedDB),
+        Effect.asVoid,
+      ),
     ),
   );
-  const device = IDB.bind(deviceTable, {
+  const device = SQLite.bind(deviceTable, {
     database: tree.database('device'),
     mode: 'disposable',
+    setup: 'onFirstUse',
   }).layer;
   const lastAccount = Effect.flatMap(tidied, () =>
     deviceTable.lastAccount.get(),
@@ -115,12 +127,12 @@ export const idbDevice = (indexedDB?: IDBFactory): Device => {
     lastAccount,
     remember,
     store: once((account) =>
-      IdbStore.make({ name: tree.account.at(account).nameOf('replica') }),
+      SqliteStore.make({
+        pool,
+        name: tree.account.at(account).nameOf('replica'),
+      }),
     ),
-    files: (account) =>
-      opfsFiles(account, (computer) =>
-        tree.account.at(account).computer.at(computer).database('files'),
-      ),
+    files: opfsFiles,
     keepAccounts: (keep) =>
       Effect.gen(function* () {
         yield* tree.account.keep(keep);
@@ -128,11 +140,8 @@ export const idbDevice = (indexedDB?: IDBFactory): Device => {
         if (forget(keep, yield* lastAccount)) yield* remember(null);
       }),
     keepComputers: (account, keep) =>
-      Effect.gen(function* () {
-        yield* tree.account.at(account).computer.keep(keep);
-        yield* keepIn([...folderOf(account), 'computer'], keep);
-      }),
-    usage: measureTree(ROOT, indexedDB ?? globalThis.indexedDB),
+      keepIn([...folderOf(account), 'computer'], keep),
+    usage: measureTree(ROOT, pool),
   };
 };
 
@@ -152,7 +161,7 @@ export const memoryDevice = (given?: Layer.Layer<Store>): Device => {
     lastAccount: Effect.sync(() => last),
     remember: (account) => Effect.sync(() => void (last = account)),
     store: storeOf,
-    files: (account) => opfsFiles(account, () => null),
+    files: opfsFiles,
     keepAccounts: (keep) =>
       Effect.gen(function* () {
         for (const account of stores.keys())
@@ -162,7 +171,7 @@ export const memoryDevice = (given?: Layer.Layer<Store>): Device => {
       }),
     keepComputers: (account, keep) =>
       keepIn([...folderOf(account), 'computer'], keep),
-    usage: Effect.map(measureTree(ROOT, undefined), (measured) => ({
+    usage: Effect.map(measureTree(ROOT, null), (measured) => ({
       ...measured,
       accounts: [
         ...measured.accounts,
@@ -176,5 +185,12 @@ export const memoryDevice = (given?: Layer.Layer<Store>): Device => {
   };
 };
 
-export const deviceHere = (): Device =>
-  globalThis.indexedDB === undefined ? memoryDevice() : idbDevice();
+const devices = new WeakMap<SQLitePool, Device>();
+
+export const deviceHere = (): Device => {
+  const pool = poolHere();
+  if (pool === null) return memoryDevice();
+  let device = devices.get(pool);
+  if (device === undefined) devices.set(pool, (device = poolDevice(pool)));
+  return device;
+};

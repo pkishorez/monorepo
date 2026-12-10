@@ -1,9 +1,7 @@
 import { Context, Effect } from 'effect';
-import type { IDBConnection } from '@kestack/std-toolkit/db/idb';
 
 export interface FilesAt {
   readonly directory: Effect.Effect<FileSystemDirectoryHandle | null>;
-  readonly database: IDBConnection | null;
 }
 
 export interface FilesService {
