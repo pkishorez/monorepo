@@ -1,6 +1,11 @@
 import { Effect, Exit } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { parseSource, type PluginSource, sourceText } from '../index.js';
+import {
+  nameOfSource,
+  parseSource,
+  type PluginSource,
+  sourceText,
+} from '../index.js';
 
 const read = (text: string) => Effect.runSync(parseSource(text));
 
@@ -66,5 +71,11 @@ describe('a Plugin source', () => {
     ];
     for (const source of sources)
       expect(read(sourceText(source))).toEqual(source);
+  });
+
+  it("names the Plugin a Source holds: its GitHub address's, or its folder's", () => {
+    expect(nameOfSource(read('github.com/ada/plugins#notes'))).toBe('notes');
+    expect(nameOfSource(read('./plugins/todos/'))).toBe('todos');
+    expect(nameOfSource(read('~/Code/My Plugin'))).toBeNull();
   });
 });

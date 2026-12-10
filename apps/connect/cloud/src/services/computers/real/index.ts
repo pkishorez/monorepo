@@ -3,11 +3,12 @@ import { isOnline } from '@kestack/connect-protocol/heartbeat';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import {
-  AppApi,
-  APP_PATH,
-  type CollectionPlugin,
   type Connection,
-} from '../../../server/rpc/app/contract/index.ts';
+  HUB_PATH,
+  HubApi,
+  type PluginEntry,
+} from '@kestack/connect-protocol/hub';
+import { sourceText } from '@kestack/connect-protocol/package';
 import {
   type Change,
   ChangeRefused,
@@ -29,23 +30,27 @@ const computerOf = (connection: Connection, now: number) => ({
   online: isOnline(connection, now),
   lastSeen: connection.lastSeen,
   outdated: connection.outdated,
-  plugins: connection.plugins.map(({ plugin, runner, running, status }) => ({
-    plugin,
-    runner,
-    running,
-    status,
-  })),
+  plugins: connection.plugins
+    .filter(({ on }) => on)
+    .map(({ plugin, runner, running, status }) => ({
+      plugin,
+      runner,
+      running,
+      status,
+    })),
 });
 
-const collectionOf = (plugins: ReadonlyArray<CollectionPlugin>) =>
-  plugins.map(({ name, title, about, hash, line, minCli, owner }) => ({
+const ADDED = 'added';
+
+const collectionOf = (plugins: ReadonlyArray<PluginEntry>) =>
+  plugins.map(({ name, source, official }) => ({
     name,
-    title,
-    about,
-    hash,
-    line,
-    minCli,
-    owner,
+    title: name,
+    about: sourceText(source),
+    hash: '',
+    line: '',
+    minCli: '',
+    owner: official ? null : ADDED,
   }));
 
 interface Refusal {
@@ -59,6 +64,8 @@ const reasonOf = (error: Refusal): string => {
       return 'Cloud no longer lists this Computer.';
     case 'PluginNotFound':
       return 'Cloud doesn’t offer this Plugin.';
+    case 'OfficialPlugin':
+      return 'An Official Plugin can only be turned off, not removed.';
     case 'PluginOff':
       return 'This Plugin is off on this Computer now.';
     default:
@@ -69,10 +76,10 @@ const reasonOf = (error: Refusal): string => {
 export const computersLayer = Layer.effect(
   Computers,
   Effect.gen(function* () {
-    const cloud = yield* versionedClient(AppApi);
+    const cloud = yield* versionedClient(HubApi);
     const listed: Effect.Effect<Listing> = Effect.all([
       cloud.List(),
-      Effect.map(cloud.Collection(), collectionOf),
+      Effect.map(cloud.PluginList(), collectionOf),
     ]).pipe(
       Effect.map(([connections, plugins]) => ({
         _tag: 'Listed' as const,
@@ -110,7 +117,7 @@ export const computersLayer = Layer.effect(
         case 'Remove':
           return cloud.Remove({ id: change.computer });
         case 'Delete':
-          return cloud.Delete({ name: change.plugin });
+          return cloud.RemovePlugin({ name: change.plugin });
       }
     };
     return Computers.of({
@@ -126,4 +133,4 @@ export const computersLayer = Layer.effect(
         ),
     });
   }),
-).pipe(Layer.provide(client(AppApi, { url: `${origin()}${APP_PATH}` })));
+).pipe(Layer.provide(client(HubApi, { url: `${origin()}${HUB_PATH}` })));

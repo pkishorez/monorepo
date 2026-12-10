@@ -1,6 +1,5 @@
 import { statusLine, statusTone } from '@kestack/connect-protocol/heartbeat';
 import type { StatusTone } from '@kestack/connect-protocol/heartbeat';
-import { ofPluginId } from '@kestack/connect-protocol/forward';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   type AccountShape,
@@ -420,7 +419,7 @@ export const pageOf = (account: Account, key: string) => {
   const tab = tabOf(account, key);
   const plugin = tab?.plugin ?? key;
   return {
-    plugin: ofPluginId(plugin)?.plugin ?? plugin,
+    plugin,
     owner: tab?.owner ?? null,
   };
 };

@@ -73,6 +73,7 @@ const report = (self: SignedInSelf) =>
       url: model.address.url,
       key: model.address.key,
       statuses: model.statuses,
+      versions: {},
     });
     switch (answer._tag) {
       case 'Answered': {

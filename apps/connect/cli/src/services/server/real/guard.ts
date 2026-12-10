@@ -7,7 +7,7 @@ import {
   KEY_PREFIX,
   pluginHttpOfPath,
   callerOfKey,
-  isPluginId,
+  isPluginName,
   pluginKey,
 } from '@kestack/connect-protocol/forward';
 import { sameSecret } from '@kestack/connect-protocol/heartbeat';
@@ -84,7 +84,8 @@ export const keyCheck = (keys: () => ReadonlyArray<string>) => {
       return MASTER;
     for (const each of given) {
       const caller = callerOfKey(each);
-      if (caller === null || caller === MASTER || !isPluginId(caller)) continue;
+      if (caller === null || caller === MASTER || !isPluginName(caller))
+        continue;
       for (const key of held)
         if (sameSecret(each, await expected(key, caller))) return caller;
     }

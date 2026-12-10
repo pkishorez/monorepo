@@ -16,19 +16,20 @@ export {
   ListedComputer,
   ListedPlugin,
   Plugin,
+  PluginRun,
   Report,
-  Runner,
   Version,
 } from './report.js';
 export {
   Detail,
   PluginStatus,
+  Runner,
   StatusKind,
   statusLine,
   statusOf,
   statusTone,
   Statuses,
-} from './status.js';
+} from '../shared/index.js';
 export {
   DESCRIBE_FLAG,
   HTTP_PATH,
@@ -48,4 +49,4 @@ export {
   UnknownToken,
 } from './host.js';
 export { outdatedLine } from './versions.js';
-export type { StatusTone } from './status.js';
+export type { StatusTone } from '../shared/index.js';

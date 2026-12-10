@@ -161,9 +161,6 @@ export const world = (options: WorldOptions = {}) => {
         return state.answer(reports.length, report);
       }),
     remove: () => Effect.void,
-    upload: () => Effect.die('no uploads in the Connect tree'),
-    yours: Effect.succeed([]),
-    delete: () => Effect.void,
   });
 
   const control = Control.of({

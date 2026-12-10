@@ -2,10 +2,17 @@
 '@kestack/connect-cloud': patch
 ---
 
-Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer sends its Heartbeat, every Official Plugin's Versions, and the Hub, Connect's web UI. The Hub is being rebuilt: for now it signs you in, connects your Computers and turns their Plugins on and off.
+Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer sends its Heartbeat, every Plugin's door, and the Hub, Connect's web UI. The Hub is being rebuilt: for now it signs you in, connects your Computers and turns their Plugins on and off.
 
 **Breaking**
 
+- One Worker serves the Hub on `connect.<zone>` and every Plugin's door on `<plugin>-plugin.<zone>`, branching on the host. The page server, `pages/`, its proxy and its DNS record are gone; the wildcard door record is in the main stack. PR and demo stages get one route per Official Plugin.
+- Only the Worker knows each Computer's Tunnel. A Plugin door serves its shell and service worker, its `ui.mjs`, `ui.css` and assets forwarded from the online Computer with the newest Version, `GET /computers`, and `/c/<computer>/<rest>`, which checks the caller is you, signed in, from the Plugin's own origin, and that the Computer is yours and the Plugin on there, then signs the forward with the Computer Key and streams it to `/plugins/<plugin>/<rest>` on its Tunnel. No cookie reaches the Computer, and none comes back. Errors are 401, 403, 404, 502 or 503 with a JSON `_tag`.
+- A signed-out visit to a Plugin door goes to the Hub to sign in.
+- Each User has a Plugin list in D1, one row per name: its Source, whether it is official, and the Computers it is off on. Official Plugins are always on the list, on by default, and their names are reserved. The Hub's calls are `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop` and `Start`; their contract moved to `@kestack/connect-protocol/hub`.
+- The Heartbeat's report is v7, with each Plugin's Version, and Cloud keeps it with the Tunnel URL. Its answer is v6: the Plugins the Computer runs, each with its Source, whether it is on and runs, its Runner and a Credential.
+- Cloud keeps no Plugin files. The Upload API, the R2 bucket, the Collection, Reach and the page runtime are removed. The `ownPlugins` table stays, unused.
+- `./app` is removed; `./server` is `src/worker`.
 - The Hub, once the Connect App, is being rebuilt from its root, one Actor at a time. For now it is only the Device.
 - The Device checks who is signed in on this browser and signs in with Google.
 - It shows each Account still signed in on this browser as a card, and says why a sign-in failed.
@@ -27,47 +34,20 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 - The Cloud API now answers under `/rpc`: the Heartbeat at `/rpc/heartbeat` and the Hub's calls at `/rpc/app`. This puts the Hub on the Worker's own origin.
 - Update the CLI. An older one calls the old `/heartbeat` and reaches nothing.
 - The Heartbeat is now v6. It carries one Status per Plugin; an older one's Statuses keep only each Plugin's `default`. Its Local Plugins are dropped.
-- The Heartbeat's answer is now v4. It lists the Plugins the Computer runs, each with its Runner, whether it runs, and its Version with the Minimum CLI it needs.
-- A Version is served by Cloud as `plugin.json` and the files it names, not single files under `/releases/`.
-- Cloud serves `/registry/packages/<hash>/<file>` from the R2 bucket `connect-packages-<stage>` (`PLUGIN_PACKAGES`), which keeps its name.
 - Cloud no longer imports the CLI (`@kestack/connect`). The Heartbeat's contract, the page hosts and keys, and the shape of `plugin.json` come from `@kestack/connect-protocol`.
 - The Minimum CLI is 0.0.7, the first CLI that reads Versions this way. It is read from `minCli` in the connect package's `package.json`, and the Worker's env is `MIN_CLI`.
 
 **Minor**
 
 - Cloud keeps, per Computer, the Plugins it runs, each with its Runner and whether it runs, and the Plugins its User turned off. A Computer stored before keeps only each Plugin's `default` Instance, and the defaults its User deleted are turned off (`connections` v8).
-- Every Plugin of the Collection that is on by default is on every Computer, unless its User turned it off there.
-- The Hub's calls turn a Plugin on, with a Runner, and off, stop and start it, and list a Computer's Plugins: `TurnOn`, `TurnOff`, `Stop`, `Start` and `Plugins`. They also list the `Collection`.
-- Each User has a Collection: the Official Plugins, and Yours, the ones they Uploaded. Yours are private, kept per User in the new `ownPlugins` table with their latest and previous Version, and their files in the same bucket under `own/<owner tag>/`.
-- The Upload API at `/rpc/upload`, which only the CLI calls, with no Origin and its version header, holds `Upload`, `Yours` and `Delete`. Its contract is in `@kestack/connect-protocol/package`.
-- `Upload` takes a built Plugin's files and `force`, and keeps it as the newest Version of one of Yours: `{ name, id, hash, owner, fresh }`. It is refused `UploadRefused` with why when the files are not a Plugin or weigh more than 10 MB, the name can't name a Plugin UI or is longer than 51 characters, it is an Official Plugin's, or its `tables.json` breaks a table an earlier Version stored, naming the table, entity and change.
-- Cloud diffs each table against every snapshot any Version of that Plugin stored, kept even after it is deleted, with std-toolkit's snapshot diff. A forced Upload that breaks is kept `fresh`, its snapshots starting the list afresh, and the Heartbeat says so in its Version. A Version with no `tables.json` has no tables to check.
-- `Yours` lists them, each with its id, title, about, hash, owner tag, whether it is fresh and when it was Uploaded. `Delete` deletes one by name or id: it stops on every Computer and its files go, but its data stays on each Computer. The Hub deletes one with the `./app` `Delete`, refused `PluginNotFound` when it isn't Yours.
-- Each of Yours is on by default on every Computer, at its latest Version, by its Plugin id, `<name>--<owner tag>`, and turned off per Computer like an Official Plugin. An Official Plugin of the same name is a second Plugin with its own data. The CLI reads its files at `/own/<owner tag>/registry/packages/<hash>/<file>`.
-- A Plugin UI of Yours is at `[<stage>-]<plugin>--<owner tag>-plugin.<zone>`. The page server serves it, `/rpc/reach` answers it only for its owner, and it may not make the Hub's calls.
-- The Hub's Computers tab lists the Collection in two groups, Official and Yours, to turn on per Computer, and Yours on their own with Delete, after a confirm. One of Yours in use gets a tab like an Official Plugin.
-- In fake mode, the `computers` fake's `GiveYours` control Uploads a Plugin of your own, and Stories list, turn off and delete it.
 - These calls refuse an unknown Plugin with `PluginNotFound`, and a Plugin that is off with `PluginOff`. Turning on a Plugin already on changes its Runner.
-- The Catalog is read from each Plugin's Version Log, `versions.json`. Each entry has its `minCli`, `about` and `mcp`.
-- Each `Collection` entry gives its `title`, what it `uses` and its `owner` tag, none for an Official Plugin.
 - The Heartbeat's answer lists every Computer of the User with its Plugins. For each Plugin it gives what it is about, whether it has an MCP, and its Status. The CLI builds the Directory from this.
-- `./app` is the contract of the Hub's calls, with `APP_PATH`. `Connection` is v7, with `plugins`, and `CollectionPlugin`, stored as `CatalogPlugin`, is v5, with `minCli` and `owner`. The stored `OwnPlugin` is v2, with each Version's `fresh` and every table snapshot seen.
 - `./server` exports `serveOver`, `serve` and its table `cloudTable`, stored as `connections`.
 - `./client` exports `CloudClient`.
 - `/rpc/version` returns the commit the Worker runs and `deployedAt`, when it was deployed.
 - The Hub's own build carries the deployed commit, from `CONNECT_COMMIT`, so it matches `/rpc/version`.
-- The `Collection` call gives each Plugin's Version `line`.
 - In fake mode, a `versions` fake holds the build the page runs and the one Cloud serves. Its controls put out a newer build, finish downloading it, finish a reload, and make the version check slow or unreachable.
-- The `Collection` call gives each Official Plugin's `title` and what it `uses`, read from its Version at deploy.
-- The Cloud API at `/rpc/reach` answers a Plugin UI, from its own origin `[<stage>-]<plugin>-plugin.<zone>`, signed in. A host with anything but an owner tag in it is no Plugin UI. It gives where the Plugin's Version is and each Computer it may reach, with a plugin key and the Plugins it uses there.
-- A page of another stage or zone, or any other origin, is refused 403 before the call is read. A call with no page origin is refused `NotAPage`.
-- Requests to a Plugin UI's host, or under `/plugin-page/` with `ke-connect-page`, are handed to the page server.
-- The page server answers each Plugin UI on its own origin: the shell at any route, the page's script, styles and shared chunks under `/assets/` (kept a year), `/sw.js`, `/manifest.webmanifest` and `/icon.svg`. The shell is the Plugin's title, Connect's theme and the page runtime; a frame from anywhere but Connect is refused.
-- The shell says what's wrong when it can't show a Plugin: opening, signed out, offline, no Computer runs it yet, its Computer can't be reached, or it failed. It lends the Plugin Connect's React, Effect, Kabuki, gesture and Web Platform modules, and its toasts and confirm dialog.
-- The service worker keeps the shell and its files, so a page added to the Home Screen opens offline.
 - The same Worker serves the Hub, a Kabuki Start app on the Web Platform.
-- The deploy publishes every Official Plugin's latest Version to R2.
-- The deploy deletes every Version that is not a Plugin's latest or previous.
 - `pnpm dev` runs the Hub in fake mode.
 - `pnpm dev:real` runs the Worker under `alchemy dev`.
 - In fake mode, every moment of the Device is a Story. There are five starting points: first visit, sign-in service slow, offline, already signed in, and already signed in with the sign-in service slow.
@@ -84,5 +64,4 @@ Cloud runs on one Cloudflare Worker. It holds the Cloud API, where each Computer
 - Signing in, leaving for Google and coming back with Back now works again.
 - You can pick an Account while Google is opening.
 - Each attempt to add an Account is tied to that Account.
-- When R2 cannot read a Version's file, the answer is a 503 with the Hub's CORS headers. Before, it was an error the Hub could not read.
 - Cloud holds the Plugin page runtime, which moved here from `@kestack/connect-plugin`, and Reach's contract.

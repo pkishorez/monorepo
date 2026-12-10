@@ -24,6 +24,11 @@
       "@kestack/source": "./src/package/index.ts",
       "types": "./dist/package/index.d.ts",
       "default": "./dist/package/index.js"
+    },
+    "./hub": {
+      "@kestack/source": "./src/hub/index.ts",
+      "types": "./dist/hub/index.d.ts",
+      "default": "./dist/hub/index.js"
     }
   },
   "scripts": {

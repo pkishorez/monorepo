@@ -1,23 +1,27 @@
 export { BOT, Caller, Door, mayCall, pluginCaller } from './caller.js';
 export {
+  Credential,
+  CREDENTIAL_MAX_AGE,
+  readCredential,
+  signCredential,
+  verifyCredential,
+} from './credential.js';
+export {
   connectHost,
-  isPagePluginName,
-  isPluginId,
-  ofPluginId,
-  ownerTag,
+  isPluginName,
   pageHost,
-  pageId,
   pageOfHost,
   pageOrigin,
   placeOfConnect,
-  pluginId,
   samePlace,
 } from './host.js';
 export { callerOfKey, mayReach, pluginKey } from './key.js';
 export {
   FORWARD_HEADER,
   FORWARD_MAX_AGE,
+  forwardPath,
   signForward,
+  UI_PATH,
   verifyForward,
 } from './sign.js';
 export { allowsOrigin, DEFAULT_ORIGINS } from './origins.js';

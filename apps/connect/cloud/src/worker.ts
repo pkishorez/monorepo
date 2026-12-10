@@ -1,107 +1,59 @@
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 import start from 'virtual:kabuki-start/worker';
-import { AUTH_PATH, Version } from '@kestack/connect-protocol/heartbeat';
 import {
-  PackageFiles,
-  PluginUses,
-  PACKAGES_PATH,
+  parseSource,
+  type PluginSource,
 } from '@kestack/connect-protocol/package';
-import {
-  allowsOrigin,
-  pageOfHost,
-  placeOfConnect,
-  samePlace,
-} from '@kestack/connect-protocol/forward';
-import { PAGE_HEADER, PAGE_PREFIX } from './server/rpc/reach/contract/index.ts';
-import { fromR2, OWN_PATH, serve } from './server/index.js';
-import { servePage } from './server/page/index.js';
+import { serve } from './worker/index.ts';
 
 interface Env {
   readonly AUTH_URL: string;
   readonly ALLOWED_ORIGINS: string;
-  readonly CATALOG?: string;
+  readonly OFFICIAL?: string;
+  readonly HOST_STAGE?: string;
   readonly MIN_CLI?: string;
   readonly DB: D1Database;
-  readonly PLUGIN_PACKAGES?: R2Bucket;
   readonly COMMIT?: string;
   readonly DEPLOYED_AT?: string;
 }
 
-const CatalogJson = Schema.fromJsonString(
-  Schema.Record(
-    Schema.String,
-    Schema.Struct({
-      ...Version.fields,
-      line: Schema.optionalKey(Schema.String),
-      enabledByDefault: Schema.Boolean,
-      about: Schema.String,
-      mcp: Schema.Boolean,
-      title: Schema.optionalKey(Schema.String),
-      uses: Schema.optionalKey(PluginUses),
-      files: Schema.optionalKey(PackageFiles),
-    }),
-  ),
+const OfficialJson = Schema.fromJsonString(
+  Schema.Record(Schema.String, Schema.String),
 );
 
-let served: ((request: Request) => Promise<Response>) | undefined;
+const VERSION_PATH = '/rpc/version';
+
+const officialOf = (text: string | undefined) =>
+  new Map<string, PluginSource>(
+    Object.entries(
+      text === undefined || text === ''
+        ? {}
+        : Schema.decodeUnknownSync(OfficialJson)(text),
+    ).map(([name, source]) => [name, Effect.runSync(parseSource(source))]),
+  );
+
+let served: ReturnType<typeof serve> | undefined;
 
 const make = (env: Env) => {
-  if (!env.AUTH_URL || !env.ALLOWED_ORIGINS) {
+  if (!env.AUTH_URL || !env.ALLOWED_ORIGINS)
     throw new Error('Cloud needs AUTH_URL and ALLOWED_ORIGINS');
-  }
   return serve({
     auth: { url: env.AUTH_URL },
     origins: env.ALLOWED_ORIGINS.split(','),
     database: env.DB,
-    official: env.CATALOG
-      ? Schema.decodeUnknownSync(CatalogJson)(env.CATALOG)
-      : {},
+    official: officialOf(env.OFFICIAL),
+    stage: env.HOST_STAGE || null,
     ...(env.MIN_CLI ? { minCli: env.MIN_CLI } : {}),
-    ...(env.PLUGIN_PACKAGES === undefined
-      ? {}
-      : { packages: fromR2(env.PLUGIN_PACKAGES) }),
   });
-};
-
-const isCloudApi = (pathname: string) =>
-  pathname === '/rpc' ||
-  pathname.startsWith('/rpc/') ||
-  pathname === AUTH_PATH ||
-  pathname.startsWith(`${PACKAGES_PATH}/`) ||
-  pathname.startsWith(`${OWN_PATH}/`);
-
-const VERSION_PATH = '/rpc/version';
-
-const isPageHost = (url: URL, env: Env) =>
-  pageOfHost(url.hostname) !== null &&
-  allowsOrigin(env.ALLOWED_ORIGINS.split(','))(url.origin);
-
-const isPageAsked = (request: Request, url: URL) => {
-  const asked = request.headers.get(PAGE_HEADER);
-  const page = asked === null ? null : pageOfHost(asked);
-  const place = placeOfConnect(url.hostname);
-  return (
-    (url.pathname === PAGE_PREFIX ||
-      url.pathname.startsWith(`${PAGE_PREFIX}/`)) &&
-    page !== null &&
-    place !== null &&
-    samePlace(place, page)
-  );
 };
 
 export default {
   fetch: (request: Request, env: Env) => {
-    const url = new URL(request.url);
-    if (isPageHost(url, env) || isPageAsked(request, url))
-      return servePage(request, env);
-    const { pathname } = url;
-    if (pathname === VERSION_PATH)
+    if (new URL(request.url).pathname === VERSION_PATH)
       return Response.json({
         commit: env.COMMIT ?? null,
         deployedAt: env.DEPLOYED_AT ?? null,
       });
-    return isCloudApi(pathname)
-      ? (served ??= make(env))(request)
-      : start.fetch(request, env);
+    return (served ??= make(env))(request, (hub) => start.fetch(hub, env));
   },
 };

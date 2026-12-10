@@ -1,51 +1,42 @@
 # @kestack/connect-cloud
 
-Cloud on one Cloudflare Worker: the Hub, where a User reaches their Computers and their Plugins, and the Cloud API, where each Computer sends its Heartbeat and the Hub lists Computers and turns their Plugins on and off, stops and starts them
+Cloud on one Cloudflare Worker: the Hub, the Hub's API and the Heartbeat on connect.<zone>, and every Plugin's door on <plugin>-plugin.<zone>, which forwards each call, signed, through the Tunnel of the User's Computer
 
 ## Big picture
 
-Cloud is the part of Connect that lives in the cloud. The CLI (in
-[`@kestack/connect`](../cli/README.md)) sends it a Heartbeat with each of
-its Plugins' Status, and is answered with the Plugins its Computer runs,
-each at most once and at its latest Version with the Minimum CLI it needs,
-and with every Computer of its User, each with its Plugins, what their
-Version Logs say they are about, and their Statuses, from which the CLI
-builds the Directory. The Hub, a Kabuki Start app on the Web Platform
-served by the same Worker, lists a User's Computers, turns Plugins on and
-off on each, stops, starts and picks a Runner for each, and shows each
-Plugin's Plugin UI in its tab. A Plugin UI is served on its own subdomain,
-`[<stage>-]<plugin>-plugin.<zone>`, from its Version's `ui.mjs` and
-`ui.css`, and asks the Cloud API where its Plugin runs; it imports React,
-Kabuki, Effect and the rest of the shared modules from Cloud, so there is
-one of each ([docs/shared-modules.md](docs/shared-modules.md)). The Hub
-imports no Plugin's code
-([ADR 0037](../docs/adr/0037-a-plugin-runs-once-on-a-computer.md),
-[ADR 0039](../docs/adr/0039-a-plugin-ui-is-on-its-own-subdomain.md)).
+Cloud is the part of Connect that lives in the cloud: one Worker,
+`src/worker/`, the only box that knows each Computer's Tunnel
+([ADR 0041](../docs/adr/0041-three-boxes-three-lines-always-through-the-worker.md)). The CLI
+([`@kestack/connect`](../cli/README.md)) sends it a Heartbeat with its
+Tunnel URL, Key, and each Plugin's Status and Version, and is answered with
+the Plugins it runs, each with its Source and a Credential. The Hub, a
+Kabuki Start app on the Web Platform, lists a User's Computers and their
+Plugin list, and turns Plugins on and off on each.
 
-The Hub keeps what it shows on the Device, in a std-toolkit Replica per
-Account in IndexedDB: it paints that copy first, then refreshes it from the
-Cloud API, and drops a Computer or a Plugin only when an answer no longer
-lists it. Signing an Account out deletes its copy; switching to another
-Account keeps both. It is a PWA: its service worker keeps the Hub's shell
-and the build's assets, so the Hub opens with no network and shows that
-copy, and it never keeps an answer from `/rpc`, `/auth` or `/registry/`.
-Its design is in [DESIGN.md](DESIGN.md), what iOS asks of a Plugin UI in a
-frame in [docs/plugin-frame.md](docs/plugin-frame.md). The words are in
-[CONTEXT.md](CONTEXT.md) and the decisions in [../docs/adr/](../docs/adr/).
+Every Plugin has a door, `[<stage>-]<plugin>-plugin.<zone>`, served by the
+same Worker. It serves the Plugin's shell, its UI from the online Computer
+with the newest Version, `/computers`, and `/c/<computer>/<rest>`, which it
+signs with that Computer's Key and streams through its Tunnel, only for the
+signed-in User, from the Plugin's own origin, to a Computer of theirs with
+the Plugin on. Cloud keeps no Plugin files and imports no Plugin's code.
 
-It keeps every Computer in one std-toolkit table on D1, checks each caller
-with auth-toolkit, and serves every Official Plugin's Versions from R2,
-each file checked by its sha256 with `@kestack/connect-protocol/package`.
-The Heartbeat's contract lives in
-[`@kestack/connect-protocol`](../protocol/README.md), which the CLI shares;
-Cloud implements it and never imports the CLI.
+The worker has three parts: `api/` (the Hub's calls at `/rpc/app` and the
+Heartbeat at `/rpc/heartbeat`), `door/`, and `db/`, a std-toolkit table on
+D1 of Computers and each User's Plugin list. The contracts live in
+[`@kestack/connect-protocol`](../protocol/README.md), which the CLI shares.
+Words are in [CONTEXT.md](CONTEXT.md), the Hub's design in
+[DESIGN.md](DESIGN.md), what iOS asks of a frame in
+[docs/plugin-frame.md](docs/plugin-frame.md), decisions in
+[../docs/adr/](../docs/adr/).
 
-The package has three subpaths: `./app` is the contract of the Hub's calls
-on the Cloud API, `./server` is `serveOver` and `serve` for a host, and
-`./client` is `CloudClient`, those calls as the Hub makes them. The
-Worker's own `main`, `src/worker.ts`, sends `/rpc/*`, `/auth` and
-`/registry/*` to the server, a Plugin UI's host to its page, and every
-other path to the Hub.
+The Hub keeps what it shows in a std-toolkit Replica per Account in
+IndexedDB, paints that first and refreshes it from Cloud. Its service
+worker keeps the shell and build assets and never an answer from `/rpc`,
+`/auth`, `/c/` or `/computers`.
+
+The package has two subpaths: `./server` is `serveOver` and `serve` for a
+host, and `./client` is `CloudClient`, the Hub's calls as the Hub makes
+them.
 
 ## Usage
 
@@ -107,71 +98,47 @@ and the dev Auth at `auth.kishore.computer`, which must be running.
 
 ### Test it
 
-`pnpm test` runs Cloud over an in-memory SQLite database, calling it
-through real RPC clients as the CLI and the Hub do, with
-auth-toolkit's fake Guard saying who signed each call.
+`pnpm test` runs Cloud over an in-memory SQLite database, through real RPC
+clients as the CLI and the Hub call it, with auth-toolkit's fake Guard for
+the RPCs, a cookie lookup for the door, and a fake Tunnel that records
+every forward.
 
 ```ts
-const driver = makeNodeSQLite({ path: ':memory:' });
-await Effect.runPromise(
-  SQLite.bind(cloudTable, { database: driver, mode: 'persistent' }).setup,
-);
-
-const answer = serveOver({
-  guard: fakeGuard.rpc({ as: principal }),
+const serve = serveOver({
+  guard: fakeGuard.rpc({ as: user?.principal ?? null }),
+  whoIs: async (request) =>
+    known.get(request.headers.get('cookie') ?? '') ?? null,
   authInfo: { url: 'https://auth.test' },
-  origins: ['https://*.test'],
+  origins: ORIGINS,
   driver,
-  official: {
-    code: {
-      hash: 'a'.repeat(64),
-      url: 'https://files.test/code',
-      minCli: '0.0.6',
-      enabledByDefault: true,
-      about: 'Writes code.',
-      mcp: true,
-    },
-  },
-  minCli: '0.0.9',
+  official: OFFICIAL,
+  stage: options.stage ?? null,
+  fetch: tunnel,
+  now: () => now,
+  minCli: MIN_CLI,
 });
-
-const response = await answer(new Request('https://connect.test/auth'));
 ```
 
-- `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/upload`, `/rpc/app`, `/rpc/reach`,
-  each Official Version's files at `/registry/packages/<hash>/<file>`, and
-  each of a User's own at `/own/<owner tag>/registry/packages/<hash>/<file>`,
-  as one `(request) => Promise<Response>`.
-- `packages` is the Versions' bucket; the Worker passes
-  `fromR2(env.PLUGIN_PACKAGES)`. Its files are served to any origin and
-  cached for good, and without a bucket they answer 404.
-- `official` is every Official Plugin at its latest Version with what its
-  Version Log says it is about and whether it has an MCP; the Worker reads
-  it from `CATALOG`, which the deploy builds. Each User's Collection is
-  these and the Plugins they Uploaded, kept in the table and the bucket,
-  each of those by `<name>--<owner tag>` so it never shares data with an
-  Official Plugin of the same name. An Upload whose tables would break what
-  an earlier Version stored is refused unless forced, and a forced one is
-  fresh.
+- `serveOver` answers `/auth`, `/rpc/heartbeat`, `/rpc/app` and every
+  Plugin door as one `(request, hub?) => Promise<Response>`.
+- `official` maps each Official Plugin's name to its Source; the Worker
+  reads it from `OFFICIAL`, which the deploy builds.
+- `fetch` reaches the Tunnels. The door tests check each forward with
+  `verifyForward`, and that no cookie goes or comes back.
 - The table must be set up first; a Worker's is set up at deploy.
 
 ### Deploy it
 
-`pnpm deploy` runs `alchemy.run.ts`: the Worker at `connect.kishore.app`,
-its D1 database `connect-cloud-<stage>`, and the R2 bucket
-`connect-packages-<stage>` of every Official Plugin's Versions; the bucket
-keeps its old name so nothing stored in it is lost. The Official Plugins come from
-every `../plugins/*/versions.json`, read through the `VersionLog` Schema
-from `@kestack/connect-plugin/version-log`, each Plugin at its latest
-Version; no Plugin's code is imported. Each Version's `url` is Cloud's own
-origin, where the CLI reads `/registry/packages/<hash>/<file>`.
+`pnpm deploy` runs `alchemy.run.ts`: the Worker at `connect.kishore.app`
+and its D1 database `connect-cloud-<stage>`. On `prod` it also routes
+`*-plugin.<zone>/*` to the Worker, with a wildcard DNS record; any other
+stage routes `<stage>-<plugin>-plugin.<zone>/*` for each Official Plugin.
 
-- The deploy publishes each Plugin's built Version, `dist/package/`, and
-  refuses one whose `plugin.json` is not its latest Version; under
-  `alchemy dev` it only warns.
-- It then deletes every Official Version that is not a Plugin's latest or
-  previous. The Plugins Users Uploaded, under `own/`, are never pruned.
+- `OFFICIAL` is every folder in `../plugins/` with a `package.json`, each
+  at `github.com/pkishorez/monorepo#<plugin>`.
 - The Minimum CLI comes from `minCli` in the connect package's
   `package.json`, when it names one. One newer than that package's version
   fails a `prod` deploy; any other stage warns and answers every CLI until
   it is released.
+- Destroy the old `ConnectPages` stack, its route and DNS record, before
+  the first deploy of this Worker.

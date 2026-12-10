@@ -3,15 +3,12 @@ import { hostname } from 'node:os';
 import { Layer } from 'effect';
 import {
   type Commands,
-  deletePlugin,
   list,
   remove,
   run,
   serve,
   stop,
-  upload,
   type Wiring,
-  yours,
 } from './commands/index.js';
 import { type ComputerFolders, hostName } from './folders/index.js';
 import { layer as cloudLayer } from './services/cloud/real/index.js';
@@ -69,9 +66,6 @@ export const commands: Commands = {
   list,
   stop,
   remove: remove(wiring),
-  upload: upload(wiring),
-  yours: yours(wiring),
-  delete: deletePlugin(wiring),
 };
 
 export const main = () => run(commands, version);

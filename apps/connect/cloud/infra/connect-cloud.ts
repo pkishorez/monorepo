@@ -4,8 +4,8 @@ import * as Output from 'alchemy/Output';
 import { Effect } from 'effect';
 import { Site } from '@kestack/web-platform/app/alchemy';
 import { D1 } from '@kestack/std-toolkit/alchemy';
-import { cloudTable } from '../src/server/index.ts';
-import { catalog, minCli, PluginPackages } from './catalog.ts';
+import { cloudTable } from '../src/worker/index.ts';
+import { minCli, official, officialNames } from './official.ts';
 import { CONNECT, where } from './stage.ts';
 
 export const ConnectCloudDatabase = Cloudflare.D1.Database(
@@ -16,30 +16,66 @@ export const ConnectCloudDatabase = Cloudflare.D1.Database(
   }),
 );
 
+const zoneId = () => {
+  const id = process.env['CONNECT_ZONE_ID'];
+  if (id === undefined || id === '')
+    throw new Error(`CONNECT_ZONE_ID is not set: the id of ${CONNECT.zone}`);
+  return id;
+};
+
+const doorRoutes = (stage: string) =>
+  stage === 'prod'
+    ? [`*-plugin.${CONNECT.zone}/*`]
+    : officialNames().map(
+        (name) => `${stage}-${name}-plugin.${CONNECT.zone}/*`,
+      );
+
+const EveryName = Effect.gen(function* () {
+  const at = yield* where;
+  if (at.stage !== 'prod' || at.domain() === undefined) return;
+  yield* Cloudflare.DNS.Record('EveryName', {
+    zoneId: zoneId(),
+    name: `*.${CONNECT.zone}`,
+    type: 'AAAA',
+    content: '100::',
+    proxied: true,
+  });
+});
+
 export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
   Effect.gen(function* () {
     const at = yield* where;
+    const deployed = at.domain() !== undefined;
     const database = yield* ConnectCloudDatabase;
     const table = yield* D1.table('ConnectionsTable', {
       table: cloudTable,
       database,
       mode: 'persistent',
     });
+    yield* EveryName;
     return {
       main: './src/worker.ts',
       env: {
         VITE_AUTH_URL: at.authUrl,
         AUTH_URL: at.authUrl,
         ALLOWED_ORIGINS: at.origins,
-        CATALOG: yield* catalog,
+        OFFICIAL: official(),
+        HOST_STAGE: deployed && at.stage !== 'prod' ? at.stage : '',
         MIN_CLI: yield* minCli,
         DB: ConnectCloudDatabase,
-        PLUGIN_PACKAGES: PluginPackages,
         COMMIT: process.env['CONNECT_COMMIT'] ?? 'local',
         DEPLOYED_AT: new Date().toISOString(),
       },
+      ...(deployed
+        ? {
+            routes: doorRoutes(at.stage).map((pattern) => ({
+              pattern,
+              zoneId: zoneId(),
+            })),
+          }
+        : {}),
       assets: {
-        runWorkerFirst: ['/rpc/*', '/auth', '/registry/*', '/plugin-page/*'],
+        runWorkerFirst: ['/', '/rpc/*', '/auth', '/c/*', '/computers', '/ui/*'],
       },
       tag: Output.map(table.snapshot, () => 'connections'),
     };

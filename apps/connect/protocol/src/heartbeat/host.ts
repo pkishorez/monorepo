@@ -1,7 +1,12 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { PluginHash, PluginName } from '../shared/index.js';
-import { Detail, PluginStatus, StatusKind } from './status.js';
+import {
+  Detail,
+  PluginHash,
+  PluginName,
+  PluginStatus,
+  StatusKind,
+} from '../shared/index.js';
 
 export const HOST_PATH = '/rpc';
 

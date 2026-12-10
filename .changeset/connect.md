@@ -16,7 +16,7 @@
 - Every Version a Plugin runs is cached once in `~/.cache/kestack/connect/packages/<hash>/`. It is removed after a day unused.
 - Nothing carries over from v1's `connections/` folders.
 - The Heartbeat goes to Cloud at `/rpc/heartbeat`. It is v6 and carries one Status per Plugin. Its answer is v5 and lists the Plugins this Computer runs by Plugin id, each Version saying whether it is `fresh`.
-- The only door is `./computer`. The Heartbeat's contract and the Upload's are in `@kestack/connect-protocol`, which Cloud shares, so Cloud no longer imports the CLI.
+- The only door is `./computer`. The Heartbeat's contract is in `@kestack/connect-protocol`, which Cloud shares, so Cloud no longer imports the CLI.
 - A Plugin of the User's own runs under its Plugin id, `<name>--<owner tag>`: its data folder, its Asset Refs, its calls at `/plugins/<id>/<sha256>/…`, its Plugin key, Status and place in the Directory all use it, so it never shares data with an Official Plugin of the same name.
 - Build a Plugin on `@kestack/connect-plugin`. The CLI fetches and checks its Version with `@kestack/connect-plugin/packages`.
 - Cloud's Minimum CLI is 0.0.7. An older CLI fetched single files that no longer exist.
@@ -29,9 +29,6 @@
 
 **Minor**
 
-- `ke-connect upload <folder> [--force]` Uploads a Plugin built by `connect-plugin build` as a new Version of one of the User's own, up to 10 MB, and prints its id and hash. Cloud refuses one whose tables break what an earlier Version stored, with the table, entity and change; `--force` takes it anyway, starting its tables afresh on every Computer.
-- `ke-connect yours` lists the User's own Plugins, and `ke-connect delete <plugin>` deletes one after asking, or at once with `--yes`.
-- These sign in as the Computer `--name` does, `main` unless given, or with a device code, and call Cloud's Upload API at `/rpc/upload`.
 - Before a Computer first runs a fresh Version, it sets the Plugin's `plugin.db` and its `-wal`, `-shm` and `-journal` aside as `plugin.<previous hash>.db`, logging it. Its Assets stay and nothing is deleted.
 
 - A Version is `plugin.json` plus the files it names by sha256. It is named by its hash and the URL of the Cloud that serves it.
@@ -68,6 +65,7 @@
 
 **Patch**
 
+- The `upload`, `yours` and `delete` commands are removed with Cloud's Upload API. Until the CLI reads the Heartbeat's v6 answer, it runs no Plugins.
 - When cloudflared cannot open the tunnel, the log now gives its reason, not only its exit code.
 - A rate limit (429) from Cloudflare's quick tunnels is now explained in plain words. It is retried every two minutes instead of every five seconds.
 - The CLI checks a Plugin's `CONNECT_TOKEN`, and a Plugin Server checks the token on each call, in constant time. The time no longer depends on how much of the token matches.

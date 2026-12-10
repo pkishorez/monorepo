@@ -166,7 +166,8 @@ Google" when there are none. Nothing switches Account on its own.
 
 ### A Plugin's tab
 
-The Plugin UI fills the panel, in an iframe from its own subdomain, faded in
+The Plugin UI fills the panel, in an iframe of its door,
+`<plugin>-plugin.<zone>`, which the same Worker serves, faded in
 once it loads, with "Opening <Plugin>…" until then. When the Hub has no
 address for Plugin UIs it says so: "<Plugin>’s page can’t be reached from
 here".

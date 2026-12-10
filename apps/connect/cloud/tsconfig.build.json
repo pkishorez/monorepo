@@ -24,9 +24,6 @@
     "src/actor-device/**",
     "src/real.ts",
     "src/services/**",
-    "src/server/page/**",
-    "src/plugin-page/**",
-    "src/page.tsx",
     "src/*.d.ts"
   ]
 }

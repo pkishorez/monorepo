@@ -9,6 +9,7 @@
   "files": [
     "src/heartbeat/index.ts",
     "src/forward/index.ts",
-    "src/package/index.ts"
+    "src/package/index.ts",
+    "src/hub/index.ts"
   ]
 }

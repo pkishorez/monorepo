@@ -20,11 +20,16 @@ export {
 } from './manifest.js';
 export {
   belowMinimum,
+  nameOfSource,
+  parseSource,
   PluginHash,
   PluginName,
+  PluginSource,
   PluginUses,
   Reach,
   SemVer,
+  SourceInvalid,
+  sourceText,
 } from '../shared/index.js';
 export {
   filesOf,
@@ -34,22 +39,7 @@ export {
   sha256,
   verify,
 } from './read.js';
-export {
-  parseSource,
-  PluginSource,
-  SourceInvalid,
-  sourceText,
-} from './source.js';
 export { readTables, TablesUnreadable } from './tables.js';
-export {
-  NotYours,
-  OwnPlugin,
-  UPLOAD_LIMIT,
-  UPLOAD_PATH,
-  UploadApi,
-  Uploaded,
-  UploadRefused,
-} from './upload.js';
 export { FetchFailed, fetchBytes } from './fetch.js';
 export {
   contentTypeOf,

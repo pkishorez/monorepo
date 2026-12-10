@@ -5,9 +5,9 @@ import { Pages } from '../contract/index.ts';
 export const pagesLayer = Layer.succeed(
   Pages,
   Pages.of({
-    url: ({ plugin, owner }) =>
+    url: ({ plugin }) =>
       Effect.sync(() => {
-        const found = pageOrigin(location.origin, plugin, owner);
+        const found = pageOrigin(location.origin, plugin);
         return found === null ? null : `${found}/`;
       }),
   }),

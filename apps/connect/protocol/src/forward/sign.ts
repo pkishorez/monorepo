@@ -56,3 +56,8 @@ export const verifyForward = async (
     signed(forward, at),
   );
 };
+
+export const UI_PATH = '/ui';
+
+export const forwardPath = (plugin: string, rest: string) =>
+  `/plugins/${plugin}${rest.startsWith('/') ? rest : `/${rest}`}`;

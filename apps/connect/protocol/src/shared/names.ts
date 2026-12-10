@@ -16,3 +16,6 @@ export type PluginUses = typeof PluginUses.Type;
 
 export const Reach = Schema.Literal('all');
 export type Reach = typeof Reach.Type;
+
+export const Runner = Schema.Literals(['process', 'docker']);
+export type Runner = typeof Runner.Type;

@@ -1,7 +1,6 @@
 import { cloudflare } from '@kestack/kabuki/start/vite';
 import { app } from '@kestack/web-platform/app/vite';
 import { defineConfig } from 'vite';
-import { pageEntry } from './infra/page-entry.ts';
 
 export default defineConfig({
   server: {
@@ -13,12 +12,11 @@ export default defineConfig({
       platform: cloudflare(),
       app: 'src/start',
       pwa: {
-        neverCache: ['/rpc', '/auth', '/registry/'],
+        neverCache: ['/rpc', '/auth', '/c/', '/computers'],
         ...(process.env['CONNECT_COMMIT']
           ? { version: { commit: process.env['CONNECT_COMMIT'] } }
           : {}),
       },
     }),
-    pageEntry(),
   ],
 });

@@ -5,16 +5,16 @@ import {
   versionedClient,
   type VersionGap,
 } from '@kestack/rpc-toolkit/rpc/version-gap';
-import { AppApi, APP_PATH } from '../server/rpc/app/contract/index.js';
+import { HUB_PATH, HubApi } from '@kestack/connect-protocol/hub';
 
 const at = (base: string, path: string) => `${base.replace(/\/+$/, '')}${path}`;
 
 export class CloudClient extends Context.Service<
   CloudClient,
-  RpcClient.FromGroup<typeof AppApi, RpcClientError.RpcClientError | VersionGap>
+  RpcClient.FromGroup<typeof HubApi, RpcClientError.RpcClientError | VersionGap>
 >()('@kestack/connect-cloud/CloudClient') {
   static readonly layer = (cloud: string) =>
-    Layer.effect(CloudClient, versionedClient(AppApi)).pipe(
-      Layer.provide(client(AppApi, { url: at(cloud, APP_PATH) })),
+    Layer.effect(CloudClient, versionedClient(HubApi)).pipe(
+      Layer.provide(client(HubApi, { url: at(cloud, HUB_PATH) })),
     );
 }

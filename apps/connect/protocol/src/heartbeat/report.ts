@@ -1,7 +1,14 @@
 import { Schema } from 'effect';
 import { ESchema } from '@kestack/std-toolkit/eschema';
-import { PluginHash, PluginName, PluginUses } from '../shared/index.js';
-import { PluginStatus, Statuses } from './status.js';
+import {
+  PluginHash,
+  PluginName,
+  PluginSource,
+  PluginStatus,
+  PluginUses,
+  Runner,
+  Statuses,
+} from '../shared/index.js';
 
 const Bounded = (max: number) =>
   Schema.NonEmptyString.check(Schema.isMaxLength(max));
@@ -11,9 +18,6 @@ const Detail = Schema.String.check(Schema.isMaxLength(2000));
 export const Address = Bounded(256).check(
   Schema.isPattern(/^https:\/\/[^/?#\s]+$/),
 );
-
-export const Runner = Schema.Literals(['process', 'docker']);
-export type Runner = typeof Runner.Type;
 
 const VersionV4 = Schema.Struct({
   hash: PluginHash,
@@ -64,6 +68,22 @@ export const ListedComputer = Schema.Struct({
   plugins: Schema.Array(ListedPlugin),
 });
 export type ListedComputer = typeof ListedComputer.Type;
+
+export const PluginRun = Schema.Struct({
+  plugin: PluginName,
+  source: PluginSource,
+  official: Schema.Boolean,
+  on: Schema.Boolean,
+  running: Schema.Boolean,
+  runner: Runner,
+  credential: Schema.String,
+});
+export type PluginRun = typeof PluginRun.Type;
+
+const RunningVersions = Schema.Record(
+  Schema.String,
+  Schema.String.check(Schema.isMaxLength(128)),
+);
 
 const OldInstanceStatuses = Schema.Record(
   Schema.String,
@@ -267,6 +287,10 @@ export const Report = ESchema.make('Report', {
     ...v5,
     statuses: flatStatuses(v5.statuses),
   }))
+  .evolve('v7', { versions: RunningVersions }, (v6) => ({
+    ...v6,
+    versions: {},
+  }))
   .build();
 export type Report = typeof Report.Type;
 
@@ -316,6 +340,9 @@ export const Answer = ESchema.make('Answer', {
       ...plugin,
       version: { ...plugin.version, fresh: false },
     })),
+  }))
+  .evolve('v6', { computers: null, plugins: Schema.Array(PluginRun) }, () => ({
+    plugins: [],
   }))
   .build();
 export type Answer = typeof Answer.Type;

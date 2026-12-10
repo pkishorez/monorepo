@@ -1,0 +1,3753 @@
+{
+  "logicalName": "connections",
+  "topology": {
+    "primary": {
+      "pk": "pk",
+      "sk": "sk"
+    },
+    "localSecondaryIndexes": [],
+    "globalSecondaryIndexes": [
+      {
+        "name": "GSI1",
+        "pk": "GSI1PK",
+        "sk": "GSI1SK"
+      }
+    ]
+  },
+  "entities": [
+    {
+      "name": "Connection",
+      "kind": "keyed",
+      "schema": "Connection",
+      "idField": "id",
+      "primary": {
+        "pk": ["id"],
+        "sk": ["id"]
+      },
+      "accessPatterns": [
+        {
+          "name": "byOwner",
+          "kind": "gsi",
+          "index": "GSI1",
+          "pk": ["userId"],
+          "sk": ["id"]
+        },
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": ["id"],
+          "sk": ["id"]
+        }
+      ]
+    },
+    {
+      "name": "OwnPlugin",
+      "kind": "keyed",
+      "schema": "OwnPlugin",
+      "idField": "name",
+      "primary": {
+        "pk": ["userId"],
+        "sk": ["name"]
+      },
+      "accessPatterns": [
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": ["userId"],
+          "sk": ["name"]
+        }
+      ]
+    },
+    {
+      "name": "Plugin",
+      "kind": "keyed",
+      "schema": "Plugin",
+      "idField": "name",
+      "primary": {
+        "pk": ["userId"],
+        "sk": ["name"]
+      },
+      "accessPatterns": [
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": ["userId"],
+          "sk": ["name"]
+        }
+      ]
+    },
+    {
+      "name": "__snapshot",
+      "kind": "single",
+      "schema": "__snapshot",
+      "idField": null,
+      "primary": {
+        "pk": [],
+        "sk": []
+      },
+      "accessPatterns": []
+    },
+    {
+      "name": "__snapshot_entity",
+      "kind": "keyed",
+      "schema": "__snapshot_entity",
+      "idField": "name",
+      "primary": {
+        "pk": [],
+        "sk": ["name"]
+      },
+      "accessPatterns": [
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": [],
+          "sk": ["name"]
+        }
+      ]
+    },
+    {
+      "name": "__snapshot_version",
+      "kind": "keyed",
+      "schema": "__snapshot_version",
+      "idField": "id",
+      "primary": {
+        "pk": [],
+        "sk": ["id"]
+      },
+      "accessPatterns": [
+        {
+          "name": "primary",
+          "kind": "primary",
+          "pk": [],
+          "sk": ["id"]
+        }
+      ]
+    }
+  ],
+  "schemas": [
+    {
+      "identity": "Connection",
+      "kind": "entity",
+      "idField": "id",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "choices",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "union",
+                    "members": [
+                      {
+                        "type": "literal",
+                        "value": "enabled"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "disabled"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v2",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "choices",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "union",
+                    "members": [
+                      {
+                        "type": "literal",
+                        "value": "enabled"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "disabled"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "statuses",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "detail",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "maxLength",
+                                  "maxLength": 2000
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "state",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "Downloading"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "Starting"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "Ready"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "Failed"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v3",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "deletedDefaults",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "instances",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "plugin",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "runner",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "process"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "docker"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "running",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "statuses",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "record",
+                    "value": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Preparing"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Starting"
+                              }
+                            },
+                            {
+                              "name": "line",
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 2000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Ready"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Failed"
+                              }
+                            },
+                            {
+                              "name": "why",
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "maxLength",
+                                    "maxLength": 2000
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Stopped"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v4",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "deletedDefaults",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "instances",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "plugin",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "runner",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "process"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "docker"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "running",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "statuses",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "record",
+                    "value": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Preparing"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Starting"
+                              }
+                            },
+                            {
+                              "name": "line",
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 2000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Ready"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Failed"
+                              }
+                            },
+                            {
+                              "name": "why",
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "maxLength",
+                                    "maxLength": 2000
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Stopped"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "name": "trusted",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v5",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "deletedDefaults",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "instances",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "plugin",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "runner",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "process"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "docker"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "running",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "statuses",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "record",
+                    "value": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Preparing"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Starting"
+                              }
+                            },
+                            {
+                              "name": "line",
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 2000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Ready"
+                              }
+                            },
+                            {
+                              "name": "kind",
+                              "optional": true,
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "literal",
+                                    "value": "success"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "warning"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "danger"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "line",
+                              "optional": true,
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 2000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Failed"
+                              }
+                            },
+                            {
+                              "name": "why",
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "maxLength",
+                                    "maxLength": 2000
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Stopped"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "name": "trusted",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v6",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "deletedDefaults",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "instances",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "plugin",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "runner",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "process"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "docker"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "running",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "locals",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "about",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "files",
+                        "type": {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "icon.svg",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "server.mjs",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.css",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.html",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.mjs",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "hash",
+                        "type": {
+                          "type": "string",
+                          "checks": [
+                            {
+                              "check": "pattern",
+                              "source": "^[a-f0-9]{64}$",
+                              "flags": ""
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string",
+                          "checks": [
+                            {
+                              "check": "pattern",
+                              "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                              "flags": ""
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "title",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "uses",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "*"
+                            },
+                            {
+                              "type": "array",
+                              "element": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "statuses",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "record",
+                    "value": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Preparing"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Starting"
+                              }
+                            },
+                            {
+                              "name": "line",
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 2000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Ready"
+                              }
+                            },
+                            {
+                              "name": "kind",
+                              "optional": true,
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "literal",
+                                    "value": "success"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "warning"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "danger"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "line",
+                              "optional": true,
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 2000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Failed"
+                              }
+                            },
+                            {
+                              "name": "why",
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "maxLength",
+                                    "maxLength": 2000
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Stopped"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "name": "trusted",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v7",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "deletedDefaults",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "instances",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "plugin",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "runner",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "process"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "docker"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "running",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "statuses",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "record",
+                    "value": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Preparing"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Starting"
+                              }
+                            },
+                            {
+                              "name": "line",
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 2000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Ready"
+                              }
+                            },
+                            {
+                              "name": "kind",
+                              "optional": true,
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "literal",
+                                    "value": "success"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "warning"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "danger"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "line",
+                              "optional": true,
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "maxLength",
+                                        "maxLength": 2000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Failed"
+                              }
+                            },
+                            {
+                              "name": "why",
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "maxLength",
+                                    "maxLength": 2000
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "_tag",
+                              "type": {
+                                "type": "literal",
+                                "value": "Stopped"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v8",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "plugins",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "plugin",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "runner",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "process"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "docker"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "running",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "statuses",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "union",
+                    "members": [
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Preparing"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Starting"
+                            }
+                          },
+                          {
+                            "name": "line",
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "string",
+                                  "checks": [
+                                    {
+                                      "check": "maxLength",
+                                      "maxLength": 2000
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Ready"
+                            }
+                          },
+                          {
+                            "name": "kind",
+                            "optional": true,
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "literal",
+                                  "value": "success"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "warning"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "danger"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "line",
+                            "optional": true,
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "string",
+                                  "checks": [
+                                    {
+                                      "check": "maxLength",
+                                      "maxLength": 2000
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Failed"
+                            }
+                          },
+                          {
+                            "name": "why",
+                            "type": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "maxLength",
+                                  "maxLength": 2000
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Stopped"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "turnedOff",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v9",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "displayName",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "key",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastSeen",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "plugins",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "plugin",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "runner",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "process"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "docker"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "running",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "statuses",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "union",
+                    "members": [
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Preparing"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Starting"
+                            }
+                          },
+                          {
+                            "name": "line",
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "string",
+                                  "checks": [
+                                    {
+                                      "check": "maxLength",
+                                      "maxLength": 2000
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Ready"
+                            }
+                          },
+                          {
+                            "name": "kind",
+                            "optional": true,
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "literal",
+                                  "value": "success"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "warning"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "danger"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "line",
+                            "optional": true,
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "string",
+                                  "checks": [
+                                    {
+                                      "check": "maxLength",
+                                      "maxLength": 2000
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Failed"
+                            }
+                          },
+                          {
+                            "name": "why",
+                            "type": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "maxLength",
+                                  "maxLength": 2000
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "_tag",
+                            "type": {
+                              "type": "literal",
+                              "value": "Stopped"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "turnedOff",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "url",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "versions",
+                "type": {
+                  "type": "record",
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "OwnPlugin",
+      "kind": "entity",
+      "idField": "name",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "deletedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "versions",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "about",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "files",
+                        "type": {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "icon.svg",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "server.mjs",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.css",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.mjs",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "hash",
+                        "type": {
+                          "type": "string",
+                          "checks": [
+                            {
+                              "check": "pattern",
+                              "source": "^[a-f0-9]{64}$",
+                              "flags": ""
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "mcp",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      },
+                      {
+                        "name": "minCli",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "tables",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "title",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "uploadedAt",
+                        "type": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "check": "finite"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "uses",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "*"
+                            },
+                            {
+                              "type": "array",
+                              "element": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v2",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "deletedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "tablesSeen",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "versions",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "about",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "files",
+                        "type": {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "icon.svg",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "server.mjs",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "tables.json",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.css",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "name": "ui.mjs",
+                              "optional": true,
+                              "type": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-f0-9]{64}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "fresh",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      },
+                      {
+                        "name": "hash",
+                        "type": {
+                          "type": "string",
+                          "checks": [
+                            {
+                              "check": "pattern",
+                              "source": "^[a-f0-9]{64}$",
+                              "flags": ""
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "mcp",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      },
+                      {
+                        "name": "minCli",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "tables",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "title",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "uploadedAt",
+                        "type": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "check": "finite"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "uses",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "*"
+                            },
+                            {
+                              "type": "array",
+                              "element": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "pattern",
+                                    "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                                    "flags": ""
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "Plugin",
+      "kind": "entity",
+      "idField": "name",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "off",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "name": "official",
+                "type": {
+                  "type": "boolean"
+                }
+              },
+              {
+                "name": "source",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "GitHub"
+                          }
+                        },
+                        {
+                          "name": "owner",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "plugin",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^[a-z0-9][a-z0-9-]{0,62}$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "repo",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^(?!\\.{1,2}$)[A-Za-z0-9._-]{1,100}$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Folder"
+                          }
+                        },
+                        {
+                          "name": "path",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "minLength",
+                                "minLength": 1
+                              },
+                              {
+                                "check": "maxLength",
+                                "maxLength": 1024
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "__snapshot",
+      "kind": "struct",
+      "idField": null,
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "globalSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "localSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "logicalName",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "mode",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "persistent"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "disposable"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "primary",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "pk",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "sk",
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v2",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "globalSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "hash",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "localSecondaryIndexes",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "logicalName",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "mode",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "persistent"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "disposable"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "primary",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "pk",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "sk",
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "__snapshot_entity",
+      "kind": "entity",
+      "idField": "name",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "accessPatterns",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "index",
+                        "optional": true,
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "kind",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "primary"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "lsi"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "gsi"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "pk",
+                        "type": {
+                          "type": "array",
+                          "element": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "name": "sk",
+                        "type": {
+                          "type": "array",
+                          "element": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "idField",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "kind",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "keyed"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "single"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "primary",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "pk",
+                      "type": {
+                        "type": "array",
+                        "element": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "name": "sk",
+                      "type": {
+                        "type": "array",
+                        "element": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "schema",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "identity": "__snapshot_version",
+      "kind": "entity",
+      "idField": "id",
+      "versions": [
+        {
+          "version": "v1",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "idField",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "kind",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "struct"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "value"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "entity"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "position",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "int"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "schema",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "shape",
+                "type": {
+                  "type": "unknown"
+                }
+              },
+              {
+                "name": "version",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "_v": "v1"
+}

@@ -12,7 +12,7 @@ Everything both sides of a line must agree on lives here, so each line has
 one copy: the Heartbeat a Computer sends Cloud, the forward Cloud sends a
 Computer, and the built Plugin both of them read.
 
-It has three doors. `./heartbeat` is the Heartbeat's RPC contract, its
+It has four doors. `./heartbeat` is the Heartbeat's RPC contract, its
 frozen schema versions and each Plugin's Status. `./forward` is the Plugin
 door's hosts, the signature on every forward, and `mayCall`, the one
 function that decides who may call a Plugin
@@ -20,6 +20,7 @@ function that decides who may call a Plugin
 `plugin.json`, `tables.json`, reading a built Plugin, and a Plugin's source:
 a GitHub address or a local folder
 ([ADR 0044](../docs/adr/0044-plugins-are-published-as-github-releases.md)).
+`./hub` is the Hub's calls on Cloud, which the Hub and the CLI share.
 
 It imports nothing else of Connect; the kit
 ([`@kestack/connect-plugin`](../plugin/README.md)) builds on it and
@@ -39,64 +40,67 @@ pnpm add @kestack/connect-protocol effect
 
 ### `@kestack/connect-protocol/heartbeat`
 
-| Export              | What it does                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| `HeartbeatApi`      | The Heartbeat's RPC group, signed in: `Report` and `Remove`.                          |
-| `Report`            | The ESchema of what a Computer reports: its name, version, Tunnel URL, key, Statuses. |
-| `Answer`            | The ESchema of Cloud's answer: the Plugins to run and every Computer of the User.     |
-| `AuthInfo`          | The ESchema of where the CLI signs in.                                                |
-| `Address`           | The Schema of a Tunnel URL.                                                           |
-| `Runner`            | The Schema of how a Plugin runs: process or docker.                                   |
-| `Plugin`            | The Schema of one Plugin the Answer says to run.                                      |
-| `Version`           | The Schema of the Version that Plugin runs.                                           |
-| `ListedComputer`    | The Schema of one Computer in the Answer.                                             |
-| `ListedPlugin`      | The Schema of one Plugin on that Computer.                                            |
-| `ConnectionRemoved` | The error for a Computer that was removed.                                            |
-| `ConnectionTaken`   | The error for a Computer name another machine holds.                                  |
-| `AUTH_PATH`         | `/auth`.                                                                              |
-| `HEARTBEAT_PATH`    | `/rpc/heartbeat`.                                                                     |
-| `VERSION_HEADER`    | `ke-connect-version`, the CLI's version on every call.                                |
-| `UPGRADE_REQUIRED`  | `426`, the status for a CLI older than the Minimum CLI.                               |
-| `outdatedLine`      | The line that tells a User their CLI is too old, or `null`.                           |
-| `ONLINE_WITHIN`     | 45 seconds: a Computer heard from within it is online.                                |
-| `isOnline`          | Whether a Computer is online at a time.                                               |
-| `sameComputers`     | Whether two lists of Computers differ in more than Last Seen.                         |
-| `PluginStatus`      | Where one Plugin is: Preparing, Starting, Ready, Failed or Stopped, with its line.    |
-| `Statuses`          | Every Plugin's Status, by Plugin.                                                     |
-| `StatusKind`        | The kind of a Status's line: success, warning or danger.                              |
-| `Detail`            | The Schema of a Status's line, at most 2000 characters.                               |
-| `statusOf`          | Reads one Plugin's Status, or `null`.                                                 |
-| `statusLine`        | The words one Status is said in.                                                      |
-| `statusTone`        | The dot one Status is drawn with: ready, busy, failed or idle.                        |
+| Export              | What it does                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------- |
+| `HeartbeatApi`      | The Heartbeat's RPC group, signed in: `Report` and `Remove`.                                    |
+| `Report`            | The ESchema of what a Computer reports: name, version, Tunnel URL, key, Statuses, Versions.     |
+| `Answer`            | The ESchema of Cloud's answer: v6 is the Plugins this Computer runs, each a `PluginRun`.        |
+| `PluginRun`         | The Schema of one Plugin to run: its Source, whether it is on and runs, its Runner, Credential. |
+| `AuthInfo`          | The ESchema of where the CLI signs in.                                                          |
+| `Address`           | The Schema of a Tunnel URL.                                                                     |
+| `Runner`            | The Schema of how a Plugin runs: process or docker.                                             |
+| `Plugin`            | The Schema of one Plugin the Answer says to run.                                                |
+| `Version`           | The Schema of the Version that Plugin runs.                                                     |
+| `ListedComputer`    | The Schema of one Computer in the Answer.                                                       |
+| `ListedPlugin`      | The Schema of one Plugin on that Computer.                                                      |
+| `ConnectionRemoved` | The error for a Computer that was removed.                                                      |
+| `ConnectionTaken`   | The error for a Computer name another machine holds.                                            |
+| `AUTH_PATH`         | `/auth`.                                                                                        |
+| `HEARTBEAT_PATH`    | `/rpc/heartbeat`.                                                                               |
+| `VERSION_HEADER`    | `ke-connect-version`, the CLI's version on every call.                                          |
+| `UPGRADE_REQUIRED`  | `426`, the status for a CLI older than the Minimum CLI.                                         |
+| `outdatedLine`      | The line that tells a User their CLI is too old, or `null`.                                     |
+| `ONLINE_WITHIN`     | 45 seconds: a Computer heard from within it is online.                                          |
+| `isOnline`          | Whether a Computer is online at a time.                                                         |
+| `sameComputers`     | Whether two lists of Computers differ in more than Last Seen.                                   |
+| `PluginStatus`      | Where one Plugin is: Preparing, Starting, Ready, Failed or Stopped, with its line.              |
+| `Statuses`          | Every Plugin's Status, by Plugin.                                                               |
+| `StatusKind`        | The kind of a Status's line: success, warning or danger.                                        |
+| `Detail`            | The Schema of a Status's line, at most 2000 characters.                                         |
+| `statusOf`          | Reads one Plugin's Status, or `null`.                                                           |
+| `statusLine`        | The words one Status is said in.                                                                |
+| `statusTone`        | The dot one Status is drawn with: ready, busy, failed or idle.                                  |
 
 ### `@kestack/connect-protocol/forward`
 
-| Export             | What it does                                                                     |
-| ------------------ | -------------------------------------------------------------------------------- |
-| `Caller`           | The Schema of who calls: You, `Plugin` with its name, or the Bot.                |
-| `Door`             | The Schema of the door a call comes through: `ui`, `rpc`, `files` or `mcp`.      |
-| `mayCall`          | Whether a Caller may call a Plugin through a door: the one access check.         |
-| `pluginCaller`     | The Caller a Plugin is: the Bot only for the official `bot` with `reach: 'all'`. |
-| `BOT`              | `bot`, the official Plugin that may become the Bot.                              |
-| `signForward`      | Signs a forward with the Computer Key: method, Plugin, Computer, path and time.  |
-| `verifyForward`    | Checks a forward's signature and that it is no older than its max age.           |
-| `FORWARD_HEADER`   | `ke-connect-forward`, the header a signed forward carries.                       |
-| `FORWARD_MAX_AGE`  | 60 seconds, how old a signed forward may be.                                     |
-| `pageOfHost`       | Reads a Plugin door's host, `[<stage>-]<plugin>-plugin.<zone>`, or `null`.       |
-| `pageHost`         | Writes that host back.                                                           |
-| `connectHost`      | The host of the Connect a Plugin door belongs to, `[<stage>-]connect.<zone>`.    |
-| `placeOfConnect`   | Reads a Connect host into its stage and zone.                                    |
-| `pageOrigin`       | The origin of a Plugin's door, from its Connect's origin.                        |
-| `samePlace`        | Whether a Plugin door and a Connect are of the same stage and zone.              |
-| `isPagePluginName` | Whether a name can be a Plugin door's Plugin.                                    |
-| `pluginId`         | A Plugin's key on a Computer: its name, or `<name>--<owner tag>`.                |
-| `pageId`           | The Plugin id of a host read by `pageOfHost`.                                    |
-| `ofPluginId`       | Reads a Plugin id back into its name and owner tag, or `null`.                   |
-| `isPluginId`       | Whether a Plugin id is one.                                                      |
-| `ownerTag`         | Ten hex characters of a User's id.                                               |
-| `pluginKey`        | Signs a plugin key from a Computer Key.                                          |
-| `callerOfKey`      | The Plugin a plugin key was signed for.                                          |
-| `mayReach`         | Whether a caller may reach a Plugin, given what it uses.                         |
+| Export               | What it does                                                                     |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `Caller`             | The Schema of who calls: You, `Plugin` with its name, or the Bot.                |
+| `Door`               | The Schema of the door a call comes through: `ui`, `rpc`, `files` or `mcp`.      |
+| `mayCall`            | Whether a Caller may call a Plugin through a door: the one access check.         |
+| `pluginCaller`       | The Caller a Plugin is: the Bot only for the official `bot` with `reach: 'all'`. |
+| `BOT`                | `bot`, the official Plugin that may become the Bot.                              |
+| `signForward`        | Signs a forward with the Computer Key: method, Plugin, Computer, path and time.  |
+| `verifyForward`      | Checks a forward's signature and that it is no older than its max age.           |
+| `FORWARD_HEADER`     | `ke-connect-forward`, the header a signed forward carries.                       |
+| `FORWARD_MAX_AGE`    | 60 seconds, how old a signed forward may be.                                     |
+| `forwardPath`        | The path a forward reaches on a Tunnel: `/plugins/<plugin><rest>`.               |
+| `UI_PATH`            | `/ui`, where a Plugin door serves its UI's files.                                |
+| `signCredential`     | Signs a Credential, the User, Computer, Plugin and time, with the Computer Key.  |
+| `verifyCredential`   | Checks a Credential's signature and age, giving it back or `null`.               |
+| `readCredential`     | Reads a Credential's fields without checking it.                                 |
+| `Credential`         | The Schema of a Credential.                                                      |
+| `CREDENTIAL_MAX_AGE` | Ten minutes, how old a Credential may be.                                        |
+| `pageOfHost`         | Reads a Plugin door's host, `[<stage>-]<plugin>-plugin.<zone>`, or `null`.       |
+| `isPluginName`       | Whether a name can be a Plugin door's Plugin.                                    |
+| `pageHost`           | Writes that host back.                                                           |
+| `connectHost`        | The host of the Connect a Plugin door belongs to, `[<stage>-]connect.<zone>`.    |
+| `placeOfConnect`     | Reads a Connect host into its stage and zone.                                    |
+| `pageOrigin`         | The origin of a Plugin's door, from its Connect's origin.                        |
+| `samePlace`          | Whether a Plugin door and a Connect are of the same stage and zone.              |
+| `pluginKey`          | Signs a plugin key from a Computer Key.                                          |
+| `callerOfKey`        | The Plugin a plugin key was signed for.                                          |
+| `mayReach`           | Whether a caller may reach a Plugin, given what it uses.                         |
 
 ### `@kestack/connect-protocol/package`
 
@@ -135,16 +139,26 @@ pnpm add @kestack/connect-protocol effect
 | `readTables`        | Reads `tables.json` into std-toolkit table snapshots, failing with `TablesUnreadable`.                |
 | `TablesUnreadable`  | The error for a `tables.json` that is not a list of table snapshots.                                  |
 | `PluginSource`      | The Schema of where a Plugin comes from: `GitHub` with owner, repo and Plugin, or a local `Folder`.   |
+| `nameOfSource`      | The Plugin name a Source gives: the GitHub Plugin, or the folder's name, or `null`.                   |
 | `parseSource`       | Reads `github.com/<owner>/<repo>#<plugin>` or a folder path, failing with `SourceInvalid`.            |
 | `sourceText`        | Writes a source back as text.                                                                         |
 | `SourceInvalid`     | The error for text that is neither.                                                                   |
-| `UploadApi`         | The Upload's RPC group, going away: `Upload`, `Yours` and `Delete`.                                   |
-| `UPLOAD_PATH`       | `/rpc/upload`.                                                                                        |
-| `UPLOAD_LIMIT`      | 10 MB, the most an Upload may carry.                                                                  |
-| `Uploaded`          | The Schema of what an Upload answers.                                                                 |
-| `OwnPlugin`         | The Schema of one of the User's own Plugins.                                                          |
-| `UploadRefused`     | The error for an Upload Cloud refuses.                                                                |
-| `NotYours`          | The error for deleting a Plugin that is not the User's.                                               |
+
+### `@kestack/connect-protocol/hub`
+
+| Export               | What it does                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HubApi`             | The Hub's RPC group, signed in: `List`, `Rename`, `Remove`, `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop`, `Start`. |
+| `HUB_PATH`           | `/rpc/app`.                                                                                                                                  |
+| `Connection`         | The ESchema of one Computer as the Hub sees it, with its Plugins.                                                                            |
+| `ComputerPlugin`     | The Schema of one Plugin on a Computer: Runner, whether it runs, on, Version, Status.                                                        |
+| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official, the Computers it is off on.                                     |
+| `DISPLAY_NAME_MAX`   | The longest Display Name.                                                                                                                    |
+| `ConnectionNotFound` | The error for a Computer the User does not have.                                                                                             |
+| `PluginNotFound`     | The error for a Plugin not on the User's list.                                                                                               |
+| `PluginOff`          | The error for a Plugin that is off on that Computer.                                                                                         |
+| `PluginTaken`        | The error for a name already on the User's list.                                                                                             |
+| `OfficialPlugin`     | The error for adding or removing an Official Plugin's name.                                                                                  |
 
 ## Usage
 

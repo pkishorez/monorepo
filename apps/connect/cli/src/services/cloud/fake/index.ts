@@ -8,7 +8,6 @@ import {
   Runner,
   statusOf,
 } from '@kestack/connect-protocol/heartbeat';
-import { NotYours, UploadRefused } from '@kestack/connect-protocol/package';
 import { Cloud, type ReportAnswer } from '../contract/index.js';
 
 const Catalogued = Schema.Struct({
@@ -245,10 +244,6 @@ export const cloud = Fake.make({
           }),
         remove: () =>
           SubscriptionRef.update(state, (now) => ({ ...now, removed: true })),
-        upload: () =>
-          Effect.fail(new UploadRefused({ why: 'Fake mode keeps no Plugins' })),
-        yours: Effect.succeed([]),
-        delete: (plugin) => Effect.fail(new NotYours({ plugin })),
       }),
     ),
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type Forward,
   FORWARD_MAX_AGE,
+  forwardPath,
   signForward,
   verifyForward,
 } from '../index.js';
@@ -78,5 +79,14 @@ describe('a signed forward', () => {
       `x.${'a'.repeat(43)}`,
     ])
       expect(await verifyForward(KEY, forward, header, AT)).toBe(false);
+  });
+});
+
+describe("a forward's path on the Computer", () => {
+  it("is under the Plugin's own folder", () => {
+    expect(forwardPath('todos', '/rpc')).toBe('/plugins/todos/rpc');
+    expect(forwardPath('todos', 'files/a.mp4')).toBe(
+      '/plugins/todos/files/a.mp4',
+    );
   });
 });

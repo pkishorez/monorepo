@@ -1,8 +1,6 @@
 # Cloud
 
-> This file describes Cloud as it is before the rebuild (ADRs 0041 to 0044). Where it differs, [../CONTEXT.md](../CONTEXT.md) wins.
-
-The Cloud API and its data: where every Computer reports itself, and what decides which Plugins each one runs. The Hub's words are in [../CONTEXT.md](../CONTEXT.md).
+One Worker, `src/worker/`: the You line (`api/`, the Hub's calls), the Heartbeat (`api/`), every Plugin door (`door/`), and their data in D1 (`db/`). Only it knows each Computer's Tunnel. The Hub's words are in [../CONTEXT.md](../CONTEXT.md).
 
 ## Language
 
@@ -11,38 +9,35 @@ One running CLI, signed in as one User; two on one machine are two Computers. It
 _Avoid_: Connection, machine, server, host, device, instance
 
 **Heartbeat**:
-The part of the Cloud API only the CLI calls, at `/rpc/heartbeat`. It carries the Computer's id, name, version, address, key and each Plugin's Status, kept with the Computer, or asks to Remove it. No browser calls it, so a call that names an Origin is refused 403. Every call carries the CLI's version in the `ke-connect-version` header. It is answered with the Plugins the Computer runs, each with its Runner, whether it runs, and its Version with the Minimum CLI it needs, and with every one of the User's Computers that is not Removed, this one too: its Display Name or else its name, address, key, Last Seen, whether it is Reachable, and its Plugins with what their Version Log says each is about, whether it has an MCP, and its Status. The CLI builds the Directory from it.
+The part of Cloud only the CLI calls, at `/rpc/heartbeat`. It carries the Computer's id, name, version, Tunnel URL, Key, each Plugin's Status and Version, kept with the Computer, or asks to Remove it. A call that names an Origin is refused 403, and one without the CLI's version in `ke-connect-version` is answered 426. Its answer (v6) is the Plugins the Computer runs: each with its Source, whether it is official, on and runs, its Runner, and a Credential.
 _Avoid_: Report, poll, ping, health check
 
-**Cloud API**:
-Being replaced by the You line, the Heartbeat and the Plugin door. See [../CONTEXT.md](../CONTEXT.md).
+**Plugin door**:
+`[<stage>-]<plugin>-plugin.<zone>`, served by the same Worker. It serves the Plugin's shell and service worker, its UI forwarded from the online Computer with the newest Version, `/computers`, and `/c/<computer>/<rest>`: from the Plugin's own origin only, signed in, to a Computer of yours with the Plugin on, signed with the Computer Key and streamed to `/plugins/<plugin>/<rest>` on its Tunnel. Cookies are never forwarded.
+_Avoid_: page server, Reach, proxy
 
-**Collection**:
-Retired: each User has a Plugin list. See [../CONTEXT.md](../CONTEXT.md).
+**Plugin list**:
+Each User's Plugins, one D1 row per name: its Source, whether it is official, and the Computers it is turned off on. Official Plugins are on it without a row, on by default, and their names are reserved.
+_Avoid_: Collection, Yours, Catalog
 
 **Official**:
-Every Plugin Connect itself offers, each with its latest Version and whether it is on by default, and its title, what it uses and its files. The deploy builds it from each Plugin's Version Log, `versions.json`, read through the `VersionLog` Schema, into the Worker's `CATALOG`; Cloud imports no Plugin's code to learn what it is.
+Every Plugin Connect itself offers. The deploy writes each one's name and Source, `github.com/pkishorez/monorepo#<plugin>`, into the Worker's `OFFICIAL`.
 _Avoid_: Catalog, manifest, built-in
 
-**Yours**:
-Retired: a User adds a Source to their Plugin list. See [../CONTEXT.md](../CONTEXT.md).
-
-**Owner tag**:
-Retired: a Plugin door is `<plugin>-plugin.<zone>`. See [../CONTEXT.md](../CONTEXT.md).
+**Credential**:
+What the Heartbeat hands a Computer for each Plugin it runs: the User, Computer, Plugin and time, signed with the Computer Key, good for ten minutes and refreshed by every Heartbeat.
+_Avoid_: token, plugin key
 
 **On**:
-A Plugin a Computer runs, with its Runner, Process or Docker, and whether it runs or is stopped, at its Version in the Collection. A Plugin runs at most once on a Computer. Every Plugin of the Collection on by default, each of Yours too, is on every Computer unless its User turned it off there; the User turns the rest on and off in the Hub. A Plugin no longer in the Collection is ignored.
+A Plugin on the Plugin list that a Computer runs, with its Runner, Process or Docker, and whether it runs or is stopped. It is on every Computer unless its User turned it off there.
 _Avoid_: Instance, Enabled Plugin, installed, active, wanted
 
 **Version**:
-One build of a Plugin, named by the sha256 of its `plugin.json`, with the URL it is read from, Cloud's own origin for an Official Plugin and `<origin>/own/<owner tag>` for one of Yours, the Minimum CLI it needs, and whether it is fresh: forced past the table check, so each Computer sets the Plugin's database aside before it first runs it.
+One build of a Plugin, named by its hash. The Computer reports which it runs; the door serves the UI of the newest one online.
 _Avoid_: Release, Package, build, deploy
 
-**Versions bucket**:
-Retired: Plugins are GitHub Releases, and Cloud keeps no Plugin files. See [../CONTEXT.md](../CONTEXT.md).
-
 **Minimum CLI**:
-The oldest CLI Cloud answers. A Heartbeat below it, or naming no version, is answered 426 and one line of plain text, before it is read. The Hub sees such a Computer as outdated. Apart from a Version's own Minimum CLI, which keeps only that Plugin from running.
+The oldest CLI Cloud answers. A Heartbeat below it, or naming no version, is answered 426 and one line of plain text, before it is read. The Hub sees such a Computer as outdated.
 _Avoid_: Minimum Connect, required version, compatibility range
 
 **Removed**:
