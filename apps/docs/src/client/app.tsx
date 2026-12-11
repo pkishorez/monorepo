@@ -1,21 +1,15 @@
 import { View } from '@kestack/kabuki/react';
 import { Start } from '@kestack/kabuki/start';
 import { document } from '@kestack/web-platform/app/document';
-import { AppLive, router } from '../shared/index.ts';
-import { Layout, Theme } from './components/index.ts';
-import { HomeView } from './pages/home/index.ts';
-import { DuneView } from './pages/dune/index.ts';
-import { KabukiView } from './pages/kabuki/index.ts';
-import { StdToolkitView } from './pages/std-toolkit/index.ts';
-import { WebPlatformView } from './pages/web-platform/index.ts';
-import { NotFound } from './pages/not-found/index.ts';
+import { AppLive, router } from '../pages/index.ts';
+import { Layout, Theme } from './views/shared/index.ts';
+import { HomeView } from './views/home/index.ts';
+import { DuneView } from './views/dune/index.ts';
+import { KabukiView } from './views/kabuki/index.ts';
+import { StdToolkitView } from './views/std-toolkit/index.ts';
+import { WebPlatformView } from './views/web-platform/index.ts';
+import { NotFound } from './views/not-found/index.ts';
 import './styles.css';
-
-/*
- * The root page's View: the package's place the URL names, in the
- * site's layout. The full-screen demos are drawn alone, with no layout. A URL
- * that names no page draws the not-found page.
- */
 
 const AppView = View.make(AppLive, (self) => {
   const { Home, Kabuki, StdToolkit, WebPlatform, Dune } = self.children;
@@ -49,15 +43,11 @@ const AppView = View.make(AppLive, (self) => {
 export default Start.app({
   router,
   view: AppView,
-  // What the App Shell paints until the site's script has run.
   loading: (
     <main className="flex min-h-dvh items-center justify-center font-mono text-sm text-muted-foreground">
       ke stack
     </main>
   ),
-  // The Web Platform's Document, with the site's favicons.
-  // A docs site asks nothing: a new version is taken as soon as it is
-  // ready, and install is never offered.
   document: document({
     theme: Theme,
     prompts: { update: 'reload', install: 'off' },

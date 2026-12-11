@@ -1119,6 +1119,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
         version: 5.20261023.1
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../devtools/monoverse
       '@mdx-js/rollup':
         specifier: 'catalog:'
         version: 3.1.1(rollup@4.64.7)(supports-color@10.2.2)
@@ -1146,9 +1149,6 @@ importers:
       alchemy:
         specifier: 'catalog:'
         version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.5)(ws@8.23.0)
-      laymos:
-        specifier: workspace:*
-        version: link:../../devtools/laymos
       remark-gfm:
         specifier: 'catalog:'
         version: 4.0.1(supports-color@10.2.2)

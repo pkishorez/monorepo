@@ -1,0 +1,26 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "ignore": ["**/tests/**", "**/*.test.ts"],
+  "areas": {
+    "src": {
+      "preset": "default",
+      "doors": [
+        {
+          "path": "src/pages",
+          "reason": "The server lists every page to draw and the views draw them, so both start from the pages and the list of articles."
+        },
+        {
+          "path": "src/client/views/field",
+          "reason": "The particles behind the home page and three landing pages are one drawing that changes shape, and belong to none of them."
+        }
+      ],
+      "exceptions": [
+        {
+          "from": "src/client/views/kabuki/demos/opening-an-app/screens/",
+          "to": "src/client/views/kabuki/demos/opening-an-app/story/index.ts",
+          "reason": "An article shows readers the files of this demo, with story beside app.tsx. Below screens it would pass the rules and be harder to read."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+import type { ReactNode } from 'react';
+import { useRouter } from '@kestack/kabuki/routing';
+import { GestureProvider, GestureZone } from '@kestack/use-gesture';
+import { Sidebar as Menu } from '@kestack/web-platform/ui/blocks/sidebar';
+import type { Route } from '../../../pages/index.ts';
+import { Footer } from './footer.tsx';
+import { Header } from './header.tsx';
+import { packageAt } from './package-link.tsx';
+import { PackageTabs } from './package-tabs.tsx';
+import { Progress } from './progress.tsx';
+import { SiteNav } from './site-nav.tsx';
+import { DocsThumbPicker } from './thumb-picker.tsx';
+
+export function Layout({ children }: { readonly children: ReactNode }) {
+  const { route } = useRouter<Route>();
+  const inPackage = packageAt(route) !== undefined;
+  return (
+    <GestureProvider>
+      <GestureZone
+        className="flex min-h-dvh flex-col"
+        style={{
+          userSelect: 'auto',
+          WebkitUserSelect: 'auto',
+          WebkitTouchCallout: 'default',
+        }}
+      >
+        <Menu breakpoint="lg" swipe={inPackage}>
+          <Progress />
+          <Header />
+          <div className="flex flex-1 flex-col lg:flex-row">
+            <SiteNav />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex-1">{children}</div>
+              <Footer />
+            </div>
+          </div>
+          <PackageTabs />
+          <DocsThumbPicker />
+        </Menu>
+      </GestureZone>
+    </GestureProvider>
+  );
+}

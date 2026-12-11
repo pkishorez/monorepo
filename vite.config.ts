@@ -39,8 +39,8 @@ export default defineConfig({
         // Kabuki apps keep state in Nodes and motion in the Frame. A
         // useEffect there needs a disable comment that says why.
         files: [
-          'apps/docs/src/client/demos/**',
-          'apps/docs/src/client/docs/**',
+          'apps/docs/src/client/views/*/demos/**',
+          'apps/docs/src/client/views/*/articles/**',
           'apps/kabuki-start/src/**',
           'packages/kabuki/src/**',
         ],

@@ -1,7 +1,8 @@
 # std-toolkit's docs, as one story
 
 How std-toolkit's pages are told. Read it with [authoring.md](./authoring.md)
-before writing or changing any page under `src/client/docs/std-toolkit`.
+before writing or changing any page under
+`src/client/views/std-toolkit/articles`.
 
 ## The rule: the big picture first
 

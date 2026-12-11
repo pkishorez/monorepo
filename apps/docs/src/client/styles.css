@@ -1,28 +1,13 @@
-/*
- * The site is drawn in the new UI: its fonts and its foundations, with
- * the theme on `<html>`. The deprecated UI's stylesheet comes first, for
- * Tailwind and for the Kabuki inspector and the devtools dock, which the
- * demos embed and which are still drawn in it; it goes once they move.
- * The foundations come after it, so their tokens and their `dark:` win.
- */
 @import '@kestack/web-platform/ui-deprecated/theme/global.css';
 @import '@kestack/web-platform/ui/fonts.css';
 @import '@kestack/web-platform/ui/foundations.css';
 @import '@kestack/devtools-kabuki/inspector/sources.css';
 
-/*
- * The field's accent, for whatever moves or reacts, the same vermilion
- * field/shaders.ts draws in (ACCENT), and the sidebar's group titles; the
- * dots of the grid the shapes sit on, plain in the light and faint in the
- * dark; the pool of light under them; and how much grain the ground has:
- * none, so the light theme is plain white.
- */
 :root {
   --field-accent: rgb(209 64 31);
   --field-grid: oklch(0.35 0 0 / 0.5);
   --field-light: oklch(1 0 0);
   --field-grain: 0;
-  /* Behind the words pinned to a shape: the lamp's light, so they sit in it. */
   --field-label: color-mix(in oklab, var(--field-light) 85%, transparent);
 
   @variant dark {
@@ -39,20 +24,11 @@
     @apply bg-background font-sans text-foreground antialiased;
   }
 
-  /*
-   * A page with a theme switch pinned under the header (web-platform's
-   * tokens) scrolls a heading it jumps to below both, not under them.
-   */
   html:has([data-sticky-theme-switch]) {
     scroll-padding-top: 5rem;
   }
 }
 
-/*
- * Code blocks: Shiki colours them for both themes at build time, light by
- * default and dark in its `--shiki-dark` variables. The block's own
- * background gives way to the page's.
- */
 @layer components {
   .shiki {
     background-color: color-mix(

@@ -9,7 +9,6 @@ export default Stack(
   'Docs',
   {
     providers: Layer.mergeAll(Cloudflare.providers(), awsProviders()),
-    // Local on disk for a personal Stage; Cloudflare's for prod, demo and PRs.
     state: State,
   },
   Website,
