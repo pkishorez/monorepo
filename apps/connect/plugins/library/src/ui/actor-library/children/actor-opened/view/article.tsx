@@ -12,6 +12,8 @@ import { IFrame } from '@kestack/web-platform/ui/components/iframe';
 import {
   Tabs,
   TabsList,
+  TabsPanel,
+  TabsPanels,
   TabsTab,
 } from '@kestack/web-platform/ui/components/tabs';
 import type { Block, Notes } from '../../../../../actions.ts';
@@ -132,6 +134,8 @@ function Words({ self }: { readonly self: Self }) {
   );
 }
 
+const NOTES = 'px-(--surface-gutter) pb-4';
+
 function NotesDrawer({
   self,
   tabs,
@@ -153,28 +157,43 @@ function NotesDrawer({
         <DrawerTitle className={tabs.length > 1 ? 'sr-only' : ''}>
           Summary
         </DrawerTitle>
-        {tabs.length > 1 && (
-          <Tabs
-            value={tab}
-            onValueChange={(next) => {
-              if (isTab(next)) self.send({ _tag: 'TabPicked', tab: next });
-            }}
-          >
+        <Tabs
+          fill
+          value={tab}
+          onValueChange={(next) => {
+            if (isTab(next)) self.send({ _tag: 'TabPicked', tab: next });
+          }}
+          className="min-h-[50dvh]"
+        >
+          {tabs.length > 1 && (
             <TabsList aria-label="What to show">
               <TabsTab value="summary">Summary</TabsTab>
               <TabsTab value="read">Text</TabsTab>
             </TabsList>
-          </Tabs>
-        )}
-        <div className="min-h-[50dvh] pb-4">
-          {notes === null ? (
-            <Absent self={self} what="summary and text" />
-          ) : tab === 'read' ? (
-            <Reading text={notes.text} />
-          ) : (
-            <Summary summary={notes.summary} version="original" onSeek={null} />
           )}
-        </div>
+          <TabsPanels className="-mx-(--surface-gutter)">
+            <TabsPanel value="summary" className={NOTES}>
+              {notes === null ? (
+                <Absent self={self} what="summary and text" />
+              ) : (
+                <Summary
+                  summary={notes.summary}
+                  version="original"
+                  onSeek={null}
+                />
+              )}
+            </TabsPanel>
+            {tabs.length > 1 && (
+              <TabsPanel value="read" className={NOTES}>
+                {notes === null ? (
+                  <Absent self={self} what="summary and text" />
+                ) : (
+                  <Reading text={notes.text} />
+                )}
+              </TabsPanel>
+            )}
+          </TabsPanels>
+        </Tabs>
       </DrawerContent>
     </Drawer>
   );
