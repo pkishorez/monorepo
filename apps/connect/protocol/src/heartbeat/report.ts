@@ -7,7 +7,7 @@ import {
   PluginSource,
   PluginStatus,
   PluginUses,
-  Reach,
+  ReportedPlugin,
   Runner,
   Statuses,
 } from '../shared/index.js';
@@ -84,15 +84,7 @@ export type PluginRun = typeof PluginRun.Type;
 
 export { ComputerKind };
 
-export const ReportedPlugin = Schema.Struct({
-  version: Schema.String.check(Schema.isMaxLength(128)),
-  title: Schema.String.check(Schema.isMaxLength(200)),
-  reach: Schema.optionalKey(Reach),
-  takesLinks: Schema.optionalKey(Schema.Boolean),
-  status: PluginStatus,
-  update: Schema.NullOr(Detail),
-});
-export type ReportedPlugin = typeof ReportedPlugin.Type;
+export { ReportedPlugin };
 
 const RunningVersions = Schema.Record(
   Schema.String,

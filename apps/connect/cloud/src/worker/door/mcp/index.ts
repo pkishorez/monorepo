@@ -106,23 +106,29 @@ export const mcpOver = (options: McpOptions) => {
         };
   };
 
-  const newestTalk = (plugged: Plugged) => {
-    const newest = forwarding.newest(
-      plugged.computers.filter((computer) => reachable(computer)),
-      plugged.entry.name,
-    );
-    return newest === null ? null : talkTo(plugged, newest.id);
-  };
+  const newestTalks = (plugged: Plugged) =>
+    forwarding
+      .newestFirst(
+        plugged.computers.filter((computer) => reachable(computer)),
+        plugged.entry.name,
+      )
+      .map(({ id }) => talkTo(plugged, id))
+      .filter((talk) => talk !== null);
 
   const toolsFrom = (
     plugged: Plugged,
     message: Message,
     name: (tool: string) => string,
   ) => {
-    const talk = newestTalk(plugged);
-    return talk === null
-      ? Effect.succeed(null)
-      : Effect.map(askFor(talk, message), (reply) => {
+    const [newest, ...others] = newestTalks(plugged);
+    if (newest === undefined) return Effect.succeed(null);
+    return others
+      .reduce(
+        (asked, next) => Effect.catch(asked, () => askFor(next, message)),
+        askFor(newest, message),
+      )
+      .pipe(
+        Effect.map((reply) => {
           const listed = toolsOf(reply.result);
           return listed === null
             ? null
@@ -130,7 +136,8 @@ export const mcpOver = (options: McpOptions) => {
                 ...listed,
                 tools: listedTools(listed.tools, plugged.spots, name),
               };
-        });
+        }),
+      );
   };
 
   const called = (

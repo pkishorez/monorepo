@@ -27,28 +27,27 @@ import {
 import type { Change } from '../../../logic/shared/index.ts';
 import {
   ConnectCommand,
+  type Opening,
   Sheet,
-  useOpened,
 } from '../../../view/shared/index.ts';
 import { AppSection } from './app-section.tsx';
 import { ComputerSection } from './computer-section.tsx';
 import { Empty } from './empty.tsx';
 import { NoApps } from './no-apps.tsx';
 
-function ConnectButton() {
-  const opened = useOpened();
+function ConnectButton({ open, onOpenChange }: Opening) {
   return (
     <>
       <Button
         variant="ghost"
         size="icon"
         aria-label="Connect another Computer"
-        onClick={() => opened.onOpenChange(true)}
+        onClick={() => onOpenChange(true)}
       >
         <PlusIcon aria-hidden />
       </Button>
       <Sheet
-        opened={opened}
+        opened={{ open, onOpenChange }}
         title="Connect another Computer"
         description="Run this in a terminal on it, and sign in with this Account when it asks. It shows up here on its own."
       >
@@ -119,7 +118,10 @@ export function Body(self: Self) {
           <HeaderTitle>Computers</HeaderTitle>
           {rows.length > 0 && (
             <HeaderActions>
-              <ConnectButton />
+              <ConnectButton
+                open={self.model.connecting}
+                onOpenChange={(open) => send({ _tag: 'ConnectOpened', open })}
+              />
             </HeaderActions>
           )}
         </Header>

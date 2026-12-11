@@ -3,6 +3,7 @@ import {
   RESTART_PATH,
   verifyForward,
 } from '@kestack/connect-protocol/forward';
+import { LIVE_PATH, REPORT_PATH } from '@kestack/connect-protocol/live';
 
 export interface Refusal {
   readonly status: number;
@@ -21,7 +22,14 @@ export const STARTING: Refusal = {
   text: 'This Plugin is starting; try again shortly',
 };
 
-export type Door = 'ui' | 'rpc' | 'mcp' | 'files' | 'restart';
+export type Door =
+  | 'ui'
+  | 'rpc'
+  | 'mcp'
+  | 'files'
+  | 'restart'
+  | 'live'
+  | 'report';
 
 export interface Asked {
   readonly plugin: string;
@@ -38,6 +46,8 @@ const doorOf = (rest: string): Door | null => {
   if (rest === '/rpc') return 'rpc';
   if (rest === '/mcp') return 'mcp';
   if (rest === RESTART_PATH) return 'restart';
+  if (rest === LIVE_PATH) return 'live';
+  if (rest === REPORT_PATH) return 'report';
   return null;
 };
 

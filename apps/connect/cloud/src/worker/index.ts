@@ -15,7 +15,14 @@ import {
 import { MCP_PATH } from '@kestack/connect-protocol/heartbeat';
 import { apiOver } from './api/index.js';
 import { cloudTable, storeOver } from './db/index.js';
-import { doorOver, mcpOver, restartOver } from './door/index.js';
+import { HUB_LIVE_PATH } from '@kestack/connect-protocol/live';
+import {
+  doorOver,
+  hubLiveOver,
+  mcpOver,
+  nudgeOver,
+  restartOver,
+} from './door/index.js';
 
 export { cloudTable };
 
@@ -37,6 +44,13 @@ export const serveOver = (options: ServeOptions) => {
     origins: options.origins,
     minCli: options.minCli ?? null,
     restart: restartOver({ fetch: fetched, now }),
+    nudge: nudgeOver({ fetch: fetched, now }),
+  });
+  const hubLive = hubLiveOver({
+    computers: store.computers.list,
+    whoIs: options.whoIs,
+    fetch: fetched,
+    now,
   });
   const door = doorOver({
     store: {
@@ -72,6 +86,7 @@ export const serveOver = (options: ServeOptions) => {
       pathname === MCP_PATH
     )
       return mcp(request);
+    if (pathname.startsWith(HUB_LIVE_PATH)) return hubLive(request);
     return Promise.resolve(api(request) ?? hub(request));
   };
 };

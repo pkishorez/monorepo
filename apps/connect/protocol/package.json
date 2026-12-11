@@ -25,6 +25,11 @@
       "types": "./dist/frame/index.d.ts",
       "default": "./dist/frame/index.js"
     },
+    "./live": {
+      "@kestack/source": "./src/live/index.ts",
+      "types": "./dist/live/index.d.ts",
+      "default": "./dist/live/index.js"
+    },
     "./package": {
       "@kestack/source": "./src/package/index.ts",
       "types": "./dist/package/index.d.ts",

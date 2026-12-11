@@ -21,6 +21,8 @@ export const UI_LOADED_ATTRIBUTE = 'data-connect-ui';
 
 export const UI_UPDATE_ATTRIBUTE = 'data-connect-update';
 
+export const UI_SERVED_ATTRIBUTE = 'data-connect-served';
+
 export const UiUpdate = Schema.Literals([
   'offline',
   'unknown',

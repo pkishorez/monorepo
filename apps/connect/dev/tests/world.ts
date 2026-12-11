@@ -255,7 +255,7 @@ export const makeWorld = async (name: string) => {
         kind: 'mac',
       },
       settings: {
-        heartbeatEvery: 250,
+        heartbeatEvery: 300_000,
         firstRetryAfter: 100,
         releasesEvery: 300,
         tunnel: { port, reachEvery: 60_000, rotateKeyEvery: 60 * 60_000 },

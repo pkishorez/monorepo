@@ -15,7 +15,15 @@ import {
   DoorSession,
   RESTART_PATH,
   SESSION_PATH,
+  UI_SERVED_ATTRIBUTE,
 } from '@kestack/connect-protocol/forward';
+import {
+  keep,
+  type Live,
+  LIVE_PATH,
+  type Lives,
+  sightHere,
+} from '@kestack/connect-protocol/live';
 
 export const Computer = DoorComputer;
 export type Computer = typeof Computer.Type;
@@ -51,13 +59,9 @@ export class Transport extends Context.Service<Transport, TransportService>()(
 
 export const COMPUTERS_PATH = '/computers';
 
-const ASK_AGAIN = '15 seconds';
-
 const ASK_TWICE = '2 seconds';
 
-const WATCH_EVERY = '1 second';
-
-const WATCH_TIMES = 20;
+const REPORTS_WITHIN = '1 second';
 
 const here = (path: string) =>
   new URL(path, globalThis.location?.href ?? 'http://localhost/').href;
@@ -124,81 +128,130 @@ const heardHere = (
     ? Effect.void
     : Stream.runForEach(Stream.fromEventListener(target, name), () => run);
 
-const sameSession = (a: Session, b: Session) =>
-  JSON.stringify(a) === JSON.stringify(b);
+const same = <A>(a: A, b: A) => JSON.stringify(a) === JSON.stringify(b);
 
-const freshFrom = (
-  ref: SubscriptionRef.SubscriptionRef<Option.Option<Session>>,
-) =>
-  SubscriptionRef.changes(ref).pipe(
-    Stream.filter(Option.isSome),
-    Stream.map((found) => found.value),
-    Stream.changesWith(sameSession),
+const ownPlugin = ({ plugins }: Extract<Live, { _tag: 'Live' }>) =>
+  Object.values(plugins)[0];
+
+const shownLive = (computer: Computer, live: Live | undefined): Computer => {
+  if (live?._tag === 'Down') return { ...computer, online: false };
+  if (live?._tag !== 'Live') return computer;
+  const plugin = ownPlugin(live);
+  return plugin === undefined
+    ? { ...computer, online: true, status: { _tag: 'Preparing' } }
+    : {
+        ...computer,
+        online: true,
+        version: plugin.version || null,
+        status: plugin.status,
+      };
+};
+
+const shownSession = (session: Session, lives: Lives): Session => ({
+  ...session,
+  computers: session.computers.map((computer) =>
+    shownLive(computer, lives[computer.id]),
+  ),
+});
+
+const servedNow = ({ ui, computers }: Session, lives: Lives): string | null =>
+  ui != null &&
+  computers.some(
+    ({ id, version }) => version === ui && lives[id]?._tag !== 'Down',
+  )
+    ? ui
+    : null;
+
+const isStale = ({ ui, computers }: Session, lives: Lives): boolean =>
+  computers.some((computer) => {
+    const live = lives[computer.id];
+    if (live?._tag !== 'Live') return false;
+    const version = ownPlugin(live)?.version || null;
+    return (
+      ownPlugin(live) === undefined ||
+      version !== (computer.version ?? null) ||
+      (version !== null && ui == null)
+    );
+  });
+
+export const tellServed = (version: string | null) =>
+  globalThis.document?.documentElement.setAttribute(
+    UI_SERVED_ATTRIBUTE,
+    version ?? '',
   );
 
 const real: Layer.Layer<Transport> = Layer.effect(
   Transport,
   Effect.gen(function* () {
-    const last = yield* SubscriptionRef.make(Option.none<Session>());
-    const reach = yield* SubscriptionRef.make<Reach>(
-      offlineHere() ? OFFLINE : ANSWERS,
+    const offline = yield* SubscriptionRef.make(offlineHere());
+    const keeper = yield* keep<Session>({
+      ask: askSession.pipe(
+        Effect.retry({
+          times: 1,
+          schedule: Schedule.spaced(ASK_TWICE),
+          while: () => !offlineHere(),
+        }),
+        Effect.tap(() => SubscriptionRef.set(offline, false)),
+        Effect.tapError(() =>
+          Effect.suspend(() => SubscriptionRef.set(offline, offlineHere())),
+        ),
+      ),
+      computers: ({ computers }) => computers.map(({ id }) => id),
+      isStale,
+      open: (computer) => (signal) =>
+        fetch(here(`/c/${encodeURIComponent(computer)}${LIVE_PATH}`), {
+          method: 'POST',
+          credentials: 'include',
+          cache: 'no-store',
+          signal,
+        }),
+      sight: yield* sightHere,
+    });
+    const sessions = keeper.changes.pipe(
+      Stream.filter(({ answer }) => Option.isSome(answer)),
+      Stream.map(({ answer, lives }) => ({
+        session: Option.getOrThrow(answer),
+        lives,
+      })),
     );
-    const scope = yield* Effect.scope;
-    const ask = askSession.pipe(
-      Effect.retry({
-        times: 1,
-        schedule: Schedule.spaced(ASK_TWICE),
-        while: () => !offlineHere(),
-      }),
-      Effect.matchEffect({
-        onFailure: (why) =>
-          SubscriptionRef.set(
-            reach,
-            offlineHere() ? OFFLINE : { _tag: 'Silent' as const, why },
-          ),
-        onSuccess: (found) =>
-          Effect.andThen(
-            SubscriptionRef.set(last, Option.some(found)),
-            SubscriptionRef.set(reach, ANSWERS),
-          ),
-      }),
-    );
-    const askSoon = Effect.andThen(Effect.sleep(WATCH_EVERY), ask);
-    yield* Effect.forkScoped(Effect.repeat(ask, Schedule.spaced(ASK_AGAIN)));
     yield* Effect.forkScoped(
       heardHere(
         globalThis.window,
         'offline',
-        SubscriptionRef.set(reach, OFFLINE),
+        SubscriptionRef.set(offline, true),
       ),
     );
-    yield* Effect.forkScoped(heardHere(globalThis.window, 'online', ask));
     yield* Effect.forkScoped(
-      heardHere(
-        globalThis.document,
-        'visibilitychange',
-        Effect.suspend(() =>
-          globalThis.document.visibilityState === 'visible' ? ask : Effect.void,
-        ),
+      heardHere(globalThis.window, 'online', keeper.ask),
+    );
+    yield* Effect.forkScoped(
+      sessions.pipe(
+        Stream.map(({ session, lives }) => servedNow(session, lives)),
+        Stream.changes,
+        Stream.runForEach((version) => Effect.sync(() => tellServed(version))),
       ),
     );
     return {
-      session: freshFrom(last),
-      reach: SubscriptionRef.changes(reach).pipe(
-        Stream.changesWith((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+      session: sessions.pipe(
+        Stream.map(({ session, lives }) => shownSession(session, lives)),
+        Stream.changesWith(same),
       ),
+      reach: Stream.zipLatestWith(
+        SubscriptionRef.changes(offline),
+        keeper.changes,
+        (isOffline, { failed }): Reach =>
+          isOffline
+            ? OFFLINE
+            : failed === null
+              ? ANSWERS
+              : { _tag: 'Silent', why: failed },
+      ).pipe(Stream.changesWith(same)),
       protocol: (computer) =>
         sameOrigin(`/c/${encodeURIComponent(computer)}/rpc`),
       reload: (computer) =>
         askRestart(computer).pipe(
-          Effect.andThen(askSoon),
-          Effect.andThen(
-            Effect.forkIn(
-              Effect.repeat(askSoon, Schedule.recurs(WATCH_TIMES)),
-              scope,
-            ),
-          ),
-          Effect.asVoid,
+          Effect.andThen(Effect.sleep(REPORTS_WITHIN)),
+          Effect.andThen(keeper.ask),
         ),
     };
   }),

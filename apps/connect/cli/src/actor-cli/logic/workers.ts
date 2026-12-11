@@ -1,5 +1,6 @@
-import { Duration, Effect, Equal, Stream } from 'effect';
+import { Clock, Duration, Effect, Equal, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
+import type { Report } from '@kestack/connect-protocol/heartbeat';
 import { Control } from '../../services/control/contract/index.js';
 import { Heartbeat } from '../../services/heartbeat/contract/index.js';
 import { SignIn, SignInFailed } from '../../services/sign-in/contract/index.js';
@@ -63,9 +64,9 @@ const signIn = (self: SigningInSelf) =>
 const report = (self: SignedInSelf) =>
   Effect.gen(function* () {
     const { model, state } = yield* self.get;
-    if (model.address === null) return;
+    if (model.address === null) return null;
     const heartbeat = yield* Heartbeat;
-    const answer = yield* heartbeat.report({
+    const sent = {
       id: state.who.connection.id,
       name: state.who.connection.name,
       version: model.connection.version,
@@ -73,51 +74,78 @@ const report = (self: SignedInSelf) =>
       key: model.address.key,
       kind: model.connection.kind,
       plugins: model.plugins,
-    });
+    };
+    const answer = yield* heartbeat.report(sent);
     switch (answer._tag) {
       case 'Answered':
-        return yield* self.send({
+        yield* self.send({
           _tag: 'PluginsListed',
           plugins: [...answer.plugins],
         });
+        return sent;
       case 'Unsent':
-        return yield* Effect.logWarning(
-          `Heartbeat not sent: ${answer.problem}`,
-        );
+        yield* Effect.logWarning(`Heartbeat not sent: ${answer.problem}`);
+        return null;
       case 'SignedOut':
-        return yield* self.send({ _tag: 'SignedOut' });
+        yield* self.send({ _tag: 'SignedOut' });
+        return null;
       case 'Removed':
-        return yield* self.send({ _tag: 'ConnectionRemoved' });
+        yield* self.send({ _tag: 'ConnectionRemoved' });
+        return null;
       case 'Outdated':
-        return yield* self.send({ _tag: 'CliOutdated', line: answer.line });
+        yield* self.send({ _tag: 'CliOutdated', line: answer.line });
+        return null;
     }
   });
 
+const LEAVES_WITHIN = Duration.seconds(2);
+
+const leave = (last: Report) =>
+  Effect.flatMap(Heartbeat, (heartbeat) =>
+    heartbeat.report({ ...last, url: null }),
+  ).pipe(Effect.timeout(LEAVES_WITHIN), Effect.ignore);
+
+const CHECK_AT_MOST = 15_000;
+
 const heartbeat = (self: SignedInSelf) =>
   Effect.flatMap(self.get, ({ model }) => {
-    const ticks = self.changes.pipe(
+    const every = model.settings.heartbeatEvery;
+    const check = Math.min(every, CHECK_AT_MOST);
+    let sentAt = -Infinity;
+    let last: Report | null = null;
+    const due = Stream.tick(Duration.millis(check)).pipe(
+      Stream.mapEffect(() => Clock.currentTimeMillis),
+      Stream.filter((now) => now - sentAt >= every - check / 2),
+    );
+    const moved = self.changes.pipe(
       Stream.map(({ model: now }) => now.address),
       Stream.filter((address) => address !== null),
       Stream.changesWith((a, b) => a.url === b.url && a.key === b.key),
-      Stream.switchMap(() =>
-        Stream.tick(Duration.millis(model.settings.heartbeatEvery)),
-      ),
     );
     const asked = self.changes.pipe(
       Stream.map(({ model: now }) => now.reportsAsked),
       Stream.filter((count) => count !== model.reportsAsked),
       Stream.changes,
     );
-    const moved = self.changes.pipe(
+    const changed = self.changes.pipe(
       Stream.map(({ model: now }) => now.plugins),
       Stream.filter((now) => !Equal.equals(now, model.plugins)),
       Stream.changesWith(Equal.equals),
     );
-    return ticks.pipe(
-      Stream.merge(asked),
-      Stream.merge(moved),
+    return Stream.mergeAll([due, moved, asked, changed], {
+      concurrency: 'unbounded',
+    }).pipe(
       Stream.buffer({ capacity: 1, strategy: 'sliding' }),
-      Stream.runForEach(() => report(self)),
+      Stream.runForEach(() =>
+        Effect.gen(function* () {
+          const at = yield* Clock.currentTimeMillis;
+          last = yield* report(self);
+          if (last !== null) sentAt = at;
+        }),
+      ),
+      Effect.ensuring(
+        Effect.suspend(() => (last === null ? Effect.void : leave(last))),
+      ),
     );
   });
 

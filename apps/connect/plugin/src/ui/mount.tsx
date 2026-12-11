@@ -28,7 +28,12 @@ import { deviceWord, layer as hereLayer } from './services/here/real/index.js';
 import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
 import { tidyWith } from './store/tree/tidy.js';
 import { type Device, deviceHere } from './store/tree/tree.js';
-import { type Reach, Transport, Transports } from './shared/index.js';
+import {
+  type Reach,
+  tellServed,
+  Transport,
+  Transports,
+} from './shared/index.js';
 
 export interface PluginUi<D extends AnyDefinition, A extends AnyActor> {
   readonly definition: D;
@@ -331,6 +336,7 @@ export const ui = <
     Page,
     mount: (element, given = {}) => {
       const unfollow = followFrameInsets();
+      if (given.transport === undefined) tellServed(null);
       const root = createRoot(element);
       root.render(
         <Accounts

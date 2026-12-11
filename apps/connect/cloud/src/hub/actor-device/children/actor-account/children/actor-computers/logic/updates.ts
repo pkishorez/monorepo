@@ -9,7 +9,7 @@ import { change, keepGrouping } from './commands.ts';
 import type { ComputersShape } from './shared/index.ts';
 
 export const init: InitOf<typeof ComputersShape> = ({ account }) => ({
-  model: { account, grouping: null, writes: [] },
+  model: { account, grouping: null, writes: [], connecting: false },
 });
 
 export const updates: UpdatesOf<typeof ComputersShape> = {
@@ -17,6 +17,7 @@ export const updates: UpdatesOf<typeof ComputersShape> = {
     model: { grouping },
     command: keepGrouping({ account: model.account, grouping }),
   }),
+  ConnectOpened: ({ open }) => ({ model: { connecting: open } }),
   ChangeChosen: ({ change: chosen }, { model }) => {
     const writes = writesChosen(model.writes, chosen);
     return writes === null

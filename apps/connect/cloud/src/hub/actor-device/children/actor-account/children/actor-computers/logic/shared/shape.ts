@@ -39,6 +39,7 @@ export const ComputersShape = Actor.define('Computers', {
     account: Schema.String,
     grouping: Schema.NullOr(Grouping),
     writes: Schema.Array(Write),
+    connecting: Schema.Boolean,
   },
   data: {
     grouping: LastGrouping.result,
@@ -48,6 +49,10 @@ export const ComputersShape = Actor.define('Computers', {
     GroupingChosen: Schema.Struct({ grouping: Grouping }).annotate({
       description:
         'Group the Computers tab by app or by Computer; this browser remembers the choice for the Account',
+    }),
+    ConnectOpened: Schema.Struct({ open: Schema.Boolean }).annotate({
+      description:
+        'Show or put away the command that connects another Computer; while it shows, a new Computer is looked for every few seconds',
     }),
     ChangeChosen: Schema.Struct({ change: Change }).annotate({
       description:

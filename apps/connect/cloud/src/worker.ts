@@ -4,6 +4,7 @@ import { serve } from './worker/index.ts';
 
 interface Env {
   readonly AUTH_URL: string;
+  readonly AUTH?: Fetcher;
   readonly ALLOWED_ORIGINS: string;
   readonly HOST_STAGE?: string;
   readonly MIN_CLI?: string;
@@ -21,7 +22,7 @@ const make = (env: Env) => {
   if (!env.AUTH_URL || !env.ALLOWED_ORIGINS || !env.LINK_KEY)
     throw new Error('Cloud needs AUTH_URL, ALLOWED_ORIGINS and LINK_KEY');
   return serve({
-    auth: { url: env.AUTH_URL },
+    auth: { url: env.AUTH_URL, service: env.AUTH },
     origins: env.ALLOWED_ORIGINS.split(','),
     database: env.DB,
     linkKey: env.LINK_KEY,

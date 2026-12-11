@@ -28,13 +28,14 @@ Cli                                              (root)
 │       ├── sends SignedIn { who }               → SignedIn
 │       └── sends SignInFailed { reason }        → Stopped{Failed}
 ├── SignedIn { who }
-│   ├── worker heartbeat                         a Heartbeat every 15s, and at once on a new Address, a change in what it reports, or Report Now
+│   ├── worker heartbeat                         a Heartbeat every 5 minutes, at once on a new Address, a change in what it reports, or Report Now, and within 15s of one not sent; a last one with no Address when it ends
 │   │   ├── sends PluginsListed { plugins }      stays; what Cloud lists, handed to Plugins as a Prop
 │   │   ├── sends SignedOut                      → SigningIn{who}
 │   │   ├── sends ConnectionRemoved              → Stopped{Removed}
 │   │   └── sends CliOutdated { line }           → Stopped{Outdated}
-│   ├── child Tunnel                             gets the routes and the Computer's id as Props
+│   ├── child Tunnel                             gets the routes, what is reported of each Plugin and the Computer's id as Props
 │   │   ├── emits TunnelAddressChanged           stays; the Heartbeat is sent at once
+│   │   ├── emits ReportAsked                    stays; the Heartbeat is sent at once
 │   │   └── emits TunnelFailed { reason }        → Stopped{Failed}
 │   └── child Plugins                            gets what Cloud lists as a Prop
 │       ├── emits Changed { plugins, routes }    stays; plugins sent in the next Heartbeat, routes handed to the Tunnel
@@ -60,8 +61,9 @@ Plugins                                          one State; every Plugin this Co
 
 Tunnel
 ├── in every State
-│   ├── worker server                            the local port; refuses every call but /health without a Forward signature
+│   ├── worker server                            the local port; refuses every call but /health without a Forward signature; keeps each Live line open
 │   │   ├── sends RestartAsked { plugin }        emits RestartAsked
+│   │   ├── sends ReportAsked                    emits ReportAsked
 │   │   ├── sends PortOpened { port, key }       emits TunnelAddressChanged
 │   │   └── sends PortFailed { reason }          emits TunnelFailed
 │   ├── worker cloudflared                       one per opening, restarted by a new one
@@ -180,6 +182,10 @@ Plugin
 The root Actor of the CLI: signed in, reachable through its Tunnel, running its Plugins.
 _Avoid_: daemon, agent, server, Connect
 
+**Live line**:
+A `POST` to `/plugins/<plugin>/live`, answered for as long as the caller reads: what the CLI reports of that Plugin as one line of JSON, again on each change, and an empty line every 15 seconds. `/plugins/connect/live` tells of every Plugin. A `POST`, since a Quick Tunnel holds back the body of a `GET` (ADR 0058).
+_Avoid_: event stream, subscription
+
 **Computer**:
 One running CLI, signed in as one User to one Cloud, with its own name on this machine, kept with its id in `ke-connect.db`. Two on one machine are two Computers.
 _Avoid_: Connection, machine, device, host
@@ -209,7 +215,7 @@ Whether the CLI could call its own URL from outside, through Cloudflare. A tunne
 _Avoid_: health, online
 
 **Heartbeat**:
-What the CLI sends Cloud every 15 seconds, and at once when the Address or what it reports changes: its Report is v8. Its answer is the only thing that says which Plugins run.
+What the CLI sends Cloud every 5 minutes, and at once when the Address or what it reports changes, or Cloud asks for one at `/plugins/connect/report`: its Report is v8. Its answer is the only thing that says which Plugins run.
 _Avoid_: ping, poll
 
 **Plugin**:

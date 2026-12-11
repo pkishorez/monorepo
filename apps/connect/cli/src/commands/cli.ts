@@ -11,10 +11,11 @@ import { forget } from './run/forget.js';
 import { list } from './run/list.js';
 import { serve } from './run/serve.js';
 import { stop } from './run/stop.js';
+import { HEARTBEAT_EVERY } from '@kestack/connect-protocol/heartbeat';
 import { DEFAULT_NAME, type Wiring } from './shared.js';
 
 const DEFAULT_CLOUD = 'https://connect.kishore.app';
-const DEFAULT_HEARTBEAT = 15;
+const DEFAULT_HEARTBEAT = HEARTBEAT_EVERY / 1000;
 
 const name = Flag.String('name').pipe(
   Flag.withAlias('n'),
@@ -40,7 +41,7 @@ const cloud = Flag.String('cloud').pipe(
 
 const heartbeat = Flag.Int('heartbeat').pipe(
   Flag.withDescription(
-    `Seconds between Heartbeats; ${DEFAULT_HEARTBEAT} unless given`,
+    `Seconds between Heartbeats when nothing changes; ${DEFAULT_HEARTBEAT} unless given`,
   ),
   Flag.withDefault(DEFAULT_HEARTBEAT),
 );

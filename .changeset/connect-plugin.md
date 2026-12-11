@@ -41,3 +41,4 @@
 - `Phone` gives `feel`, `notify`, the shared `links` and `took` inside Connect's apps, and does nothing elsewhere; `fakePhone` and `Plugin.layer` give a fake. The drawer snaps, and picking a Computer ticks.
 - Once the Computer has answered a change, a failure to keep the answer on this device is only logged. It used to show the change as failed, though the Computer had made it.
 - A file the phone downloaded is now kept whole. Handing a piece to the writer emptied it, so the page thought the file ended after the first 2 MB and kept nothing.
+- A page follows each Computer on a line that stays open instead of asking `/connect/computers` every 15 seconds. It asks again only when a line shows something new, when you come back to it, and every 5 minutes while it is on screen. `Transports.real` does this; a Plugin changes nothing, and gets it with its next Version.

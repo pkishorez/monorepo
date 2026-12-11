@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { HUB_LIVE_PATH, type LiveLine } from '@kestack/connect-protocol/live';
 import { Plugin, Transports } from '@kestack/connect-plugin/ui';
 import { TodosPlugin } from '../../../plugins/todos/src/plugin.ts';
 import {
@@ -101,6 +102,32 @@ describe('a Plugin, from a folder to the Browser and an MCP client', () => {
     expect(await computers.json()).toEqual([
       expect.objectContaining({ id: connection.id, online: true }),
     ]);
+
+    const live = await world.answer(
+      new Request(`${CONNECT}${HUB_LIVE_PATH}${connection.id}`, {
+        method: 'POST',
+        headers: { cookie: COOKIE, origin: CONNECT },
+      }),
+    );
+    expect(live.status).toBe(200);
+    const lines = live.body!.getReader();
+    const heard = async (done: (line: string) => boolean) => {
+      const decoder = new TextDecoder();
+      for (;;) {
+        const { value } = await lines.read();
+        const found = decoder.decode(value).split('\n').find(done);
+        if (found !== undefined) return JSON.parse(found) as LiveLine;
+      }
+    };
+    expect(await heard((line) => line !== '')).toMatchObject({
+      plugins: { todos: { status: { _tag: 'Ready' } } },
+    });
+    await world.hub((hub) => hub.Stop({ id: connection.id, plugin: 'todos' }));
+    await heard((line) => line.includes('Stopped'));
+    await world.hub((hub) => hub.Start({ id: connection.id, plugin: 'todos' }));
+    await heard((line) => line.includes('Ready'));
+    await lines.cancel();
+    await world.connection(ready('todos'));
 
     vi.stubGlobal('location', { href: `${TODOS}/` });
     const todos = Plugin.client(TodosPlugin).on(connection.id);

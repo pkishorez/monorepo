@@ -6,9 +6,16 @@ import {
   type ServerResponse,
 } from 'node:http';
 import { join } from 'node:path';
-import { Effect } from 'effect';
+import { Duration, Effect, Fiber, Stream } from 'effect';
 import { HEALTH } from '@kestack/connect-protocol/forward';
 import { TOKEN_HEADER } from '@kestack/connect-protocol/heartbeat';
+import {
+  EVERY_PLUGIN,
+  LIVE_BEAT,
+  LIVE_EMPTY,
+  LIVE_TYPE,
+  liveLine,
+} from '@kestack/connect-protocol/live';
 import {
   contentTypeOf,
   ICON_FILE,
@@ -159,6 +166,27 @@ const pass = (
   request.pipe(upstream);
 };
 
+const followLive = (
+  options: ServerOptions,
+  response: ServerResponse,
+  plugin: string,
+) => {
+  response.writeHead(200, {
+    'content-type': LIVE_TYPE,
+    'cache-control': 'no-store, no-transform',
+  });
+  const following = Effect.runFork(
+    Stream.merge(
+      Stream.map(options.live(plugin), liveLine),
+      Stream.map(Stream.tick(Duration.millis(LIVE_BEAT)), () => LIVE_EMPTY),
+    ).pipe(
+      Stream.runForEach((line) => Effect.sync(() => void response.write(line))),
+      Effect.ensuring(Effect.sync(() => response.end())),
+    ),
+  );
+  response.on('close', () => Effect.runFork(Fiber.interrupt(following)));
+};
+
 const answer = async (
   options: ServerOptions,
   request: IncomingMessage,
@@ -187,6 +215,18 @@ const answer = async (
     if (method !== 'POST')
       return refuse(response, { status: 405, text: 'A restart is a POST' });
     await Effect.runPromise(options.restart(asked.plugin));
+    response.writeHead(202);
+    return response.end();
+  }
+  if (asked.door === 'live')
+    return method === 'POST'
+      ? followLive(options, response, asked.plugin)
+      : refuse(response, { status: 405, text: 'A live line is a POST' });
+  if (asked.door === 'report') {
+    if (asked.plugin !== EVERY_PLUGIN) return refuse(response, NOT_FOUND);
+    if (method !== 'POST')
+      return refuse(response, { status: 405, text: 'A report is a POST' });
+    await Effect.runPromise(options.report);
     response.writeHead(202);
     return response.end();
   }

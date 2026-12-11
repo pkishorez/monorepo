@@ -19,18 +19,21 @@ import {
   UI_PATH,
   UI_VERSION_HEADER,
 } from '@kestack/connect-protocol/forward';
+import { LIVE_PATH } from '@kestack/connect-protocol/live';
 import { TIDY_PATH } from '@kestack/connect-protocol/frame';
 import { statusOf } from '@kestack/connect-protocol/heartbeat';
 import type { PluginEntry } from '@kestack/connect-protocol/hub';
+import { NO_STORE, problem, signedOut } from './answers.js';
 import {
   type DoorComputer,
   forward,
   isOn,
-  newestOf,
+  newestFirst,
   reachable,
   reportedTitle,
   send,
 } from './forward.js';
+import { tooOldToFollow } from './live.js';
 import { tooOldLine } from './restart.js';
 import { iconPng, iconSvg } from './icon.js';
 import { type McpStore, mcpOver as mcpWith } from './mcp/index.js';
@@ -49,14 +52,6 @@ import {
 
 const COMPUTER = /^\/c\/([A-Za-z0-9_-]{1,128})(\/.*)?$/;
 
-const NO_STORE = { 'cache-control': 'no-store', vary: 'Cookie, Origin' };
-
-const problem = (status: number, error: string, why: string) =>
-  Response.json({ error, why }, { status, headers: NO_STORE });
-
-const signedOut = () =>
-  problem(401, 'SignedOut', 'Sign in to Connect to reach your Computers.');
-
 const doorOf = (rest: string): Door =>
   rest.startsWith('/files/')
     ? 'files'
@@ -64,7 +59,9 @@ const doorOf = (rest: string): Door =>
       ? 'ui'
       : rest === RESTART_PATH
         ? 'restart'
-        : 'rpc';
+        : rest === LIVE_PATH
+          ? 'live'
+          : 'rpc';
 
 const reads = (method: string) => method === 'GET' || method === 'HEAD';
 
@@ -189,10 +186,10 @@ export const doorOver = (options: DoorOptions) => {
       Response.json(computers, { headers: NO_STORE }),
     );
 
-  const servedOf = (userId: string, page: PageAt) =>
+  const servingOf = (userId: string, page: PageAt) =>
     Effect.map(listOf(userId, page.plugin), (computers) => {
       const now = options.now();
-      return newestOf(
+      return newestFirst(
         computers.filter((computer) => reachable(computer, now)),
         page.plugin,
       );
@@ -201,7 +198,7 @@ export const doorOver = (options: DoorOptions) => {
   const sessionOf = (userId: string, page: PageAt) =>
     Effect.gen(function* () {
       const computers = yield* shownOf(userId, page);
-      const served = yield* servedOf(userId, page);
+      const [served] = yield* servingOf(userId, page);
       return Response.json(
         {
           account: userId,
@@ -274,7 +271,9 @@ export const doorOver = (options: DoorOptions) => {
         Effect.map((answer) =>
           rest === RESTART_PATH && answer.status === 401
             ? problem(409, 'ComputerTooOld', tooOldLine(computer))
-            : answer,
+            : rest === LIVE_PATH && answer.status === 401
+              ? tooOldToFollow(computer)
+              : answer,
         ),
         Effect.catch(() =>
           Effect.succeed(
@@ -295,16 +294,17 @@ export const doorOver = (options: DoorOptions) => {
     rest: string,
   ) =>
     Effect.gen(function* () {
-      const newest = yield* servedOf(userId, page);
-      if (newest === null)
-        return problem(
-          503,
-          'NoComputerOnline',
-          `No Computer that runs ${page.plugin} is online.`,
-        );
-      const answer = yield* toComputer(request, userId, page, newest.id, rest);
-      const version = newest.versions[page.plugin];
-      if (version) answer.headers.set(UI_VERSION_HEADER, version);
+      let answer = problem(
+        503,
+        'NoComputerOnline',
+        `No Computer that runs ${page.plugin} is online.`,
+      );
+      for (const computer of yield* servingOf(userId, page)) {
+        answer = yield* toComputer(request, userId, page, computer.id, rest);
+        const version = computer.versions[page.plugin];
+        if (version) answer.headers.set(UI_VERSION_HEADER, version);
+        if (answer.status < 500) break;
+      }
       if (
         rest.startsWith(ASSETS_PREFIX) &&
         (answer.ok || answer.status === 304) &&
@@ -503,7 +503,7 @@ export const mcpOver = (options: {
               at: options.now(),
               sent,
             }),
-      newest: newestOf,
+      newestFirst,
       online: (computer) => reachable(computer, options.now()),
       title: (computers, plugin) =>
         reportedTitle(computers, plugin) ?? titled(plugin),
@@ -511,6 +511,8 @@ export const mcpOver = (options: {
   });
 
 export { credentialCaller } from './mcp/index.js';
+export { hubLiveOver } from './live.js';
+export { nudgeOver } from './nudge.js';
 export { restartOver } from './restart.js';
 
 export interface DoorStore {

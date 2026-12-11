@@ -6,6 +6,7 @@ export {
   Reach,
   Runner,
 } from './names.js';
+export { ReportedPlugin } from './reported.js';
 export {
   nameOfSource,
   parseSource,

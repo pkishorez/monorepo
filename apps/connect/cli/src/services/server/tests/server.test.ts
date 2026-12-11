@@ -2,9 +2,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { Effect, Scope } from 'effect';
-import { afterEach, describe, expect, it } from 'vitest';
+import { Effect, Scope, Stream } from 'effect';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FORWARD_HEADER, signForward } from '@kestack/connect-protocol/forward';
+import {
+  EVERY_PLUGIN,
+  liveLine,
+  type LivePlugins,
+} from '@kestack/connect-protocol/live';
 import { TOKEN_HEADER } from '@kestack/connect-protocol/heartbeat';
 import { cleanUp, folder } from '../../../tests/fixtures/folders.js';
 import { type Route, Server } from '../contract/index.js';
@@ -79,6 +84,31 @@ const pluginProcess = Effect.acquireRelease(
 
 const restarted: Array<string> = [];
 
+let reports = 0;
+
+const READY: LivePlugins = {
+  notes: {
+    version: '1.0.0',
+    title: 'Notes',
+    status: { _tag: 'Ready' },
+    update: null,
+  },
+};
+
+let followed = 0;
+
+const lived = (plugin: string) =>
+  Stream.concat(
+    Stream.make<ReadonlyArray<LivePlugins>>(
+      plugin === EVERY_PLUGIN ? READY : {},
+      READY,
+    ),
+    Stream.never,
+  ).pipe(
+    Stream.onStart(Effect.sync(() => void (followed += 1))),
+    Stream.ensuring(Effect.sync(() => void (followed -= 1))),
+  );
+
 const listening = (
   routes: Readonly<Record<string, Route>>,
   keys: ReadonlyArray<string> = [KEY],
@@ -90,6 +120,8 @@ const listening = (
       computer: () => COMPUTER,
       route: (plugin) => routes[plugin] ?? null,
       restart: (plugin) => Effect.sync(() => void restarted.push(plugin)),
+      live: lived,
+      report: Effect.sync(() => void (reports += 1)),
     }),
   );
 
@@ -329,6 +361,61 @@ describe('a signed call to a Plugin', () => {
           202,
         );
         expect(restarted).toEqual(['notes']);
+      }),
+    ));
+
+  it('keeps a live line open, every Plugin’s or one, until the reader goes', () =>
+    live(
+      Effect.gen(function* () {
+        const port = yield* listening({});
+        for (const [path, first] of [
+          ['/plugins/connect/live', READY],
+          ['/plugins/notes/live', {}],
+        ] as const) {
+          expect((yield* call(port, path, { method: 'POST' })).status).toBe(
+            401,
+          );
+          expect((yield* signedCall(port, path)).status).toBe(405);
+          const signature = yield* signed(path, { method: 'POST' });
+          const gone = new AbortController();
+          const response = yield* Effect.promise(() =>
+            fetch(`http://127.0.0.1:${port}${path}`, {
+              method: 'POST',
+              headers: { [FORWARD_HEADER]: signature },
+              signal: gone.signal,
+            }),
+          );
+          expect(response.status).toBe(200);
+          expect(response.headers.get('content-type')).toBe(
+            'application/x-ndjson',
+          );
+          const reader = response.body!.getReader();
+          const { value } = yield* Effect.promise(() => reader.read());
+          expect(new TextDecoder().decode(value)).toContain(liveLine(first));
+          expect(followed).toBe(1);
+          gone.abort();
+          yield* Effect.promise(() =>
+            vi.waitFor(() => expect(followed).toBe(0)),
+          );
+        }
+      }),
+    ));
+
+  it('reports when Cloud signs a POST asking for it, and for no Plugin', () =>
+    live(
+      Effect.gen(function* () {
+        const port = yield* listening({});
+        const before = reports;
+        const path = '/plugins/connect/report';
+        const post = { method: 'POST' };
+        expect((yield* call(port, path, post)).status).toBe(401);
+        expect((yield* signedCall(port, path)).status).toBe(405);
+        expect(
+          (yield* signedCall(port, '/plugins/notes/report', post)).status,
+        ).toBe(404);
+        expect(reports).toBe(before);
+        expect((yield* signedCall(port, path, post)).status).toBe(202);
+        expect(reports).toBe(before + 1);
       }),
     ));
 

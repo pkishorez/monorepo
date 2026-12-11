@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { ReportedPlugin } from '@kestack/connect-protocol/heartbeat';
 import { Cloudflared } from '../../../../../services/cloudflared/contract/index.js';
 import { Server } from '../../../../../services/server/contract/index.js';
 
@@ -22,6 +23,7 @@ export const TunnelShape = Actor.define('Tunnel', {
   input: Input,
   props: {
     routes: Schema.Record(Schema.String, PluginRoute),
+    plugins: Schema.Record(Schema.String, ReportedPlugin),
     computerId: Schema.String,
   },
   model: {
@@ -46,6 +48,7 @@ export const TunnelShape = Actor.define('Tunnel', {
     KeyRotated: { key: Schema.String },
     KeyGraceEnded: { key: Schema.String },
     RestartAsked: { plugin: Schema.String },
+    ReportAsked: {},
   },
   emits: {
     TunnelAddressChanged: {
@@ -54,5 +57,6 @@ export const TunnelShape = Actor.define('Tunnel', {
     },
     TunnelFailed: { reason: Schema.String },
     RestartAsked: { plugin: Schema.String },
+    ReportAsked: {},
   },
 });

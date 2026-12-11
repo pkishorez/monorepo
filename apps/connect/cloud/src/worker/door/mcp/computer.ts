@@ -37,10 +37,10 @@ export interface Forwarding {
     plugin: string,
     sent: Sent,
   ) => Effect.Effect<Response, unknown>;
-  readonly newest: (
+  readonly newestFirst: (
     computers: ReadonlyArray<McpComputer>,
     plugin: string,
-  ) => McpComputer | null;
+  ) => ReadonlyArray<McpComputer>;
   readonly online: (computer: McpComputer) => boolean;
   readonly title: (
     computers: ReadonlyArray<McpComputer>,

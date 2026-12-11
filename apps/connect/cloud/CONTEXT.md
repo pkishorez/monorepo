@@ -20,6 +20,14 @@ _Avoid_: Connection, machine, server, host, device, instance
 The part of Cloud only the CLI calls, at `/rpc/heartbeat`. It carries the Computer's id, name, kind (`mac`, `linux` or `windows`, none from an older CLI), version, Tunnel URL, Key, and for each Plugin its Status, Version, title, `reach` and the newer Version it did not take and why, all kept with the Computer (`connections` v10), or asks to Remove it. A call that names an Origin is refused 403, and one without the CLI's version in `ke-connect-version` is answered 426. Its answer (v6) is the Plugins the Computer runs: each with its Source, whether it is official, on and runs, its Runner, and a Credential.
 _Avoid_: Report, poll, ping, health check
 
+**Live line**:
+A Computer's `/plugins/<plugin>/live`, forwarded and left open: `/c/<computer>/live` on a Plugin door, and `/rpc/live/<computer>` for the Hub, from its own origin only, which tells of every Plugin. A CLI too old for it is answered 409 `ComputerTooOld` (ADR 0058).
+_Avoid_: event stream, socket
+
+**Nudge**:
+The signed `POST /plugins/connect/report` Cloud sends the Computers a change in the Plugin list or a run is for, so each sends a Heartbeat now. Waits at most two seconds and fails silently.
+_Avoid_: push, ping
+
 **Plugin door**:
 `<plugin>-plugin.<zone>`, or `<plugin>-plugin-<stage>.<zone>` on a PR or demo stage, served by the same Worker; a stage has one route, `*-plugin-<stage>.<zone>/*`, for every Plugin. It serves the Plugin's shell and service worker, its UI forwarded from the online Computer with the newest Version, `/computers` (each Computer the Plugin is on: `{ id, name, online, kind }`, kept as it is for published Plugin bundles), `/connect/computers` (`{ account, computers, ui }`, the Active Account's id beside the same list and the Version the door serves the UI of now, which each UI file also names in `x-connect-version`), the Tidy page at `/connect/tidy` (no Principal, no data, framed only by its Hub), the App manifest at `/connect/manifest.webmanifest` and the icons Cloud draws for it under `/connect/` (no Principal needed), and `/c/<computer>/<rest>`: from the Plugin's own origin only, signed in, to a Computer of yours with the Plugin on, signed with the Computer Key and streamed to `/plugins/<plugin>/<rest>` on its Tunnel. Cookies are never forwarded.
 _Avoid_: page server, Reach, proxy
@@ -65,7 +73,7 @@ When a Computer last sent a Heartbeat, by Cloud's clock.
 _Avoid_: last active, updated at, online
 
 **Reachable**:
-A Computer with an address, Last Seen within the last 45 seconds by Cloud's clock: the same rule the Hub uses to show a Computer online, `isOnline` from `@kestack/connect-protocol/heartbeat`.
+A Computer with an address, Last Seen within the last 11 minutes by Cloud's clock: the rule `isOnline` from `@kestack/connect-protocol/heartbeat`. One that lost power may be reachable and not answer; a page knows better from its Live line.
 _Avoid_: online, up, alive
 
 **Listing**:

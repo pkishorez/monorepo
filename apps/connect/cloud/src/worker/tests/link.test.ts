@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { ONLINE_WITHIN } from '@kestack/connect-protocol/heartbeat';
 import {
   FILE_LINK_PREFIX,
   LINK_MAX_AGE,
@@ -183,7 +184,8 @@ describe('a signed link to one file', () => {
     await as(ada, (m) =>
       m.TurnOn({ id: 'l5', plugin: 'todos', runner: 'process' }),
     );
-    setNow(Date.now() + 60_000);
+    tunnels.length = 0;
+    setNow(Date.now() + ONLINE_WITHIN);
     expect((await ask(null, given.url)).status).toBe(503);
     expect(tunnels).toHaveLength(0);
   });

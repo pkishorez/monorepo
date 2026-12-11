@@ -242,6 +242,12 @@ const Rpcs = RpcGroup.make(
   Rpc.make('List', {
     success: Schema.Array(Connection.schema),
   }),
+  Rpc.make('Listing', {
+    success: Schema.Struct({
+      computers: Schema.Array(Connection.schema),
+      plugins: Schema.Array(PluginEntry.schema),
+    }),
+  }),
   Rpc.make('Rename', {
     payload: RenamePayload.schema,
     success: Schema.Void,

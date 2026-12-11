@@ -6,7 +6,7 @@ import { Site } from '@kestack/web-platform/app/alchemy';
 import { D1 } from '@kestack/std-toolkit/alchemy';
 import { cloudTable } from '../src/worker/index.ts';
 import { minCli } from './cli-version.ts';
-import { CONNECT, where } from './stage.ts';
+import { AuthWorker, CONNECT, where } from './stage.ts';
 
 export const ConnectCloudDatabase = Cloudflare.D1.Database(
   'ConnectCloudDatabase',
@@ -57,6 +57,7 @@ export const ConnectCloud = Site({ ...CONNECT, id: 'ConnectCloud' }, () =>
       env: {
         VITE_AUTH_URL: at.authUrl,
         AUTH_URL: at.authUrl,
+        ...(deployed ? { AUTH: yield* AuthWorker } : {}),
         ALLOWED_ORIGINS: at.origins,
         HOST_STAGE: deployed && at.stage !== 'prod' ? at.stage : '',
         MIN_CLI: yield* minCli,

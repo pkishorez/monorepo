@@ -1,6 +1,14 @@
-import { Effect, Layer, PubSub, RcMap, Schedule, Stream } from 'effect';
+import { Effect, Layer, Option, RcMap, Stream } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import { isOnline } from '@kestack/connect-protocol/heartbeat';
+import {
+  HUB_LIVE_PATH,
+  keep,
+  type Kept,
+  type Live,
+  type Lives,
+  sightHere,
+} from '@kestack/connect-protocol/live';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import {
@@ -19,7 +27,11 @@ import {
   Refused,
 } from '../contract/index.ts';
 
-const LIST_EVERY = '5 seconds';
+const AWAIT_EVERY = '5 seconds';
+
+const AWAIT_TIMES = 120;
+
+const AWAIT_LATER = '1 minute';
 
 const REPORTS_WITHIN = '1 second';
 
@@ -62,6 +74,8 @@ const pinned = (protocol: Layer.Layer<RpcClient.Protocol>) =>
 const as = (account: string) => ({ headers: { [ACCOUNT]: account } });
 
 const origin = () => (typeof location === 'undefined' ? '' : location.origin);
+
+type Listed = Extract<Listing, { _tag: 'Listed' }>;
 
 const sameListing = (one: Listing, other: Listing) =>
   JSON.stringify(one) === JSON.stringify(other);
@@ -130,53 +144,98 @@ const refused =
   <A, E extends Problem, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.mapError(effect, (error) => new Refused({ reason: reason(error) }));
 
+const lineTo = (computer: string) => (signal: AbortSignal) =>
+  fetch(`${origin()}${HUB_LIVE_PATH}${encodeURIComponent(computer)}`, {
+    method: 'POST',
+    credentials: 'include',
+    cache: 'no-store',
+    signal,
+  });
+
+const shownLive = (computer: Computer, live: Live | undefined): Computer => {
+  if (live?._tag === 'Down') return { ...computer, online: false };
+  if (live?._tag !== 'Live') return computer;
+  return {
+    ...computer,
+    online: true,
+    plugins: computer.plugins.map((plugin) => {
+      const now = Object.hasOwn(live.plugins, plugin.plugin)
+        ? live.plugins[plugin.plugin]!
+        : null;
+      return now === null
+        ? { ...plugin, status: null }
+        : {
+            ...plugin,
+            title:
+              now.title === '' || now.title === plugin.plugin
+                ? plugin.title
+                : now.title,
+            status: now.status,
+            update: now.update,
+            takesLinks: now.takesLinks === true,
+          };
+    }),
+  };
+};
+
+const isStale = ({ computers }: Listed, lives: Lives) =>
+  computers.some(({ id, plugins }) => {
+    const live = lives[id];
+    if (live?._tag !== 'Live') return false;
+    const on = plugins.filter((plugin) => plugin.on);
+    return (
+      on.length !== Object.keys(live.plugins).length ||
+      on.some(({ plugin, running }) => {
+        const status = live.plugins[plugin]?.status;
+        return status === undefined || (status._tag === 'Stopped') === running;
+      })
+    );
+  });
+
+const listingOf = ({ answer, failed, lives }: Kept<Listed>) =>
+  failed !== null
+    ? Option.some<Listing>({
+        _tag: 'Unreachable',
+        reason: `Could not list your Computers: ${failed}`,
+      })
+    : Option.map(answer, (listed): Listing => ({
+        ...listed,
+        computers: listed.computers.map((computer) =>
+          shownLive(computer, lives[computer.id]),
+        ),
+      }));
+
 export const cloudLayer = Layer.effect(
   Cloud,
   Effect.gen(function* () {
     const cloud = yield* versionedClient(HubApi);
-    const refreshed = yield* PubSub.unbounded<{
-      readonly account: string;
-      readonly listing: Listing;
-    }>();
-    const listedAs = (account: string): Effect.Effect<Listing> =>
-      Effect.all([
-        cloud.List(undefined, as(account)),
-        cloud.PluginList(undefined, as(account)),
-      ]).pipe(
-        Effect.map(([connections, plugins]) => ({
+    const sight = yield* sightHere;
+    const listed = (account: string) =>
+      cloud.Listing(undefined, as(account)).pipe(
+        Effect.map(({ computers, plugins }) => ({
           _tag: 'Listed' as const,
-          computers: connections.map((connection) =>
+          computers: computers.map((connection) =>
             computerOf(connection, Date.now()),
           ),
           plugins: plugins.map(pluginOf),
         })),
-        Effect.catch((error) =>
-          Effect.succeed({
-            _tag: 'Unreachable' as const,
-            reason: `Could not list your Computers: ${error.message}`,
-          }),
-        ),
+        Effect.mapError((error) => error.message),
       );
-    const refresh = (account: string) =>
-      Effect.flatMap(listedAs(account), (listing) =>
-        PubSub.publish(refreshed, { account, listing }),
-      );
-    const listings = yield* RcMap.make({
+    const keepers = yield* RcMap.make({
       lookup: (account: string) =>
-        Stream.merge(
-          Stream.fromEffectSchedule(
-            listedAs(account),
-            Schedule.spaced(LIST_EVERY),
-          ),
-          Stream.fromPubSub(refreshed).pipe(
-            Stream.filter((heard) => heard.account === account),
-            Stream.map(({ listing }) => listing),
-          ),
-        ).pipe(
-          Stream.changesWith(sameListing),
-          Stream.share({ capacity: 'unbounded', replay: 1 }),
-        ),
+        keep<Listed>({
+          ask: listed(account),
+          computers: ({ computers }) => computers.map(({ id }) => id),
+          isStale,
+          open: lineTo,
+          sight,
+        }),
     });
+    const refresh = (account: string) =>
+      RcMap.get(keepers, account).pipe(
+        Effect.flatMap(({ ask }) => ask),
+        Effect.scoped,
+      );
     const sent = (
       account: string,
       change: Change,
@@ -223,7 +282,28 @@ export const cloudLayer = Layer.effect(
       }
     };
     return Cloud.of({
-      listing: (account) => Stream.unwrap(RcMap.get(listings, account)),
+      listing: (account) =>
+        Stream.unwrap(
+          Effect.map(RcMap.get(keepers, account), ({ changes }) =>
+            changes.pipe(
+              Stream.map(listingOf),
+              Stream.filter(Option.isSome),
+              Stream.map(({ value }) => value),
+              Stream.changesWith(sameListing),
+            ),
+          ),
+        ),
+      awaitComputer: (account) =>
+        Effect.gen(function* () {
+          const { ask } = yield* RcMap.get(keepers, account);
+          for (let looked = 0; ; looked += 1) {
+            yield* Effect.sleep(
+              looked < AWAIT_TIMES ? AWAIT_EVERY : AWAIT_LATER,
+            );
+            yield* sight.shown;
+            yield* ask;
+          }
+        }).pipe(Effect.scoped),
       change: (account, change) =>
         sent(account, change).pipe(
           refused(reasonOf),

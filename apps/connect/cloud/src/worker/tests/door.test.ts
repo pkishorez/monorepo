@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { ONLINE_WITHIN } from '@kestack/connect-protocol/heartbeat';
 import {
   DoorSession,
   FORWARD_HEADER,
@@ -12,7 +13,12 @@ import { Computer } from '@kestack/connect-plugin/ui';
 import { themeScript } from '@kestack/web-platform/theme/script';
 import { serveOver } from '../index.js';
 import { CODE_STORE, KEEPER } from '../door/code.js';
-import { FRAME_LINE, UNNAMED, VERSION_WATCH } from '../door/shell.js';
+import {
+  FRAME_LINE,
+  SERVED_NOW,
+  UNNAMED,
+  VERSION_WATCH,
+} from '../door/shell.js';
 import {
   answering,
   as,
@@ -155,13 +161,14 @@ describe("a Plugin's door", () => {
     expect(notYours.status).toBe(404);
     expect(await notYours.json()).toMatchObject({ error: 'ComputerNotFound' });
     await as(ada, (m) => m.TurnOff({ id: 'd4', plugin: 'todos' }));
+    tunnels.length = 0;
     expect(
       await (
         await ask(ada, '/c/d4/rpc', { method: 'POST', origin: DOOR, body: '' })
       ).json(),
     ).toMatchObject({ error: 'PluginNotOn' });
     await as(ada, (m) => m.Report(reportOf('d5')));
-    setNow(Date.now() + 60_000);
+    setNow(Date.now() + ONLINE_WITHIN);
     const offline = await ask(ada, '/c/d5/rpc', {
       method: 'POST',
       origin: DOOR,
@@ -193,6 +200,87 @@ describe("a Plugin's door", () => {
       error: 'ComputerTooOld',
       why: 'Update Connect on laptop to reload from here.',
     });
+  });
+
+  it('follows a Computer for its page, and says when its Connect is too old to', async () => {
+    const LIVE = { method: 'POST', origin: DOOR };
+    const ada = await signInWithTodos('ada');
+    await as(ada, (m) => m.Report(reportOf('l1')));
+    tunnels.length = 0;
+    expect((await ask(ada, '/c/l1/live', LIVE)).status).toBe(200);
+    expect(tunnels.map(({ url }) => url)).toEqual([
+      'https://l1.tunnel.test/plugins/todos/live',
+    ]);
+    expect((await ask(null, '/c/l1/live', LIVE)).status).toBe(401);
+    expect(
+      (
+        await ask(ada, '/c/l1/live', {
+          method: 'POST',
+          origin: 'https://notes-plugin.kishore.test',
+        })
+      ).status,
+    ).toBe(403);
+    answering.set(
+      'l1.tunnel.test',
+      async () => new Response('Not signed', { status: 401 }),
+    );
+    const old = await ask(ada, '/c/l1/live', LIVE);
+    answering.delete('l1.tunnel.test');
+    expect(old.status).toBe(409);
+  });
+
+  it("follows every app on a Computer for the Hub, its User's only", async () => {
+    const ada = await signInWithTodos('ada');
+    const bob = await signInWithTodos('bob');
+    await as(ada, (m) => m.Report(reportOf('h1')));
+    tunnels.length = 0;
+    const HUB = 'https://connect.kishore.test';
+    const follow = (user: User | null, origin: string | null = HUB) =>
+      ask(user, '/rpc/live/h1', {
+        method: 'POST',
+        host: HUB,
+        ...(origin === null ? {} : { origin }),
+      });
+    expect((await follow(ada)).status).toBe(200);
+    expect(tunnels.map(({ url }) => url)).toEqual([
+      'https://h1.tunnel.test/plugins/connect/live',
+    ]);
+    expect(
+      await verifyForward(
+        'key-h1',
+        {
+          method: 'POST',
+          plugin: 'connect',
+          computer: 'h1',
+          path: '/plugins/connect/live',
+        },
+        tunnels[0]!.request.headers.get(FORWARD_HEADER),
+        Date.now(),
+      ),
+    ).toBe(true);
+    expect((await follow(null)).status).toBe(401);
+    expect((await follow(bob)).status).toBe(404);
+    expect((await follow(ada, DOOR)).status).toBe(403);
+    expect((await follow(ada, null)).status).toBe(403);
+    setNow(Date.now() + ONLINE_WITHIN);
+    expect((await follow(ada)).status).toBe(503);
+    expect(tunnels).toHaveLength(1);
+  });
+
+  it('serves its UI from the next Computer when the newest does not answer', async () => {
+    const ada = await signInWithTodos('ada');
+    await as(ada, (m) =>
+      m.Report(
+        reportOf('down-new', { versions: { todos: '2.0.0' }, name: 'new' }),
+      ),
+    );
+    await as(ada, (m) =>
+      m.Report(reportOf('old', { versions: { todos: '1.0.0' }, name: 'old' })),
+    );
+    const file = await ask(ada, '/ui/ui.mjs');
+    expect(file.status).toBe(200);
+    expect(await file.text()).toBe('from old.tunnel.test');
+    expect(file.headers.get(UI_VERSION_HEADER)).toBe('1.0.0');
   });
 
   it('answers 502 when the Tunnel does not answer', async () => {
@@ -919,6 +1007,22 @@ describe("the Plugin door's install", () => {
     expect(await svg.text()).toContain('<polyline');
     expect(tunnels).toHaveLength(0);
   });
+});
+
+it('takes the Version its kit tells it, and asks the door only for a kit that tells none', async () => {
+  const servedNow = new Function(`${SERVED_NOW}\nreturn servedNow;`)() as (
+    told: () => string | null,
+    ask: () => Promise<string | null>,
+  ) => () => Promise<string | null>;
+  let asks = 0;
+  const ask = async () => {
+    asks += 1;
+    return '1.0.0';
+  };
+  expect(await servedNow(() => '2.0.0', ask)()).toBe('2.0.0');
+  expect(await servedNow(() => '', ask)()).toBeNull();
+  expect(asks).toBe(0);
+  expect(await servedNow(() => null, ask)()).toBe('1.0.0');
 });
 
 const watcher = (options: {

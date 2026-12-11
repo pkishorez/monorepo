@@ -1,5 +1,6 @@
 import {
   UI_LOADED_ATTRIBUTE,
+  UI_SERVED_ATTRIBUTE,
   UI_UPDATE_ATTRIBUTE,
 } from '@kestack/connect-protocol/forward';
 import { KEEP_HASH } from '@kestack/connect-protocol/frame';
@@ -88,11 +89,18 @@ export const VERSION_WATCH = `const watchVersion = (page) => {
   };
 };`;
 
+export const SERVED_NOW = `const servedNow = (told, ask) => async () => {
+  const version = told();
+  return version === null ? ask() : version || null;
+};`;
+
 const WATCH = `${VERSION_WATCH}
+${SERVED_NOW}
+const told = () => document.documentElement.getAttribute('${UI_SERVED_ATTRIBUTE}');
 const check = watchVersion({
   loaded: async () => running.version ?? '${UNNAMED}',
   online: () => navigator.onLine,
-  served,
+  served: servedNow(told, served),
   fetchUi: async (version) => (await code.of(version)).version === version,
   store: (() => {
     try {
@@ -116,6 +124,10 @@ const checkNow = () => {
   check().catch(() => {}).finally(() => (checking = false));
 };
 checkNow();
+new MutationObserver(checkNow).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ['${UI_SERVED_ATTRIBUTE}'],
+});
 setInterval(checkNow, 60000);
 addEventListener('online', checkNow);
 document.addEventListener('visibilitychange', () => {

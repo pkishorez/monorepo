@@ -1,4 +1,4 @@
-import { Effect, Option, Stream } from 'effect';
+import { Effect, Exit, Option, Scope, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
 import { SignInFailed } from '../../services/sign-in/contract/index.js';
@@ -108,6 +108,84 @@ describe('the Heartbeat', () => {
         const host = world({ saved: ADA });
         yield* start(host);
         yield* eventually(() => expect(host.reports.length).toBeGreaterThan(5));
+      }),
+    ));
+
+  it('is quiet between Heartbeats, and soon sends again one that was not sent', () =>
+    timed(
+      Effect.gen(function* () {
+        const answered = answering(plugin('code', 'a'));
+        let sends = true;
+        const host = world({
+          saved: ADA,
+          answer: () =>
+            sends ? answered() : { _tag: 'Unsent', problem: 'offline' },
+        });
+        yield* start(host, {
+          heartbeatEvery: 5 * 60_000,
+          tunnel: { reachEvery: 60 * 60_000 },
+        });
+        yield* passUntil(() => host.running().includes('code@a'));
+        const pass = (time: '15 seconds' | '4 minutes' | '1 minute') =>
+          Effect.andThen(
+            TestClock.adjust(time),
+            Effect.promise(() => new Promise((done) => setTimeout(done, 20))),
+          );
+        yield* pass('15 seconds');
+        const before = host.reports.length;
+        yield* pass('4 minutes');
+        expect(host.reports.length).toBe(before);
+        sends = false;
+        yield* pass('1 minute');
+        const tried = host.reports.length;
+        expect(tried).toBeGreaterThan(before);
+        yield* pass('15 seconds');
+        expect(host.reports.length).toBe(tried + 1);
+        sends = true;
+        yield* pass('15 seconds');
+        yield* pass('4 minutes');
+        expect(host.reports.length).toBe(tried + 2);
+      }),
+    ));
+
+  it('says its address is gone when it stops', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({ saved: ADA });
+        const scope = yield* Scope.make();
+        yield* Scope.provide(start(host, { heartbeatEvery: 60_000 }), scope);
+        yield* eventually(() =>
+          expect(host.reports.at(-1)?.url).toBe('https://t1.trycloudflare.com'),
+        );
+        yield* Scope.close(scope, Exit.void);
+        expect(host.reports.at(-1)?.url).toBeNull();
+      }),
+    ));
+
+  it('tells its live line each Plugin, and reports when Cloud asks', () =>
+    run(
+      Effect.gen(function* () {
+        const host = world({
+          saved: ADA,
+          answer: answering(plugin('code', 'a')),
+        });
+        yield* start(host, { heartbeatEvery: 60_000 });
+        yield* eventually(() => expect(host.running()).toEqual(['code@a']));
+        const first = (name: string) =>
+          host
+            .server()!
+            .live(name)
+            .pipe(Stream.runHead, Effect.map(Option.getOrThrow));
+        expect(yield* first('connect')).toMatchObject({
+          code: { version: 'a' },
+        });
+        expect(yield* first('code')).toMatchObject({ code: { version: 'a' } });
+        expect(yield* first('notes')).toEqual({});
+        const before = host.reports.length;
+        yield* host.server()!.report;
+        yield* eventually(() =>
+          expect(host.reports.length).toBeGreaterThan(before),
+        );
       }),
     ));
 

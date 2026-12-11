@@ -16,6 +16,7 @@ export {
   Computer,
   Reach,
   Session,
+  tellServed,
   Transport,
   Transports,
   usable,

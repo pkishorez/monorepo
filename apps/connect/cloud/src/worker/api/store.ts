@@ -41,6 +41,8 @@ export type Restart = (
   plugin: string,
 ) => Effect.Effect<void, string>;
 
+export type Nudge = (computers: ReadonlyArray<Computer>) => Effect.Effect<void>;
+
 export interface ApiStore {
   readonly computers: {
     readonly report: (

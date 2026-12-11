@@ -1,4 +1,5 @@
-import { Context, Data, type Effect, type Scope } from 'effect';
+import { Context, Data, type Effect, type Scope, type Stream } from 'effect';
+import type { LivePlugins } from '@kestack/connect-protocol/live';
 
 export class PortFailed extends Data.TaggedError('PortFailed')<{
   readonly message: string;
@@ -24,5 +25,7 @@ export interface ServerOptions {
   readonly computer: () => string;
   readonly route: (plugin: string) => Route | null;
   readonly restart: (plugin: string) => Effect.Effect<void>;
+  readonly live: (plugin: string) => Stream.Stream<LivePlugins>;
+  readonly report: Effect.Effect<void>;
   readonly now?: () => number;
 }

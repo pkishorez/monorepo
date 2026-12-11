@@ -41,7 +41,7 @@ const LIST = [
 const TODOS = 'https://todos-plugin.kishore.app/';
 
 const self = (computers: ReadonlyArray<Computer>) => ({
-  model: { account: 'ada', grouping: null, writes: [] },
+  model: { account: 'ada', grouping: null, connecting: false, writes: [] },
   props: { computers, plugins: LIST, stale: null, email: 'ada@kestack.test' },
   data: {
     doors: {

@@ -35,8 +35,12 @@ Words are in [CONTEXT.md](CONTEXT.md), the Hub's design in
 [docs/plugin-frame.md](docs/plugin-frame.md), decisions in
 [../docs/adr/](../docs/adr/).
 
-The Hub reads its listing from Cloud every few seconds and again after
-each change it makes. Its service worker keeps the shell and build assets
+The Hub reads its listing from Cloud once, follows each Computer on its Live
+line, and reads the listing again only when a line shows it is out of date,
+someone comes back to it or it made a change
+([ADR 0058](../docs/adr/0058-a-page-hears-a-computer-on-a-live-line-instead-of-asking.md)).
+On a deployed stage the Worker asks the Auth Worker who is calling over a
+service binding. The Hub's service worker keeps the shell and build assets
 and never an answer from `/rpc`, `/auth`, `/c/` or `/computers`; it opens
 every page from the kept App Shell, so the Hub opens offline. Once it has
 downloaded a new build, the Hub reloads into it at once, asking nothing,
@@ -57,8 +61,8 @@ WebKit's HTTP cache keeps the page instead.
 
 A Plugin's page reloads itself when its door serves the UI of another
 Version: the shell compares the Version of the code it runs
-(`x-connect-version`) with `ui` from
-`/connect/computers` every minute, fetches the new UI files and reloads,
+(`x-connect-version`) with the `ui` its kit tells it from
+`/connect/computers`, fetches the new UI files and reloads,
 once per Version in a tab and never offline. Each app installs on its own
 from its own address, standalone, and signs in through the door's usual
 redirect. The shell marks the page's root with the Version it loaded and

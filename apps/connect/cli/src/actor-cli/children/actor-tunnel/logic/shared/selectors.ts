@@ -1,4 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { EVERY_PLUGIN } from '@kestack/connect-protocol/live';
 import type { Route } from '../../../../../services/server/contract/index.js';
 import type { TunnelShape } from './shape.js';
 
@@ -22,6 +23,14 @@ export const routeOf = (
         ? null
         : { port: route.port, token: route.token },
   };
+};
+
+export const livePluginsOf = (
+  plugins: Data['props']['plugins'],
+  plugin: string,
+): Data['props']['plugins'] => {
+  if (plugin === EVERY_PLUGIN) return plugins;
+  return Object.hasOwn(plugins, plugin) ? { [plugin]: plugins[plugin]! } : {};
 };
 
 export const keysOf = ({ model }: Pick<Data, 'model'>): ReadonlyArray<string> =>

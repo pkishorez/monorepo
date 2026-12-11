@@ -56,16 +56,21 @@ const versionOf = (computer: DoorComputer, plugin: string) =>
 const isReady = (computer: DoorComputer, plugin: string) =>
   statusOf(computer.statuses, plugin)?._tag === 'Ready';
 
-export const newestOf = (
+export const newestFirst = (
   computers: ReadonlyArray<DoorComputer>,
   plugin: string,
-): DoorComputer | null =>
+): ReadonlyArray<DoorComputer> =>
   [...computers].sort((a, b) => {
     const ready = Number(isReady(b, plugin)) - Number(isReady(a, plugin));
     if (ready !== 0) return ready;
     const [older, newer] = [versionOf(a, plugin), versionOf(b, plugin)];
     return belowMinimum(older, newer) ? 1 : belowMinimum(newer, older) ? -1 : 0;
-  })[0] ?? null;
+  });
+
+export const newestOf = (
+  computers: ReadonlyArray<DoorComputer>,
+  plugin: string,
+): DoorComputer | null => newestFirst(computers, plugin)[0] ?? null;
 
 const reportedOf = (computer: DoorComputer, plugin: string) =>
   Object.hasOwn(computer.reported, plugin)

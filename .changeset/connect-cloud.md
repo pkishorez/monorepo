@@ -55,3 +55,8 @@ Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heart
 - An app that can't open yet says why in one message, with one button, at the place the app's own messages show, so nothing moves as it opens.
 - An app turned on from Settings fills its tab. Its page was measured while out of sight, so it kept the notch's room a second time.
 - Settings: Apps, Account and Device each scroll on their own under tabs that stay put. A short one no longer scrolls into blank space because another is long.
+- Connect asks Cloud far less, so it costs far less to run. An open app or the Hub asks once, then hears each Computer on a line that stays open, at `/c/<computer>/live` and `/rpc/live/<computer>`. A Status or a Computer going away shows as it happens (ADR 0058).
+- A change in the Hub reaches its Computers at once: Cloud asks them to report, at `/plugins/connect/report`.
+- A Computer counts as online for 11 minutes after its last Heartbeat. An app's UI and its tools come from the next Computer when the newest does not answer.
+- `HubApi` has `Listing`, the Computers and the Plugin list in one call.
+- On a deployed stage, Cloud checks sign-ins over a service binding to the Auth Worker.

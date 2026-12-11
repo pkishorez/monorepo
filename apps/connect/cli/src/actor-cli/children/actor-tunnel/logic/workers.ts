@@ -1,9 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import { Duration, Effect, Stream } from 'effect';
+import { Duration, Effect, Equal, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import { Cloudflared } from '../../../../services/cloudflared/contract/index.js';
 import { Server } from '../../../../services/server/contract/index.js';
-import { keysOf, routeOf, type TunnelShape } from './shared/index.js';
+import {
+  keysOf,
+  livePluginsOf,
+  routeOf,
+  type TunnelShape,
+} from './shared/index.js';
 
 type TunnelSelf = SelfOf<typeof TunnelShape>;
 
@@ -28,6 +33,12 @@ const server = (self: TunnelSelf) =>
         route: (plugin) => routeOf(now.props.routes, plugin),
         restart: (plugin) =>
           Effect.asVoid(self.send({ _tag: 'RestartAsked', plugin })),
+        live: (plugin) =>
+          self.changes.pipe(
+            Stream.map(({ props }) => livePluginsOf(props.plugins, plugin)),
+            Stream.changesWith((a, b) => Equal.equals(a, b)),
+          ),
+        report: Effect.asVoid(self.send({ _tag: 'ReportAsked' })),
       }),
     );
     if (port._tag === 'Failure')

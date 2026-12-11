@@ -592,6 +592,7 @@ export const cloud = Fake.make({
             Stream.map((now) => listingOf(now, account)),
             Stream.changesWith(sameListing),
           ),
+        awaitComputer: () => Effect.never,
         change: (account, change) =>
           updated(state, (now) => changed(now, account, change)),
         add: (account, source) =>

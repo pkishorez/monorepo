@@ -12,7 +12,7 @@ import {
   ReloadFailed,
 } from '@kestack/connect-protocol/hub';
 import { runOf } from './runs.js';
-import type { ApiStore, Computer, Restart } from './store.js';
+import type { ApiStore, Computer, Nudge, Restart } from './store.js';
 
 const titleOf = (plugin: string, { title }: { readonly title: string }) =>
   title === '' || title === plugin ? null : title;
@@ -52,6 +52,7 @@ export const hubHandlers = (
   store: ApiStore,
   minCli: string | null,
   restart: Restart,
+  nudge: Nudge,
 ) => {
   const found = (user: string, id: string) =>
     Effect.flatMap(store.computers.find(user, id), (computer) =>
@@ -75,18 +76,24 @@ export const hubHandlers = (
   const run = (id: string, plugin: string, running: boolean) =>
     Effect.gen(function* () {
       const user = yield* userId;
-      yield* entryOn(user, id, plugin);
+      const computer = yield* entryOn(user, id, plugin);
       yield* store.computers.setRun(user, id, plugin, { running });
+      yield* nudge([computer]);
     });
 
+  const nudgeAll = (user: string) =>
+    Effect.flatMap(store.computers.list(user), nudge);
+
+  const listing = Effect.gen(function* () {
+    const user = yield* userId;
+    const plugins = yield* store.plugins.list(user);
+    const computers = yield* store.computers.list(user);
+    return { plugins, computers: computers.map(connectionOf(plugins, minCli)) };
+  });
+
   return HubApi.toLayer({
-    List: () =>
-      Effect.gen(function* () {
-        const user = yield* userId;
-        const list = yield* store.plugins.list(user);
-        const computers = yield* store.computers.list(user);
-        return computers.map(connectionOf(list, minCli));
-      }),
+    List: () => Effect.map(listing, ({ computers }) => computers),
+    Listing: () => listing,
     Rename: ({ id, displayName }) =>
       Effect.gen(function* () {
         const renamed = yield* store.computers.rename(
@@ -97,24 +104,35 @@ export const hubHandlers = (
         if (!renamed) return yield* new ConnectionNotFound({ id });
       }),
     Remove: ({ id }) =>
-      Effect.flatMap(userId, (user) => store.computers.remove(user, id)),
+      Effect.gen(function* () {
+        const user = yield* userId;
+        const computer = yield* store.computers.find(user, id);
+        yield* store.computers.remove(user, id);
+        if (computer !== null) yield* nudge([computer]);
+      }),
     PluginList: () => Effect.flatMap(userId, store.plugins.list),
     AddPlugin: ({ source }) =>
-      Effect.flatMap(userId, (user) => store.plugins.add(user, source)),
+      Effect.flatMap(userId, (user) =>
+        Effect.tap(store.plugins.add(user, source), () => nudgeAll(user)),
+      ),
     RemovePlugin: ({ name }) =>
-      Effect.flatMap(userId, (user) => store.plugins.remove(user, name)),
+      Effect.flatMap(userId, (user) =>
+        Effect.tap(store.plugins.remove(user, name), () => nudgeAll(user)),
+      ),
     TurnOn: ({ id, plugin, runner }) =>
       Effect.gen(function* () {
         const user = yield* userId;
-        yield* found(user, id);
+        const computer = yield* found(user, id);
         yield* store.plugins.turn(user, plugin, id, true);
         yield* store.computers.setRun(user, id, plugin, { runner });
+        yield* nudge([computer]);
       }),
     TurnOff: ({ id, plugin }) =>
       Effect.gen(function* () {
         const user = yield* userId;
-        yield* found(user, id);
+        const computer = yield* found(user, id);
         yield* store.plugins.turn(user, plugin, id, false);
+        yield* nudge([computer]);
       }),
     Stop: ({ id, plugin }) => run(id, plugin, false),
     Start: ({ id, plugin }) => run(id, plugin, true),

@@ -1,5 +1,5 @@
 export { HeartbeatApi } from './heartbeat.js';
-export { isOnline, ONLINE_WITHIN } from './online.js';
+export { HEARTBEAT_EVERY, isOnline, ONLINE_WITHIN } from './online.js';
 export {
   AUTH_PATH,
   HEARTBEAT_PATH,

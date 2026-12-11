@@ -320,10 +320,26 @@ describe('calling an app on a Computer', () => {
   it('lists only the computers tool when no Computer that runs it is online', async () => {
     const ada = await signInWithBot('ada');
     const token = credentialOf(await computer(ada, 'z1', ['todos']));
-    setNow(Date.now() + 60_000);
+    await as(ada, (m) => m.Report({ ...reportOf('z1'), url: null }));
     expect((await toolsAt(ALL, token)).map(({ name }) => name)).toEqual([
       'computers',
     ]);
+  });
+
+  it('lists tools from the next Computer when the newest does not answer', async () => {
+    const ada = await signInWithBot('ada');
+    await computer(ada, 'q1', ['todos'], 'q1', {
+      versions: { todos: '2.0.0' },
+    });
+    const token = credentialOf(
+      await computer(ada, 'q2', ['todos'], 'q2', {
+        versions: { todos: '1.0.0' },
+      }),
+    );
+    answering.set('q1.tunnel.test', () => Promise.reject(new Error('asleep')));
+    expect((await toolsAt(ALL, token)).map(({ name }) => name)).toContain(
+      'todos__list_todos',
+    );
   });
 });
 

@@ -115,7 +115,7 @@ type Calls = CloudClient['Service'] &
   RpcClient.FromGroup<
     typeof HeartbeatApi,
     RpcClientError.RpcClientError | VersionGap
-  >;
+  > & { readonly hub: CloudClient['Service'] };
 
 export const callOn = <A, E>(
   answer: (request: Request) => Promise<Response>,
@@ -142,7 +142,7 @@ export const callOn = <A, E>(
           versionedClient(HeartbeatApi),
           protocol,
         );
-        return yield* program({ ...hub, ...heartbeat });
+        return yield* program({ ...hub, ...heartbeat, hub });
       }),
     ).pipe(
       Effect.provide(CloudClient.layer(CLOUD)),

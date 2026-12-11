@@ -73,8 +73,8 @@ for the whole `<zone>` so every Plugin subdomain sends it.
 _Avoid_: Cloud API (as a separate thing), Reach API
 
 **Heartbeat**:
-The Computer to Cloud, every 15 seconds and at once when something changes,
-proved by the Computer Key. It reports the Tunnel URL and each Plugin's
+The Computer to Cloud, every 5 minutes and at once when something changes or
+Cloud asks for one, proved by the Computer Key. It reports the Tunnel URL and each Plugin's
 Status. The answer says which Plugins to run, from which Source and at which
 Version, and carries each Plugin's Credential.
 _Avoid_: Report, check-in, ping, poll
@@ -83,6 +83,13 @@ _Avoid_: Report, check-in, ping, poll
 Cloud to a Computer, through the Tunnel, signed by Cloud. The CLI refuses
 anything unsigned.
 _Avoid_: Computer API, Link, direct call
+
+**Live line**:
+A Forward that stays open: the CLI tells what it reports of a Plugin now, and
+again on each change. An app follows its own Plugin, the Hub all of them, so
+neither asks Cloud over and over. A Computer whose live line is open is
+online, whatever its last Heartbeat said (ADR 0058).
+_Avoid_: polling, subscription, socket, event stream
 
 **Computer Key**:
 The secret one Computer and Cloud share: the CLI makes it, sends it in every
@@ -107,10 +114,10 @@ the one MCP over every Plugin.
 `<plugin>-plugin.<zone>/*` is the **Plugin door**, and
 `<plugin>-plugin-<stage>.<zone>/*` on a PR or demo stage:
 
-| Path              | What it does                                                                                                                                   |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`               | The Plugin UI's files, fetched from a Computer that runs the Plugin. Needs the cookie.                                                         |
-| `/c/<computer>/…` | Forwarded to `/plugins/<plugin>/…` on that Computer: actions, files and `restart`. Needs the cookie, and the Origin must be this Plugin's own. |
+| Path              | What it does                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`               | The Plugin UI's files, fetched from a Computer that runs the Plugin. Needs the cookie.                                                                                |
+| `/c/<computer>/…` | Forwarded to `/plugins/<plugin>/…` on that Computer: actions, files, `restart` and the Live line, `live`. Needs the cookie, and the Origin must be this Plugin's own. |
 
 `connect.<zone>/mcp` is the one MCP over every Plugin, for Bot: each tool is
 named `<plugin>__<tool>` (a Plugin's name has no `_`, so the first `__`
@@ -133,7 +140,8 @@ _Avoid_: page subdomain, pages Worker, Plugin key, page shell lending
 **Own reload**:
 A page taking a new build or Version by itself, with no prompt: the Hub
 when its service worker has the new build, a Plugin page when its door
-serves the UI of another Version (`ui` on `/connect/computers`). Once per
+serves the UI of another Version (`ui` on `/connect/computers`, which its
+kit tells the page). Once per
 build or Version in a tab session, never offline (ADR 0048).
 _Avoid_: update prompt, Reload (that is what the User sees for a Restart)
 
@@ -370,7 +378,8 @@ _Avoid_: share (alone), intent
 
 **Session**:
 What a Plugin door's `/connect/computers` answers: the Active Account and
-the Computers it runs the Plugin on, each with the Version it runs and its Status. The kit keeps the account of the last
+the Computers it runs the Plugin on, each with the Version it runs and its
+Status, which each Computer's Live line keeps fresh. The kit keeps the account of the last
 fresh one, so a page opened offline opens on it, and its Computers, in the
 kit's Replica `connect`. Only a fresh Session prunes anything.
 _Avoid_: whoami, directory, computers list (as the kit's)

@@ -10,10 +10,13 @@ import {
   DialogTitle,
 } from '@kestack/web-platform/ui/components/dialog';
 
-export interface Opened {
+export interface Opening {
   readonly open: boolean;
-  readonly round: number;
   readonly onOpenChange: (open: boolean) => void;
+}
+
+export interface Opened extends Opening {
+  readonly round: number;
 }
 
 export function useOpened(): Opened {
@@ -35,7 +38,7 @@ export function Sheet({
   description,
   children,
 }: {
-  readonly opened: Opened;
+  readonly opened: Opening;
   readonly title: ReactNode;
   readonly description: ReactNode;
   readonly children: ReactNode;

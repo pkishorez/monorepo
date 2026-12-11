@@ -6,6 +6,7 @@ export class Cloud extends Context.Service<
   Cloud,
   {
     readonly listing: (account: string) => Stream.Stream<Listing>;
+    readonly awaitComputer: (account: string) => Effect.Effect<never>;
     readonly change: (
       account: string,
       change: Change,

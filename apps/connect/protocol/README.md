@@ -12,7 +12,7 @@ Everything both sides of a line must agree on lives here, so each line has
 one copy: the Heartbeat a Computer sends Cloud, the forward Cloud sends a
 Computer, and the built Plugin both of them read.
 
-It has four doors. `./heartbeat` is the Heartbeat's RPC contract, its
+It has six doors. `./heartbeat` is the Heartbeat's RPC contract, its
 frozen schema versions and each Plugin's Status. `./forward` is the Plugin
 door's hosts, its own routes and the Plans it hands a Plugin UI, the signature on every forward, and `mayCall`, the one
 function that decides who may call a Plugin
@@ -21,6 +21,9 @@ function that decides who may call a Plugin
 a GitHub address or a local folder
 ([ADR 0044](../docs/adr/0044-plugins-are-published-as-github-releases.md)).
 `./hub` is the Hub's calls on Cloud, which the Hub and the CLI share.
+`./frame` is what the Hub and a page it frames say to each other. `./live` is
+the Live line a Computer tells its changes on, and how a page follows it
+([ADR 0058](../docs/adr/0058-a-page-hears-a-computer-on-a-live-line-instead-of-asking.md)).
 
 It imports nothing else of Connect; the kit
 ([`@kestack/connect-plugin`](../plugin/README.md)) builds on it and
@@ -62,7 +65,8 @@ pnpm add @kestack/connect-protocol effect
 | `VERSION_HEADER`    | `ke-connect-version`, the CLI's version on every call.                                                          |
 | `UPGRADE_REQUIRED`  | `426`, the status for a CLI older than the Minimum CLI.                                                         |
 | `outdatedLine`      | The line that tells a User their CLI is too old, or `null`.                                                     |
-| `ONLINE_WITHIN`     | 45 seconds: a Computer heard from within it is online.                                                          |
+| `HEARTBEAT_EVERY`   | 5 minutes: how often a Computer sends a Heartbeat when nothing changes.                                         |
+| `ONLINE_WITHIN`     | 11 minutes: a Computer heard from within it is online.                                                          |
 | `isOnline`          | Whether a Computer is online at a time.                                                                         |
 | `PluginStatus`      | Where one Plugin is: Preparing, Starting, Ready, Failed or Stopped, with its line.                              |
 | `Statuses`          | Every Plugin's Status, by Plugin.                                                                               |
@@ -86,39 +90,40 @@ pnpm add @kestack/connect-protocol effect
 
 ### `@kestack/connect-protocol/forward`
 
-| Export               | What it does                                                                                              |
-| -------------------- | --------------------------------------------------------------------------------------------------------- |
-| `Caller`             | The Schema of who calls: You, `Plugin` with its name, or the Bot.                                         |
-| `Door`               | The Schema of the door a call comes through: `ui`, `rpc`, `files`, `mcp` or `restart`.                    |
-| `mayCall`            | Whether a Caller may call a Plugin through a door: the one access check.                                  |
-| `pluginCaller`       | The Caller a Plugin is: the Bot only for the official `bot` with `reach: 'all'`.                          |
-| `isOfficial`         | Whether a Source is Connect's own `bot`: from its repository, or a folder.                                |
-| `BOT`                | `bot`, the official Plugin that may become the Bot.                                                       |
-| `signForward`        | Signs a forward with the Computer Key: method, Plugin, Computer, path and time.                           |
-| `verifyForward`      | Checks a forward's signature and that it is no older than its max age.                                    |
-| `FORWARD_HEADER`     | `ke-connect-forward`, the header a signed forward carries.                                                |
-| `FORWARD_MAX_AGE`    | 60 seconds, how old a signed forward may be.                                                              |
-| `forwardPath`        | The path a forward reaches on a Tunnel: `/plugins/<plugin><rest>`.                                        |
-| `UI_PATH`            | `/ui`, where a Plugin door serves its UI's files.                                                         |
-| `RESTART_PATH`       | `/restart`, where a signed `POST` restarts a Plugin on its Computer.                                      |
-| `HEALTH`             | `/health`, the one path on a Computer's tunnel that needs no signature.                                   |
-| `signCredential`     | Signs a Credential, the User, Computer, Plugin and time, with the Computer Key.                           |
-| `verifyCredential`   | Checks a Credential's signature and age, giving it back or `null`.                                        |
-| `readCredential`     | Reads a Credential's fields without checking it.                                                          |
-| `Credential`         | The Schema of a Credential.                                                                               |
-| `CREDENTIAL_MAX_AGE` | Ten minutes, how old a Credential may be.                                                                 |
-| `pageOfHost`         | Reads a Plugin door's host, `<plugin>-plugin[-<stage>].<zone>`, or `null`.                                |
-| `isPluginName`       | Whether a name can be a Plugin door's Plugin.                                                             |
-| `pageHost`           | Writes that host back.                                                                                    |
-| `connectHost`        | The host of the Connect a Plugin door belongs to, `[<stage>-]connect.<zone>`.                             |
-| `placeOfConnect`     | Reads a Connect host into its stage and zone.                                                             |
-| `pageOrigin`         | The origin of a Plugin's door, from its Connect's origin.                                                 |
-| `samePlace`          | Whether a Plugin door and a Connect are of the same stage and zone.                                       |
-| `allowsOrigin`       | Makes a check of a browser origin against a list of patterns such as `*.x:*`.                             |
-| `SESSION_PATH`       | `/connect/computers`, where a door tells its page the account and its Computers.                          |
-| `DoorSession`        | The Schema of that answer: `{ account, computers, ui? }`, `ui` the Version the door serves the UI of now. |
-| `UI_VERSION_HEADER`  | `x-connect-version`, the Version of the Computer a door's UI file came from.                              |
-| `DoorComputer`       | The Schema of one Computer a door lists: `{ id, name, online, kind?, version?, status? }`.                |
+| Export                | What it does                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| `Caller`              | The Schema of who calls: You, `Plugin` with its name, or the Bot.                                         |
+| `Door`                | The Schema of the door a call comes through: `ui`, `rpc`, `files`, `mcp`, `restart` or `live`.            |
+| `mayCall`             | Whether a Caller may call a Plugin through a door: the one access check.                                  |
+| `pluginCaller`        | The Caller a Plugin is: the Bot only for the official `bot` with `reach: 'all'`.                          |
+| `isOfficial`          | Whether a Source is Connect's own `bot`: from its repository, or a folder.                                |
+| `BOT`                 | `bot`, the official Plugin that may become the Bot.                                                       |
+| `signForward`         | Signs a forward with the Computer Key: method, Plugin, Computer, path and time.                           |
+| `verifyForward`       | Checks a forward's signature and that it is no older than its max age.                                    |
+| `FORWARD_HEADER`      | `ke-connect-forward`, the header a signed forward carries.                                                |
+| `FORWARD_MAX_AGE`     | 60 seconds, how old a signed forward may be.                                                              |
+| `forwardPath`         | The path a forward reaches on a Tunnel: `/plugins/<plugin><rest>`.                                        |
+| `UI_PATH`             | `/ui`, where a Plugin door serves its UI's files.                                                         |
+| `RESTART_PATH`        | `/restart`, where a signed `POST` restarts a Plugin on its Computer.                                      |
+| `HEALTH`              | `/health`, the one path on a Computer's tunnel that needs no signature.                                   |
+| `signCredential`      | Signs a Credential, the User, Computer, Plugin and time, with the Computer Key.                           |
+| `verifyCredential`    | Checks a Credential's signature and age, giving it back or `null`.                                        |
+| `readCredential`      | Reads a Credential's fields without checking it.                                                          |
+| `Credential`          | The Schema of a Credential.                                                                               |
+| `CREDENTIAL_MAX_AGE`  | Ten minutes, how old a Credential may be.                                                                 |
+| `pageOfHost`          | Reads a Plugin door's host, `<plugin>-plugin[-<stage>].<zone>`, or `null`.                                |
+| `isPluginName`        | Whether a name can be a Plugin door's Plugin.                                                             |
+| `pageHost`            | Writes that host back.                                                                                    |
+| `connectHost`         | The host of the Connect a Plugin door belongs to, `[<stage>-]connect.<zone>`.                             |
+| `placeOfConnect`      | Reads a Connect host into its stage and zone.                                                             |
+| `pageOrigin`          | The origin of a Plugin's door, from its Connect's origin.                                                 |
+| `samePlace`           | Whether a Plugin door and a Connect are of the same stage and zone.                                       |
+| `allowsOrigin`        | Makes a check of a browser origin against a list of patterns such as `*.x:*`.                             |
+| `SESSION_PATH`        | `/connect/computers`, where a door tells its page the account and its Computers.                          |
+| `DoorSession`         | The Schema of that answer: `{ account, computers, ui? }`, `ui` the Version the door serves the UI of now. |
+| `UI_VERSION_HEADER`   | `x-connect-version`, the Version of the Computer a door's UI file came from.                              |
+| `UI_SERVED_ATTRIBUTE` | `data-connect-served`, where the kit tells its page the Version its door serves the UI of.                |
+| `DoorComputer`        | The Schema of one Computer a door lists: `{ id, name, online, kind?, version?, status? }`.                |
 
 ### `@kestack/connect-protocol/frame`
 
@@ -140,6 +145,23 @@ What the Hub and a page it frames say to each other, by `postMessage`.
 | `TIDY_PATH`                                | `/connect/tidy`, the Tidy page the Hub frames to hand a Plan to the kit.             |
 | `Tidy`                                     | The Schema of a Plan: `Accounts { keep }` or `Computers { account, keep }`.          |
 | `TidyAnswer`                               | The Schema of the Tidy page's answers: `TidyReady`, `Tidied`, `TidyFailed`.          |
+
+### `@kestack/connect-protocol/live`
+
+| Export          | What it does                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `LiveLine`      | The Schema of one line: `{ plugins }`, what the Computer reports of each Plugin.              |
+| `liveLine`      | Writes one line.                                                                              |
+| `LIVE_EMPTY`    | The empty line that shows the line is still open.                                             |
+| `LIVE_BEAT`     | 15 seconds, how often the CLI writes it.                                                      |
+| `LIVE_TYPE`     | `application/x-ndjson`, the line's content type.                                              |
+| `LIVE_PATH`     | `/live`, where a Computer tells of a Plugin.                                                  |
+| `REPORT_PATH`   | `/report`, where a signed `POST` has a Computer send its Heartbeat now.                       |
+| `EVERY_PLUGIN`  | `connect`, the name that stands for every Plugin on those two paths.                          |
+| `HUB_LIVE_PATH` | `/rpc/live/`, where the Hub follows a Computer.                                               |
+| `keep`          | Keeps Cloud's answer and a Live line to each Computer in it, asking again only with a reason. |
+| `sightHere`     | Whether this page is on screen, and each time someone comes back to it.                       |
+| `alwaysSeen`    | A page that is always on screen, for tests.                                                   |
 
 ### `@kestack/connect-protocol/package`
 
@@ -191,24 +213,24 @@ What the Hub and a page it frames say to each other, by `postMessage`.
 
 ### `@kestack/connect-protocol/hub`
 
-| Export               | What it does                                                                                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `HubApi`             | The Hub's RPC group, signed in: `List`, `Rename`, `Remove`, `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop`, `Start`, `Reload`. |
-| `HUB_PATH`           | `/rpc/app`.                                                                                                                                            |
-| `Connection`         | The ESchema of one Computer as the Hub sees it, with its Plugins.                                                                                      |
-| `ComputerPlugin`     | The Schema of one Plugin on a Computer: Runner, whether it runs, on, Version, Status.                                                                  |
-| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official (only Connect's own `bot`), the Computers it is off on.                    |
-| `DISPLAY_NAME_MAX`   | The longest Display Name.                                                                                                                              |
-| `ConnectionNotFound` | The error for a Computer the User does not have.                                                                                                       |
-| `PluginNotFound`     | The error for a Plugin not on the User's list.                                                                                                         |
-| `PluginOff`          | The error for a Plugin that is off on that Computer.                                                                                                   |
-| `ReloadFailed`       | The error when a Computer could not be asked to restart a Plugin, with `why`.                                                                          |
-| `PluginTaken`        | The error for a name already on the User's list.                                                                                                       |
-| `TOOL_SEPARATOR`     | `__`, between the Plugin and the tool in a name of the one MCP.                                                                                        |
-| `toolOf`             | Names a tool of the one MCP: `toolOf('todos', 'add')` is `todos__add`.                                                                                 |
-| `splitTool`          | Reads a name of the one MCP back into its Plugin and tool, at the first `__`, or `null`.                                                               |
-| `COMPUTER_ARGUMENT`  | `computer`, the argument Cloud adds to every MCP tool.                                                                                                 |
-| `COMPUTERS_TOOL`     | `computers`, the tool Cloud adds to every MCP, listing the Computers.                                                                                  |
+| Export               | What it does                                                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HubApi`             | The Hub's RPC group, signed in: `List`, `Listing`, `Rename`, `Remove`, `PluginList`, `AddPlugin`, `RemovePlugin`, `TurnOn`, `TurnOff`, `Stop`, `Start`, `Reload`. |
+| `HUB_PATH`           | `/rpc/app`.                                                                                                                                                       |
+| `Connection`         | The ESchema of one Computer as the Hub sees it, with its Plugins.                                                                                                 |
+| `ComputerPlugin`     | The Schema of one Plugin on a Computer: Runner, whether it runs, on, Version, Status.                                                                             |
+| `PluginEntry`        | The ESchema of one Plugin on the User's Plugin list: name, Source, official (only Connect's own `bot`), the Computers it is off on.                               |
+| `DISPLAY_NAME_MAX`   | The longest Display Name.                                                                                                                                         |
+| `ConnectionNotFound` | The error for a Computer the User does not have.                                                                                                                  |
+| `PluginNotFound`     | The error for a Plugin not on the User's list.                                                                                                                    |
+| `PluginOff`          | The error for a Plugin that is off on that Computer.                                                                                                              |
+| `ReloadFailed`       | The error when a Computer could not be asked to restart a Plugin, with `why`.                                                                                     |
+| `PluginTaken`        | The error for a name already on the User's list.                                                                                                                  |
+| `TOOL_SEPARATOR`     | `__`, between the Plugin and the tool in a name of the one MCP.                                                                                                   |
+| `toolOf`             | Names a tool of the one MCP: `toolOf('todos', 'add')` is `todos__add`.                                                                                            |
+| `splitTool`          | Reads a name of the one MCP back into its Plugin and tool, at the first `__`, or `null`.                                                                          |
+| `COMPUTER_ARGUMENT`  | `computer`, the argument Cloud adds to every MCP tool.                                                                                                            |
+| `COMPUTERS_TOOL`     | `computers`, the tool Cloud adds to every MCP, listing the Computers.                                                                                             |
 
 ## Usage
 

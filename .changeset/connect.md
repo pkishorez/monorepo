@@ -13,13 +13,15 @@
 
 **Running Plugins**
 
-- The Heartbeat goes to Cloud's `/rpc/heartbeat` every 15 seconds and at once when something changes. It reports the Computer's kind (`mac`, `linux` or `windows`), its tunnel, and for each Plugin its Release, title, reach, Status and why a newer Release is not taken. Cloud answers with the Plugins to run, each with its Source, Runner and Credential.
+- The Heartbeat goes to Cloud's `/rpc/heartbeat` every 5 minutes, and at once when something changes or Cloud asks. `--heartbeat` sets how often. A Computer that stops says so. It reports the Computer's kind (`mac`, `linux` or `windows`), its tunnel, and for each Plugin its Release, title, reach, Status and why a newer Release is not taken. Cloud answers with the Plugins to run, each with its Source, Runner and Credential.
 - A Plugin comes from GitHub, the newest Release tagged `<plugin>@<version>` with the asset `<plugin>-<version>.tgz`, or from a local folder, which the CLI builds and runs as `local-<content hash>`, again when its files change. Every file is checked against `plugin.json` before it is kept, once, in `~/.cache/kestack/connect/packages/<plugin>/<version>/`.
 - Each Plugin runs as a process or in Docker (`node:24-alpine` as you, every capability dropped, a read-only root, only `/tmp` and `/data` writable), on `127.0.0.1` and a port the CLI picks. It gets `PLUGIN_LISTEN`, `PLUGIN_DATA`, `PLUGIN_COMPUTER`, `CONNECT_URL`, `CONNECT_CREDENTIAL` and a new `CONNECT_TOKEN` on every start, and reports its Status and asks for its newest Credential on the Host API.
 - A Status is Preparing, Starting with the Plugin's line, Ready, Failed with why, or Stopped. A Failed Plugin waits for a restart. A Release that needs a newer CLI, or Docker when it is not running, is Failed, saying why.
 - The tunnel serves each Plugin's UI at `/plugins/<plugin>/ui/*` from its Release, and streams `/plugins/<plugin>/rpc`, `/mcp` and `/files/*` to the Plugin, with byte ranges.
 - A Plugin's data is `plugins/<plugin>/data/`, beside its `plugin.log`. The CLI never reads it. Before it takes a newer Release, it compares the Release's `tables.json` with the ones kept from every Release it ran there, in `plugins/<plugin>/tables/`; one that would break the stored data is held, and the Hub shows why, such as `0.0.4 not taken: it can't read the data todos keeps here (…); run ke-connect update todos --force to take it and set that data aside`.
 - Before it runs any Plugin, the CLI moves data from the earlier one-folder-per-Plugin-run layout once: each entry of `plugins/<plugin>/default/` moves up into `plugins/<plugin>/` unless that name is taken. Nothing is deleted.
+
+- The tunnel tells what each Plugin is doing on `/plugins/<plugin>/live`, a line that stays open, and of every Plugin on `/plugins/connect/live`.
 
 **Commands**
 

@@ -26,6 +26,7 @@ export const Cli = CliShape.build({
           input: ({ model }) => model.settings.tunnel,
           props: ({ model, state }) => ({
             routes: model.routes,
+            plugins: model.plugins,
             computerId: state.who.connection.id,
           }),
           emits: {
@@ -36,6 +37,7 @@ export const Cli = CliShape.build({
             }),
             TunnelFailed: ({ reason }) => ({ _tag: 'TunnelFailed', reason }),
             RestartAsked: ({ plugin }) => ({ _tag: 'RestartAsked', plugin }),
+            ReportAsked: () => ({ _tag: 'ReportRequested' }),
           },
         }),
         plugins: Actor.child(Plugins, {

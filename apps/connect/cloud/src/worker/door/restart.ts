@@ -1,9 +1,7 @@
 import { Effect } from 'effect';
 import { RESTART_PATH } from '@kestack/connect-protocol/forward';
+import { nameOf } from './answers.js';
 import { type DoorComputer, reachable, send } from './forward.js';
-
-const nameOf = (computer: DoorComputer) =>
-  computer.displayName ?? computer.name;
 
 export const tooOldLine = (computer: DoorComputer) =>
   `Update Connect on ${nameOf(computer)} to reload from here.`;

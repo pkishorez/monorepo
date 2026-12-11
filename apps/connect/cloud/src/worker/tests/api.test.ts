@@ -280,6 +280,56 @@ describe("the User's Plugin list", () => {
 });
 
 describe("the Hub's calls", () => {
+  it('asks the Computers a change is for to report at once, and takes it even when one does not answer', async () => {
+    const ada = await signInWithTodos('ada');
+    await as(ada, (m) => m.Report(reportOf('n1')));
+    await as(ada, (m) => m.Report(reportOf('down-n2')));
+    await as(ada, (m) => m.Report({ ...reportOf('n3'), url: null }));
+    const nudged = async (change: () => Promise<unknown>) => {
+      tunnels.length = 0;
+      await change();
+      return tunnels.map(({ url, request }) => `${request.method} ${url}`);
+    };
+    const n1 = 'POST https://n1.tunnel.test/plugins/connect/report';
+    const n2 = 'POST https://down-n2.tunnel.test/plugins/connect/report';
+    const todos = { id: 'n1', plugin: 'todos' };
+    expect(await nudged(() => as(ada, (m) => m.Stop(todos)))).toEqual([n1]);
+    expect(await nudged(() => as(ada, (m) => m.Start(todos)))).toEqual([n1]);
+    expect(await nudged(() => as(ada, (m) => m.TurnOff(todos)))).toEqual([n1]);
+    expect(
+      await nudged(() =>
+        as(ada, (m) => m.TurnOn({ ...todos, runner: 'process' })),
+      ),
+    ).toEqual([n1]);
+    expect(
+      (
+        await nudged(() => as(ada, (m) => m.AddPlugin({ source: NOTES })))
+      ).sort(),
+    ).toEqual([n2, n1]);
+    expect(
+      (
+        await nudged(() => as(ada, (m) => m.RemovePlugin({ name: 'notes' })))
+      ).sort(),
+    ).toEqual([n2, n1]);
+    expect(
+      await nudged(() =>
+        as(ada, (m) => m.Rename({ id: 'n1', displayName: 'Desk' })),
+      ),
+    ).toEqual([]);
+    expect(
+      await nudged(() => as(ada, (m) => m.hub.Remove({ id: 'n1' }))),
+    ).toEqual([n1]);
+  });
+
+  it('lists the Computers and the Plugin list in one call', async () => {
+    const ada = await signInWithTodos('ada');
+    await as(ada, (m) => m.Report(reportOf('one')));
+    expect(await as(ada, (m) => m.Listing())).toEqual({
+      computers: await as(ada, (m) => m.List()),
+      plugins: await as(ada, (m) => m.PluginList()),
+    });
+  });
+
   it('reloads a Plugin on one Computer, or says why it could not', async () => {
     const ada = await signInWithTodos('ada');
     const reload = (id: string) =>

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   type Caller,
-  type Door,
+  Door,
   isOfficial,
   mayCall,
   pluginCaller,
 } from '../index.js';
 
-const DOORS: ReadonlyArray<Door> = ['ui', 'rpc', 'files', 'mcp', 'restart'];
+const DOORS: ReadonlyArray<Door> = [...Door.literals];
 
 const you: Caller = { _tag: 'You' };
 
