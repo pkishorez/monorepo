@@ -5,12 +5,12 @@ import type { HapticsSupport } from '@kestack/plugin-haptics';
 export type Feel = (touch: Touch) => Effect.Effect<void>;
 
 const BUZZ: Record<Touch, number> = {
-  tick: 15,
-  tap: 20,
-  snap: 35,
-  success: 40,
-  warning: 70,
-  failure: 100,
+  tick: 40,
+  tap: 45,
+  snap: 55,
+  success: 60,
+  warning: 90,
+  failure: 140,
 };
 
 export const feelOver = (support: HapticsSupport): Feel | null => {

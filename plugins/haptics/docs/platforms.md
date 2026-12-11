@@ -40,7 +40,8 @@ No method fails anywhere: a call the device refuses is dropped.
   (impact 10, 20 or 40 ms; a short pattern per outcome; 5 ms per tick), but
   the service never offers them in a browser: there it gives `VibrateOnly`.
 - **Limits.** Chrome ignores `vibrate` until the person has touched the
-  page once.
+  page once, and always while the phone is on Silent. A buzz of 10 or 20 ms
+  can be too short for a motor to be felt.
 
 ## Desktop
 

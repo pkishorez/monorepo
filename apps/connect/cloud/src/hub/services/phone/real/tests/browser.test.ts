@@ -31,7 +31,7 @@ describe('the phone in a browser', () => {
         return yield* phone.answer(at, { _tag: 'Hello' });
       }),
     );
-    expect(vibrate.mock.calls).toEqual([[15], [100]]);
+    expect(vibrate.mock.calls).toEqual([[40], [140]]);
     expect(hello).toEqual({
       _tag: 'Phone',
       offers: { feel: true, notify: false, download: false, links: false },
