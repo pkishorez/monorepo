@@ -15,6 +15,7 @@ import {
   useState,
   type ComponentProps,
   type ReactNode,
+  type UIEvent,
 } from 'react';
 import { cn } from '../../foundations/index.ts';
 import {
@@ -25,6 +26,9 @@ import {
 } from '../empty/index.ts';
 import { createTabsMotion, type Select, type TabsMotion } from './motion.ts';
 import {
+  FILL_CLASS,
+  FILL_PANELS_CLASS,
+  FILL_PANEL_CLASS,
   PANELS_CLASS,
   PANEL_CLASS,
   SWIPE_PANEL_CLASS,
@@ -44,6 +48,7 @@ import {
 type Shared = {
   readonly motion: TabsMotion;
   readonly value: string | null;
+  readonly fill: boolean;
 };
 
 const TabsContext = createContext<Shared | null>(null);
@@ -71,6 +76,15 @@ export type TabsProps = Omit<
 > &
   ClassName & {
     readonly children?: ReactNode;
+    /**
+     * For tabs that are a screen of their own. They fill the column they
+     * are in, such as a `Page` with `scroll={false}`: the row of tabs
+     * stays put, and each panel scrolls on its own and keeps its place, so
+     * a short one never scrolls because another is long. Left off, the
+     * panels are as tall as the tallest, and scroll with what is around.
+     * @defaultValue false
+     */
+    readonly fill?: boolean;
   };
 
 export type TabsListProps = Omit<
@@ -116,20 +130,27 @@ function Provider({
   motion,
   select,
   value,
+  fill,
   children,
 }: Shared & { readonly select: Select; readonly children: ReactNode }) {
   useLayoutEffect(() => {
     motion.select = select;
   });
   useLayoutEffect(() => motion.show(value), [motion, value]);
-  return <TabsContext value={{ motion, value }}>{children}</TabsContext>;
+  return <TabsContext value={{ motion, value, fill }}>{children}</TabsContext>;
 }
 
 /**
  * Sections of content, one shown at a time: a `TabsList` of `TabsTab`s,
  * then the panels, in a `TabsPanels` to swipe between them.
  */
-export function Tabs({ className, children, controller, ...props }: TabsProps) {
+export function Tabs({
+  className,
+  children,
+  controller,
+  fill = false,
+  ...props
+}: TabsProps) {
   const [own] = useState(() => createTabsController());
   const [motion] = useState(createTabsMotion);
   const control = controller ?? own;
@@ -140,10 +161,15 @@ export function Tabs({ className, children, controller, ...props }: TabsProps) {
     <Primitive
       {...props}
       controller={control}
-      className={cn('flex flex-col gap-4', className)}
+      className={cn('flex flex-col gap-4', fill && FILL_CLASS, className)}
     >
       {(state) => (
-        <Provider motion={motion} select={select} value={state.value}>
+        <Provider
+          motion={motion}
+          select={select}
+          value={state.value}
+          fill={fill}
+        >
           {children}
         </Provider>
       )}
@@ -219,20 +245,42 @@ export function TabsTab({ className, children, ...props }: TabsTabProps) {
  * next tab, a swipe right to the one before. Every panel stays drawn, so
  * the next one is there as the finger pulls it in.
  */
-export function TabsPanels({ className, ...props }: TabsPanelsProps) {
-  const { motion } = useTabs('TabsPanels');
+export function TabsPanels({
+  className,
+  onScrollCapture,
+  ...props
+}: TabsPanelsProps) {
+  const { motion, value, fill } = useTabs('TabsPanels');
   const panels = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (panels.current === null) return;
     return motion.bindPanels(panels.current);
   }, [motion]);
+  // Whether the panel in view has scrolled under the row of tabs.
+  const [under, setUnder] = useState(false);
+  const read = () => {
+    const shown = [...(panels.current?.children ?? [])].find(
+      (panel) =>
+        panel instanceof HTMLElement && panel.dataset['value'] === value,
+    );
+    setUnder((shown?.scrollTop ?? 0) > 2);
+  };
+  useLayoutEffect(() => {
+    if (fill) read();
+  }, [fill, value]);
+  const onScroll = (event: UIEvent<HTMLDivElement>) => {
+    onScrollCapture?.(event);
+    if (fill) read();
+  };
   return (
     <SwipeContext value={true}>
       <div
         {...props}
         ref={panels}
+        onScrollCapture={onScroll}
         data-slot="tabs-panels"
-        className={cn(PANELS_CLASS, className)}
+        data-under={fill && under ? '' : undefined}
+        className={cn(PANELS_CLASS, fill && FILL_PANELS_CLASS, className)}
       />
     </SwipeContext>
   );
@@ -251,7 +299,7 @@ export function TabsPanel({
   empty,
   ...props
 }: TabsPanelProps) {
-  const { value } = useTabs('TabsPanel');
+  const { value, fill } = useTabs('TabsPanel');
   const swipes = use(SwipeContext);
   const content =
     Children.toArray(children).length > 0 ? children : (empty ?? <NoContent />);
@@ -260,7 +308,11 @@ export function TabsPanel({
       <PanelPrimitive
         {...props}
         data-value={props.value}
-        className={cn(PANEL_CLASS, className)}
+        className={cn(
+          PANEL_CLASS,
+          fill && cn(FILL_PANEL_CLASS, 'flex-1'),
+          className,
+        )}
       >
         {content}
       </PanelPrimitive>
@@ -272,7 +324,7 @@ export function TabsPanel({
       keepMounted
       data-value={props.value}
       inert={value !== props.value}
-      className={cn(SWIPE_PANEL_CLASS, className)}
+      className={cn(SWIPE_PANEL_CLASS, fill && FILL_PANEL_CLASS, className)}
       // UI SDK hides a panel that isn't selected; here it stays in view,
       // beside the others, made inert instead.
       render={(part) => <div {...part} hidden={undefined} />}

@@ -12,8 +12,10 @@ import {
 import { Section, type SettingsShape } from '../logic/shared/index.ts';
 import { AccountPanel } from './account-panel.tsx';
 
-const GUTTER_CLASS =
-  'pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8';
+const COLUMN_CLASS =
+  'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8';
+
+const PANEL_CLASS = `${COLUMN_CLASS} pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]`;
 
 const isSection = (value: unknown): value is Section =>
   Section.literals.some((section) => section === value);
@@ -31,16 +33,17 @@ export function Body(
           <HeaderTitle>Settings</HeaderTitle>
         </Header>
       }
-      contentClassName="flex min-h-full flex-col px-0 @3xl/page:px-0"
+      scroll={false}
     >
       <Tabs
+        fill
         value={self.model.section}
         onValueChange={(section) =>
           isSection(section) && self.send({ _tag: 'SectionChosen', section })
         }
-        className="grow gap-2"
+        className="gap-2"
       >
-        <div className={GUTTER_CLASS}>
+        <div className={COLUMN_CLASS}>
           <TabsList
             variant="pill"
             aria-label="Settings"
@@ -51,15 +54,17 @@ export function Body(
             <TabsTab value="device">Device</TabsTab>
           </TabsList>
         </div>
-        <TabsPanels className="grow">
-          <TabsPanel value="apps" className={`pt-2 ${GUTTER_CLASS}`}>
-            {self.plugins}
+        <TabsPanels>
+          <TabsPanel value="apps">
+            <div className={PANEL_CLASS}>{self.plugins}</div>
           </TabsPanel>
-          <TabsPanel value="account" className={`pt-2 ${GUTTER_CLASS}`}>
-            <AccountPanel self={self} />
+          <TabsPanel value="account">
+            <div className={PANEL_CLASS}>
+              <AccountPanel self={self} />
+            </div>
           </TabsPanel>
-          <TabsPanel value="device" className={`pt-2 ${GUTTER_CLASS}`}>
-            {self.thisDevice}
+          <TabsPanel value="device">
+            <div className={PANEL_CLASS}>{self.thisDevice}</div>
           </TabsPanel>
         </TabsPanels>
       </Tabs>

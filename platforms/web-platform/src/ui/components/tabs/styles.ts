@@ -157,6 +157,24 @@ export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
 export const PANELS_CLASS =
   '[contain:inline-size] flex items-start overflow-x-auto overflow-y-hidden overscroll-x-none snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [touch-action:pan-y_pinch-zoom]';
 
+/**
+ * Tabs that fill the box they are in, a column: the row of tabs stays put
+ * and what is left is the panels', each scrolling on its own.
+ */
+export const FILL_CLASS = 'group/tabs min-h-0 flex-1';
+
+/**
+ * The panels of such Tabs, as tall as what is left. Once the panel in view
+ * has scrolled under the row of tabs, a hairline parts them, unless the
+ * row is a `line`, which has its own.
+ */
+export const FILL_PANELS_CLASS =
+  'min-h-0 flex-1 items-stretch border-t-(length:--hairline) border-transparent transition-[border-color] duration-150 data-under:border-border group-has-data-[variant=line]/tabs:border-transparent';
+
+/** A panel of such Tabs: it scrolls, and never hands a scroll on. */
+export const FILL_PANEL_CLASS =
+  'min-h-0 overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]';
+
 // What a panel is, swiping or not: the outline drawn inside it, as the
 // window it swipes in would cut off one drawn outside.
 const PANEL =

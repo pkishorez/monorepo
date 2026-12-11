@@ -306,9 +306,9 @@ describe('Tabs', () => {
     lay();
     scroll(200);
     const [one, two, three] = panelsOf();
-    expect(one!.inert).toBe(false);
-    expect(two!.inert).toBe(false);
-    expect(three!.inert).toBe(true);
+    expect(one!.hasAttribute('inert')).toBe(false);
+    expect(two!.hasAttribute('inert')).toBe(false);
+    expect(three!.hasAttribute('inert')).toBe(true);
   });
 
   it('stops the slide where it is when a mouse takes the panels', () => {
@@ -863,4 +863,62 @@ describe('Tabs', () => {
     );
     expect(tabsOf()[0]!.className).toMatch(/flex-1$/);
   });
+});
+
+describe('Tabs that fill', () => {
+  const Filling = ({ fill, value }: { fill: boolean; value: string }) => (
+    <Tabs fill={fill} value={value}>
+      <TabsList aria-label="Settings">
+        <TabsTab value="one">One</TabsTab>
+        <TabsTab value="two">Two</TabsTab>
+      </TabsList>
+      <TabsPanels>
+        <TabsPanel value="one">Long</TabsPanel>
+        <TabsPanel value="two">Short</TabsPanel>
+      </TabsPanels>
+    </Tabs>
+  );
+
+  const scrolled = (panel: HTMLElement, top: number) =>
+    act(() => {
+      panel.scrollTop = top;
+      panel.dispatchEvent(new Event('scroll'));
+    });
+
+  const under = () => viewport().hasAttribute('data-under');
+
+  it('gives each panel its own scroll', () => {
+    draw(<Filling fill value="one" />);
+    for (const panel of panelsOf())
+      expect(panel.className).toContain('overflow-y-auto');
+    draw(<Filling fill={false} value="one" />);
+    for (const panel of panelsOf())
+      expect(panel.className).not.toContain('overflow-y-auto');
+  });
+
+  it('parts the panel in view from the tabs only while it has scrolled', () => {
+    draw(<Filling fill value="one" />);
+    const [one, two] = panelsOf();
+    expect(under()).toBe(false);
+    scrolled(one!, 200);
+    expect(under()).toBe(true);
+    draw(<Filling fill value="two" />);
+    expect(under()).toBe(false);
+    expect(one!.scrollTop).toBe(200);
+    expect(two!.scrollTop).toBe(0);
+    draw(<Filling fill value="one" />);
+    expect(under()).toBe(true);
+  });
+});
+
+it('keeps the panel in view touchable whatever makes it inert', async () => {
+  draw(<Swiping />);
+  sized(viewport(), { clientWidth: 400 });
+  const [one, two] = panelsOf();
+  await act(async () => {
+    one!.setAttribute('inert', '');
+    two!.removeAttribute('inert');
+  });
+  expect(one!.hasAttribute('inert')).toBe(false);
+  expect(two!.hasAttribute('inert')).toBe(true);
 });

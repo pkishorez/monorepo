@@ -366,7 +366,7 @@ export function createTabsMotion(): TabsMotion {
     const at = position();
     if (at === undefined) return;
     panels().forEach((panel, index) => {
-      panel.inert = Math.abs(index - at) >= 0.999;
+      panel.toggleAttribute('inert', Math.abs(index - at) >= 0.999);
     });
   };
 
@@ -904,9 +904,15 @@ export function createTabsMotion(): TabsMotion {
               place();
             });
       resize?.observe(element);
+      // UI SDK, as it shows a panel again, undoes what it did as it last
+      // hid it, and leaves it inert: a panel in view that takes no touch.
+      // Whatever writes `inert`, where the panels are has the last word.
+      const guard = new MutationObserver(wake);
+      guard.observe(element, { subtree: true, attributeFilter: ['inert'] });
       return () => {
         clearTimeout(timer);
         resize?.disconnect();
+        guard.disconnect();
         element.removeEventListener('scroll', onScroll);
         element.removeEventListener('touchstart', onDown);
         element.removeEventListener('touchmove', onMove);

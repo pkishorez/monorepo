@@ -89,13 +89,35 @@ panels to it, and the rest rides along. When the swipe comes to rest on
 a panel, its tab is selected.
 
 A panel takes a touch as soon as it is on screen, before it is selected.
-Give each panel its own `overflow-y-auto` and a height, as a page with
-tabs that stay put does, and each keeps its own place.
 
 When the tabs don't fit, the row fades out at an end with more tabs past
 it, so it is clear there is more. The fade is a `mask-image`, so it
 works on any background, and it shrinks as that end nears: at the end
 itself, nothing is faded, and no tab is hidden behind it.
+
+## A screen of tabs
+
+When the tabs are the whole screen, pass `fill`, in a column that has a
+height, such as a `Page` with `scroll={false}`:
+
+```tsx
+<Page header={<Header>…</Header>} scroll={false}>
+  <Tabs fill defaultValue="apps">
+    …
+  </Tabs>
+</Page>
+```
+
+The row of tabs stays put, and each panel scrolls on its own and keeps
+its place, so a short panel never scrolls because another is long, and a
+swipe always lands on a panel where you left it. Once the panel in view
+has scrolled, a hairline parts it from the row.
+
+Without `fill`, the panels are as tall as the tallest of them, and scroll
+with the page around them: right for a small set of tabs inside a longer
+page.
+
+## Edge to edge
 
 For the content to move, not a box, let the panels reach the edges of
 the screen: give them no border or background of their own, and pad

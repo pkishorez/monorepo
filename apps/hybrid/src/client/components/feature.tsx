@@ -184,9 +184,6 @@ function Docs({ doc }: { readonly doc: Doc }) {
 const COLUMN =
   'mx-auto w-full max-w-3xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] @3xl/page:px-8';
 
-/** A panel that scrolls on its own, so a swipe always meets the other at its top. */
-const PANEL = 'overflow-y-auto overscroll-contain';
-
 /** Room under a panel's end for the home indicator. */
 const PANEL_END = 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]';
 
@@ -208,15 +205,15 @@ export function Feature({
 }) {
   return (
     <Screen title={title} fill>
-      <Tabs defaultValue="try" className="min-h-0 flex-1 gap-0">
+      <Tabs fill defaultValue="try" className="gap-0">
         <div className={cn(COLUMN, 'shrink-0 pt-1 pb-3')}>
           <TabsList aria-label={`${title} views`}>
             <TabsTab value="try">Try it</TabsTab>
             <TabsTab value="docs">Docs</TabsTab>
           </TabsList>
         </div>
-        <TabsPanels className="min-h-0 flex-1 items-stretch">
-          <TabsPanel value="try" className={PANEL}>
+        <TabsPanels>
+          <TabsPanel value="try">
             <div className={cn(COLUMN, PANEL_END, 'space-y-8 pt-3')}>
               <header className="space-y-3">
                 <p className="text-body text-pretty text-muted-foreground">
@@ -227,7 +224,7 @@ export function Feature({
               {children}
             </div>
           </TabsPanel>
-          <TabsPanel value="docs" className={PANEL}>
+          <TabsPanel value="docs">
             <div className={cn(COLUMN, PANEL_END, 'pt-5')}>
               <Docs doc={doc} />
             </div>
