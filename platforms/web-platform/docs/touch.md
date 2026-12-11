@@ -40,10 +40,12 @@ glossary's: see [CONTEXT.md](../CONTEXT.md) and, for Code, `apps/code/CONTEXT.md
 
 - **Nothing to type: a drawer**, `<Dialog phone="drawer">`.
 - **A field anywhere in it: a dialog at the top**, `<Dialog phone="top">`,
-  even when the field shows only after a tap. It keeps to the top half of the
-  screen and scrolls inside, so it stays put as the keyboard comes and goes and
-  as focus moves between fields. Put its main button at the top, beside the
-  title, where it stays in sight.
+  even when the field shows only after a tap. It is as tall as what it holds,
+  with nothing to scroll unless the screen is too short for it. While a field
+  has focus it keeps to the top half of the screen, scrolling there, with that
+  field at its top. It does so on the press, before the focus, so iOS finds the
+  field clear of the keyboard and never moves the page. Put its title and main
+  button in a `DialogBar`, which holds at the top.
 - Never put a field in a drawer. It sits where the keyboard rises, and can only
   get out of the way by knowing the keyboard's height. In a frame, as every
   Connect app is, iOS never tells it.

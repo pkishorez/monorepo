@@ -63,10 +63,12 @@ wider than 640px. On anything larger it is always a box in the middle of
 the screen. The parts inside are the same either way, so a dialog is
 written once.
 
-- `phone="top"` is for a dialog with a field. The box sits at the top and
-  never grows past the top half of the screen: more than that scrolls
-  inside it. The keyboard comes and goes below, and the dialog stays
-  where it is. Put the main button beside the title, so it stays in sight.
+- `phone="top"` is for a dialog with a field. The box hangs from the top
+  and is as tall as what it holds. When a field is tapped it keeps to the
+  top half of the screen, with that field at its top, and the rest scrolls
+  there: the keyboard covers nothing and the page never moves. Put the
+  title and the main button in a `DialogBar` in place of `DialogActions`;
+  it holds at the top, so the button stays in sight.
 - `phone="drawer"` is for a dialog with nothing to type in. It shows as a
   [Drawer](/web-platform/drawer), a sheet rising from the bottom, within
   thumb reach, that a swipe down closes.

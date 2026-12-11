@@ -307,7 +307,8 @@ Apps compose web-platform's components; they never restyle them.
 - **On a phone, typing decides its shape.** Nothing to type in, a drawer:
   `phone="drawer"`, within thumb reach, closed by a swipe, a question of
   one line included. A field anywhere in it, the top of the screen:
-  `phone="top"`, clear of the keyboard. A field never goes in a drawer.
+  `phone="top"`, clear of the keyboard, with a `DialogBar` for its title and
+  main button. A field never goes in a drawer.
 - **A drawer is a phone's shape, never a desktop's.** A Drawer is a
   Dialog that is always a drawer on a phone, for a task made for a
   thumb: filters, a picker, a question. The actions on one thing are a

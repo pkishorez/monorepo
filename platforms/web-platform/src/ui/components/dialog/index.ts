@@ -1,6 +1,7 @@
 export {
   Dialog,
   DialogActions,
+  DialogBar,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -10,6 +11,7 @@ export {
 
 export type {
   DialogActionsProps,
+  DialogBarProps,
   DialogCloseProps,
   DialogContentProps,
   DialogDescriptionProps,

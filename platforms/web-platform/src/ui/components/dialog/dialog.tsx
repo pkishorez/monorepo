@@ -34,6 +34,7 @@ import {
   ABOVE_CLASS,
   ACTIONS_CLASS,
   BACKDROP_CLASS,
+  BAR_CLASS,
   CONTENT_CLASS,
   DESCRIPTION_CLASS,
   GRIP_CLASS,
@@ -44,6 +45,7 @@ import {
   TITLE_CLASS,
   TOP_CLASS,
 } from './styles.ts';
+import { isField, typedIn } from './typing.ts';
 
 /*
  * A side task over the page, to finish or to leave, drawn in the tokens.
@@ -52,10 +54,11 @@ import {
  * press outside, and a Close part that waits for its action. This adds
  * how it looks, and one choice: its shape on a phone.
  *
- * `phone="top"` is for a dialog that is typed in: the box sits at the top
- * of a phone, no taller than its top half, and scrolls inside. A keyboard
- * never reaches it, so nothing moves and nothing is measured. That matters
- * in a frame, where iOS tells the page nothing of the keyboard.
+ * `phone="top"` is for a dialog that is typed in: the box hangs from the
+ * top of a phone, as tall as what it holds. While a field in it has focus
+ * it keeps to the top half, which a keyboard never reaches, and scrolls
+ * there with that field at its top, so the page behind never moves. How is
+ * in `typing.ts`.
  *
  * `phone="drawer"` shows the same dialog as a drawer on a phone: a sheet
  * rising from the bottom, within thumb reach, that a swipe down closes.
@@ -120,8 +123,8 @@ const PINNED: Partial<SheetPhysics> = {
 export type DialogProps = Omit<PrimitiveProps, 'presentation'> & {
   /**
    * Its shape on a phone: a `dialog` in the middle of the screen, the
-   * default; `top`, the box at the top, clear of the keyboard, for one
-   * that is typed in; or a `drawer` rising from the bottom that a swipe
+   * default; `top`, the box hung from the top, for one that is typed in,
+   * which stays clear of the keyboard; or a `drawer` rising from the bottom that a swipe
    * down closes, for one that is not. On anything larger it is always a
    * dialog.
    */
@@ -211,24 +214,6 @@ export type DialogContentProps = Omit<
   /** Draws the box where it is in the page. A sheet is never inline. */
   readonly inline?: boolean;
 };
-
-const KEYBOARDLESS = new Set([
-  'button',
-  'checkbox',
-  'color',
-  'file',
-  'hidden',
-  'image',
-  'radio',
-  'range',
-  'reset',
-  'submit',
-]);
-
-const isField = (target: EventTarget | null) =>
-  target instanceof HTMLTextAreaElement ||
-  (target instanceof HTMLElement && target.isContentEditable) ||
-  (target instanceof HTMLInputElement && !KEYBOARDLESS.has(target.type));
 
 const KEYBOARD_SLIDE = {
   duration: 250,
@@ -322,6 +307,7 @@ export function DialogContent({
           <ContentPrimitive
             {...props}
             {...(inline === undefined ? {} : { inline })}
+            {...(atTop ? typedIn : {})}
             data-zone-gesture="disabled"
             className={cn(atTop ? TOP_CLASS : CONTENT_CLASS, className)}
           >
@@ -366,6 +352,26 @@ export function DialogDescription({
     ? (SheetDescriptionPrimitive as typeof DescriptionPrimitive)
     : DescriptionPrimitive;
   return <Part {...props} className={cn(DESCRIPTION_CLASS, className)} />;
+}
+
+export type DialogBarProps = Omit<ComponentProps<'div'>, 'className'> & {
+  /** Added last, so it wins over the bar's own classes. */
+  readonly className?: string;
+};
+
+/**
+ * For a dialog that is typed in: its title, and beside it the button that
+ * ends it, in place of `DialogActions`. It holds at the top as the rest
+ * scrolls, where no keyboard covers it.
+ */
+export function DialogBar({ className, ...props }: DialogBarProps) {
+  return (
+    <div
+      data-slot="dialog-bar"
+      {...props}
+      className={cn(BAR_CLASS, className)}
+    />
+  );
 }
 
 export type DialogActionsProps = Omit<ComponentProps<'div'>, 'className'> & {

@@ -68,14 +68,15 @@ export const CONTENT_CLASS = cn(
 );
 
 /**
- * The same box on a phone, for a dialog that is typed in: at the top of
- * the screen and never taller than its top half, the part a keyboard
- * leaves, so it stays where it is as the keyboard comes and goes.
+ * The same box on a phone, for a dialog that is typed in: hung from the
+ * top of the screen and as tall as what it holds. While a field in it has
+ * focus it is never taller than the top half, the part a keyboard leaves.
  */
 export const TOP_CLASS = cn(
   CONTENT_CLASS,
   'max-sm:pointer-coarse:top-[max(1rem,env(safe-area-inset-top))] max-sm:pointer-coarse:bottom-auto max-sm:pointer-coarse:my-0',
-  'max-sm:pointer-coarse:max-h-[calc(50svh-max(1rem,env(safe-area-inset-top)))]',
+  'max-sm:pointer-coarse:max-h-[calc(100dvh-max(1rem,env(safe-area-inset-top))-max(1rem,env(safe-area-inset-bottom)))]',
+  'max-sm:pointer-coarse:data-typing:max-h-[calc(50svh-max(1rem,env(safe-area-inset-top)))]',
 );
 
 /** The sheet from the bottom, when it shows as a drawer. */
@@ -102,6 +103,13 @@ export const TITLE_CLASS = 'text-lede';
 
 /** More about it, under the title. */
 export const DESCRIPTION_CLASS = 'text-body text-muted-foreground';
+
+/**
+ * The title and the main button beside it, held at the top of the box as
+ * the rest scrolls under, so the button is in sight while a keyboard is up.
+ */
+export const BAR_CLASS =
+  'sticky -top-6 z-sticky -mx-6 -mt-6 flex items-center justify-between gap-3 bg-popover px-6 pt-6 pb-2';
 
 /** The buttons that end it. */
 export const ACTIONS_CLASS = ACTIONS;

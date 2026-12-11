@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../../button/index.ts';
 import {
   Dialog,
@@ -110,7 +110,7 @@ describe('Dialog', () => {
     expect(classes(content)).toContain('bg-popover');
   });
 
-  it('sits in the top half of a phone when asked to, clear of the keyboard', () => {
+  it('hangs from the top of a phone when asked to, as tall as what it holds', () => {
     draw({ defaultOpen: true, phone: 'top' });
     const content = slot('dialog-content');
     expect(content?.getAttribute('data-presentation')).toBe('dialog');
@@ -118,10 +118,78 @@ describe('Dialog', () => {
       expect.arrayContaining([
         'max-sm:pointer-coarse:bottom-auto',
         'max-sm:pointer-coarse:my-0',
-        'max-sm:pointer-coarse:max-h-[calc(50svh-max(1rem,env(safe-area-inset-top)))]',
+        'max-sm:pointer-coarse:data-typing:max-h-[calc(50svh-max(1rem,env(safe-area-inset-top)))]',
         'overflow-y-auto',
       ]),
     );
+    expect(content?.hasAttribute('data-typing')).toBe(false);
+  });
+
+  describe('while it is typed in', () => {
+    const opened = () => {
+      act(() =>
+        root.render(
+          <Dialog defaultOpen phone="top">
+            <DialogContent>
+              <DialogTitle>Edit profile</DialogTitle>
+              <button type="button">Pick</button>
+              <label>
+                Name <input />
+              </label>
+              <input type="checkbox" />
+            </DialogContent>
+          </Dialog>,
+        ),
+      );
+      return slot('dialog-content')!;
+    };
+    const press = (target: Element) =>
+      act(
+        () =>
+          void target.dispatchEvent(
+            new MouseEvent('mousedown', { bubbles: true }),
+          ),
+      );
+
+    it('keeps to the top half from the press, before the focus it brings', () => {
+      const box = opened();
+      const field = box.querySelector('input')!;
+      press(field);
+      expect(box.hasAttribute('data-typing')).toBe(true);
+      expect(document.activeElement).not.toBe(field);
+    });
+
+    it('is ready for a press on the label too, and not for a button', () => {
+      const box = opened();
+      press(box.querySelector('button')!);
+      press(box.querySelector('input[type=checkbox]')!);
+      expect(box.hasAttribute('data-typing')).toBe(false);
+      press(box.querySelector('label')!);
+      expect(box.hasAttribute('data-typing')).toBe(true);
+    });
+
+    it('grows back a moment after the field is left, never under the press that left it', () => {
+      const box = opened();
+      const field = box.querySelector('input')!;
+      vi.useFakeTimers();
+      act(
+        () =>
+          void field.dispatchEvent(
+            new FocusEvent('focusin', { bubbles: true }),
+          ),
+      );
+      expect(box.hasAttribute('data-typing')).toBe(true);
+      act(
+        () =>
+          void field.dispatchEvent(
+            new FocusEvent('focusout', { bubbles: true }),
+          ),
+      );
+      expect(box.hasAttribute('data-typing')).toBe(true);
+      act(() => vi.runAllTimers());
+      expect(box.hasAttribute('data-typing')).toBe(false);
+      vi.useRealTimers();
+    });
   });
 
   it('dims the page behind it', () => {
