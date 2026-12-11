@@ -30,7 +30,6 @@ export const PluginTabShape = Actor.define('PluginTab', {
         online: Schema.Boolean,
         line: Schema.String,
         tone: Schema.Literals(['ready', 'busy', 'failed', 'idle']),
-        stale: Schema.Boolean,
         why: Schema.NullOr(Schema.String),
       }),
     ),

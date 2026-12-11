@@ -45,7 +45,7 @@ describe('what This device shows', () => {
     expect(bytesText(18_432)).toBe('18 KB');
   });
 
-  it('opens each app’s own page with its About screen, or says it can’t', () => {
+  it('opens each app’s own page at its About, or says it can’t', () => {
     expect(
       appRowsOf(
         [],

@@ -139,17 +139,17 @@ as the other fades in. With no door at all it says the page can’t be reached
 from here, and a page that can’t start says "<App> didn’t open", with **Try
 again** (ADR 0054).
 
-Once drawn, the page stays while the app restarts, fails or is stopped: a
-line under it, above the tab bar, has the dot, "<App> is getting ready", "isn't
-working" or "isn’t running", and **Computers**.
+Once drawn, the page stays while the app restarts, fails or is stopped. The
+Hub adds nothing to it: the line under the app's own title says what is
+wrong (ADR 0057).
 
 When every Computer that runs it is offline, or this device is, the page
 still opens: it shows what it kept on this device, such as Video's offline
 copies, from its own cache. An app not yet open here that runs nowhere it can
-be used has no page: the panel says why over its glyph: "<App> is getting ready", "isn't
-working" or "isn’t running", one line on when it opens, a row per Computer
-with its dot and status, the whole reason where it isn't working, **Reload**
-to try it again on each of those, and **Open Computers**.
+be used has no page. The panel is one `PageMessage`, placed where the app's
+own would be, so going from one to the other moves nothing: "Getting <App>
+ready…" with a spinner, "<App> isn’t working" with the Computer, its whole
+reason and **Reload**, or "<App> is stopped" with **Open Computers**.
 
 ### Settings
 
@@ -170,21 +170,35 @@ Header "Settings" and pill tabs **Apps**, **Account**, **Device**.
   size: who is signed in and the app pages opened, and each account's
   Computers and apps. Whether the browser keeps it for good, with **Keep
   it** (or **Ask again**) to ask. "Apps on this device", a row per app that
-  opens its About screen in a new tab. **Clear Connect's data on this
+  opens its About tab in a new tab. **Clear Connect's data on this
   device…** (confirm, then it reloads), which says each app clears its own.
 
-### A Plugin's About screen
+### A Plugin's page
 
-Every Plugin's page has an info button at the header's end that opens
-"About <app>": a sheet on a phone, a dialog on a wider screen, in the
-same inset lists. Its icon and title, "On this device"; a row per Computer
-with its dot and the Version it runs; the page's own state: up to date,
-"Updating to <v>", "Waiting to go online" or not known. "Storage": the
-estimate, labelled as one, then what this device keeps per Computer of the
-account (rows and Files) and a line for other accounts. Whether the
-browser keeps it for good, with **Keep it**. **Clear this app's data on
-this device…** asks once, in place, with **Cancel** and a destructive
-**Clear and reload**.
+The kit draws it, the same for every app (ADR 0057). Top left, one button:
+the app's title with a chevron, and one fixed 20px line under it, in caption.
+The line names the Computer, or "3 Computers" in an app that shows them
+together. When something is wrong it has a dot and says what: "Studio is
+away", "Not working on Studio", "1 of 3 Computers online", "This phone is
+offline". Connecting stays silent for two seconds. The line cross-fades in
+150ms and nothing else moves. The top right is the app's own.
+
+The title opens a drawer, from the bottom on a phone and under the title on
+a wider screen, with two tabs at one height:
+
+- **Computers**: a row per Computer with its dot and status, the whole reason
+  and **Reload** where it isn't working. In an app of one Computer, a tap
+  picks it.
+- **About**: the Version of the page, "Up to date", "Updating to <v>…" or
+  "Offline". What this device keeps, in all, per Computer of the account and
+  for other accounts. "The browser may clear it", with **Keep it**, while the
+  browser has not promised to. **Clear saved data…** asks once, in place,
+  with **Cancel** and a destructive **Clear**.
+
+With a saved copy, the content stays and is read-only; a text field says
+"Read-only for now". With nothing to show, one `PageMessage` has at most one
+button. A change the Computer did not take says so on its own item, "Not
+saved · Try again", never in a banner.
 
 ## 5. Copy
 

@@ -1,31 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import {
   brokenOf,
-  closedOf,
   framedUrlOf,
   isOpen,
+  messageOf,
 } from '../logic/shared/index.ts';
 import type { Standing } from '../logic/shared/index.ts';
 
 const tab = (standing: Standing) => ({
   props: { title: 'Video', standing, places: [] },
+  state: { _tag: 'Finding' } as const,
 });
 
 describe('a plugin tab', () => {
   it('opens its page while a Computer runs it', () => {
     expect(isOpen(tab('running'))).toBe(true);
-    expect(closedOf(tab('running'))).toBeNull();
+    expect(messageOf(tab('running'))).toBeNull();
   });
 
   it('opens its page while every Computer is offline, so the page shows what it kept', () => {
     expect(isOpen(tab('offline'))).toBe(true);
-    expect(closedOf(tab('offline'))).toBeNull();
+    expect(messageOf(tab('offline'))).toBeNull();
   });
 
   it('says why while it is starting, failed or stopped', () => {
     for (const standing of ['starting', 'failed', 'stopped'] as const) {
       expect(isOpen(tab(standing))).toBe(false);
-      expect(closedOf(tab(standing))?.headline).toContain('Video');
+      expect(messageOf(tab(standing))?.title).toContain('Video');
     }
   });
 
@@ -36,7 +37,6 @@ describe('a plugin tab', () => {
       online,
       line: '',
       tone: 'failed' as const,
-      stale: !online,
       why,
     });
     const places = [
@@ -47,6 +47,21 @@ describe('a plugin tab', () => {
     expect(
       brokenOf({ props: { title: 'Video', standing: 'failed', places } }),
     ).toEqual(['mac']);
+    expect(
+      messageOf({
+        props: { title: 'Video', standing: 'failed', places },
+        state: { _tag: 'Finding' },
+      }),
+    ).toMatchObject({ text: 'On mac: Install yt-dlp.', offers: 'reload' });
+  });
+
+  it('says why its page didn’t open, and offers to try again', () => {
+    expect(
+      messageOf({
+        props: tab('running').props,
+        state: { _tag: 'Failed', url: 'x', why: 'No answer.' },
+      }),
+    ).toMatchObject({ title: 'Video didn’t open', offers: 'retry' });
   });
 
   it('keeps its page once shown while the app restarts or fails, and opens none before that', () => {

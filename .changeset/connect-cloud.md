@@ -51,6 +51,7 @@ Cloud is one Cloudflare Worker and its D1 database. It serves the Hub, the Heart
 - Settings says "Up to date" after a deploy that changed only Cloud. It compared commits, so it showed "Downloading the newest build…" for good with nothing to download. `/rpc/version` now also gives `build`, the app it serves.
 - With Settings open, a newer build starts downloading as soon as Cloud has it. It waited until the app was next opened, or up to an hour.
 - An app's tab keeps Connect's logo, busy, until the app has drawn, where the loader used to leave a blank page behind. One that draws at once, as a page kept on this device does, just fades in. A page that can't start says so, with "Try again", and tries again by itself once its app runs (ADR 0054).
-- An open app stays open while it restarts, fails or is stopped, with a line under it saying so. It used to close and lose your place.
+- An open app stays open while it restarts, fails or is stopped. It used to close and lose your place. The Hub draws nothing under it: the line under the app's own title says what is wrong.
+- An app that can't open yet says why in one message, with one button, at the place the app's own messages show, so nothing moves as it opens.
 - An app turned on from Settings fills its tab. Its page was measured while out of sight, so it kept the notch's room a second time.
 - Settings: Apps, Account and Device each scroll on their own under tabs that stay put. A short one no longer scrolls into blank space because another is long.

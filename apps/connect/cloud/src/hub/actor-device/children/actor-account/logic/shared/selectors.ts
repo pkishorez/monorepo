@@ -434,7 +434,6 @@ export const tabPropsOf = (account: Account, key: string) => {
       online,
       line: shown.line,
       tone: shown.tone,
-      stale: shown.stale,
       why: shown.why,
     })),
   };

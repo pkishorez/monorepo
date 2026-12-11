@@ -62,7 +62,7 @@ Version: the shell compares the Version of the code it runs
 once per Version in a tab and never offline. Each app installs on its own
 from its own address, standalone, and signs in through the door's usual
 redirect. The shell marks the page's root with the Version it loaded and
-how its update stands, for the kit's About screen. Settings → Device shows
+how its update stands, for the kit's About. Settings → Device shows
 and clears only what the Hub keeps; each app clears its own from its About
 screen
 ([ADR 0049](../docs/adr/0049-each-origin-shows-and-clears-only-what-it-keeps.md)).

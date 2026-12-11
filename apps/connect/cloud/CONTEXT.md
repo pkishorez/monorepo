@@ -77,5 +77,5 @@ A Plugin door an account opened from this Hub, kept in `connect:doors` with the 
 _Avoid_: visited plugin, door list
 
 **Kept on this device**:
-What the Hub keeps in this browser, measured for Settings' Device tab: `connect:device` (who is signed in, and the last), `connect:doors` (the Known doors) and each account's Listing, beside the browser's estimate and whether it keeps them for good. Clearing it deletes every Listing and reloads; `connect:device` and `connect:doors` stay, so a later sign-out still tidies each app. Each app's own data is cleared from its About screen.
+What the Hub keeps in this browser, measured for Settings' Device tab: `connect:device` (who is signed in, and the last), `connect:doors` (the Known doors) and each account's Listing, beside the browser's estimate and whether it keeps them for good. Clearing it deletes every Listing and reloads; `connect:device` and `connect:doors` stay, so a later sign-out still tidies each app. Each app's own data is cleared from its own About.
 _Avoid_: cache size, quota

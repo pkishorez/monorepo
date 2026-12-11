@@ -1,7 +1,9 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { PluginTabShape, Standing } from './shape.ts';
 
-type Tab = Pick<InstanceOf<typeof PluginTabShape>, 'state' | 'props'>;
+type Full = InstanceOf<typeof PluginTabShape>;
+
+type Tab = Pick<Full, 'state' | 'props'>;
 
 export const urlOf = ({ state }: Pick<Tab, 'state'>) =>
   state._tag === 'Loading' || state._tag === 'Shown' ? state.url : null;
@@ -21,31 +23,88 @@ export const brokenOf = ({
     .filter(({ online, why }) => online && why !== null)
     .map(({ id }) => id);
 
-type Closed = Exclude<Standing, 'running' | 'offline'>;
+export interface Message {
+  readonly about: 'starting' | 'failed' | 'stopped' | 'page' | 'nowhere';
+  readonly title: string;
+  readonly text: string;
+  readonly offers: 'reload' | 'computers' | 'retry' | null;
+}
 
-const HEADLINE = {
-  starting: (title: string) => `${title} is getting ready`,
-  failed: (title: string) => `${title} isn’t working`,
-  stopped: (title: string) => `${title} isn’t running`,
-} as const satisfies Record<Closed, (title: string) => string>;
-
-const ABOUT = {
-  starting: 'It opens here as soon as it’s ready.',
-  failed: 'It opens here once it works on one of your Computers.',
-  stopped: 'Start it on a Computer to open it here.',
-} as const satisfies Record<Closed, string>;
-
-const TONE = {
-  starting: 'busy',
-  failed: 'failed',
-  stopped: 'idle',
-} as const satisfies Record<Closed, string>;
-
-export const closedOf = ({ props }: Pick<Tab, 'props'>) =>
-  props.standing === 'running' || props.standing === 'offline'
-    ? null
-    : {
-        headline: HEADLINE[props.standing](props.title),
-        about: ABOUT[props.standing],
-        tone: TONE[props.standing],
+const closedOf = ({ props }: Pick<Tab, 'props'>): Message | null => {
+  const { title, standing, places } = props;
+  switch (standing) {
+    case 'running':
+    case 'offline':
+      return null;
+    case 'starting': {
+      const place = places.find(
+        ({ online, tone }) => online && tone === 'busy',
+      );
+      return {
+        about: 'starting',
+        title: `Getting ${title} ready…`,
+        text:
+          place === undefined
+            ? 'It opens here as soon as it’s ready.'
+            : `${place.computer}: ${place.line}`,
+        offers: null,
       };
+    }
+    case 'failed': {
+      const place = places.find(({ online, why }) => online && why !== null);
+      return {
+        about: 'failed',
+        title: `${title} isn’t working`,
+        text:
+          place === undefined
+            ? 'It opens here once it works on one of your Computers.'
+            : `On ${place.computer}: ${place.why}`,
+        offers: place === undefined ? 'computers' : 'reload',
+      };
+    }
+    case 'stopped':
+      return {
+        about: 'stopped',
+        title: `${title} is stopped`,
+        text: 'Start it on a Computer to open it here.',
+        offers: 'computers',
+      };
+  }
+};
+
+export const messageOf = (tab: Tab): Message | null => {
+  if (framedUrlOf(tab) !== null) return null;
+  const closed = closedOf(tab);
+  if (closed !== null) return closed;
+  switch (tab.state._tag) {
+    case 'Failed':
+      return {
+        about: 'page',
+        title: `${tab.props.title} didn’t open`,
+        text: 'One of its Computers must be online the first time.',
+        offers: 'retry',
+      };
+    case 'Unreachable':
+      return {
+        about: 'nowhere',
+        title: `${tab.props.title} can’t be reached from here`,
+        text: 'This copy of Connect has no address set up for apps.',
+        offers: null,
+      };
+    default:
+      return null;
+  }
+};
+
+export const noteOf = (tab: Tab & Pick<Full, 'model'>): string | null => {
+  switch (messageOf(tab)?.offers) {
+    case 'reload':
+      return tab.model.refused === null
+        ? null
+        : `Couldn’t reload it. ${tab.model.refused}`;
+    case 'retry':
+      return tab.state._tag === 'Failed' ? tab.state.why : null;
+    default:
+      return null;
+  }
+};
