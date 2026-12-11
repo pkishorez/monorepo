@@ -282,24 +282,21 @@ const findingsOf = (
       `The restriction from '${from}' covers no file this area checks. Remove it, or fix its "from".`,
   );
 
-  const named = config.areas.reduce(
-    (sum, area) => sum + area.doors.length + area.exceptions.length,
-    0,
-  );
   return {
     violations: found.sort(byPlace),
-    warnings:
-      named > mostNamed
+    warnings: config.areas.flatMap((area) => {
+      const named = area.doors.length + area.exceptions.length;
+      return named > mostNamed
         ? [
             {
-              kind: 'loose',
+              kind: 'loose' as const,
               file: configPath,
-              line: 1,
-              column: 1,
-              message: `This package names ${named} doors and exceptions, and more than ${mostNamed} says its folders do not follow its parts. Move code below what uses it until fewer are needed.`,
+              ...placeOf(area.name),
+              message: `The area '${area.name}' names ${named} doors and exceptions, and more than ${mostNamed} says its folders do not follow its parts. Move code below what uses it until fewer are needed.`,
             },
           ]
-        : [],
+        : [];
+    }),
     excepted: excepted.sort(byPlace),
     doors: [...doors].sort(),
   };
@@ -335,8 +332,8 @@ const entryPlaces = (
   text: string,
 ): ((
   area: string,
-  key: string,
-  index: number,
+  key?: string,
+  index?: number,
 ) => { readonly line: number; readonly column: number }) => {
   const [statement] = parseSync(
     'config.js',
@@ -349,10 +346,16 @@ const entryPlaces = (
     statement?.type === 'ExpressionStatement'
       ? statement.expression
       : undefined;
+  const areas = valueOf(top, 'areas');
   return (area, key, index) => {
-    const list = valueOf(valueOf(valueOf(top, 'areas'), area), key);
+    const named = valueOf(areas, area);
+    const list = key === undefined ? undefined : valueOf(named, key);
     const entry =
-      list?.type === 'ArrayExpression' ? list.elements[index] : undefined;
+      key === undefined
+        ? named
+        : list?.type === 'ArrayExpression' && index !== undefined
+          ? list.elements[index]
+          : undefined;
     const before = text.slice(0, (entry?.start ?? 1) - 1).split('\n');
     return { line: before.length, column: (before.at(-1)?.length ?? 0) + 1 };
   };

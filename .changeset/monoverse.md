@@ -17,7 +17,7 @@ A new package, released for the first time. It holds the rules this monorepo's c
 - The `kabuki` preset refuses `react` in `logic/`.
 - Modules of a package that import each other in a cycle, through doors or exceptions, are a problem, shown with the cycle's path. No exception lifts it.
 - A child that imports the parent using it, through a door or an exception, is such a cycle too.
-- A package that names more than three doors and exceptions gets a warning, which is printed and fails nothing.
+- An area that names more than three doors and exceptions gets a warning, which is printed and fails nothing.
 - Its JSON Schema ships as `@kestack/monoverse/schema.json`.
 - The imports rule: a file may import any file in its own module, and the index file of any module below it. Beside or above it, it may import only a door's index file.
 - Imports are followed as TypeScript and Node follow them: relative paths, tsconfig `paths`, package.json `imports` and a package naming itself.

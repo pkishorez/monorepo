@@ -229,8 +229,9 @@ the tree cannot hold as it is, say so once, with the reason.
   restriction whose `from` covers no checked file are problems too, told
   once on the `monoverse.json`, so none outlives the code it was written
   for. A preset's own restriction is never one.
-- More than three doors and exceptions named in one `monoverse.json` is a
-  warning. The folders a preset opens do not count.
+- More than three doors and exceptions named in one area is a warning, told
+  on that area. A large package split into areas is several small stories,
+  each held to the limit. The folders a preset opens do not count.
 
 ### Break a cycle
 
@@ -279,7 +280,7 @@ project.importsOf('alias/src/start.ts');
   `cycle`, `unused-door`, `unused-exception` or `stale-restriction`; `to`
   is the file imported, when there is one.
 - A `Checked` result gives `warnings` beside its `violations`, each of kind
-  `loose`: too many named doors and exceptions.
+  `loose`: too many doors and exceptions named in one area.
 - A `Checked` result also gives `excepted`, each import a door or an
   exception lets through, with `by` saying which, and `doors`, every door
   folder that holds a checked file and every named door, so a view can mark the doors nothing

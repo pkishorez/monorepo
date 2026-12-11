@@ -464,11 +464,45 @@ describe('warnings', () => {
         kind: 'loose',
         file: 'monoverse.json',
         line: 1,
-        column: 1,
+        column: 42,
         message: expect.stringMatching(
-          /^This package names 4 doors and exceptions/,
+          /^The area 'src' names 4 doors and exceptions/,
         ),
       },
+    ]);
+  });
+
+  it('count each area by itself, and say which one', () => {
+    const named = (parts: readonly string[]) => {
+      const areas = ['src/core', 'src/web'];
+      return check(
+        Object.fromEntries(
+          areas.map((area) => [
+            area,
+            {
+              ...plain,
+              doors: parts.map((part) => ({ path: `${area}/${part}`, reason })),
+            },
+          ]),
+        ),
+        Object.fromEntries(
+          areas.flatMap((area) => [
+            ...parts.map((part) => [`${area}/${part}/index.ts`, []] as const),
+            [
+              `${area}/user/index.ts`,
+              parts.map((part) => `../${part}/index.ts`),
+            ] as const,
+          ]),
+        ),
+      );
+    };
+    const two = named(['a', 'b']);
+    expect([two.violations, two.warnings]).toEqual([[], []]);
+    const four = named(['a', 'b', 'c', 'd']);
+    expect(four.violations).toEqual([]);
+    expect(four.warnings.map(({ message }) => message.slice(0, 22))).toEqual([
+      "The area 'src/core' na",
+      "The area 'src/web' nam",
     ]);
   });
 });

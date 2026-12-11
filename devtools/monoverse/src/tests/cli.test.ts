@@ -166,7 +166,7 @@ describe('monoverse lint', () => {
     const { status, out } = lint('packages/loose');
     expect(status).toBe(0);
     expect(out).toContain(
-      '  monoverse.json:1:1  warning: This package names 4 doors and exceptions',
+      `  monoverse.json:1:17  warning: The area 'src' names 4 doors and exceptions`,
     );
     expect(out).toContain(
       'monoverse: checked 1 package, no problems, and 1 warning.\n',

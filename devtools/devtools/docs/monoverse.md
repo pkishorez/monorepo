@@ -173,8 +173,9 @@ a Violation.
 _Avoid_: error, lint failure
 
 **Warning**:
-What `monoverse lint` says of a Package without failing it: so far, that its
-monoverse.json names more than three doors and exceptions. Listed with the
+What `monoverse lint` says of a Package without failing it: so far, that an
+area of its monoverse.json names more than three doors and exceptions, told
+for each such area. Listed with the
 selection that holds the monoverse.json, never counted up the tree.
 _Avoid_: soft violation
 

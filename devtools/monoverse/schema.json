@@ -23,7 +23,7 @@
       },
       "additionalProperties": {
         "type": "object",
-        "description": "The rules of the files in this folder. Nothing is taken from an area around it.",
+        "description": "The rules of the files in this folder. Nothing is taken from an area around it. More than three doors and exceptions named in one area is a warning.",
         "properties": {
           "preset": {
             "description": "Ready-made rules. default: code is shared only through shared/ and contract/ folders, and a contract/ exports only Context.Service, error classes and plain fixed strings as values. kabuki: a Kabuki app's doors and contracts, stories/ as a tree (it imports its Actor's index file and the stories/ below it), and no react in logic/.",
