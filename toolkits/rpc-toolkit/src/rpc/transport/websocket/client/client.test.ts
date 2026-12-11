@@ -3,11 +3,6 @@ import { RpcGroup } from 'effect/rpc';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { client } from './client.ts';
 
-/*
- * What `client` hands the WebSocket constructor: the resolved URL and the
- * protocols offered. A fake WebSocket records each dial and never opens.
- */
-
 const dials: Array<{ url: string; protocols: unknown }> = [];
 const sockets: Array<FakeWebSocket> = [];
 

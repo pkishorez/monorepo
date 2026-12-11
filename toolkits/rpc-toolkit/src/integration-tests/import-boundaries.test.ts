@@ -17,7 +17,6 @@ function externalImports(entry: string, seen = new Set<string>()): Set<string> {
   );
   const result = new Set<string>();
   const visit = (node: ts.Node) => {
-    // A type-only import is gone at runtime, so it never reaches a bundle.
     const typeOnly =
       (ts.isImportDeclaration(node) && node.importClause?.isTypeOnly) ||
       (ts.isExportDeclaration(node) && node.isTypeOnly);

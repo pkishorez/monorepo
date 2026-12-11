@@ -4,21 +4,8 @@ import { RpcClient, RpcServer, RpcMessage } from 'effect/rpc';
 import type { Rpc, RpcGroup, RpcSerialization } from 'effect/rpc';
 import { withExitObservers } from '../on-exit/index.ts';
 
-/**
- * Values cross the connection as they are. Each side still checks them
- * against the type side of the schema, so a handler that returns the wrong
- * shape fails here as it would over a wire.
- */
 const codecFor = Schema.toType as unknown as RpcSerialization.CodecFor;
 
-/**
- * Serves `group` from its handlers in this process: no transport, no
- * serialization.
- *
- * This is the path `RpcTest.makeClient` takes, exposed as a Protocol so that
- * ordinary client code (`RpcClient.make(group)`) runs unchanged. Headers,
- * client middleware, and server middleware apply exactly as over HTTP.
- */
 const protocol = <Rpcs extends Rpc.Any>(
   group: RpcGroup.RpcGroup<Rpcs>,
 ): Layer.Layer<
@@ -43,7 +30,6 @@ const protocol = <Rpcs extends Rpc.Any>(
                 return writeResponse(response.clientId, {
                   _tag: 'Exit',
                   requestId: response.requestId,
-                  // The codec is the type side, so the client reads the Exit as is.
                   exit: response.exit as never,
                 });
               case 'Defect':
@@ -97,8 +83,9 @@ const protocol = <Rpcs extends Rpc.Any>(
   );
 
 /**
- * Provides the `RpcClient.Protocol` for `group`, answered by `handlers` (the
- * group's handlers and server middleware) in this process. Build the client
+ * The `RpcClient.Protocol` for `group`, answered by `handlers` in this process.
+ *
+ * `handlers` are the group's handlers and server middleware. Build the client
  * on top with `RpcClient.make(group)`.
  */
 export const client = <Rpcs extends Rpc.Any, E, R>(

@@ -37,31 +37,40 @@ import type {
 } from './contract/index.ts';
 
 /**
- * Per-connection state: computed once from the upgrade request, persisted on
- * the socket, and provided to every handler on every wake.
+ * A value worked out once per connection and given to every handler.
+ *
+ * It comes from the upgrade request, is kept with the socket, and is there
+ * again on every wake.
  */
 export interface ConnectionSlot<A> {
-  /** Your own `Context.Reference`. Its `defaultValue` is used when no value is stored. */
+  /**
+   * Your own `Context.Reference`, whose `defaultValue` is used when no value is
+   * stored.
+   */
   readonly tag: Context.Reference<A>;
   /**
-   * Runs *before* the WebSocket upgrade. Failing with an `HttpServerResponse`
-   * rejects the connection and returns that response instead of a 101.
+   * Runs before the WebSocket upgrade.
+   *
+   * Failing with an `HttpServerResponse` rejects the connection and returns
+   * that response instead of a 101.
    */
   readonly initial: (
     request: HttpServerRequest.HttpServerRequest,
   ) => Effect.Effect<A, HttpServerResponse.HttpServerResponse>;
   /**
-   * Optional. Attachments outlive deploys, so a schema turns a shape change
-   * into a clean decode miss (falling back to the tag's default) instead of
-   * undefined behaviour. Omit it for plain structured-cloneable data.
+   * Writes and reads the value; leave it out for plain cloneable data.
+   *
+   * A stored value outlives a deploy. With a schema, one whose shape has
+   * changed falls back to the tag's default instead of being read wrongly.
    */
   readonly schema?: Schema.Codec<A, unknown> | undefined;
 }
 
 /**
- * Why a call is executing: `fresh` when a client sent it, `replay` when the
- * server restarts a saved streaming call after waking from hibernation.
- * Server-controlled; clients cannot select replay through request data.
+ * Why a call is running: `fresh` when a client sent it, `replay` when the
+ * server restarts a saved stream after waking.
+ *
+ * Only the server sets it: a client cannot choose `replay`.
  */
 export const InvocationKind = /*#__PURE__*/ Context.Reference<
   'fresh' | 'replay'
@@ -86,9 +95,7 @@ const serve = /*#__PURE__*/ Effect.fnUntraced(function* <
   R = never,
   A = never,
 >(options: {
-  /** The Durable Object's socket registry: alchemy's `DurableObjectState` service, or {@link fromDurableObjectState}'s `state`. */
   readonly state: HibernationState<R>;
-  /** Performs the 101 upgrade: alchemy's `Cloudflare.upgrade`, or {@link fromDurableObjectState}'s `upgrade`. */
   readonly upgrade: Upgrade<R>;
   readonly group: RpcGroup.RpcGroup<Rpcs>;
   readonly layer: Layer.Layer<
@@ -136,7 +143,6 @@ const serve = /*#__PURE__*/ Effect.fnUntraced(function* <
     yield* state.setWebSocketAutoResponse();
   }
 
-  /** The stored connection value, or `None` — in which case the tag's default applies. */
   const connectionValue = (stored: unknown): Option.Option<A> => {
     if (stored === undefined) return Option.none();
     return decodeConnection
@@ -144,8 +150,6 @@ const serve = /*#__PURE__*/ Effect.fnUntraced(function* <
       : Option.some(stored as A);
   };
 
-  // A socket is its WebSocket: a host may hand each callback a fresh
-  // wrapper around the same one, so wrappers are never compared.
   const register = (
     socket: HibernatingSocket,
     clientId: number,
@@ -161,11 +165,9 @@ const serve = /*#__PURE__*/ Effect.fnUntraced(function* <
     connections.delete(clientId);
   };
 
-  /** A live socket with no record cannot resume: close it so the client resubscribes. */
   const resumeLost = (socket: HibernatingSocket) =>
     socket.close(RESUME_LOST, 'resume lost');
 
-  // Boot: every live socket must still have its record; the rest are closed.
   const saved: Array<readonly [HibernatingSocket, ReadonlyArray<SavedStream>]> =
     [];
   for (const socket of yield* state.getWebSockets()) {
@@ -177,7 +179,6 @@ const serve = /*#__PURE__*/ Effect.fnUntraced(function* <
     register(socket, record.value.clientId, record.value.connection);
     saved.push([socket, record.value.streams]);
   }
-  // Catches closes that were never delivered, e.g. during a deploy.
   yield* store.reconcile(new Set(sockets.keys()));
 
   const disconnects = yield* Queue.unbounded<number>();
@@ -199,8 +200,6 @@ const serve = /*#__PURE__*/ Effect.fnUntraced(function* <
           ? group.requests.get(request.tag)
           : undefined;
 
-      // The RPC server decodes the envelope in place, so it gets a copy and
-      // `request` stays encoded for the store and later replays.
       let effect = Effect.provideService(
         receive(clientId, { ...request }),
         InvocationKind,
@@ -229,7 +228,6 @@ const serve = /*#__PURE__*/ Effect.fnUntraced(function* <
           get: store.getCheckpoint(socket, clientId, request.id),
           put: (checkpoint) =>
             store.putCheckpoint(socket, clientId, request.id, checkpoint),
-          // Today a cleared checkpoint also means "do not replay this stream".
           clear: store.end(socket, clientId, request.id),
         }),
       );
@@ -308,8 +306,6 @@ const serve = /*#__PURE__*/ Effect.fnUntraced(function* <
     accept: Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
 
-      // Resolve the connection value *before* upgrading, so a rejection can
-      // still be answered with a real HTTP response.
       const encoded =
         connection === undefined
           ? undefined
@@ -327,8 +323,6 @@ const serve = /*#__PURE__*/ Effect.fnUntraced(function* <
 
       const [response, socket] = yield* upgrade();
       const clientId = nextClientId(new Set(sockets.keys()));
-      // The record is written before the 101 goes back, so it exists before
-      // any message from this socket is processed.
       yield* store.connect(socket, clientId, encoded);
       register(socket, clientId, encoded);
       return response;
@@ -379,18 +373,16 @@ const serve = /*#__PURE__*/ Effect.fnUntraced(function* <
 
 const CheckpointStorage =
   /*#__PURE__*/ Context.Reference<StreamCheckpointService>(
-    // Retain the established service identity across the package migration.
     '@pkishorez/effect-cloudflare/StreamCheckpoint',
-    // Outside a WebSocket-server stream (in-process, http) nothing hibernates,
-    // so the checkpoint simply remembers nothing.
     { defaultValue: () => forgetfulCheckpoint },
   );
 
 /**
- * Inside a streaming handler: this stream's checkpoint, bound to one schema
- * for both reads and writes, which survives hibernation. Outside a
- * WebSocket-server stream it remembers nothing: `get` finds `None` and
- * `put`/`clear` do nothing.
+ * This stream's checkpoint, which survives hibernation, for use inside a
+ * streaming handler.
+ *
+ * One schema is for both reads and writes. On other Transports it remembers
+ * nothing: `get` finds `None`, and `put` and `clear` do nothing.
  */
 export const checkpoint = <S extends Schema.Top>(schema: S) =>
   Effect.map(CheckpointStorage, (storage) => ({
@@ -407,14 +399,11 @@ export const fromDurableObjectState = (state: cf.DurableObjectState) =>
   fromState(state);
 
 /**
- * Serves `group` from `handlers` (its handlers and server middleware) over a
- * Durable Object's hibernatable WebSockets, with JSON serialization (the
- * protocol the websocket client speaks). Returns the Durable Object's
- * `accept` (fetch), `message` and `close` callbacks.
+ * Serves `group` over a Durable Object's hibernating WebSockets, speaking JSON.
  *
- * On wake, every saved streaming call is replayed through server middleware
- * with {@link InvocationKind} set to `replay`. `streams` chooses where that
- * state lives (default: the socket attachment, `attachmentStreamStore()`).
+ * Returns the Durable Object's `accept` (fetch), `message` and `close`
+ * callbacks. On wake, every saved stream is run again through the server
+ * middleware, with `InvocationKind` set to `replay`.
  */
 export const server = <Rpcs extends Rpc.Any, E, R = never, A = never>(
   group: RpcGroup.RpcGroup<Rpcs>,
@@ -427,7 +416,11 @@ export const server = <Rpcs extends Rpc.Any, E, R = never, A = never>(
     readonly state: HibernationState<R>;
     readonly upgrade: Upgrade<R>;
     readonly connection?: ConnectionSlot<A> | undefined;
-    /** Where each socket's record and open streams are kept. @default attachmentStreamStore() */
+    /**
+     * Where each socket's record and open streams are kept.
+     *
+     * Defaults to the socket attachment, `attachmentStreamStore()`.
+     */
     readonly streams?: StreamStore | undefined;
   },
 ) =>
@@ -435,11 +428,6 @@ export const server = <Rpcs extends Rpc.Any, E, R = never, A = never>(
     Effect.provide(RpcSerialization.layerJson),
   );
 
-/**
- * Stream Stores for the server's `streams` option: `attachmentStreamStore()`
- * (the default) or `sqliteStreamStore({ storage })` on the Durable Object's
- * own SQLite.
- */
 export {
   attachment as attachmentStreamStore,
   sqlite as sqliteStreamStore,

@@ -132,6 +132,15 @@ interface Annotated {
   readonly annotations: Context.Context<never>;
 }
 
+/**
+ * Declares a Middleware, a rule on an Rpc or a group of them that both sides agree on.
+ *
+ * `with(value)` attaches it and the nearest value wins. `layer` is its server
+ * half, and `client` its optional client half.
+ *
+ * @example
+ * middleware<Role>()('app/Role', { provides: CurrentUser })
+ */
 export const make =
   <V>() =>
   <

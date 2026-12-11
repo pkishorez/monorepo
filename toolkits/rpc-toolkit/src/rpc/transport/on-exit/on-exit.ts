@@ -13,11 +13,13 @@ const Observers = /*#__PURE__*/ Context.Reference<ReadonlyArray<ExitObserver>>(
 
 /**
  * Runs `observer` with the Exit of each call sent from within `send`, before
- * the caller sees it. A Client Implementation's `next` only sends, so this is
- * how it reacts to the answer: `next(request).pipe(onExit(...))`.
+ * the caller sees it.
  *
- * Works over every Transport's client. Over websocket the connection's other
- * answers wait for `observer`, so keep it short.
+ * Works over every Transport. Over websocket the connection's other answers
+ * wait for `observer`, so keep it short.
+ *
+ * @example
+ * next(request).pipe(onExit((exit) => Effect.log(exit._tag)))
  */
 export const onExit =
   (observer: ExitObserver) =>
@@ -102,8 +104,6 @@ const observing =
     };
   };
 
-/** Wraps a Transport's client so that `onExit` observers hear each answer.
- * Keeps every other service `layer` provides. */
 export const withExitObservers =
   (group: RpcGroup.Any) =>
   <ROut, E, R>(

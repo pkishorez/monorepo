@@ -82,7 +82,6 @@ it('connects the socket client to the hibernating server and refreshes Middlewar
         },
         deserializeAttachment: <T>() => this.attachment as T | null,
       };
-      // The Durable Object's fetch: upgrade and write the socket's record.
       this.accepted = Effect.runPromise(
         server.accept.pipe(
           Effect.provideService(

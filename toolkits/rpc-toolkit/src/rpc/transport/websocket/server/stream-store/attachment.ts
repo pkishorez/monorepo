@@ -21,12 +21,6 @@ export class PersistedHandler
     state: Schema.optionalKey(Schema.Unknown),
   }) {}
 
-/**
- * Everything that survives hibernation, per socket.
- *
- * `connection` holds the *encoded* connection value. The attachment schema
- * treats it as opaque — only the caller's schema (if any) knows its shape.
- */
 export class ConnectionAttachment
   extends /*#__PURE__*/ Schema.Class<ConnectionAttachment>(
     'ConnectionAttachment',
@@ -38,15 +32,11 @@ export class ConnectionAttachment
 
 const decode = /*#__PURE__*/ Schema.decodeUnknownOption(ConnectionAttachment);
 
-/** The socket's attachment, or `None` when it is absent or cannot be decoded. */
 export const decodeConnectionAttachment = (
   value: unknown,
 ): Option.Option<ConnectionAttachment> =>
   decode(value).pipe(
     Option.map((attachment) =>
-      // Back-compat: sockets that hibernated across the rename still carry the
-      // connection value under `identity`. Safe to delete once every socket
-      // predating the rename has closed.
       attachment.connection === undefined &&
       typeof value === 'object' &&
       value !== null &&
@@ -95,7 +85,6 @@ export const removeHandler = (
 const read = (socket: HibernatingSocket) =>
   decodeConnectionAttachment(socket.deserializeAttachment<unknown>());
 
-/** Rewrites the attachment; a socket whose attachment is missing is left alone. */
 const update = (
   socket: HibernatingSocket,
   f: (attachment: ConnectionAttachment) => ConnectionAttachment,
@@ -164,13 +153,13 @@ const store: StreamStore = {
     ),
   end: (socket, _clientId, requestId) =>
     update(socket, (attachment) => removeHandler(attachment, requestId)),
-  // The attachment goes away with its socket.
   forget: () => Effect.void,
   reconcile: () => Effect.void,
 };
 
 /**
- * The default Stream Store: everything lives in the socket's attachment,
- * which Cloudflare caps at about 2 KB per socket.
+ * The default Stream Store, which keeps everything in the socket's attachment.
+ *
+ * Cloudflare caps an attachment at about 2 KB per socket.
  */
 export const attachment = (): StreamStore => store;

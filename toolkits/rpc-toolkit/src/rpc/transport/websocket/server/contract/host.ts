@@ -3,10 +3,10 @@ import type { Effect } from 'effect';
 import type { HttpServerResponse } from 'effect/http';
 
 /**
- * The slice of a hibernation-capable WebSocket wrapper this package needs.
+ * The part of a hibernating WebSocket this package needs.
  *
- * Structural on purpose: `@alchemy.run/cloudflare`'s `WebSocket` already satisfies
- * it, and `fromDurableObjectState` builds one from raw workerd.
+ * Alchemy's `WebSocket` already fits it, and `fromDurableObjectState` builds
+ * one from raw workerd.
  */
 export interface HibernatingSocket {
   readonly ws: cf.WebSocket;
@@ -16,9 +16,10 @@ export interface HibernatingSocket {
 }
 
 /**
- * The slice of a Durable Object's state this package needs. `R` is whatever
- * context the host's effects require — `never` for raw workerd,
- * `RuntimeContext` for alchemy.
+ * The part of a Durable Object's state this package needs.
+ *
+ * `R` is what the host's effects require: `never` for raw workerd,
+ * `RuntimeContext` for Alchemy.
  */
 export interface HibernationState<R = never> {
   getWebSockets(

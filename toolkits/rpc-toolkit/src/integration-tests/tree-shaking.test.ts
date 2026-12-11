@@ -4,13 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'vite';
 import { describe, expect, it } from 'vitest';
 
-/*
- * Each Transport is its own door, so an app that uses one ships none of the
- * others. Each case bundles a small entry with Vite, nothing external,
- * importing the package by the names consumers use: every `exports` entry
- * is resolved to the source file its `dist` file is built from.
- */
-
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const pkg = JSON.parse(
   readFileSync(path.join(root, 'package.json'), 'utf8'),
@@ -77,7 +70,6 @@ const bundle = async (code: string) => {
 const from = (modules: ReadonlyArray<string>, folder: string) =>
   modules.filter((id) => id.startsWith(`src/${folder}/`));
 
-// The websocket server's own Context.Reference, there only with the server.
 const WEBSOCKET_SERVER_ID = '@kestack/rpc-toolkit/InvocationKind';
 
 describe('one door per Transport', () => {

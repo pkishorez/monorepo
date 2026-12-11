@@ -5,12 +5,10 @@ import { middleware } from '../rpc/index.ts';
 import { InvocationKind } from '../rpc/transport/websocket/index.ts';
 import { client } from '../rpc/transport/in-process/index.ts';
 
-// contract.ts: imported by client and server
 class TooManyCalls extends Schema.Error<TooManyCalls>('app/TooManyCalls')({
   _tag: Schema.tag('TooManyCalls'),
 }) {}
 
-/** How many calls one endpoint accepts. */
 const RateLimit = middleware<number>()('app/RateLimit', {
   error: TooManyCalls,
 });
@@ -21,7 +19,6 @@ const Search = EffectRpc.make('Search', { success: Schema.String }).pipe(
 const List = EffectRpc.make('List', { success: Schema.String });
 const Api = RateLimit.with(100)(RpcGroup.make(Search, List));
 
-// server.ts: the server half counts Fresh Calls per endpoint
 const RateLimitLive = RateLimit.layer(
   Effect.sync(() => {
     const calls = new Map<string, number>();

@@ -8,7 +8,6 @@ import {
   sqliteStreamStore,
 } from '../rpc/transport/websocket/index.ts';
 
-/** A stand-in for a Durable Object's `storage`, over an in-memory node:sqlite. */
 export const durableObjectStorage = () => {
   const database = new DatabaseSync(':memory:');
   const storage: DurableObjectSQLiteStorage = {
@@ -37,7 +36,6 @@ export const durableObjectStorage = () => {
   return { storage, database };
 };
 
-/** A hibernatable socket double: its attachment, what it was sent, and how it was closed. */
 export function socket(seed: unknown = null) {
   let attachment = structuredClone(seed);
   const sent: string[] = [];
@@ -56,13 +54,11 @@ export function socket(seed: unknown = null) {
     port,
     sent,
     closed,
-    /** The socket as it survives hibernation: a fresh object with the same attachment. */
     hibernate: () => socket(attachment),
   };
 }
 export type TestSocket = ReturnType<typeof socket>;
 
-/** Each Stream Store under test, built fresh per test; `store()` is called once per boot. */
 export const stores = [
   {
     name: 'attachment',
@@ -77,11 +73,6 @@ export const stores = [
       const { storage, database } = durableObjectStorage();
       return {
         store: () => sqliteStreamStore({ storage }),
-        /**
-         * Physical rows in the table, so a soft delete would still be counted.
-         * The table's own snapshot items (internal `__` entities) are not the
-         * store's rows.
-         */
         rows: () =>
           Number(
             (

@@ -11,28 +11,24 @@ import type { StreamStore } from './stream-store.ts';
 export interface SQLiteOptions {
   /** The Durable Object's storage (`ctx.storage`, or alchemy's `state.raw.storage`). */
   readonly storage: DurableObjectSQLiteStorage;
-  /** The SQL table the rows live in. @default "rpc_stream_store" */
+  /** The SQL table the rows live in, `rpc_stream_store` by default. */
   readonly tableName?: string;
 }
 
 const CONFIRM = 'I KNOW WHAT I AM DOING';
 
-/** A checkpoint or connection value, boxed so "none" and a stored `null` stay apart. */
 const Box = Schema.NullOr(Schema.Struct({ value: Schema.Unknown }));
 
-// Built on first use, so a server on the attachment store never builds them.
 const define = () => {
   const SocketRow = EntityESchema.make('RpcSocket', 'clientId', {
     connection: Box,
   }).build();
 
-  /** The encoded RPC request, headers included, so replay re-runs per-call auth. */
   const Request = Schema.Struct({
     _tag: Schema.Literal('Request'),
     id: Schema.Union([Schema.String, Schema.Finite]),
     tag: Schema.String,
     payload: Schema.Unknown,
-    // Snapshots do not take tuples yet, so each [name, value] pair is an array.
     headers: Schema.Array(Schema.Array(Schema.String)),
     traceId: Schema.optionalKey(Schema.String),
     spanId: Schema.optionalKey(Schema.String),
@@ -61,7 +57,6 @@ const define = () => {
 };
 let schema: ReturnType<typeof define> | undefined;
 
-/** The attachment only says which client the socket is. */
 const decodeAttachment = Schema.decodeUnknownOption(
   Schema.Struct({ clientId: Schema.Number }),
 );
@@ -80,18 +75,14 @@ const ignore =
 const box = (value: unknown) => (value === undefined ? null : { value });
 
 /**
- * A Stream Store on the Durable Object's own SQLite: the socket attachment
- * holds only the client id, and the socket's record and each open stream
- * (request and checkpoint) are rows partitioned by client id. Rows are hard
- * deleted when a stream ends or a socket closes. The SQL table is created on
- * first use.
+ * A Stream Store on the Durable Object's own SQLite, for streams that outgrow
+ * the attachment.
  *
- * ```ts
+ * @example
  * server(Api, handlers, {
  *   ...fromDurableObjectState(ctx),
  *   streams: sqliteStreamStore({ storage: ctx.storage }),
  * });
- * ```
  */
 export const sqlite = (options: SQLiteOptions): StreamStore => {
   const { SocketRow, StreamRow, table } = (schema ??= define());
@@ -99,12 +90,9 @@ export const sqlite = (options: SQLiteOptions): StreamStore => {
   const bound = SQLite.bind(table, {
     database: makeDurableObjectSQLite({ storage: options.storage }),
     tableName: options.tableName ?? table.meta.logicalName,
-    // Sockets and pending replies for replay: losing them only drops a resume.
     mode: 'disposable',
   });
 
-  // `setup` creates the table if missing and adds missing indexes; it is
-  // idempotent, so running it once per activation is enough.
   let ready = false;
   const ensure = Effect.suspend(() =>
     ready

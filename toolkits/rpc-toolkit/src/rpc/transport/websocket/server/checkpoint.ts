@@ -1,11 +1,5 @@
 import { Effect, Option, Schema } from 'effect';
 
-/**
- * The resumable state of a single streaming request.
- *
- * A streaming handler is re-run from the top every time the Durable Object
- * wakes, so it needs somewhere to record where it got to. That place is here.
- */
 export interface StreamCheckpointService {
   readonly get: <S extends Schema.Top = typeof Schema.Unknown>(
     schema?: S,
@@ -45,10 +39,6 @@ export const makeStreamCheckpoint = (options: {
   clear: options.clear,
 });
 
-/**
- * Outside a WebSocket-server stream nothing survives, so there is nothing to
- * resume from: reads find nothing and writes are dropped.
- */
 export const forgetfulCheckpoint: StreamCheckpointService =
   /*#__PURE__*/ makeStreamCheckpoint({
     get: Effect.succeedNone,

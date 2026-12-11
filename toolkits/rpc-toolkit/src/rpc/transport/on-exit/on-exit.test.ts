@@ -36,7 +36,6 @@ const Handlers = Api.toLayer({
 });
 const WatchLive = Layer.succeed(Watch)((effect) => effect);
 
-/** A Client Implementation that records every answer it sends for. */
 const watching = () => {
   const seen: Array<Exit.Exit<unknown, unknown>> = [];
   const layer = RpcMiddleware.layerClient(Watch, ({ request, next }) =>

@@ -11,15 +11,6 @@ import { OnOutdated } from '@kestack/std-toolkit/replica';
 import { client } from '../transport/websocket/index.ts';
 import { versionedClient, VersionGap } from './index.ts';
 
-/*
- * What a call answers when one side is older, over a real WebSocket: the
- * newer side reads the older one, and the older side fails with
- * `VersionGap`, naming itself. Effect RPC answers an Rpc the server lacks,
- * or a payload newer than it reads, with a defect, a sentence;
- * `versionedClient` makes that the server's gap. The client older tells the
- * app's `OnOutdated`.
- */
-
 const NoteV1 = ESchema.make('Note', { text: Schema.String }).build();
 const NoteV2 = ESchema.make('Note', { text: Schema.String })
   .evolve('v2', { pinned: Schema.Boolean }, (v1) => ({ ...v1, pinned: false }))
@@ -37,7 +28,6 @@ const NewerApi = RpcGroup.make(
   Rpc.make('fresh'),
 );
 
-/** `group` served at `/rpc` on `port`, over WebSocket, as a Plugin serves it. */
 const server = <Rpcs extends Rpc.Any>(
   port: number,
   group: RpcGroup.RpcGroup<Rpcs>,
@@ -79,7 +69,6 @@ const newer = NewerApi.toLayer({
   fresh: () => Effect.void,
 });
 
-/** Runs `use` against the server `serve` makes, on a port of its own. */
 const across = <A>(
   serve: (port: number) => Layer.Layer<never, unknown>,
   use: (port: number) => Effect.Effect<A, unknown, Scope.Scope>,
@@ -94,7 +83,6 @@ const across = <A>(
     ),
   );
 
-/** A client of `group` on the server at `port`. */
 const on = <Rpcs extends Rpc.Any>(
   group: RpcGroup.RpcGroup<Rpcs>,
   port: number,

@@ -26,7 +26,6 @@ const Handlers = Api.toLayer({
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** Routes the client's `fetch` to `answer`, recording what it was sent. */
 const serveFetch = (answer: (request: Request) => Promise<Response>) => {
   const sent: Request[] = [];
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
@@ -142,7 +141,6 @@ describe('rpc/http', () => {
           ),
         ),
       ),
-      // The global `fetch` is read once per process, so give this test its own.
       Effect.provideService(
         FetchHttpClient.Fetch,
         fetch as typeof globalThis.fetch,

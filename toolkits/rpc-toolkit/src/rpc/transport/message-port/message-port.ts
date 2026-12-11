@@ -4,9 +4,10 @@ import type { Rpc, RpcGroup, RpcMessage, RpcSerialization } from 'effect/rpc';
 import { withExitObservers } from '../on-exit/index.ts';
 
 /**
- * One end of a `MessageChannel`, or anything that speaks like it: a window,
- * a worker, or a port handed over in a `postMessage`. Only what the
- * Transport uses is named, so a Node `MessagePort` fits as a browser one does.
+ * One end of a `MessageChannel`, or anything that speaks like it.
+ *
+ * That may be a window, a worker, or a port handed over in a `postMessage`.
+ * Only what the Transport uses is named, so a Node `MessagePort` fits too.
  */
 export interface Port {
   readonly postMessage: (message: unknown) => void;
@@ -21,11 +22,6 @@ export interface Port {
   readonly start?: () => void;
 }
 
-/**
- * Messages cross a port by structured clone, so each value is written as
- * JSON would write it, the same as the websocket and http Transports. A
- * relay can then pass a message on to either of them untouched.
- */
 const codecFor = Schema.toCodecJson as unknown as RpcSerialization.CodecFor;
 
 const encodeDied = Schema.encodeSync(
@@ -55,11 +51,6 @@ const isFromClient = tagged<RpcMessage.FromClientEncoded>(FROM_CLIENT);
 
 const isFromServer = tagged<RpcMessage.FromServerEncoded>(FROM_SERVER);
 
-/**
- * Every message the port receives that `accepts`, in order, until the scope
- * closes. Anything else is dropped: the other side of a port may be code the
- * app did not write.
- */
 const messagesOf = <A>(port: Port, accepts: (data: unknown) => data is A) =>
   Effect.gen(function* () {
     const queue = yield* Queue.unbounded<A>();
@@ -80,9 +71,10 @@ const post = (port: Port, message: unknown) =>
   Effect.sync(() => port.postMessage(message));
 
 /**
- * The `RpcClient.Protocol` over `port`: each call goes out as one message,
- * each answer comes back as one. Build the client on top with
- * `RpcClient.make(group)`.
+ * The `RpcClient.Protocol` for `group` over `port`.
+ *
+ * Each call goes out as one message, and each answer comes back as one. Build
+ * the client on top with `RpcClient.make(group)`.
  */
 export const client = <Rpcs extends Rpc.Any>(
   group: RpcGroup.RpcGroup<Rpcs>,
@@ -145,7 +137,9 @@ const serverProtocol = (port: Port) =>
 
 /**
  * Serves `group` over `port` from its handlers, for as long as the Layer is
- * held. The other end calls it with `client(group, port)`.
+ * held.
+ *
+ * The other end calls it with `client(group, port)`.
  */
 export const server = <Rpcs extends Rpc.Any>(
   group: RpcGroup.RpcGroup<Rpcs>,
@@ -161,10 +155,11 @@ export const server = <Rpcs extends Rpc.Any>(
 
 /**
  * Passes every call that arrives on `port` to `protocol`, and every answer
- * back, without reading either: the side holding the port needs no schema
- * of the calls, only a protocol that speaks JSON as this one does, such as
- * the websocket or http Transport's. It runs until its scope closes, which
- * ends every call still open.
+ * back, without reading either.
+ *
+ * So the side holding the port needs no schema of the calls, only a protocol
+ * that speaks JSON, such as the websocket or http Transport's. It runs until
+ * its scope closes, which ends every call still open.
  */
 export const relay = (
   port: Port,

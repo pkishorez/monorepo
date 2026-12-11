@@ -19,14 +19,11 @@ import type { Scope } from 'effect/Scope';
 import { withExitObservers } from '../on-exit/index.ts';
 
 /**
- * The `RpcClient.Protocol` for `group` over HTTP: each batch of calls is one
- * POST to `url`, answered as NDJSON, with `fetch` underneath. Build the client
- * on top with `RpcClient.make(group)`.
+ * The `RpcClient.Protocol` for `group` over HTTP, with `fetch` underneath.
  *
- * `credentials` is the `fetch` option (`'omit'` keeps the browser's cookies
- * off a call that carries its own token); `headers` go on every request. A
- * Client Implementation may set fetch options for the calls it sends by
- * providing `FetchHttpClient.RequestInit` around `next`; those win.
+ * Each batch of calls is one POST to `url`, answered as NDJSON. Build the
+ * client on top with `RpcClient.make(group)`. `credentials` is the `fetch`
+ * option, and `headers` go on every request.
  */
 export const client = <Rpcs extends Rpc.Any>(
   group: RpcGroup.RpcGroup<Rpcs>,
@@ -61,7 +58,6 @@ export const client = <Rpcs extends Rpc.Any>(
   return withExitObservers(group)(protocol);
 };
 
-/** What answering one request takes: the response, needing the request. */
 type App = Effect.Effect<
   HttpServerResponse.HttpServerResponse,
   never,
@@ -69,26 +65,17 @@ type App = Effect.Effect<
 >;
 
 interface ServerOptions<R> {
-  /**
-   * What `handlers` stand on, built for this request alone, such as a
-   * database binding from the request's environment.
-   */
   readonly services?: (request: Request) => Layer.Layer<R, unknown>;
-  /**
-   * Wraps the answering of every request, such as reading a sign-in cookie
-   * into the request before handlers run and writing a refreshed one after.
-   */
   readonly wrap?: (app: App) => App;
 }
 
 /**
- * Answers one request with `group` over HTTP, the way {@link client} calls
- * it: a POST, NDJSON, batched. Any other method is a 405.
+ * Answers one request with `group` over HTTP, the way this door's `client`
+ * calls it.
  *
  * `handlers` (the group's handlers and server middleware) and `services` are
- * built fresh for the request and live as long as its response, which a
- * streamed body outlives; so whatever a request opens ends with it. Runs on
- * any platform that speaks `Request` and `Response`.
+ * built fresh for the request and live as long as its response. Anything but
+ * a POST is a 405. Runs wherever there is `Request` and `Response`.
  */
 export const server =
   <Rpcs extends Rpc.Any, R = never>(
@@ -135,8 +122,6 @@ export const server =
         const rpc = yield* RpcServer.toHttpEffect(group);
         return yield* wrap(rpc).pipe(Effect.interruptible);
       }).pipe(Effect.provide(context));
-      // `context` holds every service `group` needs; TypeScript can't see it
-      // through the generic `Rpcs`.
       return yield* served as Effect.Effect<
         HttpServerResponse.HttpServerResponse,
         never,

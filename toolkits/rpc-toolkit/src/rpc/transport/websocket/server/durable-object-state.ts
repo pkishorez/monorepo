@@ -14,11 +14,6 @@ const wrapSocket = (ws: cf.WebSocket): HibernatingSocket => ({
   deserializeAttachment: <T>() => ws.deserializeAttachment() as T | null,
 });
 
-/**
- * Adapter for callers not using alchemy: wraps a raw workerd
- * `DurableObjectState` into the `state`/`upgrade` pair
- * the websocket `server` expects.
- */
 export const fromDurableObjectState = (
   state: cf.DurableObjectState,
 ): { readonly state: HibernationState; readonly upgrade: Upgrade } => ({

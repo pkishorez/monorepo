@@ -1,8 +1,3 @@
-/**
- * The websocket Transport: a Durable Object that serves an Api over
- * hibernatable sockets, and a client that keeps its subscriptions alive
- * across reconnects. Both speak JSON, so they always agree.
- */
 export {
   client,
   keepSubscribed,

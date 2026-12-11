@@ -20,18 +20,27 @@ export interface DurableRpcWorkerOptions<
   /** `import.meta.filename` of the module whose default export is this worker. */
   readonly main: string;
   readonly schema: RpcGroup.RpcGroup<Rpcs>;
-  /** Name of the single Durable Object instance every request lands on. @default "singleton" */
+  /**
+   * Name of the single Durable Object instance every request lands on.
+   *
+   * Defaults to `singleton`.
+   */
   readonly instanceName?: string;
-  /** Durable Object class name on the deployed script. @default `${id}Object` */
+  /**
+   * Durable Object class name on the deployed script.
+   *
+   * Defaults to the worker's id followed by `Object`.
+   */
   readonly objectName?: string;
   /** Former host(s) of the Durable Object class, for data-preserving moves. */
   readonly transferredFrom?:
     | Cloudflare.DurableObjectTransferSource
     | Cloudflare.DurableObjectTransferSource[];
   /**
-   * Runs in the Durable Object constructor — including at plan time, before
-   * any instance exists — so `Config` reads here are discovered and bound
-   * into the worker's env for the handlers to read at runtime.
+   * Runs in the Durable Object constructor, at plan time too.
+   *
+   * So `Config` read here is discovered and bound into the worker's env, for
+   * the handlers to read at runtime.
    */
   readonly init?: Effect.Effect<unknown>;
   /** Per-connection value resolved from the upgrade request and provided to every handler. */
@@ -39,14 +48,21 @@ export interface DurableRpcWorkerOptions<
     | ConnectionSlot<A>
     | ((state: Cloudflare.DurableObjectState['Service']) => ConnectionSlot<A>);
   /**
-   * Where each socket's record and open streams are kept, e.g.
-   * `(state) => sqliteStreamStore({ storage: state.raw.storage })`.
-   * @default the socket attachment (`attachmentStreamStore()`)
+   * Where each socket's record and open streams are kept.
+   *
+   * Defaults to the socket attachment, `attachmentStreamStore()`.
+   *
+   * @example
+   * streams: (state) => sqliteStreamStore({ storage: state.raw.storage })
    */
   readonly streams?:
     | StreamStore
     | ((state: Cloudflare.DurableObjectState['Service']) => StreamStore);
-  /** @default true — the worker's URL is how clients reach the RPC socket. */
+  /**
+   * Serves the worker at its workers.dev URL, `true` by default.
+   *
+   * That URL is how clients reach the RPC socket.
+   */
   readonly workersDev?: boolean;
   readonly domain?: string;
   readonly dev?: { port: number };
@@ -54,9 +70,11 @@ export interface DurableRpcWorkerOptions<
 }
 
 /**
- * The handler wiring for a {@link DurableRpcWorker}: runs once per Durable
- * Object activation, with the instance's state in context — yield
- * `Cloudflare.DurableObjectState` for storage (e.g. to mount SQLite).
+ * The handler wiring for a `DurableRpcWorker`, run once per Durable Object
+ * activation.
+ *
+ * The instance's state is in context: yield `Cloudflare.DurableObjectState`
+ * for storage, such as to mount SQLite.
  */
 export type DurableRpcHandlers<
   Rpcs extends EffectRpc.Any,
@@ -74,24 +92,14 @@ export type DurableRpcHandlers<
 >;
 
 /**
- * A worker with a Durable Object attached, speaking RPC over hibernating
- * WebSockets — the whole unit behind one URL.
+ * A worker and one Durable Object that serves an RPC group over WebSocket.
  *
- * The worker is the door: every request is forwarded to a single Durable
- * Object instance, which serves the RPC group over WebSocket (with
- * hibernation, attachments, and stream checkpoints from
- * the `rpc/websocket` door's `server`). Clients connect straight to
- * `worker.url` — the local dev server under `alchemy dev`, the deployed
- * domain or workers.dev URL otherwise — so there is no cross-worker
- * binding and no dev/prod split.
- *
- * ```ts
+ * @example
  * export default class BankDo extends DurableRpcWorker<BankDo>()(
  *   'BankDo',
  *   { main: import.meta.filename, schema: BankRpcs },
- *   BankDurableObjectHandlers,
+ *   BankHandlers,
  * ) {}
- * ```
  */
 export const DurableRpcWorker =
   <Self>() =>

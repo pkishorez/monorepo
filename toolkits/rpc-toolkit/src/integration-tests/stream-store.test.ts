@@ -25,7 +25,6 @@ describe.each(stores)('$name Stream Store', ({ make }) => {
     await run(streams.start(s.port, 7, request('a')));
     await run(streams.start(s.port, 7, request('b')));
     await run(streams.putCheckpoint(s.port, 7, 'a', { cursor: 3 }));
-    // Starting again (a replay) keeps the checkpoint.
     await run(streams.start(s.port, 7, request('a')));
 
     expect(
@@ -80,7 +79,6 @@ describe('sqlite Stream Store', () => {
   const [, sqlite] = stores;
 
   it('is built from a raw workerd DurableObjectState', () => {
-    // Typechecked: workerd's `state.storage` is accepted as is.
     const fromRaw = (state: DurableObjectState) =>
       sqliteStreamStore({ storage: state.storage });
     expect(typeof fromRaw).toBe('function');

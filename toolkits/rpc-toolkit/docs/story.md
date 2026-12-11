@@ -59,6 +59,9 @@ package is built on.
 `alchemy` puts the `websocket` server on Cloudflare. It is named after the
 tool it uses.
 
+Why each way to travel works as it does is in
+[transports.md](./transports.md).
+
 ## The door and the exception
 
 A part uses only the parts below it, and a `contract` beside it, which is open

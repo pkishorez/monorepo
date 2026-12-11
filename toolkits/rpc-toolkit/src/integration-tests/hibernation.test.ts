@@ -43,7 +43,6 @@ const send = (
 ) => Effect.runPromise(server.message(target.port, data));
 
 describe.each(stores)('with the $name Stream Store', ({ make }) => {
-  /** Boots a server instance: `live` are the sockets that survived hibernation. */
   const booter =
     <L extends Layer.Layer<any, any, never>>(
       store: () => StreamStore,
@@ -118,7 +117,6 @@ describe.each(stores)('with the $name Stream Store', ({ make }) => {
     const first = socket();
     const server = await boot([], first);
     await accept(server);
-    // The same WebSocket, wrapped anew.
     const again = { ...first, port: { ...first.port } };
     await send(server, again, watch('0'));
     await vi.waitFor(() => expect(starts).toBe(1));
@@ -289,7 +287,6 @@ describe.each(stores)('with the $name Stream Store', ({ make }) => {
     await send(server, kept, watch('1'));
     await vi.waitFor(() => expect(starts).toBe(1));
 
-    // One socket lost its record (an unreadable attachment), the other did not.
     const lost = socket({ garbage: true });
     const resumed = kept.hibernate();
     const woken = await boot([lost, resumed]);
@@ -297,7 +294,6 @@ describe.each(stores)('with the $name Stream Store', ({ make }) => {
     expect(lost.closed).toEqual([{ code: RESUME_LOST, reason: 'resume lost' }]);
     expect(resumed.closed).toEqual([]);
 
-    // A message from a socket the server has no record of closes it too.
     const stranger = socket();
     await send(woken, stranger, watch('9'));
     expect(stranger.closed).toEqual([{ code: 4000, reason: 'resume lost' }]);
@@ -336,12 +332,10 @@ describe('with the sqlite Stream Store', () => {
     expect(rows()).toBe(1);
     await send(server, s, watch('1'));
     await vi.waitFor(() => expect(s.sent.join('')).toContain('Exit'));
-    // The stream ended, so its row is gone; the socket's record stays.
     expect(rows()).toBe(1);
     await Effect.runPromise(server.close(s.port, 1000, 'bye'));
     expect(rows()).toBe(0);
 
-    // The attachment still names a client, but its record is gone.
     const orphan = s.hibernate();
     await boot([orphan]);
     expect(orphan.closed).toEqual([{ code: 4000, reason: 'resume lost' }]);
@@ -374,7 +368,6 @@ describe('with the sqlite Stream Store', () => {
     await send(second, b, watch('1'));
     await vi.waitFor(() => expect(rows()).toBe(4));
 
-    // Only `a` is still connected after the deploy; `b`'s close was lost.
     await boot([a.hibernate()]);
     expect(rows()).toBe(2);
   });

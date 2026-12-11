@@ -2,19 +2,13 @@ import { Data, Effect, Stream, SubscriptionRef } from 'effect';
 import type { RpcClient } from 'effect/rpc';
 
 /**
- * `connecting` — never reached the server yet.
- * `connected` — a live transport.
- * `reconnecting` — was connected at least once, currently is not.
+ * Whether the client is connected.
  *
- * There is no terminal state: `ConnectionHooks` has no "gave up" signal.
+ * `connecting` means it never reached the server yet, and `reconnecting` that
+ * it was connected before and is not now. No status says it gave up.
  */
 export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting';
 
-/**
- * `generation` counts successful connects. It is what separates a first
- * connect from a reconnect, and it is what makes {@link keepSubscribed}
- * restart exactly once per reconnect rather than on every hook fire.
- */
 type InternalConnectionStatus =
   | { readonly _tag: 'Connecting'; readonly generation: 0 }
   | { readonly _tag: 'Connected'; readonly generation: number }
@@ -23,24 +17,14 @@ type InternalConnectionStatus =
 class SubscriptionEnded
   extends /*#__PURE__*/ Data.TaggedError('SubscriptionEnded') {}
 
-/** The shape of the `RpcConnection` service. */
 export interface RpcConnectionService {
   readonly connectionStatus: Stream.Stream<ConnectionStatus>;
-  /**
-   * Runs `subscribe()` while connected and re-runs it after every reconnect.
-   *
-   * The returned stream carries no `RpcConnection` requirement, so it is the
-   * form to use when the stream escapes the runtime that built it. Inside a
-   * runtime, the free {@link keepSubscribed} reads better.
-   */
   readonly keepSubscribed: <A, E, R>(
     subscribe: () => Stream.Stream<A, E, R>,
   ) => Stream.Stream<A, E, R>;
-  /** Hand to `RpcClient.ConnectionHooks` so the transport can drive this service. */
   readonly hooks: RpcClient.ConnectionHooks['Service'];
 }
 
-/** The connection state behind one WebSocket client, driven by its hooks. */
 export const makeRpcConnection = /*#__PURE__*/ Effect.gen(function* () {
   const state = yield* SubscriptionRef.make<InternalConnectionStatus>({
     _tag: 'Connecting',
@@ -71,8 +55,6 @@ export const makeRpcConnection = /*#__PURE__*/ Effect.gen(function* () {
             )
           : Stream.never,
       ),
-      // A subscription that ends on its own is done — the sentinel stops
-      // `switchMap` from treating completion as something to resume.
       Stream.catchTag('SubscriptionEnded', () => Stream.empty),
     );
 

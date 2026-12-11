@@ -29,14 +29,13 @@ export interface SavedSocket {
 }
 
 /**
- * Where the websocket server keeps what must survive hibernation: each
- * socket's record and each open stream's request and checkpoint.
+ * Where the websocket server keeps what must survive hibernation.
  *
- * Every method gets the socket and its client id, so an adapter can keep its
- * data on the socket (the attachment) or anywhere keyed by the id.
+ * Every method gets the socket and its client id, so a store can keep its data
+ * on the socket or anywhere keyed by the id.
  */
 export interface StreamStore {
-  /** Writes a just-accepted socket's record. Runs before any of its messages. */
+  /** Writes a just-accepted socket's record, before any of its messages. */
   readonly connect: (
     socket: HibernatingSocket,
     clientId: number,
@@ -46,7 +45,11 @@ export interface StreamStore {
   readonly load: (
     socket: HibernatingSocket,
   ) => Effect.Effect<Option.Option<SavedSocket>>;
-  /** A stream started. Keeps the existing entry (and its checkpoint) if there is one. */
+  /**
+   * A stream started.
+   *
+   * Keeps the entry, and its checkpoint, if there already is one.
+   */
   readonly start: (
     socket: HibernatingSocket,
     clientId: number,
@@ -57,7 +60,7 @@ export interface StreamStore {
     clientId: number,
     requestId: string | number,
   ) => Effect.Effect<Option.Option<unknown>>;
-  /** Saves an encoded checkpoint. Does nothing once the stream has ended. */
+  /** Saves an encoded checkpoint, and does nothing once the stream has ended. */
   readonly putCheckpoint: (
     socket: HibernatingSocket,
     clientId: number,

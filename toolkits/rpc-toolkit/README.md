@@ -10,7 +10,7 @@ The other thing every app re-invents is how a client reaches its server. Effect 
 
 The `alchemy` door deploys the websocket server as one Worker plus one Durable Object. The websocket server can keep its Stream Store on the Durable Object's own SQLite through [`@kestack/std-toolkit`](../std-toolkit/README.md), for sockets whose open streams outgrow the attachment. The `rpc` and `http-api` doors never import Alchemy, and Cloudflare only as types.
 
-How the code is split, and where a change goes, is in [docs/story.md](docs/story.md). Vocabulary is in [CONTEXT.md](CONTEXT.md) and the decisions behind the shape are in [docs/adr/](docs/adr/) and the repo's [ADR 0005](../../docs/adr/0005-three-toolkits-three-doors.md). A full contract, server, worker and browser example is in [docs/websocket-example.md](docs/websocket-example.md). Long-form guides to the websocket Transport are its module READMEs: [server](src/rpc/transport/websocket/server/README.md) and [client](src/rpc/transport/websocket/client/README.md).
+How the code is split, and where a change goes, is in [docs/story.md](docs/story.md), and why each Transport works as it does in [docs/transports.md](docs/transports.md). Vocabulary is in [CONTEXT.md](CONTEXT.md) and the decisions behind the shape are in [docs/adr/](docs/adr/) and the repo's [ADR 0005](../../docs/adr/0005-three-toolkits-three-doors.md). A full contract, server, worker and browser example is in [docs/websocket-example.md](docs/websocket-example.md). Long-form guides to the websocket Transport are its module READMEs: [server](src/rpc/transport/websocket/server/README.md) and [client](src/rpc/transport/websocket/client/README.md).
 
 ## Install
 
