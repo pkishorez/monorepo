@@ -34,7 +34,7 @@ export const exportsOf = (program: Program): readonly Export[] => {
             if (specifier.exportKind !== 'type')
               value(
                 specifier.start,
-                'a value by name; export the class where it is declared',
+                'a value by name; export it where it is declared',
               );
           break;
         }
@@ -83,7 +83,7 @@ export const contractFindings = (
     if (entry.kind === 'value') {
       findings.push({
         at: entry.at,
-        message: `${name} exports ${entry.what}. A contract exports only Context.Service and error classes as values, and everything else as types.`,
+        message: `${name} exports ${entry.what}. A contract exports only Context.Service, error classes and plain fixed strings as values, and everything else as types.`,
       });
       continue;
     }
@@ -149,15 +149,45 @@ const exported = (
     case 'ClassDeclaration':
     case 'ClassExpression': {
       const parent = declaration.superClass;
-      if (parent && contractClass.test(calleeName(parent))) return;
+      if (parent && isContractClass(parent)) return;
       value(
         declaration.start,
         `the class ${declaration.id?.name ?? ''}, which is neither a Context.Service nor an error`,
       );
       return;
     }
+    case 'VariableDeclaration':
+      if (
+        declaration.kind === 'const' &&
+        declaration.declarations.every(
+          ({ init }) => init && isFixedString(init),
+        )
+      )
+        return;
+      value(
+        declaration.start,
+        'a variable that is not a const holding a plain fixed string',
+      );
+      return;
     default:
       value(declaration.start, `a ${describe[declaration.type] ?? 'value'}`);
+  }
+};
+
+const isContractClass = (parent: Expression): boolean =>
+  (parent.type === 'Identifier' && parent.name === 'Error') ||
+  contractClass.test(calleeName(parent));
+
+const isFixedString = (node: Expression): boolean => {
+  switch (node.type) {
+    case 'Literal':
+      return typeof node.value === 'string';
+    case 'TemplateLiteral':
+      return node.expressions.length === 0;
+    case 'TSAsExpression':
+      return isFixedString(node.expression);
+    default:
+      return false;
   }
 };
 
@@ -179,7 +209,6 @@ const calleeName = (node: Expression): string => {
 };
 
 const describe: Readonly<Record<string, string>> = {
-  VariableDeclaration: 'variable',
   FunctionDeclaration: 'function',
   TSEnumDeclaration: 'enum',
   TSModuleDeclaration: 'namespace',

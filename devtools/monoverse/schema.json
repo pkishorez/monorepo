@@ -26,7 +26,7 @@
         "description": "The rules of the files in this folder. Nothing is taken from an area around it.",
         "properties": {
           "preset": {
-            "description": "Ready-made rules. default: code is shared only through shared/ and contract/ folders, and a contract/ exports only Context.Service and error classes as values. kabuki: a Kabuki app's doors and contracts, stories/ as a tree (it imports its Actor's index file and the stories/ below it), and no react in logic/.",
+            "description": "Ready-made rules. default: code is shared only through shared/ and contract/ folders, and a contract/ exports only Context.Service, error classes and plain fixed strings as values. kabuki: a Kabuki app's doors and contracts, stories/ as a tree (it imports its Actor's index file and the stories/ below it), and no react in logic/.",
             "enum": ["default", "kabuki"]
           },
           "rules": {
@@ -58,7 +58,7 @@
                 "additionalProperties": false
               },
               "contracts": {
-                "description": "A contract folder exports only Context.Service and error classes as values, and the required ones exist.",
+                "description": "A contract folder exports only Context.Service, error classes and plain fixed strings as values, and the required ones exist.",
                 "type": "object",
                 "properties": {
                   "folders": {

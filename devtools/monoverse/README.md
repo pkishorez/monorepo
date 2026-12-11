@@ -140,7 +140,10 @@ monoverse: 2 problems in 2 of 2 packages.
   `exceptions` and `restrictions`. Any other key is an error, and a broken
   `monoverse.json` is told once, on itself.
 - `default` has two door folders, `shared/` and `contract/`. A `contract/`
-  exports only `Context.Service` and error classes as values.
+  exports only these as values: a `Context.Service`, an error class (Effect's,
+  or one that extends the built-in `Error`), and a constant that is a plain
+  fixed string, such as `export const PLUGIN_NAME = 'Haptics'`. Everything
+  else, a function or an object included, it may export only as a type.
 - `kabuki` has the door folders `logic/shared`, `view/shared`,
   `children/shared`, `capabilities/*/contract`, `services/*/contract`,
   `server/rpc/contract`, `server/rpc/*/contract`, `server/db`,

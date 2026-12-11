@@ -22,7 +22,7 @@ A new package, released for the first time. It holds the rules this monorepo's c
 - Imports are followed as TypeScript and Node follow them: relative paths, tsconfig `paths`, package.json `imports` and a package naming itself.
 - An import into another package is not judged.
 - The contracts rule: the required contract folders must exist.
-- A contract exports only `Context.Service` and error classes as values, and everything else as types.
+- A contract exports only `Context.Service`, error classes (Effect's, or ones that extend the built-in `Error`) and constants that are a plain fixed string as values, and everything else as types.
 - The `kabuki` preset treats `stories/` as a tree beside the Actor tree.
 - A `stories/` folder may import the index file of the Actor that holds it, and the `stories/index.ts` of any Actor below that one. It may not import any other file beside or above it unless a door opens it.
 - `rules.imports.trees` names such folders in an area's own rules.

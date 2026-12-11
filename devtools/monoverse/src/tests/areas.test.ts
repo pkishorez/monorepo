@@ -149,6 +149,44 @@ describe('presets', () => {
     ).toEqual(['contract src/b/contract/index.ts']);
   });
 
+  const contract = (source: string) =>
+    check({ src: plain }, { 'src/contract/index.ts': `${source}\n` })
+      .violations;
+
+  it.each([
+    'export class PluginError extends Error {}',
+    'export class PluginError extends Error {\n  constructor(readonly code: string) {\n    super(code);\n  }\n}',
+    "export const PLUGIN_NAME = 'Haptics';",
+    "export const PLUGIN_NAME = 'Haptics' as const;",
+    "export const PLUGIN_NAME: string = 'Haptics', OTHER = `Other`;",
+  ])('a contract/ may hold %s', (source) => {
+    expect(contract(source)).toEqual([]);
+  });
+
+  it.each([
+    'export class Loose {}',
+    'export class Loose extends Base {}',
+    'export class Loose extends errors.Error {}',
+    'export const LIMIT = 3;',
+    'export const NAMES = { haptics: "Haptics" };',
+    "export const NAMES = ['Haptics'];",
+    "export const PLUGIN_NAME = 'Haptics', LIMIT = 3;",
+    'export const PLUGIN_NAME = `${prefix}Haptics`;',
+    "export const PLUGIN_NAME = 'Hap' + 'tics';",
+    'export const nameOf = () => "Haptics";',
+    'export function nameOf() {}',
+    "export let PLUGIN_NAME = 'Haptics';",
+    "export default 'Haptics';",
+  ])('a contract/ may not hold %s', (source) => {
+    expect(contract(source).map(({ kind }) => kind)).toEqual(['contract']);
+  });
+
+  it('says what a contract/ may export', () => {
+    expect(contract('export const LIMIT = 3;')[0]?.message).toBe(
+      'src/contract exports a variable that is not a const holding a plain fixed string. A contract exports only Context.Service, error classes and plain fixed strings as values, and everything else as types.',
+    );
+  });
+
   it('kabuki refuses react in logic/ of its area, and is never stale', () => {
     const kabuki = { 'src/app': { preset: 'kabuki' } };
     expect(
