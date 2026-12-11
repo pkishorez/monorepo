@@ -71,7 +71,7 @@ const touch = (on: Element, type: string, x: number) =>
         clientX: x,
         clientY: 20,
       }),
-      { pointerId: 1, pointerType: 'touch' },
+      { pointerId: 1, pointerType: 'touch', isPrimary: true },
     ),
   );
 
@@ -95,6 +95,21 @@ const press = (name: string) => {
   expect(found, name).toBeDefined();
   found?.click();
 };
+
+const item = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+    (each) => each.textContent?.trim() === name,
+  );
+
+const movesTo = (folder: string) =>
+  vi.waitFor(() => {
+    const dialog = document.querySelector('[role="dialog"]');
+    const chip = [...(dialog?.querySelectorAll('button') ?? [])].find(
+      (each) => each.textContent === folder,
+    );
+    expect(chip).toBeDefined();
+    chip?.click();
+  });
 
 it('offers the link it is opened with, saves it, and drops it from the address', async () => {
   history.replaceState(null, '', `/?add=${encodeURIComponent(LINK)}&tab=1`);
@@ -128,9 +143,12 @@ it('opens a video, shortens it, reads what it holds, and files it when done', as
   press('Transcript');
   await says('today we look at how');
   press('Done');
-  await says('Done. Where should it go?', 'Trips');
-  press('Trips');
-  await says('In the Vault, under Trips');
+  await vi.waitFor(() => expect(buttonOf('Move to folder')).toBeDefined());
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  press('Move to folder');
+  await says('Move to a folder', 'Trips');
+  await movesTo('Trips');
+  await says('Moved to Trips');
   await vi.waitFor(async () => {
     const talk = await Effect.runPromise(ada.client.item_info({ id: 'talk' }));
     expect(talk).toMatchObject({ next: false, folder: 'Trips' });
@@ -138,12 +156,17 @@ it('opens a video, shortens it, reads what it holds, and files it when done', as
   unmount();
 }, 20_000);
 
-it('asks before it deletes a video that is not worth keeping', async () => {
+it('opens an item’s actions when its row is held, and asks before it deletes', async () => {
   const { ada, unmount } = await mounted();
   await says('A talk worth watching');
-  press('Done with “A talk worth watching”');
-  await says('Done. Where should it go?');
-  press('Not worth keeping');
+  const row = buttonOf('Open “A talk worth watching”');
+  if (row === undefined) throw new Error('No row');
+  touch(row, 'pointerdown', 40);
+  await says('Open the web page');
+  touch(row, 'pointerup', 40);
+  row.click();
+  expect(buttonOf('Back to the library')).toBeUndefined();
+  item('Delete')?.click();
   await says(
     'Delete this for good?',
     '“A talk worth watching” is deleted from Ada-MacBook, with its file.',
@@ -160,13 +183,12 @@ it('finishes a row swiped left to right, and leaves one swiped the other way', a
   const { ada, unmount } = await mounted();
   await says('A talk worth watching');
   await swipe(buttonOf('Open “A talk worth watching”'), 320, 20);
-  expect(document.body.textContent).not.toContain('Where should it go?');
+  expect(buttonOf('Move to folder')).toBeUndefined();
   await swipe(buttonOf('Open “A talk worth watching”'), 20, 320);
-  await says('Done. Where should it go?');
-  press('Trips');
+  await says('Done', 'Move to folder');
   await vi.waitFor(async () => {
     const talk = await Effect.runPromise(ada.client.item_info({ id: 'talk' }));
-    expect(talk).toMatchObject({ next: false, folder: 'Trips' });
+    expect(talk).toMatchObject({ next: false, folder: null });
   });
   unmount();
 }, 20_000);

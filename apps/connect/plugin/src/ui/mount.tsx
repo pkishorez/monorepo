@@ -29,6 +29,7 @@ import { type AnyReplica, type KitGives, kitLayer } from './store/kit.js';
 import { tidyWith } from './store/tree/tidy.js';
 import { type Device, deviceHere } from './store/tree/tree.js';
 import {
+  buzzHere,
   type Reach,
   tellServed,
   Transport,
@@ -336,7 +337,10 @@ export const ui = <
     Page,
     mount: (element, given = {}) => {
       const unfollow = followFrameInsets();
-      if (given.transport === undefined) tellServed(null);
+      if (given.transport === undefined) {
+        tellServed(null);
+        buzzHere();
+      }
       const root = createRoot(element);
       root.render(
         <Accounts

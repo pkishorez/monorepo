@@ -116,6 +116,7 @@ export const Notice = Schema.Struct({
       folder: Folder,
     }),
   ),
+  move: Schema.NullOr(Where),
 });
 export type Notice = typeof Notice.Type;
 
@@ -134,7 +135,7 @@ const one = (description: string) => asked(Where.fields, description);
 
 export const LibraryShape = Actor.define('Library', {
   description:
-    'The videos and bookmarks of every Computer in one place. Up next holds what to watch or read now; the Vault holds the rest, in folders that are one across Computers by their name. An item opens into its player or page, with its summary; done with, it goes to the Vault and asks for its folder. A video’s file plays from its Computer, or from this device once kept here.',
+    'The videos and bookmarks of every Computer in one place. Up next holds what to watch or read now; the Vault holds the rest, in folders that are one across Computers by their name. An item opens into its player or page, with its summary; done with, it goes to the Vault, where it can be moved to a folder. A video’s file plays from its Computer, or from this device once kept here.',
   requires: [LibraryReplica, Transport, Offline, Address, Phone],
   props: Plugin.All,
   model: {
@@ -196,14 +197,11 @@ export const LibraryShape = Actor.define('Library', {
       'Save the link in the form; one that is saved already, on any Computer, is not saved twice',
     ),
     Finished: one(
-      'Done with one item of Up next: it goes back to its folder in the Vault, or, without one, asks for it',
+      'Done with one item of Up next: it goes to the Vault, back to its folder or to Unsorted',
     ),
-    FolderPicked: asked(
-      { folder: Folder },
-      'Say where the item just done goes: a folder by its name, new or not, or null for Unsorted',
-    ),
-    FilingClosed: asked({}, 'Leave the item just done in Unsorted'),
     NextPicked: one('Put one item of the Vault in Up next again'),
+    MoveOpened: one('Choose a folder for one item of the Vault'),
+    MoveClosed: asked({}, 'Leave the item in the folder it is in'),
     Moved: asked(
       { ...Where.fields, folder: Folder },
       'Move one item of the Vault to a folder by its name, new or not, or to Unsorted with null',

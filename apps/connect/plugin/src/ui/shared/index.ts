@@ -10,7 +10,7 @@ export {
   pickedOf,
   sessionHere,
 } from './connect.js';
-export { feelHere, lineHere, lineTo } from './line.js';
+export { buzzHere, feelHere, lineHere, lineTo } from './line.js';
 export { Saved, savedLayer } from './saved.js';
 export {
   Computer,

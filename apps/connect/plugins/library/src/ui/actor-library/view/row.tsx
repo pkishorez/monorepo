@@ -1,7 +1,8 @@
-import { CheckIcon, CircleIcon, ListPlusIcon } from 'lucide-react';
+import { CheckIcon, ListPlusIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { SwipeRow } from '@kestack/web-platform/recipes/swipe-row';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import {
   isAway,
   isKept,
@@ -10,7 +11,7 @@ import {
   type Shown,
   whereIs,
 } from '../logic/shared/index.ts';
-import { ItemMenu } from './menu.tsx';
+import { ItemActions, More } from './menu.tsx';
 import type { Self } from './props.ts';
 import { percent, workOf } from './shared/index.ts';
 import { Thumb } from './thumb.tsx';
@@ -37,7 +38,7 @@ const captionOf = (item: Shown, showPlace: boolean) => {
 };
 
 const PRESS =
-  'outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] transition-opacity duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-60';
+  'outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 function Row({
   self,
@@ -82,7 +83,11 @@ function Row({
         }
         className="-mx-4 rounded-none"
       >
-        <div className="flex items-center gap-1 px-4">
+        <ContextMenu
+          label={item.title}
+          items={<ItemActions self={self} item={item} />}
+          className="mx-2 flex items-center gap-2 px-2"
+        >
           <button
             type="button"
             aria-label={`Open “${item.title}”`}
@@ -102,23 +107,21 @@ function Row({
               </span>
             </span>
           </button>
-          <div className="-mr-2.5 flex shrink-0 items-center">
-            {item.next && (
-              <Button
-                variant="quiet"
-                size="icon-sm"
-                disabled={!isWritable(item)}
-                aria-label={`Done with “${item.title}”`}
-                onClick={() => send({ _tag: 'Finished', ...where })}
-              >
-                <CircleIcon aria-hidden strokeWidth={1.5} className="size-5!" />
-              </Button>
-            )}
-            <span className={item.next ? '-ml-1.5' : ''}>
-              <ItemMenu self={self} item={item} />
-            </span>
-          </div>
-        </div>
+          {item.next && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!isWritable(item)}
+              aria-label={`Done with “${item.title}”`}
+              onClick={() => send({ _tag: 'Finished', ...where })}
+            >
+              Done
+            </Button>
+          )}
+          <span className={item.next ? 'hidden pointer-fine:block' : '-mr-2.5'}>
+            <More quiet item={item} />
+          </span>
+        </ContextMenu>
       </SwipeRow>
       {item.unsaved !== null && (
         <div className="pb-2.5">

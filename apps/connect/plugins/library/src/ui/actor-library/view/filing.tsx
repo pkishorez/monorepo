@@ -1,4 +1,3 @@
-import { Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -20,6 +19,7 @@ import {
   filingOf,
   holdersOf,
   isWritable,
+  keyOf,
   removingOf,
   type Shown,
 } from '../logic/shared/index.ts';
@@ -29,41 +29,33 @@ import type { Self } from './props.ts';
 export function Filing({ self }: { readonly self: Self }) {
   const { send } = self;
   const found = filingOf(self);
-  const [title, setTitle] = useState('');
-  if (found !== null && found.title !== title) setTitle(found.title);
+  const [kept, setKept] = useState(found);
+  if (found !== null && (kept === null || keyOf(found) !== keyOf(kept)))
+    setKept(found);
   return (
     <Dialog
       phone="top"
       open={found !== null}
       onOpenChange={(open) => {
-        if (!open) send({ _tag: 'FilingClosed' });
+        if (!open) send({ _tag: 'MoveClosed' });
       }}
     >
       <DialogContent>
-        <DialogTitle>Done. Where should it go?</DialogTitle>
-        <DialogDescription>{title}</DialogDescription>
+        <DialogTitle>Move to a folder</DialogTitle>
+        <DialogDescription>{kept?.title}</DialogDescription>
         <FolderChips
           self={self}
-          value={undefined}
-          onPick={(folder) => send({ _tag: 'FolderPicked', folder })}
+          value={(found ?? kept)?.folder}
+          onPick={(folder) => {
+            if (found !== null)
+              send({
+                _tag: 'Moved',
+                computer: found.computer,
+                id: found.id,
+                folder,
+              });
+          }}
         />
-        <div className="border-t-(length:--hairline) border-border pt-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            flush="start"
-            onClick={() => {
-              if (found !== null)
-                send({
-                  _tag: 'RemoveAsked',
-                  computer: found.computer,
-                  id: found.id,
-                });
-            }}
-          >
-            <Trash2Icon aria-hidden /> Not worth keeping
-          </Button>
-        </div>
       </DialogContent>
     </Dialog>
   );

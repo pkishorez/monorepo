@@ -64,7 +64,7 @@ export function ItemPage({
         back: 'the library',
         onBack: () => self.send({ _tag: 'ItemClosed' }),
       }}
-      end={<ItemMenu self={self} item={item} quiet={false} />}
+      end={<ItemMenu self={self} item={item} />}
       dock={<Dock self={self} item={item} />}
     >
       {children}

@@ -134,41 +134,43 @@ const opening = [
 ];
 
 const finishing = [
-  story('is done with the talk, and is asked for a folder', {
+  story('is done with the talk, which goes to the Vault, unsorted', {
     steps: [finishes(TALK)],
     expect: when(
-      (seen) => filingOf(seen)?.id === 'talk' && !isNext(TALK)(seen),
+      (seen) =>
+        insideOf(seen, ':unsorted').some(({ id }) => id === 'talk') &&
+        seen.model.notice?.move?.id === 'talk' &&
+        filingOf(seen) === null,
     ),
     next: [
-      story('puts it in Trips', {
-        steps: [story.send({ _tag: 'FolderPicked', folder: 'trips' })],
+      story('moves it to Trips', {
+        steps: [
+          story.send({ _tag: 'MoveOpened', ...TALK }),
+          story.send({ _tag: 'Moved', ...TALK, folder: 'trips' }),
+        ],
         expect: when(
           (seen) => filingOf(seen) === null && folderOf(TALK)(seen) === 'Trips',
         ),
         next: [
-          story('undoes it', {
+          story('undoes the move', {
             steps: [story.send({ _tag: 'Undone' })],
             expect: when(
-              (seen) => isNext(TALK)(seen) && folderOf(TALK)(seen) === null,
+              (seen) => !isNext(TALK)(seen) && folderOf(TALK)(seen) === null,
             ),
           }),
         ],
       }),
-      story('closes without choosing', {
-        steps: [story.send({ _tag: 'FilingClosed' })],
-        expect: when(
-          (seen) =>
-            filingOf(seen) === null &&
-            insideOf(seen, ':unsorted').some(({ id }) => id === 'talk'),
-        ),
+      story('undoes it', {
+        steps: [story.send({ _tag: 'Undone' })],
+        expect: when(isNext(TALK)),
       }),
-      story('finds it not worth keeping, and is asked to be sure', {
+      story('deletes it, and is asked to be sure', {
         steps: [story.send({ _tag: 'RemoveAsked', ...TALK })],
         expect: when(
           (seen) => filingOf(seen) === null && removingOf(seen)?.id === 'talk',
         ),
         next: [
-          story('deletes it', {
+          story('is sure', {
             steps: [story.send({ _tag: 'Removed', ...TALK })],
             expect: when(
               (seen) =>
@@ -215,7 +217,7 @@ const finishing = [
     expect: when(
       (seen) =>
         openedOf(seen) === null &&
-        filingOf(seen)?.id === 'talk' &&
+        seen.model.notice?.move?.id === 'talk' &&
         !isNext(TALK)(seen),
     ),
   }),

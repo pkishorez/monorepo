@@ -68,8 +68,15 @@ const told = (
   { model }: Data,
   text: string,
   about: string,
-  undo: Notice['undo'] = null,
-): Notice => ({ at: (model.notice?.at ?? 0) + 1, text, about, undo });
+  offers: Partial<Pick<Notice, 'undo' | 'move'>> = {},
+): Notice => ({
+  at: (model.notice?.at ?? 0) + 1,
+  text,
+  about,
+  undo: null,
+  move: null,
+  ...offers,
+});
 
 const placeOf = ({ computer, id, next, folder }: Shown): Notice['undo'] => ({
   computer,
@@ -173,41 +180,20 @@ const finished = (data: Data, where: Where) => {
     model: {
       ...model,
       opened: null,
-      ...(item.folder === null
-        ? { filing: { computer: item.computer, id: item.id } }
-        : {
-            notice: told(
-              data,
-              `Back in ${item.folder}`,
-              item.title,
-              placeOf(item),
-            ),
-          }),
-    },
-  };
-};
-
-const filed = (data: Data, folder: string | null) => {
-  const item = itemAt(data, data.model.filing);
-  if (item === null || (folder === null && item.next))
-    return { model: { filing: null } };
-  const to = spelledOf(data, folder);
-  const { model, command } =
-    to === null ? NOTHING : moving(data, item, { next: false, folder: to });
-  const stuck = to !== null && command.length === 0;
-  return {
-    command,
-    model: {
-      ...model,
-      filing: null,
-      notice: stuck
-        ? told(data, `Not moved. ${item.computerName} is away`, item.title)
-        : told(data, `In the Vault, under ${to ?? 'Unsorted'}`, item.title, {
-            computer: item.computer,
-            id: item.id,
-            next: true,
-            folder: null,
-          }),
+      notice: told(
+        data,
+        item.folder === null
+          ? 'Done, in the Vault'
+          : `Done, back in ${item.folder}`,
+        item.title,
+        {
+          undo: placeOf(item),
+          move:
+            item.folder === null
+              ? { computer: item.computer, id: item.id }
+              : null,
+        },
+      ),
     },
   };
 };
@@ -229,8 +215,25 @@ const sharedAgain = (data: Data, item: Shown) => {
         command,
         model: {
           ...model,
-          notice: told(data, 'Put in Up next', item.title, placeOf(item)),
+          notice: told(data, 'Put in Up next', item.title, {
+            undo: placeOf(item),
+          }),
         },
+      };
+};
+
+const stuck = (data: Data, where: Where) => {
+  const item = itemAt(data, where);
+  return item === null || isWritable(item)
+    ? {}
+    : {
+        notice: told(
+          data,
+          item.online
+            ? 'Not moved yet. Try again in a moment'
+            : `Not moved. ${item.computerName} is away`,
+          item.title,
+        ),
       };
 };
 
@@ -258,7 +261,7 @@ const placed = (
           ? 'Put in Up next'
           : `Moved to ${whereIs({ ...item, ...there })}`,
         item.title,
-        placeOf(item),
+        { undo: placeOf(item) },
       ),
     },
   };
@@ -355,16 +358,20 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
   },
   Finished: (where, data) => finished(data, where),
   Ended: (where, data) => finished(data, where),
-  FolderPicked: ({ folder }, data) => filed(data, folder),
-  FilingClosed: (_, data) =>
-    data.model.filing === null ? {} : filed(data, null),
   NextPicked: (where, data) =>
     placed(data, where, ({ folder }) => ({ next: true, folder })),
-  Moved: ({ folder, ...where }, data) =>
-    placed(data, where, ({ next }) => ({
-      next,
-      folder: spelledOf(data, folder),
-    })),
+  MoveOpened: ({ computer, id }) => ({
+    model: { filing: { computer, id }, notice: null },
+  }),
+  MoveClosed: () => ({ model: { filing: null } }),
+  Moved: ({ folder, ...where }, data) => {
+    const { command = [], model = stuck(data, where) } = placed(
+      data,
+      where,
+      ({ next }) => ({ next, folder: spelledOf(data, folder) }),
+    );
+    return { command, model: { ...model, filing: null } };
+  },
   RenameOpened: () => ({ model: { renaming: true } }),
   RenameClosed: () => ({ model: { renaming: false } }),
   FolderRenamed: ({ to }, data) => {
@@ -404,7 +411,9 @@ export const updates: UpdatesOf<typeof LibraryShape> = {
       model: {
         ...model,
         removing: null,
-        ...(command.length > 0 ? { opened: null, filing: null } : {}),
+        ...(command.length > 0
+          ? { opened: null, filing: null, notice: null }
+          : {}),
       },
     };
   },

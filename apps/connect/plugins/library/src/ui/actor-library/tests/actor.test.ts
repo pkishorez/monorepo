@@ -225,11 +225,12 @@ describe('Library', () => {
         const { app, computers } = yield* openedWith();
         yield* four(app);
         seen(app)?.send({ _tag: 'Finished', ...TALK });
-        yield* until(app, () => seen(app)?.model.filing?.id === 'talk');
         yield* until(app, () => itemIn(app, 'talk')?.next === false);
+        seen(app)?.send({ _tag: 'MoveOpened', ...TALK });
+        yield* until(app, () => seen(app)?.model.filing?.id === 'talk');
         yield* goesAway(computers);
         yield* until(app, () => itemIn(app, 'talk')?.online === false);
-        seen(app)?.send({ _tag: 'FolderPicked', folder: 'Trips' });
+        seen(app)?.send({ _tag: 'Moved', ...TALK, folder: 'Trips' });
         yield* until(app, () => seen(app)?.model.filing === null);
         expect(seen(app)?.model.notice).toMatchObject({
           text: 'Not moved. Ada-MacBook is away',
@@ -310,7 +311,7 @@ describe('Library', () => {
         seen(app)?.send({ _tag: 'Removed', ...TALK });
         yield* Effect.sleep('50 millis');
         expect(itemIn(app, 'talk')).toMatchObject({ next: true, copy: null });
-        expect(seen(app)?.model.filing).toBeNull();
+        expect(seen(app)?.model.notice).toBeNull();
         const { items } = yield* ada.client.list_items({});
         expect(items).toHaveLength(4);
       }),
@@ -324,8 +325,8 @@ describe('Library', () => {
         seen(app)?.send({ _tag: 'ItemOpened', ...TALK });
         yield* until(app, () => seen(app)?.children.opened.length === 1);
         seen(app)?.children.opened[0]?.send({ _tag: 'VideoEnded' });
-        yield* until(app, () => seen(app)?.model.filing?.id === 'talk');
-        expect(openIn(app)).toBeNull();
+        yield* until(app, () => openIn(app) === null);
+        expect(seen(app)?.model.notice?.move?.id).toBe('talk');
         yield* until(app, () => itemIn(app, 'talk')?.watched === 1);
         const talk = yield* ada.client.item_info({ id: 'talk' });
         expect(talk).toMatchObject({ next: false, watched: 1 });
@@ -343,8 +344,8 @@ describe('Library', () => {
         seen(app)?.send({ _tag: 'Finished', ...essay });
         yield* until(app, () => itemIn(app, 'essay')?.next === false);
         expect(itemIn(app, 'essay')?.folder).toBe('Trips');
-        expect(seen(app)?.model.notice?.text).toBe('Back in Trips');
-        expect(seen(app)?.model.filing).toBeNull();
+        expect(seen(app)?.model.notice?.text).toBe('Done, back in Trips');
+        expect(seen(app)?.model.notice?.move).toBeNull();
       }),
     ));
 

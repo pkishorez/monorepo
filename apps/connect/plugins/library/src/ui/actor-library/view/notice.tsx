@@ -14,21 +14,26 @@ export function Notices({ self }: { readonly self: Self }) {
     if (at === told.current) return;
     told.current = at;
     if (shown.current !== null) toast.dismiss(shown.current);
-    shown.current =
-      notice === null
-        ? null
-        : toast(notice.text, {
-            description: notice.about,
-            duration: SHOWN_FOR,
-            ...(notice.undo === null
-              ? {}
-              : {
-                  action: {
-                    label: 'Undo',
-                    onAction: () => send({ _tag: 'Undone' }),
-                  },
-                }),
-          });
+    if (notice === null) return void (shown.current = null);
+    const { move } = notice;
+    const undo = notice.undo !== null && {
+      label: 'Undo',
+      onAction: () => send({ _tag: 'Undone' }),
+    };
+    shown.current = toast(notice.text, {
+      duration: SHOWN_FOR,
+      ...(move === null
+        ? { description: notice.about, ...(undo && { action: undo }) }
+        : {
+            action: {
+              label: 'Move to folder',
+              onAction: () => send({ _tag: 'MoveOpened', ...move }),
+            },
+            ...(undo && {
+              cancel: { label: undo.label, onCancel: undo.onAction },
+            }),
+          }),
+    });
   }, [notice, send]);
   useEffect(
     () => () => {

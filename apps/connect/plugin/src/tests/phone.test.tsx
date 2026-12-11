@@ -1,7 +1,7 @@
 import { Effect, Layer, Stream } from 'effect';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Files, Phone, Plugin, Transports } from '../ui/index.ts';
-import { lineTo } from '../ui/shared/index.ts';
+import { buzzHere, lineTo } from '../ui/shared/index.ts';
 import { fakePhone, phoneOver } from '../ui/phone/phone.ts';
 
 const HUB = 'https://connect.kishore.test';
@@ -65,6 +65,28 @@ it('means no phone when the Hub does not answer in time, as an older Hub or a br
   });
   await Effect.runPromise(phone.feel('tap'));
   expect(hub.postMessage).toHaveBeenCalledTimes(1);
+});
+
+it('lets a page vibrate through the Hub where its browser can’t, as on iOS', async () => {
+  const hub = hubWindow();
+  buzzHere(lineTo(hub as unknown as Window, HUB));
+  expect(navigator.vibrate(8)).toBe(true);
+  const [hello] = hub.postMessage.mock.calls[0]!;
+  answer(hub, {
+    _tag: 'PhoneAnswered',
+    id: hello.id,
+    answer: {
+      _tag: 'Phone',
+      offers: { feel: true, notify: false, download: false, links: false },
+    },
+  });
+  await vi.waitFor(() =>
+    expect(hub.postMessage.mock.calls[1]?.[0].ask).toEqual({
+      _tag: 'Feel',
+      touch: 'tap',
+    }),
+  );
+  Reflect.deleteProperty(navigator, 'vibrate');
 });
 
 it('is silent on a page opened outside the Hub', async () => {

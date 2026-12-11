@@ -9,7 +9,7 @@ from its link and changed by hand when the guess is wrong.
 
 **An item is in one of two places.** Up next is what to watch or read now. The
 Vault is what is worth keeping. Done moves it from the first to the second and
-asks for its folder if it has none. A video that ends is done by itself, with
+into its folder or Unsorted, asking nothing; a toast offers the folder. A video that ends is done by itself, with
 Undo.
 
 **A folder is only a name on an item.** There is no folder record, no nesting

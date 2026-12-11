@@ -95,10 +95,23 @@ export const lineHere = (): Line | null => {
   return (line = origin === null ? null : lineTo(window.parent, origin));
 };
 
-export const feelHere = (touch: Touch): void => {
-  const here = lineHere();
-  if (here === null) return;
+const feelOver = (here: Line, touch: Touch): void =>
   void here.offers().then((offers) => {
     if (offers.feel) void here.ask({ _tag: 'Feel', touch });
+  });
+
+export const feelHere = (touch: Touch): void => {
+  const here = lineHere();
+  if (here !== null) feelOver(here, touch);
+};
+
+export const buzzHere = (here = lineHere()): void => {
+  if (typeof navigator.vibrate === 'function' || here === null) return;
+  Object.defineProperty(navigator, 'vibrate', {
+    configurable: true,
+    value: () => {
+      feelOver(here, 'tap');
+      return true;
+    },
   });
 };
