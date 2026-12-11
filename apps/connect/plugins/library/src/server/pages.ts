@@ -10,6 +10,7 @@ const NOTHING: Page = {
   picture: null,
   framed: false,
   blocks: [],
+  why: null,
 };
 
 const PAGE_MAX_BYTES = 3 * 1024 * 1024;
@@ -121,7 +122,10 @@ const titleIn = (parts: ReadonlyArray<Part>) => {
     : text.raw;
 };
 
-export const pageOf = (html: string, base: string): Omit<Page, 'framed'> => {
+export const pageOf = (
+  html: string,
+  base: string,
+): Omit<Page, 'framed' | 'why'> => {
   const parts = partsOf(html);
   const metas = parts
     .filter(({ name, opens }) => name === 'meta' && opens)
@@ -237,6 +241,7 @@ const blocksOf = (
   let text = '';
   let linked = 0;
   let size = 0;
+  let broke = false;
   const flush = () => {
     const kind =
       depth.pre > 0
@@ -269,10 +274,15 @@ const blocksOf = (
   for (const { raw, name, opens } of parts) {
     if (name === null) {
       text += raw;
+      if (raw.trim() !== '') broke = false;
       if (depth.a > 0) linked += raw.trim().length;
       continue;
     }
-    if (name === 'br') text += depth.pre > 0 ? '\n' : ' ';
+    if (name === 'br') {
+      if (broke && depth.pre === 0) flush();
+      text += depth.pre > 0 ? '\n' : ' ';
+      broke = true;
+    }
     if (/^t[dh]$/.test(name)) text += ' ';
     if (depth.pre > 0 && !opens && LINES.test(name) && !text.endsWith('\n'))
       text += '\n';
@@ -306,6 +316,13 @@ const capped = async (response: Response) => {
   return text;
 };
 
+const AGENT = 'Mozilla/5.0 (compatible; Connect Library)';
+
+const refusedWith = ({ status }: Response) =>
+  status === 404 || status === 410
+    ? 'There is no page at this link any more.'
+    : `Its site didn’t let this Computer read it (${status}).`;
+
 const isPage = (response: Response) =>
   /html|xml/i.test(response.headers.get('content-type') ?? 'text/html');
 
@@ -321,17 +338,23 @@ export const pagesOver = (fetcher: Fetch): Layer.Layer<Pages> =>
         fetcher(url, {
           signal,
           redirect: 'follow',
-          headers: { accept: 'text/html,application/xhtml+xml' },
+          headers: {
+            accept: 'text/html,application/xhtml+xml',
+            'user-agent': AGENT,
+          },
         }).then(async (response) => {
           const from = response.url || url;
           const strays = isPrivate(from) && !isPrivate(url);
           if (!response.ok || !isPage(response) || strays) {
             await response.body?.cancel().catch(() => undefined);
-            return NOTHING;
+            return response.ok
+              ? NOTHING
+              : { ...NOTHING, why: refusedWith(response) };
           }
           return {
             ...pageOf(await capped(response), from),
             framed: framedOf(response.headers, from),
+            why: null,
           };
         }),
       ).pipe(

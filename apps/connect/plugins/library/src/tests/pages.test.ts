@@ -32,6 +32,7 @@ describe('reading a page', () => {
       about: 'A short description.',
       picture: 'https://example.com/images/cover.png',
       framed: true,
+      why: null,
       blocks: [
         { kind: 'text', text: 'It starts here.' },
         { kind: 'text', text: 'And ends.' },
@@ -47,6 +48,7 @@ describe('reading a page', () => {
       about: null,
       picture: null,
       framed: true,
+      why: null,
       blocks: [{ kind: 'text', text: 'Hi' }],
     });
   });
@@ -71,6 +73,13 @@ describe('reading a page', () => {
       { kind: 'quote', text: 'Said softly.' },
       { kind: 'code', text: 'let a = 1;\n  let b;' },
     ]);
+  });
+
+  it('starts a paragraph where a page leaves an empty line', async () => {
+    const { blocks } = await readWith(
+      page('<p>One<br>line.<br /><br>\n<font>Two.</font><br><br></p>'),
+    );
+    expect(blocks.map(({ text }) => text)).toEqual(['One line.', 'Two.']);
   });
 
   it('reads a page wrapped in a form, and leaves what is not a character', async () => {
@@ -136,6 +145,7 @@ describe('reading a page', () => {
       about: null,
       picture: null,
       framed: false,
+      why: null,
       blocks: [],
     };
     await expect(
@@ -145,7 +155,14 @@ describe('reading a page', () => {
       await readWith(() =>
         Promise.resolve(new Response('gone', { status: 404 })),
       ),
-    ).toEqual(nothing);
+    ).toEqual({ ...nothing, why: 'There is no page at this link any more.' });
+    expect(
+      (
+        await readWith(() =>
+          Promise.resolve(new Response('no', { status: 403 })),
+        )
+      ).why,
+    ).toContain('403');
     expect(await readWith(page('binary', 'video/mp4'))).toEqual(nothing);
   });
 

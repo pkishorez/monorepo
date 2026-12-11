@@ -60,6 +60,7 @@ const none = (why: string): Notes => ({ overview: '', points: [], why });
 
 const summed = (item: Item, page: Page) =>
   Effect.gen(function* () {
+    if (page.why !== null) return none(page.why);
     const text = page.blocks.map((block) => block.text).join('\n');
     if (text.length < ENOUGH)
       return none('There was too little to read on this page to sum up.');

@@ -331,6 +331,7 @@ export const fakeTools = (state: Tools) =>
               about: PAGES[url]?.about ?? null,
               picture: null,
               framed: true,
+              why: null,
               blocks: PAGE_BLOCKS,
             }),
     }),

@@ -127,6 +127,7 @@ export interface Page {
   readonly picture: string | null;
   readonly framed: boolean;
   readonly blocks: ReadonlyArray<Block>;
+  readonly why: string | null;
 }
 
 export class PageAway extends Data.TaggedError('PageAway')<{
