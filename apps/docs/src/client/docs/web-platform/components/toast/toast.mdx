@@ -32,8 +32,8 @@ toast.promise(upload, {
 ```
 
 `Toaster` draws each toast the same way: an icon for its type, its title
-and description, its action, and a close button screen readers call
-"Close". Pass `closeLabel` to say it in the page's language. To draw a
+and description, its action, and its `cancel` button or, without one, a
+close button screen readers call "Close". Pass `closeLabel` to say it in the page's language. To draw a
 toast differently, build your own region from `ToastRegion`, `Toast`,
 `ToastTitle`, `ToastDescription`, `ToastAction` and `ToastClose`.
 

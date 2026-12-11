@@ -78,6 +78,12 @@ const TABLE = [
             summary: 'A list of actions behind a button.',
           },
           {
+            slug: 'context-menu',
+            title: 'Context menu',
+            summary:
+              'The actions on a thing, from a long press or a right-click.',
+          },
+          {
             slug: 'command',
             title: 'Command',
             summary: 'Search a list of commands; a palette in a dialog.',

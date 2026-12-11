@@ -1,0 +1,186 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GestureProvider } from '@kestack/use-gesture';
+import { SwipeRow } from '../../../../recipes/swipe-row/index.ts';
+import { Button } from '../../button/index.ts';
+import { MenuItem, MenuTrigger } from '../../menu/index.ts';
+import { ContextMenu } from '../index.ts';
+import type { ContextMenuProps } from '../index.ts';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+// What jsdom lacks and UI SDK asks for.
+window.matchMedia ??= (query: string) =>
+  ({
+    matches: query.includes('pointer: coarse'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }) as unknown as MediaQueryList;
+Element.prototype.getAnimations ??= () => [];
+Element.prototype.scrollIntoView ??= () => {};
+
+let host: HTMLDivElement;
+let root: Root;
+const opened = vi.fn();
+const ran = vi.fn();
+const buzz = vi.fn();
+
+const draw = (props: Partial<ContextMenuProps> = {}) =>
+  act(() =>
+    root.render(
+      <ContextMenu
+        label="A note"
+        items={<MenuItem value="rename">Rename</MenuItem>}
+        onAction={ran}
+        {...props}
+      >
+        <button type="button" onClick={opened}>
+          A note
+        </button>
+        <MenuTrigger render={<Button size="icon" aria-label="More" />} />
+      </ContextMenu>,
+    ),
+  );
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  Object.assign(navigator, { vibrate: buzz });
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
+
+const area = () =>
+  host.querySelector<HTMLElement>('[data-slot="menu-context-trigger"]')!;
+const thing = () => host.querySelector('button')!;
+const menu = () => document.querySelector('[data-slot="menu-content"]');
+
+// jsdom has no PointerEvent: a MouseEvent with a pointer id stands in.
+const touch = (type: string, x = 20) =>
+  act(() => {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: 20,
+    });
+    Object.assign(event, {
+      pointerId: 1,
+      pointerType: 'touch',
+      isPrimary: true,
+    });
+    thing().dispatchEvent(event);
+  });
+
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+const dragged = () => {
+  const move = new Event('touchmove', { bubbles: true, cancelable: true });
+  thing().dispatchEvent(move);
+  return move.defaultPrevented;
+};
+
+describe('ContextMenu', () => {
+  it('opens on a right-click', () => {
+    draw();
+    act(
+      () =>
+        void thing().dispatchEvent(
+          new MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            button: 2,
+          }),
+        ),
+    );
+    expect(menu()?.textContent).toBe('Rename');
+    expect(menu()?.getAttribute('aria-label')).toBe('A note');
+    expect(buzz).not.toHaveBeenCalled();
+  });
+
+  it('shows it is being held, then opens and buzzes once', async () => {
+    draw();
+    touch('pointerdown');
+    expect(area().hasAttribute('data-holding')).toBe(true);
+    await wait(450);
+    expect(menu()).toBeNull();
+    await wait(100);
+    expect(menu()).not.toBeNull();
+    expect(buzz).toHaveBeenCalledTimes(1);
+  });
+
+  it('is let go by a finger that moves on, as a scroll or a swipe does', async () => {
+    draw();
+    touch('pointerdown');
+    touch('pointermove', 40);
+    expect(area().hasAttribute('data-holding')).toBe(false);
+    await wait(600);
+    expect(menu()).toBeNull();
+  });
+
+  it('keeps the finger that opened it from scrolling or pressing what is under it', async () => {
+    draw();
+    touch('pointerdown');
+    expect(dragged()).toBe(false);
+    await wait(600);
+    expect(dragged()).toBe(true);
+    touch('pointerup');
+    act(() => thing().click());
+    expect(opened).not.toHaveBeenCalled();
+    expect(dragged()).toBe(false);
+  });
+
+  it('keeps a row that had begun to move from being swiped once it opens', async () => {
+    const onSwipe = vi.fn();
+    act(() =>
+      root.render(
+        <GestureProvider>
+          <SwipeRow direction="right" sounds={false} onSwipe={onSwipe}>
+            <ContextMenu label="A note" items={<MenuItem>Rename</MenuItem>}>
+              <button type="button">A note</button>
+            </ContextMenu>
+          </SwipeRow>
+        </GestureProvider>,
+      ),
+    );
+    touch('pointerdown', 100);
+    touch('pointermove', 102);
+    await wait(600);
+    expect(menu()).not.toBeNull();
+    for (let x = 120; x <= 400; x += 20) {
+      await wait(16);
+      touch('pointermove', x);
+    }
+    touch('pointerup', 400);
+    await wait(1000);
+    expect(onSwipe).not.toHaveBeenCalled();
+    act(() => thing().click());
+  });
+
+  it('opens the same menu from a button inside', () => {
+    draw();
+    act(() => host.querySelector<HTMLElement>('[aria-label="More"]')!.click());
+    act(() =>
+      document.querySelector<HTMLElement>('[data-slot="menu-item"]')!.click(),
+    );
+    expect(ran.mock.calls[0]?.[0]).toBe('rename');
+  });
+
+  it('does nothing while disabled', async () => {
+    draw({ disabled: true });
+    touch('pointerdown');
+    expect(area().hasAttribute('data-holding')).toBe(false);
+    await wait(600);
+    expect(menu()).toBeNull();
+  });
+});

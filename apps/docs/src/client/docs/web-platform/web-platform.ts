@@ -21,6 +21,9 @@ import button, {
   headings as buttonHeadings,
 } from './components/button/button.mdx';
 import menu, { headings as menuHeadings } from './components/menu/menu.mdx';
+import contextMenu, {
+  headings as contextMenuHeadings,
+} from './components/context-menu/context-menu.mdx';
 import command, {
   headings as commandHeadings,
 } from './components/command/command.mdx';
@@ -131,6 +134,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   theme: page(theme, themeHeadings),
   button: page(button, buttonHeadings),
   menu: page(menu, menuHeadings),
+  'context-menu': page(contextMenu, contextMenuHeadings),
   command: page(command, commandHeadings),
   'copy-button': page(copyButton, copyButtonHeadings),
   tabs: page(tabs, tabsHeadings),

@@ -1,0 +1,68 @@
+import { ThemeSwitch } from '../../shared/panel/index.ts';
+import { Examples } from './components/examples.tsx';
+
+<ThemeSwitch />
+
+The actions on one thing, opened from the thing itself: a right-click
+under a mouse, a long press under a finger. The same actions open from a
+"⋯" button on it, since nobody finds a long press on their own.
+
+## Using it
+
+```tsx
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
+import {
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from '@kestack/web-platform/ui/components/menu';
+
+<ContextMenu
+  label="Trip to Goa"
+  onAction={run}
+  items={
+    <>
+      <MenuItem value="rename">Rename</MenuItem>
+      <MenuSeparator />
+      <MenuItem value="delete" destructive>
+        Delete
+      </MenuItem>
+    </>
+  }
+>
+  <button onClick={open}>Trip to Goa</button>
+  <MenuTrigger
+    render={<Button variant="quiet" size="icon" aria-label="More" />}
+  >
+    <EllipsisIcon />
+  </MenuTrigger>
+</ContextMenu>;
+```
+
+Wrap the thing, say what it is called in `label`, which names the menu
+for screen readers, and give `items` the parts of a
+[Menu](/web-platform/menu). Every other prop is Menu's. A `MenuTrigger`
+inside opens the same menu, so the actions are written once.
+
+<Examples />
+
+## What the finger feels
+
+- **Nothing for 100ms,** so a tap or a scroll that starts on it never
+  flashes it.
+- **Then it darkens and sinks to 96%,** at a steady pace, until half a
+  second is up. Let go or move 10px before that, and it comes back.
+- **At half a second the menu opens,** the thing comes back to its size,
+  and an Android phone buzzes. It stays marked while its menu is open.
+- **Lifting the finger presses nothing,** and dragging it on neither
+  scrolls the page nor swipes the row under it.
+
+With reduced motion it darkens and does not sink. A mouse sees none of
+this: the menu opens at the pointer, and the thing is marked. From the
+keys, Shift+F10 opens it at what has the focus.
+
+## Composing it
+
+When to reach for it is on the [Composition](/web-platform/composition)
+page, under Menu.

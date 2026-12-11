@@ -208,6 +208,10 @@ Apps compose web-platform's components; they never restyle them.
   `<MenuTrigger render={<Button variant="secondary" />}>Options</MenuTrigger>`.
 - **Items are verbs:** "Rename", "Move to". A destructive item comes last,
   after a separator, and asks first, like a destructive button.
+- **A thing with actions takes a `ContextMenu`.** A row, a card, a message:
+  holding it, or right-clicking it, opens the same menu its "⋯" opens. The
+  "⋯" stays in sight, on the thing or at the top of its own page, because
+  nobody finds a long press on their own.
 
 ## Command
 
@@ -300,13 +304,14 @@ Apps compose web-platform's components; they never restyle them.
 - **A dialog is a task to finish or to leave.** Its title says the task,
   "Edit profile", and its buttons end it, in `DialogActions`, in Button's
   order: primary last.
-- **A dialog with fields is a drawer on a phone.** Pass `phone="drawer"`
-  to any dialog with fields or more than a line or two, so it opens
-  within thumb reach and a swipe closes it. A short question stays a
-  dialog everywhere.
+- **On a phone, typing decides its shape.** Nothing to type in, a drawer:
+  `phone="drawer"`, within thumb reach, closed by a swipe, a question of
+  one line included. A field anywhere in it, the top of the screen:
+  `phone="top"`, clear of the keyboard. A field never goes in a drawer.
 - **A drawer is a phone's shape, never a desktop's.** A Drawer is a
   Dialog that is always a drawer on a phone, for a task made for a
-  thumb: filters, a picker, the actions on one thing. On anything larger
+  thumb: filters, a picker, a question. The actions on one thing are a
+  Menu. On anything larger
   it is a dialog.
 - **Every one has a title,** even a small popover: it is what a screen
   reader calls it.

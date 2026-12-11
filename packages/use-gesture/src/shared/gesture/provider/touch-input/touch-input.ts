@@ -113,6 +113,16 @@ export const DOM_ZONES: ZoneTree<Element, Target> = {
   trapped: (zone) => zone.hasAttribute(TRAPPED_ATTRIBUTE),
 };
 
+/**
+ * Set on an element while a long press on it has fired and its finger is
+ * still down, as UI SDK does: the touch is the long press's, so a Gesture
+ * that had begun under it ends.
+ */
+const HELD_SELECTOR = '[data-held]';
+
+const isHeld = (target: EventTarget | null) =>
+  target instanceof Element && target.closest(HELD_SELECTOR) !== null;
+
 const STYLE_ID = 'kui-gesture-zone';
 
 /**
@@ -252,6 +262,7 @@ export const createTouchInput = (
   };
   const onMove = (event: PointerEvent) => {
     if (!tracked.has(event.pointerId)) return;
+    if (isHeld(event.target)) return onAway();
     // The browser sends a finger's pointermove before its touchmove: until
     // that decides, the move only moves.
     const undecided = owner === 'undecided' && landed.size > 0;

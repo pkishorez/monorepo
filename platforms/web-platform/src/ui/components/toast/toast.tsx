@@ -171,7 +171,7 @@ export type ToasterProps = Omit<ToastRegionProps, 'children'> & {
 /**
  * The region an app mounts once, near its root. It draws every toast the
  * same way: the icon of its type, its title and description, its action,
- * its cancel button, and an × unless it can't be dismissed.
+ * and its cancel button, or an × when it has none and can be dismissed.
  */
 export function Toaster({ closeLabel = 'Close', ...props }: ToasterProps) {
   return (
@@ -189,7 +189,7 @@ export function Toaster({ closeLabel = 'Close', ...props }: ToasterProps) {
               {item.cancel.label}
             </ToastClose>
           ) : null}
-          {item.dismissible === false ? null : (
+          {item.dismissible === false || item.cancel ? null : (
             <ToastClose aria-label={closeLabel} />
           )}
         </Toast>

@@ -78,6 +78,9 @@ Whoever opens a Picker chooses its Picker Mode for touch:
 - Pull down at the top of the Sidebar to Reload. Scrolled down, the Sidebar
   scrolls instead, wherever the finger lands, a Session row included.
 - Swipe down closes a Drawer.
+- A long press on a thing opens its actions, through `ContextMenu`: it darkens
+  and sinks while it is held, and the menu opens after half a second. Once the
+  menu is open, the finger still down neither scrolls nor swipes.
 - Every gesture follows the finger and settles with a spring (`motion/react`),
   and jumps instead under `prefers-reduced-motion`, where a busy spinner holds
   still.

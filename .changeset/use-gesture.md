@@ -31,3 +31,4 @@
 - A click the page makes itself, such as `link.click()` as a finger lifts, is no longer swallowed after a touch is released over a link or button.
 - A back button tapped on a touch screen takes the screen off again. The tap's own end no longer stops it.
 - Every export lists a `@kestack/source` condition first, pointing at the TypeScript source, for development in the monorepo.
+- A long press that fires ends the Gesture under its finger, so a row that had begun to move is not swiped once its menu is open.

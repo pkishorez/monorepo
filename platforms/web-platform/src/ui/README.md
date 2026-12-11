@@ -29,7 +29,7 @@ Four parts, the first three each built only from the ones before it:
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
-Twenty-four components so far: Button, Menu and Command; Copy button;
+Twenty-five components so far: Button, Menu, Context menu and Command; Copy button;
 Tabs; Field, Input and Select; Checkbox, Radio group and Switch; Segmented
 control; Popover, Dialog and Drawer; Tooltip and Collapsible; Toast and
 Spinner; Skeleton and Empty; Badge, Kbd and Scroll area. Fourteen blocks:
@@ -155,7 +155,7 @@ ui/
       button.tsx         UI SDK's Button, drawn in the tokens
       styles.ts          every class it draws with, and its variants and sizes as lists the docs read
       tests/
-    menu/ command/ copy-button/ tabs/ field/ input/ select/ checkbox/
+    menu/ context-menu/ command/ copy-button/ tabs/ field/ input/ select/ checkbox/
     radio-group/ switch/ segmented-control/ popover/ dialog/ drawer/
     tooltip/ collapsible/ toast/ spinner/ iframe/ skeleton/ empty/ badge/ kbd/
     scroll-area/         the same shape, one folder each
